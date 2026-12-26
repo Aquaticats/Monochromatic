@@ -375,36 +375,30 @@ This repository's flow is the side that puts a time Cargo cannot use onto a sour
 and filing anything about it is the project owner's decision,
 not this round's.
 
-The six constraints,
+The filing constraints,
 walked:
 
-1. **Is it really upstream's fault?**
-   No.
-   Cargo's answer is documented,
-   deliberate and conservative:
-   mtime is the default freshness method,
-   equality counts as fresh on purpose,
-   and a content-based method exists behind an unstable feature.
-   The defect is a caller that hands Cargo a time older than the build it needs.
-2. **Can upstream fix it?**
-   Not applicable,
-   since the defect is not theirs.
-   A stable content-based freshness method would remove the class,
-   and the book's `checksum-freshness` section says that is the direction.
-3. **Are they supporting this use case?**
-   Partly:
-   CI caches are named in that section as the reason the feature exists,
-   which is this shape of use.
-4. **Would the repo welcome our contribution?**
-   Not checked,
-   because nothing is filed.
-5. **Will they likely fix it?**
-   Not checked,
-   because nothing is filed.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
-   Not applicable:
-   the fix this round prototyped is in this repository's flow,
-   not in Cargo.
+- **Is it really upstream's fault?**
+  No.
+  Cargo's answer is documented,
+  deliberate and conservative:
+  mtime is the default freshness method,
+  equality counts as fresh on purpose,
+  and a content-based method exists behind an unstable feature.
+  The defect is a caller that hands Cargo a time older than the build it needs.
+- **Can upstream fix it?**
+  Not applicable,
+  since the defect is not theirs.
+  A stable content-based freshness method would remove the class,
+  and the book's `checksum-freshness` section says that is the direction.
+- **Are they supporting this use case?**
+  Partly:
+  CI caches are named in that section as the reason the feature exists,
+  which is this shape of use.
+- **Have we prototyped a minimal fix compatible with their architecture?**
+  Not applicable:
+  the fix this round prototyped is in this repository's flow,
+  not in Cargo.
 
 No `agent-browser` link or tracker search was needed past the source citations in section `Upstream filing decision`,
 because the record files nothing;

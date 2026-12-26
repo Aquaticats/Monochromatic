@@ -216,28 +216,25 @@ and on 2026-12-22 a test run on a busy host still got `exit status: 141`.
 
 Nothing to file.
 
-1. Is it really upstream's fault?
-   No. The unconditional fallback modules are deliberate ("Try to make sure we have something that
-   can speak") and harmless when the module directory is private.
-   The missing cancel reason is an interface limit of the module protocol,
-   not a crash or wrong
-   output.
-2. Can upstream fix it?
-   Possibly,
-   by adding an optional cancel notification to the module protocol,
-   but that is a
-   protocol extension and the current behavior is documented by the existing events.
-3. Are they supporting this use case?
-   Output modules are supported;
-   recording modules are not a stated use case.
-4. Would the repo welcome our contribution?
-   Not assessed;
-   no contribution is needed for this repository's task.
-5. Will they likely fix it?
-   Not requested.
-6. Anything to report?
-   No defect report is needed;
-   the behavior is recorded here for the next investigator.
+- Is it really upstream's fault?
+  No. The unconditional fallback modules are deliberate ("Try to make sure we have something that
+  can speak") and harmless when the module directory is private.
+  The missing cancel reason is an interface limit of the module protocol,
+  not a crash or wrong
+  output.
+- Can upstream fix it?
+  Possibly,
+  by adding an optional cancel notification to the module protocol,
+  but that is a
+  protocol extension and the current behavior is documented by the existing events.
+- Are they supporting this use case?
+  Output modules are supported;
+  recording modules are not a stated use case.
+- Will they likely fix it?
+  Not requested.
+- Anything to report?
+  No defect report is needed;
+  the behavior is recorded here for the next investigator.
 
 No `.out-of-scope/` entry for `speech-dispatcher` was found.
 No upstream issue or comment is drafted,

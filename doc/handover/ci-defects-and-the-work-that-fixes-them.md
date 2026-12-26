@@ -221,16 +221,11 @@ Being worked on:
   - The inspections of the nested session
     (`ci/nested-wayland-session-cli-its-inspections-run-in-the-push-checks`),
     and after them those of `ide/app`.
-  - `//:lint.dprint` waits for the owner
-    ([the question](questions-for-the-owner.md)).
+  - `//:lint.dprint` goes with the next landing,
+    as the owner decided on 2026-12-26.
   - No job lints the three TypeScript files of the root,
     `.changeset/changelog.ts`,
     `.pnpmfile.mjs` and `oxlint.config.ts`.
-- **One test of `cargo-shadow/cli` is red now and then**
-  (`a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent`,
-  runs 52008228071 and 52014726012),
-  with the wrapper's session
-  (`fix/cargo-shadow-a-fault-armed-while-the-last-scope-still-runs`).
 - **A crate's release mostly waits for GitHub's machines**
   (9 of 33 minutes were work in run 51943652747);
   the Rust tests no longer hold up to twelve of the twenty,

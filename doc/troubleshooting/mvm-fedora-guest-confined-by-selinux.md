@@ -731,32 +731,29 @@ no entry covers SELinux,
 qemu-guest-agent,
 Fedora's policy or `mvm`.
 
-1.  Is it really upstream's fault?
-    No.
-    `virt_qemu_ga_t` is confined on purpose:
-    the agent is a root RPC surface that the hypervisor drives,
-    and the policy decides what such a channel may touch.
-    The defect is `mvm`'s,
-    which provisioned the agent without noticing the domain the distro gives it.
-2.  Can upstream fix it?
-    Not applicable;
-    there is nothing to fix upstream that is not a deliberate policy choice.
-3.  Do they support this use case?
-    Fedora documents the agent's booleans for reading non-security files and
-    for unconfined fsfreeze hooks,
-    which is the use case the policy supports.
-    An agent with full root access from the guest side is not among them.
-4.  Would the repository welcome a contribution?
-    Not evaluated;
-    there is nothing to contribute.
-5.  Will they likely fix it?
-    Not applicable.
-    No upstream issue asks for an unconfined agent by default,
-    and the module's booleans show the maintainers' position.
-6.  Has a minimal fix been prototyped?
-    The fix is on this repository's side of the boundary,
-    in `package/mvm/cli`,
-    and it is verified in [Verification](#verification).
+- Is it really upstream's fault?
+  No.
+  `virt_qemu_ga_t` is confined on purpose:
+  the agent is a root RPC surface that the hypervisor drives,
+  and the policy decides what such a channel may touch.
+  The defect is `mvm`'s,
+  which provisioned the agent without noticing the domain the distro gives it.
+- Can upstream fix it?
+  Not applicable;
+  there is nothing to fix upstream that is not a deliberate policy choice.
+- Do they support this use case?
+  Fedora documents the agent's booleans for reading non-security files and
+  for unconfined fsfreeze hooks,
+  which is the use case the policy supports.
+  An agent with full root access from the guest side is not among them.
+- Will they likely fix it?
+  Not applicable.
+  No upstream issue asks for an unconfined agent by default,
+  and the module's booleans show the maintainers' position.
+- Has a minimal fix been prototyped?
+  The fix is on this repository's side of the boundary,
+  in `package/mvm/cli`,
+  and it is verified in [Verification](#verification).
 
 Decision:
 nothing to file,

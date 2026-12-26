@@ -121,14 +121,9 @@ Nothing to file.
 - Are they supporting this use case?
   Yes,
   `retry.enabled` is a documented setting that defaults to `true`.
-- Would the repository welcome a contribution?
-  Not checked,
-  because there is nothing to contribute.
-- Will they likely fix it?
+- Have we prototyped a minimal fix?
   Does not apply,
   since nothing is broken in Pi.
-- Have we prototyped a minimal fix?
-  Does not apply for the same reason.
   The change was to this machine's setting.
 
 `.out-of-scope/` and the tracker were not searched,

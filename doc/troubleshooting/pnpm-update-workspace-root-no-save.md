@@ -434,8 +434,6 @@ Constraint check:
    No AI-assistance ban was found in `CONTRIBUTING.md`,
    the issue template,
    or a pull request template search.
-- Will they likely fix it?
-   Not applicable because this diagnosis does not identify an upstream defect worth filing.
 - Have we prototyped a minimal fix compatible with their architecture?
    No. The first constraint failed,
    so the auto-prototype gate does not fire.

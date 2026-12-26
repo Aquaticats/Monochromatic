@@ -72,8 +72,12 @@ What stays on GitHub's machines:
 - A pull request from a fork,
   as our files write it.
   The fork brings its own copy of the files,
-  so what keeps it off the machines is GitHub's question to the owner before it runs one
-  ([open](../handover/questions-for-the-owner.md)).
+  so what keeps it off the machines is GitHub's question to the owner before it runs one.
+  GitHub asks for everybody outside the project since 2026-12-26
+  (`all_external_contributors`,
+  the owner's choice that day);
+  before,
+  it asked only for people who never had a change accepted here.
 - A job that holds a secret,
   until the owner has said that the secret may go there.
   The quick checks hold the list of the string scanner.
