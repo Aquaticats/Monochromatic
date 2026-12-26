@@ -270,9 +270,10 @@ fn replay_destroy(
     let failures: &Value = input.get("failures").unwrap_or(&Value::Null);
     let mut runner: ScriptedRunner = ScriptedRunner::from_input(input, failures);
     let mut report = |_line: &str| {};
-    let prefix: String = prefix_of_the_machines_name(chosen.name.as_str())
-        .expect("fixture names a round's machine");
-    let choice: DestroyChoice = DestroyChoice::AllOfPrefix(prefix);
+    let choice: DestroyChoice = match prefix_of_the_machines_name(chosen.name.as_str()) {
+        Ok(prefix) => DestroyChoice::AllOfPrefix(prefix),
+        Err(_error) => DestroyChoice::Named(chosen.name.clone()),
+    };
     let result =
         destroy_the_machines_of_the_round(&mut runner, &chosen, &backend, &choice, &mut report);
     let outcome: Value = match result {

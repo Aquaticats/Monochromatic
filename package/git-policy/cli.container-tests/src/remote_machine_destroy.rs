@@ -32,12 +32,12 @@ use crate::remote_machine_machines_of_a_round::{
     line_of_nothing_of_the_round_left_after_a_step_that_failed,
     prefix_of_the_machines_name,
 };
-/// Import the builder that names the checks machine belonging to one gate machine.
-use crate::remote_verdict_checks_machine::checks_machine_name_of;
 /// Import the injectable program runner trait the destroy commands run through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the recipe step runner that a destroy call runs after the machines are ended.
 use crate::remote_machine_recipe_step::run_guest_recipe_step;
+/// Import the builder that names the checks machine belonging to one gate machine.
+use crate::remote_verdict_checks_machine::checks_machine_name_of;
 
 /// What:
 ///  `const MACHINES_STILL_STANDING_STATUS: i32 = 1` is the `i32` exit status a destroy call answers when machines of the round's prefix still stand afterwards.
@@ -51,143 +51,11 @@ use crate::remote_machine_recipe_step::run_guest_recipe_step;
 /// ```
 const MACHINES_STILL_STANDING_STATUS: i32 = 1;
 
-/// What happened when a gate call destroyed the one machine it drove.
-/// Why:
-///  A gate call must tell a machine it ended from one the provider already took back,
-///  and from one whose destroy could not be proved.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type MachineDestroyOutcome = { kind: 'destroyed' } | { kind: 'already-gone' } | { kind: 'failed'; reason: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum MachineDestroyOutcome {
-    /// What:
-    ///  `Destroyed` means the machine was listed,
-    ///  its destroy step ran and the listing after it no longer names it.
-    /// Why:
-    ///  The call may stop billing and keep its own verdict.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: 'destroyed' };
-    /// ```
-    Destroyed,
-    /// What:
-    ///  `AlreadyGone` means the listing before the destroy named no machine of the call's name.
-    /// Why:
-    ///  A spot machine the provider took back costs nothing,
-    ///  so it counts as destroyed.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: 'already-gone' };
-    /// ```
-    AlreadyGone,
-    /// What:
-    ///  `Failed` names why the call could not prove the machine gone.
-    /// Why:
-    ///  The call must say the machine may still be billed and print the command that ends it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: 'failed'; reason: string };
-    /// ```
-    Failed {
-        /// What:
-        ///  `reason` is the sentence said about the listing or the destroy step.
-        /// Why:
-        ///  A person reads why the machine may still stand.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// readonly reason: string;
-        /// ```
-        reason: String,
-    },
-}
-
-/// Read the round's listed names,
-/// or a sentence saying the listing could not be read.
-fn names_of_the_round_or_reason<R: RemoteMachineProgramRunner>(
-    runner: &mut R,
-    prefix: &str,
-    chosen: &GuestFacts,
-    backend: &GuestBackend,
-) -> Result<Vec<String>, String> {
-    return match machines_of_the_prefix_listed(runner, prefix, backend) {
-        MachinesOfThePrefixListing::Read {
-            names,
-        } => Ok(names),
-        MachinesOfThePrefixListing::Unreadable(unreadable) => Err(format!(
-            "could not read whether '{}' stands: {} failed and said:\n{}",
-            chosen.name, unreadable.command, unreadable.said
-        )),
-    };
-}
-
-/// Destroy the one machine a gate call drove and prove it gone.
-pub fn destroy_one_machine<R: RemoteMachineProgramRunner>(
-    runner: &mut R,
-    chosen: &GuestFacts,
-    backend: &GuestBackend,
-) -> MachineDestroyOutcome {
-    let prefix: String = match prefix_of_the_machines_name(chosen.name.as_str()) {
-        Ok(found) => found,
-        Err(error) => {
-            return MachineDestroyOutcome::Failed {
-                reason: String::from(error.message()),
-            };
-        }
-    };
-    let listed_before: Vec<String> =
-        match names_of_the_round_or_reason(runner, prefix.as_str(), chosen, backend) {
-            Ok(names) => names,
-            Err(reason) => {
-                return MachineDestroyOutcome::Failed {
-                    reason,
-                };
-            }
-        };
-    if !listed_before.iter().any(|name| return name == &chosen.name) {
-        return MachineDestroyOutcome::AlreadyGone;
-    }
-    let step_failure: Option<String> = match run_guest_recipe_step(
-        runner,
-        chosen.name.as_str(),
-        chosen.log_dir.as_str(),
-        "destroy",
-        &[],
-        backend,
-        &mut |_line: &str| {},
-    ) {
-        Ok(()) => None,
-        Err(error) => Some(String::from(error.message())),
-    };
-    let listed_after: Vec<String> =
-        match names_of_the_round_or_reason(runner, prefix.as_str(), chosen, backend) {
-            Ok(names) => names,
-            Err(reason) => {
-                let failed_reason: String = match step_failure {
-                    Some(step) => format!("{step}; and then {reason}"),
-                    None => reason,
-                };
-                return MachineDestroyOutcome::Failed {
-                    reason: failed_reason,
-                };
-            }
-        };
-    if listed_after.iter().any(|name| return name == &chosen.name) {
-        let reason: String = match step_failure {
-            Some(step) => step,
-            None => String::from("the listing read after the destroy still names the machine"),
-        };
-        return MachineDestroyOutcome::Failed {
-            reason,
-        };
-    }
-    return MachineDestroyOutcome::Destroyed;
-}
+/// Re-export the single-machine destroy outcome and entry point so callers keep importing them beside the round destroy.
+pub use crate::remote_machine_destroy_one_machine::{
+    MachineDestroyOutcome,
+    destroy_one_machine,
+};
 
 /// What:
 ///  `struct FailedDestroy` holds the name of one machine whose destroy did not prove it gone and the reason its destroy gave.
@@ -266,13 +134,8 @@ fn end_a_named_target<R: RemoteMachineProgramRunner>(
 ) -> usize {
     if !listed_before.iter().any(|name| return name == target) {
         report(
-            line_of_a_machine_of_the_round_already_gone(
-                target,
-                round_name,
-                prefix,
-                backend_word,
-            )
-            .as_str(),
+            line_of_a_machine_of_the_round_already_gone(target, round_name, prefix, backend_word)
+                .as_str(),
         );
         return 0;
     }
@@ -370,9 +233,7 @@ fn destroy_the_named_round<R: RemoteMachineProgramRunner>(
         );
         return Ok(MACHINES_STILL_STANDING_STATUS);
     }
-    report(
-        line_of_nothing_of_the_round_left(name, prefix.as_str(), ended, backend_word).as_str(),
-    );
+    report(line_of_nothing_of_the_round_left(name, prefix.as_str(), ended, backend_word).as_str());
     return Ok(0);
 }
 
@@ -387,8 +248,7 @@ fn destroy_every_machine_of_the_prefix<R: RemoteMachineProgramRunner>(
     let names: Vec<String> = read_names(runner, prefix, backend)?;
     let backend_word: &str = kind_word(backend.kind);
     report(
-        line_of_ending_every_machine_of_the_prefix(prefix, names.as_slice(), backend_word)
-            .as_str(),
+        line_of_ending_every_machine_of_the_prefix(prefix, names.as_slice(), backend_word).as_str(),
     );
     let mut failed: Vec<FailedDestroy> = Vec::new();
     for name in &names {

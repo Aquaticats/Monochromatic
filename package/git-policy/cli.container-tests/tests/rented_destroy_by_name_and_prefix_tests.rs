@@ -52,16 +52,8 @@ impl StandInFixture {
         for program in ["mvm", "node"] {
             symlink(stand_in, bin.join(program)).expect("stand-in link");
         }
-        fs::write(
-            standins.join("mvm.json"),
-            format!("{mvm_answers}\n"),
-        )
-        .expect("mvm answers");
-        fs::write(
-            standins.join("node.json"),
-            format!("{node_answers}\n"),
-        )
-        .expect("node answers");
+        fs::write(standins.join("mvm.json"), format!("{mvm_answers}\n")).expect("mvm answers");
+        fs::write(standins.join("node.json"), format!("{node_answers}\n")).expect("node answers");
         return Self {
             root,
             bin,
@@ -108,8 +100,32 @@ impl StandInFixture {
     }
 }
 
-fn listing(text: &str) -> Value {
-    return serde_json::json!([{"status": 0, "stdout": text}]);
+fn answer(
+    status: i64,
+    stdout: Option<&str>,
+) -> Value {
+    let mut fields = serde_json::Map::new();
+    fields.insert(String::from("status"), Value::from(status));
+    if let Some(text) = stdout {
+        fields.insert(String::from("stdout"), Value::String(text.to_owned()));
+    }
+    return Value::Object(fields);
+}
+
+fn answers_of(entries: Vec<Value>) -> Value {
+    return Value::Array(entries);
+}
+
+fn listing_answer(text: &str) -> Value {
+    return answer(0, Some(text));
+}
+
+fn listed_then_empty(listed: &str) -> Value {
+    return answers_of(vec![listing_answer(listed), answer(0, Some(""))]);
+}
+
+fn zero_answers() -> Value {
+    return answers_of(vec![answer(0, None)]);
 }
 
 fn destroyed_names(calls: &[Value]) -> Vec<String> {
@@ -123,7 +139,9 @@ fn destroyed_names(calls: &[Value]) -> Vec<String> {
             .iter()
             .position(|word| return word.as_str() == Some("--name"));
         if let Some(index) = at
-            && let Some(name) = arguments.get(index.saturating_add(1)).and_then(Value::as_str)
+            && let Some(name) = arguments
+                .get(index.saturating_add(1))
+                .and_then(Value::as_str)
         {
             names.push(name.to_owned());
         }
@@ -148,8 +166,8 @@ fn a_running_round_survives_the_destroy_of_another_name_of_its_prefix() {
     let running: &str = "rb-a                    active\nrb-a-checks             active\n";
     let fixture: StandInFixture = StandInFixture::new(
         "survives-another-name",
-        listing(&format!("{running}{running}")),
-        serde_json::json!([{"status": 0}, {"status": 0}]),
+        listing_answer(running),
+        zero_answers(),
     );
     let output: Output = fixture.command(
         gate_binary(),
@@ -161,8 +179,14 @@ fn a_running_round_survives_the_destroy_of_another_name_of_its_prefix() {
         destroyed_names(fixture.calls().as_slice()).is_empty(),
         "{stderr}"
     );
-    assert!(stderr.contains("'rb-b' of the round 'rb-b' is not on the listing"), "{stderr}");
-    assert!(stderr.contains("'rb-b-checks' of the round 'rb-b' is not on the listing"), "{stderr}");
+    assert!(
+        stderr.contains("'rb-b' of the round 'rb-b' is not on the listing"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("'rb-b-checks' of the round 'rb-b' is not on the listing"),
+        "{stderr}"
+    );
     assert!(stderr.contains("nothing of the round 'rb-b'"), "{stderr}");
     assert!(!stderr.contains("ending 'rb-a'"), "{stderr}");
     assert!(!stderr.contains("ending 'rb-a-checks'"), "{stderr}");
@@ -173,8 +197,8 @@ fn a_named_destroy_ends_only_the_named_gate_machine_and_its_checks_machine() {
     let listed: &str = "rb-a                    active\nrb-a-checks             active\nrb-b                    active\nrb-b-checks             active\n";
     let fixture: StandInFixture = StandInFixture::new(
         "named-form",
-        listing(&format!("{listed}{listed}")),
-        serde_json::json!([{"status": 0}, {"status": 0}]),
+        listed_then_empty(listed),
+        answers_of(vec![answer(0, None), answer(0, None)]),
     );
     let output: Output = fixture.command(
         gate_binary(),
@@ -193,17 +217,18 @@ fn a_named_destroy_ends_only_the_named_gate_machine_and_its_checks_machine() {
 #[test]
 fn a_destroy_all_ends_every_machine_of_the_prefix_after_saying_whose_round_answers() {
     let listed: &str = "rb-a                    active\nrb-a-checks             active\nrb-b                    active\nrb-b-checks             active\n";
-    let fixture: StandInFixture = StandInFixture::new(
-        "all-form",
-        serde_json::json!([
-            {"status": 0, "stdout": listed},
-            {"status": 0, "stdout": ""}
-        ]),
-        serde_json::json!([{"status": 0}]),
-    );
+    let fixture: StandInFixture =
+        StandInFixture::new("all-form", listed_then_empty(listed), zero_answers());
     let output: Output = fixture.command(
         gate_binary(),
-        &["--prefix", "rb-", "--backend", "libvirt", "destroy", "--all"],
+        &[
+            "--prefix",
+            "rb-",
+            "--backend",
+            "libvirt",
+            "destroy",
+            "--all",
+        ],
     );
     let stderr: String = stderr_of(&output);
     assert_eq!(output.status.code(), Some(0), "{stderr}");
@@ -221,37 +246,45 @@ fn a_destroy_all_ends_every_machine_of_the_prefix_after_saying_whose_round_answe
             String::from("rb-b-checks"),
         ]
     );
-    assert!(stderr.contains("nothing of the prefix 'rb-' is left standing on the libvirt backend: 4 ended"), "{stderr}");
+    assert!(
+        stderr.contains(
+            "nothing of the prefix 'rb-' is left standing on the libvirt backend: 4 ended"
+        ),
+        "{stderr}"
+    );
 }
 
 #[test]
 fn a_name_that_never_was_counts_as_done_and_ends_nothing() {
     let listed: &str = "rb-a                    active\nrb-a-checks             active\n";
-    let fixture: StandInFixture = StandInFixture::new(
-        "never-was",
-        listing(&format!("{listed}{listed}")),
-        serde_json::json!([{"status": 0}]),
-    );
+    let fixture: StandInFixture =
+        StandInFixture::new("never-was", listing_answer(listed), zero_answers());
     let output: Output = fixture.command(
         gate_binary(),
         &["--prefix", "rb-", "--backend", "libvirt", "destroy", "rb-z"],
     );
     let stderr: String = stderr_of(&output);
     assert_eq!(output.status.code(), Some(0), "{stderr}");
-    assert!(destroyed_names(fixture.calls().as_slice()).is_empty(), "{stderr}");
-    assert!(stderr.contains("'rb-z' of the round 'rb-z' is not on the listing"), "{stderr}");
-    assert!(stderr.contains("'rb-z-checks' of the round 'rb-z' is not on the listing"), "{stderr}");
+    assert!(
+        destroyed_names(fixture.calls().as_slice()).is_empty(),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("'rb-z' of the round 'rb-z' is not on the listing"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("'rb-z-checks' of the round 'rb-z' is not on the listing"),
+        "{stderr}"
+    );
     assert!(stderr.contains("0 ended"), "{stderr}");
 }
 
 #[test]
 fn the_everyday_destroy_task_takes_the_same_two_forms() {
     let listed: &str = "rb-a                    active\nrb-b                    active\nrb-b-checks             active\n";
-    let named_fixture: StandInFixture = StandInFixture::new(
-        "manage-named",
-        listing(&format!("{listed}{listed}")),
-        serde_json::json!([{"status": 0}]),
-    );
+    let named_fixture: StandInFixture =
+        StandInFixture::new("manage-named", listed_then_empty(listed), zero_answers());
     let named: Output = named_fixture.command(
         machine_binary(),
         &["destroy", "--backend", "libvirt", "rb-b"],
@@ -262,24 +295,11 @@ fn the_everyday_destroy_task_takes_the_same_two_forms() {
         destroyed_names(named_fixture.calls().as_slice()),
         vec![String::from("rb-b"), String::from("rb-b-checks")]
     );
-    let all_fixture: StandInFixture = StandInFixture::new(
-        "manage-all",
-        serde_json::json!([
-            {"status": 0, "stdout": listed},
-            {"status": 0, "stdout": ""}
-        ]),
-        serde_json::json!([{"status": 0}]),
-    );
+    let all_fixture: StandInFixture =
+        StandInFixture::new("manage-all", listed_then_empty(listed), zero_answers());
     let all: Output = all_fixture.command(
         machine_binary(),
-        &[
-            "destroy",
-            "--all",
-            "--prefix",
-            "rb",
-            "--backend",
-            "libvirt",
-        ],
+        &["destroy", "--all", "--prefix", "rb", "--backend", "libvirt"],
     );
     let all_stderr: String = stderr_of(&all);
     assert_eq!(all.status.code(), Some(0), "{all_stderr}");
@@ -363,11 +383,8 @@ fn a_refused_round_names_the_running_round_and_offers_a_prefix_then_waiting() {
 
 #[test]
 fn a_machine_name_is_still_required_without_the_all_word() {
-    let fixture: StandInFixture = StandInFixture::new(
-        "parser-refusals",
-        serde_json::json!([]),
-        serde_json::json!([{"status": 0}]),
-    );
+    let fixture: StandInFixture =
+        StandInFixture::new("parser-refusals", answers_of(Vec::new()), zero_answers());
     let output: Output = fixture.command(
         gate_binary(),
         &["--prefix", "rb-", "--backend", "libvirt", "destroy"],
