@@ -127,10 +127,10 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         index: FOLDER_NAMES_ROW,
       },);
       await sequenceOf(FOLDER_NAME_SIZES_ON_THE_WAY_DOWN.map(
-        function leftGivesFolderName(folderName: number,): Action {
+        function leftGivesFolderName(folderNameSizePx: number,): Action {
           return pressingLeftGives(defaultSizesWith({
             paneTitle: PANE_TITLE_TWO_RIGHTS_PX,
-            folderName,
+            folderName: folderNameSizePx,
           },),);
         },
       ),)(session,);
