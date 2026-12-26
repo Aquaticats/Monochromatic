@@ -408,7 +408,7 @@ function Uninstall-Player {
 }
 function Set-DefaultWav {
   & reg.exe add 'HKCU\Software\Classes\.wav' /ve /t REG_SZ /d 'Monochromatic.MusicPlayer.Song' /f | Out-Null
-  & reg.exe delete 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.wav' /f 2>$null | Out-Null
+  Remove-Item -Force -Recurse 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.wav' -ErrorAction SilentlyContinue
   [WinTool]::NotifyAssocChanged()
   $q = (& reg.exe query 'HKCU\Software\Classes\.wav' /ve 2>&1 | Out-String).Trim()
   Trace "default .wav set: $q"
