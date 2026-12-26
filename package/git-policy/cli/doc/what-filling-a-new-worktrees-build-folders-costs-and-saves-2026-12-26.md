@@ -223,14 +223,21 @@ and none of its numbers is used here.
 
 ## Judgement
 
-From these records the filling does not pay:
-nobody waits for it,
-so it buys no add time,
-it still spends background service time and pool writes,
-and its only possible saving,
-a smaller first compile,
-is erased when the source build folder is stale,
-which no record measures.
+The records cannot say whether the filling pays.
+Its cost for a person is nothing,
+because nobody waits for it.
+What it is for is the first build in the new worktree,
+which without it compiles everything,
+and no record measures that build.
+[The decision of 2026-12-24](../../../../doc/decision/cargo-build-dir-host-cache.md) that build folders stay filled stands;
+nothing here speaks against it.
+
+One number asks for work.
+Half of the fillings were settled only 388.5 s or more after their add,
+a quarter after 50 minutes or more.
+A build that starts before that finds an empty folder,
+and the filling then keeps away from it.
+So how long a filling waits in the queue decides how often it helps at all.
 
 ## What the records cannot answer
 
