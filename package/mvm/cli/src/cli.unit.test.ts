@@ -382,6 +382,19 @@ await describe({
     },),
 
     it({
+      name: 'lets --network none reach the hyper-v backend instead of refusing it as a rented machine',
+      fn: async () => {
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'hyper-v', 'create', '--network', 'none', 'quiet-01',],
+          env: NO_BACKEND_ENV,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).not.toContain('network interface',);
+        expect(result.stderr,).not.toContain('provider starts',);
+      },
+    },),
+
+    it({
       name: 'documents --only-what-changed in update help',
       fn: async () => {
         const result = await runMvm({ args: ['update', '--help',], },);

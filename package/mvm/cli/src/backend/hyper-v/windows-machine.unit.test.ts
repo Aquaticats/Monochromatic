@@ -65,13 +65,21 @@ process.env.XDG_CACHE_HOME = join(
 );
 
 const {
+  decodeHyperVThumbnail,
+  encodePng,
   HOST_ROOT_FOLDER_ENV,
   HOST_SCP_COMMAND_ENV,
   HOSTS_FILE_ENV,
   HYPERV_BASE_FOLDER_NAME,
+  HYPERV_SCREEN_HEADER_BYTES,
+  HYPERV_SCREEN_HEIGHT,
+  HYPERV_SCREEN_WIDTH,
   HYPERV_WINDOWS_DIRECT_TIMEOUT_ENV,
   hostNotesPath,
   hyperVBackend,
+  hyperVScreenScript,
+  isAllBlack,
+  parseHyperVScreenAnswer,
   isWindowsMachineFolder,
   NOT_WINDOWS_EXEC_RESULT,
   parseWindowsExecResult,
@@ -298,6 +306,7 @@ async function standInVms(state: string,): Promise<readonly {
   readonly parentPath: string;
   readonly state: string;
   readonly computerName: string;
+  readonly networkAdapter: boolean;
 }[]> {
   try {
     return JSON.parse(await readFile(
@@ -315,6 +324,7 @@ async function standInVms(state: string,): Promise<readonly {
       readonly parentPath: string;
       readonly state: string;
       readonly computerName: string;
+      readonly networkAdapter: boolean;
     }[];
   }
   catch (error: unknown) {
@@ -394,6 +404,18 @@ await describe({
         expect(script,).toContain('MACHINE_ID',);
         expect(script,).toContain('maker.json',);
         expect(script,).toContain('$mvmComputer = \'mvm-win-1\'',);
+        const noNetwork = windowsMachineCreateScript({
+          baseDiskPath: String.raw`C:\ProgramData\mvm\base\windows.vhdx`,
+          computerName: 'mvm-win-1',
+          diskPath: String.raw`C:\ProgramData\mvm\windows-win-1\disk.vhdx`,
+          folder: String.raw`C:\ProgramData\mvm\windows-win-1`,
+          machineName: 'mvm-win-1',
+          memoryGiB: 1,
+          network: 'none',
+          vcpus: 4,
+        },);
+        expect(noNetwork,).not.toContain('-SwitchName',);
+        expect(noNetwork,).toContain('Remove-VMNetworkAdapter -VMName $mvmVm.Name',);
       },
       timeout: 60_000,
     },),
@@ -442,6 +464,60 @@ await describe({
         expect(host,).toContain('ConvertFrom-Json',);
         expect(host,).toContain('[Console]::In.ReadToEnd()',);
         expect(host,).not.toContain('[Console]::Out.WriteLine($mvmPassword)',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'asks the Hyper-V management service for a raw 16-bit thumbnail and decodes it to RGB, refusing a short one',
+      fn: async () => {
+        const script = hyperVScreenScript({
+          machineId: '11111111-2222-3333-4444-555555555555',
+          rawPath: String.raw`C:\ProgramData\mvm\win-1\screen.bin`,
+        },);
+        expect(script,).toContain('GetVirtualSystemThumbnailImage',);
+        expect(script,).toContain('SCREEN_STATE',);
+        expect(script,).toContain('Get-VM -Id $mvmId',);
+        expect(parseHyperVScreenAnswer('SCREEN_RAW 1024 768\n'),).toEqual({ kind: 'raw', },);
+        expect(parseHyperVScreenAnswer('SCREEN_STATE Off\n'),).toEqual({ kind: 'off', state: 'Off', },);
+        expect(parseHyperVScreenAnswer('SCREEN_ERROR no picture\n'),).toEqual({ kind: 'error', reason: 'no picture', },);
+        expect(parseHyperVScreenAnswer('SCREEN_GONE\n'),).toEqual({ kind: 'gone', },);
+        const raw = Buffer.alloc(
+          HYPERV_SCREEN_HEADER_BYTES
+          + (HYPERV_SCREEN_WIDTH * HYPERV_SCREEN_HEIGHT * 2),
+        );
+        raw.writeUInt16LE(0xF800, HYPERV_SCREEN_HEADER_BYTES,);
+        const picture = decodeHyperVThumbnail(raw,);
+        expect(picture.width,).toBe(HYPERV_SCREEN_WIDTH,);
+        expect(picture.height,).toBe(HYPERV_SCREEN_HEIGHT,);
+        expect([...picture.pixels.subarray(0, 3,),],).toEqual([255, 0, 0,],);
+        expect(isAllBlack(picture,),).toBe(false,);
+        const png = await encodePng(picture,);
+        expect([...png.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
+        expect(() => decodeHyperVThumbnail(Buffer.alloc(4,),),).toThrow('less than',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'refuses --network none on a Linux machine naming the missing hv_sock and file-copy paths rather than impossibility',
+      fn: async () => {
+        let refused: unknown;
+        try {
+          await hyperVBackend.create({
+            host: 'x13-win',
+            memoryGiB: 1,
+            name: 'linux-none',
+            network: 'none',
+            vcpus: 2,
+          },);
+        }
+        catch (error: unknown) {
+          refused = error;
+        }
+        const text = String(refused,);
+        expect(text,).toContain('hv_sock',);
+        expect(text,).toContain('file-copy',);
+        expect(text,).toContain('Default Switch',);
+        expect(text,).not.toContain('cannot',);
       },
       timeout: 60_000,
     },),
@@ -541,6 +617,8 @@ await describe({
             expect(second?.parentPath,).toBe(base,);
             expect(first?.id,).not.toBe(second?.id,);
             expect(first?.computerName,).not.toBe(second?.computerName,);
+            expect(first?.networkAdapter,).toBe(true,);
+            expect(second?.networkAdapter,).toBe(true,);
             expect(await readFile(base,),).toEqual(baseBytes,);
             const childBytes = await readFile(first?.diskPath ?? '',);
             expect(childBytes.equals(baseBytes,),).toBe(false,);
@@ -656,6 +734,98 @@ await describe({
               by: 'name',
               word: 'win-2',
             },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'makes a Windows machine without an adapter with --network none, runs a command and copies files both ways, and saves its screen while refusing an off machine, a black frame and no picture',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            const created = await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-none',
+              network: 'none',
+              vcpus: 2,
+            },);
+            expect(created.osFamily,).toBe('windows',);
+            const vms = await standInVms(world.state,);
+            expect(vms,).toHaveLength(1,);
+            expect(vms[0]?.networkAdapter,).toBe(false,);
+            const ran = await hyperVBackend.exec({
+              name: 'win-none',
+              standardInput: 'end',
+              words: ['Write-Output hi',],
+            },);
+            expect(ran.exitCode,).toBe(0,);
+            expect(ran.stdout,).toBe('hi\n',);
+            const hostIn = join(world.root, 'no-net.bin',);
+            const bytes = Buffer.from([0, 1, 2, 255, 254,],);
+            await writeFile(hostIn, bytes,);
+            const pushed = await hyperVBackend.pushFile({
+              guestPath: String.raw`C:\Temp\no-net.bin`,
+              hostPath: hostIn,
+              name: 'win-none',
+            },);
+            expect(pushed,).toBe(String.raw`C:\Temp\no-net.bin`,);
+            const pulled = await hyperVBackend.pullFile({
+              guestPath: String.raw`C:\Temp\no-net.bin`,
+              name: 'win-none',
+            },);
+            expect(pulled.equals(bytes,),).toBe(true,);
+            const target = join(world.root, 'win-none.png',);
+            expect(await hyperVBackend.screenshot?.({ file: target, name: 'win-none', },),).toBe(target,);
+            const png = await readFile(target,);
+            expect([...png.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
+            const refused = join(world.root, 'refused.png',);
+            await world.setWorld({ screenMode: 'black', },);
+            let black: unknown;
+            try {
+              await hyperVBackend.screenshot?.({ file: refused, name: 'win-none', },);
+            }
+            catch (error: unknown) {
+              black = error;
+            }
+            expect(String(black,),).toContain('all black',);
+            expect(await pathStands(refused,),).toBe(false,);
+            await world.setWorld({ screenMode: 'no-picture', },);
+            let noPicture: unknown;
+            try {
+              await hyperVBackend.screenshot?.({ file: refused, name: 'win-none', },);
+            }
+            catch (error: unknown) {
+              noPicture = error;
+            }
+            expect(String(noPicture,),).toContain('no thumbnail',);
+            expect(String(noPicture,),).toContain('no display',);
+            expect(await pathStands(refused,),).toBe(false,);
+            await world.setWorld({},);
+            const vmFile = join(world.state, 'x13-win', 'hyperv-vms.json',);
+            const stored = JSON.parse(await readFile(vmFile, 'utf8',),) as Record<string, unknown>[];
+            await writeFile(vmFile, JSON.stringify(stored.map(function turnedOff(entry,) {
+              return { ...entry, state: 'Off', };
+            },),),);
+            let off: unknown;
+            try {
+              await hyperVBackend.screenshot?.({ file: refused, name: 'win-none', },);
+            }
+            catch (error: unknown) {
+              off = error;
+            }
+            expect(String(off,),).toContain('not running',);
+            expect(String(off,),).toContain('Off',);
+            expect(await pathStands(refused,),).toBe(false,);
+            await hyperVBackend.destroy({ word: 'win-none', },);
           },
         );
       },

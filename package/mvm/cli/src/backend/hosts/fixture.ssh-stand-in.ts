@@ -51,6 +51,34 @@ const SILENT_HOLD_MS = 86_400_000;
 const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
 
 /**
+ Width of the stand-in Hyper-V thumbnail, matching the 1024 the mvm scripts ask
+ for.
+ */
+const STAND_IN_SCREEN_WIDTH = 1_024;
+
+/**
+ Height of the stand-in Hyper-V thumbnail, matching the 768 the mvm scripts ask
+ for.
+ */
+const STAND_IN_SCREEN_HEIGHT = 768;
+
+/**
+ Bytes the stand-in Hyper-V thumbnail puts before its 16-bit pixels.
+ */
+const STAND_IN_SCREEN_HEADER_BYTES = 4;
+
+/**
+ Bytes of one stand-in 16-bit RGB565 thumbnail pixel.
+ */
+const STAND_IN_SCREEN_BYTES_PER_PIXEL = 2;
+
+/**
+ One non-black stand-in pixel value, a made-up boundary value standing for a
+ drawn frame rather than any real screen.
+ */
+const STAND_IN_SCREEN_PIXEL = 0x00_1F;
+
+/**
  Progress text a guest PowerShell writes to standard error when
  `$ProgressPreference` is not set before the first statement.
  */
@@ -251,6 +279,7 @@ type AliasWorld = {
   readonly execStdout?: string;
   readonly execStdoutBase64?: string;
   readonly mode?: string;
+  readonly screenMode?: string;
   readonly pauseContains?: string;
   readonly pauseReached?: string;
   readonly pauseRelease?: string;
@@ -427,6 +456,7 @@ async function readWorld({
       ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
       ...((typeof parsed.execStdoutBase64) === 'string' ? { execStdoutBase64: parsed.execStdoutBase64, } : {}),
       ...(mode === undefined ? {} : { mode, }),
+      ...((typeof parsed.screenMode) === 'string' ? { screenMode: parsed.screenMode, } : {}),
       ...(pauseContains === undefined ? {} : { pauseContains, }),
       ...(pauseReached === undefined ? {} : { pauseReached, }),
       ...(pauseRelease === undefined ? {} : { pauseRelease, }),
@@ -1328,6 +1358,7 @@ type StandInHyperVVM = {
   readonly state: string;
   readonly computerName: string;
   readonly mac: string;
+  readonly networkAdapter: boolean;
 };
 
 /**
@@ -1377,6 +1408,7 @@ async function readHyperVVms(alias: string,): Promise<StandInHyperVVM[]> {
         id: textOf(value.id,),
         mac: textOf(value.mac,),
         name: textOf(value.name,),
+        networkAdapter: value.networkAdapter !== false,
         parentPath: textOf(value.parentPath,),
         state: textOf(value.state,),
       },);
@@ -2164,6 +2196,8 @@ async function runPowerShellScript({
         6,
       )}`.toUpperCase(),
       name,
+      networkAdapter: script.includes("-SwitchName 'Default Switch'",)
+        && !script.includes('Remove-VMNetworkAdapter',),
       parentPath,
       state: 'Off',
     },);
@@ -2606,6 +2640,90 @@ async function runPowerShellScript({
       status: 0,
       stderr: '',
       stdout: '',
+    };
+  }
+  if (script.includes('# mvm-hyper-v-screenshot')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the script looks up.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmId = ',
+      script,
+    },);
+    /**
+     Raw file path the script writes.
+     */
+    const rawPath = quotedAfter({
+      marker: '$mvmRaw = ',
+      script,
+    },);
+    /**
+     Machine record the stand-in host knows.
+     */
+    const vm = (await readHyperVVms(alias,)).find(function sameId(entry,) {
+      return entry.id === machineId;
+    },);
+    if (vm === undefined) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'SCREEN_GONE\n',
+      };
+    }
+    if (vm.state !== 'Running') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `SCREEN_STATE ${vm.state}\n`,
+      };
+    }
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    if (world.screenMode === 'no-picture') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'SCREEN_ERROR the thumbnail call returned no picture\n',
+      };
+    }
+    /**
+     Byte length of the raw stand-in thumbnail.
+     */
+    const length = STAND_IN_SCREEN_HEADER_BYTES
+      + (STAND_IN_SCREEN_WIDTH * STAND_IN_SCREEN_HEIGHT
+        * STAND_IN_SCREEN_BYTES_PER_PIXEL);
+    /**
+     Raw stand-in thumbnail bytes.
+     */
+    const raw = Buffer.alloc(length,);
+    if (world.screenMode !== 'black')
+      raw.writeUInt16LE(STAND_IN_SCREEN_PIXEL, STAND_IN_SCREEN_HEADER_BYTES,);
+    await mkdir(
+      rawPath.slice(
+        0,
+        Math.max(
+          rawPath.lastIndexOf('/',),
+          rawPath.lastIndexOf('\\',),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await writeFile(rawPath, raw,);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `SCREEN_RAW ${String(STAND_IN_SCREEN_WIDTH,)} ${String(STAND_IN_SCREEN_HEIGHT,)}\n`,
     };
   }
   if (script.includes('# mvm-windows-iso',)) {
