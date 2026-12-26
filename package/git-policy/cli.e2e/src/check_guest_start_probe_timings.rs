@@ -84,7 +84,10 @@ use crate::check_guest_start_probe_scripts_timings::timings_boot_first_script;
 /// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-program-runner';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
-/// Import the host answer reader and the missing-machine check the reboot wait shares.
+/// Import the reader of one host command's answer.
+/// What:
+///  `answer_of_host_command` runs a command on this computer
+///  and answers its status with both of its streams.
 /// Why:
 ///  the poll needs both streams to tell a gone machine from a guest that has not answered yet,
 ///  and the reboot command's status is the only thing the arm reads from it.
@@ -92,7 +95,6 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { answerOfHostCommand } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-step-commands';
-/// import { askMachineTwice, machineGoneSentence } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-machine-gone';
 /// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::answer_of_host_command;
 /// What:
@@ -108,6 +110,20 @@ use git_policy_cli_container_tests::guest_execution_step_commands::answer_of_hos
 /// import type { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-chosen-run';
 /// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the check for a rented machine that is gone.
+/// What:
+///  `guest_host_no_machine_words` recognizes the words of a host command that found no machine,
+///  `ask_machine_twice` then asks for the machine itself,
+///  `MachineAnswer` is what that says,
+///  and `machine_gone_sentence` is the sentence of the refusal.
+/// Why:
+///  the wait for the reboot ends at once when the machine is gone,
+///  instead of asking a machine that never answers until the time is over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askMachineTwice, guestHostNoMachineWords, machineGoneSentence, type MachineAnswer } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-machine-gone';
+/// ```
 use git_policy_cli_container_tests::guest_script_machine_gone::{
     MachineAnswer,
     ask_machine_twice,

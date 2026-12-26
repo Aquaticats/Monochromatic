@@ -41,8 +41,10 @@ name = "monochromatic-sound-engine"
 version = "0.1.0"
 dependencies = [
  "monochromatic-time-growth-with-input-size",
+ "ringbuf",
  "sound-output-recovery",
  "tracing",
+ "truepeak-core",
 ]
 
 [[package]]
@@ -160,6 +162,13 @@ name = "tracing-core"
 version = "0.1.37"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
+
+[[package]]
+name = "truepeak-core"
+version = "0.4.0"
+dependencies = [
+ "tracing",
+]
 
 [[package]]
 name = "unicode-ident"

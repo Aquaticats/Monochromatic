@@ -95,7 +95,7 @@ fn changed_code_line_changes_id_and_changed_comment_does_not() {
     copy_measuring_sources(&root, code_dir.path());
     let changed_meter = code_dir.path().join("src/meter.rs");
     let text = fs::read_to_string(&changed_meter).expect("read meter for code edit");
-    let changed = text.replacen("return self.peak;", "return self.peak + 0.0;", 1);
+    let changed = text.replacen("return self.largest;", "return self.largest + 0.0;", 1);
     assert_ne!(changed, text, "the meter copy contains the edited line");
     fs::write(&changed_meter, changed).expect("write code edit");
     assert_ne!(measuring_code_id(code_dir.path()), base);
