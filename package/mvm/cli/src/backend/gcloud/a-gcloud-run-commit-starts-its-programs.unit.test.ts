@@ -1236,6 +1236,8 @@ await describe({
           commands: SMALL_COMMAND,
           waitPolls: SMALL_WAIT_POLLS,
         },);
+        if (small.result.exitCode !== 0)
+          throw new Error(`the small run exited ${String(small.result.exitCode,)}: ${small.result.stderr}`,);
         expect(small.result.exitCode,).toBe(0,);
         /**
          The run with several commands and one operation poll.
@@ -1244,6 +1246,8 @@ await describe({
           commands: LARGE_COMMAND,
           waitPolls: LARGE_WAIT_POLLS,
         },);
+        if (large.result.exitCode !== 0)
+          throw new Error(`the large run exited ${String(large.result.exitCode,)}: ${large.result.stderr}`,);
         expect(large.result.exitCode,).toBe(0,);
         for (const run of [small, large,]) {
           /**
