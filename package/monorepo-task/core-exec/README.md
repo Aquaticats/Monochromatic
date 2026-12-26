@@ -3428,16 +3428,20 @@ unapproved and non-final,
 written by Claude on 2026-12-26,
 no review by another vendor has read it.
 
-The closure rule check,
-the Rust lint check and the Rust tests check take one Namespace machine of 16 processors
+The closure rule check and the Rust lint check take one Namespace machine of 16 processors
 when that saves at least twelve minutes of a GitHub machine,
 and GitHub's machines otherwise.
+The Rust tests check is prepared for it in the same way and stays on GitHub:
+it tests one crate after another,
+and so one machine took 39 minutes for all crates
+(run 51965926356)
+where the longest of GitHub's ten legs took 31.
 `ci-push-checks-where-the-rust-jobs-run.ts` decides it in the plan,
 from the measured times of the selected packages.
 The plan writes the choice into the check's matrix leg as `namespace`,
 which the job's `runs-on` and its last step read,
 so the number of legs and the machine always fit each other.
-A plan that itself runs on a GitHub machine sends all three there:
+A plan that itself runs on a GitHub machine sends them there:
 the daily run,
 a request from a fork,
 and every run while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.

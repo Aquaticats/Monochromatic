@@ -89,10 +89,27 @@ await describe({
   ],
 },);
 
+await describe({
+  name: rustTestsShardMatrixOf.name,
+  children: [
+    it({
+      name: 'leaves the tests on GitHub also for a long selection, while one leg tests one crate after another',
+      fn: async () => {
+        expect(rustTestsShardMatrixOf({
+          packages: MANY_CRATES,
+          runnerName: NAMESPACE_RUNNER,
+        },),).toBe(rustTestsShardMatrixOf({
+          packages: MANY_CRATES,
+          runnerName: GITHUB_RUNNER,
+        },),);
+      },
+    },),
+  ],
+},);
+
 await Promise.all([
   closureShardMatrixOf,
   rustLintShardMatrixOf,
-  rustTestsShardMatrixOf,
 ].map(async function describeMatrix(matrixOf,): Promise<void> {
   await describe({
     name: matrixOf.name,
