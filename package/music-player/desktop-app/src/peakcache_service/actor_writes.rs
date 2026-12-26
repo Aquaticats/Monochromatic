@@ -264,7 +264,7 @@ impl ActorState {
         // What: hold one open count for the whole batch, and skip it when the drive is leaving.
         // Why: a refusal is not a vanished file; the few levels are measured again at the next start.
         let _whole_batch_open =
-            match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+            match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_is_leaving_for_whole_work() {
                 Ok(guard) => guard,
                 Err(_) => {
                     tracing::debug!(

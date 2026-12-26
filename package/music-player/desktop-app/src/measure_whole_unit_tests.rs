@@ -92,7 +92,8 @@ fn opens_by_time_locks(
     let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
         .map(|path| {
-            return crate::peakcache::listed_from_path_while_the_drive_is_counted(path).expect("fixture metadata is readable");
+            return crate::peakcache::listed_from_path_while_the_drive_is_counted(path)
+                .expect("fixture metadata is readable");
         })
         .collect();
     let mut library = truepeak_core::PrivacyCacheLibrary::open(
@@ -252,7 +253,8 @@ fn a_quit_leaves_the_levels_and_the_locks_that_were_still_to_be_written() {
     let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
         .map(|path| {
-            return crate::peakcache::listed_from_path_while_the_drive_is_counted(path).expect("fixture metadata is readable");
+            return crate::peakcache::listed_from_path_while_the_drive_is_counted(path)
+                .expect("fixture metadata is readable");
         })
         .collect();
     library
