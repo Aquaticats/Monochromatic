@@ -199,6 +199,9 @@ export function createGcloudRunCommitPort({
       return (kind === 'capacity') || (kind === 'outage');
     },
     kind: 'gcloud',
+    nameIsTaken(error: unknown,): boolean {
+      return kindOfGcloudRunCommitFailure(error,) === 'name-taken';
+    },
     removesLeftMachinesItself: true,
     async listTemplates(): Promise<readonly string[]> {
       /**
@@ -345,6 +348,7 @@ export function createGcloudRunCommitPort({
         detail: `gcloud compute ssh exited ${String(code,)}`,
       },);
     },
+    guestFlushesDiskBeforeTemplateSave: true,
     templateBeforeCommand: true,
     templateIsStaged: true,
     validateName(name: string,): void {

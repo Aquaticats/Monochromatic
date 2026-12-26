@@ -181,6 +181,179 @@ function onThisHost({
 }
 
 /**
+ Maps one guest path into this host's pretend guest folder: a path below `/root`
+ or the login account's home moves under the folder, and a path already there
+ stays as it is.
+
+ @param guestPath - path the guest names
+
+ @param folder - folder holding the guest
+
+ @returns the host path
+
+ @example
+ ```ts
+ standInGuestHostPath({ folder: '/g', guestPath: '/root/a' }); // '/g/root/a'
+ ```
+ */
+export function standInGuestHostPath({
+  folder,
+  guestPath,
+}: {
+  readonly folder: string;
+  readonly guestPath: string;
+},): string {
+  if (guestPath.startsWith(`${folder}/`,))
+    return guestPath;
+  if (guestPath.startsWith(GUEST_ROOT_PREFIX,)) {
+    return join(
+      folder,
+      guestPath,
+    );
+  }
+  if (guestPath.startsWith(GUEST_HOME_PREFIX,)) {
+    return join(
+      folder,
+      'home',
+      'ubuntu',
+      guestPath.slice(GUEST_HOME_PREFIX.length,),
+    );
+  }
+  return guestPath;
+}
+
+/**
+ Runs one command in the pretend guest and answers its status and both streams.
+
+ @param command - line the guest's shell reads
+
+ @param folder - folder holding the guest
+
+ @param input - text the command's standard input receives, when any
+
+ @returns status and both streams
+
+ @example
+ ```ts
+ await runStandInGuestCommand({ command: 'true', folder });
+ ```
+ */
+export async function runStandInGuestCommand({
+  command,
+  folder,
+  input,
+}: {
+  readonly command: string;
+  readonly folder: string;
+  readonly input?: string;
+},): Promise<{
+  readonly status: number;
+  readonly stderr: string;
+  readonly stdout: string
+}> {
+  /**
+   Where the guest's temporary files go.
+   */
+  const temporary = join(
+    folder,
+    'tmp',
+  );
+  /**
+   The command's process.
+   */
+  const child = spawn(
+    '/bin/sh',
+    [
+      '-c',
+      onThisHost({
+        command,
+        folder,
+      },),
+    ],
+    {
+      cwd: temporary,
+      env: {
+        PATH: `${join(
+          folder,
+          'bin',
+        )}:/usr/bin:/bin`,
+        TMPDIR: temporary,
+      },
+      stdio: [
+        (input === undefined) ? 'ignore' : 'pipe',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   Chunks of standard output.
+   */
+  const out: Buffer[] = [];
+  /**
+   Chunks of standard error.
+   */
+  const err: Buffer[] = [];
+  /**
+   Standard output stream of the command.
+   */
+  const { stdout, } = child;
+  stdout?.on(
+    'data',
+    function printed(chunk: Buffer,) {
+      out.push(chunk,);
+    },
+  );
+  /**
+   Standard error stream of the command.
+   */
+  const { stderr, } = child;
+  stderr?.on(
+    'data',
+    function complained(chunk: Buffer,) {
+      err.push(chunk,);
+    },
+  );
+  if (input !== undefined) {
+    /**
+     Standard input stream of the command.
+     */
+    const { stdin, } = child;
+    stdin?.on(
+      'error',
+      function ignoreClosedInput() {
+        // A command that reads nothing may have ended before its input is written.
+      },
+    );
+    stdin?.end(input,);
+  }
+  /**
+   What the close event carried.
+   */
+  const closed: unknown[] = await once(
+    child,
+    'close',
+  );
+  /**
+   Exit status.
+   */
+  const [code,] = closed;
+  /**
+   Complete standard error bytes.
+   */
+  const stderrBytes = Buffer.concat(err,);
+  /**
+   Complete standard output bytes.
+   */
+  const stdoutBytes = Buffer.concat(out,);
+  return {
+    status: ((typeof code) === 'number') ? code : 1,
+    stderr: stderrBytes.toString('utf8',),
+    stdout: stdoutBytes.toString('utf8',),
+  };
+}
+
+/**
  Makes a guest holding the named files below a folder of its `/root`.
 
  @param folder - folder to make the guest in

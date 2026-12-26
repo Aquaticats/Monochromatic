@@ -22,6 +22,7 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { BEAM_FULL_NAME_MAX_CHARS, } from '../dist/final/node/index.mjs';
 import {
   createSandbox,
   fakeVirshEnv,
@@ -284,6 +285,34 @@ await describe({
             expect(listed.stdout,).not.toContain('`mvm destroy <name>` ends the remains',);
           },
         },),
+        it({
+          name: 'destroy ends a machine a person named when a kept template carries the same name, and leaves the template',
+          fn: async () => {
+            await using sandbox = await createSandbox({
+              domains: [{
+                name: 'mvm-memory-rented-e0123',
+                state: 'running',
+              },],
+            },);
+            /**
+             Template name shared with the machine.
+             */
+            const templateName = 'memory-rented-e0123';
+            await writeLocalTemplate({
+              name: templateName,
+              sandbox,
+            },);
+            const destroyed = await runCli({
+              args: ['destroy', templateName,],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(destroyed.exitCode,).toBe(0,);
+            expect(destroyed.stdout,).toContain(`VM ${templateName} destroyed`,);
+            expect(await entriesUnder({ path: localTemplatesDirectory(sandbox,), },),)
+              .toEqual([`${templateName}.qcow2`,],);
+          },
+        },),
       ],
     },),
 
@@ -539,6 +568,61 @@ await describe({
             expect(listed.stdout,).not.toContain('`mvm destroy <name>` ends the remains',);
           },
         },),
+        it({
+          name: 'destroy ends a machine a person named when a kept template disk carries the same name, and leaves the template disk',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             Name shared by the machine and the kept template.
+             */
+            const name = 'memory-rented-e0123';
+            /**
+             Full name Google Cloud lists both under.
+             */
+            const fullName = `mvm-${name}`;
+            /**
+             State directory holding one machine and one kept template disk of the same name.
+             */
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [{
+                  labels: {
+                    mvm: 'true',
+                    'mvm-template': name,
+                  },
+                  name: fullName,
+                  zone: 'northamerica-northeast1-a',
+                },],
+                instances: [{
+                  machineType: 'n4-highcpu-4',
+                  name: fullName,
+                  status: 'RUNNING',
+                  zone: 'northamerica-northeast1-b',
+                },],
+                zones: [{
+                  name: 'northamerica-northeast1-a',
+                  region: 'northamerica-northeast1',
+                }, {
+                  name: 'northamerica-northeast1-b',
+                  region: 'northamerica-northeast1',
+                },],
+              },
+            },);
+            const destroyed = await runCli({
+              args: ['destroy', name,],
+              backendWords: ['--backend', 'gcloud',],
+              env: gcloudEnv({ state, },),
+              sandbox,
+            },);
+            expect(destroyed.exitCode,).toBe(0,);
+            expect(destroyed.stdout,).toContain(`VM ${name} destroyed`,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toHaveLength(1,);
+            expect(world.disks?.[0]?.name,).toBe(fullName,);
+          },
+        },),
       ],
     },),
 
@@ -570,6 +654,37 @@ await describe({
             expect(removed.exitCode,).toBe(0,);
             expect(removed.stdout,).toContain('removed',);
             expect(removed.stdout,).toContain('wt-keep',);
+            const world = await readBeamWorld({ state, },);
+            expect(world.templates ?? {},).toEqual({},);
+          },
+        },),
+        it({
+          name: 'removes a kept Beam template whose name is as long as Beam allows for templates',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             Longest template name Beam takes; mvm's machine prefix does not count against it.
+             */
+            const longest = 'wt-'.padEnd(
+              BEAM_FULL_NAME_MAX_CHARS,
+              'a',
+            );
+            /**
+             State directory holding that one template.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: { templates: { [longest]: true, }, },
+            },);
+            const removed = await runCli({
+              args: ['remove-template', longest,],
+              backendWords: ['--backend', 'beam',],
+              env: beamEnv({ state, },),
+              sandbox,
+            },);
+            expect(removed.stderr,).not.toContain('name limit',);
+            expect(removed.exitCode,).toBe(0,);
             const world = await readBeamWorld({ state, },);
             expect(world.templates ?? {},).toEqual({},);
           },
@@ -722,6 +837,42 @@ await describe({
             expect(listed.stdout,).toContain('mvm --backend beam remove-template wt-keep',);
             expect(listed.stdout,).toContain('mvm --backend beam destroy left-over',);
             expect(listed.stdout,).not.toContain('`mvm destroy <name>` ends the remains',);
+          },
+        },),
+        it({
+          name: 'destroy ends a machine a person named when a kept template carries the same name, and leaves the template',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             Name shared by the machine and the kept template.
+             */
+            const name = 'memory-rented-e0123';
+            /**
+             State directory holding one machine and one kept template of the same name.
+             */
+            const state = await prepareBeamWorld({
+              machines: {
+                [`mvm-${name}`]: standInMachine({
+                  memoryGiB: 4,
+                  name: `mvm-${name}`,
+                  tier: 'spot',
+                  vcpus: 2,
+                },),
+              },
+              sandbox,
+              scenario: { templates: { [name]: true, }, },
+            },);
+            const destroyed = await runCli({
+              args: ['destroy', name,],
+              backendWords: ['--backend', 'beam',],
+              env: beamEnv({ state, },),
+              sandbox,
+            },);
+            expect(destroyed.exitCode,).toBe(0,);
+            expect(destroyed.stdout,).toContain(`VM ${name} destroyed`,);
+            const world = await readBeamWorld({ state, },);
+            expect(world.machines ?? {},).toEqual({},);
+            expect(world.templates ?? {},).toEqual({ [name]: true, },);
           },
         },),
       ],

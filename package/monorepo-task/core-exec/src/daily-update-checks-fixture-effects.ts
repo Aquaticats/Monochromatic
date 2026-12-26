@@ -64,7 +64,7 @@ export function snapshotOfTracked({
 }
 
 /**
- Stands in for the journal: the fixture keeps none.
+ Stands in for the journal of a fixture world that keeps none.
 
  @example
  ```ts
@@ -72,7 +72,7 @@ export function snapshotOfTracked({
  ```
  */
 export function keepNoJournal(): void {
-  // The fixture keeps no journal.
+  // The fixture keeps no journal here.
 }
 
 /**
@@ -186,7 +186,10 @@ export function updateEffects({
         .push(request,);
       return Promise.resolve();
     },
-    log: keepNoJournal,
+    log: function log(line,): void {
+      world.logs
+        .push(line,);
+    },
   };
 }
 

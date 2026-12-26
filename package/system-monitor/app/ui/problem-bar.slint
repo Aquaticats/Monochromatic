@@ -1,0 +1,41 @@
+import { Button } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+
+// Says what is wrong. It goes when that is over, or with a button where only the person can tell.
+export component ProblemBar inherits Rectangle {
+    in property <string> text;
+    in property <bool> can-close;
+    // The coloured edge is the one next to the graphs.
+    in property <bool> is-at-the-bottom;
+    callback closed();
+
+    background: Theme.raised;
+    height: self.preferred-height;
+
+    Rectangle {
+        y: root.is-at-the-bottom ? 0px : root.height - 1px;
+        height: 1px;
+        background: Theme.mistake;
+    }
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: Theme.text-start;
+        spacing: 12px;
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 13px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            accessible-role: AccessibleRole.text;
+        }
+        if root.can-close: VerticalLayout {
+            alignment: center;
+            Button {
+                text: "Close";
+                clicked => { root.closed(); }
+            }
+        }
+    }
+}

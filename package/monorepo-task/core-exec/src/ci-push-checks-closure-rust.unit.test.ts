@@ -284,7 +284,7 @@ await describe({
             const decision = await closureDecisionAfter({ paths: ['monochromatic-lint.config.jsonc',], },);
             expect(decision?.run,).toBe(true,);
             expect(decision?.packages,).toBe('package/a/core package/b/core package/c/core',);
-            expect(decision?.reason,).toContain('a shared input changed',);
+            expect(decision?.reason,).toContain('shared input monochromatic-lint.config.jsonc changed',);
           },
         },),
         it({

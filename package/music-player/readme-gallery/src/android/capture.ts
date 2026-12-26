@@ -1,8 +1,9 @@
 /**
- The Android capture's own run: the libraries it opens, the emulators it drives per device, and the PNGs it promises.
+ The Android capture's own run: the libraries it opens, the emulators it drives per private AVD, and the PNGs it
+ promises.
 
  It is the Android half of `../capture.ts`: that module starts a compositor per session and shoots its window, and this
- one starts an emulator per device, prepares its guest, and hands each session to `./session.ts`.
+ one starts an emulator per private AVD, prepares its guest, and hands each session to `./session.ts`.
 
  @example
  ```ts
@@ -56,10 +57,10 @@ import {
   ANDROID_SESSIONS,
   type AndroidLibrary,
   type AndroidSession,
-  sessionsOfDevice,
+  sessionsOfAvd,
 } from './sessions.ts';
 import {
-  ANDROID_DEVICES,
+  ANDROID_AVDS,
   SETUPS,
 } from './setups.ts';
 
@@ -153,29 +154,29 @@ export async function captureAndroidGallery(
    Every PNG the capture wrote, in order.
    */
   const captured: CapturedAndroidPng[] = [];
-  for (const device of ANDROID_DEVICES) {
+  for (const avd of ANDROID_AVDS) {
     /**
-     The sessions of this device the caller asked for.
+     The sessions of this AVD the caller asked for.
      */
     const sessions = sessionsToRun({
       only: request.only,
-      sessions: sessionsOfDevice(device,),
+      sessions: sessionsOfAvd(avd,),
     },);
     if (sessions.length === 0)
       continue;
     /**
-     What this device's launch needs.
+     What this AVD's launch needs.
      */
     const launch: EmulatorRequest = {
       androidRoot,
       logDirectory: shotDirectory,
     };
     /**
-     This device's emulator, which the block below ends when it finishes or throws.
+     This AVD's emulator, which the block below ends when it finishes or throws.
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- one emulator at a time keeps a capture to one capped guest
     await using emulator = await startEmulator({
-      device,
+      avd,
       request: launch,
     },);
     {
@@ -214,7 +215,7 @@ export async function captureAndroidGallery(
         // oxlint-disable-next-line eslint/no-await-in-loop -- one session at a time drives one emulator
         captured.push(...await runOneAndroidSession({
           adb: emulator.adb,
-          device,
+          device: emulator.device,
           entry,
           pngDirectory,
           shotDirectory,
@@ -239,7 +240,7 @@ export async function captureAndroidGallery(
 
  @example
  ```ts
- sessionsToRun({ only: 'fold-cover-light', sessions: sessionsOfDevice('fold',), },).length; // 1
+ sessionsToRun({ only: 'fold-cover-light', sessions: sessionsOfAvd('fold',), },).length; // 1
  ```
  */
 export function sessionsToRun(

@@ -1250,10 +1250,53 @@ files(
 )
 
 files(
+    name="workspace_sources_package_config_flatpak-r2-worker",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/r2-bucket-worker-support/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_config_r2-bucket-worker-support",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/r2-bucket-worker-support/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_config_lfs-r2-worker",
     sources=[
         "package/async-time/core/**",
         "package/caught-value/core/**",
+        "package/config/r2-bucket-worker-support/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
@@ -7252,6 +7295,7 @@ adhoc_tool(
         "//package/claude-cpu-cap/daemon:build",
         "//package/cloudflare-worker/rand:build",
         "//package/codex-plugin/bash-limit:build",
+        "//package/config/flatpak-r2-worker:build",
         "//package/config/lfs-r2-worker:build",
         "//package/config/opensnitch-ebpf-module-rebuild:build",
         "//package/config/oxlint:build",
@@ -7418,6 +7462,8 @@ adhoc_tool(
         "//package/ssg/aquati.cat:build",
         "//package/starting-and-watching-programs/core-rust:build",
         "//package/syllable-break-demo/app:build",
+        "//package/system-monitor/app:build",
+        "//package/system-monitor/core-rust:build",
         "//package/terminal-recording/player-page:build",
         "//package/terminal-exec/cli:build",
         "//package/terminal/app:build",
@@ -7508,6 +7554,7 @@ adhoc_tool(
         "//package/claude-code-plugin/stop-reminder:watch.build",
         "//package/claude-code-plugin/terminal-title:watch.build",
         "//package/cloudflare-worker/rand:watch.build",
+        "//package/config/flatpak-r2-worker:watch.build",
         "//package/config/lfs-r2-worker:watch.build",
         "//package/config/oxlint:watch.build",
         "//package/config/rolldown:watch.build",
@@ -7688,6 +7735,8 @@ adhoc_tool(
         "//package/claude-code-plugin/terminal-title:test.unit",
         "//package/claude-cpu-cap/daemon:test.unit",
         "//package/cloudflare-worker/rand:test.unit",
+        "//package/config/flatpak-r2-worker:test.unit",
+        "//package/config/r2-bucket-worker-support:test.unit",
         "//package/config/lfs-r2-worker:test.unit",
         "//package/config/opensnitch-ebpf-module-rebuild:test.unit",
         "//package/config/oxlint:test.unit",
@@ -8010,6 +8059,8 @@ adhoc_tool(
         "//package/search-shadow/cli:test",
         "//package/speed-comparison-in-turns/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
+        "//package/system-monitor/app:test",
+        "//package/system-monitor/core-rust:test",
         "//package/terminal/app:test",
         "//package/test-harness/core-matrix:test",
         "//package/xml-edit/core-rust:test",
@@ -8075,6 +8126,8 @@ adhoc_tool(
         "//package/claude-code-plugin/terminal-title:test.unit",
         "//package/claude-cpu-cap/daemon:test.unit",
         "//package/cloudflare-worker/rand:test.unit",
+        "//package/config/flatpak-r2-worker:test.unit",
+        "//package/config/r2-bucket-worker-support:test.unit",
         "//package/config/lfs-r2-worker:test.unit",
         "//package/config/opensnitch-ebpf-module-rebuild:test.unit",
         "//package/config/oxlint:test.unit",
@@ -8485,6 +8538,8 @@ adhoc_tool(
         "//package/disk-stored-names/core-rust:lint",
         "//package/opened-files/core-rust:lint",
         "//package/config/dprint:lint",
+        "//package/config/flatpak-r2-worker:lint",
+        "//package/config/r2-bucket-worker-support:lint",
         "//package/config/lfs-r2-worker:lint",
         "//package/config/opensnitch-ebpf-module-rebuild:lint",
         "//package/config/oxlint:lint",
@@ -8673,6 +8728,8 @@ adhoc_tool(
         "//package/ssg/aquati.cat:lint",
         "//package/starting-and-watching-programs/core-rust:lint",
         "//package/syllable-break-demo/app:lint",
+        "//package/system-monitor/app:lint",
+        "//package/system-monitor/core-rust:lint",
         "//package/terminal-exec/cli:lint",
         "//package/terminal-recording/player-page:lint",
         "//package/terminal-recording/readme-images:lint",
@@ -9229,6 +9286,8 @@ adhoc_tool(
         "//package/claude-code-plugin/terminal-title:format.oxlint",
         "//package/claude-cpu-cap/daemon:format.oxlint",
         "//package/cloudflare-worker/rand:format.oxlint",
+        "//package/config/flatpak-r2-worker:format.oxlint",
+        "//package/config/r2-bucket-worker-support:format.oxlint",
         "//package/config/lfs-r2-worker:format.oxlint",
         "//package/config/opensnitch-ebpf-module-rebuild:format.oxlint",
         "//package/config/oxlint:format.oxlint",
@@ -10323,4 +10382,13 @@ adhoc_tool(
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,
+)
+
+# task //:music-player-flatpak-repository-trial
+# Workspace: runs the local Worker trial of the Flatpak repository on a disposable machine
+run_shell_command(
+    name="music-player-flatpak-repository-trial",
+    command="exec node doc/planning/music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.ts",
+    execution_dependencies=["//:gitignore"],
+    workdir=".",
 )

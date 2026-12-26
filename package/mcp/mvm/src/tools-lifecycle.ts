@@ -17,6 +17,7 @@ import {
   BACKEND_ARGUMENT,
   backendFromArgs,
 } from './backend.ts';
+import { optionalString, } from './tool-arguments.ts';
 import {
   errorResponse,
   textResponse,
@@ -40,6 +41,30 @@ function machineLines(vms: readonly VmInfo[],): string {
 }
 
 /**
+ Reads the optional host alias from tool arguments.
+
+ @param args - raw tool arguments
+
+ @returns an object naming the host, or an empty object
+
+ @example
+ ```ts
+ hostArgsOf({ host: 'a-host' }); // { host: 'a-host' }
+ ```
+ */
+function hostArgsOf(args: Readonly<Record<string, unknown>>,): { readonly host?: string; } {
+  /**
+   Host value the call gave.
+   */
+  const { host, } = args;
+  if ((typeof host) !== 'string')
+    return {};
+  if (host === '')
+    return {};
+  return { host, };
+}
+
+/**
  MCP tool: list all managed VMs and their state, on the backend resolved
  via {@link backendFromArgs}.
  */
@@ -48,7 +73,10 @@ export const listTool: ToolEntry = defineTool({
   entry: {
     description:
       'Lists all managed VMs on the selected backend with their current state (running, shut off, etc.).',
-    schema: strictArguments({ backend: BACKEND_ARGUMENT, },),
+    schema: strictArguments({
+      backend: BACKEND_ARGUMENT,
+      host: optionalString('Host alias to ask for a host backend; omit where one host offers the backend or to ask all of them',),
+    },),
     handler: async function handleListVms(args,) {
       try {
         /**
@@ -59,7 +87,7 @@ export const listTool: ToolEntry = defineTool({
         /**
          All managed VMs queried from the selected backend.
          */
-        const vms = await backend.list();
+        const vms = await backend.list(hostArgsOf(args,),);
         if (vms.length
           === 0)
           return textResponse('No VMs found.',);
@@ -121,6 +149,49 @@ export const updateTool: ToolEntry = defineTool({
       catch (err: unknown) {
         return errorResponse({
           tag: 'update_templates',
+          err,
+        },);
+      }
+    },
+  },
+},);
+
+/**
+ MCP tool: list leftovers on the selected backend, naming a host for a host
+ backend and removing nothing.
+ */
+export const leftoversTool: ToolEntry = defineTool({
+  name: 'leftovers_vms',
+  entry: {
+    description:
+      'Names the folders, templates or stored images a backend left behind, each with the command that removes it, and removes nothing; a host backend may be asked with its host alias.',
+    schema: strictArguments({
+      backend: BACKEND_ARGUMENT,
+      host: optionalString('Host alias to ask for a host backend; omit where one host offers the backend or to ask all of them',),
+    },),
+    handler: async function handleLeftoversVms(args,) {
+      try {
+        /**
+         Backend this call names in its required `backend` argument.
+         */
+        const backend = await backendFromArgs(args,);
+        /**
+         Leftover entries of the backend, optionally for one host.
+         */
+        const leftovers = await backend.leftovers(hostArgsOf(args,),);
+        if (leftovers.length === 0)
+          return textResponse('No leftovers found.',);
+        return textResponse(
+          leftovers
+            .map(function line(entry,) {
+              return entry.display;
+            },)
+            .join('\n',),
+        );
+      }
+      catch (err: unknown) {
+        return errorResponse({
+          tag: 'leftovers_vms',
           err,
         },);
       }

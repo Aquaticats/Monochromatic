@@ -102,3 +102,22 @@ Asked whether the reproduction for Open Code Review
 so that its link works when the owner posts that report,
 the owner chose "Make it public (Recommended)".
 It is public since then.
+
+## Open Code Review: posted by the owner
+
+The owner posted [alibaba/open-code-review#2487](https://github.com/alibaba/open-code-review/issues/2487) on 2026-12-26 about 01:27 -05:00,
+with changes of their own to the draft,
+for issue [1132](https://github.com/Aquaticats/Monochromatic/issues/1132).
+Told that the address they had put in never resolves,
+the owner wrote:
+"I only meant to stop people from thinking this is an openai problem and hitting their endpoints unknowingly because of bad automations or something.
+Can host or something fix that?"
+and then:
+"And please fix the issue that way."
+So the steps use a server on `localhost`,
+and Claude edited the issue on the owner's account to say so.
+What else the owner had written stayed as it was.
+After the edit the owner wrote:
+"I just read it,
+I understand it."
+So the issue's statement that they reviewed and understand the text covers the new steps too.

@@ -52,6 +52,12 @@ const ROUND_LABEL_KEY = 'mvm-round';
  */
 const ROUND_PREFIX_LENGTH = 3;
 
+/**
+ Fewest random hexadecimal digits after `-e` that name a machine, so a word
+ ending in `-e` and a short piece of text is not taken for a random suffix.
+ */
+const ROUND_LABEL_MIN_RANDOM_HEX_DIGITS = 3;
+
 //endregion Constants
 
 //region Labels
@@ -101,8 +107,52 @@ export function roundPrefixOf(name: string,): string {
 }
 
 /**
+ Label value naming the round or the work words a machine name carries: the old
+ two-letter prefix and hyphen for a round-shaped name, else the words before a
+ trailing `-e<hex>` suffix.
+
+ @param name - VM name without the mvm- prefix
+
+ @returns the label value, or empty text when the name holds neither
+
+ @example
+ ```ts
+ roundLabelOf('qd-03'); // 'qd-'
+ roundLabelOf('memory-rented-e0123'); // 'memory-rented'
+ ```
+ */
+export function roundLabelOf(name: string,): string {
+  /**
+   Old round-shaped prefix, when the name begins two letters and a hyphen.
+   */
+  const prefix = roundPrefixOf(name,);
+  if (prefix !== '')
+    return prefix;
+  /**
+   Where the trailing random suffix `-e<hex>` starts, or -1 when none does.
+   */
+  const suffixAt = name.lastIndexOf('-e',);
+  if (suffixAt <= 0)
+    return '';
+  /**
+   Characters after the suffix marker.
+   */
+  const digits = name.slice(suffixAt + 2,);
+  if (digits.length < ROUND_LABEL_MIN_RANDOM_HEX_DIGITS)
+    return '';
+  for (const character of digits) {
+    if (!'0123456789abcdef'.includes(character,))
+      return '';
+  }
+  return name.slice(
+    0,
+    suffixAt,
+  );
+}
+
+/**
  The `--labels` value one machine carries: `mvm=true` and, when the name has the
- round shape, `mvm-round=<first three characters>`.
+ round shape or descriptive words, `mvm-round=<the round prefix or words>`.
 
  @param name - VM name without the mvm- prefix
 
@@ -111,15 +161,16 @@ export function roundPrefixOf(name: string,): string {
  @example
  ```ts
  gcloudLabelsOf('qd-03'); // 'mvm=true,mvm-round=qd-'
+ gcloudLabelsOf('memory-rented-e0123'); // 'mvm=true,mvm-round=memory-rented'
  gcloudLabelsOf('dev'); // 'mvm=true'
  ```
  */
 export function gcloudLabelsOf(name: string,): string {
   /**
-   Round prefix the name carries, or empty text.
+   Label value naming the round or the work words, or empty text.
    */
-  const prefix = roundPrefixOf(name,);
-  return (prefix === '') ? MVM_LABELS : `${MVM_LABELS},${ROUND_LABEL_KEY}=${prefix}`;
+  const label = roundLabelOf(name,);
+  return (label === '') ? MVM_LABELS : `${MVM_LABELS},${ROUND_LABEL_KEY}=${label}`;
 }
 
 //endregion Labels

@@ -11,6 +11,16 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  machineNameFor,
+  namedTemplateNameFor,
+  templateNameFor,
+} from '../run-commit/run-commit-name-words.ts';
+import {
+  createArgsFromOffer,
+  type VirtualCreateRequest,
+} from './create-attempt.ts';
+import { nameLimitsOfProvider, } from '../run-commit/place-name-limits.ts';
+import {
   machineKindForNeeds,
   validateVirtualMachineNeeds,
   type MachineKind,
@@ -37,7 +47,6 @@ import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { placesTooOldForTheBuildTools, } from './run-commit-places-too-old-for-the-build-tools.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
-import type { VirtualCreateRequest, } from './create-attempt.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -61,33 +70,6 @@ export type VirtualRunCommitArgs = {
   readonly words: readonly string[];
 };
 
-/**
- Builds the provider create arguments an offer pinned.
-
- @param args - the offer's virtual create request
-
- @returns create arguments for one port's createMachine
-
- @example
- ```ts
- const create = createArgsFromOffer({ name: 'wt-e1', provisioningModel: 'SPOT', serverType: 'n4-highcpu-4', zone: 'z' });
- ```
- */
-function createArgsFromOffer(args: VirtualCreateRequest,): RunCommitAttempt['create'] {
-  return {
-    ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
-    ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
-    ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
-    ...(args.cpuTier === undefined ? {} : { cpuTier: args.cpuTier, }),
-    ...(args.location === undefined ? {} : { location: args.location, }),
-    ...(args.needs === undefined ? {} : { needs: args.needs, }),
-    ...(args.serverType === undefined ? {} : { serverType: args.serverType, }),
-    ...(args.provisioningModel === undefined ? {} : { provisioningModel: args.provisioningModel, }),
-    ...(args.awsMarket === undefined ? {} : { awsMarket: args.awsMarket, }),
-  };
-}
-
-//endregion Arguments
 
 //region Attempts
 
@@ -139,23 +121,31 @@ function runCommitPortAbsenceReason(provider: ProviderName,): string {
 async function buildRunCommitAttempts({
   args,
   ctx,
+  digest,
+  explicitTemplateName,
   kind,
+  legacyTemplateName,
   machineName,
   needs,
   noteLocalHadNoRoom,
   notePassover,
   rl,
   root,
+  words,
 }: {
   readonly args: VirtualRunCommitArgs;
   readonly ctx: VirtualContext;
+  readonly digest: string;
+  readonly explicitTemplateName?: string;
   readonly kind: MachineKind;
+  readonly legacyTemplateName?: string;
   readonly machineName: string;
   readonly needs: readonly VirtualMachineNeed[];
   readonly noteLocalHadNoRoom: () => void;
   readonly notePassover: (reason: string,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
   readonly root: string;
+  readonly words: string;
 },): Promise<readonly RunCommitAttempt[]> {
   /**
    Attempts collected in the order they will be tried.
@@ -192,16 +182,37 @@ async function buildRunCommitAttempts({
       }
       return;
     }
+    /**
+     Template name this place's limit gives, or the caller's shortened explicit name.
+     */
+    const templateName = (explicitTemplateName === undefined)
+      ? templateNameFor({
+        digest,
+        limits: nameLimitsOfProvider(provider,),
+        words,
+      },)
+      : namedTemplateNameFor({
+        limits: nameLimitsOfProvider(provider,),
+        name: explicitTemplateName,
+      },);
     attempts.push({
       ...(answerLine === undefined ? {} : { answerLine, }),
       create,
+      machineName: machineNameFor({
+        limits: nameLimitsOfProvider(provider,),
+        words,
+      },),
       port: recordedRunCommitPort({
         ctx,
-        machineName,
         port,
         provider,
       },),
       provider,
+      templateName,
+      ...((explicitTemplateName !== undefined) && (templateName !== explicitTemplateName)
+        ? { templateNameShortenedFrom: explicitTemplateName, }
+        : {}),
+      ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
     },);
   }
   /**
@@ -387,6 +398,7 @@ export async function runCommitOverChain({
     },
     attemptsFor: async function virtualAttempts({
       args: sizedArgs,
+      lockHolder,
       notePassover,
       plan,
     }) {
@@ -404,7 +416,10 @@ export async function runCommitOverChain({
       const attempts = await buildRunCommitAttempts({
         args: sizedArgs,
         ctx,
+        digest: plan.digest,
+        ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
         kind,
+        ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
         machineName: plan.machineName,
         needs,
         noteLocalHadNoRoom: function noteNoRoom(): void {
@@ -416,20 +431,19 @@ export async function runCommitOverChain({
         },
         rl,
         root: plan.root,
+        words: plan.words,
       },);
       // With no offer at all, the core says so itself.
-      if (attempts.length === 0)
-        return attempts;
+      if (attempts.length === 0) return attempts;
       return [
         await attemptWithRoom({
           attempts,
           ctx,
           localHadNoRoom: workstation.hadNoRoom,
-          machineName: plan.machineName,
+          lockHolder,
           passovers,
           ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
           rl,
-          templateName: plan.templateName,
         },),
       ];
     },
