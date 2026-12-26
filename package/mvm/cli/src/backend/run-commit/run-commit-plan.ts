@@ -151,7 +151,7 @@ export type RunCommitPlan = {
   /**
    Caller's command words, for building a script for the chosen port.
    */
-  readonly words: readonly string[];
+  readonly commandWords: readonly string[];
 };
 
 //endregion Shapes
@@ -294,7 +294,8 @@ export async function prepareRunCommitPlan({
     },),
     source,
     templateName,
-    words: args.words,
+    commandWords: args.words,
+    words,
   };
 }
 
@@ -365,7 +366,7 @@ export function commandScriptForPortOf({
   port,
   templatePresent,
 }: {
-  readonly plan: Pick<RunCommitPlan, 'words'> & {
+  readonly plan: Pick<RunCommitPlan, 'commandWords'> & {
     readonly home?: string;
     readonly repositoryDir?: string;
   };
@@ -379,7 +380,7 @@ export function commandScriptForPortOf({
     },),
     ...(plan.home === undefined ? {} : { home: plan.home, }),
     ...(plan.repositoryDir === undefined ? {} : { repositoryDir: plan.repositoryDir, }),
-    words: plan.words,
+    words: plan.commandWords,
   },);
 }
 

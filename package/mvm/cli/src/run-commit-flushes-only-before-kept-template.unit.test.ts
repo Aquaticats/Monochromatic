@@ -44,7 +44,7 @@ const PLAN = {
     commit: 'a'.repeat(40,),
     remoteUrl: 'https://example.invalid/owner/repo.git',
   },
-  words: ['true',],
+  commandWords: ['true',],
 } as const;
 
 //endregion Fixtures
