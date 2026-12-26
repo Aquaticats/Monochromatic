@@ -65,7 +65,10 @@ export type ChainPlaceName = ProviderName | HostProviderName;
 /**
  Every host place of the auto chain.
  */
-export const HOST_PROVIDER_NAMES: readonly HostProviderName[] = ['hyper-v', 'utm'];
+export const HOST_PROVIDER_NAMES: readonly HostProviderName[] = [
+  'hyper-v',
+  'utm',
+];
 
 /**
  Whether `value` names a host place.
@@ -97,10 +100,10 @@ export function isChainPlaceName(value: string,): value is ChainPlaceName {
  */
 export type RecordProviderName =
   | ProviderName
-  | 'hetzner'
-  | 'ovh'
-  | 'hyper-v'
-  | 'utm';
+    | 'hetzner'
+    | 'ovh'
+    | 'hyper-v'
+    | 'utm';
 
 /**
  Every provider a machine record may name that belongs to the virtual provider

@@ -72,7 +72,10 @@ export function chainPlaces({
   const hosts = HOST_PROVIDER_NAMES.filter(function present(name,) {
     return providers[name] !== undefined;
   },);
-  return [...PROVIDER_NAMES, ...hosts,];
+  return [
+    ...PROVIDER_NAMES,
+    ...hosts,
+  ];
 }
 
 /**
@@ -289,7 +292,10 @@ export function providerLabel(provider: ChainPlaceName,): string {
  ```
  */
 export function everyPlaceAutoAsks(): string {
-  return [...PROVIDER_NAMES, ...HOST_PROVIDER_NAMES,]
+  return [
+    ...PROVIDER_NAMES,
+    ...HOST_PROVIDER_NAMES,
+  ]
     .map(function labelOf(provider,) {
       return providerLabel(provider,);
     },)

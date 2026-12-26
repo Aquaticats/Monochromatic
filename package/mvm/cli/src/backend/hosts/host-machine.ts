@@ -396,7 +396,7 @@ export async function beginHostMachine({
           catch (cleanupError: unknown) {
             throw new Error(
               `making ${name} on host ${entry.alias} failed: ${caughtValueText(error,)}; ending what it left also failed: ${caughtValueText(cleanupError,)}; the note stays`,
-              { cause: error, },
+              { cause: cleanupError, },
             );
           }
           if (!cleanupOutcome.gone) {

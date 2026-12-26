@@ -80,7 +80,7 @@ export async function execOverChain({
       return await routed.provider
         .exec({
           ...args,
-          ...((routed.record.host === undefined) ? {} : { host: routed.record.host, }),
+          ...(routed.record.host === undefined ? {} : { host: routed.record.host, }),
         },);
     },
     record: routed.record,
@@ -121,7 +121,7 @@ export async function pushOverChain({
       return await routed.provider
         .pushFile({
           ...args,
-          ...((routed.record.host === undefined) ? {} : { host: routed.record.host, }),
+          ...(routed.record.host === undefined ? {} : { host: routed.record.host, }),
         },);
     },
     record: routed.record,
@@ -162,7 +162,7 @@ export async function pullOverChain({
       return await routed.provider
         .pullFile({
           ...args,
-          ...((routed.record.host === undefined) ? {} : { host: routed.record.host, }),
+          ...(routed.record.host === undefined ? {} : { host: routed.record.host, }),
         },);
     },
     record: routed.record,

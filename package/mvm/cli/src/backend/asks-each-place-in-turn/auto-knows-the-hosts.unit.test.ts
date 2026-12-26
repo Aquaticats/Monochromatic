@@ -305,52 +305,52 @@ await describe({
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
         await using _clean = cleanupOf(dir,);
-          const chain = chainOf();
-          const hosts = hostSeamOf({
-            create: async function createOnMac(place,) {
-              return {
-                osFamily: 'linux',
-                provider: place.backend,
-                providerName: 'mvm-mac-1',
-                sizeLine: 'utm size',
-              };
-            },
-            memoryBytes: 16 * 1_073_741_824,
-            places: [{ alias: 'mac-host', backend: 'utm', },],
-          },);
-          const { backend, records, } = await backendOf({
-            chain,
-            dir,
-            hostPlaces: hosts.seam,
-          },);
-          const made = await backend.create({
-            image: 'macos',
-            memoryGiB: 2,
-            name: 'mac-1',
-            vcpus: 2,
-          },);
-          expect(made.provider,).toBe('utm',);
-          expect(made.notes?.join(' '),).toContain('host mac-host (utm)',);
-          expect(made.notes?.join(' '),).toContain('the job needs macOS, which only this host offers',);
-          expect(hosts.creates,).toEqual([{ alias: 'mac-host', backend: 'utm', },],);
-          expect(chain.utm.created,).toHaveLength(0,);
-          expect(chain.gcloud.created,).toHaveLength(0,);
-          const record = await records.read('mac-1',);
-          expect(typeof record === 'symbol' ? undefined : {
-            host: record.host,
-            provider: record.provider,
-            state: record.state,
-          },).toEqual({
-            host: 'mac-host',
-            provider: 'utm',
-            state: 'ready',
-          },);
-          await backend.exec({
-            name: 'mac-1',
-            words: ['true',],
-          },);
-          expect(chain.utm.execs,).toHaveLength(1,);
-          expect(chain.utm.execs[0]?.host,).toBe('mac-host',);
+        const chain = chainOf();
+        const hosts = hostSeamOf({
+          create: async function createOnMac(place,) {
+            return {
+              osFamily: 'linux',
+              provider: place.backend,
+              providerName: 'mvm-mac-1',
+              sizeLine: 'utm size',
+            };
+          },
+          memoryBytes: 16 * 1_073_741_824,
+          places: [{ alias: 'mac-host', backend: 'utm', },],
+        },);
+        const { backend, records, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+        },);
+        const made = await backend.create({
+          image: 'macos',
+          memoryGiB: 2,
+          name: 'mac-1',
+          vcpus: 2,
+        },);
+        expect(made.provider,).toBe('utm',);
+        expect(made.notes?.join(' '),).toContain('host mac-host (utm)',);
+        expect(made.notes?.join(' '),).toContain('the job needs macOS, which only this host offers',);
+        expect(hosts.creates,).toEqual([{ alias: 'mac-host', backend: 'utm', },],);
+        expect(chain.utm.created,).toHaveLength(0,);
+        expect(chain.gcloud.created,).toHaveLength(0,);
+        const record = await records.read('mac-1',);
+        expect((typeof record === 'symbol') ? undefined : {
+          host: record.host,
+          provider: record.provider,
+          state: record.state,
+        },).toEqual({
+          host: 'mac-host',
+          provider: 'utm',
+          state: 'ready',
+        },);
+        await backend.exec({
+          name: 'mac-1',
+          words: ['true',],
+        },);
+        expect(chain.utm.execs,).toHaveLength(1,);
+        expect(chain.utm.execs[0]?.host,).toBe('mac-host',);
       },
       timeout: 60_000,
     },),
@@ -362,42 +362,42 @@ await describe({
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
         await using _clean = cleanupOf(dir,);
-          const chain = chainOf();
-          const hosts = {
-            creates: [] as { readonly alias: string }[][],
-            seam: {
-              places: async function placesAnswer() {
-                return [
-                  { alias: 'mac-one', backend: 'utm', },
-                  { alias: 'mac-host', backend: 'utm', },
-                ] as const;
-              },
-              availableMemory: async function availableMemory(place,) {
-                return (place.alias === 'mac-one') ? (4 * 1_073_741_824) : (16 * 1_073_741_824);
-              },
-              create: async function createOnHost(place,) {
-                return {
-                  provider: place.backend,
-                  providerName: 'mvm-linux-1',
-                  sizeLine: 'utm size',
-                };
-              },
-            } satisfies HostPlaces,
-          };
-          const { backend, } = await backendOf({
-            chain,
-            dir,
-            hostPlaces: hosts.seam,
-          },);
-          const made = await backend.create({
-            image: 'macos',
-            memoryGiB: 2,
-            name: 'mac-2',
-            vcpus: 2,
-          },);
-          expect(made.provider,).toBe('utm',);
-          expect(made.notes?.join(' '),).toContain('host mac-one was passed over for mac-2',);
-          expect(made.notes?.join(' '),).toContain('more than half of it',);
+        const chain = chainOf();
+        const hosts = {
+          creates: [] as { readonly alias: string }[][],
+          seam: {
+            places: async function placesAnswer() {
+              return [
+                { alias: 'mac-one', backend: 'utm', },
+                { alias: 'mac-host', backend: 'utm', },
+              ] as const;
+            },
+            availableMemory: async function availableMemory(place,) {
+              return (place.alias === 'mac-one') ? (4 * 1_073_741_824) : (16 * 1_073_741_824);
+            },
+            create: async function createOnHost(place,) {
+              return {
+                provider: place.backend,
+                providerName: 'mvm-linux-1',
+                sizeLine: 'utm size',
+              };
+            },
+          } satisfies HostPlaces,
+        };
+        const { backend, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+        },);
+        const made = await backend.create({
+          image: 'macos',
+          memoryGiB: 2,
+          name: 'mac-2',
+          vcpus: 2,
+        },);
+        expect(made.provider,).toBe('utm',);
+        expect(made.notes?.join(' '),).toContain('host mac-one was passed over for mac-2',);
+        expect(made.notes?.join(' '),).toContain('more than half of it',);
       },
       timeout: 60_000,
     },),
@@ -409,91 +409,91 @@ await describe({
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
         await using _clean = cleanupOf(dir,);
-          const chain = chainOf();
-          /**
-           Whether the host seam was asked anything.
-           */
-          const asked = { places: 0, };
-          const hosts = hostSeamOf({
-            create: async function never() {
-              throw new Error('no host should be asked',);
-            },
-            memoryBytes: 16 * 1_073_741_824,
-            places: [{ alias: 'mac-host', backend: 'utm', },],
-          },);
-          const seam: HostPlaces = {
-            ...hosts.seam,
-            places: async function placesAnswer() {
-              asked.places += 1;
-              return [];
-            },
-          };
-          /**
-           Records in the disposable folder.
-           */
-          const records = createProviderRecordStore({ dir, },);
-          const backend = createAsksEachPlaceInTurnBackend({
-            containerToolchain: async function noContainer() {
-              return { platform: 'linux', podman: false, reason: 'no podman', usable: false, };
-            },
-            hostPlaces: seam,
-            isLocalCustomTemplate: async function no() {
-              return false;
-            },
-            listAwsOffers: async function noAmazon() {
-              return { failure: '', offers: [], };
-            },
-            listCloudRunOffers: async function noRun() {
-              return [];
-            },
-            listGcloudOffers: async function noGcloud() {
-              return [];
-            },
-            logReadings: function log() {},
-            newAttemptId: function attempt() {
-              return 'attempt-1';
-            },
-            notifyOwner: async function notice() {
-              return { failure: '', sent: true, };
-            },
-            probeResources: async function probe() {
-              return { atOrAboveThreshold: false, readings: [], };
-            },
-            providers: {
-              aws: chain.aws.backend,
-              beam: chain.beam.backend,
-              'beam-container': chain['beam-container'].backend,
-              gcloud: chain.gcloud.backend,
-              'gcloud-run': chain['gcloud-run'].backend,
-              'hyper-v': chain['hyper-v'].backend,
-              libvirt: chain.libvirt.backend,
-              podman: chain.podman.backend,
-              utm: chain.utm.backend,
-            },
-            readBeamPriceList: async function beamPrices() {
-              return await fixtureBeamPriceListRead();
-            },
-            readCloudRunPriceList: async function runPrices() {
-              return await fixtureCloudRunPriceListRead();
-            },
-            readGcloudPriceList: async function gcloudPrices() {
-              return await fixtureGcloudPriceListRead();
-            },
-            records,
-            toolchain: async function usable() {
-              return { kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, };
-            },
-          },);
-          const made = await backend.create({
-            name: 'plain-1',
-            needs: ['own-kernel',],
-            vcpus: 2,
-          },);
-          expect(made.provider,).toBe('libvirt',);
-          expect(asked.places,).toBe(0,);
-          expect(hostJobReason({ image: 'ubuntu', }),).toBe('',);
-          expect(hostJobReason({ image: 'macos', }),).toBe('macOS',);
-          expect(hostJobReason({ image: 'ubuntu-arm64', }),).toBe('Arm',);
+        const chain = chainOf();
+        /**
+         Whether the host seam was asked anything.
+         */
+        const asked = { places: 0, };
+        const hosts = hostSeamOf({
+          create: async function never() {
+            throw new Error('no host should be asked',);
+          },
+          memoryBytes: 16 * 1_073_741_824,
+          places: [{ alias: 'mac-host', backend: 'utm', },],
+        },);
+        const seam: HostPlaces = {
+          ...hosts.seam,
+          places: async function placesAnswer() {
+            asked.places += 1;
+            return [];
+          },
+        };
+        /**
+         Records in the disposable folder.
+         */
+        const records = createProviderRecordStore({ dir, },);
+        const backend = createAsksEachPlaceInTurnBackend({
+          containerToolchain: async function noContainer() {
+            return { platform: 'linux', podman: false, reason: 'no podman', usable: false, };
+          },
+          hostPlaces: seam,
+          isLocalCustomTemplate: async function no() {
+            return false;
+          },
+          listAwsOffers: async function noAmazon() {
+            return { failure: '', offers: [], };
+          },
+          listCloudRunOffers: async function noRun() {
+            return [];
+          },
+          listGcloudOffers: async function noGcloud() {
+            return [];
+          },
+          logReadings: function log() {},
+          newAttemptId: function attempt() {
+            return 'attempt-1';
+          },
+          notifyOwner: async function notice() {
+            return { failure: '', sent: true, };
+          },
+          probeResources: async function probe() {
+            return { atOrAboveThreshold: false, readings: [], };
+          },
+          providers: {
+            aws: chain.aws.backend,
+            beam: chain.beam.backend,
+            'beam-container': chain['beam-container'].backend,
+            gcloud: chain.gcloud.backend,
+            'gcloud-run': chain['gcloud-run'].backend,
+            'hyper-v': chain['hyper-v'].backend,
+            libvirt: chain.libvirt.backend,
+            podman: chain.podman.backend,
+            utm: chain.utm.backend,
+          },
+          readBeamPriceList: async function beamPrices() {
+            return await fixtureBeamPriceListRead();
+          },
+          readCloudRunPriceList: async function runPrices() {
+            return await fixtureCloudRunPriceListRead();
+          },
+          readGcloudPriceList: async function gcloudPrices() {
+            return await fixtureGcloudPriceListRead();
+          },
+          records,
+          toolchain: async function usable() {
+            return { kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, };
+          },
+        },);
+        const made = await backend.create({
+          name: 'plain-1',
+          needs: ['own-kernel',],
+          vcpus: 2,
+        },);
+        expect(made.provider,).toBe('libvirt',);
+        expect(asked.places,).toBe(0,);
+        expect(hostJobReason({ image: 'ubuntu', }),).toBe('',);
+        expect(hostJobReason({ image: 'macos', }),).toBe('macOS',);
+        expect(hostJobReason({ image: 'ubuntu-arm64', }),).toBe('Arm',);
       },
       timeout: 60_000,
     },),
@@ -505,92 +505,92 @@ await describe({
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
         await using _clean = cleanupOf(dir,);
-          const chain = chainOf();
-          const gcloudOffer = {
-            memoryGiB: 8,
-            model: 'SPOT' as const,
-            priceReadOn: '2026-12-25',
-            priceStatus: 'current' as const,
-            priceUsdPerHour: 0.01,
-            region: 'stand-in-region',
-            vcpus: 4,
-            zone: 'stand-in-zone',
-            custom: false,
-            machineType: 'n4-standard-4',
-          };
-          const hosts = hostSeamOf({
-            create: async function createOnHost(place,) {
-              return {
-                provider: place.backend,
-                providerName: 'mvm-over-1',
-                sizeLine: 'host size',
-              };
-            },
-            memoryBytes: 64 * 1_073_741_824,
-            places: [{ alias: 'win-host', backend: 'hyper-v', },],
-          },);
-          const records = createProviderRecordStore({ dir, },);
-          const backend = createAsksEachPlaceInTurnBackend({
-            containerToolchain: async function noContainer() {
-              return { platform: 'linux', podman: false, reason: 'no podman', usable: false, };
-            },
-            hostPlaces: hosts.seam,
-            isLocalCustomTemplate: async function no() {
-              return false;
-            },
-            listAwsOffers: async function noAmazon() {
-              return { failure: '', offers: [], };
-            },
-            listCloudRunOffers: async function noRun() {
-              return [];
-            },
-            listGcloudOffers: async function offers() {
-              return [gcloudOffer,];
-            },
-            logReadings: function log() {},
-            newAttemptId: function attempt() {
-              return 'attempt-1';
-            },
-            notifyOwner: async function notice() {
-              return { failure: '', sent: true, };
-            },
-            probeResources: async function probe() {
-              return { atOrAboveThreshold: false, readings: [], };
-            },
-            providers: {
-              aws: chain.aws.backend,
-              beam: chain.beam.backend,
-              'beam-container': chain['beam-container'].backend,
-              gcloud: chain.gcloud.backend,
-              'gcloud-run': chain['gcloud-run'].backend,
-              'hyper-v': chain['hyper-v'].backend,
-              libvirt: chain.libvirt.backend,
-              podman: chain.podman.backend,
-              utm: chain.utm.backend,
-            },
-            readBeamPriceList: async function beamPrices() {
-              return await fixtureBeamPriceListRead();
-            },
-            readCloudRunPriceList: async function runPrices() {
-              return await fixtureCloudRunPriceListRead();
-            },
-            readGcloudPriceList: async function gcloudPrices() {
-              return await fixtureGcloudPriceListRead();
-            },
-            records,
-            toolchain: async function unusable() {
-              return { kvm: false, platform: 'linux', qemuImg: false, reason: 'no kvm', usable: false, virsh: false, };
-            },
-          },);
-          chain.gcloud.failCreate = new GcloudCreateFailureError({ kind: 'capacity', message: 'no room in this region', },);
-          const made = await backend.create({
-            name: 'over-1',
-            needs: ['own-kernel',],
-            vcpus: 2,
-          },);
-          expect(made.provider,).toBe('hyper-v',);
-          expect(made.notes?.join(' '),).toContain('every cloud and this workstation were full',);
-          expect(chain.gcloud.created,).toHaveLength(1,);
+        const chain = chainOf();
+        const gcloudOffer = {
+          memoryGiB: 8,
+          model: 'SPOT' as const,
+          priceReadOn: '2026-12-25',
+          priceStatus: 'current' as const,
+          priceUsdPerHour: 0.01,
+          region: 'stand-in-region',
+          vcpus: 4,
+          zone: 'stand-in-zone',
+          custom: false,
+          machineType: 'n4-standard-4',
+        };
+        const hosts = hostSeamOf({
+          create: async function createOnHost(place,) {
+            return {
+              provider: place.backend,
+              providerName: 'mvm-over-1',
+              sizeLine: 'host size',
+            };
+          },
+          memoryBytes: 64 * 1_073_741_824,
+          places: [{ alias: 'win-host', backend: 'hyper-v', },],
+        },);
+        const records = createProviderRecordStore({ dir, },);
+        const backend = createAsksEachPlaceInTurnBackend({
+          containerToolchain: async function noContainer() {
+            return { platform: 'linux', podman: false, reason: 'no podman', usable: false, };
+          },
+          hostPlaces: hosts.seam,
+          isLocalCustomTemplate: async function no() {
+            return false;
+          },
+          listAwsOffers: async function noAmazon() {
+            return { failure: '', offers: [], };
+          },
+          listCloudRunOffers: async function noRun() {
+            return [];
+          },
+          listGcloudOffers: async function offers() {
+            return [gcloudOffer,];
+          },
+          logReadings: function log() {},
+          newAttemptId: function attempt() {
+            return 'attempt-1';
+          },
+          notifyOwner: async function notice() {
+            return { failure: '', sent: true, };
+          },
+          probeResources: async function probe() {
+            return { atOrAboveThreshold: false, readings: [], };
+          },
+          providers: {
+            aws: chain.aws.backend,
+            beam: chain.beam.backend,
+            'beam-container': chain['beam-container'].backend,
+            gcloud: chain.gcloud.backend,
+            'gcloud-run': chain['gcloud-run'].backend,
+            'hyper-v': chain['hyper-v'].backend,
+            libvirt: chain.libvirt.backend,
+            podman: chain.podman.backend,
+            utm: chain.utm.backend,
+          },
+          readBeamPriceList: async function beamPrices() {
+            return await fixtureBeamPriceListRead();
+          },
+          readCloudRunPriceList: async function runPrices() {
+            return await fixtureCloudRunPriceListRead();
+          },
+          readGcloudPriceList: async function gcloudPrices() {
+            return await fixtureGcloudPriceListRead();
+          },
+          records,
+          toolchain: async function unusable() {
+            return { kvm: false, platform: 'linux', qemuImg: false, reason: 'no kvm', usable: false, virsh: false, };
+          },
+        },);
+        chain.gcloud.failCreate = new GcloudCreateFailureError({ kind: 'capacity', message: 'no room in this region', },);
+        const made = await backend.create({
+          name: 'over-1',
+          needs: ['own-kernel',],
+          vcpus: 2,
+        },);
+        expect(made.provider,).toBe('hyper-v',);
+        expect(made.notes?.join(' '),).toContain('every cloud and this workstation were full',);
+        expect(chain.gcloud.created,).toHaveLength(1,);
       },
       timeout: 60_000,
     },),
@@ -633,40 +633,40 @@ await describe({
          */
         const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
         await using _clean = cleanupOf(dir,);
-          const chain = chainOf();
-          const hosts = hostSeamOf({
-            create: async function refuse() {
-              throw new Error('the macOS base is not on the Mac',);
-            },
-            memoryBytes: 16 * 1_073_741_824,
-            places: [{ alias: 'mac-host', backend: 'utm', },],
-          },);
-          const { backend, } = await backendOf({
-            chain,
-            dir,
-            hostPlaces: hosts.seam,
-          },);
-          /**
-           Failure the create threw, or the sentinel when it did not throw.
-           */
-          const NOT_REFUSED = Symbol('the create did not throw');
-          const refused = await (async function refusal(): Promise<unknown> {
-            try {
-              await backend.create({
-                image: 'macos',
-                memoryGiB: 2,
-                name: 'mac-3',
-                needs: ['own-kernel',],
-                vcpus: 2,
-              },);
-              return NOT_REFUSED;
-            }
-            catch (error: unknown) {
-              return error;
-            }
-          })();
-          expect(String(refused,),).toContain('the macOS base is not on the Mac',);
-          expect(chain.gcloud.created,).toHaveLength(0,);
+        const chain = chainOf();
+        const hosts = hostSeamOf({
+          create: async function refuse() {
+            throw new Error('the macOS base is not on the Mac',);
+          },
+          memoryBytes: 16 * 1_073_741_824,
+          places: [{ alias: 'mac-host', backend: 'utm', },],
+        },);
+        const { backend, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+        },);
+        /**
+         Failure the create threw, or the sentinel when it did not throw.
+         */
+        const NOT_REFUSED = Symbol('the create did not throw');
+        const refused = await (async function refusal(): Promise<unknown> {
+          try {
+            await backend.create({
+              image: 'macos',
+              memoryGiB: 2,
+              name: 'mac-3',
+              needs: ['own-kernel',],
+              vcpus: 2,
+            },);
+            return NOT_REFUSED;
+          }
+          catch (error: unknown) {
+            return error;
+          }
+        })();
+        expect(String(refused,),).toContain('the macOS base is not on the Mac',);
+        expect(chain.gcloud.created,).toHaveLength(0,);
       },
       timeout: 60_000,
     },),
@@ -710,7 +710,7 @@ await describe({
         expect(hosts.creates,).toHaveLength(1,);
         expect(chain.gcloud.created,).toHaveLength(0,);
         const record = await records.read('slow-1',);
-        expect(typeof record === 'symbol' ? undefined : {
+        expect((typeof record === 'symbol') ? undefined : {
           host: record.host,
           provider: record.provider,
           state: record.state,

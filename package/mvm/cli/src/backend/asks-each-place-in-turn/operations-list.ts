@@ -176,10 +176,12 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
     if (answer === undefined)
       return;
     if (answer.status === 'rejected') {
-      if (isHostProviderName(provider,)
+      const missingHostsFile = isHostProviderName(provider,)
         && Error.isError(answer.reason,)
-        && answer.reason.message.includes('no hosts file at ',)) {
-        l.info(`${providerLabel(provider,)} was left out of this leftovers listing: ${answer.reason.message}`,);
+        && answer.reason.message.includes('no hosts file at ',);
+      if (missingHostsFile) {
+        const why = answer.reason.message;
+        l.info(`${providerLabel(provider,)} was left out of this leftovers listing: ${why}`,);
         return;
       }
       if ((provider === 'aws') && (answer.reason instanceof AwsSignInError)) {

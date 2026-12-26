@@ -70,7 +70,10 @@ export const defaultHostPlaces: HostPlaces = {
       os: (place.backend === 'utm') ? 'macos' : 'windows',
     },);
   },
-  create: async function create(place, args,) {
+  create: async function create(
+    place,
+    args,
+  ) {
     if (place.backend === 'utm') {
       /**
        UTM backend module, loaded only when one is asked.

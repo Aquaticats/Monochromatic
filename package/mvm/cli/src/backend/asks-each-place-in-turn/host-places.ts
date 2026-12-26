@@ -152,7 +152,8 @@ async function clearFailedHostRecord({
     if (!provesAbsence({ listing: after, },)) {
       return `the record stays because ${providerLabel(place.backend,)} could not confirm ${name} gone: ${after.failure}`;
     }
-    await ctx.records.remove(name,);
+    await ctx.records
+      .remove(name,);
     return '';
   }
   catch (error: unknown) {
@@ -232,12 +233,18 @@ export async function tryHostPlaces({
     /**
      Question answer: room, no room, or timed out.
      */
+    // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
     const question = await boundedQuestion({
       marker: 'timed-out' as const,
       ms: questionBoundMs,
       work: async function askRoom(): Promise<
-        | { readonly room: true; }
-        | { readonly room: false; readonly line: string; }
+        | {
+          readonly room: true;
+        }
+          | {
+            readonly room: false;
+            readonly line: string;
+          }
       > {
         /**
          Memory programs could have on the host.
@@ -264,7 +271,6 @@ export async function tryHostPlaces({
         ? `host ${place.alias} did not answer within ${String(questionBoundMs,)} ms, so it was passed over for ${args.name}`
         : question.line;
       rl.info(line,);
-      // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
       refusals.push(line,);
       passedOver.push(line,);
       continue;
@@ -273,6 +279,7 @@ export async function tryHostPlaces({
      Creating record written before the host creates, so a process killed
      during the create still leaves a record that finds the machine.
      */
+    // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
     const creating = await newRecord({
       ctx,
       host: place.alias,
@@ -281,16 +288,27 @@ export async function tryHostPlaces({
       provider: place.backend,
       state: 'creating',
     },);
-    await ctx.records.writeCreating(creating,);
+    await ctx.records
+      .writeCreating(creating,);
     /**
      What the host create answered, or its failure.
      */
+    // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
     const outcome = await (async function createOnPlace(): Promise<
-      | { readonly made: CreatedMachine; }
-      | { readonly error: unknown; }
+      | {
+        readonly made: CreatedMachine;
+      }
+        | {
+          readonly error: unknown;
+        }
     > {
       try {
-        return { made: await seam.create(place, args,), };
+        return {
+          made: await seam.create(
+            place,
+            args,
+          ),
+        };
       }
       catch (error: unknown) {
         return { error, };
@@ -304,6 +322,7 @@ export async function tryHostPlaces({
       /**
        What the follow-up listing proved about the creating record.
        */
+      // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
       const recordState = await clearFailedHostRecord({
         ctx,
         name: args.name,
@@ -314,7 +333,6 @@ export async function tryHostPlaces({
        */
       const line = (recordState === '') ? refused : `${refused}; ${recordState}`;
       rl.info(line,);
-      // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
       refusals.push(line,);
       passedOver.push(line,);
       continue;
@@ -326,6 +344,7 @@ export async function tryHostPlaces({
     /**
      The record marked ready, keeping its host alias and attempt.
      */
+    // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
     const record = await markReady({
       ctx,
       creating,

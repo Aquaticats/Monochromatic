@@ -4,8 +4,14 @@
  @module
  */
 
-import type { HostProviderName, ProviderRecord, } from '../provider-records.ts';
-import type { Backend, CreatedMachine, } from '../types.ts';
+import type {
+  HostProviderName,
+  ProviderRecord,
+} from '../provider-records.ts';
+import type {
+  Backend,
+  CreatedMachine,
+} from '../types.ts';
 
 //region Types
 
@@ -31,10 +37,10 @@ export type HostPlacesAnswer =
     readonly made: CreatedMachine;
     readonly record: ProviderRecord;
   }
-  | {
-    readonly kind: 'refused';
-    readonly refusals: readonly string[];
-  };
+    | {
+      readonly kind: 'refused';
+      readonly refusals: readonly string[];
+    };
 
 /**
  The host places seam: the default reads the hosts file and the real host
