@@ -370,6 +370,19 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
     for (const resolve of waiting) resolve();
   }
   /**
+   Whether the deadline has passed.
+
+   @returns whether no further crate may start
+
+   @example
+   ```ts
+   if (deadlinePassed()) return notLookedAt({ folder });
+   ```
+   */
+  function deadlinePassed(): boolean {
+    return now() >= deadline;
+  }
+  /**
    The outcome of a crate the deadline left unstarted.
 
    @param folder - the crate folder
@@ -398,7 +411,7 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
       folder: string,
       at: number,
     ): Promise<Outcome & { readonly milliseconds: number }> {
-      if (now() >= deadline) return notLookedAt({ folder, },);
+      if (deadlinePassed()) return notLookedAt({ folder, },);
       /**
        Whether this crate must run while no other crate runs.
        */
@@ -423,13 +436,13 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
       /* oxlint-enable eslint/no-await-in-loop */
       if (isAlone) {
         waitingAloneCount -= 1;
-        if (now() >= deadline) {
+        if (deadlinePassed()) {
           wakeTurnWaiters();
           return notLookedAt({ folder, },);
         }
         aloneRunning = true;
       }
-      else if (now() >= deadline) {
+      else if (deadlinePassed()) {
         wakeTurnWaiters();
         return notLookedAt({ folder, },);
       }
