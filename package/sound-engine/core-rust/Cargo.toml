@@ -29,6 +29,8 @@ path = "src/lib.rs"
 monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 
 [dependencies]
+# The ring's read end that outlives an output, shared with the desktop and Android players (package/music-player/sound-output-recovery).
+sound-output-recovery = { path = "../../music-player/sound-output-recovery", version = "=0.1.0" }
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [lints.clippy]

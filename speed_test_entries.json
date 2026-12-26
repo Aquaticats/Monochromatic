@@ -194,9 +194,6 @@
   "package/done/variant-postcss": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
-  "package/doodle-widget/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/drive-answer/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",
@@ -460,12 +457,6 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/syllable-break-demo/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/terminal-recording/player-page": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/test-harness/core-diagnostic": {
     "covered-by": {

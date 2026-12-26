@@ -788,30 +788,39 @@ folder code or desktop notifications.
 The PipeWire and cpal outputs can stay in desktop-app behind the output trait at first,
 or move behind platform features later.
 
-The first piece is in `package/sound-engine/core-rust` now
-(commit made by the round on 2026-12-25):
+The first piece is in `package/sound-engine/core-rust`:
 `audio_meter.rs` and its tests moved unchanged from desktop
 (`package/music-player/desktop-app/src/audio_meter.rs`),
 and desktop imports its four names from `monochromatic_sound_engine`.
-No other file could move as it is:
-`playback_clock.rs` imports `crate::playback::frames_to_secs`
-(`package/music-player/desktop-app/src/playback.rs:248`),
-so it needs a cut of `playback.rs` first;
-`playback.rs` also holds the folder walk and extension filter
-(`:393`,
-`:208`),
-so the pure gain and conversion helpers must be cut out of it;
-`sound_output.rs` names `PlayerError`,
-`output::Output` and `RingHome`,
-so it needs its own error and output types;
-`controller_lost_output_attempt.rs` names `SoundOutput` and `PlayerError`;
+The second piece moved too:
+`process_sample` and `frames_to_secs` left desktop `playback.rs`
+for the crate's `playback_math.rs`,
+and `playback_clock.rs` with its tests moved as it was
+after the `frames_to_secs` import changed to the crate.
+Desktop `playback.rs` still holds the folder walk and extension filter
+(`is_audio_file`,
+`expand_paths`,
+`collect_dir_files`,
+`file_name_of`).
+The output module is in the crate too:
+`Flow`,
+`SoundOutput`,
+`OpenSoundOutput`
+and `OutputError` live in `output.rs`,
+and desktop deleted `sound_output.rs`.
+`engine_sound_output.rs` implements the crate's trait for the real `Output`,
+converts its `PlayerError` into `OutputError`,
+and keeps the thread priority and the test opener.
+Still needing a cut:
+`controller_lost_output.rs` and `controller_lost_output_attempt.rs`
+use the crate's output trait but own the keeper and open-attempt state;
 `read_ahead.rs` names the desktop's sweep gate,
 drive count,
 heard-first sign,
 session and memory limit;
-and `engine_sound_output.rs` names the desktop's real `Output`,
+and `engine_sound_output.rs` still names the desktop's real `Output`,
 thread priority and error.
-Those cuts and the output trait are the next piece;
+Those cuts are for later;
 until they land,
 Android keeps its own engine.
 
