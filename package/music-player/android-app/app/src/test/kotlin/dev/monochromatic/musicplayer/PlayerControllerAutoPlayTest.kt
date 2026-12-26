@@ -26,10 +26,6 @@ class PlayerControllerAutoPlayTest {
             },
         )
     }
-
-    /** URI of the invented track at [index]. */
-    private fun uriAt(index: Int): String = controller.trackAt(index)?.uri ?: error("No track at $index")
-
     /** A row that is not current is selected and loaded to play at once. */
     @Test
     fun anUnselectedRowStartsPlayingAtOnce() {
@@ -38,7 +34,7 @@ class PlayerControllerAutoPlayTest {
         assertEquals(2, controller.uiState.currentIndex)
         assertTrue(controller.uiState.playing)
         assertTrue(engine.playing)
-        assertEquals(listOf(uriAt(2) to true), engine.loads)
+        assertEquals(listOf(controller.uriAt(2) to true), engine.loads)
     }
 
     /** With a track playing, another row replaces it and keeps playing. */
@@ -49,7 +45,7 @@ class PlayerControllerAutoPlayTest {
         controller.activateRow(4, autoPlayOnSelect = true)
         assertEquals(4, controller.uiState.currentIndex)
         assertTrue(controller.uiState.playing)
-        assertEquals(uriAt(4) to true, engine.loads.last())
+        assertEquals(controller.uriAt(4) to true, engine.loads.last())
     }
 
     /** The current row toggles with the setting on, without loading the track again. */
