@@ -12,7 +12,7 @@
 //! expect(parse_request(request_text(r)).nonce).toEqual(r.nonce);
 //! ```
 
-use super::{
+use super::super::add_route_origin_snapshot_receipts::{
     ReceiptLook,
     origin_snapshot_mount_path,
     receipt_look_of,

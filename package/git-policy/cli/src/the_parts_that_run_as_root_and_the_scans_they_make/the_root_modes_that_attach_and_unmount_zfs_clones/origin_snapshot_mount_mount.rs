@@ -16,9 +16,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use std::fs::File;
 use std::path::Path;
 use std::path::PathBuf;
+use std::os::unix::fs::MetadataExt;
 use super::origin_snapshot_mount_places::MOUNT_POINT_NAME;
 use super::origin_snapshot_mount_places::ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES;
 use super::origin_snapshot_mount_places::TAG;
+#[cfg(feature = "test-only-switches")]
 use super::origin_snapshot_mount_places::ORIGIN_SNAPSHOT_STOP_AFTER_VARIABLE;
 use super::origin_snapshot_mount_places::OriginSnapshotMountPlaces;
 use super::origin_snapshot_mount_record::OriginSnapshotMountRecord;

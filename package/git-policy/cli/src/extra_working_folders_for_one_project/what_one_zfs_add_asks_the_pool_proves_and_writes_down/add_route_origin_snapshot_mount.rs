@@ -25,44 +25,27 @@
 //! if (mounted.kind === 'mounted') { captureFrom(mounted.root); unmountOriginSnapshot(steps, record); }
 //! ```
 
-use super::add_route_steps_facts_and_refusal::{
-    StepRefusal,
-    Steps,
-};
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::installed_root_copy_version::ROOT_COPY_PATH;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
-    POLL_INTERVAL,
-    the_mount_wait,
-};
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
-    CloneMountReceipt,
-    ReceiptOutcome,
-};
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::{
-    ORIGIN_SNAPSHOT_MOUNTS_FOLDER,
-    ORIGIN_SNAPSHOT_RECEIPTS_FOLDER,
-};
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::{
-    OriginSnapshotMountRequest,
-    root_half_does_not_know_request,
-    root_half_help_names_the_request,
-};
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
-use std::path::{
-    Path,
-    PathBuf,
-};
-use std::process::Command;
-use std::time::Instant;
+use super::add_route_steps_facts_and_refusal::StepRefusal;
+use super::add_route_steps_facts_and_refusal::Steps;
 
-/// The argument that makes a root copy print the help text naming its requests.
-const HELP_ARGUMENT: &str = "--help";
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_wait;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::OriginSnapshotMountRequest;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::root_half_does_not_know_request;
+
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
+
+use std::path::PathBuf;
+
+use super::add_route_origin_snapshot_receipts::installed_root_half_names_the_request;
+use super::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
+use super::add_route_origin_snapshot_receipts::ReceiptLook;
+use super::add_route_origin_snapshot_receipts::wait_for_the_receipt;
 
 /// What the add does about the origin snapshot mount.
 /// Why:
@@ -86,42 +69,6 @@ pub(crate) enum OriginSnapshotAccess {
         /// The full refusal words for the journal and the timing record.
         detail: String,
     },
-}
-
-/// Whether the installed root half's help text names the origin snapshot mount request.
-/// Why:
-///  An older root half knows nothing of this request and would ignore the property,
-///  so the add must not wait its whole bound for a mount that never comes.
-pub(crate) fn installed_root_half_names_the_request() -> Result<bool, String> {
-    let mut command: Command = Command::new(Path::new(ROOT_COPY_PATH));
-    command.arg(HELP_ARGUMENT);
-    let output = output_of_within_bound(&mut command, PLUMBING_STEP_CEILING).map_err(|error| {
-        return format!("{ROOT_COPY_PATH} {HELP_ARGUMENT} did not answer ({error})");
-    })?;
-    let text: String = format!(
-        "{}\n{}",
-        String::from_utf8_lossy(output.stdout.as_slice()),
-        String::from_utf8_lossy(output.stderr.as_slice())
-    );
-    if !output.status.success() {
-        return Err(format!(
-            "{ROOT_COPY_PATH} {HELP_ARGUMENT} ended {}",
-            output.status
-        ));
-    }
-    return Ok(root_half_help_names_the_request(text.as_str()));
-}
-
-/// The private path the root half mounts one request's snapshot at.
-pub(crate) fn origin_snapshot_mount_path(nonce: &str) -> PathBuf {
-    return PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER)
-        .join(nonce)
-        .join("snapshot");
-}
-
-/// The receipts folder the root half files origin snapshot mount answers in.
-fn origin_snapshot_receipts() -> ReceiptsFolder {
-    return ReceiptsFolder::at(PathBuf::from(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER), 0);
 }
 
 /// The origin snapshot mount request one add writes on its clone.
@@ -181,89 +128,6 @@ fn request_of(
         owner_pid: pid,
         owner_birth: birth,
     });
-}
-
-/// What one receipt lookup answered about this add's request.
-enum ReceiptLook {
-    /// The file is not there yet.
-    None,
-    /// The handler filed an answer to this add's request.
-    Answered(Box<CloneMountReceipt>),
-    /// Another request's,
-    /// another operation's or a malformed answer stands in the folder.
-    Foreign(String),
-}
-
-/// What one receipt read answered about this add's request.
-/// Why:
-///  A results folder that is not there yet is no answer yet,
-///  because `/run` is empty after a boot and the first add must wait its bound for the handler;
-///  every other refusal stays a foreign answer the add reports.
-fn receipt_look_of(
-    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
-    nonce: &str,
-    operation: MountOperation,
-    read: Result<Option<CloneMountReceipt>, ReceiptsRefusal>,
-) -> ReceiptLook {
-    let receipt: Option<CloneMountReceipt> = match read {
-        Ok(found) => found,
-        Err(ReceiptsRefusal::DirectoryAbsent {
-            ..
-        }) => return ReceiptLook::None,
-        Err(refusal) => return ReceiptLook::Foreign(refusal.message()),
-    };
-    let Some(found_receipt) = receipt else {
-        return ReceiptLook::None;
-    };
-    if found_receipt.nonce.as_str() != nonce
-        || found_receipt.operation != operation
-        || found_receipt.dataset != clone_guid
-    {
-        return ReceiptLook::Foreign(format!(
-            "the receipt in {ORIGIN_SNAPSHOT_RECEIPTS_FOLDER} answers nonce {} and operation {}, and this add asked nonce {nonce} and operation {}",
-            found_receipt.nonce.as_str(),
-            found_receipt.operation.word(),
-            operation.word()
-        ));
-    }
-    return ReceiptLook::Answered(Box::new(found_receipt));
-}
-
-/// Read the receipt for this add's request.
-fn look_at_the_receipt(
-    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
-    nonce: &str,
-    operation: MountOperation,
-) -> ReceiptLook {
-    return receipt_look_of(
-        clone_guid,
-        nonce,
-        operation,
-        origin_snapshot_receipts().read(clone_guid),
-    );
-}
-
-/// Wait until the handler files an answer to this add's request,
-/// or the bound passes.
-fn wait_for_the_receipt(
-    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
-    nonce: &str,
-    operation: MountOperation,
-) -> ReceiptLook {
-    let bound: std::time::Duration = the_mount_wait();
-    let started: Instant = Instant::now();
-    let mut last: ReceiptLook = ReceiptLook::None;
-    while started.elapsed() < bound {
-        last = look_at_the_receipt(clone_guid, nonce, operation);
-        if !matches!(last, ReceiptLook::None) {
-            return last;
-        }
-        let elapsed: std::time::Duration = started.elapsed();
-        if elapsed < bound {
-            std::thread::sleep(POLL_INTERVAL.min(bound.saturating_sub(elapsed)));
-        }
-    }
-    return last;
 }
 
 /// What the add's ask for the origin snapshot mount ended with.

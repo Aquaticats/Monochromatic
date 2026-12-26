@@ -68,26 +68,6 @@
 //!   the checkout record's path,
 //!   the words and the version line.
 //!
-//! - `handler_mode_words.rs`:
-//!   the mode words,
-//!   the options each mode takes and the usage.
-//!
-//! - `handler_mode_argument_refusals.rs`:
-//!   why one invocation is not a mode,
-//!   and the words each cause answers.
-//!
-//! - `handler_mode_arguments_option_reads.rs`:
-//!   each mode's options read,
-//!   one mode at a time.
-//!
-//! - `handler_mode_arguments_write_boot_units_read.rs`:
-//!   the boot-units write's checkout and its two flags,
-//!   read in a file of their own.
-//!
-//! - `handler_mode_arguments.rs`:
-//!   the mode word's read,
-//!   and the words each mode takes.
-//!
 //! - `root_mode_caller.rs`:
 //!   the refusal a root mode answers a caller that is not root with.
 //!
@@ -411,6 +391,26 @@
 //!
 //! - `origin_snapshot_mount_request.rs`:
 //!   the grammar and reading of one add's origin snapshot mount request.
+//!
+//! - `handler_mode_words.rs`:
+//!   the mode words,
+//!   the options each mode takes and the usage.
+//!
+//! - `handler_mode_argument_refusals.rs`:
+//!   why one invocation is not a mode,
+//!   and the words each cause answers.
+//!
+//! - `handler_mode_arguments_option_reads.rs`:
+//!   each mode's options read,
+//!   one mode at a time.
+//!
+//! - `handler_mode_arguments_write_boot_units_read.rs`:
+//!   the boot-units write's checkout and its two flags,
+//!   read in a file of their own.
+//!
+//! - `handler_mode_arguments.rs`:
+//!   the mode word's read,
+//!   and the words each mode takes.
 //!
 //! - `origin_snapshot_mount_proof.rs`:
 //!   proving one origin snapshot mount request against the pool and answering with a receipt.

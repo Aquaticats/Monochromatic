@@ -20,15 +20,15 @@ pub(crate) const ORIGIN_SNAPSHOT_MOUNTS_FOLDER: &str =
 pub(crate) const ORIGIN_SNAPSHOT_RECEIPTS_FOLDER: &str =
     "/run/git-worktree-origin-snapshot-mount-results";
 /// The folder the record of each standing or half-made snapshot mount lives in.
-const RECORDS_FOLDER_NAME: &str = "records";
+pub(super) const RECORDS_FOLDER_NAME: &str = "records";
 /// The folder inside the account-owned private folder that the snapshot is mounted on.
 pub(crate) const MOUNT_POINT_NAME: &str = "snapshot";
 /// The mode of the base folder:
 /// root owns it,
 /// the account may traverse a known nonce name only.
-const BASE_MODE: u32 = 0o711;
+pub(super) const BASE_MODE: u32 = 0o711;
 /// The mode of the record folder and the private mount folder.
-const PRIVATE_MODE: u32 = 0o700;
+pub(super) const PRIVATE_MODE: u32 = 0o700;
 /// The bound of one record file.
 pub(super) const MAXIMUM_RECORD_BYTES: usize = 4096;
 /// The mount attributes of an origin snapshot mount.
@@ -37,11 +37,11 @@ pub(crate) const ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES: u64 = libc::MOUNT_ATTR_RDONLY
     | libc::MOUNT_ATTR_NODEV
     | libc::MOUNT_ATTR_NOEXEC;
 /// Module tag for diagnostics.
-const TAG: &str = "originSnapshotMount";
+pub(super) const TAG: &str = "originSnapshotMount";
 
 /// The test-only stop switch that ends the handler right after the snapshot mount and before its record and receipt.
 #[cfg(feature = "test-only-switches")]
-const ORIGIN_SNAPSHOT_STOP_AFTER_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ORIGIN_SNAPSHOT_STOP_AFTER";
+pub(super) const ORIGIN_SNAPSHOT_STOP_AFTER_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ORIGIN_SNAPSHOT_STOP_AFTER";
 
 /// Where one run keeps its private mount folders and records.
 #[derive(Clone, Debug)]
