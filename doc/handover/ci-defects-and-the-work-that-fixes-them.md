@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T10:25-05:00.
+as of 2026-12-26T10:32-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -59,8 +59,7 @@ Being worked on:
   and
   "And namespace has better caching capabilities.
   Use them well."
-  Branch `ci/try-one-job-on-a-namespace-machine` holds the trials and never lands.
-  What they show so far:
+  What the trials show so far:
   - A Linux machine comes in about ten seconds and a Mac in 29 (run 51940339228),
     where a job on GitHub waited over 15 minutes for its first machine that morning (run 51943912178).
   - The plan holds 160 Linux processors at once and 250,000 unit minutes a month,
@@ -104,12 +103,13 @@ Being worked on:
     and the fuzz package's type check runs a second time there.
     A writer moves them into the Rust checks and removes the two jobs
     (`refactor/the-scanners-linters-and-git-wrappers-tests-run-in-the-rust-tests-check`).
-  - The Android checks took 8 minutes for each of their two legs on a machine of 16 processors with an empty cache,
-    all green
-    (run 51966338478),
-    where GitHub's take 16 to 21.
-    The half-size machine with a full cache is being measured
-    on `ci/try-the-heavy-checks-on-namespace-machines`.
+  - The Android checks stay on GitHub.
+    Each of their two legs took 8 minutes on a Namespace machine of 16 processors with an empty cache
+    and 8 on one of 8 processors with a full one
+    (runs 51966338478 and 51967463857),
+    because Gradle does not use more processors there.
+    GitHub's take 12 to 21 minutes and 16 in the middle,
+    so a move saves about eight minutes and not twelve.
   - A checkout that stays on the cache volume makes the plan 10 to 12 seconds long where it took 85
     (runs 51949702422 and 51948310189).
     A volume reaches the next job about a minute after the one that wrote it;
