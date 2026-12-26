@@ -1652,9 +1652,6 @@ and `cmd audio get-current-output-device` returned it.
   from 01:16:30.008 to 01:16:30.308,
   around `AudioSvc.DevInventory: device 0x4 now available` at 01:16:29.974.
   The AAudio stream stayed open and no `the output was disconnected` was logged.
-  With `cmd audio set-preferred-output-device WIRED_HEADSET` the stream opened on device [21]
-  (`devIds = [21]`),
-  and a pull still logged no AAudio disconnect.
 - **Wired headset pulled while playing** (01:18:35 UTC).
   `AudioSvc.DevInventory: NOISY: adding 0x4` and
   `broadcast ACTION_AUDIO_BECOMING_NOISY` at 01:18:35.548;
@@ -1700,15 +1697,14 @@ and `cmd audio get-current-output-device` returned it.
   48 kHz tone).
   `setprop ctl.stop audioserver` at 01:24:21.700;
   sound stopped at 01:24:21.829;
-  `AudioTrack` retried from `retries 10` at 01:24:26.888 to `retries 1` and
-  `AudioTrack: processAudioBuffer(18): Error -32 obtaining an audio buffer, giving up.`
-  at 01:25:08.095 (46.3 s after the loss);
-  `setprop ctl.start audioserver` at 01:25:26.358.
+  `AudioTrack` repeated `createTrack_l(18): AudioFlinger could not create track, status: -32 output 0`
+  and `restoreTrack_l(18): failed status -32, retries 2` up to 01:25:02.943;
+  `setprop ctl.start audioserver` at 01:25:26.357.
   Sound did not return through 01:25:35;
   MediaSession stayed `PLAYING(3)` at 1586 ms;
   the app logged no `the output was disconnected` and no attempt;
   UI showed Pause and no notification;
-  Pause and Play left the monitor at peak 0;
+  `BrainPlayer` logged `position anchor 2836 ms differs from engine 1586 ms; resync`;
   `cmd media_session dispatch next` or `previous` opened a new stream (s#16,
   s#17) and sound returned.
 - **Output changes while a track loads** (48 kHz tone,
@@ -1721,7 +1717,7 @@ and `cmd audio get-current-output-device` returned it.
   the load waited 6.10 s;
   UI showed track A (1 of 2,
   0:01) meanwhile.
-  Sound returned at 01:27:19.203 and B played from 92 ms;
+  Sound returned at 01:27:19.203;
   no `the output was disconnected`,
   no load failure and no notification.
   A load while the audio server is away blocks inside AAudio open until the server returns.
@@ -1758,7 +1754,7 @@ and `cmd audio get-current-output-device` returned it.
 - **Output changes while a track loads while paused** (48 kHz tone,
   paused at 872 ms,
   audioserver stopped at 01:27:48.375,
-  track B tapped at 01:27:48.718).
+  track B tapped at 01:27:49.172).
   `RustEngine.load 21 play=true keepsCurrent=true` waited for the server (back at 01:27:54.250);
   mid-wait MediaSession read `PLAYING(3)` 1269 ms while UI still showed A (1 of 2,
   0:00) and no sound;
@@ -1769,13 +1765,11 @@ and `cmd audio get-current-output-device` returned it.
 
 ### One fault seen
 
-At 01:25:08.095 a stream died without AAudio's error callback.
+After the 65 s audio server outage a stream stopped producing sound and never recovered.
 This emulator's primary output has no low-latency mix port,
 so AAudio fell back to Legacy (`perf = NO`):
 after an audio server outage,
-`AudioTrack` retries its track for about 46 s,
-then logs `processAudioBuffer(18): Error -32 obtaining an audio buffer, giving up.`
-and its data callback stops.
+`AudioTrack` failed to create tracks (`status: -32`) and sound did not return once the server was started again.
 No `AAudioStream_ERROR` or `the output was disconnected` ever arrived,
 so the Rust worker never closed the stream or started `Recovery`:
 the app stayed `PLAYING(3)`,
@@ -1809,8 +1803,7 @@ its test must use an output that stays open and stops calling `render`.
 ### One second before the pause
 
 The 1 s `SETTLE_AFTER_LOSS` was long enough in every measured wired pull:
-the becoming-noisy pause arrived 0.130 s after the system broadcast
-and 0.072 s on a pull of a stream opened on device [21].
+the becoming-noisy pause arrived 0.130 s after the system broadcast.
 The 1 s settle was never entered on this machine,
 because none of these cases ever logged `the output was disconnected`;
 AudioTrack's own silence was the only sign in the server outage.
