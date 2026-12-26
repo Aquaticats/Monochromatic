@@ -13,22 +13,10 @@ use slint::{
 };
 
 use super::*;
-
-/// What:
-/// `init_platform` installs the testing backend once per test thread.
-/// Why:
-///  `init_no_event_loop` installs a thread-local platform,
-/// and the test harness runs each test on its own thread,
-/// so every thread installs its own once.
-fn init_platform() {
-    thread_local! {
-        static INSTALLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    }
-    if !INSTALLED.get() {
-        i_slint_backend_testing::init_no_event_loop();
-        INSTALLED.set(true);
-    }
-}
+use crate::ui_test_support::{
+    init_platform,
+    settle,
+};
 
 /// What:
 /// `window_with_scheme(scheme)` builds the window forced to a scheme (1 light,
@@ -48,13 +36,6 @@ fn color_of(hex: u32) -> Color {
         ((hex >> 8) & 0xFF) as u8,
         (hex & 0xFF) as u8,
     );
-}
-
-/// What:
-/// `settle()` lets Slint run its pending `changed` handlers,
-/// as the event loop does before each frame.
-fn settle() {
-    slint::platform::update_timers_and_animations();
 }
 
 #[test]

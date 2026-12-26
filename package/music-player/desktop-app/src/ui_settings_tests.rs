@@ -56,8 +56,10 @@ use crate::ui_screen::{
 use crate::ui_screen_view::Route;
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
+    advance,
     fresh_window_at,
     logged_by,
+    settle,
 };
 
 /// Height of the window in every test,
@@ -95,13 +97,6 @@ fn record_save(
 /// `saved_texts` lists the saves of this test so far.
 fn saved_texts() -> Vec<(Option<String>, Option<String>)> {
     return SAVED.with(|saved| return saved.borrow().clone());
-}
-
-/// What:
-/// `settle` lets Slint run its pending `changed` handlers and timers,
-/// as the event loop does before a frame.
-fn settle() {
-    slint::platform::update_timers_and_animations();
 }
 
 /// What:
@@ -181,20 +176,6 @@ fn row_layout(app: &AppWindow) -> Vec<(String, (f32, f32, f32, f32))> {
         layout.push(("SettingsPage".to_string(), box_of(&element)));
     }
     return layout;
-}
-
-/// What:
-/// `advance` moves the mock clock forward in 16 ms frames,
-/// running the timers after each,
-/// as a window does.
-/// Why:
-/// a timer fires once per update however far the clock jumped,
-/// so one big jump would count as one frame.
-fn advance(milliseconds: u64) {
-    for _ in 0..milliseconds / 16 {
-        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(16));
-        settle();
-    }
 }
 
 /// What:
