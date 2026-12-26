@@ -67,7 +67,7 @@ pub(crate) fn step_capture_from_the_snapshot(
         .unwrap_or_else(|_| return Path::new(".git"));
     let snapshot_git_dir: PathBuf = root.join(relative);
     let index: PathBuf = snapshot_git_dir.join("index");
-    let bytes: Vec<u8> = match std::fs::read(index.as_path()) {
+    let bytes: Vec<u8> = match crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::read_worktree_index(index.as_path()) {
         Ok(bytes) => bytes,
         Err(error) => {
             return Err(StepRefusal::refused(format!(
