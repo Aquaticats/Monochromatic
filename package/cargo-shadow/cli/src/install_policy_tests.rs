@@ -558,7 +558,12 @@ fn a_committed_lock_holding_a_young_release_with_no_older_release_that_fits_stop
         install(root.path(), &dirs, &runner, &registry, false).expect("reports");
 
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!(report.problems.len(), 1, "{:?}", report.problems);
+    assert_eq!(report.problems.len(), 2, "{:?}", report.problems);
+    assert!(
+        report.problems[1].contains("could not set the young release aside"),
+        "{:?}",
+        report.problems
+    );
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(!report.written);
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
