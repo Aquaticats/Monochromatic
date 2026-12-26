@@ -28,7 +28,8 @@ use truepeak_core::DecisionKind;
 use truepeak_core::facts_of_a_library::LaunchEntry;
 
 /// Map a decision kind into its wire byte so Kotlin can rank levels.
-pub(super) fn kind_code(kind: DecisionKind) -> u8 {
+/// Visible in the whole crate because the other JNI modules reach it through the result builder.
+pub(crate) fn kind_code(kind: DecisionKind) -> u8 {
     return match kind {
         DecisionKind::ProbeEstimate => 0_u8,
         DecisionKind::ShortFullScan => 1_u8,
@@ -37,7 +38,8 @@ pub(super) fn kind_code(kind: DecisionKind) -> u8 {
 }
 
 /// Map a wire byte back into a decision kind.
-pub(super) fn kind_from_code(code: u8) -> DecisionKind {
+/// Visible in the whole crate for the same reason as `kind_code`.
+pub(crate) fn kind_from_code(code: u8) -> DecisionKind {
     return match code {
         0 => DecisionKind::ProbeEstimate,
         1 => DecisionKind::ShortFullScan,

@@ -158,7 +158,7 @@ use super::engine_worker_lost_output::Recovery;
 ///   pendingPos = 0;
 /// }
 /// ```
-struct WorkerState<O: AudioOutput> {
+pub(super) struct WorkerState<O: AudioOutput> {
     /// What:
     ///      `output: O` is the value that opens outputs:
     ///      AAudio on the phone,
