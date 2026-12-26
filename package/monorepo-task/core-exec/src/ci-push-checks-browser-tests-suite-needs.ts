@@ -429,7 +429,15 @@ export function browserSuitesOf({
     else held.push(text,);
     for (const kind of PLAYWRIGHT_TEST_KINDS) {
       if (!path.endsWith(kind.suffix,)) continue;
-      kindsOf.set(folder.value, [...new Set([...(kindsOf.get(folder.value,) ?? []), kind.task,],),],);
+      kindsOf.set(
+        folder.value,
+        [
+          ...new Set([
+            ...(kindsOf.get(folder.value,) ?? []),
+            kind.task,
+          ],),
+        ],
+      );
     }
   }
   /**

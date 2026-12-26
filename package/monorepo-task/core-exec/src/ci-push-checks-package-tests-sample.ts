@@ -16,9 +16,10 @@ import {
   runnerNeedWayOf,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
-import type { PackageTestTarget, SampleProfile, } from './ci-push-checks-package-tests-targets.ts';
-
-export type { SampleProfile, } from './ci-push-checks-package-tests-targets.ts';
+import type {
+  PackageTestTarget,
+  SampleProfile,
+} from './ci-push-checks-package-tests-targets.ts';
 import {
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
@@ -31,6 +32,8 @@ import {
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
 import { namedListOf, } from './ci-push-checks-reason-lists.ts';
+
+export type { SampleProfile, } from './ci-push-checks-package-tests-targets.ts';
 
 //region Constants
 
@@ -121,6 +124,20 @@ function measuredMillisecondsOf(folder: string,): number {
 }
 
 /**
+ The one way a package is linted, for a check that tells its packages apart by nothing else.
+
+ @returns the name of that way alone
+
+ @example
+ ```ts
+ waysOfALintedPackage(); // ['linted']
+ ```
+ */
+function waysOfALintedPackage(): readonly string[] {
+  return ['linted',];
+}
+
+/**
  The packages to try for one commit: for each way the tests run, the tested package of that way with the least measured
  time, ties going to the earlier folder path.
 
@@ -153,7 +170,7 @@ export function sampleTestRunWaysOf({
   /**
    Every way a package can fill.
    */
-  const allWays = profile?.allWays ?? (tested === undefined ? ['linted',] : [
+  const allWays = profile?.allWays ?? (tested === undefined ? waysOfALintedPackage() : [
     ...PACKAGE_TEST_RUN_WAYS.map(function nameOf(entry,): string {
       return entry.way;
     },),
@@ -177,9 +194,7 @@ export function sampleTestRunWaysOf({
    The ways one package fills.
    */
   const waysOf = profile?.waysOf ?? (tested === undefined
-    ? function linted(): readonly string[] {
-      return ['linted',];
-    }
+    ? waysOfALintedPackage
     : function waysOfFolder(folder: string,): readonly string[] {
       /**
        The package target of this folder.
@@ -196,8 +211,8 @@ export function sampleTestRunWaysOf({
           },),
         ...(needsByFolder.get(folder,)
           ?? []).map(function wayOfNeed(word: string,): string {
-          return runnerNeedWayOf(word,);
-        },),
+            return runnerNeedWayOf(word,);
+          },),
       ];
     });
   /**
@@ -207,7 +222,8 @@ export function sampleTestRunWaysOf({
     readonly folder: string;
     readonly cost: number
   }>();
-  for (const folder of profile?.candidates ?? tested?.keys() ?? []) {
+  for (const folder of profile?.candidates ?? tested?.keys()
+    ?? []) {
     for (const way of new Set(waysOf(folder,),)) {
       /**
        The package chosen for this way so far.
@@ -216,7 +232,9 @@ export function sampleTestRunWaysOf({
       if ((held !== undefined)
         && ((held.cost < (profile?.costOf ?? millisecondsOf)(folder,))
           || ((held.cost === (profile?.costOf ?? millisecondsOf)(folder,))
-            && (held.folder.localeCompare(folder,) <= 0)))) continue;
+            && (held.folder
+              .localeCompare(folder,)
+              <= 0)))) continue;
       chosen.set(
         way,
         {
@@ -230,7 +248,10 @@ export function sampleTestRunWaysOf({
     ways: new Map(allWays.filter(function isChosen(way: string,): boolean {
       return chosen.has(way,);
     },)
-      .map(function chosenEntryOf(way: string,): readonly [string, string] {
+      .map(function chosenEntryOf(way: string,): readonly [
+        string,
+        string
+      ] {
         return [
           way,
           chosen.get(way,)
@@ -268,40 +289,65 @@ export function selectionWithSampleOf(request: {
   readonly runs?: string;
   readonly candidates?: Iterable<string>;
 },): PackageSelection {
-  if (request.changedJobFiles.length === 0) return {
-    all: false,
-    packages: request.reachedPackages,
-  };
+  const { changedJobFiles, reachedPackages, } = request;
+  if (changedJobFiles.length === 0) {
+    return {
+      all: false,
+      packages: reachedPackages,
+    };
+  }
   /**
    The packages the check can pick the sample from.
    */
-  const candidates = new Set(request.candidates ?? request.profile?.candidates ?? request.tested?.keys() ?? [],);
+  const candidates = new Set(request.candidates
+    ?? request.profile
+      ?.candidates
+    ?? request.tested
+      ?.keys(),);
   /**
    The sample of ways in the commit under test.
    */
   const sample = sampleTestRunWaysOf({
     ...(request.tested === undefined ? {} : { tested: request.tested, }),
-    profile: { ...request.profile, candidates, },
+    profile: {
+      ...request.profile,
+      candidates,
+    },
   },);
   /**
    The packages selected before the sample.
    */
   const beforeSample = orderedFoldersOf([
-    ...request.reachedPackages,
+    ...reachedPackages,
     ...(request.always ?? [CORE_EXEC_PACKAGE_FOLDER,]).filter(function isCandidate(folder: string,): boolean {
       return candidates.has(folder,);
     },),
   ],);
   /**
-   What the sample adds beyond the packages before it.
+   The packages selected before the sample, for looking one up.
    */
   const alreadySelected = new Set(beforeSample,);
+  /**
+   What the sample adds beyond the packages before it.
+   */
+  const added = sample.sample
+    .filter(function isAdded(folder: string,): boolean {
+      return !alreadySelected.has(folder,);
+    },);
+  /**
+   What the changed program runs, in the words of the plan's note.
+   */
+  const runs = request.runs
+    ?? request.profile
+      ?.runs
+    ?? 'tests';
   return {
     all: false,
-    packages: orderedFoldersOf([...beforeSample, ...sample.sample,],),
-    note: `a program that runs the ${request.runs ?? request.profile?.runs ?? 'tests'} changed: ${namedListOf(request.changedJobFiles,)}; the sample adds ${String(sample.sample.filter(function isAdded(folder: string,): boolean {
-      return !alreadySelected.has(folder,);
-    },).length,)} package(s)`,
+    packages: orderedFoldersOf([
+      ...beforeSample,
+      ...sample.sample,
+    ],),
+    note: `a program that runs the ${runs} changed: ${namedListOf(changedJobFiles,)}; the sample adds ${String(added.length,)} package(s)`,
   };
 }
 

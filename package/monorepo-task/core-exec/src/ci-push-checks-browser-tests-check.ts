@@ -156,8 +156,8 @@ export async function decideBrowserTestsCheck({
         /**
          Every way the job tells suites apart: the task of each test kind.
          */
-        const allWays = PLAYWRIGHT_TEST_KINDS.map(function taskOf(kind,): string {
-          return kind.task;
+        const allWays = PLAYWRIGHT_TEST_KINDS.map(function taskOf(testKind,): string {
+          return testKind.task;
         },);
         return await selectTestedPackages({
           changed,
@@ -167,10 +167,13 @@ export async function decideBrowserTestsCheck({
             ...suites,
             jobFiles: jobFiles ?? suites.jobFiles,
             sampleProfile: {
-              candidates: suites.tested.keys(),
+              candidates: suites.tested
+                .keys(),
               allWays,
               waysOf: function waysOfSuite(folder: string,): readonly string[] {
-                return suites.suiteKinds?.get(folder,) ?? allWays;
+                return suites.suiteKinds
+                  ?.get(folder,)
+                  ?? allWays;
               },
               costOf: browserSuiteMillisecondsOf,
               runs: 'browser tests',

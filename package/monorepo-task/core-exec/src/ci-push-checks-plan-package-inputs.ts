@@ -343,7 +343,10 @@ export async function packageInputsOf({
      The package folder the path sits in, when it sits in one.
      */
     const folder = folderOfPath(path,);
-    if (folder.present) fileCounts.set(folder.value, (fileCounts.get(folder.value,) ?? 0) + 1,);
+    if (folder.present) fileCounts.set(
+      folder.value,
+      (fileCounts.get(folder.value,) ?? 0) + 1,
+    );
   }
   /**
    What the package tests check can test, with the files its job runs.
@@ -416,12 +419,23 @@ export async function packageInputsOf({
       return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
     },),),
     oxlintSample: {
-      allWays: ['no-build', 'build:js', 'build',],
+      allWays: [
+        'no-build',
+        'build:js',
+        'build',
+      ],
       waysOf: function waysOfFolder(folder: string,): readonly string[] {
         if (!buildFiles.has(folder,)) return [];
-        if (declaresTarget({ buildText: buildFiles.get(folder,) ?? '', targetName: 'build.js', },)) return ['build:js',];
-        return declaresTarget({ buildText: buildFiles.get(folder,) ?? '', targetName: 'build', },)
-          && (!cargoFoldersOf(cargoManifests,).has(folder,))
+        if (declaresTarget({
+          buildText: buildFiles.get(folder,) ?? '',
+          targetName: 'build.js',
+        },)) return ['build:js',];
+        return declaresTarget({
+          buildText: buildFiles.get(folder,) ?? '',
+          targetName: 'build',
+        },)
+          && (!cargoFoldersOf(cargoManifests,)
+            .has(folder,))
           ? ['build',]
           : ['no-build',];
       },
