@@ -22,44 +22,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// What:     `private fun folderResult(name: String): SearchResult` builds a folder result for the cases.
-// Why:      Each case needs only the fields that the model reads, so the fixture stays small and explicit.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const folderResult = (name: string): SearchResult => ({ kind: "folder", name, /* ... */ });
-// ```
-/** Builds a folder result whose own name is the given text. */
-private fun folderResult(name: String): SearchResult = SearchResult(
-    kind = SearchResultKind.FOLDER,
-    name = name,
-    parentContext = null,
-    indexInLibrary = null,
-    folderName = name,
-    tier = 0,
-    nameHighlights = emptyList(),
-    parentHighlights = emptyList(),
-)
-
-// What:     `private fun trackResult(...)` builds a track result for the cases.
-// Why:      Track cases vary by parent and library index, which are the two fields the labels depend on.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const trackResult = (name, parent, index) => ({ kind: "track", name, parentContext: parent, indexInLibrary: index });
-// ```
-/** Builds a track result with the given title, parent context, and library position. */
-private fun trackResult(name: String, parent: String?, index: Int): SearchResult = SearchResult(
-    kind = SearchResultKind.TRACK,
-    name = name,
-    parentContext = parent,
-    indexInLibrary = index,
-    folderName = parent,
-    tier = 0,
-    nameHighlights = emptyList(),
-    parentHighlights = emptyList(),
-)
-
 // What:     `class SearchPageModelTest` groups the status, label, emphasis, and visit cases.
 // Why:      One class keeps each pure page rule next to its counterpart so gaps show up in one place.
 //

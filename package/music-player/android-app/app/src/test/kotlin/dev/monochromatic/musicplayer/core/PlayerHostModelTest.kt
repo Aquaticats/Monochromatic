@@ -719,41 +719,4 @@ class PlayerHostModelTest {
     private fun defaultTemplates(): Map<TemplateKind, String> =
         TemplateKind.entries.associateWith { kind -> kind.defaultTemplate }
 
-    // What:     `private fun trackResult(indexInLibrary: Int): SearchResult` builds one track result for a test.
-    // Why:      The activation tests need a track result with only its index and kind set.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const trackResult = (indexInLibrary: number): SearchResult => ({ kind: "track", indexInLibrary, ... });
-    // ```
-    /** Builds one track result naming the given load index, with the other fields left empty. */
-    private fun trackResult(indexInLibrary: Int): SearchResult = SearchResult(
-        kind = SearchResultKind.TRACK,
-        name = "Track",
-        parentContext = "Album",
-        indexInLibrary = indexInLibrary,
-        folderName = "Album",
-        tier = 0,
-        nameHighlights = emptyList(),
-        parentHighlights = emptyList(),
-    )
-
-    // What:     `private fun folderResult(name: String): SearchResult` builds one folder result for a test.
-    // Why:      The activation tests need a folder result with only its name set.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const folderResult = (name: string): SearchResult => ({ kind: "folder", name, folderName: name, ... });
-    // ```
-    /** Builds one folder result with the given name, with the other fields left empty. */
-    private fun folderResult(name: String): SearchResult = SearchResult(
-        kind = SearchResultKind.FOLDER,
-        name = name,
-        parentContext = null,
-        indexInLibrary = null,
-        folderName = name,
-        tier = 0,
-        nameHighlights = emptyList(),
-        parentHighlights = emptyList(),
-    )
 }
