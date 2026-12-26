@@ -265,6 +265,21 @@ the others that of 2026-12-25 13:20.
   but at the end of the service only one batch of 1 to 6 records waited.
   `fix/git-policy-cli-a-landing-is-answered-unavailable` bounds that queue and writes the system's words to the log;
   it is not joined until a run has shown the cause.
+- **A removal gives up while the pool still writes** (task 294),
+  met by two removals of another session on 2026-12-26 between 14:29 and 14:31;
+  nothing was lost and both went through at 14:35.
+  One waited 30 seconds for root's receipt while three write rounds of the pool took 18.7,
+  30.2 and 15.0 seconds.
+  The other was held by a `du` in another shell,
+  which the message did not name.
+  `fix/git-policy-cli-a-removal-waits-while-the-pool-writes`,
+  for the release after the next one.
+- **A real case for the next release**:
+  `.claude/worktrees/pi-ci-count-launcher`,
+  left by an add cut off on 2026-12-25 at 05:52 and by a removal that did not end
+  (`doctor` names it as `blocked-removal`);
+  its branch is on `main`.
+  Remove it with `git worktree remove` after the install of the next release and record what happens (tasks 223 and 262).
 - **Two services of one worktree started 6 ms apart** (task 293) in two whole suites of 2026-12-26 (13:11 and 13:57),
   and the index did not catch up with a held commit.
   `fix/git-policy-cli-one-service-starts-for-one-worktree` looks whether a person can meet it.
