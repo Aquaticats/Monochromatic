@@ -151,10 +151,7 @@ fn parse_events(buffer: &[u8]) -> Vec<(i32, u32, &[u8])> {
         let start: usize = at + header;
         let end: usize = start.saturating_add(length).min(buffer.len());
         let name: &[u8] = buffer[start..end].split(is_zero).next().unwrap_or(&[]);
-        let descriptor: i32 = i32::from_ne_bytes(
-            field_at(buffer, at, 0)
-                .to_ne_bytes(),
-        );
+        let descriptor: i32 = i32::from_ne_bytes(field_at(buffer, at, 0).to_ne_bytes());
         events.push((descriptor, field_at(buffer, at, 4), name));
         at = start.saturating_add(length);
     }
@@ -193,12 +190,12 @@ impl HeldWatch {
             let watch: i32 = match seen.get(&target.directory) {
                 Some(wd) => *wd,
                 None => {
-                    let Ok(path) = std::ffi::CString::new(target.directory.as_os_str().as_bytes()) else {
+                    let Ok(path) = std::ffi::CString::new(target.directory.as_os_str().as_bytes())
+                    else {
                         return None;
                     };
-                    let added: i32 = unsafe {
-                        libc::inotify_add_watch(owned.as_raw_fd(), path.as_ptr(), masks)
-                    };
+                    let added: i32 =
+                        unsafe { libc::inotify_add_watch(owned.as_raw_fd(), path.as_ptr(), masks) };
                     if added < 0 {
                         return None;
                     }

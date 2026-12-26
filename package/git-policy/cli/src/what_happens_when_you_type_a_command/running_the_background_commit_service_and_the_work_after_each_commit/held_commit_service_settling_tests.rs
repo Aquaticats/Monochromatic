@@ -48,7 +48,10 @@ fn world(name: &str) -> (PathBuf, PathBuf, LandContext) {
     let root: PathBuf = fixture(name);
     let repo: PathBuf = root.join("repo");
     std::fs::create_dir(repo.as_path()).expect("the repository directory");
-    git(repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
     std::fs::write(repo.join("base.txt"), b"base\n").expect("the base file");
     git(repo.as_path(), &["add", "--", "base.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
@@ -224,7 +227,10 @@ fn a_changed_lock_tries_the_settlement_again_and_several_records_land_in_order()
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
     )
     .join(push.id());
-    assert!(promoted.exists(), "the landed commit's push goes out as after any landing");
+    assert!(
+        promoted.exists(),
+        "the landed commit's push goes out as after any landing"
+    );
     remove(root.as_path());
 }
 
@@ -242,20 +248,35 @@ fn a_conflict_is_said_once_until_the_branch_changes() {
         assert!(looked.has_held, "a conflict stays held");
     });
     assert_eq!(entries.len(), 1, "the conflict is said once: {entries:?}");
-    assert!(entries[0].message.contains("does not combine"), "{}", entries[0].message);
+    assert!(
+        entries[0].message.contains("does not combine"),
+        "{}",
+        entries[0].message
+    );
     let quiet = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let (looked, _receiver) = look(&mut service, &context, repo.as_path());
         assert!(looked.has_held);
     });
-    assert_eq!(quiet.len(), 0, "an unchanged conflict is not tried again: {quiet:?}");
+    assert_eq!(
+        quiet.len(),
+        0,
+        "an unchanged conflict is not tried again: {quiet:?}"
+    );
     // The branch changes again: the settlement is tried again and says its new state once.
     std::fs::write(repo.join(SECOND), b"other two\n").expect("another branch change");
     git(repo.as_path(), &["add", "--", SECOND]);
-    git(repo.as_path(), &["commit", "--quiet", "--message", "other two"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message", "other two"],
+    );
     let again = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let (_looked, _receiver) = look(&mut service, &context, repo.as_path());
     });
-    assert_eq!(again.len(), 1, "a moved branch tries the conflict again: {again:?}");
+    assert_eq!(
+        again.len(),
+        1,
+        "a moved branch tries the conflict again: {again:?}"
+    );
     remove(root.as_path());
 }
 
@@ -306,7 +327,11 @@ fn a_service_without_a_held_record_looks_at_nothing() {
         }
     });
     assert_eq!(entries.len(), 0, "nothing is said: {entries:?}");
-    assert_eq!(busy.load(Ordering::SeqCst), 0, "nothing counts the service busy");
+    assert_eq!(
+        busy.load(Ordering::SeqCst),
+        0,
+        "nothing counts the service busy"
+    );
     assert!(receiver.try_recv().is_err(), "no wake is sent");
     remove(root.as_path());
 }

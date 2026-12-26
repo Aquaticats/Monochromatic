@@ -478,18 +478,10 @@ fn two_services_settle_a_held_commit_once() {
         "the commit is held: {answered:?} {notices}"
     );
     drop(service);
-    let _one: Held = service_with_arguments(
-        &fixture,
-        first_name.as_str(),
-        QUIET_NOTICE_SECONDS,
-        &[],
-    );
-    let _two: Held = service_with_arguments(
-        &fixture,
-        second_name.as_str(),
-        QUIET_NOTICE_SECONDS,
-        &[],
-    );
+    let _one: Held =
+        service_with_arguments(&fixture, first_name.as_str(), QUIET_NOTICE_SECONDS, &[]);
+    let _two: Held =
+        service_with_arguments(&fixture, second_name.as_str(), QUIET_NOTICE_SECONDS, &[]);
     std::thread::sleep(CLIENT_CEILING);
     std::fs::write(&release, b"").expect("the foreign commit is told to let go");
     let held: Output = output_within_patience(holder);

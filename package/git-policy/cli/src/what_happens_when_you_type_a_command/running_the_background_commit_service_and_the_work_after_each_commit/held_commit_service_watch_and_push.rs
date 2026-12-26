@@ -82,7 +82,8 @@ pub(super) fn fingerprint_of(
 pub(super) fn watch_directories(records: &[Held]) -> Vec<WatchDirectory> {
     let mut by_directory: HashMap<PathBuf, Vec<Vec<u8>>> = HashMap::new();
     for held in records {
-        let common_names: &mut Vec<Vec<u8>> = by_directory.entry(held.common_dir.clone()).or_default();
+        let common_names: &mut Vec<Vec<u8>> =
+            by_directory.entry(held.common_dir.clone()).or_default();
         common_names.push(b"packed-refs".to_vec());
         common_names.push(b"tables.list".to_vec());
         by_directory.entry(held.git_dir.clone()).or_default();

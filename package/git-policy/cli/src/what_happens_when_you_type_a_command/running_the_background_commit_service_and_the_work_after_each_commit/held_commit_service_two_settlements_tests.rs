@@ -32,7 +32,10 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
     let root: PathBuf = fixture("held-service-at-once");
     let repo: PathBuf = root.join("repo");
     std::fs::create_dir(repo.as_path()).expect("the repository directory");
-    git(repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
     std::fs::write(repo.join("base.txt"), b"base\n").expect("the base file");
     git(repo.as_path(), &["add", "--", "base.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
@@ -51,13 +54,31 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
         on_objects_written: None,
         lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
-    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]).trim().to_string();
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
     std::fs::write(repo.join(EDITED), b"one\n").expect("the edit");
     git(repo.as_path(), &["add", "--", EDITED]);
-    git(repo.as_path(), &["commit", "--quiet", "--message", "held one"]);
-    let commit: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]).trim().to_string();
-    git(repo.as_path(), &["update-ref", "--no-deref", kept_reference(1).as_str(), commit.as_str()]);
-    git(repo.as_path(), &["reset", "--hard", "--quiet", base.as_str()]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message", "held one"],
+    );
+    let commit: String = git_text(repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(
+        repo.as_path(),
+        &[
+            "update-ref",
+            "--no-deref",
+            kept_reference(1).as_str(),
+            commit.as_str(),
+        ],
+    );
+    git(
+        repo.as_path(),
+        &["reset", "--hard", "--quiet", base.as_str()],
+    );
     std::fs::write(repo.join(EDITED), b"one\n").expect("the edit stays");
     let intent: Intent = Intent {
         seq: 1,

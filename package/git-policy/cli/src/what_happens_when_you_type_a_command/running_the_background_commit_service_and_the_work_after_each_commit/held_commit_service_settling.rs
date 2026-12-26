@@ -222,9 +222,15 @@ impl HeldService {
                 log(settled_words(held.seq, held, &settled).as_str());
             }
             match &settled {
-                Settled::Landed { commit }
-                | Settled::LandedTheIndexWaits { commit }
-                | Settled::AlreadyThere { commit } => {
+                Settled::Landed {
+                    commit,
+                }
+                | Settled::LandedTheIndexWaits {
+                    commit,
+                }
+                | Settled::AlreadyThere {
+                    commit,
+                } => {
                     if same {
                         log(settled_words(held.seq, held, &settled).as_str());
                     }
@@ -239,7 +245,12 @@ impl HeldService {
                     self.last.insert(key.clone(), now);
                     self.waiting.insert(key);
                 }
-                Settled::Conflicts { .. } | Settled::Cannot { .. } => {
+                Settled::Conflicts {
+                    ..
+                }
+                | Settled::Cannot {
+                    ..
+                } => {
                     let now: Fingerprint = fingerprint_of(context, held);
                     self.last.insert(key.clone(), now);
                     self.waiting.remove(&key);
