@@ -20,18 +20,8 @@ use std::path::{
 };
 
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
-    KeptLeftOut,
     KeptList,
-    LEAVE_OUT_RULES_VERSION,
-    ObjectIdentity,
-    decode_kept_list,
     encode_kept_list,
-    read_kept_list,
-};
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::SnapshotIdentity;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
-    leave_out_list_file_name,
-    list_file_owner,
 };
 
 /// A digest of the index-tracked directory set,
