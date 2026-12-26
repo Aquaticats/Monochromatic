@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T04:12-05:00.
+as of 2026-12-26T04:38-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -253,32 +253,30 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51918901939 (commit of 2026-12-26T03:00-05:00).
-  It is the first that chose by what a push reaches:
-  5 packages for Oxlint,
-  18 for the TypeScript tests,
-  13 crates for Clippy and 12 for the Rust tests.
-  It took 34 minutes and 242 machine-minutes,
-  where the run before took 59 and 458;
-  54 of the 242 are the closure rule,
-  which went over every crate because a block of `monochromatic-lint.config.jsonc` got another name.
-  Red are:
-  - `music-player/desktop-app`:
-    35 descriptions missing in its new code (`rust/require-rustdoc`),
-    with its session,
-    and one test of the sound loop,
-    mended at 03:29.
-  - `git-policy/cli.container-tests`,
-    one finding of Clippy,
-    mended at 03:51,
-    and `file-enforcer/core-rust`,
-    two files over the line limit,
-    mended at 04:06.
-  - `system-monitor/core-rust`,
-    mended since 94ad95fed06:
-    some of GitHub's machines have a drive of Amazon that answers its temperature only once each 500 ms
-    ([cause](../troubleshooting/amazon-local-disks-answer-one-temperature-read-every-half-second.md)).
-    A pass on such a machine is still to come.
+  by its run 51922774276 (commit of 2026-12-26T03:37-05:00),
+  54 minutes and 500 machine-minutes,
+  because the CI programs themselves had changed:
+  - `duplicate-prose/cli`:
+    its lock holds two crates younger than a day.
+    With its session.
+  - `music-player`:
+    35 descriptions missing in its desktop app
+    and one comment line too long in its Android app.
+    With its session,
+    which lands them after its release.
+  - `mvm/cli`:
+    one test of an interrupted request to Google,
+    red once on GitHub and green on this computer.
+    With its session.
+  Mended since that commit are `crate-release/cli`,
+  `config/pnpr`,
+  `file-enforcer/core-rust` and `git-policy/cli.container-tests`.
+  Run 51918901939 before it was the first that chose by what a push reaches:
+  34 minutes and 242 machine-minutes.
+- **The test of the ZFS request crate builds an image for seven minutes that its tests do not use**
+  (run 51904811099).
+  Its session makes the one check that starts the image a target of its own;
+  then `ci-push-checks-container-tests.data.ts` names `test.gate-image` in place of `test.tooling`.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,
