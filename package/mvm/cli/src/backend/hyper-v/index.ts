@@ -129,6 +129,7 @@ export {
   HYPERV_WINDOWS_ISO_FILE_NAME,
   HYPERV_WINDOWS_BASE_MAX_AGE_DAYS,
   baseFileNameAtWindows,
+  MS_PER_DAY,
   makeWindowsBasePassword,
   parseWindowsCredentials,
   windowsBaseNeedsRenewal,
