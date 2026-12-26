@@ -110,19 +110,19 @@ const COMMIT = spawnSync(
 /**
  Runs one program in this checkout.
  */
-const runner = async function inCheckout(request: Parameters<typeof runProgram>[0],) {
+async function runnerInCheckout(request: Parameters<typeof runProgram>[0],) {
   return await runProgram({
     ...request,
     args: ['-C', REPOSITORY_ROOT, ...request.args,],
   },);
-};
+}
 
 /**
  Every manifest of this checkout.
  */
 const MANIFESTS = await manifestsOf({
   commit: COMMIT,
-  runner,
+  runner: runnerInCheckout,
 },);
 
 /**
@@ -130,7 +130,7 @@ const MANIFESTS = await manifestsOf({
  */
 const INPUTS = await packageInputsOf({
   commit: COMMIT,
-  runner,
+  runner: runnerInCheckout,
   namedChecks: '',
   manifests: MANIFESTS,
 },);
@@ -183,10 +183,12 @@ const DECISIONS = await planOf({
 
  @returns the decision, or nothing when the plan left the check out
  */
-function decisionOf(id: string,): CheckDecision | undefined {
-  return DECISIONS.find(function isThis(decision: CheckDecision,): boolean {
+function decisionOf(id: string,): CheckDecision {
+  const found = DECISIONS.find(function isThis(decision: CheckDecision,): boolean {
     return decision.id === id;
   },);
+  if (found === undefined) throw new Error(`no decision for ${id}`,);
+  return found;
 }
 
 //endregion The recorded range and this checkout
@@ -204,14 +206,14 @@ await describe({
              The Oxlint check's answer.
              */
             const decision = decisionOf('oxlint-packages',);
-            expect(decision?.run,).toBe(true,);
-            expect(decision?.packages,).toBe(RANGE.oxlintPackages,);
-            expect(decision?.reason,).toContain('a program that runs the lint changed:',);
-            expect(decision?.reason,).toContain('the sample adds 3 package(s)',);
+            expect(decision.run,).toBe(true,);
+            expect(decision.packages,).toBe(RANGE.oxlintPackages,);
+            expect(decision.reason,).toContain('a program that runs the lint changed:',);
+            expect(decision.reason,).toContain('the sample adds 3 package(s)',);
             /**
              The selected package folders.
              */
-            const selected = (decision?.packages ?? '').split(' ',);
+            const selected = (decision.packages ?? '').split(' ',);
             expect(selected,).toContain('package/monorepo-task/core-exec',);
             /**
              The build ways the Oxlint sample derives.
@@ -266,14 +268,14 @@ await describe({
              The browser tests check's answer.
              */
             const decision = decisionOf('browser-tests',);
-            expect(decision?.run,).toBe(true,);
-            expect(decision?.packages,).toBe(RANGE.browserPackages,);
-            expect(decision?.reason,).toContain('a program that runs the browser tests changed:',);
-            expect(decision?.reason,).toContain('the sample adds 2 package(s)',);
+            expect(decision.run,).toBe(true,);
+            expect(decision.packages,).toBe(RANGE.browserPackages,);
+            expect(decision.reason,).toContain('a program that runs the browser tests changed:',);
+            expect(decision.reason,).toContain('the sample adds 2 package(s)',);
             /**
              The selected suite folders.
              */
-            const selected = (decision?.packages ?? '').split(' ',);
+            const selected = (decision.packages ?? '').split(' ',);
             for (const kind of PLAYWRIGHT_TEST_KINDS) {
               /**
                The suites that hold a file of this kind.

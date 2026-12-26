@@ -28,7 +28,7 @@ import type {
   CommitTextReader,
   CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
-import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import type { SampleProfile, TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
@@ -197,7 +197,7 @@ export type PlanInput = {
    The folders whose `BUILD` file declares an Oxlint task, which a manual run may name for the Oxlint check.
    */
   readonly lintedFolders?: ReadonlySet<string>;
-  readonly oxlintSample?: import('./ci-push-checks-package-tests-sample.ts').SampleProfile;
+  readonly oxlintSample?: SampleProfile;
   /**
    For each check that reads the root `BUILD` by its content, by its id, a reader of what a change of that file reaches;
    a check without one keeps the file as a shared input.
