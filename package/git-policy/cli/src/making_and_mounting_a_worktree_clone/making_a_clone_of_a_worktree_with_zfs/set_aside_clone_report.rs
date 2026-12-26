@@ -98,10 +98,10 @@ fn the_look_at(clone: &GivenUpClone) -> Option<Attempt> {
 /// The worktree's name the add had,
 /// or words for a record that names none.
 fn the_slot_of(record: &BindingRecord) -> String {
-    // `unwrap_or_else` takes the fallback when the record names no slot.
-    return record
-        .slot_name()
-        .unwrap_or_else(|| return String::from("a worktree"));
+    return match record.slot_name() {
+        Some(name) => name,
+        None => String::from("a worktree"),
+    };
 }
 
 /// What:
@@ -190,16 +190,53 @@ pub(crate) fn the_lines_of_kept_set_aside_clones(
     common_dir: &Path,
     hears: &dyn Fn(&str) -> bool,
 ) -> Vec<String> {
-    // `into_iter` hands the copies over one by one, `filter` keeps those the arrow function passes, `map` turns each
-    // into its line, and `collect` makes an array of them.
-    return given_up_clones(common_dir)
-        .into_iter()
-        .filter(|clone| {
-            return the_look_at(clone).is_some_and(|look| return look.state == AttemptState::Stays)
-                && hears(the_slot_of(&clone.record).as_str());
-        })
-        .map(|clone| return the_line_of_a_kept_set_aside_clone(&clone.record))
-        .collect();
+    let mut lines: Vec<String> = Vec::new();
+    for clone in given_up_clones(common_dir) {
+        let Some(look) = the_look_at(&clone) else {
+            continue;
+        };
+        if look.state != AttemptState::Stays {
+            continue;
+        }
+        if !hears(the_slot_of(&clone.record).as_str()) {
+            continue;
+        }
+        lines.push(the_line_of_a_kept_set_aside_clone(&clone.record));
+    }
+    return lines;
+}
+
+/// What:
+///  The short lines of the kept copies one command hears of,
+///  by the command's kind and the slot names it stood in.
+/// Why:
+///  A worktree command hears of every kept copy,
+///  and every other command only of copies at a slot it named,
+///  so no closure passes the command's own facts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLinesOfKeptSetAsideClonesHeardOf(commonDir: string, aWorktreeCommand: boolean, stoodSlots: string[]): string[];
+/// ```
+pub(crate) fn the_lines_of_kept_set_aside_clones_heard_of(
+    common_dir: &Path,
+    a_worktree_command: bool,
+    stood_slots: &[String],
+) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for clone in given_up_clones(common_dir) {
+        let Some(look) = the_look_at(&clone) else {
+            continue;
+        };
+        if look.state != AttemptState::Stays {
+            continue;
+        }
+        if !a_worktree_command && !stood_slots.contains(&the_slot_of(&clone.record)) {
+            continue;
+        }
+        lines.push(the_line_of_a_kept_set_aside_clone(&clone.record));
+    }
+    return lines;
 }
 
 /// What:

@@ -347,8 +347,7 @@ run the real Git unchanged.
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
   no process that a complete scan of every readable process finds holding it open for writing,
-  and no live Git that uses this very index
-  is removed,
+  and no live Git that uses this very index is removed,
   and what met it goes on:
   the service that waits for it lands the commit,
   and a merge and a forwarded command that writes the index (`git merge`,
@@ -605,8 +604,7 @@ run the real Git unchanged.
   and goes on to its end.
   A repository the readers decline,
   an object missing from the history or unreadable,
-  or a walk past 100000 commits
-  falls back to `git-lfs push <remote> <refs>`
+  or a walk past 100000 commits falls back to `git-lfs push <remote> <refs>`
    (with `--all` in the untrusted cases),
   which scans itself;
   the awaiting push runs the scan as a blocking-pool job,
@@ -3671,8 +3669,7 @@ and counts the rest at the end under one line that names `--every-line`:
   A cut-off add whose sweep proved no clone,
   snapshot,
   registration,
-  mount or folder was left
-  is a passing check with that proof,
+  mount or folder was left is a passing check with that proof,
   its `<slot>.swept` mark standing in place of the records it replaced.
   A folder neither accounts for is printed:
   it can mean lost work.
@@ -8060,8 +8057,7 @@ when it is not.
 
 The wrapper keeps the ref that was typed with every merge it saves.
 When the branch the merge was to land on has only moved forward since the save,
-the first command in that worktree that finds the index free and no merge open
-makes the merge again,
+the first command in that worktree that finds the index free and no merge open makes the merge again,
 with the saved commit's message,
 through the steps of a first merge:
 built files,
@@ -8108,8 +8104,7 @@ gives the `git merge <commit>` that lands the saved commit by hand,
 and gives the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
 Every command that moves or publishes a branch (`commit`,
 `merge`,
-`pull` and `push`)
-says that line at each run;
+`pull` and `push`) says that line at each run;
 other commands say it once beside the record for each cause.
 Deleting the side ref with its expected value drops the record and its wait marker at the next command,
 and a merge made by hand that lands the saved commit drops them silently at the next command.
@@ -8121,8 +8116,7 @@ A help request (`merge --help`,
 `merge -h`,
 `help merge`,
 and the same for `commit`,
-`pull` and `push`)
-moves nothing,
+`pull` and `push`) moves nothing,
 says no waiting line and answers at once.
 
 The command that tried says which merge did not land,
@@ -12229,8 +12223,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   `remote_verdict_gate_beside.rs`).
   The gate's own prefix listing already named only its gate machine,
   so the checks call creates the second machine without asking for a second listing
-  (`make_the_machine_after_a_listing` in
-  `package/git-policy/cli.container-tests/src/remote_machine_create.rs`).
+  (`make_the_machine_after_a_listing` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`).
   The verdict is green only when both ended well for the same commit:
   the checks script writes the commit of its own checkout into the checks log,
   and a log with no answer,

@@ -505,8 +505,7 @@ pub(crate) fn a_process_runs(pid: u32) -> bool {
 /// What:
 ///  Whether the claim owner `owner` is the commit service's running try to settle `slot`.
 /// Why:
-///  A live claim on a slot is either an add still being made or the service's try
-///  to settle an add that was cut off,
+///  A live claim on a slot is either an add still being made or the service's try to settle an add that was cut off,
 ///  and only the attempt record tells the two apart.
 ///
 /// In TS you'd write (pseudocode):

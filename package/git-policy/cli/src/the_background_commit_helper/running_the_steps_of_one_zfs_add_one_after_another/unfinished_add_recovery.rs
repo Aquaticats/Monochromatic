@@ -71,13 +71,14 @@ use super::unfinished_add_recovery_slots::{
     canonical_or_itself,
     inside_this_slot,
     refuse_a_copied_administration_in_the_slots,
+    refuse_a_selected_registration,
     selected_registration,
     slot_inside,
+    add_the_kept_set_aside_lines,
     the_slot_stood_in,
 };
 use super::add_proof_unmounted_clone::the_record_names_an_unmounted_clone as note_an_unmounted_clone;
 use super::unfinished_add_rollback::roll_back_the_unfinished_add;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_lines_of_kept_set_aside_clones;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -280,9 +281,8 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 targeted.push(inside);
             }
         } else if let Some((common, registration)) = selected_registration(&resolved) {
-            let directory = common.to_path_buf();
-            if !common_dirs.contains(&directory) {
-                common_dirs.push(directory);
+            if !common_dirs.contains(&common.to_path_buf()) {
+                common_dirs.push(common.to_path_buf());
             }
             registrations.push(registration.to_path_buf());
         } else if path == start {
@@ -301,19 +301,17 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             targeted.as_slice(),
         ));
         // A set-aside copy the service keeps is named as an add that stays is: to a `git worktree` command, and to a
-        //  command that stands in its slot or names it. `|slot|` begins an arrow function over one slot's name.
-        lines.extend(the_lines_of_kept_set_aside_clones(
+        //  command that stands in its slot or names it.
+        add_the_kept_set_aside_lines(
+            lines,
             directory.as_path(),
-            &|slot| {
-                return a_worktree_command
-                    || the_slot_stood_in(targeted.as_slice(), directory.as_path(), slot).is_some();
-            },
-        ));
-        let routed = [direct_add_destination, direct_removal_destination];
+            a_worktree_command,
+            targeted.as_slice(),
+        );
         let meetings = match scan_and_judge_the_folder(
             directory,
             &targeted,
-            routed,
+            [direct_add_destination, direct_removal_destination],
             &mut own,
             a_worktree_list,
         ) {
@@ -332,21 +330,12 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             if is_the_adds_own(&own, slot) {
                 continue;
             }
-            if let Some(registration) = record.registration_path()
-                && registrations.contains(&canonical_or_itself(&registration))
-            {
-                return Err(format!(
-                    "the command selected {} for unfinished worktree `{slot}`. Its registration can be removed during recovery. Finish or remove that worktree from the main checkout before using the registration",
-                    registration.display()
-                ));
-            }
+            refuse_a_selected_registration(record, registrations.as_slice(), slot.as_str())?;
             let meeting = Meeting {
                 common_dir: common.as_path(),
                 slot: slot.as_str(),
                 record,
             };
-            let inside_slot: Option<&Path> =
-                the_slot_stood_in(targeted.as_slice(), common.as_path(), slot);
             if a_typed_add_or_removal_names_this_slot(
                 record,
                 [direct_add_destination, direct_removal_destination],
@@ -354,12 +343,14 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 continue;
             }
             // A worktree listing inside the slot is read-only, and no refusal or settle stops it.
-            if a_worktree_list && inside_slot.is_some() {
+            if a_worktree_list
+                && the_slot_stood_in(targeted.as_slice(), common.as_path(), slot).is_some()
+            {
                 continue;
             }
             // Only a command inside the worktree settles it itself. For every other command the add costs a record
             //  read: the commit service makes the try.
-            if inside_slot.is_none() {
+            if the_slot_stood_in(targeted.as_slice(), common.as_path(), slot).is_none() {
                 // Every command asks the service; only a `git worktree` command is told of the add.
                 let said: Option<String> =
                     what_a_command_elsewhere_says(&meeting, real_git, overlay);

@@ -256,6 +256,62 @@ pub(super) fn meetings_for(
     return Ok(found);
 }
 
+/// Add the lines of the kept copies this command hears of.
+pub(super) fn add_the_kept_set_aside_lines(
+    lines: &mut Vec<String>,
+    directory: &Path,
+    a_worktree_command: bool,
+    targeted: &[(PathBuf, PathBuf)],
+) {
+    let stood_slots: Vec<String> = slot_names_this_command_hears(targeted, directory);
+    lines.extend(
+        crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_lines_of_kept_set_aside_clones_heard_of(
+            directory,
+            a_worktree_command,
+            stood_slots.as_slice(),
+        ),
+    );
+}
+
+/// The slot names one command stood in,
+/// for the kept copies it hears of.
+pub(super) fn slot_names_this_command_hears(
+    stood_in: &[(PathBuf, PathBuf)],
+    common: &Path,
+) -> Vec<String> {
+    let mut slots: Vec<String> = Vec::new();
+    for (checkout, selected) in stood_in {
+        if Some(checkout.as_path()) != common.parent() {
+            continue;
+        }
+        let Some(name) = selected.file_name() else {
+            continue;
+        };
+        let Some(text) = name.to_str() else {
+            continue;
+        };
+        slots.push(String::from(text));
+    }
+    return slots;
+}
+
+/// Refuse a command that names a registration recovery may remove.
+pub(super) fn refuse_a_selected_registration(
+    record: &BindingRecord,
+    registrations: &[PathBuf],
+    slot: &str,
+) -> Result<(), String> {
+    if let Some(registration) = record.registration_path()
+        && registrations.contains(&canonical_or_itself(&registration))
+    {
+        return Err(format!(
+            "the command selected {} for unfinished worktree `{slot}`. Its registration can be removed during recovery. Finish or remove that worktree from the main checkout before using the registration",
+            registration.display()
+        ));
+    }
+    return Ok(());
+}
+
 /// Whether a command that starts at `inside_slot` stands in the folder of `slot_path`.
 pub(super) fn inside_this_slot(
     slot_path: &Path,

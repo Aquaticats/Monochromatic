@@ -210,21 +210,28 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
     common_dir: &Path,
     real_git: &Path,
 ) -> Vec<String> {
-    let mut nudge = |clone: &str| -> Result<(), String> {
-        let nonce: RequestNonce = match RequestNonce::fresh() {
-            Ok(nonce) => nonce,
-            Err(refusal) => return Err(refusal.message()),
-        };
-        let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
-            Ok(writer) => writer,
-            Err(refusal) => return Err(refusal.message()),
-        };
-        return match writer.nudge(&nonce) {
-            Ok(()) => Ok(()),
-            Err(refusal) => Err(refusal.message()),
-        };
-    };
+    let mut nudge: fn(&str) -> Result<(), String> = nudge_with_a_fresh_nonce;
     return settle_the_unfinished_adds_with_nudge(common_dir, real_git, &mut nudge);
+}
+
+/// What:
+///  Ask the root handler to nudge one clone's pending mount with a fresh nonce.
+/// Why:
+///  A try that meets a pending request nudges it before it settles,
+///  and a named function keeps the pass's nudge free of a closure.
+fn nudge_with_a_fresh_nonce(clone: &str) -> Result<(), String> {
+    let nonce: RequestNonce = match RequestNonce::fresh() {
+        Ok(nonce) => nonce,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
+        Ok(writer) => writer,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    return match writer.nudge(&nonce) {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(refusal.message()),
+    };
 }
 
 /// What:

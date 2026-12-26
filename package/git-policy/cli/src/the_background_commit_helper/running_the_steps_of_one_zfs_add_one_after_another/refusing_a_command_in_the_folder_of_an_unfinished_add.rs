@@ -352,8 +352,7 @@ fn left_unfilled(
 /// Why:
 ///  The decision by case:
 ///  a filled worktree and a `git worktree list` go on as usual;
-///  one whose clone may stand with nobody at work (the settling's to finish or roll back)
-///  goes on as usual;
+///  one whose clone may stand with nobody at work (the settling's to finish or roll back) goes on as usual;
 ///  a command the add or the commit service started passes;
 ///  an add another process holds,
 ///  the commit service settling a cut-off add,
