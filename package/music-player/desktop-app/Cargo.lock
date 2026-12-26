@@ -3321,6 +3321,7 @@ name = "monochromatic-sound-engine"
 version = "0.1.0"
 dependencies = [
  "sound-output-recovery",
+ "tracing",
 ]
 
 [[package]]

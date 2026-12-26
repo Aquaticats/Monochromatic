@@ -25,6 +25,7 @@ import {
   olderOfferedVersions,
   parseCrateIndex,
   pinOnYankedVersion,
+  stableVersionLeftOnOffer,
 } from './older-versions-on-crates-io.ts';
 import { describeDuration, } from './publish-results.ts';
 import { buildCratesIoIndexArguments, } from './service-arguments.ts';
@@ -194,8 +195,9 @@ async function yankInOrder({
 }
 
 /**
- Name each crate of this repository whose newest version on crates.io still pins a version that is yanked now: a project
- without a lock file cannot take it until it is released again.
+ Name each crate of this repository whose newest version on crates.io still pins a version that is yanked now. It is the
+ one to release next: a project without a lock file cannot take it until then. Our crates pin each other, and both sides
+ are kept up to date (the owner on 2026-12-25).
 
  @param input - options, program runner and printer
 
@@ -258,7 +260,7 @@ async function reportPinsOnYankedVersions({
       pinned
     } = pin.value;
     input.print(
-      `${dependent} ${holder} still asks for ${crateName} ${exactPinPrefix}${pinned}, which is yanked now: cargo takes it only with a lock file that names that version, until a ${dependent} that asks for ${crateName} ${version} is on crates.io`,
+      `${dependent} ${holder} still asks for ${crateName} ${exactPinPrefix}${pinned}, which is yanked now, so cargo takes it only with a lock file that names that version. Release ${dependent} next, so that it asks for ${crateName} ${version}`,
     );
   }
 }
@@ -334,6 +336,15 @@ export async function yankOlderVersions({
     return failureExitCode;
   }
   /**
+   The stable version a release candidate leaves on offer.
+   */
+  const stable = stableVersionLeftOnOffer({
+    versions: index.value,
+    released: version
+  });
+  if (stable.found)
+    print(`${crateName} ${stable.value} stays on offer: a release candidate leaves the newest stable version, and the next stable release yanks it`);
+  /**
    The versions to yank, the oldest first.
    */
   const older = olderOfferedVersions({
@@ -341,7 +352,7 @@ export async function yankOlderVersions({
     released: version
   });
   if (older.length === 0) {
-    print(`crates.io offers no older version of ${crateName}`);
+    print(`crates.io offers no older version of ${crateName} to yank`);
     return 0;
   }
   /**

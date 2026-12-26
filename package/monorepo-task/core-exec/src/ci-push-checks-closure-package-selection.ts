@@ -8,7 +8,7 @@
  @module
  */
 
-import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
+import { CLOSURE_RUST_SHARED_INPUT_PATTERNS, } from './ci-push-checks-closure-rust-inputs.data.ts';
 import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
@@ -38,16 +38,10 @@ export { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts
 //region The shared inputs the closure rule reads
 
 /**
- The top-level paths whose change changes what every Rust package's closure check reads.
-
- The shared inputs of every check reach every job; the closure rule itself lives in its own library folder, and the
- linter configuration selects the rule, so a change to either selects every Rust package.
+ The top-level paths whose change changes what every Rust package's closure check reads, which the catalogue and the
+ check's own selection both read.
  */
-export const CLOSURE_SHARED_READ_PATTERNS: readonly string[] = [
-  ...SHARED_INPUT_PATTERNS,
-  'monochromatic-lint.config.jsonc',
-  'package/linter/monochromatic-lint-closure/',
-];
+export const CLOSURE_SHARED_READ_PATTERNS: readonly string[] = CLOSURE_RUST_SHARED_INPUT_PATTERNS;
 
 /**
  Whether one changed path changes what every Rust package's closure check reads.
@@ -193,6 +187,7 @@ export function selectClosurePackages({
   redPackages,
   rootBuild,
   jobFiles,
+  toolLockChanged,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -200,6 +195,7 @@ export function selectClosurePackages({
   readonly redPackages: readonly string[];
   readonly rootBuild?: RootBuildImpact;
   readonly jobFiles?: readonly string[];
+  readonly toolLockChanged?: boolean;
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -231,6 +227,14 @@ export function selectClosurePackages({
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),
+    };
+  }
+  if ((toolLockChanged === true)
+    || ((toolLockChanged === undefined) && paths.includes('chromapm.lock.json',))) {
+    return {
+      all: true,
+      packages: allClosurePackages({ cargoFolders, },),
+      reason: 'the tool lock changed a tool or the Rust toolchain the closure rule reads, so it checks every Rust package',
     };
   }
   if (rootBuild?.all === true) return {
