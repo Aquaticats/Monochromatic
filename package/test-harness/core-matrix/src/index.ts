@@ -156,6 +156,16 @@ export type {
   ImageLabelQuery,
 } from './container-image-rebuild-on-changed-inputs.ts';
 export {
+  createPacmanMirrorRetryWrapper,
+  PACMAN_MIRROR_RETRY_COUNT,
+  PACMAN_MIRROR_RETRY_MOUNT_DESTINATION,
+  pacmanMirrorRetryScript,
+} from './pacman-mirror-retry.ts';
+export type {
+  PacmanMirrorRetryScriptOptions,
+  PacmanMirrorRetryWrapper,
+} from './pacman-mirror-retry.ts';
+export {
   LOCK_FILE_NAME,
   NO_LOCK_IN_DIRECTORY,
   readLockIn,
