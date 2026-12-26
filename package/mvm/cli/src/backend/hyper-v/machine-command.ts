@@ -25,6 +25,11 @@ import { isWindowsMachineFolder, } from './windows-machine-paths.ts';
 import { windowsMachineExec, } from './windows-machine-host.ts';
 
 /**
+ Exit status a shell reports for a command ended by `SIGINT`: 128 plus signal 2.
+ */
+const SIGINT_EXIT_STATUS = 130;
+
+/**
  Whether a note names a Windows machine made from the Windows base.
 
  @param note - note of a machine
@@ -56,6 +61,8 @@ export function isWindowsMachineNote(note: HostNote,): boolean {
 
  @param remoteCommand - remote shell command
 
+ @param signal - abort signal that stops the wait for the guest command when the run is interrupted
+
  @returns exit code and raw streams
 
  @example
@@ -75,6 +82,7 @@ export async function runInMachine({
   onStderr,
   onStdout,
   remoteCommand,
+  signal,
 }: {
   readonly alias: string;
   readonly name: string;
@@ -82,6 +90,7 @@ export async function runInMachine({
   readonly onStderr?: (chunk: Buffer,) => void;
   readonly onStdout?: (chunk: Buffer,) => void;
   readonly remoteCommand: string;
+  readonly signal?: AbortSignal;
 },): Promise<GuestSshRunAnswer> {
   /**
    Guest IPv4 address, asked of the host.
@@ -109,9 +118,10 @@ export async function runInMachine({
     ...(onStdout === undefined ? {} : { onStdout, }),
     relay,
     remoteCommand,
+    ...(signal === undefined ? {} : { signal, }),
   },);
-  if ((!relay.alive()) || ((answer.exitCode === 255) && sshConnectionFailedText(answer.stderr
-    .toString('utf8',)))) {
+  if ((signal?.aborted !== true) && ((!relay.alive()) || ((answer.exitCode === 255) && sshConnectionFailedText(answer.stderr
+    .toString('utf8',))))) {
     throw new HyperVRelayEndedError({ name, },);
   }
   return answer;
@@ -232,6 +242,8 @@ export async function hyperVStreamExec({
   readonly signal?: AbortSignal;
   readonly words: readonly string[];
 },): Promise<number> {
+  if (signal?.aborted === true)
+    return SIGINT_EXIT_STATUS;
   /**
    Host alias and ready note.
    */
@@ -242,8 +254,6 @@ export async function hyperVStreamExec({
     ...(host === undefined ? {} : { host, }),
     name,
   },);
-  if (signal !== undefined)
-    signal.throwIfAborted();
   if (isWindowsMachineNote(note,)) {
     /**
      Captured Windows command result, forwarded as it is.
@@ -274,6 +284,7 @@ export async function hyperVStreamExec({
     onStderr: writeStderrChunk,
     onStdout: writeStdoutChunk,
     remoteCommand: guestCommandLine({ words, },),
+    ...(signal === undefined ? {} : { signal, }),
   },);
   return answer.exitCode;
 }

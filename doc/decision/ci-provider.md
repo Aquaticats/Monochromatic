@@ -84,6 +84,24 @@ The push checks used 4,339 minutes on GitHub's machines of four processors in 16
 which would use up the month within two weeks,
 so a job moves when it has become cheap enough,
 and not all at once.
+Counted from the jobs that ran on 2026-12-26 between 05:05 and 20:25 UTC,
+the plan's first day in use,
+27,922 units were used:
+1,102 by 15 runs of the push checks on `main`,
+11,476 by push checks that sessions started for their branches,
+and 14,804 by trials and by the music player's runs of a branch.
+A minute of a Mac counts ten times.
+So a trial nobody waits for runs on GitHub's machines,
+and trials on Namespace are few and planned together
+(decided here,
+open to the owner's veto).
+A machine of 32 processors ran the Rust tests in 640 seconds with a full cache
+(run 52001634392),
+where one of 16 took 1,002
+(run 51989568214),
+for a quarter more units.
+Six minutes are less than the twelve the owner named,
+so the Rust checks stay on 16.
 
 ## The first decision: GitHub's standard hosted runners
 

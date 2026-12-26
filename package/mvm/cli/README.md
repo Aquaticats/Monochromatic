@@ -144,7 +144,7 @@ with the answer the command gives:
 - `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
   `screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
 - `mvm --backend windows-sandbox run-commit -- true` answers
-  `mvm run-commit runs on the aws, beam, gcloud, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
+  `mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
 - `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
   `--delete-after asks the provider to delete the machine after 20m whatever happens here, and the windows-sandbox backend's provider has no such setting, so nothing was created: drop --delete-after, or use --backend gcloud, whose Google Cloud Compute Engine machines carry --max-run-duration with --instance-termination-action=DELETE`.
 - `mvm --backend windows-sandbox shell sb-1` answers
@@ -280,6 +280,37 @@ The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`
 and `src/backend/hyper-v/windows-machine.unit.test.ts`;
 the latest real-computer state is in
 `doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
+
+#### Linux `run-commit` on Hyper-V
+
+With the `hyper-v` backend and a Linux machine,
+`mvm --backend hyper-v --host <alias> run-commit -- <command>` runs one command line
+in a checkout of the worktree's pushed commit on a fresh Linux machine made from the read-only Ubuntu base.
+The checkout is fetched in the guest by the shared `run-commit` guest script,
+its output streams over the PowerShell relay's SSH as it runs,
+and `--pull` brings a file back byte for byte from the guest:
+the guest script runs as root through `sudo` because the shared checkout and metrics live below `/root`,
+and the login account is the Ubuntu cloud image's `ubuntu` without a password.
+`--vcpus` and `--memory` reach `create` as they do for any Hyper-V machine,
+a Linux machine's child disk is made with the shared default Linux disk size (`DEFAULT_LINUX_DISK_GIB`,
+50 GiB) so its root filesystem grows past the 3.5 GB base on first boot,
+and a machine that would take more than half the memory programs could have on the host is refused with `create`'s own numbers.
+Every machine `run-commit` makes carries the scheduled deadline task that ends it on the Windows computer,
+with the same one-day end as the rented providers,
+so a killed `mvm` leaves a machine its timer ends.
+The machine is ended when the command ends,
+when the run is interrupted (`Ctrl-C`,
+`SIGTERM` or `SIGHUP`),
+and when the guest setup fails.
+
+No template is kept yet:
+the machine starts fresh from the base on every run,
+so no template is listed or saved from one run to the next.
+A second run therefore pays the full machine create from the base,
+the full anonymous checkout of the commit and every tool the command's preparation installs,
+rather than booting a prepared template.
+`run-commit` boots a Linux machine;
+`--image windows` is not accepted by it.
 
 ### macOS machines on the Mac
 
@@ -1247,7 +1278,10 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 The command runs on `beam`,
 `gcloud`,
 `libvirt`,
-`aws` and `auto`.
+`aws`,
+`hyper-v` (Linux machines,
+through a host named in `~/.config/mvm/hosts.jsonc`,
+keeping no template so far) and `auto`.
 Before a rented `run` or `run-commit` that names neither `--vcpus` nor `--memory`,
 `mvm` prints one plain line on standard error saying which size it took from the job's run records (or the default floors when there is no history),
 why,

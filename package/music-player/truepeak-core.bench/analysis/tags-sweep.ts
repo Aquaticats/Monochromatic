@@ -3,7 +3,7 @@
 // out/tags-full.jsonl with one row per corpus track.
 import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
-import { loadTracks } from './corpus.mjs';
+import { loadTracks } from './corpus.ts';
 
 const CONCURRENCY = 8;
 
