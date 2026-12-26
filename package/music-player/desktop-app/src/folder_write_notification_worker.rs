@@ -281,6 +281,10 @@ impl Worker {
         folder: &Path,
         notice: &FolderWriteFailureNotice,
     ) {
+        // The list is read here, when the first message needs it, because reading it asks the keystore for its key.
+        if self.ledger.is_none() {
+            self.ledger = Some(Ledger::restore());
+        }
         // What:     `prepare` decides whether this folder and situation needs a notification.
         // Why:      a repeat never connects or logs.
         //
@@ -288,9 +292,6 @@ impl Worker {
         // ```ts
         // const batch = self.ledger.prepare(folder, notice); if (!batch) return;
         // ```
-        if self.ledger.is_none() {
-            self.ledger = Some(Ledger::restore());
-        }
         let Some(batch) = self
             .ledger
             .as_mut()
