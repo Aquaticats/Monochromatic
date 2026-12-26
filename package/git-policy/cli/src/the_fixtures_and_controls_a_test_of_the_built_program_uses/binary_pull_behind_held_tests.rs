@@ -187,13 +187,6 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
     let before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
-    // Keep the automatic push of the held commit from merging the old branch with the remote:
-    // this control is about the pull making its round again on the head the held commit left.
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "branch.main.remote", "."],
-    );
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
@@ -221,6 +214,13 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
         );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
+    // Keep the automatic push of the held commit from merging the old branch with the remote:
+    // this control is about the pull making its round again on the head the held commit left.
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "branch.main.remote", "."],
+    );
     std::fs::remove_file(lock.as_path()).expect("the lock goes while the pull is prepared");
     let moved: std::time::Instant = std::time::Instant::now();
     loop {

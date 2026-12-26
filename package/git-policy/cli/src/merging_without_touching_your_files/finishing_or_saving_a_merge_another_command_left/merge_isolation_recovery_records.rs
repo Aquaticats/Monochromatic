@@ -328,6 +328,14 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         }
         running.push(merge_key_of_a_record(record.as_path()));
     }
+    // A control reaches here to write the state a merge that started after this scan leaves, which is the one thing the sweep
+    //  has to read the records again for.
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("recovery-owners-planned");
+    if !planned.is_empty()
+        && let Err(error) = reach_transaction_phase(Phase::MergeRecoveryPlanned, None)
+    {
+        return Err(RecoveryError(format!("{error}")));
+    }
     // What: a merge whose owner still runs owns the checkout, so no record is settled here.
     // Why:  a live merge need not hold the install mark (the service's fast-forward writes its record and then
     //       moves the branch); settling a dead record beside it reads the live merge's writes as another merge's
@@ -351,14 +359,6 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
             .as_str(),
         );
         return Ok(Vec::new());
-    }
-    // A control reaches here to write the state a merge that started after this scan leaves, which is the one thing the sweep
-    //  has to read the records again for.
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("recovery-owners-planned");
-    if !planned.is_empty()
-        && let Err(error) = reach_transaction_phase(Phase::MergeRecoveryPlanned, None)
-    {
-        return Err(RecoveryError(format!("{error}")));
     }
     sweep_kept_copies_awaiting(place, running.as_slice(), out).await;
     // What: the worktree's one install mark, held while the records of dead merges are settled.
