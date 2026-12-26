@@ -14,6 +14,7 @@ import {
   containerBounds,
   cpuPeriod,
   currentHost,
+  dedicatedHostShare,
   defaultOpenFiles,
   diskWeightArguments,
   hostBound,
@@ -76,6 +77,19 @@ void test('the default is the host share of a 28 CPU, 64 GB host', () => {
 void test('a one CPU, 2 GB host keeps one CPU and the memory floor', () => {
   assert.deepEqual(hostBound({ cpus: 1, memoryBytes: 2e9 }), { cpus: 1, memoryGiB: minimumMemoryGiB });
   assert.deepEqual(hostBound(hostOf({ cpus: 1, memoryGiB: minimumMemoryGiB })), { cpus: 1, memoryGiB: minimumMemoryGiB });
+});
+
+void test('a CI runner that runs nothing else gets the whole host, four CPUs and its memory', () => {
+  const host = hostOf({ cpus: 4, memoryGiB: 16 });
+  const bounds = containerBounds({ environment: { GITHUB_ACTIONS: 'true' }, host, controlGroupRoot });
+  assert.equal(dedicatedHostShare, 1);
+  assert.equal(bounds.cpus, '4');
+  assert.equal(bounds.memory, '16g');
+  assert.equal(bounds.jobs, '4');
+  assert.equal(bounds.testThreads, '4');
+  assert.deepEqual(bounds.imageBuildArguments, buildLimits('16g', 4));
+  assert.equal(containerBounds({ environment: { CI: 'true' }, host, controlGroupRoot }).cpus, '4');
+  assert.equal(containerBounds({ environment: {}, host, controlGroupRoot }).cpus, '3');
 });
 
 void test('the share is rounded down, never up', () => {
