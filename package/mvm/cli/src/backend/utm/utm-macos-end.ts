@@ -135,7 +135,7 @@ if kill -0 "$pid" 2>/dev/null; then printf LEFT; else printf GONE; fi`;
       posixQuote(script,),
     ],
   },);
-  return (answer.status === 0) && (answer.stdout.trim() === 'GONE',);
+  return (answer.status === 0) && (answer.stdout.trim() === 'GONE');
 }
 
 /**
@@ -165,7 +165,7 @@ async function folderStands({
       posixQuote(`if [ -e ${posixQuote(folder,)} ]; then printf YES; else printf NO; fi`,),
     ],
   },);
-  return (answer.status === 0) && (answer.stdout.trim() === 'YES',);
+  return (answer.status === 0) && (answer.stdout.trim() === 'YES');
 }
 
 //endregion Process records
