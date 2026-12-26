@@ -188,9 +188,6 @@ fn mount_and_compare(
             Ok(())
         }
         Err(reason) => {
-            if crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::the_try_let_go() {
-                return Err(reason);
-            }
             if let Some(fact) = kept.as_ref() {
                 let _written: Result<(), String> =
                     publish_kept_path(home, slot, &record.nonce, fact);

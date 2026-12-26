@@ -67,7 +67,6 @@ use super::add_proof_mount_request_back::{
     cancel_a_pending_mount,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_own_destroy::TheWaitAnAddLends;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::the_try_let_go;
 use super::add_proof_unmounted_clone::{
     mount_the_clone_at_its_slot,
     refuse_a_slot_that_holds_other_entries,
@@ -252,9 +251,6 @@ fn ask_and_unmount(
         if counted != made_with {
             match show_the_mounted_copy_untouched(place, record, every_entry) {
                 Ok(found) => shown = Some(found),
-                Err(reason) if the_try_let_go() => {
-                    return Err(StepRefusal::refused(reason));
-                }
                 Err(reason) => {
                     return Ok((
                         compare_after_all(place.slot, reason.as_str(), every_entry),

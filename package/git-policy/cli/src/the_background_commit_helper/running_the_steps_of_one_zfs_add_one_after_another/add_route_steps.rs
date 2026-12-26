@@ -27,7 +27,6 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     MountedHere,
     the_mount_at,
 };
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::marker_is_ours;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
@@ -122,13 +121,6 @@ pub fn step_mount(
     //       would otherwise be the only thing that clears it.
     if let Some(filed) = recorded_wait {
         filed.answered();
-    }
-    // A fill whose marker stands may have changed the clone before it stopped,
-    // so a resumed add proves the tree and keeps it rather than filling over a person's edits.
-    if marker_is_ours(steps.home_path, steps.route.slot.as_str(), &record.nonce)
-        .map_err(StepRefusal::refused)?
-    {
-        return resume_the_mount(steps, record);
     }
     return finish_mount(steps, record);
 }
