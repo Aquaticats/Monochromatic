@@ -1297,13 +1297,17 @@ await describe({
             expect(inputs.testablePackages
               .tested
               .size,).toBeGreaterThan(0,);
+            for (const id of [
+              'package-tests',
+              'browser-tests',
+              'oxlint-packages',
+              'closure-rust',
+              'build-p-map',
+              'fs-id-linux',
+            ]) expect([...inputs.rootImpactReaders
+              .keys(),],).toContain(id,);
             expect([...inputs.rootImpactReaders
-              .keys(),],).toStrictEqual([
-                'package-tests',
-                'browser-tests',
-                'oxlint-packages',
-                'closure-rust',
-              ],);
+              .keys(),],).not.toContain('rust-lint',);
             expect(await inputs.rootImpactReaders
               .get('package-tests',)
               ?.(head,),).toStrictEqual(NOTHING,);

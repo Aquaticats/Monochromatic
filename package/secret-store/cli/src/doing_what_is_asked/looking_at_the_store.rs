@@ -283,7 +283,7 @@ pub fn list() -> Result<i32, String> {
         let about: String = if store.mistakes.is_empty() {
             who_gets_it(&store.rules, name)
         } else {
-            String::from("the rules have a mistake, see: secret check")
+            String::from("the rules have a mistake, see: secret doctor")
         };
         let master: String = match store.found.locked_with.get(name) {
             Some(master) => format!("; master key: {master}"),

@@ -687,6 +687,7 @@ await describe({
               },);
             }
             expect(affects(`${GUARDRAIL}/src/index.ts`,),).toBe(true,);
+            expect(affects(`${GUARDRAIL}/CHANGELOG.md`,),).toBe(false,);
             expect(affects('package/claude-code-plugin/source/src/runtime/handler-runtime.ts',),).toBe(true,);
             expect(affects(`${TERMINAL_TITLE}/src/index.ts`,),).toBe(true,);
             expect(affects('doc/plan/one.md',),).toBe(false,);

@@ -259,6 +259,21 @@ pub fn list_passages<W: Write>(output: &mut W) -> Result<(), String> {
 }
 
 /// What:
+///     The setting the score command needs beside the visited passages.
+/// Why:
+///     The score command skips the configured pairs of files,
+///     which the scan already loaded and checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ScanEnvironment = { neverComparedPairs: [string, string][] };
+/// ```
+pub(crate) struct ScanEnvironment {
+    /// The checked pairs of Markdown paths that are never compared with each other.
+    pub(crate) never_compared_pairs: Vec<[String; 2]>,
+}
+
+/// What:
 ///     Scans every tracked Markdown file and hands each passage to `visit` with its path.
 /// Why:
 ///     The embedding command needs the same tracked,
@@ -268,9 +283,9 @@ pub fn list_passages<W: Write>(output: &mut W) -> Result<(), String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function visitPassages<F extends (path: string, passage: Passage) => Result<(), string>>(visit: F): Result<(), string>
+/// function visitPassages<F extends (path: string, passage: Passage) => Result<(), string>>(visit: F): Result<void, string>
 /// ```
-pub(crate) fn visit_passages<F>(mut visit: F) -> Result<(), String>
+pub(crate) fn visit_passages<F>(visit: F) -> Result<(), String>
 where
     // What:     `F: FnMut(&str, &Passage) -> Result<(), String>` is a generic bound:
     //           the caller passes any callable that borrows a path and a passage and returns `Ok` or an error,
@@ -281,6 +296,26 @@ where
     // ```ts
     // // TS has no compile-time checked closure type parameter here; a function parameter covers it.
     // ```
+    F: FnMut(&str, &Passage) -> Result<(), String>,
+{
+    // The scan's returned environment is unneeded by embed, so `_environment` discards it.
+    let _environment: ScanEnvironment = scan_passages(visit)?;
+    return Ok(());
+}
+
+/// What:
+///     Scans every listed passage and returns the checkout facts the score command needs later.
+/// Why:
+///     The score command must read texts on demand and skip never-compared pairs,
+///     so it needs the root path and the checked pair list from the same scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanPassages<F>(visit: F): ScanEnvironment
+/// ```
+pub(crate) fn scan_passages<F>(mut visit: F) -> Result<ScanEnvironment, String>
+where
+    // The same visitor bound as `visit_passages`; this inner function receives it directly.
     F: FnMut(&str, &Passage) -> Result<(), String>,
 {
     // `repository_root` finds the checkout root from whatever folder the command starts in.
@@ -348,7 +383,9 @@ where
             visit(path.as_str(), &passage)?;
         }
     }
-    return Ok(());
+    return Ok(ScanEnvironment {
+        never_compared_pairs: settings.never_compared_pairs,
+    });
 }
 
 /// What:

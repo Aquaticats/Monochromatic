@@ -563,7 +563,7 @@ fn gather(start: &Start) -> Result<Held, Problem> {
     let keys: MasterKeys = take_the_master_keys()?;
     let Some(of_this_computer) = keys.of_this_computer() else {
         return Err(Problem::from(
-            "none of your master keys can be opened; to see what to do, type: secret check",
+            "none of your master keys can be opened; to see what to do, type: secret doctor",
         ));
     };
     let this_start: Zeroizing<String> = read(Path::new("/proc/sys/kernel/random/boot_id"))?;
