@@ -106,7 +106,7 @@ pub(crate) fn notice_for(
         };
         if total.walked_bytes > 0 {
             clause.push_str(&format!(
-                ", and the remaining {} of {} was walked on its own file system",
+                ", and the remaining {} of {} was walked",
                 format_size(total.walked_bytes, output),
                 operand.to_string_lossy()
             ));
