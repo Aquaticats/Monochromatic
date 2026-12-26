@@ -1,0 +1,3 @@
++ sudo --non-interactive --user=late --set-home -- env HOME=/home/late XDG_RUNTIME_DIR=/home/late/runtime XDG_DATA_HOME=/home/late/.local/share XDG_CACHE_HOME=/home/late/.cache XDG_CONFIG_HOME=/home/late/.config flatpak remote-add --user --if-not-exists oldkey http://127.0.0.1:8080/oldkey.flatpakrepo
+error: Signature made Sat Dec 26 01:00:13 2026 using RSA key ID A301BD1222F3872E
+Can't check signature: public key not found
