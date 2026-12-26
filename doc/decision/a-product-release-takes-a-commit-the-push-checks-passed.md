@@ -21,7 +21,20 @@ and the choices under "Choices made while building it" are Claude's and open to 
 On 2026-12-26 the owner wrote about the release of the system monitor
 that "the publish workflow should include the tests directly".
 [That release now does](system-monitor-releases.md#the-tests-run-inside-the-release).
-The IDE and the music player still work as this page says.
+
+At about 05:13 (-05:00) the same day the owner answered two questions about the IDE and the music player:
+
+- Whether their releases should change too:
+  "Change both (Recommended)".
+  The question named the cost:
+  the tests then run on every release,
+  even when `main` has already passed them.
+- Whether they should also stop until somebody has tried the built files:
+  "No stop there (Recommended)".
+  They keep publishing by themselves once tests and builds pass.
+
+Until that is built,
+they work as this page says.
 
 ## The question
 
