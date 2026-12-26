@@ -348,33 +348,38 @@ impl ServiceCore {
         now_unix_seconds: i64,
         current_boot_id: u32,
     ) -> AnswersView {
+        // What:     `folder_program_counts()` counts every folder answer's programs in one pass over the known programs.
+        // Why:      Scanning every known program again for each folder answer would grow with both lists multiplied.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const counts = this.folderProgramCounts();
+        // ```
+        let counts: crate::programs_new_today::FolderProgramCounts = self.folder_program_counts();
         // `Vec::new()` starts the answer view list empty.
         let mut answers: Vec<AnswerView> = Vec::new();
-        for rule in &self.data.rules {
+        // `for (rule_index, rule) in self.data.rules.iter().enumerate()` visits each answer with its count position.
+        for (rule_index, rule) in self.data.rules.iter().enumerate() {
             let remaining: Remaining = self.remaining_for(rule, now_unix_seconds, current_boot_id);
-            let folder_program_count: Option<u32> = match &rule.target {
+            // What:     A folder answer takes its two counts from the pass,
+            //           and any other answer has no folder program count and zero new today.
+            // Why:      Only folder answers count programs under a folder.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [folderProgramCount, folderNewToday] = rule.target.kind === 'folder'
+            //   ? [counts.programCount[ruleIndex], counts.newToday[ruleIndex]] : [null, 0];
+            // ```
+            let (folder_program_count, folder_new_today): (Option<u32>, u32) = match &rule.target {
                 Target::Folder {
-                    path,
-                } => {
-                    // A set keeps each value once,
-                    // so a program that is found again through a link counts as one.
-                    let mut programs: std::collections::BTreeSet<&wfwc_rule_core::WindowsPath> =
-                        std::collections::BTreeSet::new();
-                    for file in &self.data.present {
-                        if file.path.is_in_folder(path) {
-                            programs.insert(&file.real_path);
-                        }
-                    }
-                    // `try_from` fails only for more programs than `u32` can count.
-                    Some(u32::try_from(programs.len()).unwrap_or(u32::MAX))
+                    ..
+                } => (counts.program_count[rule_index], counts.new_today[rule_index]),
+                Target::Program {
+                    ..
                 }
-                _ => None,
-            };
-            let folder_new_today: u32 = match &rule.target {
-                Target::Folder {
-                    path,
-                } => self.new_today_in(path),
-                _ => 0,
+                | Target::Port {
+                    ..
+                } => (None, 0),
             };
             // `DecidedBy::Person` marks ordinary answers while a recorded countdown id marks the others.
             let mut counted_down: bool = false;
