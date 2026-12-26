@@ -4,9 +4,10 @@
 
  A need is `user-manager`, a lingering systemd user manager for the job's account, `tool:<name>`, a tool the
  repository-tools step installs from `chromapm.lock.json`, `apt:<package>`, an Ubuntu package, `task:<address>`, a
- Pants task the step runs before the crate's tests, or `crates:<folder>`, another crate whose locked dependencies the
- step fetches because a task the tests start builds it offline. A crate is also tested again when a tool it names moves
- in the lock.
+ Pants task the step runs before the crate's tests, `crates:<folder>`, another crate whose locked dependencies the step
+ fetches because a task the tests start builds it offline, or `crates-without-lock:<folder>`, a fixture manifest with no
+ tracked `Cargo.lock` whose dependencies the step fetches for a test that resolves it offline. A crate is also tested
+ again when a tool it names moves in the lock.
 
  A crate with a window test also needs what `WINDOW_TEST_NEEDS` names, because its test starts the built program in the
  nested compositor.
@@ -113,6 +114,14 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/fs-id/cli',
     needs: ['apt:strace',],
     reason: 'its disk work test counts one plain question of the program under strace',
+  },
+  {
+    folder: 'package/fy/cli-rust',
+    needs: [
+      'crates:package/fs-id/core-rust',
+      'crates-without-lock:package/fy/cli-rust/tests/runner-registry-prefetch',
+    ],
+    reason: 'its tests resolve disposable crates offline with the registry crates its fixture manifest names, and call the fs-id crate whose locked dependencies they build',
   },
   {
     folder: 'package/file-manager/app',

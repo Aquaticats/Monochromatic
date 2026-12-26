@@ -11,11 +11,11 @@
  @module
  */
 
-import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
+import { fetchPackage, } from './cargo-fetch-locked-package.ts';
 import type { PackageTestOutcome, } from './ci-push-checks-package-tests-run.ts';
 import {
   limitOf,
-  otherCratesNeededBy,
+  otherCrateFetchesNeededBy,
   prerequisiteOf,
   prerequisiteTasksOf,
 } from './ci-push-checks-rust-tests-leg-needs.ts';
@@ -70,11 +70,12 @@ import {
 export type CrateTestOutcome = Omit<PackageTestOutcome, 'redTasks'>;
 
 /**
- Fetches one crate's locked dependencies.
+ Fetches one crate's dependencies, locked to its manifest unless told otherwise.
  */
 export type CrateFetcher = (request: {
   readonly folder: string;
   readonly cwd: string;
+  readonly locked?: boolean;
 },) => Promise<ProgramResult>;
 
 /**
@@ -87,11 +88,13 @@ export type CrateTestRunner = (request: {
 },) => Promise<PackageTestRun>;
 
 /**
- Fetches one crate's locked dependencies, printing what cargo prints.
+ Fetches one crate's dependencies, printing what cargo prints.
 
  @param folder - the crate folder
 
  @param cwd - the checkout root
+
+ @param locked - whether Cargo refuses to change the manifest's `Cargo.lock`
 
  @returns cargo's status and output
 
@@ -103,14 +106,17 @@ export type CrateTestRunner = (request: {
 export async function fetchCrate({
   folder,
   cwd,
+  locked = true,
 }: {
   readonly folder: string;
   readonly cwd: string;
+  readonly locked?: boolean;
 },): Promise<ProgramResult> {
-  return await fetchLockedPackage({
+  return await fetchPackage({
     folder,
     cwd,
     run: runProgram,
+    locked,
   },);
 }
 
@@ -202,7 +208,32 @@ async function failedStepOf({
 }
 
 /**
- Fetches the locked dependencies one crate's tests read: its own, and those of the other crates its needs name.
+ How a failed fetch names the dependencies it could not fetch.
+
+ @param fetch - the crate and whether its fetch was locked
+
+ @param own - the crate whose tests were being prepared
+
+ @returns the reason's subject
+
+ @example
+ ```ts
+ dependenciesSubjectOf({ fetch: { folder: 'package/a/core-rust', locked: true }, own: 'package/a/core-rust' }); // 'its locked dependencies'
+ ```
+ */
+function dependenciesSubjectOf({
+  fetch,
+  own,
+}: {
+  readonly fetch: { readonly folder: string; readonly locked: boolean; };
+  readonly own: string;
+},): string {
+  if (fetch.folder === own) return fetch.locked ? 'its locked dependencies' : 'its dependencies';
+  return fetch.locked ? `the locked dependencies of ${fetch.folder}` : `the dependencies of ${fetch.folder}`;
+}
+
+/**
+ Fetches the dependencies one crate's tests read: its own locked ones, and those of every other crate or fixture manifest its needs name.
 
  @param folder - the crate folder
 
@@ -235,23 +266,24 @@ async function failedFetchOf({
   readonly print: (line: string,) => void;
 },): Promise<Absence<string>> {
   /**
-   The other crates the needs name.
+   Every crate to fetch, the crate's own locked dependencies first.
    */
-  const others = otherCratesNeededBy({
+  const fetches = [{
+    folder,
+    locked: true,
+  }, ...otherCrateFetchesNeededBy({
     folder,
     needs,
-  },);
+  },),];
   /* oxlint-disable eslint/no-await-in-loop -- cargo holds one lock on its registry, so fetches go one after another. */
-  for (const wanted of [
-    folder,
-    ...others,
-  ]) {
+  for (const wanted of fetches) {
     /**
-     What fetching the locked dependencies left.
+     What fetching the dependencies left.
      */
     const fetched = await fetch({
-      folder: wanted,
+      folder: wanted.folder,
       cwd,
+      locked: wanted.locked,
     },);
     if (fetched.status !== 0) {
       print(fetched.stdout
@@ -259,7 +291,10 @@ async function failedFetchOf({
       /**
        Whose dependencies they are, as the reason says it.
        */
-      const whose = wanted === folder ? 'its locked dependencies' : `the locked dependencies of ${wanted}`;
+      const whose = dependenciesSubjectOf({
+        fetch: wanted,
+        own: folder,
+      },);
       return present(`${whose} could not be fetched: cargo ended with exit status ${String(fetched.status,)}`,);
     }
   }

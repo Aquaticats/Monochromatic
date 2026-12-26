@@ -48,7 +48,7 @@ export type CargoProgramRunner = (request: {
 export const CARGO_PROGRAM = 'cargo';
 
 /**
- One package's locked Cargo dependencies fetched into the registry cache.
+ One package's Cargo dependencies fetched into the registry cache, locked to its manifest when asked.
 
  @param folder - the package folder, from the checkout root
 
@@ -56,12 +56,40 @@ export const CARGO_PROGRAM = 'cargo';
 
  @param run - what runs Cargo
 
+ @param locked - whether Cargo refuses to change the manifest's `Cargo.lock`
+
  @returns Cargo's answer
 
  @example
  ```ts
- const answer = await fetchLockedPackage({ folder: 'package/wg/cli-quicker-exempt', cwd, run });
+ const answer = await fetchPackage({ folder: 'package/wg/cli-quicker-exempt', cwd, locked: true, run });
  ```
+ */
+export function fetchPackage({
+  folder,
+  cwd,
+  run,
+  locked,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly run: CargoProgramRunner;
+  readonly locked: boolean;
+},): Promise<CargoProgramAnswer> {
+  return run({
+    file: CARGO_PROGRAM,
+    args: [
+      'fetch',
+      ...locked ? ['--locked',] : [],
+      '--manifest-path',
+      `${folder}/Cargo.toml`,
+    ],
+    cwd,
+  },);
+}
+
+/**
+ {@inheritDoc fetchPackage}
  */
 export function fetchLockedPackage({
   folder,
@@ -72,15 +100,11 @@ export function fetchLockedPackage({
   readonly cwd: string;
   readonly run: CargoProgramRunner;
 },): Promise<CargoProgramAnswer> {
-  return run({
-    file: CARGO_PROGRAM,
-    args: [
-      'fetch',
-      '--locked',
-      '--manifest-path',
-      `${folder}/Cargo.toml`,
-    ],
+  return fetchPackage({
+    folder,
     cwd,
+    run,
+    locked: true,
   },);
 }
 

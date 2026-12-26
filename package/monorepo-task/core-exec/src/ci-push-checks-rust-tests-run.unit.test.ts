@@ -291,6 +291,48 @@ await describe({
           },
         },),
         it({
+          name: 'fetches a fixture crate whose manifest has no tracked lock file without --locked, and names its failure without calling it locked',
+          fn: async () => {
+            /**
+             What was asked of the stand-ins, in order.
+             */
+            const asked: string[] = [];
+            /**
+             What became of a crate whose fixture manifest cannot be fetched.
+             */
+            const outcomes = await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              needs: [
+                {
+                  folder: 'package/a/core-rust',
+                  needs: ['crates-without-lock:package/a/fixture',],
+                  reason: 'fixture',
+                },
+              ],
+              fetch: async function fetch({ folder, locked, },) {
+                asked.push(`${folder} ${String(locked,)}`,);
+                return {
+                  status: 101,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function never() {
+                throw new Error('a crate whose fixture manifest could not be fetched was tested',);
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(asked,).toEqual([
+              'package/a/core-rust true',
+              'package/a/fixture false',
+            ],);
+            expect(outcomes[0]?.reason,)
+              .toBe('the dependencies of package/a/fixture could not be fetched: cargo ended with exit status 101',);
+          },
+        },),
+        it({
           name: 'runs a crate\'s prerequisite tasks before what its needs name, and gives them and its test the longer limit',
           fn: async () => {
             /**

@@ -342,7 +342,9 @@ export function rustTestsSampleOf({
       for (const need of needs) {
         if (need.folder !== folder) continue;
         for (const word of need.needs) {
-          ways.add(word.startsWith('crates:',) ? 'crates:' : runnerNeedWayOf(word,),);
+          ways.add(
+            word.startsWith('crates:',) || word.startsWith('crates-without-lock:',) ? 'crates:' : runnerNeedWayOf(word,),
+          );
         }
       }
       return ways.size === 0 ? ['plain',] : [...ways,];

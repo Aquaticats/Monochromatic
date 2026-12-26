@@ -25,6 +25,25 @@ import {
 const CRATE_NEED_MARK = 'crates:';
 
 /**
+ The mark of a need that names a fixture crate whose dependencies a crate's tests fetch without a tracked `Cargo.lock`.
+ */
+const UNLOCKED_CRATE_NEED_MARK = 'crates-without-lock:';
+
+/**
+ One crate whose dependencies a crate's tests prepare before they run.
+ */
+export type CrateFetch = {
+  /**
+   The crate's folder.
+   */
+  readonly folder: string;
+  /**
+   Whether Cargo fetches its locked dependencies, or resolves the manifest's own without a lock.
+   */
+  readonly locked: boolean;
+};
+
+/**
  What one leg needs of the runner.
  */
 export type CrateLegNeeds = {
@@ -64,30 +83,30 @@ const TEST_RUNNER_TOOL = 'nextest';
  ```
  */
 function namesCrate(word: string,): boolean {
-  return word.startsWith(CRATE_NEED_MARK,);
+  return word.startsWith(CRATE_NEED_MARK,) || word.startsWith(UNLOCKED_CRATE_NEED_MARK,);
 }
 
 /**
- The other crates whose locked dependencies one crate's tests read.
+ The other crates whose dependencies one crate's tests prepare, locked or without a tracked lock.
 
  @param folder - the crate folder
 
  @param needs - the needs data
 
- @returns their folders, in the data's order
+ @returns their folders and whether each fetch is locked, in the data's order
 
  @example
  ```ts
- otherCratesNeededBy({ folder: 'package/a/core-rust', needs: CRATE_TEST_RUNNER_NEEDS });
+ otherCrateFetchesNeededBy({ folder: 'package/a/core-rust', needs: CRATE_TEST_RUNNER_NEEDS });
  ```
  */
-export function otherCratesNeededBy({
+export function otherCrateFetchesNeededBy({
   folder,
   needs,
 }: {
   readonly folder: string;
   readonly needs: readonly PackageRunnerNeed[];
-},): readonly string[] {
+},): readonly CrateFetch[] {
   return needs
     .filter(function isOfCrate(need: PackageRunnerNeed,): boolean {
       return need.folder === folder;
@@ -95,9 +114,16 @@ export function otherCratesNeededBy({
     .flatMap(function wordsOf(need: PackageRunnerNeed,): readonly string[] {
       return need.needs;
     },)
-    .filter(namesCrate,)
-    .map(function folderOf(word: string,): string {
-      return word.slice(CRATE_NEED_MARK.length,);
+    .flatMap(function fetchOf(word: string,): readonly CrateFetch[] {
+      if (word.startsWith(CRATE_NEED_MARK,)) return [{
+        folder: word.slice(CRATE_NEED_MARK.length,),
+        locked: true,
+      },];
+      if (word.startsWith(UNLOCKED_CRATE_NEED_MARK,)) return [{
+        folder: word.slice(UNLOCKED_CRATE_NEED_MARK.length,),
+        locked: false,
+      },];
+      return [];
     },);
 }
 
