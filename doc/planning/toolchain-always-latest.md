@@ -857,6 +857,28 @@ The workflow's own daily run on GitHub checks every package and writes no record
 so the update does not read it.
 A manual run of one check is not read either.
 
+### The plugin bundles GitHub built
+
+The update moves the bundler in the locks and builds no package here,
+so the committed plugin bundles can be left behind and turn `plugin-bundles` red.
+When its own commits moved a lock file,
+the check phase takes the `plugin-bundles-built` artifact of a red run of the last update commit and commits the files
+with explicit paths (`src/daily-update-plugin-bundles.ts`).
+It finds a finished push run of that commit when one survived on `main`;
+when a newer push replaced its waiting run it makes a temporary branch at the commit and starts `push-checks.yml` with
+only `checks=plugin-bundles`,
+waits for it,
+and removes the branch.
+That costs one workflow run of the plan and quick jobs,
+building every bundle because a manual run reads the whole tree.
+A plugin whose own files or a lock file changed since the update commit is left alone and named in the night's report,
+so a newer state on `main` is never overwritten.
+A missing run,
+missing artifact,
+failed bundle build,
+refused commit or GitHub not answering is a failed step in the
+night's report and notice and holds up nothing else the update does.
+
 ### Gradle library checksum files
 
 Writing a build's file of library checksums builds the project,
