@@ -349,6 +349,9 @@ and fails loudly on:
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.
     Each Linux runner builds glibc and Alpine.
+    The Apple silicon runner is a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`),
+    not a GitHub one
+    ([D186](../../package/music-player/design/decisions.md)).
     The Flatpak has a job of its own on `ubuntu-24.04`,
     which builds the file,
     runs the desktop tests on the Flatpak runtime,
@@ -682,6 +685,19 @@ Look at `gh release list --repo Aquaticats/Monochromatic`:
   because the release is immutable and its tag is reserved even if you delete the release.
   Release the next patch version instead,
   and state in that release's notes that the previous version is broken.
+
+### When Namespace has no Mac
+
+The Mac file of a release is built on a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`,
+macOS 15 Sequoia;
+[D186](../../package/music-player/design/decisions.md)).
+When Namespace has no Mac for the job,
+the job is started again there:
+cancel the run with `gh run cancel <run id>` and start it again by the procedure above,
+or rerun its failed jobs with `gh run rerun <run id> --failed` once it has ended.
+Never change the runner of the macOS platform back to `macos-15` in
+`package/monorepo-task/core-exec/src/music-player-release-platforms.ts`:
+no release of the music player waits for a Mac of GitHub's any more.
 
 ### Failure modes a previous run met
 
