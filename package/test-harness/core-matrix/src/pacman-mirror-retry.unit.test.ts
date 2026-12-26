@@ -176,13 +176,18 @@ async function runProgram({
     };
   }
   catch (error) {
-    if (!(error instanceof Error) || !('code' in error) || typeof error.code !== 'number') {
+    if (!Error.isError(error,))
       throw error;
-    }
+    if (!('code' in error) || typeof error.code !== 'number')
+      throw error;
+    if (!('stdout' in error) || !('stderr' in error))
+      throw error;
+    if (typeof error.stdout !== 'string' || typeof error.stderr !== 'string')
+      throw error;
     return {
       exitCode: error.code,
-      stdout: 'stdout' in error && typeof error.stdout === 'string' ? error.stdout : '',
-      stderr: 'stderr' in error && typeof error.stderr === 'string' ? error.stderr : '',
+      stdout: error.stdout,
+      stderr: error.stderr,
     };
   }
 }

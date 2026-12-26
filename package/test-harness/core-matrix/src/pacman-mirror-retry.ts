@@ -63,7 +63,10 @@ const DEFAULT_MIRROR_DIRECTORY = '/etc/pacman.d';
 /**
  Directory below the nearest `node_modules` where a build's wrapper directory is created.
  */
-const WRAPPER_PARENT_SEGMENTS: readonly string[] = ['.monochromatic', 'container-image-build',];
+const WRAPPER_PARENT_SEGMENTS: readonly string[] = [
+  '.monochromatic',
+  'container-image-build',
+];
 
 //endregion Constants
 
@@ -82,7 +85,10 @@ const WRAPPER_PARENT_SEGMENTS: readonly string[] = ['.monochromatic', 'container
  ```
  */
 function shellSingleQuoted(value: string,): string {
-  return `'${value.replaceAll('\'', `'\\''`,)}'`;
+  return `'${value.replaceAll(
+    '\'',
+    `'\\''`,
+  )}'`;
 }
 
 /**
@@ -106,7 +112,11 @@ export type PacmanMirrorRetryScriptOptions = {
 /**
  Text of the `pacman` wrapper installed into a build container.
 
- @param options - program path, mirrorlist directory and retry count
+ @param pacmanBinary - the real `pacman` program the wrapper runs; defaults to `/usr/bin/pacman`
+
+ @param mirrorDirectory - directory whose `*mirrorlist` files the wrapper rotates; defaults to `/etc/pacman.d`
+
+ @param retryCount - how many retries follow the first attempt; defaults to {@link PACMAN_MIRROR_RETRY_COUNT}
 
  @returns POSIX shell script text for the wrapper
 
@@ -263,37 +273,57 @@ export async function createPacmanMirrorRetryWrapper(
   /**
    Directory under which this build's wrapper directory is created.
    */
-  const parentDirectory = join(projectRoot, 'node_modules', ...WRAPPER_PARENT_SEGMENTS,);
+  const parentDirectory = join(
+    projectRoot,
+    'node_modules',
+    ...WRAPPER_PARENT_SEGMENTS,
+  );
   await mkdir(parentDirectory, { recursive: true, },);
   /**
    Private directory holding this build's wrapper file.
    */
-  const directory = await mkdtemp(join(parentDirectory, 'pacman-mirror-retry-',),);
+  const directory = await mkdtemp(join(
+    parentDirectory,
+    'pacman-mirror-retry-',
+  ),);
   /**
    Path of the wrapper file mounted into the build container.
    */
-  const scriptPath = join(directory, WRAPPER_FILE_NAME,);
+  const scriptPath = join(
+    directory,
+    WRAPPER_FILE_NAME,
+  );
   try {
-    await writeFile(scriptPath, pacmanMirrorRetryScript(), {
-      encoding: 'utf8',
-      mode: WRAPPER_FILE_MODE,
-    },);
+    await writeFile(
+      scriptPath,
+      pacmanMirrorRetryScript(),
+      {
+        encoding: 'utf8',
+        mode: WRAPPER_FILE_MODE,
+      },
+    );
   }
   catch (error) {
-    await rm(directory, {
-      force: true,
-      recursive: true,
-    },);
+    await rm(
+      directory,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
     throw error;
   }
   return {
     directory,
     scriptPath,
     async [Symbol.asyncDispose](): Promise<void> {
-      await rm(directory, {
-        force: true,
-        recursive: true,
-      },);
+      await rm(
+        directory,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
     },
   };
 }

@@ -416,6 +416,9 @@ export async function buildContainerImage({
     engine,
   },);
   l.info(`building ${inputs.image} with inputs digest ${digest}`,);
+  /**
+   The `pacman` wrapper directory mounted into this build.
+   */
   await using pacmanWrapper = await createPacmanMirrorRetryWrapper();
   await engine.build([
     ...boundingFlagsOf(inputs.boundingFlags,),
