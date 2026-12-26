@@ -3765,6 +3765,9 @@ a hosted GitHub machine of 4 processors and 16 GiB runs one crate after another,
 and a Namespace machine of 16 processors and 32 GiB runs six at once.
 Each crate's output is buffered while it runs and printed as one `::group::` when it is done,
 and a line names the crates still running every tenth of one task's limit.
+After its tests and window test,
+a crate's `inspect.*` tasks run too,
+as the `Crate inspections` heading describes.
 A crate whose needs name `runs-alone` waits for the others to end and runs while no other crate runs:
 `package/nested-wayland-session/cli`,
 whose Orca test of a Slint window heard nothing within 30 seconds beside others,
@@ -3873,6 +3876,10 @@ and each nextest summary it printed ran at least one test.
 A filter that matches nothing is red:
 nextest ends with status 4,
 and where a target passes `--no-tests=pass` the summary still says that no test ran.
+A crate whose inspection ends red is red too,
+and the step names the task,
+its exit status,
+and the lines of output that state the cause.
 
 #### Window tests
 
@@ -3919,6 +3926,34 @@ and a picture of the window when the compositor still ran to make one.
 Only a red run uploads that folder,
 as an artifact kept seven days,
 as long as the releases keep theirs.
+
+#### Crate inspections
+
+After a leg's window tests,
+it runs every `inspect.*` task of each selected crate that declares one,
+read by name from the crate's `BUILD` file,
+unless a group of the no-job-runs list names it.
+That runs inspections no test replaces and leaves out those that need a graphics card or a running Plasma session,
+which the list names with the reason.
+The runner needs of `package/nested-wayland-session/cli` include `slint-viewer` and `wl-clipboard` for its inspections.
+The crate's inspection tasks need its release binary,
+so the first one on a machine with no cached compositor build pays that build once.
+
+Run 52021300570 of 2026-12-26 ran all eight of that crate's runnable inspections on a hosted machine with no graphics
+card and no desktop,
+and every one passed.
+The tasks took 260.0 s together,
+so `inspect.accent-color` does not fit under three minutes:
+its 203.7 s includes 200.8 s building the release binary and 0.8 s running the inspection.
+The other seven tasks took 56.3 s together
+(`inspect.clipboard` 2.8 s,
+`inspect.color-scheme` 5.4 s,
+`inspect.input` 15.4 s,
+`inspect.pointer-title` 8.7 s,
+`inspect.resize-callbacks` 7.7 s,
+`inspect.scale` 11.1 s,
+`inspect.stalled-parent` 5.2 s),
+and the eight inspection bodies took 40.6 s together.
 
 #### What the runner is given
 
