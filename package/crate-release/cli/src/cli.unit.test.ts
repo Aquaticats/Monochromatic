@@ -33,11 +33,13 @@ import {
   restJobsOf,
   restRunOf,
 } from './fixture/recorded-run-answers.ts';
+import { indexLine } from './fixture/crates-io-index-stand-in.ts';
 import { requestFileName } from './push-run.ts';
 import {
   createStubFixture,
   type StubFixture,
 } from './stub-tools-fixture.ts';
+import { buildYankArguments } from './yank-one-version.ts';
 
 /**
  Path of the release executable.
@@ -1280,6 +1282,56 @@ await describe({
               '--silent --show-error',
               'api repos/{owner}/{repo}/releases/tags/demo-cli-v0.4.10',
             ]);
+          },
+        }),
+        it({
+          name: 'yanks the older versions of a registered crate with cargo, after everything else is in place',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await scriptListing({
+              fixture,
+              query: 'per_page=10',
+              runs: [{ id: 77, head_sha: 'abcdef0123456789abcdef0123456789abcdef01' }],
+            });
+            await scriptRun({
+              fixture,
+              runId: '77',
+              recorded: recordedReleaseRunPassed,
+            });
+            await fixture.script({ key: 'curl', stdout: '{"version":{"created_at":"2026-10-29T12:00:00+00:00"}}' });
+            await fixture.script({
+              key: 'curl-index',
+              stdout: [indexLine({ version: '0.2.2' }), indexLine({ version: '0.2.3' })].join('\n'),
+            });
+            await fixture.script({
+              key: releaseStubKey('monochromatic-search-shadow-v0.2.3'),
+              stdout: JSON.stringify({
+                assets: [
+                  { name: 'monochromatic-search-shadow-0.2.3-x86_64-unknown-linux-gnu.tar.gz' },
+                  { name: 'monochromatic-search-shadow-0.2.3-aarch64-unknown-linux-gnu.tar.gz' },
+                ],
+              }),
+            });
+            const child = spawnSync('node', [
+              waitBin,
+              '--root',
+              fixture.directory,
+              '--crate-name',
+              'monochromatic-search-shadow',
+              'abcdef0',
+              '0.2.3',
+            ], { env: fixture.environment(), encoding: 'utf8' });
+            expect(child.stderr).toBe('');
+            expect(child.status).toBe(0);
+            expect(child.stdout.trimEnd().split('\n').slice(-2)).toEqual([
+              'yanked monochromatic-search-shadow 0.2.2',
+              'PUBLISHED monochromatic-search-shadow-v0.2.3',
+            ]);
+            expect((await fixture.calls()).at(-1)).toEqual({
+              program: cargoProgram,
+              args: buildYankArguments({ crateName: 'monochromatic-search-shadow', version: '0.2.2' }),
+              cwd: fixture.directory,
+            });
           },
         }),
         it({

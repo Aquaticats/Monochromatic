@@ -64,6 +64,15 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 
+// What:     `runBlocking` runs a suspending block to its end on the calling thread.
+// Why:      the answers thread waits for the kept list's one read without starting another task.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// await current.held;
+// ```
+import kotlinx.coroutines.runBlocking
+
 // What:     `fun interface`-like `interface` of the two calls the gain table takes.
 // Why:      the tests record the calls instead of loading the native library.
 //
@@ -307,6 +316,54 @@ internal class MusicFolderOwner(
     }
 
     /**
+     * What:     the packed rows of [folder]'s list in memory, once the kept list read gives them, or null when it names
+     *           no track.
+     * Why:      a reader that needs the list while it is being read waits for the same read and gets the same rows.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async heldRowsOf(folder: string): Promise<PackedTracks | undefined> {
+     *   const held = await (await use(folder)).held;
+     *   return held instanceof PackedFileList && held.tracks.size > 0 ? held.tracks : undefined;
+     * }
+     * ```
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun heldRowsOf(folder: String): Deferred<PackedTracks?> {
+        /** Answer for this caller. */
+        val answer: CompletableDeferred<PackedTracks?> = CompletableDeferred()
+        control.execute {
+            use(folder)
+            /** The folder just opened. */
+            val current: OpenFolder? = synchronized(lock) { open }
+            if (current == null) {
+                answer.complete(null)
+                return@execute
+            }
+            current.held.invokeOnCompletion {
+                answer.complete(heldRowsOfOpen(current))
+            }
+        }
+        return answer
+    }
+
+    /**
+     * What:     the packed rows of [current]'s kept list, when its read is in and named tracks.
+     * Why:      the opening and the measuring service ask the list in memory instead of the file.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun heldRowsOfOpen(current: OpenFolder): PackedTracks? {
+        if (!current.held.isCompleted) {
+            return null
+        }
+        /** The app's own copy. */
+        val held: List<Pair<String, String>> = current.held.getCompleted()
+        /** The packed rows behind it, when it has them. */
+        val rows: PackedTracks? = (held as? PackedFileList)?.tracks
+        return rows?.takeIf { list -> list.size > 0 }
+    }
+
+    /**
      * Size and time by path of [folder]'s files as its file gave them, handed out once so that they do not stay in
      * memory beside the list built from them. Empty before the file answered.
      */
@@ -419,7 +476,26 @@ internal class MusicFolderOwner(
         // A folder that was given up or replaced takes its held list with it; one only out of reach keeps it.
         heldWork.execute { heldLists.keepOnly(folder ?: kept) }
         if (next != null) {
-            heldWork.execute { readHeld(next) }
+            // What:     `known.listHeld()` gives the rows the app already holds in memory for this folder.
+            // Why:      no reader asks the kept list's file again when the list in memory answers.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const held = known.listHeld();
+            // if (held !== null) next.held.complete(new PackedFileList(held));
+            // ```
+            /** The list the app holds in memory for this folder, or null. */
+            val inMemory: PackedTracks? = known.listHeld()
+            if (inMemory != null) {
+                /** Pairs view of the list in memory. */
+                val pairs = PackedFileList(inMemory)
+                next.facade.remember(pairs)
+                next.held.complete(pairs)
+            } else if (heldLists.keeps(next.folder)) {
+                heldWork.execute { readHeld(next) }
+            } else {
+                next.held.complete(emptyList())
+            }
             startAnswerThread { readAnswers(next) }
         }
     }
@@ -428,6 +504,19 @@ internal class MusicFolderOwner(
     private fun readAnswers(current: OpenFolder) {
         try {
             current.facade.start()
+            // What:     `if (heldLists.keeps(current.folder)) runBlocking { current.held.await() }`
+            //           waits for the one read.
+            // Why:      the address of a provider whose ids are not paths comes from the kept list; waiting for that
+            //           same read lets the opening's rows match the list in memory
+            //           instead of holding a level and length by path for every song.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (await heldLists.keeps(current.folder)) await runBlocking(() => current.held.await());
+            // ```
+            if (heldLists.keeps(current.folder)) {
+                runBlocking { current.held.await() }
+            }
             while (true) {
                 /** Next answer; null ends the loop for good. */
                 val answer: MusicFolderAnswer = current.facade.nextEvent() ?: break
@@ -472,10 +561,27 @@ internal class MusicFolderOwner(
         /** What the runs so far have made. */
         val reading: OpeningRead = current.reading
             ?: OpeningRead(
-                installed = known.listHeld(),
-                levelsInRows = known.holdsNoList(),
+                installed = known.listHeld() ?: heldRowsOfOpen(current),
                 unit = current.folder,
-            ).also { begun -> current.reading = begun }
+            ).also { begun ->
+                current.reading = begun
+                // What:     `known.takeColumns(current.folder, installed, ticket)`
+                //           makes the installed rows the columns.
+                // Why:      each run's levels then stand in the list in memory rather than in a map by address.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const rows = known.listHeld() ?? heldRowsOfOpen(current);
+                // if (rows !== null && !answer.failed && !begun.levelsInRows) {
+                //   known.takeColumns(current.folder, rows, ticket);
+                // }
+                // ```
+                /** Rows the opening compares with, or null. */
+                val installedRows: PackedTracks? = known.listHeld() ?: heldRowsOfOpen(current)
+                if (installedRows != null && !answer.failed && !begun.levelsInRows) {
+                    known.takeColumns(current.folder, installedRows, ticket)
+                }
+            }
         // What:     A `HashMap` from path to address, like a JS `Map`, filled by the loop below and dropped on return.
         // Why:      Making an address is the dearest step a song has here, so each is made once
         //           and the levels look it up; it holds one run's addresses only.
@@ -647,12 +753,19 @@ internal class MusicFolderOwner(
     private fun readHeld(current: OpenFolder) {
         /** The held list; empty for a folder none is kept for. */
         var held: List<Pair<String, String>> = emptyList()
+        /** What the file was last read as, or null when no file answered. */
+        var kept: HeldKept? = null
         try {
             if (heldLists.keeps(current.folder)) {
                 /** The list and whether its file is sealed, as read from the app's own storage. */
                 val heldFile: HeldList = heldLists.read(current.folder)
                 held = heldFile.tracks
-                heldNow = current.folder to HeldKept(digest = digestOf(held), sealed = heldFile.sealed)
+                /** The file's digest and sealing, or null for a stand-in that gives none. */
+                val stamp: HeldListStamp? = heldFile.stamp
+                kept = HeldKept(
+                    digest = stamp?.digest ?: digestOf(held),
+                    sealed = stamp?.sealed ?: heldFile.sealed,
+                )
             }
             if (held.isNotEmpty()) {
                 current.facade.remember(held)
@@ -662,7 +775,10 @@ internal class MusicFolderOwner(
         } catch (expectedFailure: Exception) {
             reportFailure(expectedFailure)
         } finally {
+            // The kept file's stamp stands beside the list,
+            // so comparing a later walk asks neither the file nor a hash pass.
             current.held.complete(held)
+            kept?.let { found -> heldNow = current.folder to found }
         }
     }
 
@@ -722,7 +838,21 @@ internal class MusicFolderOwner(
         val sorted: List<Pair<String, String>> = walked.packedRows()?.let { rows -> PackedFileList(rows) }
             ?: pairsOf(walked).sortedBy { (_, path) -> path }
         /** What is held for this folder, unknown after another folder's. */
-        val before: HeldKept? = heldNow?.takeIf { it.first == folder }?.second
+        val remembered: HeldKept? = heldNow?.takeIf { it.first == folder }?.second
+        // What:     `remembered ?: heldLists.stamp(folder)` asks the file's stamp only when memory has none.
+        // Why:      a new walk compared with the old list reads the file piece by piece and holds no second list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const before = remembered ?? heldLists.stamp(folder);
+        // ```
+        /** What stands in the file now, from memory or read piece by piece. */
+        val before: HeldKept? = remembered ?: heldLists.stamp(folder)?.let { stamp ->
+            /** The stamp kept for a later walk in this process. */
+            val kept = HeldKept(digest = stamp.digest, sealed = stamp.sealed)
+            heldNow = folder to kept
+            kept
+        }
         /** The digest of the walk's list. */
         val after: String = digestOf(sorted)
         if (after == before?.digest && sealed == before.sealed) {

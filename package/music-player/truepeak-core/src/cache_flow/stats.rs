@@ -53,7 +53,8 @@ impl Cache {
                 };
                 match cache_record::pick(Kind::Measure, &lib, input, recs) {
                     Some((_, val)) => {
-                        return StoredDecision::from_bytes(&val).is_some_and(StoredDecision::is_final);
+                        return StoredDecision::from_bytes(&val)
+                            .is_some_and(StoredDecision::is_final);
                     }
                     None => return false,
                 }
@@ -89,12 +90,14 @@ impl Cache {
         };
         let derived = cache_record::derive(Kind::Stat, &lib, &input);
         let id = cache_record::stat_id(cluster, &derived);
-        let val = cache_record::stat_value(
-            content,
-            measured.map(|(_, stored)| return stored),
-        );
-        self.unsaved_stat
-            .extend(cache_record::encode_at(Kind::Stat, &lib, &input, &val, version, id));
+        let val = cache_record::stat_value(content, measured.map(|(_, stored)| return stored));
+        self.unsaved_stat.extend(cache_record::encode_at(
+            Kind::Stat,
+            &lib,
+            &input,
+            &val,
+            version,
+            id,
+        ));
     }
-
 }

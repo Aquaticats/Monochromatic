@@ -1,12 +1,13 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-test-support",
-  "version": "0.0.96",
+  "version": "0.0.101",
   "private": true,
   "type": "module",
   "description": "Dev-only shared test harness helpers for Monochromatic oxlint plugin fixtures.",
   "dependencies": {
     "@monochromatic-dev/fs-path-core": "workspace:*",
     "nano-spawn": "catalog:",
+    "oxlint": "catalog:",
     "string-dedent": "catalog:"
   },
   "devDependencies": {

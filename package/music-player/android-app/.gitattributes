@@ -1,2 +1,0 @@
-# Android compiles the legacy launcher icons in a checkout without Git LFS.
-app/src/main/res/mipmap-*/ic_launcher.png -filter -diff -merge -text

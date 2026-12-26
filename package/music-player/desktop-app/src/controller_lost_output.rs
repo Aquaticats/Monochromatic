@@ -56,7 +56,7 @@ use crate::controller::Controller;
 /// The format of the loaded track.
 use crate::decode::AudioSpec;
 /// The output as the controller sees it.
-use crate::sound_output::{
+use monochromatic_sound_engine::{
     Flow,
     OpenSoundOutput,
     SoundOutput,

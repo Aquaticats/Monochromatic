@@ -29,12 +29,12 @@ mod decoding;
 mod encoding;
 /// Positioned writes across Unix and Windows.
 mod file_io;
-/// The small positioned file trait the format reads and writes through.
-mod record_file;
 /// Exact file names and their parser.
 mod file_name;
 /// Streaming reader with linear resynchronization.
 mod reader;
+/// The small positioned file trait the format reads and writes through.
+mod record_file;
 /// The strictly-more-than-half rewrite rule.
 mod rewrite;
 /// The plain record content types and read statistics.
@@ -64,21 +64,6 @@ pub use self::encoding::{
     MAX_RECORD_PAYLOAD_BYTES,
     encode_frame,
 };
-/// Re-exports the positioned-file trait the format reads and writes through.
-/// What:
-///     `RecordFile` is the small trait with `len`,
-/// `read_exact_at`,
-/// `write_all_at`,
-/// `set_len` and `sync_all` that an app implements over one open file.
-/// Why:
-///     Apps hand the reader and writer an open file through this trait,
-/// so the format never needs a path of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type { RecordFile } from "./appended_records/record_file";
-/// ```
-pub use self::record_file::RecordFile;
 /// Re-exports the exact file-name functions and the parsed-name type.
 /// What:
 ///     `file_name` builds the final name and `parse_file_name` accepts only that exact form.
@@ -104,6 +89,21 @@ pub use self::file_name::{
 /// export { read_records } from "./appended_records/reader";
 /// ```
 pub use self::reader::read_records;
+/// Re-exports the positioned-file trait the format reads and writes through.
+/// What:
+///     `RecordFile` is the small trait with `len`,
+/// `read_exact_at`,
+/// `write_all_at`,
+/// `set_len` and `sync_all` that an app implements over one open file.
+/// Why:
+///     Apps hand the reader and writer an open file through this trait,
+/// so the format never needs a path of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { RecordFile } from "./appended_records/record_file";
+/// ```
+pub use self::record_file::RecordFile;
 /// Re-exports the rewrite-threshold functions.
 /// What:
 ///     `rewrite_is_due` and `rewrite_is_due_for_counts` say when more than half the records were replaced.
@@ -143,6 +143,18 @@ pub use self::types::{
     Record,
     TrackFact,
 };
+/// The size of one write.
+/// What:
+///     `BYTES_IN_ONE_WRITE` is how many bytes the writer gathers before it writes.
+/// Why:
+///     The test that counts the writes of the waiting levels then holds no number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { BYTES_IN_ONE_WRITE } from "./appended_records/writer";
+/// ```
+#[cfg(test)]
+pub(crate) use self::writer::BYTES_IN_ONE_WRITE;
 /// Re-exports the writer entry points.
 /// What:
 ///     `append_records` adds records to an open file and `write_new_file` writes,
@@ -157,10 +169,10 @@ pub use self::types::{
 /// ```
 pub use self::writer::{
     append_records,
+    verify_read_back,
     write_new_file,
     write_new_file_unforced,
     write_new_file_without_reading_it_back,
-    verify_read_back,
 };
 
 /// What:

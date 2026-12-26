@@ -6,7 +6,6 @@
  @module
  */
 
-import { createHash, } from 'node:crypto';
 import {
   readFile,
   rm,
@@ -18,6 +17,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { CACHE_DIR, } from '../../config.ts';
+import {
+  isKeptAnswerFresh,
+  keptAnswerPath,
+} from '../kept-answer-file.ts';
 import { isRecord, } from './record-fields.ts';
 import type { GcloudProject, } from './runner.ts';
 import type { GcloudMachineType, } from './types.ts';
@@ -114,12 +117,11 @@ export function keptPath({
   readonly dir: string;
   readonly project: GcloudProject;
 },): string {
-  return join(
+  return keptAnswerPath({
     dir,
-    `${createHash('sha256',)
-      .update(project.id,)
-      .digest('hex',)}.shape-${String(KEPT_SHAPE,)}.json`,
-  );
+    key: project.id,
+    shape: KEPT_SHAPE,
+  });
 }
 
 //endregion Constants and types
@@ -227,11 +229,11 @@ export function isFresh({
   readonly kept: KeptZone;
   readonly now: Date;
 },): boolean {
-  /**
-   Milliseconds since the zone was read; not a number for an unreadable time.
-   */
-  const age = now.getTime() - Date.parse(kept.readAt,);
-  return (age >= 0) && (age < KEPT_MACHINE_TYPES_MAX_AGE_MS);
+  return isKeptAnswerFresh({
+    maxAgeMs: KEPT_MACHINE_TYPES_MAX_AGE_MS,
+    now,
+    readAt: kept.readAt,
+  });
 }
 
 /**

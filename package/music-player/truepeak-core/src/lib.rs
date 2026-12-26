@@ -269,13 +269,13 @@ pub mod gain_ranking;
 #[cfg(all(test, feature = "service"))]
 mod cache_privacy_tests;
 
+/// Tests of one lock folder for each unit.
+#[cfg(all(test, feature = "service"))]
+mod cache_lock_folder_tests;
 /// Power loss at a save,
 /// a merge and a lock rebuild of the segment store (behind `service`).
 #[cfg(all(test, feature = "service"))]
 mod cache_store_power_loss_tests;
-/// Tests of one lock folder for each unit.
-#[cfg(all(test, feature = "service"))]
-mod cache_lock_folder_tests;
 
 /// What:
 ///     `mod cache_cap_change_test_support` attaches the shared fixture helpers for the cap-change tests.

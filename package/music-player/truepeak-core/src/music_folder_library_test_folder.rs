@@ -35,6 +35,10 @@ mod record_handle;
 #[path = "music_folder_library_test_folder/in_memory_cache_folder.rs"]
 mod in_memory_cache_folder;
 
+/// The test-facing controls over the in-memory cache folder.
+#[path = "music_folder_library_test_folder/in_memory_cache_folder_test_controls.rs"]
+mod in_memory_cache_folder_test_controls;
+
 /// What:
 /// `mod in_memory_app_folder;` declares the sibling module `music_folder_library_test_folder/in_memory_app_folder.rs` that holds the app fixture.
 /// Why:

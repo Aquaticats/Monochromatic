@@ -124,7 +124,24 @@ function firstCodePointOf(
 }
 
 /**
- Reads last code point from a non-empty token.
+ Last UTF-16 code unit of a surrogate pair's lead half.
+ */
+const HIGH_SURROGATE_MAX = 0xDB_FF;
+
+/**
+ First UTF-16 code unit of a surrogate pair's trail half.
+ */
+const LOW_SURROGATE_MIN = 0xDC_00;
+
+/**
+ Last UTF-16 code unit of a surrogate pair's trail half.
+ */
+const LOW_SURROGATE_MAX = 0xDF_FF;
+
+/**
+ Reads last code point from a non-empty token without copying its characters.
+ A trail surrogate is paired with the code unit before it so astral CJK ranges
+ stay intact.
  
  @param options - token wrapped for named-parameter calls
  
@@ -141,23 +158,31 @@ function lastCodePointOf(
    Token whose last code point is read.
    */
   const { token, } = options;
-  /**
-   Token split into Unicode code-point strings so astral CJK ranges stay intact.
-   */
-  const characters = Array.from(token,);
-  /**
-   Final character string from token.
-   */
-  const finalCharacter = characters.at(-1,);
-  if (finalCharacter === undefined)
+  if (token.length === 0)
     throw new Error('Cannot read last code point from empty token.',);
   /**
-   Code point for final character.
+   Last UTF-16 code unit of the token.
    */
-  const codePoint = finalCharacter.codePointAt(0,);
-  if (codePoint === undefined)
-    throw new Error('Cannot read code point from final token character.',);
-  return codePoint;
+  const lastUnit = token.codePointAt(token.length - 1,);
+  if (lastUnit === undefined)
+    throw new Error('Cannot read last code point from empty token.',);
+  if (
+    (lastUnit >= LOW_SURROGATE_MIN)
+      && (lastUnit <= LOW_SURROGATE_MAX)
+      && (token.length >= 2)
+  ) {
+    /**
+     Code point at the code unit before a trail surrogate, which is astral when it leads a pair.
+     */
+    const pairCodePoint = token.codePointAt(token.length - 2,);
+    if ((pairCodePoint !== undefined) && (pairCodePoint > HIGH_SURROGATE_MAX)) {
+      /**
+       Astral code point spelled by the surrogate pair.
+       */
+      return pairCodePoint;
+    }
+  }
+  return lastUnit;
 }
 
 /**
@@ -231,8 +256,12 @@ export function applyCapitalization(
     0,
     firstSpace,
   );
-  if (caseInvariants.has(firstToken,))
-    return text;
+  // Length is compared before content so a long external name is not hashed
+  // and compared against short invariants such as English `I`.
+  for (const invariant of caseInvariants) {
+    if ((invariant.length === firstToken.length) && (invariant === firstToken))
+      return text;
+  }
   /**
    First Unicode code point of the rendered text.
    */
@@ -241,6 +270,20 @@ export function applyCapitalization(
     + text
       .slice(firstChar.length,);
 }
+
+/**
+ Running joined text and the token a boundary separator is read against.
+ */
+type JoinedTokens = {
+  /**
+   Text built so far.
+   */
+  readonly text: string;
+  /**
+   Last non-empty token for boundary spacing.
+   */
+  readonly previous: string;
+};
 
 /**
  Concatenates tokens with pangu-style boundary spacing, dropping empty entries.
@@ -264,30 +307,39 @@ export function applyCapitalization(
  */
 export function joinTokens(tokens: readonly string[],): string {
   /**
-   Tokens that render visible content and participate in boundary decisions.
+   Built text and previous token from the linear boundary scan.
    */
-  const presentTokens = tokens.filter(function isPresent(token: string,): boolean {
-    return token !== '';
-  },);
-  /**
-   Per-token segments prefixed with boundary separators after the first token.
-   */
-  const segments = presentTokens.map(function tokenSegment(
-    token: string,
-    tokenIndex: number,
-  ): string {
-    if (tokenIndex === 0)
-      return token;
-    /**
-     Previous non-empty token, required because the current token is not first.
-     */
-    const previousToken = presentTokens.at(tokenIndex - 1,);
-    if (previousToken === undefined)
-      throw new Error('Cannot join token without previous boundary token.',);
-    return `${separatorForBoundary({
-      leftToken: previousToken,
-      rightToken: token,
-    },)}${token}`;
-  },);
-  return segments.join('',);
+  const joined = tokens.reduce<JoinedTokens>(
+    function addToken(
+      state: JoinedTokens,
+      token: string,
+    ): JoinedTokens {
+      if (token === '')
+        return state;
+      if (state.text === '') {
+        return {
+          text: token,
+          previous: token,
+        };
+      }
+      /**
+       Boundary separator between the previous token and this one.
+       */
+      const separator = separatorForBoundary({
+        leftToken: state.previous,
+        rightToken: token,
+      },);
+      return {
+        text: state.text
+          + separator
+          + token,
+        previous: token,
+      };
+    },
+    {
+      text: '',
+      previous: '',
+    },
+  );
+  return joined.text;
 }

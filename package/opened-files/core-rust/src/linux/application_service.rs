@@ -1,8 +1,8 @@
-//! The served `org.freedesktop.Application` object and the delivery of its `Open` calls.
+//! The served `org.freedesktop.Application` object and the delivery of its `Open` and `Activate` calls.
 //!
 //! The holder registers this object at the application's object path before it requests the
 //! well-known name.
-//! An `Open` call is answered at once with an empty reply,
+//! An `Open` or `Activate` call is answered at once with an empty reply,
 //! and what it named goes into the shared [`DeliveryState`](crate::delivery::DeliveryState).
 //! The program registers a callback with `deliver_to`;
 //! the queued opens are handed to that callback in arrival order,
@@ -48,6 +48,17 @@ use std::sync::Arc;
 /// ```
 use zbus::OwnedVariant;
 
+/// Imports the reader of the platform-data `--start-playing` flag.
+/// What:
+///     `start_playing_of` reads the boolean `start-playing` entry from a received dictionary.
+/// Why:
+///     `open_of` puts it in the value it hands the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startPlayingOf } from './platform_data';
+/// ```
+use super::platform_data::start_playing_of;
 /// Imports the reader of the platform-data activation token.
 /// What:
 ///     `token_of` reads the token from a received `a{sv}` dictionary.
@@ -73,7 +84,8 @@ use super::platform_data::token_of;
 use super::uris::path_of_file_uri;
 /// Imports what one received open call says.
 /// What:
-///     `Opened` holds the paths and the activation token of one `Open`.
+///     `Opened` holds the paths,
+/// the activation token and the play-at-once request of one call.
 /// Why:
 ///     The queue and the callback carry this value.
 ///
@@ -184,6 +196,37 @@ const _: () = {
             // ```
             self.delivery.open_received(open_of(uris, &platform_data));
         }
+
+        /// What:
+        ///     `Activate` takes the platform data of a start that named no files
+        ///     and hands the delivery state an `Opened` with no paths.
+        ///     `platform_data` is the `a{sv}` dictionary of untrusted values.
+        /// Why:
+        ///     This is the freedesktop method a start without files calls;
+        ///     the program brings its window forward with the token,
+        ///     or asks for attention when there is none.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// activate(platformData: Map<string, OwnedVariant>): void {
+        ///   this.delivery.openReceived(activationOf(platformData));
+        /// }
+        /// ```
+        #[zbus(name = "Activate")]
+        fn activate(
+            &self,
+            platform_data: HashMap<String, OwnedVariant>,
+        ) {
+            // What:     `activation_of` reads the token and builds an `Opened` with no paths;
+            //           the delivery state queues it or calls the program.
+            // Why:      Nothing in the method waits on the program or the disk.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.delivery.openReceived(activationOf(platform_data));
+            // ```
+            self.delivery.open_received(activation_of(&platform_data));
+        }
     }
 };
 
@@ -204,7 +247,7 @@ const _: () = {
 ///     if (path === undefined) { warn('not a file address', uri); continue; }
 ///     paths.push(path);
 ///   }
-///   return { paths, activationToken: tokenOf(platform) };
+///   return { paths, activationToken: tokenOf(platform), startPlaying: startPlayingOf(platform) };
 /// }
 /// ```
 pub(crate) fn open_of(
@@ -239,15 +282,56 @@ pub(crate) fn open_of(
             ),
         }
     }
-    // What:     `Opened { paths, activation_token }` is the value with the token read from the dictionary.
-    // Why:      The program gets both the files and the caller's token.
+    // What:     `Opened { paths, activation_token, start_playing }` is the value with the token
+    //           and the play-at-once flag read from the dictionary.
+    // Why:      The program gets both the files and the caller's token and request.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { paths, activationToken: tokenOf(platform) };
+    // return { paths, activationToken: tokenOf(platform), startPlaying: startPlayingOf(platform) };
     // ```
     return Opened {
         paths,
         activation_token: token_of(platform),
+        start_playing: start_playing_of(platform),
+    };
+}
+
+/// What:
+///     `activation_of` builds the `Opened` value of one `Activate` call.
+///     `platform` is the dictionary of the call,
+///     lent read-only.
+/// Why:
+///     The method body stays one hand-over,
+///     and the conversion is readable and testable through the crate's tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function activationOf(platform: Map<string, OwnedVariant>): Opened {
+///   return { paths: [], activationToken: tokenOf(platform), startPlaying: false };
+/// }
+/// ```
+pub(crate) fn activation_of(platform: &HashMap<String, OwnedVariant>) -> Opened {
+    // What:     `Vec::new()` is an empty growable list of paths;
+    //           an activation names no file.
+    // Why:      The program tells an activation from an open by its empty path list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const paths: string[] = [];
+    // ```
+    let paths: Vec<std::path::PathBuf> = Vec::new();
+    // What:     `Opened { paths, activation_token, start_playing }` carries the token
+    //           and the start-playing wish.
+    // Why:      The running player goes on playing its paused deck when the later start asked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { paths, activationToken: tokenOf(platform), startPlaying: startPlayingOf(platform) };
+    // ```
+    return Opened {
+        paths,
+        activation_token: token_of(platform),
+        start_playing: start_playing_of(platform),
     };
 }

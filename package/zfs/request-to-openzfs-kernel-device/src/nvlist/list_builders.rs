@@ -38,19 +38,51 @@ impl NvList {
         data: NvData,
     ) -> &mut NvList {
         let pair_name: String = name.into();
-        if self.nvflag & NV_UNIQUE_NAME != 0 {
-            let mut kept: Vec<NvPair> = Vec::with_capacity(self.pairs.len());
-            for pair in self.pairs.drain(..) {
-                if pair.name != pair_name {
-                    kept.push(pair);
+        let unique: bool = self.nvflag & NV_UNIQUE_NAME != 0;
+        if unique {
+            if self.pair_positions.len() != self.pairs.len() {
+                self.rebuild_pair_positions();
+            }
+            // What:     `.get(&pair_name)` asks the map for the position of the last pair with that name,
+            //           and `.copied()` turns the borrowed `Option<&usize>` into an owned `Option<usize>`.
+            // Why:      `push` needs the position to check the pair is still the one the map named.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let position = list.pairPositions.get(pairName);
+            // ```
+            let mut found: Option<usize> = self.pair_positions.get(&pair_name).copied();
+            if let Some(index) = found {
+                // What:     `.get(index)` borrows the pair at the recorded position;
+                //           `.is_some_and(..)` checks the pair still has that name.
+                // Why:      A caller may have edited the public `pairs` list since the map was built.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const same = list.pairs[index]?.name === pairName;
+                // ```
+                let same: bool = self
+                    .pairs
+                    .get(index)
+                    .is_some_and(|pair| return pair.name == pair_name);
+                if !same {
+                    self.rebuild_pair_positions();
+                    found = self.pair_positions.get(&pair_name).copied();
                 }
             }
-            self.pairs = kept;
+            if found.is_some() {
+                self.pairs.retain(|pair| return pair.name != pair_name);
+                self.rebuild_pair_positions();
+            }
         }
+        let position: usize = self.pairs.len();
         self.pairs.push(NvPair {
-            name: pair_name,
+            name: pair_name.clone(),
             data,
         });
+        if unique {
+            self.pair_positions.insert(pair_name, position);
+        }
         return self;
     }
 

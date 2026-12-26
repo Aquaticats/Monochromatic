@@ -1,0 +1,3 @@
++ user=short
++ shift
++ sudo --non-interactive --user=short --set-home -- env HOME=/home/short XDG_RUNTIME_DIR=/home/short/runtime XDG_DATA_HOME=/home/short/.local/share XDG_CACHE_HOME=/home/short/.cache XDG_CONFIG_HOME=/home/short/.config flatpak remote-add --user --if-not-exists music-player http://127.0.0.1:8080/music-player.flatpakrepo

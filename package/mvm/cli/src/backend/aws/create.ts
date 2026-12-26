@@ -142,7 +142,9 @@ export async function awsCreate({
   network,
   overrideFlag,
   serverType,
+  storedDevToolsImage,
   vcpus,
+  onStoredImageChoice,
 }: {
   readonly awsMarket?: AwsMarket;
   readonly name: string;
@@ -154,7 +156,12 @@ export async function awsCreate({
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
   readonly serverType?: string;
+  readonly storedDevToolsImage?: boolean;
   readonly vcpus?: number;
+  readonly onStoredImageChoice?: (choice: {
+    readonly used: boolean;
+    readonly region: string
+  }) => void;
 },): Promise<CreatedMachine> {
   refuseNetworkNoneOnRentedMachine({
     backend: 'aws',
@@ -254,7 +261,9 @@ export async function awsCreate({
       publicKey,
       requestWord: randomBytes(REQUEST_WORD_BYTES,)
         .toString('hex',),
+      ...((storedDevToolsImage === undefined) ? {} : { storedDevToolsImage, }),
       templates,
+      ...((onStoredImageChoice === undefined) ? {} : { onStoredImageChoice, }),
     },);
     /**
      Region the machine stands in.
@@ -279,7 +288,10 @@ export async function awsCreate({
       };
       await writeAwsRecord(progress.record,);
       if (interrupted())
-        throw new Error('the create was interrupted after Amazon made the machine: run the create again when you are ready',);
+        throw new AwsCreateFailureError({
+          kind: 'interrupted',
+          message: 'the create was interrupted after Amazon made the machine: run the create again when you are ready',
+        },);
       /**
        Zone the machine says it is in.
        */
@@ -358,7 +370,7 @@ export async function awsCreate({
       catch (endingError: unknown) {
         throw new AwsCreateFailureError({
           cause: error,
-          kind: 'outage',
+          kind: interrupted() ? 'interrupted' : 'outage',
           message: mayStand({
             endsAt,
             name,
@@ -368,7 +380,7 @@ export async function awsCreate({
       }
       throw new AwsCreateFailureError({
         cause: error,
-        kind: 'outage',
+        kind: interrupted() ? 'interrupted' : 'outage',
         message: `creating ${VM_PREFIX}${name} at AWS failed and the machine was ended: ${caughtValueText(error,)}`,
       },);
     }

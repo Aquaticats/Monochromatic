@@ -37,10 +37,6 @@ use std::sync::Arc;
 
 /// Imports the prepared batch whose tracks a merge appends after the merged earlier parts.
 use crate::search_index_batch::PreparedBatch;
-/// Imports the answer map type that a merged snapshot starts with before the append's answers attach.
-use crate::search_index_parts_answers::AnswerMap;
-/// Imports the answer merge rule that fills the appended tracks' answers for the merged snapshot.
-use crate::search_index_parts_answers::answers_after_appended_tracks;
 /// Imports the never-merge append rule that handles a write whose trailing parts stay below the set size.
 use crate::search_index_parts::append_next;
 /// Imports the snapshot and part types that an append and a merge build and publish.
@@ -48,6 +44,10 @@ use crate::search_index_parts::{
     IndexSnapshot,
     Part,
 };
+/// Imports the answer map type that a merged snapshot starts with before the append's answers attach.
+use crate::search_index_parts_answers::AnswerMap;
+/// Imports the answer merge rule that fills the appended tracks' answers for the merged snapshot.
+use crate::search_index_parts_answers::answers_after_appended_tracks;
 /// Imports the folder record and builder that a merged part folds from its source parts.
 use crate::search_index_records::{
     FolderRecord,
@@ -173,8 +173,7 @@ pub(crate) fn append_next_merging(
     let mut next: IndexSnapshot =
         snapshot_with_merged_tail(read, tail_start, Arc::clone(&merged), batch_tracks);
     // Attach the appended tracks' answers to the map the old snapshot held, without rebuilding any answer.
-    next.answers =
-        answers_after_appended_tracks(&next, &read.answers, &merged, read.track_count);
+    next.answers = answers_after_appended_tracks(&next, &read.answers, &merged, read.track_count);
     // Return the immutable merged snapshot.
     return Some(next);
 }

@@ -49,6 +49,8 @@ type Call = {
 
  @param environment - what the stand-in's install declares
 
+ @param tools - the tools the install is asked for; every app tool when omitted
+
  @returns what was asked of it, what the install left, and the narrowed plan it was given
 
  @example
@@ -56,7 +58,13 @@ type Call = {
  await installWith({ environment: {} });
  ```
  */
-async function installWith({ environment, }: { readonly environment: Readonly<Record<string, string>>; },) {
+async function installWith({
+  environment,
+  tools,
+}: {
+  readonly environment: Readonly<Record<string, string>>;
+  readonly tools?: readonly string[];
+},) {
   /**
    A disposable folder for the checkout and the work folder, removed when this returns.
    */
@@ -109,6 +117,7 @@ async function installWith({ environment, }: { readonly environment: Readonly<Re
   const toolchain = await installAndroidAppToolchain({
     checkout,
     work,
+    ...(tools === undefined ? {} : { tools, }),
     async chromapm(call: Call,) {
       calls.push(call,);
       if (call.args
@@ -262,6 +271,34 @@ await describe({
             expect(left.toolchain
               .environment
               .JAVA_HOME,).toBe('/store/java',);
+          },
+        },),
+        it({
+          name: 'installs only the tools one leg needs and requires only the environment those tools declare',
+          fn: async () => {
+            /**
+             What a JDK-only leg leaves.
+             */
+            const left = await installWith({
+              environment: { JAVA_HOME: '/store/java', },
+              tools: ['java',],
+            },);
+            const narrowed = JSON.parse(left.plan,) as { readonly tools: Readonly<Record<string, unknown>>; };
+            expect(Object.keys(narrowed.tools,),).toStrictEqual(['java',],);
+            expect(left.toolchain.environment.JAVA_HOME,).toBe('/store/java',);
+          },
+        },),
+        it({
+          name: 'refuses a JDK-only leg whose install declared no JDK',
+          fn: async () => {
+            let caught: unknown;
+            try {
+              await installWith({ environment: {}, tools: ['java',], },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(String(caught,),).toContain('JAVA_HOME',);
           },
         },),
         it({

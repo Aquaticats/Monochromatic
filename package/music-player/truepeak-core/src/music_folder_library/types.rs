@@ -4,14 +4,14 @@
 /// level,
 /// and listening-state types the answer carries.
 use crate::appended_records::ListeningState;
+/// Import the fact record type returned by flushes.
+use crate::appended_records::TrackFact;
 /// What:
 /// imports `` so types can reach the shared types and helpers it names.
 use crate::facts_of_a_library::{
     LaunchEntry,
     Level,
 };
-/// Import the fact record type returned by flushes.
-use crate::appended_records::TrackFact;
 
 /// What:
 /// `CacheFileEntry` is one name in the cache folder with its size and modification time.

@@ -38,7 +38,7 @@ use std::time::{
 /// Time the imitated drive takes for one read.
 const ONE_READ: Duration = Duration::from_millis(3);
 
-/// Readers of the charging job on a phone with eight cores.
+/// Readers of a measuring job on a phone with eight cores.
 const SEVERAL: usize = 8;
 
 /// How long a test waits for something that should happen.
@@ -85,7 +85,10 @@ impl SlowDrive {
         let mut queue = self.queue.lock().expect("the queue");
         let mine = queue.asked.len();
         if matches!(who, Who::Playing(_)) {
-            let ahead = queue.asked[queue.served..].iter().filter(|other| return **other == Who::Measuring).count();
+            let ahead = queue.asked[queue.served..]
+                .iter()
+                .filter(|other| return **other == Who::Measuring)
+                .count();
             queue.ahead.push(ahead);
         }
         queue.asked.push(who);
@@ -107,16 +110,34 @@ impl SlowDrive {
         let mut most = 0;
         for song in 0..SONGS {
             let playing = Who::Playing(song);
-            let first = queue.asked.iter().position(|who| return *who == playing).expect("the song was read");
-            let last = queue.asked.iter().rposition(|who| return *who == playing).expect("the song was read");
-            let between = queue.asked[first..last].iter().filter(|who| return **who == Who::Measuring).count();
+            let first = queue
+                .asked
+                .iter()
+                .position(|who| return *who == playing)
+                .expect("the song was read");
+            let last = queue
+                .asked
+                .iter()
+                .rposition(|who| return *who == playing)
+                .expect("the song was read");
+            let between = queue.asked[first..last]
+                .iter()
+                .filter(|who| return **who == Who::Measuring)
+                .count();
             most = most.max(between);
         }
         return most;
     }
 
     fn most_ahead(&self) -> usize {
-        return *self.queue.lock().expect("the queue").ahead.iter().max().expect("the song was read");
+        return *self
+            .queue
+            .lock()
+            .expect("the queue")
+            .ahead
+            .iter()
+            .max()
+            .expect("the song was read");
     }
 }
 
@@ -232,7 +253,11 @@ fn a_song_waits_behind_one_measuring_read_at_most_with_one_reader_and_with_sever
         let measuring = Measuring::start(&drive, readers, Some(ReadingTurns::shared()));
         play_two_songs(&drive);
         measuring.end();
-        assert!(drive.most_ahead() <= 1, "{readers} readers: {} reads ahead of the song", drive.most_ahead());
+        assert!(
+            drive.most_ahead() <= 1,
+            "{readers} readers: {} reads ahead of the song",
+            drive.most_ahead()
+        );
         assert!(
             drive.measuring_during_playing() <= 1,
             "{readers} readers: {} measuring reads while one song was read",
@@ -249,7 +274,11 @@ fn without_turns_a_song_waits_behind_the_readers() {
     let measuring = Measuring::start(&drive, SEVERAL, None);
     play_two_songs(&drive);
     measuring.end();
-    assert!(drive.most_ahead() > 1, "the drive did not queue: {}", drive.most_ahead());
+    assert!(
+        drive.most_ahead() > 1,
+        "the drive did not queue: {}",
+        drive.most_ahead()
+    );
     assert!(drive.measuring_during_playing() > 1);
 }
 
@@ -272,9 +301,14 @@ fn no_turn_is_given_while_what_is_heard_is_read() {
     let second: Heard = turns.raise();
     let waiting = gets_a_turn(&turns);
     drop(first);
-    assert!(waiting.recv_timeout(WATCH).is_err(), "one reader of what is heard is left");
+    assert!(
+        waiting.recv_timeout(WATCH).is_err(),
+        "one reader of what is heard is left"
+    );
     drop(second);
-    waiting.recv_timeout(PATIENCE).expect("the turn after the last reader");
+    waiting
+        .recv_timeout(PATIENCE)
+        .expect("the turn after the last reader");
 }
 
 #[test]
@@ -284,9 +318,14 @@ fn a_stalled_read_is_passed_over_and_its_late_end_frees_nothing() {
     let next = turns.take();
     drop(stalled);
     let waiting = gets_a_turn(&turns);
-    assert!(waiting.recv_timeout(WATCH / 5).is_err(), "the turn is still the second reader's");
+    assert!(
+        waiting.recv_timeout(WATCH / 5).is_err(),
+        "the turn is still the second reader's"
+    );
     drop(next);
-    waiting.recv_timeout(PATIENCE).expect("the turn after the second reader");
+    waiting
+        .recv_timeout(PATIENCE)
+        .expect("the turn after the second reader");
 }
 
 /// Whether reading `open` finishes while what is heard is read,
@@ -308,7 +347,9 @@ fn waits_for_what_is_heard(
     let waited = receiver.recv_timeout(WATCH).is_err();
     drop(heard);
     if waited {
-        receiver.recv_timeout(PATIENCE).expect("it reads once the sign is down");
+        receiver
+            .recv_timeout(PATIENCE)
+            .expect("it reads once the sign is down");
     }
     return waited;
 }
@@ -316,7 +357,9 @@ fn waits_for_what_is_heard(
 /// The file of a chosen folder being measured.
 fn read_as_the_folder_measuring_does(file: File) {
     let mut bytes = Vec::new();
-    crate::read_ahead::for_measuring(file).read_to_end(&mut bytes).expect("the file is read");
+    crate::read_ahead::for_measuring(file)
+        .read_to_end(&mut bytes)
+        .expect("the file is read");
 }
 
 /// The file measured into the private cache.
@@ -326,8 +369,11 @@ fn read_as_the_private_measuring_does(file: File) {
 }
 
 #[test]
-fn the_charging_jobs_threads_wait_and_others_read_as_before() {
-    for open in [read_as_the_folder_measuring_does, read_as_the_private_measuring_does] {
+fn the_measuring_threads_wait_and_others_read_as_before() {
+    for open in [
+        read_as_the_folder_measuring_does,
+        read_as_the_private_measuring_does,
+    ] {
         assert!(waits_for_what_is_heard(true, open));
         assert!(!waits_for_what_is_heard(false, open));
     }

@@ -1,12 +1,16 @@
 //! The entry Kotlin calls when a card or drive is announced as leaving.
 
+/// The playback engine behind the handle.
+use crate::engine::Engine;
+/// The closing itself.
+use crate::files_on_a_leaving_volume::close_files_under;
 /// Reads a Java string and turns a failure into a log line.
 use crate::jni_call::{
     ReadJavaString,
     run_with_env,
 };
-/// The closing itself.
-use crate::files_on_a_leaving_volume::close_files_under;
+/// The environment a native method is called with.
+use jni::EnvUnowned;
 /// The Java class and string arguments as Rust sees them.
 use jni::objects::{
     JClass,
@@ -18,10 +22,6 @@ use jni::sys::{
     jint,
     jlong,
 };
-/// The playback engine behind the handle.
-use crate::engine::Engine;
-/// The environment a native method is called with.
-use jni::EnvUnowned;
 /// The owned path type.
 use std::path::PathBuf;
 
@@ -31,7 +31,9 @@ use std::path::PathBuf;
 /// Answers how many there were,
 /// or -1 when the folder's name could not be read.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeCloseFilesUnder<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeCloseFilesUnder<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     folder: JString<'local>,
@@ -58,7 +60,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeClo
 /// that could have gone on costs a press of Play,
 /// and going on without a file ends it.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineNeedsFilesUnder<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineNeedsFilesUnder<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,

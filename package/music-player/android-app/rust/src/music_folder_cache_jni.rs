@@ -7,38 +7,10 @@
 //! the trait methods stay synchronous,
 //! so the next integration calls them from a library worker.
 
-/// Import the owned descriptor type that closes when the record file drops.
-use std::os::fd::OwnedFd;
-/// Import the owned file type wrapped as the record-file handle.
-use std::fs::File;
-/// Import the I/O result and error kinds.
-use std::io;
-/// Import the shared ownership type.
-use std::sync::Arc;
-/// Import the shared JNI types used by the calls and the create entry.
-use jni::{
-    Env,
-    EnvUnowned,
-    JavaVM,
-    objects::{
-        Global,
-        JClass,
-        JObject,
-    },
-    sys::jlong,
-};
 /// Import the JNI body trait and panic-safe runner.
 use crate::jni_call::{
     JniBody,
     run_with_env,
-};
-/// Import the shared record file and folder traits.
-use truepeak_core::appended_records::RecordFile;
-/// Imported names this module needs.
-use truepeak_core::music_folder_library::{
-    AppFolder,
-    CacheFileEntry,
-    CacheFolder,
 };
 /// Import the low-level operation trait and the two Android trait implementations.
 use crate::music_folder_cache_folders::{
@@ -62,6 +34,34 @@ use crate::music_folder_library_worker::{
 use crate::music_folder_owners_by_handle::{
     register,
     release,
+};
+/// Import the shared JNI types used by the calls and the create entry.
+use jni::{
+    Env,
+    EnvUnowned,
+    JavaVM,
+    objects::{
+        Global,
+        JClass,
+        JObject,
+    },
+    sys::jlong,
+};
+/// Import the owned file type wrapped as the record-file handle.
+use std::fs::File;
+/// Import the I/O result and error kinds.
+use std::io;
+/// Import the owned descriptor type that closes when the record file drops.
+use std::os::fd::OwnedFd;
+/// Import the shared ownership type.
+use std::sync::Arc;
+/// Import the shared record file and folder traits.
+use truepeak_core::appended_records::RecordFile;
+/// Imported names this module needs.
+use truepeak_core::music_folder_library::{
+    AppFolder,
+    CacheFileEntry,
+    CacheFolder,
 };
 
 /// Folder operations that run every Kotlin call on one dedicated provider thread.
@@ -90,7 +90,10 @@ impl JniFolderOps {
     }
 
     /// Run one closure over the Kotlin store on the provider thread.
-    fn on_provider<R, F>(&self, job: F) -> io::Result<R>
+    fn on_provider<R, F>(
+        &self,
+        job: F,
+    ) -> io::Result<R>
     where
         F: FnOnce(Arc<JniKotlinStore>) -> io::Result<R> + Send + 'static,
         R: Send + 'static,
@@ -108,27 +111,39 @@ impl FolderOps for JniFolderOps {
     }
 
     /// Open a fresh read handle through Kotlin on the provider thread.
-    fn open_read_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>> {
+    fn open_read_handle(
+        &self,
+        name: &str,
+    ) -> io::Result<Box<dyn RecordFile>> {
         let own_name: String = name.to_owned();
-        let descriptor: OwnedFd = self.on_provider(move |store| return store.open_read(&own_name))?;
+        let descriptor: OwnedFd =
+            self.on_provider(move |store| return store.open_read(&own_name))?;
         return Ok(Box::new(SyncMappedFile {
             file: File::from(descriptor),
         }));
     }
 
     /// Open a fresh append handle through Kotlin on the provider thread.
-    fn open_append_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>> {
+    fn open_append_handle(
+        &self,
+        name: &str,
+    ) -> io::Result<Box<dyn RecordFile>> {
         let own_name: String = name.to_owned();
-        let descriptor: OwnedFd = self.on_provider(move |store| return store.open_append(&own_name))?;
+        let descriptor: OwnedFd =
+            self.on_provider(move |store| return store.open_append(&own_name))?;
         return Ok(Box::new(SyncMappedFile {
             file: File::from(descriptor),
         }));
     }
 
     /// Create a new file through Kotlin on the provider thread.
-    fn create_file_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>> {
+    fn create_file_handle(
+        &self,
+        name: &str,
+    ) -> io::Result<Box<dyn RecordFile>> {
         let own_name: String = name.to_owned();
-        let descriptor: OwnedFd = self.on_provider(move |store| return store.create_file(&own_name))?;
+        let descriptor: OwnedFd =
+            self.on_provider(move |store| return store.create_file(&own_name))?;
         return Ok(Box::new(SyncMappedFile {
             file: File::from(descriptor),
         }));
@@ -146,13 +161,19 @@ impl FolderOps for JniFolderOps {
     }
 
     /// Delete a file through Kotlin on the provider thread.
-    fn delete(&self, name: &str) -> io::Result<()> {
+    fn delete(
+        &self,
+        name: &str,
+    ) -> io::Result<()> {
         let own_name: String = name.to_owned();
         return self.on_provider(move |store| return store.delete(&own_name));
     }
 
     /// Read a note through Kotlin on the provider thread.
-    fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>> {
+    fn read_note(
+        &self,
+        key: &str,
+    ) -> io::Result<Option<Vec<u8>>> {
         let own_key: String = key.to_owned();
         return self.on_provider(move |store| return store.read_note(&own_key));
     }
@@ -169,7 +190,10 @@ impl FolderOps for JniFolderOps {
     }
 
     /// Delete a note through Kotlin on the provider thread.
-    fn delete_note(&self, key: &str) -> io::Result<()> {
+    fn delete_note(
+        &self,
+        key: &str,
+    ) -> io::Result<()> {
         let own_key: String = key.to_owned();
         return self.on_provider(move |store| return store.delete_note(&own_key));
     }
@@ -195,7 +219,9 @@ struct CreateMusicFolderBody<'a, 'local> {
 /// runs on the owner's thread because it asks the provider.
 fn locate(ops: Arc<JniFolderOps>) -> io::Result<Located> {
     let folder_key: String = ops.on_provider(|store| return store.folder_key())?;
-    let opened_prefix: Vec<u8> = ops.on_provider(|store| return store.opened_prefix())?.into_bytes();
+    let opened_prefix: Vec<u8> = ops
+        .on_provider(|store| return store.opened_prefix())?
+        .into_bytes();
     let folder_ops: Arc<JniFolderOps> = Arc::clone(&ops);
     return Ok(Located {
         folder_key,
@@ -213,7 +239,8 @@ fn locate(ops: Arc<JniFolderOps>) -> io::Result<Located> {
         clock: Box::new(std::time::Instant::now),
         opened_path_of: Box::new(move |track_uri| {
             let own_uri: String = track_uri.to_owned();
-            let answer = ops.on_provider(move |store| return store.opened_path_of_track_uri(&own_uri));
+            let answer =
+                ops.on_provider(move |store| return store.opened_path_of_track_uri(&own_uri));
             // A call that failed was logged where it failed.
             return answer.ok()?.map(String::into_bytes);
         }),
@@ -248,7 +275,9 @@ impl<'local> JniBody<'local, i64> for CreateMusicFolderBody<'_, 'local> {
 
 /// Create one native music-folder owner over a Kotlin `MusicFolderCache` object.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderCacheCreate<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderCacheCreate<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     store: JObject<'local>,
@@ -262,7 +291,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMus
 /// Close one native music-folder owner;
 /// a second release does nothing.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderCacheRelease<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderCacheRelease<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,

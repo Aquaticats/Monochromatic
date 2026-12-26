@@ -26,6 +26,8 @@ use crate::service::{
     Read,
     SharedQueues,
 };
+/// Import the actor's mutable state.
+use crate::service_actor::ActorState;
 /// Import the quiet keystore source,
 /// answer sink and worker answer type.
 use crate::service_keystore::{
@@ -33,16 +35,14 @@ use crate::service_keystore::{
     KeystoreSource,
     KeystoreWorkerAnswer,
 };
-/// Import the actor's mutable state.
-use crate::service_actor::ActorState;
-/// Library opening for the service run.
-#[path = "service_run_open.rs"]
-mod open;
 /// Selection of the actor's next read,
 /// mutation,
 /// timer or shutdown work.
 #[path = "service_run_next_work.rs"]
 mod next_work_choice;
+/// Library opening for the service run.
+#[path = "service_run_open.rs"]
+mod open;
 /// Import the next-work event type selected for the actor loop.
 use next_work_choice::NextWork;
 
@@ -137,7 +137,10 @@ pub(crate) fn run(
     if !keystore_known {
         actor.begin_initial_keystore_ask();
     }
-    tracing::info!(degraded = actor.library.is_none(), "truepeak service actor started");
+    tracing::info!(
+        degraded = actor.library.is_none(),
+        "truepeak service actor started"
+    );
     loop {
         actor.poll_keystore_retry();
         let keystore_deadline = actor.next_keystore_deadline();
@@ -252,7 +255,9 @@ pub(crate) fn run(
                 actor.flush();
                 let _ = reply.send(());
             }
-            NextWork::FolderLocks(report) => actor.try_folder_locks_report(&report.folder, &report.files),
+            NextWork::FolderLocks(report) => {
+                actor.try_folder_locks_report(&report.folder, &report.files)
+            }
             NextWork::PageReadAhead => actor.run_read_ahead_step(),
             NextWork::GainTableStep => actor.run_gain_table_step(),
             NextWork::SaveTick => actor.flush(),

@@ -365,6 +365,7 @@ fn the_measuring_drops_its_track_and_measures_it_when_the_drive_stays() {
         Arc::default(),
         1,
         PATIENCE,
+        Arc::new(std::time::Instant::now),
     ));
     let reports: Arc<Mutex<usize>> = Arc::default();
     let heard = Arc::clone(&reports);

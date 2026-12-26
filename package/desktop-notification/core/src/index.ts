@@ -9,10 +9,12 @@ export {
   type DesktopNotificationFailure,
 } from './errors.ts';
 export { postNotification, } from './post-notification.ts';
+export { postWithdrawableNotification, } from './post-withdrawable-notification.ts';
 export type {
   DesktopNotification,
   NotificationChannel,
   NotificationSound,
   NotificationUrgency,
   PostNotificationOptions,
+  WithdrawableNotification,
 } from './types.ts';

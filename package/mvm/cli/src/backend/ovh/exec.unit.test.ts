@@ -426,8 +426,7 @@ await describe({
           error,
           stderr,
         ],);
-        expect(printed,).toContain('the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory',);
-        expect(printed,).toContain('the caller wrote no number',);
+        expect(printed,).toContain('so taking the default 4 vCPUs and 8 GiB; pass --vcpus and --memory to name another size',);
         // The machine the run made is the only one the guest's command ran in.
         const calls = await sshCalls({ dir: env.dir, },);
         const [execCall,] = calls.filter(function carriesCommand(call,) {
