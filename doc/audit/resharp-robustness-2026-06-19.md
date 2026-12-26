@@ -114,7 +114,7 @@ That is a more useful answer than either "yes" or a vague "no."
 
 Note on identity:
 repo commits use `an@aquati.cat`;
-the account email on file is `old.key0210@fastmail.com`.
+the account email on file is another address of the owner.
 The GitHub-handle link to `Aquaticat` is solid;
 the two emails are taken to be the same person (this is their monorepo) but that
 equivalence is not independently verified from repo artifacts.
