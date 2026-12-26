@@ -184,13 +184,6 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
-    let markers_owed: PathBuf = fixture.root.join("markers-owed");
-    std::fs::create_dir(&markers_owed).expect("marker directory");
-    crate::support::give_service_environment(
-        &fixture,
-        PHASE_SIGNAL_VARIABLE,
-        format!("merge-push-owed:pause:{}", markers_owed.display()).as_str(),
-    );
     let markers: PathBuf = fixture.root.join("markers-intent");
     std::fs::create_dir(&markers).expect("marker directory");
     let mut pull = wrapped_commit(
@@ -224,6 +217,8 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         Some(0),
         "the pull saves its merge behind the held commit: {pull_said}"
     );
+    let markers_owed: PathBuf = fixture.root.join("markers-owed");
+    std::fs::create_dir(&markers_owed).expect("marker directory");
     let mut settle = wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     settle.env(
         PHASE_SIGNAL_VARIABLE,
