@@ -25,8 +25,9 @@ use std::cmp::Ordering;
 
 /// Imports the collator that orders the names of equal candidates.
 use crate::folder_rail::name_collator;
-/// Imports the display path and folder lookup that a whole index or a snapshot of parts provides.
-use crate::search_index_view::ResultView;
+/// Imports the size from which work is shared among threads,
+/// shared with the finding step.
+use crate::search_index_query::PARALLEL_SCAN_FROM;
 /// Imports the order among candidates of one tier and length.
 use crate::search_index_tie_order::{
     Named,
@@ -36,6 +37,8 @@ use crate::search_index_tie_order::{
     named,
     tier_and_length,
 };
+/// Imports the display path and folder lookup that a whole index or a snapshot of parts provides.
+use crate::search_index_view::ResultView;
 /// Imports the characters that separate words in a name.
 use crate::search_matcher::WORD_SEPARATORS;
 /// Import ICU4X's collator in its borrowed form.
@@ -52,9 +55,6 @@ use crate::search_matcher::WORD_SEPARATORS;
 /// // Built in: Intl.Collator
 /// ```
 use icu_collator::CollatorBorrowed;
-/// Imports the size from which work is shared among threads,
-/// shared with the finding step.
-use crate::search_index_query::PARALLEL_SCAN_FROM;
 
 /// What:
 ///      `pub(crate) struct Ranked { tier, nlen, id }`.

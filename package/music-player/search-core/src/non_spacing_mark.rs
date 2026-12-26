@@ -227,11 +227,8 @@ pub fn cluster_starts(text: &str) -> Vec<usize> {
     let mut after_joiner = false;
     let mut after_lone_regional_indicator = false;
     for (index, character) in text.char_indices() {
-        let joins: bool = attaches_to_previous(
-            character,
-            after_joiner,
-            after_lone_regional_indicator,
-        );
+        let joins: bool =
+            attaches_to_previous(character, after_joiner, after_lone_regional_indicator);
         if starts.is_empty() || !joins {
             starts.push(index);
         }

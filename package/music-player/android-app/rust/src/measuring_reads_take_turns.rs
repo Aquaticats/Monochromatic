@@ -26,7 +26,10 @@
 
 // Android before API 29 has no thread-local storage of its own, and clippy built for it reports a `const`
 // initializer as one that could be `const`.
-#![allow(clippy::missing_const_for_thread_local, reason = "the initializer already is const")]
+#![allow(
+    clippy::missing_const_for_thread_local,
+    reason = "the initializer already is const"
+)]
 
 /// A value of its own for every thread,
 /// like a variable local to one web worker.
@@ -263,7 +266,10 @@ impl ReadingTurns {
     /// Says that what is heard is being read;
     /// no measuring read starts while the guard lives.
     pub(crate) fn raise(self: &Arc<Self>) -> Heard {
-        self.asking.lock().unwrap_or_else(PoisonError::into_inner).heard += 1;
+        self.asking
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .heard += 1;
         return Heard {
             turns: Arc::clone(self),
         };
@@ -333,12 +339,16 @@ impl ReadingTurns {
         // return waitFor === undefined ? changed.wait(asking) : changed.waitTimeout(asking, waitFor);
         // ```
         return match wait_for {
-            Some(wait) => self
+            Some(wait) => {
+                self.changed
+                    .wait_timeout(asking, wait)
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .0
+            }
+            None => self
                 .changed
-                .wait_timeout(asking, wait)
-                .unwrap_or_else(PoisonError::into_inner)
-                .0,
-            None => self.changed.wait(asking).unwrap_or_else(PoisonError::into_inner),
+                .wait(asking)
+                .unwrap_or_else(PoisonError::into_inner),
         };
     }
 
@@ -474,7 +484,11 @@ impl ReadingTurns {
 impl Drop for Heard {
     /// Takes the sign down and wakes the waiting readers.
     fn drop(&mut self) {
-        self.turns.asking.lock().unwrap_or_else(PoisonError::into_inner).heard -= 1;
+        self.turns
+            .asking
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .heard -= 1;
         self.turns.changed.notify_all();
     }
 }
@@ -483,7 +497,11 @@ impl Drop for Heard {
 impl Drop for Turn {
     /// Gives the turn up and wakes the waiting readers.
     fn drop(&mut self) {
-        let mut asking = self.turns.asking.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut asking = self
+            .turns
+            .asking
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         // What:     `asking.holds(...)` says whether this turn is still the one out.
         // Why:      a turn taken over while it paused must not clear its successor.
         //

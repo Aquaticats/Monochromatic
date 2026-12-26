@@ -30,22 +30,22 @@ use std::thread;
 
 /// Imports the merging module's append rule and merge set size.
 use super::*;
-/// Imports the key answer recomputation that checks the carried map made afresh.
-use crate::search_index_parts_answers::answers_for_parts;
-/// Imports the parts index type whose merged snapshots the tests inspect.
-use crate::search_index_parts::SearchIndexParts;
 /// Imports the whole-index type that every parts result must equal.
 use crate::search_index::SearchIndex;
 /// Imports the batch builder that turns generated names into an appendable batch.
 use crate::search_index_batch::prepare_batch;
-/// Imports the kept project files of the generated names' moves.
-use crate::track_entries::file_name_of;
+/// Imports the parts index type whose merged snapshots the tests inspect.
+use crate::search_index_parts::SearchIndexParts;
+/// Imports the key answer recomputation that checks the carried map made afresh.
+use crate::search_index_parts_answers::answers_for_parts;
 /// Imports the search state that every query returns.
 use crate::search_results::SearchState;
 /// Imports the oracle that checks every result against the replaced matcher.
 use crate::search_results::oracle::oracle_search_library;
 /// Imports the track value that the oracle expects.
 use crate::track::Track;
+/// Imports the kept project files of the generated names' moves.
+use crate::track_entries::file_name_of;
 
 /// What:
 /// `merged_buffers_are_exact` reports whether every merged text arena,
@@ -126,13 +126,17 @@ fn merging_names(count: usize) -> Vec<String> {
         if position % 13 == 0 {
             names.push(format!("Root {position:07} {title}.flac"));
         } else if folder == "Café" && position % 2 == 0 {
-            names.push(format!("./Unfiled {position:07}/Album {album:02}/{title}.flac"));
+            names.push(format!(
+                "./Unfiled {position:07}/Album {album:02}/{title}.flac"
+            ));
         } else if folder == "藍月" && position % 2 == 0 {
             names.push(format!("./Unfiled/Dot {position:07} {title}.flac"));
         } else if folder == "Kaleidoscope" && position % 3 == 0 {
             names.push(format!("Unfiled/Real {position:07} {title}.flac"));
         } else {
-            names.push(format!("{folder}/Album {album:02}/{position:07} {title}.flac"));
+            names.push(format!(
+                "{folder}/Album {album:02}/{position:07} {title}.flac"
+            ));
         }
     }
     return names;
@@ -369,11 +373,9 @@ fn merging_matches_the_whole_index_and_oracle_for_every_append_size() {
                 whole.append(prepare_batch(&names[position..end]));
                 batch_sizes.push(batch_len);
                 position = end;
-                let context: String =
-                    format!("set {set_size} batch {batch_size} at {position}");
+                let context: String = format!("set {set_size} batch {batch_size} at {position}");
                 let snapshot: Arc<IndexSnapshot> = Arc::clone(&*parts.snapshot.load());
-                let expected_lengths: Vec<usize> =
-                    simulated_part_lengths(&batch_sizes, set_size);
+                let expected_lengths: Vec<usize> = simulated_part_lengths(&batch_sizes, set_size);
                 assert_eq!(
                     part_lengths(&snapshot),
                     expected_lengths,
@@ -404,13 +406,7 @@ fn merging_matches_the_whole_index_and_oracle_for_every_append_size() {
                 assert_answers_match_parts(&parts, &context);
                 let tracks: Vec<Track> = tracks_of(&names[..position]);
                 for query in MERGE_QUERIES {
-                    assert_parts_equal(
-                        &parts,
-                        &whole,
-                        &tracks,
-                        query,
-                        &context,
-                    );
+                    assert_parts_equal(&parts, &whole, &tracks, query, &context);
                 }
             }
         }
@@ -476,8 +472,7 @@ fn default_new_index_merges_trailing_small_parts_at_the_chosen_set_size() {
 #[test]
 fn merge_carries_the_answer_map_without_making_it_again() {
     let set_size: usize = 8;
-    let parts: SearchIndexParts =
-        SearchIndexParts::new_with_merge_set_size(1, Some(set_size));
+    let parts: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, Some(set_size));
     let old_names: Vec<String> = vec![
         "Zed/zebra one.flac".to_string(),
         "Zed/zebra two.flac".to_string(),
@@ -514,8 +509,7 @@ fn merge_carries_the_answer_map_without_making_it_again() {
             .expect("the map holds the z entry"),
     );
     assert_eq!(
-        old_z.matched,
-        3,
+        old_z.matched, 3,
         "the base library has three z tracks before the merge"
     );
     // Append a batch that crosses the set size and therefore merges every trailing small part.
@@ -594,8 +588,7 @@ fn merge_carries_the_answer_map_without_making_it_again() {
 fn every_writer_works_over_merged_parts() {
     let set_size: usize = 8;
     let names: Vec<String> = merging_names(34);
-    let parts: SearchIndexParts =
-        SearchIndexParts::new_with_merge_set_size(1, Some(set_size));
+    let parts: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, Some(set_size));
     let mut position: usize = 0;
     while position < names.len() {
         let end: usize = (position + 3).min(names.len());
@@ -607,7 +600,9 @@ fn every_writer_works_over_merged_parts() {
     }
     let merged_snapshot: Arc<IndexSnapshot> = Arc::clone(&*parts.snapshot.load());
     assert!(
-        part_lengths(&merged_snapshot).iter().any(|&count| return count >= set_size),
+        part_lengths(&merged_snapshot)
+            .iter()
+            .any(|&count| return count >= set_size),
         "the base library holds at least one merged part"
     );
     for part in &merged_snapshot.parts {
@@ -673,7 +668,13 @@ fn every_writer_works_over_merged_parts() {
     let moved_whole: SearchIndex = whole_index_of(&moved);
     let moved_tracks: Vec<Track> = tracks_of(&moved);
     for query in ["k", "kal", "moved00", "unfiled", "qzxjvk"] {
-        assert_parts_equal(&parts, &moved_whole, &moved_tracks, query, "after replace_paths");
+        assert_parts_equal(
+            &parts,
+            &moved_whole,
+            &moved_tracks,
+            query,
+            "after replace_paths",
+        );
     }
     // A side-built library that also merged installs by sharing its merged parts and carrying its answers.
     let installed_names: Vec<String> = merging_names(31)
@@ -681,8 +682,7 @@ fn every_writer_works_over_merged_parts() {
         .enumerate()
         .map(|(index, name)| return format!("Installed{:02}/{name}", index % 5))
         .collect();
-    let built: SearchIndexParts =
-        SearchIndexParts::new_with_merge_set_size(3, Some(set_size));
+    let built: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(3, Some(set_size));
     let mut built_position: usize = 0;
     for chunk in installed_names.chunks(5) {
         assert!(
@@ -693,7 +693,9 @@ fn every_writer_works_over_merged_parts() {
     }
     let built_snapshot: Arc<IndexSnapshot> = Arc::clone(&*built.snapshot.load());
     assert!(
-        part_lengths(&built_snapshot).iter().any(|&count| return count >= set_size),
+        part_lengths(&built_snapshot)
+            .iter()
+            .any(|&count| return count >= set_size),
         "the side-built library holds a merged part"
     );
     assert!(
@@ -742,7 +744,13 @@ fn every_writer_works_over_merged_parts() {
     let replaced_whole: SearchIndex = whole_index_of(&replaced_names);
     let replaced_tracks: Vec<Track> = tracks_of(&replaced_names);
     for query in ["k", "camellia", "replaced00", "qzxjvk"] {
-        assert_parts_equal(&parts, &replaced_whole, &replaced_tracks, query, "after replace_library");
+        assert_parts_equal(
+            &parts,
+            &replaced_whole,
+            &replaced_tracks,
+            query,
+            "after replace_library",
+        );
     }
     // A clear removes every part and sets the answers to an empty map.
     assert!(parts.clear(12), "the clear over merged parts publishes");
@@ -792,8 +800,7 @@ fn searches_from_other_threads_run_while_merges_publish() {
             allowed[query_index].push(whole.search(query));
         }
     }
-    let parts: SearchIndexParts =
-        SearchIndexParts::new_with_merge_set_size(1, Some(set_size));
+    let parts: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, Some(set_size));
     let allowed_shared: Arc<Vec<Vec<SearchState>>> = Arc::new(allowed);
     let batches_shared: Arc<Vec<Vec<String>>> = Arc::new(batches);
     let stop: AtomicBool = AtomicBool::new(false);
@@ -931,8 +938,7 @@ fn two_racing_appends_where_one_merges_let_one_publish_and_the_loser_leaves_noth
         let right_extra: Vec<String> = (0..right_len)
             .map(|index| return format!("RightOnly{trial}/beta {index}.flac"))
             .collect();
-        let parts: SearchIndexParts =
-            SearchIndexParts::new_with_merge_set_size(1, Some(set_size));
+        let parts: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, Some(set_size));
         assert!(
             parts.append(1, 0, prepare_batch(&base_names)),
             "trial {trial}: the base small part appends"
@@ -1015,7 +1021,15 @@ fn two_racing_appends_where_one_merges_let_one_publish_and_the_loser_leaves_noth
         assert_answers_match_parts(&parts, &format!("trial {trial} after the racing merge"));
         let whole: SearchIndex = whole_index_of(&winner_names);
         let tracks: Vec<Track> = tracks_of(&winner_names);
-        for query in ["k", "ka", "leftonly", "rightonly", "alpha", "beta", "qzxjvk"] {
+        for query in [
+            "k",
+            "ka",
+            "leftonly",
+            "rightonly",
+            "alpha",
+            "beta",
+            "qzxjvk",
+        ] {
             assert_parts_equal(
                 &parts,
                 &whole,

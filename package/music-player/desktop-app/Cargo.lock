@@ -3300,6 +3300,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "tracing",
  "windows 0.101.0",
+ "windows-core 0.101.0",
  "zbus 6.8.0",
  "zruntime",
 ]
@@ -3313,6 +3314,13 @@ dependencies = [
  "sysinfo",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "monochromatic-sound-engine"
+version = "0.1.0"
+dependencies = [
+ "sound-output-recovery",
 ]
 
 [[package]]
@@ -3394,6 +3402,7 @@ dependencies = [
  "monochromatic-media-controls",
  "monochromatic-mounted-volumes",
  "monochromatic-opened-files",
+ "monochromatic-sound-engine",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
  "objc2-app-kit 0.3.2",

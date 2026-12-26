@@ -48,17 +48,6 @@ use std::sync::Arc;
 /// ```
 use zbus::OwnedVariant;
 
-/// Imports the reader of the platform-data activation token.
-/// What:
-///     `token_of` reads the token from a received `a{sv}` dictionary.
-/// Why:
-///     `open_of` puts it in the value it hands the program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { tokenOf } from './platform_data';
-/// ```
-use super::platform_data::token_of;
 /// Imports the reader of the platform-data `--start-playing` flag.
 /// What:
 ///     `start_playing_of` reads the boolean `start-playing` entry from a received dictionary.
@@ -70,6 +59,17 @@ use super::platform_data::token_of;
 /// import { startPlayingOf } from './platform_data';
 /// ```
 use super::platform_data::start_playing_of;
+/// Imports the reader of the platform-data activation token.
+/// What:
+///     `token_of` reads the token from a received `a{sv}` dictionary.
+/// Why:
+///     `open_of` puts it in the value it hands the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { tokenOf } from './platform_data';
+/// ```
+use super::platform_data::token_of;
 /// Imports the reader of a `file:` address.
 /// What:
 ///     `path_of_file_uri` turns one address into the path it names,

@@ -10,7 +10,7 @@
 
 // What:     `use super::*;` imports everything from the parent module into the
 //           test scope. `super` means "one level up".
-// Why:      Tests need `expand_paths`, `process_sample`, `PathBuf`, etc.
+// Why:      Tests need `expand_paths`, `PathBuf`, etc.
 use super::*;
 // What:     `use std::fs;` brings the filesystem module into scope.
 // Why:      The test builds a real directory tree to walk.
@@ -207,49 +207,6 @@ fn expand_paths_keeps_only_audio_files_and_skips_junk() {
     // What:     `let _ = fs::remove_dir_all(&root);`. Best-effort cleanup.
     // Why:      Leave no fixture behind.
     let _ = fs::remove_dir_all(&root);
-}
-
-// What:     `fn approx_eq(a: f32, b: f32) -> bool` test helper: true when two
-//           floats sit within a tiny tolerance of each other.
-// Why:      Float math is not bit-exact, and a direct `==` on floats is both
-//           fragile and flagged by clippy; compare distances instead.
-fn approx_eq(
-    a: f32,
-    b: f32,
-) -> bool {
-    // What:     `const TOLERANCE: f32 = 1e-6;`. Largest allowed difference;
-    //           `1e-6` is scientific notation for 0.000001.
-    // Why:      Far below any audible difference, loose enough for f32 rounding.
-    const TOLERANCE: f32 = 1e-6;
-    // What:     `(a - b).abs() < TOLERANCE`. Subtract, take the magnitude with
-    //           `.abs()`, then compare with `<`. Tail expression -> return.
-    // Why:      Distance-based equality avoids the float `==` trap.
-    return (a - b).abs() < TOLERANCE;
-}
-
-// What:     `#[test]` marks the next function as a test case.
-// Why:      `cargo test` discovers and runs it.
-#[test]
-fn process_sample_applies_gain_then_clamps() {
-    // What:     `assert!(approx_eq(process_sample(0.0, 1.0), 0.0));`. `assert!(cond)`
-    //           panics (failing the test) when `cond` is false.
-    // Why:      Silence in must stay silence out, whatever the gain.
-    assert!(approx_eq(process_sample(0.0, 1.0), 0.0));
-
-    // What:     unity gain passes a below-range sample through unchanged.
-    // Why:      No clamp when within range.
-    assert!(approx_eq(process_sample(0.5, 1.0), 0.5));
-
-    // What:     the gain multiplies the sample (0.8 * 0.5 = 0.4).
-    // Why:      Prove the combined gain is applied.
-    assert!(approx_eq(process_sample(0.8, 0.5), 0.4));
-
-    // What:     a result above 1.0 (1.5 * 1.0) is clamped to exactly 1.0.
-    // Why:      The clamp backstops anything that would exceed full scale.
-    assert!(approx_eq(process_sample(1.5, 1.0), 1.0));
-    // What:     a result below -1.0 (-2.0 * 1.0) is clamped to exactly -1.0.
-    // Why:      Clamp is symmetric.
-    assert!(approx_eq(process_sample(-2.0, 1.0), -1.0));
 }
 
 // What:     `MACOS_SYSTEM_EXTENSIONS_BY_TYPE` maps each UTI the bundle declares to

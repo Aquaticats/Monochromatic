@@ -283,31 +283,6 @@ pub mod output;
 pub mod output;
 
 /// What:
-///      `pub mod audio_meter;` the underrun and late-callback counters (`src/audio_meter.rs`)
-///           that the realtime output writes and the engine thread reports once a second.
-/// Why:
-///       Stutter must be measurable;
-/// the counters live apart from PipeWire so they compile on every platform.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as audioMeter from "./audioMeter";
-/// ```
-pub mod audio_meter;
-
-/// What:
-///      `pub mod sound_output;` what the controller asks of an output (`src/sound_output.rs`).
-/// Why:
-///       The controller holds any output,
-///      a test's among them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as soundOutput from "./soundOutput";
-/// ```
-pub mod sound_output;
-
-/// What:
 ///      `mod controller_lost_output;` notices a lost output and opens it again.
 /// Why:
 ///       Private:
@@ -333,9 +308,10 @@ pub mod thread_priority;
 
 /// What:
 ///      `pub mod playback;` the device-free playback helpers (`src/playback.rs`):
-///           the per-sample gain/clamp stage,
-///  frame->seconds conversion,
-///  and folder expansion.
+///  folder expansion,
+///  and the audio-file test.
+///  The per-sample gain/clamp stage and frame->seconds conversion live in
+///  `monochromatic_sound_engine` (`package/sound-engine/core-rust`).
 /// Why:
 ///       Pure logic kept apart so it is unit-tested and the files stay small.
 ///
@@ -344,19 +320,6 @@ pub mod thread_priority;
 /// export * as playback from "./playback";
 /// ```
 pub mod playback;
-
-/// What:
-///      `pub mod playback_clock;` the audible playback clock (`src/playback_clock.rs`):
-///           position from the frames the output consumed,
-///  and the end-of-track drain decision.
-/// Why:
-///       Pure arithmetic kept apart so it is unit-tested without an audio device.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as playbackClock from "./playbackClock";
-/// ```
-pub mod playback_clock;
 
 /// What:
 ///      `pub mod progress;` the progress-surface debounce helper module.

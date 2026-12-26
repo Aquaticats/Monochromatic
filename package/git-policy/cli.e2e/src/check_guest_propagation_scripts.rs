@@ -52,16 +52,18 @@ use crate::check_guest_propagation_fixture::{
 /// ```
 use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 
+/// Import the shell words that set a guest build's jobs and codegen units.
 /// What:
-///  The build job count the guest compile uses.
+///  `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
+///  its sibling fixed `CARGO_BUILD_JOBS=2` kept a large guest on two processors.
 /// Why:
-///  Two jobs fit the guest's memory and swap where one job outlasted the shared bound on a loaded host.
+///  the build script prefixes those words to its compiler command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const BUILD_JOBS = '2';
+/// import { guestBuildWords } from './guest-build-shell-words.ts';
 /// ```
-const BUILD_JOBS: &str = "2";
+use crate::guest_build_shell_words::guest_build_words;
 
 /// What:
 ///  The script that unpacks and compiles the wrapper's library tests in the guest.
@@ -104,7 +106,8 @@ pub fn build_script() -> String {
             "if ! swapon --show | grep --quiet /swapfile; then fallocate --length {SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi"
         ),
         format!(
-            "CARGO_BUILD_JOBS={BUILD_JOBS} cargo test --release --lib --no-run --locked --features test-only-switches > /root/propagation-build.log 2>&1"
+            "{} cargo test --release --lib --no-run --locked --features test-only-switches > /root/propagation-build.log 2>&1",
+            guest_build_words()
         ),
         String::from("tail --lines=3 /root/propagation-build.log"),
     ]
