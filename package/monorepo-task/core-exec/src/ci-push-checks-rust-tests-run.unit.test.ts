@@ -18,6 +18,7 @@ import {
   crateFailingLinesOf,
   crateLegNeedsOf,
   crateRedReasonOf,
+  prerequisiteTasksOf,
   testCrates,
   testsRunOf,
   withoutColorCodes,
@@ -417,6 +418,53 @@ await describe({
               printError: function quiet() {},
             },);
             expect(outcomes[0]?.verdict,).toBe('not-looked-at',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: prerequisiteTasksOf.name,
+      children: [
+        it({
+          name: 'leaves the tasks out in the job that builds the crate on the runner, and nowhere else',
+          fn: async () => {
+            /**
+             A task that only prepares a container image.
+             */
+            const tasks = ['//package/a/core-rust:image',];
+            /**
+             A crate one job builds on the runner itself.
+             */
+            const prerequisite = {
+              present: true,
+              value: {
+                tasks,
+                limitMilliseconds: 1,
+                hostBuildJob: 'rust-tests',
+              },
+            } as const;
+            expect(prerequisiteTasksOf({
+              prerequisite,
+              job: 'rust-tests',
+            },),).toEqual([],);
+            expect(prerequisiteTasksOf({
+              prerequisite,
+              job: 'rust-lint',
+            },),).toEqual(tasks,);
+            expect(prerequisiteTasksOf({
+              prerequisite: {
+                present: true,
+                value: {
+                  tasks,
+                  limitMilliseconds: 1,
+                },
+              },
+              job: '',
+            },),).toEqual(tasks,);
+            expect(prerequisiteTasksOf({
+              prerequisite: { present: false, },
+              job: 'rust-tests',
+            },),).toEqual([],);
           },
         },),
       ],

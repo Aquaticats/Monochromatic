@@ -158,6 +158,7 @@ export function currentHost(): Host {
   };
 }
 
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- Mirrors NodeJS.ProcessEnv, whose index values are string | undefined. */
 /**
  Whether the environment is a machine that runs nothing else, where a shared desktop's share is wrong.
  
@@ -167,10 +168,10 @@ export function currentHost(): Host {
  
  @internal
  */
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors NodeJS.ProcessEnv, whose index values are string | undefined.
 export function dedicatedHost(environment: Readonly<Record<string, string | undefined>>): boolean {
   return (environment.GITHUB_ACTIONS === 'true') || (environment.CI === 'true');
 }
+/* oxlint-enable no-restricted-syntax/no-nullish-union */
 
 /**
  CPU count and memory size that are a share of a host, rounded down.
@@ -183,7 +184,13 @@ export function dedicatedHost(environment: Readonly<Record<string, string | unde
  
  @internal
  */
-function boundOf({ host, share }: { readonly host: Host; readonly share: number }): HostBound {
+function boundOf({
+  host,
+  share,
+}: {
+  readonly host: Host;
+  readonly share: number;
+}): HostBound {
   return {
     cpus: Math.max(
       1,
@@ -208,7 +215,10 @@ function boundOf({ host, share }: { readonly host: Host; readonly share: number 
  @internal
  */
 export function hostBound(host: Host): HostBound {
-  return boundOf({ host, share: hostShare });
+  return boundOf({
+    host,
+    share: hostShare,
+  });
 }
 
 /**
@@ -314,7 +324,10 @@ export function containerBounds(
   /**
    The share value.
    */
-  const share = boundOf({ host, share: dedicatedHost(environment) ? dedicatedHostShare : hostShare });
+  const share = boundOf({
+    host,
+    share: dedicatedHost(environment) ? dedicatedHostShare : hostShare,
+  });
   /**
    The cpus value.
    */
