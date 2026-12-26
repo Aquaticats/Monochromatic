@@ -16,9 +16,9 @@ import kotlinx.coroutines.ensureActive
 
 /**
  * How many folder queries the walk asks ahead at once.
- * Measured on 400 folders over a provider answering after 5 ms many calls at once, 3 rounds in turns:
- * four askers took 0.258 (0.257 to 0.258) of one asker's time and eight took 0.130;
- * four also bounds answered cursors held to four, half of the eight that Android's binder threads would allow.
+ * Measured over a provider serving many calls at once, 3 rounds in turns: on 400 folders at 30 ms four askers
+ * took 0.255 (0.249 to 0.256) of one asker's time; on 10,000 flat folders at 1 ms, 0.264 (0.263 to 0.267).
+ * Round 1 at 5 ms had eight take 0.130; four bounds the answered cursors held to four.
  */
 internal const val FOLDER_ASKERS: Int = 4
 
