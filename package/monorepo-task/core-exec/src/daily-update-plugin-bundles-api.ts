@@ -10,6 +10,7 @@ import { stripAnsi, } from './oxlint-augment.ts';
 import type { CheckEffects, } from './daily-update-package-check-types.ts';
 import {
   apiAnswer,
+  idTextOf,
   jsonOf,
   PLUGIN_BUNDLES_CHECK_STEP_NAME,
   REPOSITORY,
@@ -64,14 +65,23 @@ async function pluginBundlesStepOf({
   readonly checkEffects: CheckEffects;
   readonly runId: string;
 },): Promise<PluginBundlesStep> {
+  /**
+   The parsed answer of the run's jobs.
+   */
   const answer = await jsonOf({
     checkEffects,
     path: `repos/${REPOSITORY}/actions/runs/${runId}/jobs?filter=latest&per_page=100`,
     what: `the jobs of run ${runId}`,
   },);
+  /**
+   The jobs the answer lists.
+   */
   const jobs = isRecord(answer,) && Array.isArray(answer.jobs,) ? answer.jobs : [];
   for (const job of jobs) {
     if (!isRecord(job,)) continue;
+    /**
+     The steps of this job.
+     */
     const steps = Array.isArray(job.steps,) ? job.steps : [];
     for (const step of steps) {
       if (!isRecord(step,)) continue;
@@ -79,7 +89,7 @@ async function pluginBundlesStepOf({
       return {
         found: true,
         conclusion: textFieldOf({ record: step, field: 'conclusion', },),
-        jobId: String(Reflect.get(job, 'id',) ?? ''),
+        jobId: idTextOf({ record: job, },),
       };
     }
   }
@@ -125,6 +135,9 @@ export async function findCompletedPluginBundlesRun({
   readonly checkEffects: CheckEffects;
   readonly commit: string;
 },): Promise<FoundPluginBundlesRun> {
+  /**
+   The runs GitHub listed for the commit.
+   */
   const runs = await runsListed({
     checkEffects,
     query: `head_sha=${encodeURIComponent(commit,)}&per_page=100`,
@@ -134,6 +147,9 @@ export async function findCompletedPluginBundlesRun({
     if (!EVENTS_ONLY_WRITERS_START.includes(run.event,)) continue;
     if (run.status !== 'completed') continue;
     if ((run.conclusion !== 'success') && (run.conclusion !== 'failure')) continue;
+    /**
+     The run's `plugin-bundles` step.
+     */
     const step = await pluginBundlesStepOf({ checkEffects, runId: run.id, },);
     if (!step.found) continue;
     if (step.conclusion === 'failure') return { kind: 'red', runId: run.id, };
@@ -196,6 +212,9 @@ export async function pluginBundlesRunOutcome({
   readonly runId: string;
   readonly started: boolean;
 },): Promise<{ readonly red: boolean }> {
+  /**
+   The run's `plugin-bundles` step.
+   */
   const step = await pluginBundlesStepOf({ checkEffects, runId, },);
   if (!step.found) {
     if (!started) return { red: false, };
@@ -209,6 +228,9 @@ export async function pluginBundlesRunOutcome({
       }`,
     );
   }
+  /**
+   The answer of the job log read.
+   */
   const answer = await apiAnswer({
     checkEffects,
     args: [
@@ -220,6 +242,9 @@ export async function pluginBundlesRunOutcome({
     ],
     what: `the log of job ${step.jobId} of run ${runId}`,
   },);
+  /**
+   Lines naming a bundle build that failed.
+   */
   const failures = buildFailureLinesOf(stripAnsi(answer.stdout,),);
   if (failures.length > 0) {
     throw new Error(

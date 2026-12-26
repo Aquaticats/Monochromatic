@@ -16,6 +16,7 @@ import { mkdtempDisposable, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import type { FixtureOptions, } from './daily-update-checks-fixture.ts';
+import type { GhRequest, GhResult, } from '../dist/final/node/testing.mjs';
 import {
   apiMethodOf,
   apiPathOf,
@@ -73,7 +74,7 @@ await describe({
       name: 'reports no run when the commit has none and no dispatched run appears',
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-no-run-',),);
-        const api: FixtureOptions['api'] = function answer(request,) {
+        function answer(request: GhRequest,): GhResult | undefined {
           const path = apiPathOf(request,);
           const method = apiMethodOf(request,);
           if ((method === 'GET') && path.includes('/workflows/push-checks.yml/runs')) return runsAnswer([],);
@@ -81,10 +82,10 @@ await describe({
           if ((method === 'POST') && path.endsWith('/dispatches',)) return ok('',);
           if ((method === 'DELETE') && path.includes('/git/refs/heads/')) return ok('',);
           return undefined;
-        };
+        }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
-          api,
+          api: answer,
           pluginBundlesWait: { looks: 2, pauseMs: 0, },
         },);
         expect(world.commits.filter(commit => commit.message.startsWith(BUNDLE_SUBJECT,),),).toEqual([],);
@@ -96,7 +97,7 @@ await describe({
       name: 'reports no artifact when the red run has none and leaves the checkout as it was',
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-no-artifact-',),);
-        const gh: FixtureOptions['gh'] = function answer(request,) {
+        function answer(request: GhRequest,): GhResult {
           if ((request.args[0] === 'run') && (request.args[1] === 'download'))
             return {
               exitCode: 1,
@@ -104,11 +105,11 @@ await describe({
               stderr: 'no artifact named plugin-bundles-built',
             };
           return ok('',);
-        };
+        }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
           api: redApiWithLog('::error::plugin guardrail differs\n',),
-          gh,
+          gh: answer,
         },);
         expect(world.files.get(`/repo/${BUNDLE_A}`,),).toBe(OLD_A,);
         expect(world.commits.filter(commit => commit.message.startsWith(BUNDLE_SUBJECT,),),).toEqual([],);
@@ -160,7 +161,7 @@ await describe({
       name: 'reports GitHub not answering and commits nothing',
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-github-error-',),);
-        const api: FixtureOptions['api'] = function answer(request,) {
+        function answer(request: GhRequest,): GhResult | undefined {
           if (apiPathOf(request,).includes('/workflows/push-checks.yml/runs'))
             return {
               exitCode: 1,
@@ -168,10 +169,10 @@ await describe({
               stderr: 'error connecting to api.github.com',
             };
           return undefined;
-        };
+        }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
-          api,
+          api: answer,
         },);
         expect(world.commits.filter(commit => commit.message.startsWith(BUNDLE_SUBJECT,),),).toEqual([],);
         expect(world.notifications[0]?.body,).toContain('error connecting to api.github.com',);

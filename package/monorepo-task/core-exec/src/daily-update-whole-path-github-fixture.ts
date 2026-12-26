@@ -5,7 +5,10 @@
  @module
  */
 
+import { join, } from 'node:path';
+
 import { recordStepOf, } from './daily-update-checks-fixture-github.ts';
+import type { WholePathOptions, } from './daily-update-whole-path-fixture-types.ts';
 import type {
   RecordedGhCall,
 } from './daily-update-whole-path-fixture-types.ts';
@@ -151,5 +154,52 @@ export function parseGhCall(line: string,): RecordedGhCall {
       .map(String,),
     environment,
     stdin: parsed.stdin,
+  };
+}
+
+/**
+ The plugin-bundles environment and artifact file the stand-in `gh` reads.
+
+ @param base - fixture root
+
+ @param pluginBundles - the test's plugin-bundles answer
+
+ @returns environment entries and the artifact file, when an artifact is asked for
+ */
+export function pluginBundlesFixtureOf({
+  base,
+  pluginBundles,
+}: {
+  readonly base: string;
+  readonly pluginBundles?: WholePathOptions['pluginBundles'];
+},): {
+  readonly environment: Readonly<Record<string, string>>;
+  readonly artifact?: {
+    readonly source: string;
+    readonly content: string;
+  };
+} {
+  /**
+   File holding the artifact content the stand-in `gh run download` copies.
+   */
+  const source = join(
+    base,
+    'plugin-bundles-artifact-content',
+  );
+  return {
+    environment: {
+      FIXTURE_PLUGIN_BUNDLES_CONCLUSION: pluginBundles?.conclusion ?? 'success',
+      FIXTURE_PLUGIN_BUNDLES_ARTIFACT_REPO_PATH: pluginBundles?.artifact?.path ?? '',
+      FIXTURE_PLUGIN_BUNDLES_ARTIFACT_PATH: pluginBundles?.artifact === undefined ? '' : source,
+      FIXTURE_PLUGIN_BUNDLES_LOG: pluginBundles?.log ?? '',
+    },
+    ...(pluginBundles?.artifact === undefined
+      ? {}
+      : {
+        artifact: {
+          source,
+          content: pluginBundles.artifact.text,
+        },
+      }),
   };
 }

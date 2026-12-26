@@ -132,59 +132,62 @@ export async function takePluginBundlesForUpdate({
   },);
   if (found.kind === 'not-red') return { commit: '', };
   /**
-   A branch this update made for a started run, empty when it reused a run of main.
+   A branch this update made for a started run, removed when the step ends.
    */
-  let startedBranch = '';
-  try {
-    /**
-     The run to read.
-     */
-    const runId = found.kind === 'red'
-      ? found.runId
-      : '';
-    /**
-     The run's number, starting a run when GitHub held none.
-     */
-    const chosen = runId === ''
-      ? await startPluginBundlesRun({
-        checkEffects,
-        commit,
-        wait,
-      },)
-      : {
-        runId,
-        branch: '',
-      };
-    startedBranch = chosen.branch;
-    /**
-     What the run's `plugin-bundles` step came to.
-     */
-    const outcome = await pluginBundlesRunOutcome({
-      checkEffects,
-      runId: chosen.runId,
-      started: runId === '',
-    },);
-    if (!outcome.red) return { commit: '', };
-    return await takePluginBundlesArtifact({
-      effects,
-      checkEffects,
-      problems,
-      runId: chosen.runId,
-      commit,
-    },);
-  }
-  finally {
-    if (startedBranch !== '') {
+  const cleanup: {
+    branch: string;
+    [Symbol.asyncDispose](): Promise<void>;
+  } = {
+    branch: '',
+    async [Symbol.asyncDispose](): Promise<void> {
+      if (cleanup.branch === '') return;
       try {
-        await removeBranch({ checkEffects, branch: startedBranch, },);
+        await removeBranch({ checkEffects, branch: cleanup.branch, },);
       }
       catch (error) {
         tellProblem({
           problems,
           effects,
-          line: `Plugin bundles: the temporary branch ${startedBranch} could not be removed: ${String(error,)}`,
+          line: `Plugin bundles: the temporary branch ${cleanup.branch} could not be removed: ${String(error,)}`,
         },);
       }
-    }
-  }
+    },
+  };
+  await using started = cleanup;
+  /**
+   The run to read.
+   */
+  const runId = found.kind === 'red'
+    ? found.runId
+    : '';
+  /**
+   The run's number, starting a run when GitHub held none.
+   */
+  const chosen = runId === ''
+    ? await startPluginBundlesRun({
+      checkEffects,
+      commit,
+      wait,
+    },)
+    : {
+      runId,
+      branch: '',
+    };
+  started.branch = chosen.branch;
+  /**
+   What the run's `plugin-bundles` step came to.
+   */
+  const outcome = await pluginBundlesRunOutcome({
+    checkEffects,
+    runId: chosen.runId,
+    started: runId === '',
+  },);
+  if (!outcome.red) return { commit: '', };
+  return await takePluginBundlesArtifact({
+    effects,
+    checkEffects,
+    problems,
+    runId: chosen.runId,
+    commit,
+  },);
 }

@@ -81,13 +81,11 @@ export function keepNoJournal(): void {
 
  @param world - the world
 
- @param state - the commit the repository is at
-
  @returns the effects
 
  @example
  ```ts
- const effects = updateEffects({ options, world, state: { head: 'c0', }, },);
+ const effects = updateEffects({ options, world, },);
  ```
  */
 export function updateEffects({
@@ -261,12 +259,21 @@ export function githubEffects({
       to,
     },): Promise<readonly string[]> {
       if (from === to) return Promise.resolve([],);
+      /**
+       The tracked text at the older commit.
+       */
       const earlier = world.history
         .get(from,)
         ?? new Map<string, string>();
+      /**
+       The tracked text at the newer commit.
+       */
       const later = world.history
         .get(to,)
         ?? new Map<string, string>();
+      /**
+       Every path either commit tracks.
+       */
       const paths = new Set([
         ...earlier.keys(),
         ...later.keys(),
@@ -307,6 +314,9 @@ export function githubEffects({
           };
         }
         if (options.api !== undefined) {
+          /**
+           What the test's scripted `gh api` answered.
+           */
           const scripted = options.api(request, world,);
           if (scripted !== undefined) return scripted;
         }

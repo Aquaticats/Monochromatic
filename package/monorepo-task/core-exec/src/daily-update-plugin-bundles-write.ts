@@ -96,7 +96,13 @@ export async function downloadPluginBundles({
    Refusal lines `gh` or the take command's downloader printed.
    */
   const refusals: string[] = [];
-  const runner: TakePluginBundlesProgramRunner = async function runGh(request,) {
+  /**
+   Runs `gh` through the update's own check effects.
+   */
+  async function runGh(request: Parameters<TakePluginBundlesProgramRunner>[0],): ReturnType<TakePluginBundlesProgramRunner> {
+    /**
+     What `gh` answered.
+     */
     const answer = await checkEffects.gh({
       args: [...request.args,],
       stdin: '',
@@ -106,11 +112,14 @@ export async function downloadPluginBundles({
       stdout: answer.stdout,
       stderr: answer.stderr,
     };
-  };
+  }
+  /**
+   The artifact download, or that there was none.
+   */
   const downloaded = await downloadArtifactOf({
     cwd: repository,
     temporaryRoot: checkEffects.temporaryRoot,
-    run: runner,
+    run: runGh,
     runIdentifier: runId,
     printError(line,) {
       refusals.push(line,);
@@ -122,7 +131,13 @@ export async function downloadPluginBundles({
     );
   }
   try {
+    /**
+     Extracted artifact root.
+     */
     const artifactRoot = await artifactRootOf({ downloadFolder: downloaded.value.folder, },);
+    /**
+     Artifact files and refused paths.
+     */
     const artifact = await artifactFilesOf({ root: artifactRoot, },);
     if (artifact.refused.length > 0) {
       throw new Error(
@@ -166,6 +181,9 @@ export async function downloadPluginBundles({
  */
 function choicesOf(files: readonly string[],): readonly BundleChoice[] {
   return files.map(function choiceOf(path: string,): BundleChoice {
+    /**
+     The committed build folder holding the path, if any.
+     */
     const built = builtFolderOfPath({ path, },);
     if (!built.present)
       throw new Error(`artifact path ${path} is outside the committed plugin bundle folders; nothing was written.`,);
@@ -222,9 +240,15 @@ function splitChoicesByNewerState({
    */
   const kept: BundleChoice[] = [];
   for (const choice of choices) {
+    /**
+     Changed paths inside this choice's plugin folder.
+     */
     const ownChanges = changedPaths.filter(function isOwnFile(path: string,): boolean {
       return path.startsWith(`${choice.plugin}/`,);
     },);
+    /**
+     Why this plugin is left alone, empty when it may be written.
+     */
     const reason = ownChanges.length > 0
       ? `its own files changed since the update's commit ${commit}: ${
         ownChanges.slice(0, 5,)
@@ -272,7 +296,13 @@ async function requireBundleFolders({
   readonly effects: DailyUpdateEffects;
   readonly paths: readonly string[];
 },): Promise<void> {
+  /**
+   Every committed plugin bundle in the checkout.
+   */
   const bundles = committedPluginBundlesOf({ trackedPaths: await effects.trackedPaths(), },);
+  /**
+   The committed bundle folders.
+   */
   const folders = bundles.map(function folderOf(bundle,) {
     return bundle.folder;
   },);
@@ -329,6 +359,9 @@ export async function takePluginBundlesArtifact({
     repository: effects.repository,
     runId,
   },);
+  /**
+   Removes the downloaded artifact folder when the take ends.
+   */
   await using downloadCleanup = downloaded.download;
   /**
    Artifact files with their plugin folders.
@@ -379,6 +412,9 @@ export async function takePluginBundlesArtifact({
     );
   },),);
   await Promise.all(first.kept.map(async function writeOne(choice,) {
+    /**
+     The built text of this bundle file.
+     */
     const text = await readFile(join(downloaded.artifactRoot, choice.path,), 'utf8',);
     await effects.writeText({
       absolutePath: join(effects.repository, choice.path,),
@@ -386,11 +422,17 @@ export async function takePluginBundlesArtifact({
     },);
   },),);
   /**
-   What stays after a last look at the branch.
+   Whether every path stays after a last look at the branch.
    */
-  let finalChoices = first.kept;
-  const headBeforeCommit = await effects.headCommit();
-  if (headBeforeCommit !== headBefore) {
+  async function settleMovedBranch(): Promise<readonly BundleChoice[]> {
+    /**
+     Where the branch stood before the commit.
+     */
+    const headBeforeCommit = await effects.headCommit();
+    if (headBeforeCommit === headBefore) return first.kept;
+    /**
+     What may still be written after the branch moved.
+     */
     const again = splitChoicesByNewerState({
       choices: first.kept,
       changedPaths: await checkEffects.changedPathsBetween({ from: commit, to: headBeforeCommit, },),
@@ -398,27 +440,43 @@ export async function takePluginBundlesArtifact({
     },);
     for (const line of again.problems) tell(line,);
     /**
-     * Whether this path stays.
+     Whether this path stays.
      */
     const stays = new Set(again.kept.map(function pathOf(choice,) {
       return choice.path;
     },),);
     for (const choice of first.kept) {
       if (stays.has(choice.path,)) continue;
+      /**
+       Absolute path of the file to restore.
+       */
       const absolutePath = join(effects.repository, choice.path,);
+      /**
+       The file's text before this step wrote it.
+       */
       const original = originals.get(choice.path,);
       if (original === FILE_NOT_THERE) await effects.removeFile(absolutePath,);
       else if (original !== undefined) await effects.writeText({ absolutePath, text: original, },);
     }
-    finalChoices = again.kept;
+    return again.kept;
   }
+  /**
+   What stays after a last look at the branch.
+   */
+  const finalChoices = await settleMovedBranch();
   if (finalChoices.length === 0) {
     effects.log('plugin bundles: no bundle file was written; every plugin is at a newer state than the update commit.',);
     return { commit: '', };
   }
+  /**
+   Paths the bundle commit holds.
+   */
   const paths = finalChoices.map(function pathOf(choice,) {
     return choice.path;
   },);
+  /**
+   The bundle commit message.
+   */
   const message = `chore(*): daily update of the plugin bundle files GitHub built\n\nRun ${runId} of commit ${commit} built them. Changed files: ${String(paths.length,)}.`;
   try {
     await effects.commit({ message, paths, },);

@@ -9,23 +9,29 @@ import {
   mkdir,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
-
-import { dailyUpdateGroups, } from '../dist/final/node/testing.mjs';
-import type {
-  Fixture,
-  FixtureOptions,
-  FixtureWorld,
-} from './daily-update-checks-fixture.ts';
-import { fixture, FIXTURE_GLOBAL_LOCK, } from './daily-update-checks-fixture.ts';
-import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
 import {
+  dirname,
+  join,
+} from 'node:path';
+
+import {
+  dailyUpdateGroups,
   type GhRequest,
   type GhResult,
   PLUGIN_BUNDLES_CHECK_STEP_NAME,
   runUpdateWithChecks,
   type UpdateWithChecksResult,
 } from '../dist/final/node/testing.mjs';
+import type {
+  Fixture,
+  FixtureOptions,
+  FixtureWorld,
+} from './daily-update-checks-fixture.ts';
+import {
+  fixture,
+  FIXTURE_GLOBAL_LOCK,
+} from './daily-update-checks-fixture.ts';
+import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
 
 export {
   FIXTURE_GLOBAL_LOCK,
@@ -119,7 +125,17 @@ export function ok(stdout = '',): GhResult {
 /**
  One run as a list of the push-checks workflow names it.
 
- @param options - the run's identifiers and state
+ @param id - the run number
+
+ @param commit - the commit the run ran at
+
+ @param event - the event that started the run
+
+ @param status - whether the run is queued, running or completed
+
+ @param conclusion - how the run ended
+
+ @param branch - the branch the run ran on
 
  @returns the API's run object
 
@@ -172,7 +188,9 @@ export function runsAnswer(runs: readonly Record<string, unknown>[],): GhResult 
 /**
  A jobs answer holding one job with the plugin-bundles step in the given conclusion.
 
- @param options - the job number and the step's conclusion
+ @param jobId - the job number
+
+ @param conclusion - the step's conclusion
 
  @returns the `gh api` answer
 
@@ -212,7 +230,9 @@ export function jobsAnswer({
  ```
  */
 export function apiPathOf(request: GhRequest,): string {
-  return request.args.find(argument => argument.startsWith('repos/',),) ?? '';
+  return request.args.find(function isRepositoryPath(argument: string,): boolean {
+    return argument.startsWith('repos/',);
+  },) ?? '';
 }
 
 /**
@@ -238,7 +258,9 @@ export function apiMethodOf(request: GhRequest,): string {
 /**
  A `gh` stand-in that writes artifact files into the `--dir` folder `run download` is given.
 
- @param options - artifact files, and what to do after writing them
+ @param files - artifact files by repository-relative path
+
+ @param afterWrite - what to do after writing them, for a test that moves the branch then
 
  @returns the `gh` effect
 
@@ -260,12 +282,19 @@ export function downloadWriter({
        Where `--dir` stands.
        */
       const at = request.args.indexOf('--dir',);
+      /**
+       The folder `--dir` names.
+       */
       const directory = request.args[at + 1] ?? '';
-      for (const [path, content,] of Object.entries(files,)) {
-        const destination = join(directory, path,);
-        await mkdir(dirname(destination,), { recursive: true, },);
-        await writeFile(destination, content,);
-      }
+      await Promise.all(Object.entries(files,)
+        .map(async function writeArtifact([path, content,],): Promise<void> {
+          /**
+           The file's path inside the download folder.
+           */
+          const destination = join(directory, path,);
+          await mkdir(dirname(destination,), { recursive: true, },);
+          await writeFile(destination, content,);
+        },),);
       if ((afterWrite !== undefined) && (world !== undefined)) afterWrite(world,);
       return ok();
     }
@@ -276,7 +305,15 @@ export function downloadWriter({
 /**
  Runs one night over the plugin-bundle fixture.
 
- @param options - temporary folder, scripted GitHub answers, wait and an effects wrapper
+ @param temporaryRoot - temporary folder the artifact is downloaded into
+
+ @param api - scripted GitHub API answers
+
+ @param gh - the stand-in for other `gh` calls
+
+ @param pluginBundlesWait - how long a started run is waited for
+
+ @param wrapEffects - a wrapper around the fixture effects
 
  @returns the world and what the update returned
 
@@ -301,6 +338,9 @@ export async function runPluginNight({
   readonly world: FixtureWorld;
   readonly result: UpdateWithChecksResult;
 }> {
+  /**
+   The fixture world and effects.
+   */
   const made = fixture({
     tracked: TRACKED,
     earlierCommits: ['u1',],
@@ -313,7 +353,13 @@ export async function runPluginNight({
     ...(api === undefined ? {} : { api, }),
     ...(gh === undefined ? {} : { gh, }),
   },);
+  /**
+   The effects the run uses.
+   */
   const effects = wrapEffects === undefined ? made.effects : wrapEffects(made.effects,);
+  /**
+   What the update returned.
+   */
   const result = await runUpdateWithChecks({
     effects,
     checkEffects: made.checkEffects,

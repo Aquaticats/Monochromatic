@@ -16,6 +16,7 @@ import { mkdtempDisposable, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import type { FixtureOptions, } from './daily-update-checks-fixture.ts';
+import type { GhRequest, GhResult, } from '../dist/final/node/testing.mjs';
 import {
   apiMethodOf,
   apiPathOf,
@@ -100,7 +101,7 @@ await describe({
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-start-',),);
         let branch = '';
-        const api: FixtureOptions['api'] = function answer(request,) {
+        function answer(request: GhRequest,): GhResult | undefined {
           const path = apiPathOf(request,);
           const method = apiMethodOf(request,);
           if ((method === 'GET') && path.includes('/workflows/push-checks.yml/runs'))
@@ -117,10 +118,10 @@ await describe({
           if ((method === 'GET') && path.includes('/actions/runs/9/jobs')) return jobsAnswer({ jobId: 9, },);
           if ((method === 'GET') && path.includes('/actions/jobs/9/logs')) return ok('',);
           return undefined;
-        };
+        }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
-          api,
+          api: answer,
           gh: downloadWriter({ files: { [BUNDLE_A]: NEW_A, }, },),
           pluginBundlesWait: { looks: 2, pauseMs: 0, },
         },);
@@ -136,16 +137,16 @@ await describe({
       name: 'takes nothing when the run of its commit is green, and asks for no artifact',
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-green-',),);
-        const api: FixtureOptions['api'] = function answer(request,) {
+        function answer(request: GhRequest,): GhResult | undefined {
           const path = apiPathOf(request,);
           if ((apiMethodOf(request,) === 'GET') && path.includes('/workflows/push-checks.yml/runs'))
             return runsAnswer([runEntry({ conclusion: 'success', }),],);
           if (path.includes('/actions/runs/3/jobs')) return jobsAnswer({ conclusion: 'success', },);
           return undefined;
-        };
+        }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
-          api,
+          api: answer,
           gh: downloadWriter({ files: {}, },),
         },);
         expect(world.commits.filter(commit => commit.message.startsWith(BUNDLE_SUBJECT,),),).toEqual([],);
@@ -211,7 +212,7 @@ await describe({
       fn: async () => {
         await using temp = await mkdtempDisposable(join(scratchRoot(), 'plugin-bundles-pull-request-',),);
         let branch = '';
-        const api: FixtureOptions['api'] = function answer(request,) {
+        function answer(request: GhRequest,): GhResult | undefined {
           const path = apiPathOf(request,);
           const method = apiMethodOf(request,);
           if ((method === 'GET') && path.includes('/workflows/push-checks.yml/runs'))
@@ -227,10 +228,10 @@ await describe({
           if ((method === 'DELETE') && path.includes('/git/refs/heads/')) return ok('',);
           if (path.includes('/actions/runs/5/jobs')) return jobsAnswer({ jobId: 5, conclusion: 'success', },);
           return undefined;
-        };
+        }
         const { world, } = await runPluginNight({
           temporaryRoot: temp.path,
-          api,
+          api: answer,
           gh: downloadWriter({ files: { [BUNDLE_A]: NEW_A, }, },),
           pluginBundlesWait: { looks: 2, pauseMs: 0, },
         },);

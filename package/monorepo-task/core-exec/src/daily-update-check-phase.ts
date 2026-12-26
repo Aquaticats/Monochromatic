@@ -288,6 +288,9 @@ export async function runUpdateWithChecks({
   ].filter(function isCommit(commit,) {
     return commit !== '';
   },);
+  /**
+   The commits of this run that landed on the branch.
+   */
   const { landedCommits: landed, } = await historyForReport({
     effects,
     problems,

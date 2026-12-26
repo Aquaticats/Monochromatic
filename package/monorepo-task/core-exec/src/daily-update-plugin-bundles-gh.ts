@@ -49,6 +49,25 @@ export const PLUGIN_BUNDLES_RUN_WAIT: {
 //region Reading and changing through gh
 
 /**
+ The text of a JSON value's identifier field, empty when it is not a string or number.
+
+ @param record - parsed JSON object
+
+ @returns the identifier as text, or an empty string
+
+ @example
+ ```ts
+ idTextOf({ record: { id: 7, }, }); // '7'
+ ```
+ */
+export function idTextOf({ record, }: { readonly record: Record<string, unknown>; },): string {
+  const value = Reflect.get(record, 'id',);
+  if ((typeof value) === 'number') return String(value,);
+  if ((typeof value) === 'string') return value;
+  return '';
+}
+
+/**
  One `gh api` call's answer, failing on a nonzero status with GitHub's own words.
 
  @param checkEffects - the outside world of the report
@@ -75,6 +94,9 @@ export async function apiAnswer({
   readonly args: readonly string[];
   readonly what: string;
 },): Promise<GhResult> {
+  /**
+   What `gh` answered.
+   */
   const answer = await checkEffects.gh({
     args,
     stdin: '',
@@ -178,6 +200,9 @@ export async function jsonOf({
   readonly path: string;
   readonly what: string;
 },): Promise<unknown> {
+  /**
+   What `gh` answered.
+   */
   const answer = await apiAnswer({
     checkEffects,
     args: [
@@ -192,7 +217,7 @@ export async function jsonOf({
     return JSON.parse(answer.stdout,);
   }
   catch (error) {
-    throw new Error(`${what} was not JSON: ${String(error,)}`,);
+    throw new Error(`${what} was not JSON: ${String(error,)}`, { cause: error, },);
   }
 }
 
@@ -200,11 +225,29 @@ export async function jsonOf({
  A run the push-checks workflow listed: its number, status, conclusion, branch, commit and event.
  */
 export type ListedRun = {
+  /**
+   The run's identifier.
+   */
   readonly id: string;
+  /**
+   Whether the run is queued, running or completed.
+   */
   readonly status: string;
+  /**
+   How the run ended, empty while it has not.
+   */
   readonly conclusion: string;
+  /**
+   The branch the run ran on.
+   */
   readonly branch: string;
+  /**
+   The commit the run ran at.
+   */
   readonly headSha: string;
+  /**
+   The event that started the run.
+   */
   readonly event: string;
 };
 
@@ -231,16 +274,28 @@ export async function runsListed({
   readonly checkEffects: CheckEffects;
   readonly query: string;
 },): Promise<readonly ListedRun[]> {
+  /**
+   The parsed run list.
+   */
   const value = await jsonOf({
     checkEffects,
     path: `repos/${REPOSITORY}/actions/workflows/push-checks.yml/runs?${query}`,
     what: 'the list of push-checks runs',
   },);
+  /**
+   The runs the answer lists.
+   */
   const runs = isRecord(value,) && Array.isArray(value.workflow_runs,) ? value.workflow_runs : [];
+  /**
+   The runs read so far.
+   */
   const listed: ListedRun[] = [];
   for (const run of runs) {
     if (!isRecord(run,)) continue;
-    const id = String(Reflect.get(run, 'id',) ?? '');
+    /**
+     The run's identifier as text.
+     */
+    const id = idTextOf({ record: run, },);
     if (id === '') continue;
     listed.push({
       id,

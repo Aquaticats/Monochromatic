@@ -186,6 +186,9 @@ export function answerApi({
     },);
   }
   if ((kind === 'runs') && (leaf === 'jobs')) {
+    /**
+     Whether the run number is the stand-in green plugin-bundles run.
+     */
     const synthetic = Number(id,) === greenPluginRunId;
     return printed(JSON.stringify({
       jobs: [{

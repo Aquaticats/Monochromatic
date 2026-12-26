@@ -9,12 +9,12 @@
 
 import { setTimeout as pause, } from 'node:timers/promises';
 
-import type { CheckEffects, } from './daily-update-package-check-types.ts';
+import type { CheckEffects, GhResult, } from './daily-update-package-check-types.ts';
+import type { PLUGIN_BUNDLES_RUN_WAIT, } from './daily-update-plugin-bundles-gh.ts';
 import {
   apiChange,
   changeTextOf,
   PLUGIN_BUNDLES_BRANCH_PREFIX,
-  PLUGIN_BUNDLES_RUN_WAIT,
   REPOSITORY,
   runsListed,
   type ListedRun,
@@ -41,6 +41,9 @@ export async function removeBranch({
   readonly checkEffects: CheckEffects;
   readonly branch: string;
 },): Promise<void> {
+  /**
+   What `gh` answered.
+   */
   const answer = await apiChange({
     checkEffects,
     method: 'DELETE',
@@ -76,27 +79,99 @@ async function createBranch({
   readonly commit: string;
   readonly branch: string;
 },): Promise<void> {
+  /**
+   The raw fields making the branch at the commit.
+   */
   const fields = [
     `ref=refs/heads/${branch}`,
     `sha=${commit}`,
   ];
-  let answer = await apiChange({
-    checkEffects,
-    method: 'POST',
-    path: `repos/${REPOSITORY}/git/refs`,
-    fields,
-  },);
-  if ((answer.exitCode !== 0) && changeTextOf(answer,).includes('Reference already exists',)) {
-    await removeBranch({ checkEffects, branch, },);
-    answer = await apiChange({
+  /**
+   Posts the branch creation.
+   */
+  async function postRef(): Promise<GhResult> {
+    return await apiChange({
       checkEffects,
       method: 'POST',
       path: `repos/${REPOSITORY}/git/refs`,
       fields,
     },);
   }
-  if (answer.exitCode !== 0)
-    throw new Error(`the branch ${branch} at ${commit} could not be made: ${changeTextOf(answer,)}`,);
+  /**
+   The answer to the first attempt.
+   */
+  const first = await postRef();
+  if (first.exitCode === 0) return;
+  if (!changeTextOf(first,).includes('Reference already exists',))
+    throw new Error(`the branch ${branch} at ${commit} could not be made: ${changeTextOf(first,)}`,);
+  await removeBranch({ checkEffects, branch, },);
+  /**
+   The answer to the second attempt, after the leftover branch was removed.
+   */
+  const second = await postRef();
+  if (second.exitCode !== 0)
+    throw new Error(`the branch ${branch} at ${commit} could not be made: ${changeTextOf(second,)}`,);
+}
+
+/**
+ Waits for the run of one commit on the temporary branch to finish.
+
+ @param checkEffects - the outside world of the report
+
+ @param commit - the update's commit
+
+ @param branch - branch the run was dispatched on
+
+ @param wait - how often the run is looked for and how long one look waits
+
+ @returns the run's number
+
+ @throws Error when the run is cancelled or does not appear within the wait
+
+ @example
+ ```ts
+ await waitForPluginBundlesRun({ checkEffects, commit: 'abc', branch, wait: PLUGIN_BUNDLES_RUN_WAIT, },);
+ ```
+ */
+async function waitForPluginBundlesRun({
+  checkEffects,
+  commit,
+  branch,
+  wait,
+}: {
+  readonly checkEffects: CheckEffects;
+  readonly commit: string;
+  readonly branch: string;
+  readonly wait: typeof PLUGIN_BUNDLES_RUN_WAIT;
+},): Promise<string> {
+  /* oxlint-disable eslint/no-await-in-loop -- one look at a time, each after a pause, until the run appears and ends. */
+  for (let look = 0; look < wait.looks; look += 1) {
+    /**
+     The runs of the dispatched workflow for the commit.
+     */
+    const runs = await runsListed({
+      checkEffects,
+      query: `event=workflow_dispatch&head_sha=${encodeURIComponent(commit,)}&per_page=100`,
+    },);
+    /**
+     The run on this step's own branch.
+     */
+    const run = runs.find(function isTheStartedRun(one: ListedRun,): boolean {
+      return (one.branch === branch) && (one.id !== '');
+    },);
+    if (run !== undefined) {
+      if (run.status === 'completed') {
+        if (run.conclusion === 'cancelled')
+          throw new Error(`the plugin-bundles run ${run.id} of commit ${commit} was cancelled`,);
+        return run.id;
+      }
+    }
+    if (look < (wait.looks - 1)) await pause(wait.pauseMs,);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  throw new Error(
+    `no run of commit ${commit} appeared within ${String(wait.looks * wait.pauseMs,)} ms, so its plugin bundles were not taken`,
+  );
 }
 
 /**
@@ -129,11 +204,15 @@ export async function startPluginBundlesRun({
   readonly runId: string;
   readonly branch: string;
 }> {
+  /**
+   The temporary branch the run is started on.
+   */
   const branch = `${PLUGIN_BUNDLES_BRANCH_PREFIX}${commit}`;
-  let made = false;
+  await createBranch({ checkEffects, commit, branch, },);
   try {
-    await createBranch({ checkEffects, commit, branch, },);
-    made = true;
+    /**
+     What GitHub answered to the dispatch.
+     */
     const dispatch = await apiChange({
       checkEffects,
       method: 'POST',
@@ -145,37 +224,18 @@ export async function startPluginBundlesRun({
     },);
     if (dispatch.exitCode !== 0)
       throw new Error(`GitHub refused to start a plugin-bundles run for commit ${commit}: ${changeTextOf(dispatch,)}`,);
-    /* oxlint-disable eslint/no-await-in-loop -- one look at a time, each after a pause, until the run appears and ends. */
-    for (let look = 0; look < wait.looks; look += 1) {
-      const runs = await runsListed({
-        checkEffects,
-        query: `event=workflow_dispatch&head_sha=${encodeURIComponent(commit,)}&per_page=100`,
-      },);
-      const run = runs.find(function isTheStartedRun(one: ListedRun,): boolean {
-        return (one.branch === branch) && (one.id !== '');
-      },);
-      if (run !== undefined) {
-        if (run.status === 'completed') {
-          if (run.conclusion === 'cancelled')
-            throw new Error(`the plugin-bundles run ${run.id} of commit ${commit} was cancelled`,);
-          return { runId: run.id, branch, };
-        }
-      }
-      if (look < (wait.looks - 1)) await pause(wait.pauseMs,);
-    }
-    /* oxlint-enable eslint/no-await-in-loop */
-    throw new Error(
-      `no run of commit ${commit} appeared within ${String(wait.looks * wait.pauseMs,)} ms, so its plugin bundles were not taken`,
-    );
+    /**
+     The started run's number.
+     */
+    const runId = await waitForPluginBundlesRun({ checkEffects, commit, branch, wait, },);
+    return { runId, branch, };
   }
   catch (error) {
-    if (made) {
-      try {
-        await removeBranch({ checkEffects, branch, },);
-      }
-      catch (cleanupError) {
-        throw new Error(`${String(error,)}; removing branch ${branch} also failed: ${String(cleanupError,)}`,);
-      }
+    try {
+      await removeBranch({ checkEffects, branch, },);
+    }
+    catch (cleanupError) {
+      throw new Error(`${String(error,)}; removing branch ${branch} also failed: ${String(cleanupError,)}`,);
     }
     throw error;
   }
