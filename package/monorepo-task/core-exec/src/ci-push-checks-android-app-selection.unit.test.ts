@@ -221,6 +221,7 @@ await describe({
               },),).toStrictEqual([
                 'linter-kotlin',
                 'music-player-android-app',
+                'oxlint-packages',
                 'rust-lint',
                 'windows-firewall-tests',
               ],);

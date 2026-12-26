@@ -2505,15 +2505,25 @@ and a push without a usable record select every package and therefore start four
 `ci-push-checks-oxlint-package-selection.ts` decides which packages a push lints:
 the packages changed since the check's record commit,
 every package whose lint reads a changed package through the workspace dependency graph,
-every package when a shared input of the plan,
-the shared configuration package,
-a rule plugin
-or a TypeScript configuration package changed,
+every package when a path in `ci-push-checks-oxlint-inputs.data.ts` changed,
 and every package the record says was red.
+The list holds only what the job and its tools open:
+the job's workflow and setup actions,
+its Pants settings and workspace install files,
+`file-enforcer`'s configuration and output inputs,
+the root `oxlint.config.ts` and `.eslintignore`,
+the shared Oxlint configuration package and its rolldown build configuration,
+the plugin packages and the workspace packages their sources import,
+the TypeScript configuration packages,
+and the task folder whose job files `ci-push-checks-job-files-as-shared-inputs.ts` finds.
+The two lock files are read by their content:
+a change of `pnpm-lock.yaml` selects the packages whose resolved dependencies changed and their dependents,
+and a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed.
 The root `BUILD`,
 a shared input of the plan,
 is read by its content instead,
 as "A change of the root `BUILD`" says.
+The daily run lints every package whatever changed.
 Of the changed packages and their dependents,
 only those whose `BUILD` file declares a `lint.oxlint` task are listed.
 A red package that no longer declares it stays listed and stays red;

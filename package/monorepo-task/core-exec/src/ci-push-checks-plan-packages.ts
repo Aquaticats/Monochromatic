@@ -257,6 +257,8 @@ export function packagePlannerOf({
           ...run,
           ...rootImpact,
           ...jobFiles,
+          headCommit,
+          textAt,
           ...(lintedFolders === undefined
             ? {}
             : {

@@ -115,6 +115,7 @@ export {
   decideOxlintCheck,
   dependentFoldersOf,
   selectOxlintPackages,
+  type LintableFolders,
   type OxlintSelection,
 } from './ci-push-checks-oxlint-package-selection.ts';
 export {
@@ -126,9 +127,15 @@ export {
   OXLINT_PACKAGES_CHECK_ID,
   OXLINT_PACKAGES_MARKER,
   OXLINT_RECORD_STATE_PREFIX,
+  OXLINT_SHARED_INPUT_PATTERNS,
   OXLINT_SHARED_READ_PATTERNS,
   type OxlintRecordStateRead,
 } from './ci-push-checks-oxlint-record-state.ts';
+export {
+  OXLINT_TOOL_LOCK_ROWS,
+  oxlintLockImpactOfRange,
+  oxlintToolLockChanged,
+} from './ci-push-checks-oxlint-shared-inputs.ts';
 export {
   mergeOxlintRecordStates,
   OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS,
