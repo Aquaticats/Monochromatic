@@ -229,10 +229,6 @@ Being worked on:
     (`docs/planning-which-inspections-of-the-source-navigator-can-run-in-the-push-checks`).
   - No job lints the three TypeScript files of the root
     (`ci/monorepo-task-core-exec-oxlint-reads-the-roots-own-typescript`).
-- **A crate's release mostly waits for GitHub's machines**
-  (9 of 33 minutes were work in run 51943652747);
-  the Rust tests no longer hold up to twelve of the twenty,
-  so the next releases show whether that is enough.
 - **A whole run over every package took 36 minutes**
   (run 51981811494),
   up to 13 of them waiting for one of GitHub's 20 machines.
