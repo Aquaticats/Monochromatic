@@ -315,29 +315,9 @@ fn linked_worktree_command_when_main_served(
     let mut rewritten: Vec<Vec<u8>> = words.iter().map(word_bytes).collect();
     rewritten[destination_at] = destination.as_os_str().as_encoded_bytes().to_vec();
     if let Some(target_at) = parsed.operand_positions.get(1).copied() {
-        let word: &[u8] = words[target_at].as_os_str().as_encoded_bytes();
-        if names_only_this_worktree(
-            invocation,
-            worktree_root.as_path(),
-            git_dir.as_path(),
-            common_dir.as_path(),
-            word,
-        ) {
-            let Some(commit) = commit_of(
-                invocation,
-                worktree_root.as_path(),
-                words[target_at].as_os_str(),
-            ) else {
-                return Some(None);
-            };
-            rewritten[target_at] = commit;
-        }
         rewritten.insert(destination_at, b"--".to_vec());
         return Some(Some(rewritten));
     }
-    let Some(start) = linked_head_start(invocation, worktree_root.as_path()) else {
-        return Some(None);
-    };
     rewritten.insert(destination_at, b"--".to_vec());
     if parsed.new_branch.is_none() && !parsed.detach {
         let Some(name) = destination.file_name() else {
@@ -345,10 +325,8 @@ fn linked_worktree_command_when_main_served(
         };
         let mut with_branch: Vec<Vec<u8>> = vec![b"-b".to_vec(), name.as_encoded_bytes().to_vec()];
         with_branch.extend(rewritten);
-        with_branch.push(start);
         return Some(Some(with_branch));
     }
-    rewritten.push(start);
     return Some(Some(rewritten));
 }
 
