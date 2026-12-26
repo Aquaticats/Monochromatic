@@ -187,6 +187,37 @@ const val SEARCH_TRACK_PAUSE_ACTION: String = "Pause track"
 /** Spoken action of the current track when its playing state is not known to the page. */
 const val SEARCH_TRACK_TOGGLE_ACTION: String = "Play or pause track"
 
+// What:     `const val SEARCH_STATE_PLAYING: String` is the current track's spoken state while it plays.
+// Why:      The row's state is structured speech (D77), kept beside the other search copy.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export const SEARCH_STATE_PLAYING = "Current track, playing";
+// ```
+/** Spoken state of the current track result while it plays (D77). */
+const val SEARCH_STATE_PLAYING: String = "Current track, playing"
+
+// What:     `const val SEARCH_STATE_PAUSED: String` is the current track's spoken state while it is paused.
+// Why:      The row's state is structured speech (D77), kept beside the other search copy.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export const SEARCH_STATE_PAUSED = "Current track, paused";
+// ```
+/** Spoken state of the current track result while it is paused (D77). */
+const val SEARCH_STATE_PAUSED: String = "Current track, paused"
+
+// What:     `const val SEARCH_STATE_CURRENT: String` is the current track's spoken state when the playing state is
+//           unknown.
+// Why:      The state names only what is known, kept beside the other search copy.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export const SEARCH_STATE_CURRENT = "Current track";
+// ```
+/** Spoken state of the current track result when the playing state is not known. */
+const val SEARCH_STATE_CURRENT: String = "Current track"
+
 // What:     `const val SEARCH_FOLDER_KIND: String` is the spoken kind word of a folder result.
 // Why:      The kind must be spoken once, because the decorative icon alone is not an accessible cue (D77).
 //
@@ -371,9 +402,9 @@ fun searchRowStateLabel(result: SearchResult, currentTrackIndex: Int?, isPlaying
         return null
     }
     return when (isPlaying) {
-        true -> "Current track, playing"
-        false -> "Current track, paused"
-        null -> "Current track"
+        true -> SEARCH_STATE_PLAYING
+        false -> SEARCH_STATE_PAUSED
+        null -> SEARCH_STATE_CURRENT
     }
 }
 

@@ -48,6 +48,26 @@ fun rowActivationFor(autoPlayOnSelect: Boolean, isCurrent: Boolean): RowActivati
     return RowActivation.SELECT_ONLY
 }
 
+// What:     `const val AUTO_PLAY_ON_SUPPORTING_TEXT: String` describes selecting with Auto-play on select on.
+// Why:      The supporting text is copy of the setting (D129), so a wording pass finds it as a named constant.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export const AUTO_PLAY_ON_SUPPORTING_TEXT = "Select and play at once";
+// ```
+/** Supporting line of the Auto-play on select setting while it is on (D129). */
+const val AUTO_PLAY_ON_SUPPORTING_TEXT: String = "Select and play at once"
+
+// What:     `const val AUTO_PLAY_OFF_SUPPORTING_TEXT: String` describes selecting with Auto-play on select off.
+// Why:      The supporting text is copy of the setting (D129), so a wording pass finds it as a named constant.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export const AUTO_PLAY_OFF_SUPPORTING_TEXT = "Select first, then Play";
+// ```
+/** Supporting line of the Auto-play on select setting while it is off (D129). */
+const val AUTO_PLAY_OFF_SUPPORTING_TEXT: String = "Select first, then Play"
+
 // What:     `fun autoPlayOnSelectSupportingText(enabled: Boolean): String` is the line under the setting's title.
 // Why:      The line states what the current choice does, so the text is a label of the state besides the switch
 //           itself (D129). Both texts are short enough for one line on the 443 dp cover.
@@ -59,4 +79,4 @@ fun rowActivationFor(autoPlayOnSelect: Boolean, isCurrent: Boolean): RowActivati
 // ```
 /** Returns the one-line description of what selecting a track does with Auto-play on select [enabled] or not. */
 fun autoPlayOnSelectSupportingText(enabled: Boolean): String =
-    if (enabled) "Select and play at once" else "Select first, then Play"
+    if (enabled) AUTO_PLAY_ON_SUPPORTING_TEXT else AUTO_PLAY_OFF_SUPPORTING_TEXT
