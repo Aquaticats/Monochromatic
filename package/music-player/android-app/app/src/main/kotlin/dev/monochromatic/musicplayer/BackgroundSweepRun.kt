@@ -341,8 +341,6 @@ internal enum class BackgroundSweepResult {
  * @param workers how many songs may be measured at once while [several] says so; else one
  * @param several answers, again before each song, whether several may measure now
  * @param turn the turn shared with the foreground service
- * @param measuredAtInFolder whether the folder's file already holds a whole level for a row of its list; null asks
- *   [measuredInFolder] by address
  */
 internal class BackgroundSweepRun(
     private val context: Context,
@@ -356,10 +354,7 @@ internal class BackgroundSweepRun(
     private val readLedger: (Context) -> SweepLedgerRead = ::readSweepLedger,
     private val writeLedger: (Context, SweepLedger) -> Unit = ::writeSweepLedger,
     private val placeOfFolder: suspend (Context, Uri) -> MusicFolderPlace = ::lookAtFolder,
-    private val measuredInFolder: (Context, String) -> Boolean = { appContext, uri ->
-        MusicFolderProcessOwner.of(appContext).known.measuredWhole(uri)
-    },
-    private val measuredAtInFolder: ((Context, PackedTracks, Int) -> Boolean)? = null,
+    private val measuredInFolder: ((Context, String) -> Boolean)? = null,
     private val showFiles: suspend (Context, Uri, List<Track>, () -> Boolean) -> Unit = ::showToFolder,
     private val flushFolder: (Context) -> Unit = { appContext -> MusicFolderProcessOwner.of(appContext).flush() },
     private val registerViews: suspend (Context, List<Track>) -> Unit = { appContext, tracks ->
@@ -483,16 +478,27 @@ internal class BackgroundSweepRun(
         /**
          * Whether the row of [rows] at [at] needs no whole measurement, from the folder's columns when they hold it.
          */
-        val measuredAt: (PackedTracks, Int) -> Boolean = measuredAtInFolder ?: { list, at ->
-            MusicFolderProcessOwner.of(context).known.measuredWhole(list, at)
+        val measuredAt: (PackedTracks, Int) -> Boolean
+        /** Whether the address needs no whole measurement. */
+        val measured: (String) -> Boolean
+        /** A test's stand-in for the folder's measurement check, or null for the process's holder. */
+        val custom: ((Context, String) -> Boolean)? = measuredInFolder
+        if (custom == null) {
+            /** What is known of the folder's tracks. */
+            val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
+            measured = { uri -> known.measuredWhole(uri) }
+            measuredAt = { list, at -> known.measuredWhole(list, at) }
+        } else {
+            measured = { uri -> custom(context, uri) }
+            measuredAt = { _, at -> custom(context, listed[at]) }
         }
         /** The same, without failures for files whose folder's file holds their level by now. */
         val storedLedger: SweepLedger = if (inFile) {
             readBack.record(
                 done = if (rows != null) {
-                    signedSongs(listed, rows, { uri -> measuredInFolder(context, uri) }) { at -> measuredAt(rows, at) }
+                    signedSongs(listed, rows, measured) { at -> measuredAt(rows, at) }
                 } else {
-                    signedSongs(listed, rows, { uri -> measuredInFolder(context, uri) })
+                    signedSongs(listed, rows, measured)
                 },
                 failures = emptyList(),
                 noteSwept = false,
@@ -505,7 +511,7 @@ internal class BackgroundSweepRun(
             uris = listed,
             list = rows,
             retryFailed = false,
-            measured = { uri -> inFile && measuredInFolder(context, uri) },
+            measured = { uri -> inFile && measured(uri) },
             measuredAt = rows?.let { list -> { at -> inFile && measuredAt(list, at) } },
         )
         if (plan.todo.isEmpty()) {
