@@ -511,8 +511,7 @@ fn a_mount_left_by_a_killed_add_is_taken_away_by_the_next_sweep() {
     let fixture: Fixture = Fixture::made("killed-add");
     let calls: FakeCalls = FakeCalls::new();
     let request: OriginSnapshotMountRequest = request_mount(fixture.account);
-    std::fs::create_dir_all(fixture.places.private_path(&request.nonce).as_path())
-        .expect("private");
+    std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path()).expect("private");
     let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: String::from(CLONE),
         dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
@@ -549,8 +548,7 @@ fn a_mount_left_by_a_killed_add_is_taken_away_by_the_next_sweep() {
 fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
     let fixture: Fixture = Fixture::made("killed-handler");
     let request: OriginSnapshotMountRequest = request_mount(fixture.account);
-    std::fs::create_dir_all(fixture.places.private_path(&request.nonce).as_path())
-        .expect("private");
+    std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path()).expect("private");
     let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: String::from(CLONE),
         dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),

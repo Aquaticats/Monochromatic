@@ -73,6 +73,8 @@ pub(crate) const ORIGIN_SNAPSHOT_RECEIPTS_FOLDER: &str =
     "/run/git-worktree-origin-snapshot-mount-results";
 /// The folder the record of each standing or half-made snapshot mount lives in.
 const RECORDS_FOLDER_NAME: &str = "records";
+/// The folder inside the account-owned private folder that the snapshot is mounted on.
+const MOUNT_POINT_NAME: &str = "snapshot";
 /// The mode of the base folder:
 /// root owns it,
 /// the account may traverse a known nonce name only.
@@ -135,12 +137,20 @@ impl OriginSnapshotMountPlaces {
         return self.base.join(RECORDS_FOLDER_NAME);
     }
 
-    /// The private folder a request nonce names.
+    /// The account-owned private folder a request nonce names.
     pub(crate) fn private_path(
         &self,
         nonce: &RequestNonce,
     ) -> PathBuf {
         return self.base.join(nonce.as_str());
+    }
+
+    /// The mounted snapshot folder inside the account-owned private folder.
+    pub(crate) fn mount_path(
+        &self,
+        nonce: &RequestNonce,
+    ) -> PathBuf {
+        return self.private_path(nonce).join(MOUNT_POINT_NAME);
     }
 }
 
@@ -212,10 +222,24 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         base: &File,
         name: &str,
     ) -> Result<(), String> {
-        match rustix::fs::unlinkat(base, OsStr::new(name), rustix::fs::AtFlags::REMOVEDIR) {
-            Ok(()) => return Ok(()),
+        let parent: File = match open_directory_at_a_mount(base, OsStr::new(name)) {
+            Ok(found) => found,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(error.to_string()),
+        };
+        match rustix::fs::unlinkat(
+            &parent,
+            OsStr::new(MOUNT_POINT_NAME),
+            rustix::fs::AtFlags::REMOVEDIR,
+        ) {
+            Ok(()) => {}
+            Err(error) if error.raw_os_error() == libc::ENOENT => {}
             Err(error) => return Err(error.to_string()),
         }
+        return match rustix::fs::unlinkat(base, OsStr::new(name), rustix::fs::AtFlags::REMOVEDIR) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(error.to_string()),
+        };
     }
 }
 
@@ -489,7 +513,34 @@ fn make_private_folder(
             facts.mode() & 0o7777
         ));
     }
-    return Ok(folder);
+    if let Err(error) = rustix::fs::mkdirat(
+        &folder,
+        OsStr::new(MOUNT_POINT_NAME),
+        rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE),
+    ) {
+        return Err(format!(
+            "the mount point `{MOUNT_POINT_NAME}` in the private snapshot folder `{name}` could not be created ({error})"
+        ));
+    }
+    let mount_point: File = match rustix::fs::openat(
+        &folder,
+        OsStr::new(MOUNT_POINT_NAME),
+        rustix::fs::OFlags::RDONLY
+            | rustix::fs::OFlags::DIRECTORY
+            | rustix::fs::OFlags::NOFOLLOW
+            | rustix::fs::OFlags::CLOEXEC,
+        rustix::fs::Mode::empty(),
+    )
+    .map(File::from)
+    {
+        Ok(mount_point) => mount_point,
+        Err(error) => {
+            return Err(format!(
+                "the mount point `{MOUNT_POINT_NAME}` in the private snapshot folder `{name}` could not be opened ({error})"
+            ));
+        }
+    };
+    return Ok(mount_point);
 }
 
 /// Open the private folder of one standing mount without following a link and crossing that one mount.
@@ -497,11 +548,30 @@ fn open_standing_folder(
     base: &File,
     name: &str,
 ) -> Result<Option<File>, String> {
-    return match open_directory_at_a_mount(base, OsStr::new(name)) {
-        Ok(folder) => Ok(Some(folder)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+    let parent: File = match open_directory_at_a_mount(base, OsStr::new(name)) {
+        Ok(folder) => folder,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(format!(
+                "the private snapshot folder `{name}` could not be opened ({error})"
+            ));
+        }
+    };
+    return match rustix::fs::openat(
+        &parent,
+        OsStr::new(MOUNT_POINT_NAME),
+        rustix::fs::OFlags::RDONLY
+            | rustix::fs::OFlags::DIRECTORY
+            | rustix::fs::OFlags::NOFOLLOW
+            | rustix::fs::OFlags::CLOEXEC,
+        rustix::fs::Mode::empty(),
+    )
+    .map(File::from)
+    {
+        Ok(found) => Ok(Some(found)),
+        Err(error) if error.raw_os_error() == libc::ENOENT => Ok(None),
         Err(error) => Err(format!(
-            "the private snapshot folder `{name}` could not be opened ({error})"
+            "the mount point of the private snapshot folder `{name}` could not be opened ({error})"
         )),
     };
 }
@@ -694,7 +764,7 @@ fn mount_for_request(
     time: &str,
 ) -> Result<String, String> {
     let base: File = prepare_base(places)?;
-    let private: PathBuf = places.private_path(&request.nonce);
+    let private: PathBuf = places.mount_path(&request.nonce);
     if path_on_or_below(private.as_path(), checkout) {
         let said: String = format!(
             "the private snapshot path {} would stand on or below the live checkout {}",
@@ -962,7 +1032,7 @@ fn unmount_for_request(
         return Err(format!(
             "the origin snapshot `{}` at {} is still mounted and the next sweep will report it again: {said}",
             facts.origin,
-            places.private_path(&record.nonce).display()
+            places.mount_path(&record.nonce).display()
         ));
     }
     remove_record(places, verified.dataset)?;
@@ -1076,7 +1146,7 @@ fn take_record_away(
                 format!(
                     "the origin snapshot mount of `{}` at {}: {said}",
                     record.clone,
-                    places.private_path(&record.nonce).display()
+                    places.mount_path(&record.nonce).display()
                 )
                 .as_str(),
             );
@@ -1086,7 +1156,7 @@ fn take_record_away(
     if let Some(held) = folder
         && let Err((_errno, said)) = calls.unmount(&held)
     {
-        warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.private_path(&record.nonce).display()).as_str());
+        warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.mount_path(&record.nonce).display()).as_str());
         return;
     }
     if let Err(error) = remove_record(places, record.dataset_guid) {
@@ -1097,7 +1167,7 @@ fn take_record_away(
             TAG,
             format!(
                 "the private snapshot folder {} could not be removed: {error}",
-                places.private_path(&record.nonce).display()
+                places.mount_path(&record.nonce).display()
             )
             .as_str(),
         );
@@ -1158,7 +1228,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
                 "origin-snapshot-mount: the add process {} that mounted `{}` at {} no longer runs, so the sweep takes the mount away",
                 record.owner_pid,
                 record.source,
-                places.private_path(&record.nonce).display()
+                places.mount_path(&record.nonce).display()
             ));
             take_record_away(places, calls, &base, &record, "its add process ended");
             continue;
@@ -1196,7 +1266,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
                     device: 0,
                     inode: 0,
                     source: record.source.clone(),
-                    canonical_path: places.private_path(&record.nonce).display().to_string(),
+                    canonical_path: places.mount_path(&record.nonce).display().to_string(),
                 }),
                 failed_step: None,
                 errno: None,
@@ -1208,7 +1278,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
             lines.push(format!(
                 "origin-snapshot-mount: the handler was killed between mounting `{}` at {} and filing its receipt; the mount stands and the receipt was filed again",
                 record.source,
-                places.private_path(&record.nonce).display()
+                places.mount_path(&record.nonce).display()
             ));
             continue;
         }
@@ -1228,7 +1298,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
                     device: 0,
                     inode: 0,
                     source: record.source.clone(),
-                    canonical_path: places.private_path(&record.nonce).display().to_string(),
+                    canonical_path: places.mount_path(&record.nonce).display().to_string(),
                 }),
                 failed_step: None,
                 errno: None,
@@ -1240,7 +1310,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
             lines.push(format!(
                 "origin-snapshot-mount: the receipt for `{}` at {} was missing and was filed again",
                 record.source,
-                places.private_path(&record.nonce).display()
+                places.mount_path(&record.nonce).display()
             ));
         }
     }
@@ -1286,7 +1356,7 @@ pub(crate) fn origin_snapshot_mount_doctor_lines(
                 lines.push(format!(
                     "zfs: origin-snapshot-mount: finding: mount: {standing} for `{}` at {} (snapshot `{}`, nonce {}, account {}, {owner}); the next handler sweep reconciles it, or run `git monochromatic-git-policy-cli doctor` after that sweep",
                     record.clone,
-                    places.private_path(&record.nonce).display(),
+                    places.mount_path(&record.nonce).display(),
                     record.source,
                     record.nonce.as_str(),
                     record.account

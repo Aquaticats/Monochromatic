@@ -49,8 +49,10 @@ fn a_request_of_one_add() -> OriginSnapshotMountRequest {
 fn the_private_mount_path_is_the_nonce_below_the_mounts_folder() {
     assert_eq!(
         origin_snapshot_mount_path("0123456789abcdef0123456789abcdef"),
-        PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER).join("0123456789abcdef0123456789abcdef"),
-        "the account reads the snapshot at the path the root half mounts it at, named by the add's nonce"
+        PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER)
+            .join("0123456789abcdef0123456789abcdef")
+            .join("snapshot"),
+        "the account reads the snapshot at the path the root half mounts it at, inside the add's nonce folder"
     );
 }
 

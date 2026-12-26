@@ -107,7 +107,9 @@ pub(crate) fn installed_root_half_names_the_request() -> Result<bool, String> {
 
 /// The private path the root half mounts one request's snapshot at.
 pub(crate) fn origin_snapshot_mount_path(nonce: &str) -> PathBuf {
-    return PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER).join(nonce);
+    return PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER)
+        .join(nonce)
+        .join("snapshot");
 }
 
 /// The receipts folder the root half files origin snapshot mount answers in.

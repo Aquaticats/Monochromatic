@@ -157,6 +157,13 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
+/// Import the slot claim reader and its prefix.
+use crate::converting_the_main_checkout::single_owner_claim::live_owner_of;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix;
+/// Import the nudge writer and its compatibility gate.
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::clone_mount_intent_write::CloneIntentWriter;
 /// Import the borrowed file name type.
 use std::ffi::OsStr;
 /// Import borrowed and owned paths.
@@ -197,6 +204,33 @@ const UNFINISHED_ADD_PASS_CLAIM: &str = "unfinished-add-pass.claim";
 pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
     common_dir: &Path,
     real_git: &Path,
+) -> Vec<String> {
+    let mut nudge = |clone: &str| -> Result<(), String> {
+        let nonce: RequestNonce = match RequestNonce::fresh() {
+            Ok(nonce) => nonce,
+            Err(refusal) => return Err(refusal.message()),
+        };
+        let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
+            Ok(writer) => writer,
+            Err(refusal) => return Err(refusal.message()),
+        };
+        return match writer.nudge(&nonce) {
+            Ok(()) => Ok(()),
+            Err(refusal) => Err(refusal.message()),
+        };
+    };
+    return settle_the_unfinished_adds_with_nudge(common_dir, real_git, &mut nudge);
+}
+
+/// What:
+///  The service's unfinished-add pass with the sweep nudge handed in.
+/// Why:
+///  A unit control shows that a cut-off add whose process is gone nudges a sweep
+///  without opening a pool device.
+pub(crate) fn settle_the_unfinished_adds_with_nudge(
+    common_dir: &Path,
+    real_git: &Path,
+    nudge: &mut dyn FnMut(&str) -> Result<(), String>,
 ) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     // `std::slice::from_ref` views one value as a list of one.
@@ -254,7 +288,7 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
             slot: slot.as_str(),
             record,
         };
-        try_one(&meeting, real_git, &mut lines);
+        try_one(&meeting, real_git, nudge, &mut lines);
     }
     if let Err(error) = claim.release() {
         lines.push(format!(
@@ -279,6 +313,7 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
 fn try_one(
     meeting: &Meeting<'_>,
     real_git: &Path,
+    nudge: &mut dyn FnMut(&str) -> Result<(), String>,
     lines: &mut Vec<String>,
 ) {
     if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
@@ -300,6 +335,13 @@ fn try_one(
         {
             return;
         }
+    }
+    let add_still_runs: bool = matches!(
+        live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
+        Ok(Some(_))
+    );
+    if !add_still_runs {
+        let _nudged: Result<(), String> = nudge(meeting.record.clone_dataset.as_str());
     }
     let mut attempt: Attempt = Attempt {
         state: AttemptState::Running,

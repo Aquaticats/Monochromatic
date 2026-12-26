@@ -1496,7 +1496,8 @@ impl Fixture {
         };
         let receipts: ReceiptsFolder =
             ReceiptsFolder::at(PathBuf::from(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER), 0);
-        let private: PathBuf = Path::new(ORIGIN_SNAPSHOT_MOUNTS_FOLDER).join(nonce.as_str());
+        let nonce_folder: PathBuf = Path::new(ORIGIN_SNAPSHOT_MOUNTS_FOLDER).join(nonce.as_str());
+        let private: PathBuf = nonce_folder.join("snapshot");
         let already_done = receipts
             .read(clone_guid)
             .ok()
@@ -1517,10 +1518,13 @@ impl Fixture {
                 std::fs::create_dir_all(base).expect("the origin snapshot mounts folder");
                 std::fs::set_permissions(base, std::fs::Permissions::from_mode(0o711))
                     .expect("the mounts folder's mode");
-                let _made: std::io::Result<()> = std::fs::remove_dir_all(private.as_path());
-                std::fs::create_dir(private.as_path()).expect("the private folder");
-                std::fs::set_permissions(private.as_path(), std::fs::Permissions::from_mode(0o700))
+                let _made: std::io::Result<()> = std::fs::remove_dir_all(nonce_folder.as_path());
+                std::fs::create_dir_all(nonce_folder.as_path()).expect("the private folder");
+                std::fs::set_permissions(nonce_folder.as_path(), std::fs::Permissions::from_mode(0o700))
                     .expect("the private folder's mode");
+                std::fs::create_dir(private.as_path()).expect("the snapshot mount point");
+                std::fs::set_permissions(private.as_path(), std::fs::Permissions::from_mode(0o700))
+                    .expect("the mount point's mode");
                 let mut mount: Command = Command::new("/usr/bin/mount");
                 mount.args([
                     "-t",
@@ -1580,7 +1584,7 @@ impl Fixture {
                         String::from_utf8_lossy(unmounted.stderr.as_slice())
                     );
                 }
-                let _removed: std::io::Result<()> = std::fs::remove_dir_all(private.as_path());
+                let _removed: std::io::Result<()> = std::fs::remove_dir_all(nonce_folder.as_path());
                 let receipt: CloneMountReceipt = CloneMountReceipt {
                     dataset: clone_guid,
                     operation: MountOperation::Unmount,
@@ -7129,3 +7133,7 @@ fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing(
 }
 
 //endregion The live checkout changes between the snapshot and the proof
+
+/// The root half's origin snapshot mount arm runs inside the add suite.
+#[path = "binary_zfs_origin_snapshot_mount_guest_tests.rs"]
+mod origin_snapshot_mount;
