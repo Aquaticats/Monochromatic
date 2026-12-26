@@ -113,6 +113,7 @@ impl OriginSnapshotMountPlaces {
     }
 
     /// Fixture places a control drives without `/run`.
+    #[cfg(test)]
     pub(crate) fn at(
         base: PathBuf,
         root_owner: u32,
@@ -179,20 +180,20 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         folder: &File,
         attributes: u64,
     ) -> Result<u64, String> {
-        return match attach_with_attributes(source, folder, attributes) {
+        match attach_with_attributes(source, folder, attributes) {
             Ok(attached) => return Ok(attached.mount_id),
             Err(refusal) => return Err(refusal.message()),
-        };
+        }
     }
 
     fn unmount(
         &self,
         folder: &File,
     ) -> Result<(), (i32, String)> {
-        return match unmount_through_descriptor(folder) {
+        match unmount_through_descriptor(folder) {
             Ok(()) => return Ok(()),
             Err(refusal) => return Err((refusal.errno, refusal.message())),
-        };
+        }
     }
 
     fn mount_id(
@@ -207,10 +208,10 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         base: &File,
         name: &str,
     ) -> Result<(), String> {
-        return match rustix::fs::unlinkat(base, OsStr::new(name), rustix::fs::AtFlags::REMOVEDIR) {
+        match rustix::fs::unlinkat(base, OsStr::new(name), rustix::fs::AtFlags::REMOVEDIR) {
             Ok(()) => return Ok(()),
             Err(error) => return Err(error.to_string()),
-        };
+        }
     }
 }
 
@@ -343,10 +344,10 @@ fn write_record(
 ) -> Result<(), String> {
     let path: PathBuf = record_path(places, record.dataset_guid);
     return std::fs::write(path.as_path(), record.text().as_bytes()).map_err(|error| {
-        format!(
+        return format!(
             "the origin snapshot mount record {} could not be written ({error})",
             path.display()
-        )
+        );
     });
 }
 
@@ -357,12 +358,14 @@ fn remove_record(
 ) -> Result<(), String> {
     let path: PathBuf = record_path(places, dataset);
     return match std::fs::remove_file(path.as_path()) {
-        Ok(()) => return Ok(()),
+        Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!(
-            "the origin snapshot mount record {} could not be removed ({error})",
-            path.display()
-        )),
+        Err(error) => {
+            return Err(format!(
+                "the origin snapshot mount record {} could not be removed ({error})",
+                path.display()
+            ));
+        }
     };
 }
 
@@ -389,10 +392,10 @@ fn prepare_base(places: &OriginSnapshotMountPlaces) -> Result<File, String> {
         ));
     }
     return open_root(places.base.as_path()).map_err(|error| {
-        format!(
+        return format!(
             "the origin snapshot mount base folder {} cannot be opened without a link ({error})",
             places.base.display()
-        )
+        );
     });
 }
 
@@ -808,7 +811,7 @@ fn mount_for_request(
     };
     record.mount_id = Some(mount_id);
     write_record(places, &record)?;
-    let facts_of_folder: std::fs::Metadata = match folder.metadata() {
+    let folder_facts: std::fs::Metadata = match folder.metadata() {
         Ok(facts) => facts,
         Err(error) => {
             return Err(format!(
@@ -819,8 +822,8 @@ fn mount_for_request(
     };
     let identity: ReceiptMountIdentity = ReceiptMountIdentity {
         mount_id,
-        device: facts_of_folder.dev(),
-        inode: facts_of_folder.ino(),
+        device: folder_facts.dev(),
+        inode: folder_facts.ino(),
         source: facts.origin.clone(),
         canonical_path: private.display().to_string(),
     };
@@ -837,10 +840,10 @@ fn mount_for_request(
         time,
     );
     places.receipts.publish(&receipt).map_err(|refusal| {
-        format!(
+        return format!(
             "the origin snapshot mount receipt could not be filed ({})",
             refusal.message()
-        )
+        );
     })?;
     return Ok(format!(
         "origin snapshot `{}` mounted at {} for `{}`",
@@ -1072,11 +1075,11 @@ fn take_record_away(
             return;
         }
     };
-    if let Some(folder) = folder {
-        if let Err((_errno, said)) = calls.unmount(&folder) {
-            warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.private_path(&record.nonce).display()).as_str());
-            return;
-        }
+    if let Some(held) = folder
+        && let Err((_errno, said)) = calls.unmount(&held)
+    {
+        warn(TAG, format!("the origin snapshot mount of `{}` at {} is still mounted ({why}) and the sweep goes on without it: {said}", record.clone, places.private_path(&record.nonce).display()).as_str());
+        return;
     }
     if let Err(error) = remove_record(places, record.dataset_guid) {
         warn(TAG, error.as_str());
