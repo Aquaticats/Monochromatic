@@ -320,6 +320,9 @@ export function fileTimesFromJobLog({ text, }: { readonly text: string; },): rea
      The line as the job printed it.
      */
     const line = jobLogLineText(rawLine,);
+    /**
+     Whether this line closes a package group.
+     */
     const endsGroup = (line === GROUP_END_MARK)
       || (line === GITHUB_GROUP_END_MARK)
       || line.startsWith(GITHUB_GROUP_END_MARK,);

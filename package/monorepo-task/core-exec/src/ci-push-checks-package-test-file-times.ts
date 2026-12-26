@@ -168,12 +168,21 @@ export function unknownFileMillisecondsOf({
   /**
    How many of the package's files have no known time.
    */
-  const unknownCount = files.filter((file) => known?.get(file,) === undefined,).length;
+  const unknownCount = files
+    .filter(function isUnknown(file: string,): boolean {
+      return known?.get(file,) === undefined;
+    },)
+    .length;
   /**
    The time the package's known files take together.
    */
   const knownMilliseconds = files.reduce(
-    (sum, file) => sum + (known?.get(file,) ?? 0),
+    function addKnownTime(
+      sum: number,
+      file: string,
+    ): number {
+      return sum + (known?.get(file,) ?? 0);
+    },
     0,
   );
   if (unknownCount === 0) return 0;
@@ -258,8 +267,16 @@ export function fileMillisecondsOf({
    The known files' count and time together.
    */
   const knownCount = known?.size ?? 0;
+  /**
+   The time the package's known files take together.
+   */
   const knownMilliseconds = [...(known?.values() ?? [])].reduce(
-    (sum, time) => sum + time,
+    function addTime(
+      sum: number,
+      time: number,
+    ): number {
+      return sum + time;
+    },
     0,
   );
   /**
