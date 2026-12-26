@@ -26,10 +26,8 @@ import {
   redReasonOf,
 } from './ci-push-checks-package-tests-task.ts';
 import { WINDOW_COMPOSITOR_CRATE, } from './ci-push-checks-rust-tests-other-checks.ts';
-import type {
-  CrateFetcher,
-  NeededStepRunner,
-} from './ci-push-checks-rust-tests-run.ts';
+import type { NeededStepRunner, } from './ci-push-checks-needed-steps-met-once.ts';
+import type { CrateFetcher, } from './ci-push-checks-rust-tests-run.ts';
 import {
   runProgram,
   say,
