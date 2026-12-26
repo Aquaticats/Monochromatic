@@ -281,34 +281,6 @@ function lockWithOtherVersionOf(tool: string,): string {
 }
 
 /**
- This checkout's workflow with one line added under a job's key.
-
- @param job - the job
-
- @param line - the added line
-
- @returns the workflow's text
-
- @example
- ```ts
- workflowWith({ job: 'status', line: '    timeout-minutes: 1' });
- ```
- */
-function workflowWith({
-  job,
-  line,
-}: {
-  readonly job: string;
-  readonly line: string;
-},): string {
-  return textOf(PUSH_CHECKS_WORKFLOW_PATH,)
-    .replace(
-    `\n  ${job}:\n`,
-    `\n  ${job}:\n${line}\n`,
-    );
-}
-
-/**
  The repository programs a text runs with `node`.
 
  @param text - a job's lines or a composite action
@@ -553,22 +525,20 @@ await describe({
              The workflow at the start of a range that the job's own lines differ from.
              */
             const jobDiffers = readerWith({
-              [PUSH_CHECKS_WORKFLOW_PATH]: workflowWith({
-                job: WINDOWS_FIREWALL_JOB_ID,
-                line: '    timeout-minutes: 1',
-              },),
+              [PUSH_CHECKS_WORKFLOW_PATH]: textOf(PUSH_CHECKS_WORKFLOW_PATH,)
+                .replace('    name: Windows firewall tests\n', '    name: Windows firewall tests changed\n',),
             },);
             /**
-             The workflow at the start of a range that only another job and a comment differ from.
+             The workflow at the start of a range that only another job and a comment differ from, with its keys in a
+             different order.
              */
             const otherDiffers = readerWith({
-              [PUSH_CHECKS_WORKFLOW_PATH]: workflowWith({
-                job: 'status',
-                line: '    timeout-minutes: 1',
-              },).replace(
+              [PUSH_CHECKS_WORKFLOW_PATH]: textOf(PUSH_CHECKS_WORKFLOW_PATH,)
+                .replace('    timeout-minutes: 5\n', '    timeout-minutes: 6\n',)
+                .replace(
                 `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n`,
                 `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n# A comment changes nothing.\n`,
-              ),
+                ),
             },);
             expect(await selectedBy({
               paths: [PUSH_CHECKS_WORKFLOW_PATH,],
@@ -582,6 +552,44 @@ await describe({
               paths: [PUSH_CHECKS_WORKFLOW_PATH,],
               textAt: readerWith({ [PUSH_CHECKS_WORKFLOW_PATH]: '', },),
             },),).toBe('every crate',);
+            expect(await selectedBy({
+              paths: [PUSH_CHECKS_WORKFLOW_PATH,],
+              textAt: readerWith({ [PUSH_CHECKS_WORKFLOW_PATH]: 'jobs:\n  windows-firewall-tests: [oops\n', },),
+            },),).toBe('every crate',);
+          },
+        },),
+        it({
+          name: 'selects every crate for top-level settings that reach the job, and nothing for the workflow name, trigger or concurrency',
+          fn: async () => {
+            const text = textOf(PUSH_CHECKS_WORKFLOW_PATH,);
+            expect(
+              await Promise.all([
+                text.replace('\nconcurrency:\n', '\nenv:\n  TEST: one\nconcurrency:\n',),
+                text.replace('\nconcurrency:\n', '\ndefaults:\n  run:\n    shell: bash\nconcurrency:\n',),
+                text.replace('  attestations: read\n  contents: read\n', '  attestations: read\n  contents: write\n',),
+              ].map(async function selectedWithSetting(changed: string,): Promise<readonly string[] | 'every crate'> {
+                return await selectedBy({
+                  paths: [PUSH_CHECKS_WORKFLOW_PATH,],
+                  textAt: readerWith({ [PUSH_CHECKS_WORKFLOW_PATH]: changed, },),
+                },);
+              },)),
+            ).toStrictEqual(['every crate', 'every crate', 'every crate',],);
+            expect(
+              await Promise.all([
+                text.replace('name: push-checks\n', 'name: changed\n',),
+                text.replace("- cron: '17 4 * * *'", "- cron: '18 4 * * *'",),
+                text.replace(`  group: \${{ github.workflow }}-\${{ github.event_name }}-`, '  group: other-',),
+              ].map(async function selectedWithoutChange(changed: string,): Promise<readonly string[] | 'every crate'> {
+                return await selectedBy({
+                  paths: [PUSH_CHECKS_WORKFLOW_PATH,],
+                  textAt: readerWith({ [PUSH_CHECKS_WORKFLOW_PATH]: changed, },),
+                },);
+              },)),
+            ).toStrictEqual([
+              [],
+              [],
+              [],
+            ],);
           },
         },),
         it({

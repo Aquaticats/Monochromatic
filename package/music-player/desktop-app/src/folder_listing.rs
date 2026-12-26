@@ -379,7 +379,10 @@ pub(crate) fn read_entries(
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "cannot read the type of an entry");
                 // A trash folder holds no tracks, so nothing about it is remembered either.
-                if !path.file_name().is_some_and(crate::trash_folders::is_trash_folder_name) {
+                if !path
+                    .file_name()
+                    .is_some_and(crate::trash_folders::is_trash_folder_name)
+                {
                     note_failure(&error, &path, opened, &mut unanswered, &mut denied);
                 }
                 continue;
@@ -446,10 +449,8 @@ pub(crate) fn read_entries(
                 && let Ok(modified) = meta.modified()
             {
                 let mtime_ns: i128 = crate::peakcache::system_time_ns(modified);
-                let btime_ns: Option<i128> = meta
-                    .created()
-                    .ok()
-                    .map(crate::peakcache::system_time_ns);
+                let btime_ns: Option<i128> =
+                    meta.created().ok().map(crate::peakcache::system_time_ns);
                 metadata_by_path.insert(path.clone(), (meta.len(), mtime_ns, btime_ns));
             }
             files.push(path);

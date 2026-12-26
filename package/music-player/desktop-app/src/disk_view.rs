@@ -16,6 +16,10 @@
 //! interface Disk { kind(path: string): EntryKind; entries(folder: string): Entries; walk(folder: string): Walked; }
 //! ```
 
+/// Import interior mutability and the map that records each file's size and time as the disk read it.
+use std::cell::RefCell;
+/// Import the hash map that stores the observed file stamps by path.
+use std::collections::HashMap;
 /// What:
 /// `use std::path::{Path, PathBuf};` imports two path types:
 /// `Path`,
@@ -36,10 +40,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import interior mutability and the map that records each file's size and time as the disk read it.
-use std::cell::RefCell;
-/// Import the hash map that stores the observed file stamps by path.
-use std::collections::HashMap;
 
 /// What:
 /// `use crate::playback::is_audio_file;` imports the audio-extension test from `src/playback.rs`.
@@ -393,12 +393,19 @@ impl RealDisk {
     /// Record one audio file's size and time from metadata already read.
     /// Why:
     /// the refresh's look and the facts share one stat.
-    fn record(&self, path: &Path, metadata: &std::fs::Metadata) {
+    fn record(
+        &self,
+        path: &Path,
+        metadata: &std::fs::Metadata,
+    ) {
         let Ok(modified) = metadata.modified() else {
             return;
         };
         if let Ok(mut entries) = self.observed.try_borrow_mut() {
-            entries.insert(path.to_path_buf(), (metadata.len(), crate::peakcache::system_time_ns(modified)));
+            entries.insert(
+                path.to_path_buf(),
+                (metadata.len(), crate::peakcache::system_time_ns(modified)),
+            );
         }
     }
 
@@ -565,7 +572,9 @@ impl Disk for RealDisk {
             // ```ts
             // catch (error) { return failureMeansNothingThere(error, path, opened) ? "Missing" : "Unanswered"; }
             // ```
-            Err(error) if failure_means_nothing_there(&error, path, &self.opened) => EntryKind::Missing,
+            Err(error) if failure_means_nothing_there(&error, path, &self.opened) => {
+                EntryKind::Missing
+            }
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "a changed path does not answer");
                 EntryKind::Unanswered
@@ -658,9 +667,16 @@ impl Disk for RealDisk {
         /// Batch listener recording every complete folder's entry metadata.
         impl crate::scan_stream::BatchListener for WalkRecorder<'_> {
             /// Accept one batch without recording files it only names.
-            fn on_batch(&mut self, _batch: &[PathBuf]) {}
+            fn on_batch(
+                &mut self,
+                _batch: &[PathBuf],
+            ) {
+            }
             /// Remember a path that gave no answer.
-            fn on_unanswered(&mut self, path: &Path) {
+            fn on_unanswered(
+                &mut self,
+                path: &Path,
+            ) {
                 // `.to_path_buf()` copies the lent path, because the recorder keeps it.
                 self.unanswered.push(path.to_path_buf());
             }
@@ -681,8 +697,12 @@ impl Disk for RealDisk {
             observed: &self.observed,
             unanswered: Vec::new(),
         };
-        let tracks: Vec<PathBuf> =
-            crate::scan_stream::scan_streaming_below(&self.opened, folder, usize::MAX, &mut recorder);
+        let tracks: Vec<PathBuf> = crate::scan_stream::scan_streaming_below(
+            &self.opened,
+            folder,
+            usize::MAX,
+            &mut recorder,
+        );
         return Walked {
             tracks,
             unanswered: recorder.unanswered,

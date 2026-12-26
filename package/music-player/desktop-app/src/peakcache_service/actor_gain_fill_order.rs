@@ -116,7 +116,7 @@ pub(super) struct StartablePreference {
 ///   [preference.current, [...preference.pageSlots], [...preference.visible]];
 /// ```
 pub(super) fn copied_startable_sources(
-    preference: &StartablePreference,
+    preference: &StartablePreference
 ) -> (Option<PathBuf>, Vec<usize>, Vec<PathBuf>) {
     // What:     Clone the current path, page slots and visible rows from the remembered preference. Tail expression.
     // Why:      The requeue walks the catalog and clears the fill state, so it owns its copies first.
@@ -480,11 +480,13 @@ impl ActorState {
         //   && same(preference.pageSlots, pageSlots) && visibleOnOpenPage;
         // ```
         let unchanged: bool = match self.gain_fill.startable_preference.as_ref() {
-            Some(previous) => previous.listing_generation == self.pages.generation()
-                && previous.current == current
-                && previous.anchor_slot == anchor_slot
-                && previous.page_slots == page_slots
-                && visible_on_open_page,
+            Some(previous) => {
+                previous.listing_generation == self.pages.generation()
+                    && previous.current == current
+                    && previous.anchor_slot == anchor_slot
+                    && previous.page_slots == page_slots
+                    && visible_on_open_page
+            }
             None => false,
         };
         // What:     Return without building anything when the preference already covers this message.
@@ -652,7 +654,12 @@ impl ActorState {
         // ```
         let previous: usize = self.memory_cap;
         self.memory_cap = cap;
-        tracing::info!(previous, cap, transient, "applying the peak cache memory limit");
+        tracing::info!(
+            previous,
+            cap,
+            transient,
+            "applying the peak cache memory limit"
+        );
         // What:     Give the open library its new cap, if it exists.
         // Why:      A locked generation keeps the cap for its next opening; an open one evicts at once.
         //

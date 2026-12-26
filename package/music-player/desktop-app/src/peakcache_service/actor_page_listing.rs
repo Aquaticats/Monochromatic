@@ -12,6 +12,8 @@
 //! so lookups and writes must use the same page clusters;
 //! keeping the catalog behind the single actor thread needs no lock.
 
+/// Import the actor state these listing operations extend.
+use super::actor::ActorState;
 /// Import the owned path type used by catalog rows and path lists.
 use std::path::{
     Path,
@@ -19,8 +21,6 @@ use std::path::{
 };
 /// Import the listed-file record shared with the cache crate.
 use truepeak_core::PrivacyCacheListed;
-/// Import the actor state these listing operations extend.
-use super::actor::ActorState;
 
 /// What:
 ///     `fn listing_fields(listed: &PrivacyCacheListed) -> (u64, i128, Option<i128>)` extracts the three metadata
@@ -107,10 +107,8 @@ impl ActorState {
         // ```
         for chunk in &chunks {
             for row in &chunk.rows {
-                let old_fields: Option<(u64, i128, Option<i128>)> = self
-                    .pages
-                    .listed_of_path(&row.path)
-                    .map(listing_fields);
+                let old_fields: Option<(u64, i128, Option<i128>)> =
+                    self.pages.listed_of_path(&row.path).map(listing_fields);
                 let changed: bool = match old_fields {
                     Some((size, mtime_ns, btime_ns)) => {
                         size != row.listed.size

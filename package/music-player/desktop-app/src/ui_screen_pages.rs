@@ -31,10 +31,10 @@ use std::sync::Arc;
 
 /// Imports the page index that the state caches.
 use music_player::page_index::PageIndex;
-/// Imports the names a list arrives with and the pages of them.
-use music_player::queue_names::QueueNames;
 /// Imports the thread that frees what a new list replaces.
 use music_player::prepared_track_list::free_elsewhere;
+/// Imports the names a list arrives with and the pages of them.
+use music_player::queue_names::QueueNames;
 /// Imports the measure of each track.
 use music_player::track_measure::TrackMeasure;
 
@@ -51,7 +51,8 @@ use crate::ui_screen_view::ScreenState;
 /// let duplicateSongFolderCalls = 0;
 /// ```
 #[cfg(test)]
-static DUPLICATE_SONG_FOLDER_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static DUPLICATE_SONG_FOLDER_CALLS: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
 
 /// Count one call to `duplicate_song_folders` in tests.
 /// Why:
@@ -191,7 +192,8 @@ impl ScreenState {
         let old_pages: Arc<PageIndex> = std::mem::replace(&mut self.page_index, pages);
         free_elsewhere((old_names, old_pages));
         if self.opened_songs {
-            self.opened_song_folders = duplicate_song_folders(shared.as_slice(), self.paths.as_slice());
+            self.opened_song_folders =
+                duplicate_song_folders(shared.as_slice(), self.paths.as_slice());
         } else {
             self.opened_song_folders.clear();
         }
@@ -210,7 +212,10 @@ impl ScreenState {
     /// ```ts
     /// setOpenedSongs(opened: boolean): void { this.openedSongs = opened; if (!opened) { this.openedSongFolders = []; this.openedFolderWritable.clear(); } }
     /// ```
-    pub fn set_opened_songs(&mut self, opened: bool) {
+    pub fn set_opened_songs(
+        &mut self,
+        opened: bool,
+    ) {
         self.opened_songs = opened;
         if !opened {
             self.opened_song_folders.clear();
@@ -344,7 +349,11 @@ impl ScreenState {
     /// a Search result was made from a list the window may have replaced;
     /// only then is the list read through,
     /// once for one press.
-    pub fn row_of_song(&self, row: usize, name: &str) -> Option<usize> {
+    pub fn row_of_song(
+        &self,
+        row: usize,
+        name: &str,
+    ) -> Option<usize> {
         if self.names.get(row).map(String::as_str) == Some(name) {
             return Some(row);
         }

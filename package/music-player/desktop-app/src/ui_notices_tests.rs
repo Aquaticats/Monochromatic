@@ -37,12 +37,24 @@ fn linux_is_told_to_start_the_sound_server_or_set_up_a_card() {
 
 #[test]
 fn macos_and_windows_are_told_to_connect_an_output_and_nothing_of_linux() {
-    for (system, verb) in [(SoundSystem::MacOs, "Connect"), (SoundSystem::Windows, "Plug in")] {
+    for (system, verb) in [
+        (SoundSystem::MacOs, "Connect"),
+        (SoundSystem::Windows, "Plug in"),
+    ] {
         let message = audio_unavailable_message_on(system);
-        for part in ["No sound output", verb, "turn on", "headphones", "by itself"] {
+        for part in [
+            "No sound output",
+            verb,
+            "turn on",
+            "headphones",
+            "by itself",
+        ] {
             assert!(message.contains(part), "{part}: {message}");
         }
-        assert!(!message.contains("PipeWire") && !message.contains("ALSA"), "{message}");
+        assert!(
+            !message.contains("PipeWire") && !message.contains("ALSA"),
+            "{message}"
+        );
     }
 }
 
@@ -50,8 +62,14 @@ fn macos_and_windows_are_told_to_connect_an_output_and_nothing_of_linux() {
 fn a_chosen_file_with_a_long_name_keeps_the_end_of_the_report() {
     let name = format!("start{}end.flac", "a".repeat(200));
     let message = chosen_file_unplayable_message(&Path::new("/lib").join(&name));
-    assert!(message.ends_with("end.flac can't be played."), "got {message:?}");
-    assert!(message.starts_with("start") && message.contains('\u{2026}'), "got {message:?}");
+    assert!(
+        message.ends_with("end.flac can't be played."),
+        "got {message:?}"
+    );
+    assert!(
+        message.starts_with("start") && message.contains('\u{2026}'),
+        "got {message:?}"
+    );
 }
 
 #[test]
@@ -59,7 +77,10 @@ fn a_denied_file_with_a_long_name_keeps_the_end_of_the_report() {
     let name = format!("start{}end.flac", "a".repeat(200));
     let message = denied_file_message(&Path::new("/lib").join(&name));
     assert!(message.ends_with("end.flac."), "got {message:?}");
-    assert!(message.contains("read start") && message.contains('\u{2026}'), "got {message:?}");
+    assert!(
+        message.contains("read start") && message.contains('\u{2026}'),
+        "got {message:?}"
+    );
 }
 
 #[test]

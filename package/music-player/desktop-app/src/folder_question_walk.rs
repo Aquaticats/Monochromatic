@@ -5,7 +5,10 @@
 /// reply and walk-again comparison.
 use super::*;
 /// Import what a walk reports to and the folder entry it carries.
-use crate::scan_stream::{BatchListener, FolderEntry};
+use crate::scan_stream::{
+    BatchListener,
+    FolderEntry,
+};
 
 /// Listener of a walk:
 /// size and time of every file,
@@ -41,7 +44,11 @@ impl Listener<'_> {
     /// ```ts
     /// report(batch: string[], walkWaits: boolean): void
     /// ```
-    fn report(&mut self, batch: &[PathBuf], walk_waits: bool) {
+    fn report(
+        &mut self,
+        batch: &[PathBuf],
+        walk_waits: bool,
+    ) {
         if self.cache.is_none() {
             return;
         }
@@ -72,18 +79,29 @@ impl BatchListener for Listener<'_> {
     }
 
     /// Show one batch of a plain open.
-    fn on_batch(&mut self, batch: &[PathBuf]) {
+    fn on_batch(
+        &mut self,
+        batch: &[PathBuf],
+    ) {
         self.report(batch, false);
     }
 
     /// Show what a plain open holds while it waits for a folder.
-    fn on_walk_waits(&mut self, batch: &[PathBuf]) {
+    fn on_walk_waits(
+        &mut self,
+        batch: &[PathBuf],
+    ) {
         self.report(batch, true);
     }
 
     /// Keep or pass on one folder's rows and record its files.
-    fn on_folder_complete(&mut self, folder: &Path, entries: &[FolderEntry]) {
-        let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(self.root, folder, entries);
+    fn on_folder_complete(
+        &mut self,
+        folder: &Path,
+        entries: &[FolderEntry],
+    ) {
+        let chunks =
+            crate::peakcache::pages::page_listing_chunks_for_folder(self.root, folder, entries);
         // `match` takes the `Option` apart,
         // like `if (cache !== undefined)`.
         match self.cache {
@@ -96,7 +114,9 @@ impl BatchListener for Listener<'_> {
             None => self.chunks.extend(chunks),
         }
         for entry in entries {
-            if let Some(path) = crate::music_folder_library_service::path_below_root(self.root, &entry.path) {
+            if let Some(path) =
+                crate::music_folder_library_service::path_below_root(self.root, &entry.path)
+            {
                 self.observed.push(ObservedFile {
                     path,
                     size: entry.size,
@@ -107,28 +127,44 @@ impl BatchListener for Listener<'_> {
     }
 
     /// Try a plain open's time locks for one finished folder.
-    fn on_folder_subtree_complete(&mut self, folder: &Path, _entries: &[FolderEntry]) {
+    fn on_folder_subtree_complete(
+        &mut self,
+        folder: &Path,
+        _entries: &[FolderEntry],
+    ) {
         if let Some(cache) = self.cache
             && !self.reply.is_abandoned()
         {
-            cache.try_folder_locks(crate::peakcache::pages::relative_folder_parts(self.root, folder));
+            cache.try_folder_locks(crate::peakcache::pages::relative_folder_parts(
+                self.root, folder,
+            ));
         }
     }
 
     /// Remember a path that gave no answer.
-    fn on_unanswered(&mut self, path: &Path) {
+    fn on_unanswered(
+        &mut self,
+        path: &Path,
+    ) {
         // `.to_path_buf()` copies the lent path, because the listener keeps it.
         self.unanswered.push(path.to_path_buf());
     }
 
     /// Remember a path the system denies.
-    fn on_denied(&mut self, path: &Path) {
+    fn on_denied(
+        &mut self,
+        path: &Path,
+    ) {
         self.denied.push(path.to_path_buf());
     }
 }
 
 /// A listener that has seen nothing yet.
-pub(super) fn listener<'a>(root: &'a Path, reply: &'a Reply, cache: Option<&'a CacheHandle>) -> Listener<'a> {
+pub(super) fn listener<'a>(
+    root: &'a Path,
+    reply: &'a Reply,
+    cache: Option<&'a CacheHandle>,
+) -> Listener<'a> {
     return Listener {
         root,
         reply,
@@ -154,7 +190,13 @@ pub(super) fn drive_now(loaded: Option<PathBuf>) -> DriveNow {
 }
 
 /// Walk the whole folder again.
-pub(super) fn walk_again(root: &Path, base: Arc<Vec<PathBuf>>, loaded: Option<PathBuf>, device: Option<u64>, reply: &Reply) {
+pub(super) fn walk_again(
+    root: &Path,
+    base: Arc<Vec<PathBuf>>,
+    loaded: Option<PathBuf>,
+    device: Option<u64>,
+    reply: &Reply,
+) {
     tracing::info!(root = %root.display(), "the folder is walked again and every track is refreshed");
     let mut listening: Listener<'_> = listener(root, reply, None);
     // `usize::MAX` as the batch size means no batch is ever reported.

@@ -14,7 +14,11 @@ use super::*;
 impl Controller {
     /// Install a plain open's list around the track pressed while it was walked,
     /// without loading it again.
-    pub(crate) fn keep_the_press_in_the_list(&mut self, list: PreparedList, look: Option<(Vec<ObservedFile>, Gaps)>) {
+    pub(crate) fn keep_the_press_in_the_list(
+        &mut self,
+        list: PreparedList,
+        look: Option<(Vec<ObservedFile>, Gaps)>,
+    ) {
         let Some(root) = self.source_root.clone() else {
             return;
         };

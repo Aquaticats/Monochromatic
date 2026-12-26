@@ -4,6 +4,7 @@
 // places, and a missed copy only showed up when the task ran. The gpu arguments and the clippy config path live here for
 // the same reason. The pure argv builder is tested in run-bounded.test.ts with node:test.
 import type { ExecFileSyncOptions } from 'node:child_process';
+import { resolve } from 'node:path';
 import { execFileProcess } from './async-child-process.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import type { ContainerBounds } from './container-bounds.ts';
@@ -73,6 +74,15 @@ export type BoundedRun = {
 };
 
 /**
+ The packages this one depends on for its tests alone, below the repository's `package` folder. Cargo finds them through
+ relative paths that reach outside `/work`, so each is mounted read-only at the same relative place.
+ */
+const TEST_ONLY_DEPENDENCIES: readonly string[] = [
+  'nested-wayland-session/starting-a-program-in-a-test-rust',
+  'speed-comparison-in-turns/core-rust',
+];
+
+/**
  Build the podman argv of one bounded container run.
 
 
@@ -116,6 +126,20 @@ export function boundedArguments({
     'label=disable',
     '--volume',
     `${workDirectory}:/work`,
+    ...TEST_ONLY_DEPENDENCIES.flatMap(function mountOf(folder: string,): readonly string[] {
+      /**
+       Where the dependency lies on this computer.
+       */
+      const source = resolve(
+        workDirectory,
+        '../..',
+        folder,
+      );
+      return [
+        '--volume',
+        `${source}:/${folder}:ro`,
+      ];
+    },),
     '--volume',
     'ide-cargo:/cargo',
     // The repository-root clippy.toml holds the fleet-wide disallowed-methods ban that [lints.clippy] only activates.
