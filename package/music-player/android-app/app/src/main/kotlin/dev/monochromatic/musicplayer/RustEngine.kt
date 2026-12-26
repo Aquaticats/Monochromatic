@@ -951,6 +951,7 @@ class RustEngine(context: Context) : AudioEngine {
         val wholeRemains: Boolean =
             if (handle == 0L) false else NativeBridge.nativeEngineLetGoOfNextIfUnfinished(handle)
         nextAhead.afterLetGo(wholeRemains = wholeRemains)
+        noteSongFilesOpen()
     }
 
     /** A track is kept only while one is loaded and no earlier open stands in for it. */
@@ -1070,6 +1071,7 @@ class RustEngine(context: Context) : AudioEngine {
             tableGain = tableGain,
             token = loadToken,
         )
+        noteSongFilesOpen()
         // A failure of an older queued load belongs to a replaced request from here on, queued or not.
         queuedLoads.requested()
         if (gainLookupNeeded(tableGain)) {
@@ -1341,6 +1343,7 @@ class RustEngine(context: Context) : AudioEngine {
             return
         }
         pendingLoad = null
+        noteSongFilesOpen()
         /** Whether a -1 answer opens the file and starts it after all. */
         var mayOpenAgain: Boolean = false
         /** Calls the native start with whether to play and the starting gain. */
@@ -1441,6 +1444,7 @@ class RustEngine(context: Context) : AudioEngine {
         }
         if (outcome !is DescriptorOutcome.Opened) {
             nextAhead.noteRefused()
+            noteSongFilesOpen()
             return
         }
         /** Native return code, 0 held, 1 refused. */
@@ -1457,6 +1461,7 @@ class RustEngine(context: Context) : AudioEngine {
             }
             nextAhead.noteRefused()
         }
+        noteSongFilesOpen()
     }
 
     /** Forgets the next track held ahead, in the engine too, and lets a late open close its descriptor. */
@@ -1465,6 +1470,22 @@ class RustEngine(context: Context) : AudioEngine {
         if (handle != 0L) {
             NativeBridge.nativeEngineHoldNext(handle, 0L, -1)
         }
+        noteSongFilesOpen()
+    }
+
+    /** Tells the folder walk whether a song file is open on the drive now. */
+    private fun noteSongFilesOpen() {
+        if (handle == 0L || unloaded) {
+            SongFilesOnTheDrive.isOpen = false
+            return
+        }
+        /** Whether the playing file still reads from the drive. */
+        val playingOpen: Boolean = engineUri != null && !NativeBridge.nativeEnginePlayingIsWhole(handle)
+        /** Whether the next file opens or reads and is not whole yet. */
+        val nextOpen: Boolean = nextAhead.opening ||
+            (nextAhead.held && nextAhead.token != 0L &&
+                !NativeBridge.nativeEngineNextIsWhole(handle, nextAhead.token))
+        SongFilesOnTheDrive.isOpen = pendingLoad != null || playingOpen || nextOpen
     }
 
     /**
@@ -1494,6 +1515,7 @@ class RustEngine(context: Context) : AudioEngine {
         /** Count of changes to the desired next track, so a late answer is told stale. */
         val generation: Int = nextAhead.generation
         nextAhead.startedOpening(token)
+        noteSongFilesOpen()
         nextDescriptorOpener.open(desired) { outcome ->
             poller.post { finishOpeningNext(generation = generation, uri = desired, token = token, outcome = outcome) }
         }
@@ -2038,6 +2060,7 @@ class RustEngine(context: Context) : AudioEngine {
         // this.poller.removeCallbacks(pollTask);
         // ```
         poller.removeCallbacks(pollTask)
+        SongFilesOnTheDrive.isOpen = false
         // What:     `resolveScope.cancel()` cancels the coroutine scope and any pending gain resolution.
         // Why:      So a pending measure cannot outlive the engine.
         //
@@ -2296,6 +2319,7 @@ class RustEngine(context: Context) : AudioEngine {
         }
         // The next track opens its file once the playing file is whole.
         tryOpenNext()
+        noteSongFilesOpen()
         // What:     `val playing: Boolean = NativeBridge.nativeEngineIsPlaying(handle)` reads the native
         //           play state via JNI into a read-only `Boolean`.
         // Why:      Compare against the last reported state to detect a transition.
