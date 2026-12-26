@@ -518,11 +518,10 @@ fn a_record_an_older_release_put_back_is_taken_up() {
     };
     one_round(merged.common.as_path(), &handlers);
     one_round(merged.common.as_path(), &handlers);
-    assert_eq!(
+    assert!(
         state_directory(work_directory(merged.common.as_path()).as_path(), DONE)
             .join(id.as_str())
             .is_file(),
-        true,
         "the next round took the record up"
     );
     assert!(

@@ -39,7 +39,7 @@
 //! - `worktree_process_inside.rs`:
 //!   whether any process is working inside a folder,
 //!   which keeps a landed worktree.
-//! //! - `worktree_landed_registrations.rs`:
+//! - `worktree_landed_registrations.rs`:
 //!   the linked worktrees a repository registers,
 //!   with the branch each one has checked out.
 //! - `worktree_kept_notices.rs`:
