@@ -16,7 +16,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -270,13 +269,13 @@ class PageMeasureRefreshTest {
             )
         }
         steps.send(1)
-        awaitCount("the first read to start") { started.get() == 1 }
+        waitUntil("the first read to start") { started.get() == 1 }
         steps.send(2)
         delay(150)
         assertEquals("the step restarted the read", 1, started.get())
         assertEquals("the step cancelled the read", 0, cancelled.get())
         release.complete(Unit)
-        awaitCount("the first read to be published") { published.get() >= 1 }
+        waitUntil("the first read to be published") { published.get() >= 1 }
         steps.close()
         refresh.join()
         assertEquals("the read in flight must have been published, not discarded", 0, cancelled.get())
@@ -310,9 +309,9 @@ class PageMeasureRefreshTest {
             )
         }
         steps.send(1)
-        awaitCount("the first pass to end") { lines.size == 1 }
+        waitUntil("the first pass to end") { lines.size == 1 }
         steps.send(2)
-        awaitCount("the second pass to end") { lines.size == 2 }
+        waitUntil("the second pass to end") { lines.size == 2 }
         steps.close()
         refresh.join()
         assertEquals(2, lines.size)
@@ -364,7 +363,7 @@ class PageMeasureRefreshTest {
             )
         }
         reports.steps.send(0)
-        awaitCount("the first pass") { recorder.lines.size == 1 }
+        waitUntil("the first pass") { recorder.lines.size == 1 }
         report()
         reports.steps.close()
         refresh.join()
@@ -465,7 +464,7 @@ class PageMeasureRefreshTest {
             )
         }
         reports.steps.send(0)
-        awaitCount("the first pass") { reads.get() == 1 }
+        waitUntil("the first pass") { reads.get() == 1 }
         reports.measured("b")
         withTimeout(waitLimitMs) { reading.await() }
         reports.measured("d")
@@ -475,16 +474,4 @@ class PageMeasureRefreshTest {
         assertEquals(setOf("b", "d"), known.get().keys)
     }
 
-    /** Waits until [condition] holds, polling in short sleeps, and fails the case when the limit passes first. */
-    private suspend fun awaitCount(what: String, condition: () -> Boolean) {
-        try {
-            withTimeout(waitLimitMs) {
-                while (!condition()) {
-                    delay(5)
-                }
-            }
-        } catch (timeout: TimeoutCancellationException) {
-            throw AssertionError("Timed out waiting for $what.", timeout)
-        }
-    }
 }
