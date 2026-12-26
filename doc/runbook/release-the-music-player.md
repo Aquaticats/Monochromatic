@@ -1508,8 +1508,17 @@ passed against the public release later that morning
 - the help page,
   the READMEs and the changelog answer at the tag.
 
-Nobody has installed the released files on a phone,
-a Mac or a Windows computer yet.
+The published ARM64 file is on the owner's phone,
+a Pixel 6,
+since 2026-12-26T17:58:41-05:00.
+The coordinating Claude session installed it over the 0.1.21 there with `adb install -r`:
+the digest was the published one,
+the phone took the certificate and says 0.2.0 with the code 20099,
+the place in the song was still there,
+the song played on at its normal speed with the sound turned down,
+and nothing crashed.
+
+Nobody has installed the released files on a Mac or a Windows computer yet.
 No owner assessment of the published version is recorded.
 
 [platforms-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237
