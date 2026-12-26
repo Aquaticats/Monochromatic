@@ -380,15 +380,15 @@ pub use mount_request_wait::{
     PROVISIONAL_MOUNT_REQUEST_DEADLINE,
     wait_for_answer,
 };
-pub use the_words_of_a_receipt_wait::{
-    LastObservation,
-    WaitRefusal,
-};
 pub use the_request_a_clone_receipt_answers::{
     MountRequest,
     ReceiptStanding,
     StaleReason,
     standing_of,
+};
+pub use the_words_of_a_receipt_wait::{
+    LastObservation,
+    WaitRefusal,
 };
 
 /// The nonce and its refusal.

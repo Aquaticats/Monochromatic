@@ -91,14 +91,15 @@ fn a_pool_with_round(
     state: &str,
 ) -> (PathBuf, PathBuf, PathBuf) {
     let root: PathBuf = fixture(name);
-    let kstat: PathBuf = root.join("kstat").join("tank");
+    let kstat: PathBuf = root.join("kstat");
+    let pool: PathBuf = kstat.join("tank");
     let proc: PathBuf = root.join("proc");
-    std::fs::create_dir_all(kstat.as_path()).expect("the stand-in pool folder is made");
+    std::fs::create_dir_all(pool.as_path()).expect("the stand-in pool folder is made");
     std::fs::create_dir_all(proc.as_path()).expect("the stand-in proc folder is made");
     std::fs::write(proc.join("uptime"), "100.00 0.00\n").expect("the stand-in uptime is written");
-    let txgs: PathBuf = kstat.join("txgs");
+    let txgs: PathBuf = pool.join("txgs");
     a_round_of(&txgs, state);
-    return (root, root.join("kstat"), proc);
+    return (root, kstat, proc);
 }
 
 /// Write one transaction group whose birth is one second before the stand-in boot.

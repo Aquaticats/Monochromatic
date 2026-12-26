@@ -33,13 +33,12 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use super::the_request_a_clone_receipt_answers::{
     MountRequest,
     ReceiptStanding,
+    StaleReason,
     standing_of,
 };
 use super::unanswered_requests_during_a_wait::RecordedWait;
 use super::the_words_of_a_receipt_wait::{
-    LastObservation,
     TAG,
-    WaitRefusal,
     tell_once_why,
     timeout_report,
 };
@@ -56,8 +55,10 @@ pub(crate) use super::whether_the_pool_or_the_root_half_still_works::{
 use std::time::Duration;
 
 pub(crate) use super::the_words_of_a_receipt_wait::{
+    LastObservation,
     MOUNT_EVENT_JOURNAL,
     NEXT_RETRY_AFTER_A_DEADLINE,
+    WaitRefusal,
 };
 
 /// What:
