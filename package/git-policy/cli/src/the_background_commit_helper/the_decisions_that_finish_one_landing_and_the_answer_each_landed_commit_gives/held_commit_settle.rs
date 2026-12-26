@@ -69,6 +69,32 @@ use std::path::{
 const ATTEMPTS: usize = 3;
 
 /// What:
+///  The answer for a commit that stays kept under its side reference,
+///  with the command that takes it.
+/// Why:
+///   Both places that leave a commit of a detached HEAD where it is say the same words.
+///  The command names the commit by its object id,
+///  so it holds no word a person typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return { cannot: `${because}; the commit stays kept at ${keptReference(held.seq)} and git cherry-pick ${held.new} takes it` };
+/// ```
+fn stays_kept(
+    held: &Held,
+    because: &str,
+) -> Settled {
+    return Settled::Cannot {
+        commit: held.new.clone(),
+        because: format!(
+            "{because}; the commit stays kept at `{}` and `git cherry-pick {}` takes it",
+            crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq),
+            held.new
+        ),
+    };
+}
+
+/// What:
 ///  What a record whose batch has no intent left stands for.
 /// Why:
 ///   A kill between the end of a batch and the removal of its record leaves one,
@@ -260,14 +286,7 @@ fn one_for(
             )
             && !landed_below(git, held, &intent, current.as_str())
         {
-            return Settled::Cannot {
-                commit: held.new.clone(),
-                because: format!(
-                    "{because}; the commit stays kept at `{}` and `git cherry-pick {}` takes it",
-                    crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq),
-                    held.new
-                ),
-            };
+            return stays_kept(held, because.as_str());
         }
         if landed_below(git, held, &intent, current.as_str()) {
             // A settlement that lost the branch write to another settlement leaves the records the winner still needs alone
@@ -344,14 +363,7 @@ fn one_for(
                         intent.old.as_str(),
                     )
                 {
-                    return Settled::Cannot {
-                        commit: held.new.clone(),
-                        because: format!(
-                            "{because}; the commit stays kept at `{}` and `git cherry-pick {}` takes it",
-                            crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq),
-                            held.new
-                        ),
-                    };
+                    return stays_kept(held, because.as_str());
                 }
                 // Another settlement may have moved the branch before this refusal: the branch already holds the commit, so
                 //  nothing is forgotten and the outcome is that it is there already.

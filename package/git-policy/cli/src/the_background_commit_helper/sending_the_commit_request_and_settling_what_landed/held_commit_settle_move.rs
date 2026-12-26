@@ -36,23 +36,6 @@ pub fn kept_reference(sequence: u64) -> String {
 }
 
 /// What:
-///  Moves the branch from the value it was read at to `new`,
-///  and removes the side reference the commit was kept on.
-/// Why:
-///  The compare-and-swap is the one step that decides whether this settlement or another one
-///  (another command,
-///  or a landing) moved the branch,
-///  so a commit can never be applied twice.
-///  The message is one argument of `-m`,
-///  never a line of the transaction,
-///  so no byte of it can change the grammar Git reads on standard input
-///  (`AGENTS.md` rules `SYB` and `STB`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// updateRef(['-m', reflog, '--stdin'], `start\nupdate ${ref} ${new} ${old}\ndelete ${scratch}\nprepare\ncommit\n`)
-/// ```
-/// What:
 ///  Why a detached head cannot take this batch,
 ///  or nothing when `HEAD` is still detached at the commit it was made on.
 /// Why:
@@ -92,6 +75,23 @@ pub(crate) fn detached_head_refusal(
     return None;
 }
 
+/// What:
+///  Moves the branch from the value it was read at to `new`,
+///  and removes the side reference the commit was kept on.
+/// Why:
+///  The compare-and-swap is the one step that decides whether this settlement or another one
+///  (another command,
+///  or a landing) moved the branch,
+///  so a commit can never be applied twice.
+///  The message is one argument of `-m`,
+///  never a line of the transaction,
+///  so no byte of it can change the grammar Git reads on standard input
+///  (`AGENTS.md` rules `SYB` and `STB`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// updateRef(['-m', reflog, '--stdin'], `start\nupdate ${ref} ${new} ${old}\ndelete ${scratch}\nprepare\ncommit\n`)
+/// ```
 pub(crate) fn move_branch(
     git: &GitContext,
     held: &Held,

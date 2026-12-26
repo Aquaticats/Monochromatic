@@ -109,6 +109,23 @@ fn wait_for(
     }
 }
 
+/// What:
+///  Ends the service of the scene and the one the wrapped command started.
+/// Why:
+///  The commit service lands a held commit by itself once its lock is gone,
+///  and it holds the index lock while it does:
+///  a control that acts as another Git session in between has to be alone with the repository.
+fn end_every_service(scene: &mut Scene) {
+    drop(scene.service.take());
+    let started: Option<FixtureService> = scene
+        .fixture
+        .service
+        .lock()
+        .expect("the fixture's service")
+        .take();
+    drop(started);
+}
+
 /// A lock a killed Git left,
 /// two minutes old.
 fn plant_a_lock(path: &Path) {
@@ -222,7 +239,7 @@ fn a_held_commit_keeps_what_the_person_staged_while_the_lock_stood() {
         logged.contains(FILE),
         "one line names the path left as the person staged it: {logged}"
     );
-    let _stopped = scene.service.take();
+    end_every_service(&mut scene);
     remove_settled(&scene.fixture);
 }
 
@@ -255,7 +272,7 @@ fn a_held_commit_from_a_detached_head_does_not_land_on_main() {
     );
     assert_eq!(code, Some(0), "the commit is made and held: {said}");
     let held = held_record_of(scene.repo.as_path());
-    let _stopped = scene.service.take();
+    end_every_service(&mut scene);
     std::fs::remove_file(&lock).expect("the holder lets go");
     git(&scene.fixture, &scene.repo, &["switch", "main"]);
     let (resumed, said_now) = command(&scene, &["status"]);
@@ -351,7 +368,7 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     );
     assert_eq!(code, Some(0), "the commit is made and held: {said}");
     let held = held_record_of(scene.repo.as_path());
-    let _stopped = scene.service.take();
+    end_every_service(&mut scene);
     std::fs::remove_file(&lock).expect("the holder lets go");
     // Another session makes the same change on the branch and pushes it before any settlement runs.
     git(&scene.fixture, &scene.repo, &["add", "--", FILE]);
