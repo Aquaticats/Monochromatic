@@ -12,7 +12,10 @@
  @module
  */
 
-import { PACKAGE_TESTS_RUNNER_PROCESSORS, unitTestFilesAtATime, } from './root-unit-test-discovery-workers.ts';
+import {
+  PACKAGE_TESTS_RUNNER_PROCESSORS,
+  unitTestFilesAtATime,
+} from './root-unit-test-discovery-workers.ts';
 
 //region Constants
 

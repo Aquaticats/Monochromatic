@@ -151,12 +151,10 @@ function textWithoutAnsi(line: string,): string {
      The character at this position.
      */
     const character = text.charAt(at,);
-    if (character === ESCAPE_CHARACTER) {
-      if (text.charAt(at + 1,) === '[') {
-        at += 2;
-        while ((at < text.length) && (text.charAt(at,) !== ESCAPE_END)) at += 1;
-        continue;
-      }
+    if ((character === ESCAPE_CHARACTER) && (text.charAt(at + 1,) === '[')) {
+      at += 2;
+      while ((at < text.length) && (text.charAt(at,) !== ESCAPE_END)) at += 1;
+      continue;
     }
     cleaned += character;
   }
@@ -322,7 +320,10 @@ export function fileTimesFromJobLog({ text, }: { readonly text: string; },): rea
      The line as the job printed it.
      */
     const line = jobLogLineText(rawLine,);
-    if ((line === GROUP_END_MARK) || (line === GITHUB_GROUP_END_MARK) || line.startsWith(GITHUB_GROUP_END_MARK,)) {
+    const endsGroup = (line === GROUP_END_MARK)
+      || (line === GITHUB_GROUP_END_MARK)
+      || line.startsWith(GITHUB_GROUP_END_MARK,);
+    if (endsGroup) {
       folder = '';
       continue;
     }
