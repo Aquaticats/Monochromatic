@@ -1113,6 +1113,9 @@ and the benchmark job.
 
 ### Text to post
 
+**Posted on 2026-12-25** as [dprint/jsonc-parser#95](https://github.com/dprint/jsonc-parser/issues/95),
+word for word.
+
 Checked on 2026-12-25:
 
 - The fault exists in 0.34.2,

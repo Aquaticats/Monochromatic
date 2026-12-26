@@ -556,9 +556,9 @@ Title: Fluent style: selected text is black on blue in the dark color scheme
 
 In the dark color scheme of the fluent style, selected text in `LineEdit`, `TextEdit` and `SpinBox` is black on the default blue, `#0078D4`, which is hard to read. In the light color scheme it is white on the same blue.
 
-I expected white in both, as in WinUI, whose [`TextOnAccentFillColorSelectedText`](https://github.com/microsoft/microsoft-ui-xaml/blob/13dc8e5de8/controls/dev/CommonStyles/Common_themeresources_any.xaml#L11) is white in its dark theme too.
+I expected white in both, as in WinUI, whose [`TextOnAccentFillColorSelectedText`](https://github.com/microsoft/microsoft-ui-xaml/blob/13dc8e5/controls/dev/CommonStyles/Common_themeresources_any.xaml#L11) is white in its dark theme too.
 
-[`selection-foreground`](https://github.com/slint-ui/slint/blob/1c70a2ec47/internal/compiler/widgets/fluent/styling.slint#L47-L48) turns black in the dark color scheme while `selection-background` stays the same. `LineEdit` and `SpinBox` use [`accent-foreground`](https://github.com/slint-ui/slint/blob/1c70a2ec47/internal/compiler/widgets/fluent/styling.slint#L46), which turns black as well.
+[`selection-foreground`](https://github.com/slint-ui/slint/blob/1c70a2e/internal/compiler/widgets/fluent/styling.slint#L47-L48) turns black in the dark color scheme while `selection-background` stays the same. `LineEdit` and `SpinBox` use [`accent-foreground`](https://github.com/slint-ui/slint/blob/1c70a2e/internal/compiler/widgets/fluent/styling.slint#L46), which turns black as well.
 
 Making `selection-foreground` white in both and using it in `LineEdit` and `SpinBox` fixes all three. The `widgets-fluent` tests pass with that change to `master`.
 
@@ -583,14 +583,14 @@ export component Example inherits Window {
 
 ### Environment Details
 
-- Slint Version: 1.19.1, and `master` at 1c70a2ec47
-- Platform/OS: Debian 12 in a container, without Wayland or X11
+- Slint Version: 1.19.1, and `master` at 1c70a2e
+- Platform/OS: Debian 12 container, no Wayland or X11
 - Programming Language: Rust
 - Backend/Renderer: Software
 
 ### Product Impact
 
-We build a code viewer with Slint. It is an inconvenience: where we draw text ourselves, we choose the color ourselves.
+An inconvenience for our code viewer.
 
 This report was prepared with Claude Code (claude-opus-5-6).
 ~~~

@@ -34,20 +34,22 @@ with what was checked.
 Each reproduction repository is private until the owner says yes to its report,
 and is deleted when the owner says no.
 
-- In front of the owner:
-  jsonc-parser ([549](https://github.com/Aquaticats/Monochromatic/issues/549)) and
-  hcl-rs,
-  numbers ([552](https://github.com/Aquaticats/Monochromatic/issues/552)).
-- Ready to be asked next:
-  Helix ([608](https://github.com/Aquaticats/Monochromatic/issues/608)),
-  [toml-eslint-parser](../troubleshooting/toml-eslint-parser-long-strings-overflow-the-call-stack.md),
-  hcl-rs,
-  order of the keys (552),
-  pnpm with its pull request ([557](https://github.com/Aquaticats/Monochromatic/issues/557)),
+- Posted,
+  waiting for the projects:
+  [jsonc-parser](https://github.com/dprint/jsonc-parser/issues/95),
+  hcl-rs ([numbers](https://github.com/martinohmann/hcl-rs/issues/602) and [order of the keys](https://github.com/martinohmann/hcl-rs/issues/603)) and
+  [Helix](https://github.com/helix-editor/helix/issues/16591).
+  A question from a maintainer goes to the owner before anything is answered.
+- To ask the owner,
+  the text of each is final:
+  pnpm ([557](https://github.com/Aquaticats/Monochromatic/issues/557)) and its pull request as a question of its own,
   Slint ([606](https://github.com/Aquaticats/Monochromatic/issues/606)),
   json-five ([548](https://github.com/Aquaticats/Monochromatic/issues/548)),
-  xot ([546](https://github.com/Aquaticats/Monochromatic/issues/546)) and
+  xot ([546](https://github.com/Aquaticats/Monochromatic/issues/546)),
+  [toml-eslint-parser](../troubleshooting/toml-eslint-parser-long-strings-overflow-the-call-stack.md) and
   [the declaration plugin of Rolldown](../troubleshooting/rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md).
+  The first four stood open for two hours in the night of 2026-12-25 and closed without an answer,
+  which is no refusal.
 - Open Code Review ([1132](https://github.com/Aquaticats/Monochromatic/issues/1132)):
   ready;
   the owner posts it.
