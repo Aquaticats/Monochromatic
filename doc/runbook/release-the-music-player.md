@@ -625,6 +625,33 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
   a PipeWire output whose first report underruns now passes the scenario,
   which still requires the stream to be linked to the null sink.
 
+The first run for 0.2.0,
+51918166737 of 2026-12-26,
+published nothing.
+Its Flatpak,
+Alpine and Windows for ARM jobs run in a release and in dry runs only,
+and the last whole dry run was a day old (51770634398),
+so what had changed since then showed there first
+(**Written by Claude**):
+
+- Six tests of the sound loop,
+  on Windows for ARM,
+  and one of them also on Alpine and in the push checks,
+  emptied the ring a thousand times before the thread that reads the next song had run once.
+  They wait for it now (`package/music-player/desktop-app/src/pump_sound_for_tests.rs`).
+- The bar for opening ten thousand songs had no figure for the unoptimized build the tests run in.
+  Windows needs 600 to 667 ms there,
+  alone and beside other tests,
+  so starting the job again would not have helped.
+- A test that starts a `dbus-daemon` used the system's own configuration file,
+  which the Flatpak runtime does not have.
+  It brings its own now.
+- The Alpine container that builds the nested compositor saw only that crate's folder,
+  and the crate had begun to name another one by path.
+  It sees the whole `package/` folder now,
+  as the containers of the desktop app do,
+  and `music-player-alpine-action.unit.test.ts` looks at every container.
+
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 
 The owner requested "Publish 0.1.16 after the checks pass".
