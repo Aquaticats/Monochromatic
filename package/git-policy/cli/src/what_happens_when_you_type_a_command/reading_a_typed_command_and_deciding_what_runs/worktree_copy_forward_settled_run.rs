@@ -371,7 +371,10 @@ fn names_only_this_worktree(
 /// const start = linkedHeadStart(invocation, linkedRoot);
 /// ```
 #[cfg(unix)]
-fn linked_head_start(invocation: &Invocation, linked_root: &Path) -> Option<Vec<u8>> {
+fn linked_head_start(
+    invocation: &Invocation,
+    linked_root: &Path,
+) -> Option<Vec<u8>> {
     if let Some(branch) = git_output(
         invocation,
         linked_root,
@@ -458,8 +461,7 @@ fn linked_worktree_command_when_main_served(
         let Some(name) = destination.file_name() else {
             return Some(None);
         };
-        let mut with_branch: Vec<Vec<u8>> =
-            vec![b"-b".to_vec(), name.as_encoded_bytes().to_vec()];
+        let mut with_branch: Vec<Vec<u8>> = vec![b"-b".to_vec(), name.as_encoded_bytes().to_vec()];
         with_branch.extend(rewritten);
         with_branch.push(start);
         return Some(Some(with_branch));
@@ -770,19 +772,30 @@ mod linked_worktree_note_tests {
         let root: PathBuf = fixture(label);
         let main: PathBuf = root.join("main");
         std::fs::create_dir_all(main.as_path()).expect("main folder");
-        git(main.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+        git(
+            main.as_path(),
+            &["init", "--quiet", "--initial-branch=main"],
+        );
         std::fs::write(main.join("one.txt"), "one").expect("first file");
         git(main.as_path(), &["add", "one.txt"]);
-        git(main.as_path(), &["commit", "--quiet", "--message", "one", "--", "one.txt"]);
+        git(
+            main.as_path(),
+            &["commit", "--quiet", "--message", "one", "--", "one.txt"],
+        );
         let first: String = String::from_utf8_lossy(
-            git(main.as_path(), &["rev-parse", "HEAD"]).stdout.as_slice(),
+            git(main.as_path(), &["rev-parse", "HEAD"])
+                .stdout
+                .as_slice(),
         )
         .trim()
         .to_string();
         git(main.as_path(), &["branch", "side-two", first.as_str()]);
         std::fs::write(main.join("two.txt"), "two").expect("second file");
         git(main.as_path(), &["add", "two.txt"]);
-        git(main.as_path(), &["commit", "--quiet", "--message", "two", "--", "two.txt"]);
+        git(
+            main.as_path(),
+            &["commit", "--quiet", "--message", "two", "--", "two.txt"],
+        );
         let linked: PathBuf = main.join(".claude/worktrees/here");
         let linked_text: String = linked.to_str().expect("path text").to_string();
         git(
@@ -799,7 +812,10 @@ mod linked_worktree_note_tests {
         );
         std::fs::write(main.join("three.txt"), "three").expect("third file");
         git(main.as_path(), &["add", "three.txt"]);
-        git(main.as_path(), &["commit", "--quiet", "--message", "three", "--", "three.txt"]);
+        git(
+            main.as_path(),
+            &["commit", "--quiet", "--message", "three", "--", "three.txt"],
+        );
         let destination: PathBuf = main.join(".claude/worktrees/next");
         return (root, main, linked, destination);
     }
@@ -842,17 +858,15 @@ mod linked_worktree_note_tests {
     }
 
     fn head_state(repository: &Path) -> (String, String) {
-        let commit: String = String::from_utf8_lossy(
-            git(repository, &["rev-parse", "HEAD"]).stdout.as_slice(),
-        )
-        .trim()
-        .to_string();
-        let symbolic = git_status(
-            repository,
-            &["symbolic-ref", "--short", "--quiet", "HEAD"],
-        );
+        let commit: String =
+            String::from_utf8_lossy(git(repository, &["rev-parse", "HEAD"]).stdout.as_slice())
+                .trim()
+                .to_string();
+        let symbolic = git_status(repository, &["symbolic-ref", "--short", "--quiet", "HEAD"]);
         let named: String = if symbolic.status.success() {
-            String::from_utf8_lossy(symbolic.stdout.as_slice()).trim().to_string()
+            String::from_utf8_lossy(symbolic.stdout.as_slice())
+                .trim()
+                .to_string()
         } else {
             String::from("detached")
         };
@@ -922,26 +936,26 @@ mod linked_worktree_note_tests {
             let typed_branch: String = typed_state.1.clone();
             let note: String = linked_worktree_note_when_main_served(&invocation, &arguments, true)
                 .expect("the note is written");
-            let command: Vec<Vec<u8>> = linked_worktree_command_when_main_served(&invocation, &arguments, true)
-                .expect("the note is not silent")
-                .expect("the note can write a command");
-            let mut command_words: Vec<OsString> = command
-                .into_iter()
-                .map(OsString::from_vec)
-                .collect();
+            let command: Vec<Vec<u8>> =
+                linked_worktree_command_when_main_served(&invocation, &arguments, true)
+                    .expect("the note is not silent")
+                    .expect("the note can write a command");
+            let mut command_words: Vec<OsString> =
+                command.into_iter().map(OsString::from_vec).collect();
             let command_destination: usize = match read_add_request(command_words.as_slice()) {
                 Some(AddRequest::Create(parsed)) => parsed.operand_positions[0],
                 _ => panic!("the suggested command is a creation"),
             };
             command_words[command_destination] = OsString::from(second_text.as_str());
-            git(main.as_path(), &["worktree", "remove", "--force", destination_text.as_str()]);
+            git(
+                main.as_path(),
+                &["worktree", "remove", "--force", destination_text.as_str()],
+            );
             if !keep_branch && typed_branch != "detached" {
                 git(main.as_path(), &["branch", "-D", typed_branch.as_str()]);
             }
-            let mut suggested_args: Vec<OsString> = vec![
-                OsString::from("worktree"),
-                OsString::from("add"),
-            ];
+            let mut suggested_args: Vec<OsString> =
+                vec![OsString::from("worktree"), OsString::from("add")];
             suggested_args.extend(command_words.iter().cloned());
             let suggested = git_status(main.as_path(), suggested_args.as_slice());
             assert!(
@@ -954,7 +968,10 @@ mod linked_worktree_note_tests {
                 suggested_state, typed_state,
                 "the suggested command makes the same commit and branch for {label}: {note}"
             );
-            git(main.as_path(), &["worktree", "remove", "--force", second_text.as_str()]);
+            git(
+                main.as_path(),
+                &["worktree", "remove", "--force", second_text.as_str()],
+            );
             remove(root.as_path());
         }
     }
