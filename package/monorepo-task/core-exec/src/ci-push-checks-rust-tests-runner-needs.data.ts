@@ -144,6 +144,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/ide/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
+      'apt:fonts-noto-cjk',
+      'apt:fonts-noto-core',
+      'apt:fonts-noto-extra',
       'apt:libgbm1',
       'apt:libinput10',
       'apt:libvulkan1',

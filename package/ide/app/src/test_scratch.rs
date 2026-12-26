@@ -48,6 +48,7 @@ pub(crate) fn scratch_root() -> PathBuf {
 /// however the test ends.
 /// Returns the `io::Result` of the call it replaces,
 /// so call sites keep their `expect` or `?`.
+#[cfg(test)]
 pub(crate) fn scratch() -> std::io::Result<tempfile::TempDir> {
     return tempfile::tempdir_in(scratch_root());
 }

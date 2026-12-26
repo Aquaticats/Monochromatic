@@ -121,15 +121,16 @@ use std::process::Output;
 use tempfile::TempDir;
 
 /// What:
-///     `fn disposable() -> TempDir` makes a fresh folder below Cargo's scratch folder,
-///     whose path `env!` pastes in while the test is built.
+///     `fn disposable() -> TempDir` makes a fresh folder below the package's test scratch root,
+///     which leaves a checkout when a repository above the build directory would change what a fixture sees.
 ///     `-> TempDir` names the type that comes back.
 /// Why:
-///     The system's temporary folder is not used by this repository.
+///     The system's temporary folder is not used by this repository,
+///     and a fixture under a checkout would find the checkout's `.git` above it as a workspace root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const disposable = () => mkdtempDisposable(join(buildScratch, 'inspect-'));
+/// const disposable = () => mkdtempDisposable(join(testScratchRoot(), 'inspect-'));
 /// ```
 fn disposable() -> TempDir {
     // What:     `tempdir_in(..)` makes the folder; `.expect("...")` ends the test with this message when it fails.
@@ -138,9 +139,9 @@ fn disposable() -> TempDir {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return mkdtempDisposable(join(buildScratch, 'inspect-'));
+    // return mkdtempDisposable(join(testScratchRoot(), 'inspect-'));
     // ```
-    return tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable folder");
+    return tempfile::tempdir_in(ide_app::test_scratch_root()).expect("disposable folder");
 }
 
 /// What:
