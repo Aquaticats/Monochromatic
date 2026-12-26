@@ -68,7 +68,7 @@ export function measurementsOfLog({ text, }: { readonly text: string; },): Reado
   /**
    The tables and parsed pieces the loop works on.
    */
-  const state: { readonly tables: Map<string, Map<string, number>>; readonly words: string[]; list: string; item: string; rest: string; afterAt: number; endAt: number; seconds: Absence<number>; } = { tables: new Map(), words: [], list: '', item: '', rest: '', afterAt: 0, endAt: 0, seconds: NOTHING_FOUND, };
+  const state: { readonly tables: Map<string, Map<string, number>>; words: string[]; list: string; item: string; rest: string; afterAt: number; endAt: number; seconds: Absence<number>; } = { tables: new Map(), words: [], list: '', item: '', rest: '', afterAt: 0, endAt: 0, seconds: NOTHING_FOUND, };
   for (const rawLine of text.split("\n",)) {
     if (rawLine.includes(RENEWAL.measuredToken,)) {
       state.words = rawLine.slice(rawLine.indexOf(RENEWAL.measuredToken,) + RENEWAL.measuredToken.length,).trim().split(" ",);
@@ -102,12 +102,12 @@ function middleAndSpreadOf(measurements: readonly number[],): { readonly median:
   /**
    The sorted measurements and the middle one.
    */
-  const state: { readonly sorted: readonly number[]; upper?: number; lower?: number; } = { sorted: [...measurements,].toSorted(function ascending(left: number, right: number,): number { return left - right; },), };
-  state.upper = state.sorted[Math.floor(state.sorted.length / 2,)];
-  if (state.upper === undefined) throw new Error("no measurements have no middle or spread",);
+  const state: { readonly sorted: readonly number[]; upper: number; lower: number; } = { sorted: [...measurements,].toSorted(function ascending(left: number, right: number,): number { return left - right; },), upper: -1, lower: -1, };
+  state.upper = state.sorted[Math.floor(state.sorted.length / 2,)] ?? -1;
+  if (state.upper < 0) throw new Error('no measurements have no middle or spread',);
   if ((state.sorted.length % 2) === 1) return { median: state.upper, spread: (state.sorted.at(-1,) ?? 0) - (state.sorted[0] ?? 0), };
-  state.lower = state.sorted[(state.sorted.length / 2) - 1];
-  if (state.lower === undefined) throw new Error("the lower middle of an even list is absent",);
+  state.lower = state.sorted[(state.sorted.length / 2) - 1] ?? -1;
+  if (state.lower < 0) throw new Error('the lower middle of an even list is absent',);
   return { median: Math.round((state.lower + state.upper) / 2,), spread: (state.sorted.at(-1,) ?? 0) - (state.sorted[0] ?? 0), };
 }
 
@@ -184,8 +184,9 @@ export async function renewedMeasuredTimeFiles({
     if ((state.renewed.size === state.table.size) && [...state.table].every(function same([key, value,],) { return state.renewed.get(key,) === value; },)) continue;
     if (spec.nested) {
       for (const [key, value,] of [...state.renewed.entries(),].toSorted(function byPath([left,], [right,],): number { return left.localeCompare(right,); },)) {
-        state.folders[key.split("/",).slice(0, RENEWAL.packageFolderParts,).join("/",)] ??= {};
-        state.folders[key.split("/",).slice(0, RENEWAL.packageFolderParts,).join("/",)][key.split("/",).slice(RENEWAL.packageFolderParts,).join("/",)] = value;
+        for (const [folder, file,] of [[key.split('/',).slice(0, RENEWAL.packageFolderParts,).join('/',), key.split('/',).slice(RENEWAL.packageFolderParts,).join('/',)],]) {
+          for (const target of [state.folders[folder] ??= {},]) target[file] = value;
+        }
       }
     }
     files.push({ path: spec.path, text: `${JSON.stringify(spec.nested ? state.folders : Object.fromEntries([...state.renewed.entries(),].toSorted(function byPath([left,], [right,],): number { return left.localeCompare(right,); },)), null, 2)}\n`, },);
