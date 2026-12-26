@@ -532,3 +532,157 @@ then build the Windows program with the mend and run ten first ejections
 with it beside ten without,
 in turns,
 in the guest.
+
+## Follow-up: the other opens and looks, and two tests
+
+**Written by Claude.**
+The owner's follow-up recorded that the guest proof stands:
+10 of 10 with the mend
+against 4 of 10 without,
+red and green.
+No guest was run in this follow-up.
+
+One gap the stamp mend opened:
+`peakcache_service/actor_writes.rs::put_batch` called `listed_from_path` for each track,
+and with the mend `None` also means a refused look,
+which dropped the measured decision and the gain.
+`put_batch` now holds one open count for the whole batch
+through `OpenOnTheDrive::unless_the_drive_is_leaving_for_whole_work`;
+when the drive is leaving it returns before touching any gain or listing
+with a debug line.
+A quit still saves its levels,
+so the new guard refuses only a leaving drive,
+not a closed quit gate.
+The two looks and opens inside the batch go through the counted path
+(`listed_from_path_while_the_drive_is_counted`,
+and `FileReadAt::open` itself)
+while that one count is held.
+
+Other refusals read as gone or uncounted music-file opens found and mended:
+
+- `peakcache_handle_listing_and_lookup.rs::refresh_listings`:
+  a refused look told the actor every watched file vanished and dropped its gain.
+  It now skips the whole refresh while the drive is leaving and holds one count
+  through the whole listing pass,
+  using the counted look inside.
+- `controller_measures.rs::report_unplayable_once`:
+  a refused fingerprint was recorded as a new unplayable version.
+  It now holds one count for the whole report and skips while the drive is leaving,
+  using `fingerprint_while_the_drive_is_counted` inside.
+- `measure.rs::report_unreadable`:
+  stops before fingerprinting while the drive is leaving,
+  so a refusal is not sent as an unreadable version.
+- `unplayable_notification_logic.rs::prepare`:
+  a refused fingerprint with no version is skipped instead of announced and remembered.
+- `folder_listing.rs::read_folder_listing_telling`:
+  holds `OpenOnTheDrive::unless_held_still(dir)` for the whole listing;
+  a refused folder answers unanswered,
+  not empty or gone.
+- `disk_view.rs::RealDisk::kind` and `entries`:
+  count their looks and answer `Unanswered` or an unanswered folder
+  when the drive is leaving,
+  so a changed-folder walk drops no track.
+- `folder_presence.rs::is_gone`:
+  holds a listing count and answers not gone while the drive is leaving.
+- `controller_opened_songs_asking.rs::opened_song_presence`:
+  holds one count and answers `NoAnswer` while the drive is leaving.
+- `ui_file_details.rs` and `ui_menu_size.rs`:
+  use `music_player::peakcache::metadata_while_the_drive_stays`,
+  which is now public for the window binary.
+- `peakcache_service/actor.rs::opaque_ref` and
+  `peakcache_service/actor_listing.rs::run_unlock_fallback`:
+  hold a count across their `FileReadAt::open` and content-id read,
+  and do nothing while the drive is leaving.
+- `truepeak.rs` had two spaces before `streaming scan` in a doc comment;
+  now one.
+
+Still found without a mend,
+with their reasons:
+
+- `truepeak_core::cache_content::FileReadAt::open` itself stays uncounted by design;
+  the desktop app's three music-file callers now hold a count around it.
+- `truepeak_core::inputs::probe_inputs_from_file` still reads with `fs::read` uncounted;
+  the desktop app no longer calls it (it uses `truepeak::probe_inputs_from_a_drive_file`),
+  and other platforms were not changed.
+- `peakcache_service/actor_pages.rs` calls `listed_from_path` in one lookup;
+  a refusal only skips that row in that one answer,
+  stores nothing and drops no gain.
+- `peak_swap.rs` and `folder_question_walk.rs::drive_now` read fingerprints and stamps
+  through the counted helper;
+  a refusal leaves that result without a version or stamp,
+  which costs only a repeat measurement or a repeated check,
+  no stored gain.
+- `controller_flow.rs::answer_unplayable_choice` remembers a refused fingerprint as
+  `None` for a file the person chose;
+  no gain is lost.
+- `looking_for_the_saved_drive.rs`,
+  `waiting_for_a_folder.rs`,
+  `named_paths.rs`,
+  `music_folder_cache.rs`,
+  `music_folder_library_service/desktop_cache_folder.rs`,
+  `folder_presence.rs`'s device look,
+  `folder_write_failure_facts.rs`,
+  `drive_of_the_folder.rs` and the app-folder and
+  notification-history files keep raw metadata or file opens.
+  They are folder,
+  hidden-cache or app-config looks or run on opening/looking threads,
+  not music-file opens of the measuring threads.
+  `desktop_cache_folder.rs` reads and writes the hidden folder on the stick;
+  the controller's eject path waits for its worker's write barrier before answering.
+
+Red and green test on the rented machine `mp-eject-fix-1`
+(`mvm --backend gcloud run-commit`,
+8 vCPUs):
+without the mend (`actor_writes.rs` from merge commit `ab07e96d12a`,
+tests kept):
+`FAIL a_write_while_the_drive_is_leaving_keeps_the_gain_and_stores_nothing`
+(`a write while the drive is leaving kept the fresh listing`),
+`FAIL a_called_off_eject_goes_on_storing_its_measured_levels`
+(`the called-off eject kept the fresh listing`),
+`Summary: 2 tests run: 0 passed, 2 failed`.
+With the mend (commit `c91214186cb`):
+`PASS a_write_while_the_drive_is_leaving_keeps_the_gain_and_stores_nothing`,
+`PASS a_called_off_eject_goes_on_storing_its_measured_levels`,
+`Summary: 2 tests run: 2 passed`.
+The full log of that red and green run is scratch `keep/redgreen.log`;
+`keep/fullcheck-one-failed.log` holds the suite run after them.
+
+Checks on that machine (commit `21005fae96b`,
+desktop package):
+`cargo fmt --check` printed no diff (`FMT_OK`);
+`cargo clippy --release --all-targets -- -D warnings` finished (`CLIPPY_OK`);
+the full `cargo nextest run --locked --no-fail-fast` ran 2537 tests:
+2536 passed,
+27 skipped,
+and one failed,
+`measure::tests::whole_unit::a_quit_leaves_the_levels_and_the_locks_that_were_still_to_be_written`,
+because the new batch guard refused writes at a quit.
+After the guard was split to refuse only a leaving drive (`21005fae96b`),
+the three named tests,
+including `a_quit_leaves_the_levels_and_the_locks_that_were_still_to_be_written`,
+passed (`Summary: 3 tests run: 3 passed`),
+with `cargo fmt --check` and Clippy also green;
+that last run's log is scratch `keep/finalcheck.log`.
+The full 2537-test suite was not rerun after that last guard split.
+
+Commits in this follow-up:
+`d769b4ef894` the gains and counted looks,
+`517ce1138ed` rustfmt,
+`57b3697ae36` public metadata look for the window binary,
+`c91214186cb` the two tests,
+`516df4828bd` and `f1686c6f32d` the reading-ahead map,
+`ef2e8d1aecc` and `645028ec60f` explicit returns Clippy asked for,
+`dd0abeaaf5a` quit fixtures listed without the closed gate,
+`21005fae96b` quit guard split.
+
+Scratch `keep/` holds the red and green log,
+the full suite log with its one
+failure,
+and the final check log.
+The machine `mp-eject-fix-1`,
+its template disk
+(`mvm --backend gcloud remove-template mp-eject-fix-1`) and its temporary
+`cargo-shadow` state were removed;
+`mvm --backend gcloud list --prefix mp-eject-fix-1` said no VM begins the prefix,
+and `gcloud compute disks list` and `instances list` filtered by `eject-fix`
+were empty.
