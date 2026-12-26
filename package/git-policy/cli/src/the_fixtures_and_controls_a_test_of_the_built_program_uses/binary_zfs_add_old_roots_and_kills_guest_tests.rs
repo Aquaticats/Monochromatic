@@ -30,14 +30,12 @@ use super::{
     ORIGIN_SNAPSHOT_RECEIPTS_FOLDER,
     ORIGIN_SNAPSHOT_REQUEST_PROPERTY,
     POLL,
-    STOP_VARIABLE,
     WAIT,
     guest,
     output_of_the_started_child,
     spawn_owned,
     the_child_has_ended_without_reaping,
     this_boot,
-    wait_for_waiting_change,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::read_capture;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -326,6 +324,32 @@ fn assert_no_origin_snapshot_mount(nonce: &str) {
         left.is_empty(),
         "no origin snapshot mount is left over: {left:?}"
     );
+}
+
+/// Wait for the add's hold at the capture while the real root handler serves its requests.
+fn wait_for_the_capture_hold_serving_the_handler(
+    fixture: &Fixture,
+    child: &Child,
+    release: &Path,
+) -> String {
+    let started: std::time::Instant = std::time::Instant::now();
+    loop {
+        fixture.run_the_real_handler();
+        let waiting: String =
+            std::fs::read_to_string(release.with_extension("waiting")).unwrap_or_default();
+        if !waiting.is_empty() {
+            return waiting;
+        }
+        assert!(
+            !the_child_has_ended_without_reaping(child),
+            "the add ended before it reached the capture hold"
+        );
+        assert!(
+            started.elapsed() < WAIT,
+            "the add did not reach the capture hold while the real handler served it"
+        );
+        std::thread::sleep(POLL);
+    }
 }
 
 /// A root half without the origin snapshot mount request ends in today's order,
@@ -623,7 +647,8 @@ fn the_capture_records_the_origin_snapshots_private_path_as_its_source() {
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
+    let _held: String =
+        wait_for_the_capture_hold_serving_the_handler(&fixture, &child, release.as_path());
     let record: BindingRecord = fixture.binding(name).expect("the held add's binding");
     let capture = read_capture(fixture.home().as_path(), name)
         .expect("the capture reads")
