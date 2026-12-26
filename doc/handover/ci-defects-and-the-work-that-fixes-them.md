@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T20:52-05:00.
+as of 2026-12-25T21:06-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -80,13 +80,25 @@ Being worked on:
   the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
   A writer divides the files of such a package over machines by their measured times,
   agreed with the session that owns the package.
+- `perf/push-checks-the-typescript-tests-look-at-the-packages-that-import-a-changed-file`:
+  the tests run for every user of a changed package,
+  over any number of steps,
+  so one new helper file in `test-harness/core` runs those of 248 of 265 packages.
+  By the files a package imports,
+  a rough count over nine ranges of `main` gives a median of 57 packages where it is 249 today
+  (highest 226,
+  lowest 9).
+  A writer builds it.
+- two follow-ups of the three narrow lists,
+  which start by themselves once those are on `main`:
+  a new version number in the `package.json` of a lint plugin no longer makes Oxlint check all 227 packages,
+  which it did in at least five of ten ranges,
+  and a change of `push-checks.yml` counts for a check only when it touches the check's own job.
 - speed tests,
   one writer for each:
-  `done/variant-postcss`,
   `file-manager/variant-electron`,
   `ide/app`,
-  `plasma/systemtray-two-rows`,
-  `gradle/switch-library-sites`,
+  `plasma/systemtray-two-rows` (landing),
   `windows-firewall/service-app` together with `windows-access-rust`,
   `windows-firewall/pop-up-app`,
   and both packages of `browser-selector`.
@@ -326,9 +338,12 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **14 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T20:16-05:00.
-  Ten have a writer,
+- **12 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T21:06-05:00,
+  beside `config/mount-860`,
+  a new package without an entry,
+  which its session was told about.
+  Eight have a writer or a landing,
   and four belong to work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,
