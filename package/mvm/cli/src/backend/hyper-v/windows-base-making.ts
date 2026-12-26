@@ -362,6 +362,8 @@ export async function readHostFileBytes({
 
  @param moment - moment the stall was seen, for the file name
 
+ @param label - file name prefix before the moment
+
  @returns local path of the kept picture
 
  @example
@@ -372,10 +374,12 @@ export async function readHostFileBytes({
 export async function keepStallPicture({
   alias,
   hostPath,
+  label = 'windows-base-stall',
   moment,
 }: {
   readonly alias: string;
   readonly hostPath: string;
+  readonly label?: string;
   readonly moment: number;
 },): Promise<string> {
   /**
@@ -401,7 +405,7 @@ export async function keepStallPicture({
    */
   const localPath = join(
     folder,
-    `windows-base-stall-${new Date(moment,)
+    `${label}-${new Date(moment,)
       .toISOString()
       .replaceAll(
         ':',

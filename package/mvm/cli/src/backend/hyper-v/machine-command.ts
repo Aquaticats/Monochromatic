@@ -3,7 +3,10 @@
  */
 
 import type { ExecResult, } from '../../exec.ts';
-import type { HostNoteReady, } from '../hosts/host-note.ts';
+import type {
+  HostNote,
+  HostNoteReady,
+} from '../hosts/host-note.ts';
 import { HYPER_V_GUEST_USER, } from './guest-user.ts';
 import {
   guestCommandLine,
@@ -18,6 +21,24 @@ import {
   readyNoteOf,
 } from './machine-lookup.ts';
 import { startRelay, } from './relay-session.ts';
+import { isWindowsMachineFolder, } from './windows-machine-paths.ts';
+import { windowsMachineExec, } from './windows-machine-host.ts';
+
+/**
+ Whether a note names a Windows machine made from the Windows base.
+
+ @param note - note of a machine
+
+ @returns whether the machine is a Windows machine
+
+ @example
+ ```ts
+ isWindowsMachineNote({ folder: 'C:\\ProgramData\\mvm\\windows-win-1' }); // true
+ ```
+ */
+export function isWindowsMachineNote(note: HostNote,): boolean {
+  return isWindowsMachineFolder(note.folder,);
+}
 
 /**
  Runs one command in a ready machine and answers both streams and its exit
@@ -121,9 +142,6 @@ export async function hyperVExec({
   readonly standardInput?: 'end' | 'forward';
   readonly words: readonly string[];
 },): Promise<ExecResult> {
-  if (standardInput === 'forward') {
-    throw new Error('the hyper-v backend cannot hand a guest command this process\'s standard input: the guest is reached over SSH with no terminal, so write what it reads with mvm push or a shell redirection',);
-  }
   /**
    Host alias and ready note.
    */
@@ -131,6 +149,21 @@ export async function hyperVExec({
     alias,
     note,
   } = await readyNoteOf({ name, },);
+  if (isWindowsMachineNote(note,)) {
+    if (note.state !== 'ready') {
+      throw new Error(`machine ${name} on host ${alias} has an unfinished create note, so Windows cannot be reached yet`,);
+    }
+    return await windowsMachineExec({
+      alias,
+      name,
+      note,
+      standardInput,
+      words,
+    },);
+  }
+  if (standardInput === 'forward') {
+    throw new Error('the hyper-v backend cannot hand a guest command this process\'s standard input: the guest is reached over SSH with no terminal, so write what it reads with mvm push or a shell redirection',);
+  }
   /**
    What the guest command answered.
    */
@@ -204,6 +237,25 @@ export async function hyperVStreamExec({
   } = await readyNoteOf({ name, },);
   if (signal !== undefined)
     signal.throwIfAborted();
+  if (isWindowsMachineNote(note,)) {
+    if (note.state !== 'ready') {
+      throw new Error(`machine ${name} on host ${alias} has an unfinished create note, so Windows cannot be reached yet`,);
+    }
+    /**
+     Captured Windows command result, forwarded as it is.
+     */
+    const windowsResult = await windowsMachineExec({
+      alias,
+      name,
+      note,
+      words,
+    },);
+    if (windowsResult.stdout.length > 0)
+      writeStdoutChunk(Buffer.from(windowsResult.stdout,),);
+    if (windowsResult.stderr.length > 0)
+      writeStderrChunk(Buffer.from(windowsResult.stderr,),);
+    return windowsResult.exitCode;
+  }
   /**
    What the streamed command exited with.
    */

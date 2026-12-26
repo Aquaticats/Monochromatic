@@ -10,7 +10,10 @@
  */
 
 import { spawn, } from 'node:child_process';
-import { createHash, } from 'node:crypto';
+import {
+  createHash,
+  randomUUID,
+} from 'node:crypto';
 import {
   appendFile,
   chmod,
@@ -232,6 +235,9 @@ type AliasWorld = {
   readonly windowsIsoSource?: string;
   readonly hashDelayMs?: number;
   readonly directMode?: string;
+  readonly windowsNeverAnswers?: boolean;
+  readonly windowsStartFails?: string;
+  readonly windowsCorruptTransfer?: boolean;
 };
 
 /**
@@ -362,6 +368,9 @@ async function readWorld({
       ...((typeof parsed.windowsIsoSource) === 'string' ? { windowsIsoSource: parsed.windowsIsoSource, } : {}),
       ...((typeof parsed.hashDelayMs) === 'number' ? { hashDelayMs: parsed.hashDelayMs, } : {}),
       ...((typeof parsed.directMode) === 'string' ? { directMode: parsed.directMode, } : {}),
+      ...(parsed.windowsNeverAnswers === true ? { windowsNeverAnswers: true, } : {}),
+      ...((typeof parsed.windowsStartFails) === 'string' ? { windowsStartFails: parsed.windowsStartFails, } : {}),
+      ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
       ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
@@ -1135,6 +1144,515 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
   },);
 }
 
+//region Windows machines under Hyper-V
+
+/**
+ One Hyper-V machine the stand-in host remembers.
+ */
+type StandInHyperVVM = {
+  readonly id: string;
+  readonly name: string;
+  readonly folder: string;
+  readonly diskPath: string;
+  readonly parentPath: string;
+  state: string;
+  computerName: string;
+  readonly mac: string;
+};
+
+/**
+ File holding the stand-in host's Hyper-V machines for one alias.
+
+ @param alias - SSH alias
+
+ @returns JSON file path
+ */
+function hyperVVmsFile(alias: string,): string {
+  return join(
+    state,
+    alias,
+    'hyperv-vms.json',
+  );
+}
+
+/**
+ Reads the stand-in host's Hyper-V machines.
+
+ @param alias - SSH alias
+
+ @returns machine records
+ */
+async function readHyperVVms(alias: string,): Promise<StandInHyperVVM[]> {
+  try {
+    /**
+     Parsed file value.
+     */
+    const parsed: unknown = JSON.parse(await readFile(
+      hyperVVmsFile(alias,),
+      'utf8',
+    ),);
+    if (!Array.isArray(parsed,))
+      return [];
+    return parsed.filter(isJsonValue,)
+      .map(function toMachine(value,) {
+        return {
+          computerName: textOf(value.computerName,),
+          diskPath: textOf(value.diskPath,),
+          folder: textOf(value.folder,),
+          id: textOf(value.id,),
+          mac: textOf(value.mac,),
+          name: textOf(value.name,),
+          parentPath: textOf(value.parentPath,),
+          state: textOf(value.state,),
+        };
+      },);
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return [];
+  }
+}
+
+/**
+ Writes the stand-in host's Hyper-V machines.
+
+ @param alias - SSH alias
+
+ @param vms - machine records
+ */
+async function writeHyperVVms({
+  alias,
+  vms,
+}: {
+  readonly alias: string;
+  readonly vms: readonly StandInHyperVVM[];
+},): Promise<void> {
+  /**
+   Folder holding the machine file.
+   */
+  const file = hyperVVmsFile(alias,);
+  await mkdir(
+    file.slice(
+      0,
+      file.lastIndexOf('/',),
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    file,
+    JSON.stringify(vms,),
+  );
+}
+
+/**
+ Guest file path in the stand-in guest's own filesystem.
+
+ @param guestPath - path in the guest
+
+ @returns local stand-in path
+ */
+function standInGuestFile(guestPath: string,): string {
+  /**
+   Alias this call reaches.
+   */
+  const alias = process.env
+    .MVM_FAKE_HOST_ALIAS
+    ?? '';
+  /**
+   Path with separators normalized and the drive colon removed.
+   */
+  const clean = guestPath.replaceAll(
+    '\\',
+    '/',
+  )
+    .replaceAll(
+      ':',
+      '',
+    )
+    .replace(
+      /^\/+/, 
+      '',
+    );
+  return join(
+    state,
+    alias,
+    'hyperv-guest',
+    clean,
+  );
+}
+
+/**
+ Models the guest command a PowerShell body runs, for stand-in checks of
+ echo, error and exit words.
+
+ @param body - PowerShell body text
+
+ @returns fake status and both streams
+ */
+function emulateWindowsCommandBody(body: string,): {
+  readonly status: number;
+  readonly stderr: string;
+  readonly stdout: string;
+} {
+  /**
+   Exit status the body names.
+   */
+  const exitMatch = /\bexit\s+(-?\d+)/i.exec(body,);
+  /**
+   Status answered.
+   */
+  const status = (exitMatch === null) ? 0 : Number(exitMatch[1],);
+  /**
+   Standard output collected.
+   */
+  let stdout = '';
+  /**
+   Standard error collected.
+   */
+  let stderr = '';
+  /**
+   cmd /c argument the body names.
+   */
+  const cmdMatch = /'\/c'\s+'((?:''|[^'])*)'/s.exec(body,);
+  if (cmdMatch !== null) {
+    /**
+     cmd command line with quotes restored.
+     */
+    const cmdLine = (cmdMatch[1] ?? '').replaceAll(
+      "''",
+      "'",
+    );
+    for (const part of cmdLine.split('&',)) {
+      /**
+       Trimmed command piece.
+       */
+      const piece = part.trim();
+      if (!/^echo\s+/i.test(piece,))
+        continue;
+      /**
+       Echoed text without its redirection.
+       */
+      const text = piece.replace(
+        /^echo\s+/i,
+        '',
+      );
+      if (text.includes('1>&2',))
+        stderr += `${text.replace(/\s*1>&2\s*$/, '',)}\n`;
+      else
+        stdout += `${text}\n`;
+    }
+  }
+  else {
+    for (const match of body.matchAll(/Write-Output\s+(?:'((?:''|[^'])*)'|"([^"]*)"|([^\r\n]+))/g,)) {
+      /**
+       Written text with doubled quotes restored.
+       */
+      const text = (match[1] ?? match[2] ?? match[3] ?? '').replaceAll(
+        "''",
+        "'",
+      );
+      stdout += `${text.trim()}\n`;
+    }
+  }
+  return {
+    status,
+    stderr,
+    stdout,
+  };
+}
+
+/**
+ Emulates one guest script wrapped by the host's credentials-file wrapper.
+
+ @param args - guest script, forwarded standard input and alias world
+
+ @returns exit status and both streams
+ */
+async function runWindowsGuestInner({
+  forwarded,
+  inner,
+  world,
+}: {
+  readonly forwarded: string;
+  readonly inner: string;
+  readonly world: AliasWorld;
+},): Promise<{
+  readonly status: number;
+  readonly stderr: string;
+  readonly stdout: string;
+}> {
+  /**
+   Alias this call reaches.
+   */
+  const alias = process.env
+    .MVM_FAKE_HOST_ALIAS
+    ?? '';
+  if (inner.includes('# mvm-windows-machine-direct')) {
+    /**
+     Machine identifier the script looks up.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmId = ',
+      script: inner,
+    },);
+    /**
+     Machine record the host knows.
+     */
+    const vm = (await readHyperVVms(alias,)).find(function sameId(entry,) {
+      return entry.id === machineId;
+    },);
+    if (vm === undefined)
+      return {
+        status: 3,
+        stderr: '',
+        stdout: 'VM_GONE\n',
+      };
+    if (world.windowsNeverAnswers === true) {
+      /**
+       Picture path the script would save at the end of its wait.
+       */
+      const picturePath = quotedAfter({
+        marker: '$mvmPicture = ',
+        script: inner,
+      },);
+      /**
+       Lines answered.
+       */
+      let lines = '';
+      if (picturePath !== '') {
+        await mkdir(
+          picturePath.slice(
+            0,
+            Math.max(
+              picturePath.lastIndexOf('/',),
+              picturePath.lastIndexOf('\\',),
+            ),
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          picturePath,
+          'stand-in machine thumbnail bytes\n',
+        );
+        lines += `PICTURE ${picturePath}\n`;
+      }
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `${lines}DIRECT_WAITING 0\n`,
+      };
+    }
+    if (vm.state !== 'Running')
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'DIRECT_WAITING 0\n',
+      };
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `DIRECT_READY ${vm.computerName}\n`,
+    };
+  }
+  if (inner.includes('# mvm-windows-machine-rename')) {
+    /**
+     Machine identifier the script renames.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmId = ',
+      script: inner,
+    },);
+    /**
+     New computer name.
+     */
+    const newName = quotedAfter({
+      marker: '-ArgumentList ',
+      script: inner,
+    },);
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    for (const vm of vms) {
+      if (vm.id === machineId)
+        vm.computerName = newName;
+    }
+    await writeHyperVVms({
+      alias,
+      vms,
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'RENAME_REQUESTED\n',
+    };
+  }
+  if (inner.includes('# mvm-windows-exec')) {
+    /**
+     Machine identifier the script reaches.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmId = ',
+      script: inner,
+    },);
+    /**
+     Machine record, when it stands.
+     */
+    const vm = (await readHyperVVms(alias,)).find(function sameId(entry,) {
+      return entry.id === machineId;
+    },);
+    if (vm === undefined)
+      return {
+        status: 1,
+        stderr: `machine ${machineId} not found\n`,
+        stdout: '',
+      };
+    /**
+     Encoded body script.
+     */
+    const encodedBody = quotedAfter({
+      marker: '$mvmBody = ',
+      script: inner,
+    },);
+    /**
+     Decoded PowerShell body.
+     */
+    const body = Buffer.from(
+      encodedBody,
+      'base64',
+    )
+      .toString('utf16le',);
+    /**
+     Emulated result of the body.
+     */
+    const emulated = emulateWindowsCommandBody(body,);
+    /**
+     Whether the world overrides the command output.
+     */
+    const overridden = (world.execStatus !== undefined) || (world.execStdout !== undefined)
+      || (world.execStderr !== undefined);
+    /**
+     Status reported.
+     */
+    const status = overridden ? (world.execStatus ?? 0) : emulated.status;
+    /**
+     Standard output reported.
+     */
+    const stdout = overridden ? (world.execStdout ?? '') : emulated.stdout;
+    /**
+     Standard error reported.
+     */
+    const stderr = overridden ? (world.execStderr ?? '') : emulated.stderr;
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `MVM_EXIT ${String(status,)}\nMVM_OUT ${Buffer.from(stdout,).toString('base64',)}\nMVM_ERR ${Buffer.from(stderr,).toString('base64',)}\n`,
+    };
+  }
+  if (inner.includes('# mvm-windows-push')) {
+    /**
+     Guest path the script writes.
+     */
+    const guestPath = quotedAfter({
+      marker: '$mvmPath = ',
+      script: inner,
+    },);
+    /**
+     Bytes the caller forwarded on standard input.
+     */
+    const bytes = Buffer.from(
+      forwarded.trim(),
+      'base64',
+    );
+    /**
+     Stand-in guest file path.
+     */
+    const path = standInGuestFile(guestPath,);
+    await mkdir(
+      path.slice(
+        0,
+        path.lastIndexOf('/',),
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      path,
+      bytes,
+    );
+    /**
+     SHA-256 hash the guest reports.
+     */
+    const hash = world.windowsCorruptTransfer === true
+      ? 'F'.repeat(64,)
+      : createHash('sha256',)
+        .update(bytes,)
+        .digest('hex',)
+        .toUpperCase();
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `GUEST_SHA256 ${hash}\nGUEST_SIZE ${String(bytes.length,)}\n`,
+    };
+  }
+  if (inner.includes('# mvm-windows-pull')) {
+    /**
+     Guest path the script reads.
+     */
+    const guestPath = quotedAfter({
+      marker: '$mvmPath = ',
+      script: inner,
+    },);
+    /**
+     Stand-in guest file path.
+     */
+    const path = standInGuestFile(guestPath,);
+    try {
+      /**
+       Guest file bytes.
+       */
+      const bytes = await readFile(path,);
+      /**
+       Bytes printed in DATA lines, altered when the world asks for a corrupt pull.
+       */
+      const sent = world.windowsCorruptTransfer === true
+        ? Buffer.concat([
+          bytes,
+          Buffer.from([0,],),
+        ],)
+        : bytes;
+      /**
+       SHA-256 hash of the guest file.
+       */
+      const hash = createHash('sha256',)
+        .update(bytes,)
+        .digest('hex',)
+        .toUpperCase();
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `GUEST_SHA256 ${hash}\nGUEST_SIZE ${String(bytes.length,)}\nDATA ${sent.toString('base64',)}\n`,
+      };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {
+        status: 2,
+        stderr: '',
+        stdout: 'GUEST_MISSING\n',
+      };
+    }
+  }
+  return {
+    status: 1,
+    stderr: 'stand-in does not know this Windows guest script\n',
+    stdout: '',
+  };
+}
+
+//endregion Windows machines under Hyper-V
+
 /**
  Emulates the PowerShell commands the host files use.
 
@@ -1160,6 +1678,533 @@ async function runPowerShellScript({
   readonly stderr: string;
   readonly stdout: string;
 }> {
+  if (script.includes('# mvm-windows-guest-host')) {
+    /**
+     Credentials file path the outer script reads on the host.
+     */
+    const credentialsPath = quotedAfter({
+      marker: '$mvmCredentials = Get-Content -LiteralPath ',
+      script,
+    },);
+    /**
+     Encoded inner guest script.
+     */
+    const encodedInner = quotedAfter({
+      marker: '$mvmInner = ',
+      script,
+    },);
+    try {
+      /**
+       Parsed credentials file.
+       */
+      const credentials: unknown = JSON.parse(await readFile(
+        credentialsPath,
+        'utf8',
+      ),);
+      if (!isJsonValue(credentials,) || (typeof credentials.password) !== 'string'
+        || (credentials.password === '')) {
+        return {
+          status: 1,
+          stderr: 'the Windows base credentials file holds no password\n',
+          stdout: '',
+        };
+      }
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {
+        status: 1,
+        stderr: `cannot read the Windows base credentials file ${credentialsPath}\n`,
+        stdout: '',
+      };
+    }
+    /**
+     Standard input the outer script forwards to the guest script.
+     */
+    const forwarded = await readAllStdin();
+    /**
+     Decoded inner guest script.
+     */
+    const inner = Buffer.from(
+      encodedInner,
+      'base64',
+    )
+      .toString('utf16le',);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    return await runWindowsGuestInner({
+      forwarded,
+      inner,
+      world,
+    },);
+  }
+  if (script.includes('# mvm-windows-machine-create')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Attempt folder the script makes.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmFolder = ',
+      script,
+    },);
+    /**
+     Child disk path.
+     */
+    const diskPath = quotedAfter({
+      marker: 'New-VHD -Path ',
+      script,
+    },);
+    /**
+     Parent disk path.
+     */
+    const parentPath = quotedAfter({
+      marker: '-ParentPath ',
+      script,
+    },);
+    /**
+     Machine name Hyper-V shows.
+     */
+    const name = quotedAfter({
+      marker: 'New-VM -Name ',
+      script,
+    },);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    if (!await pathStands(parentPath,))
+      return {
+        status: 1,
+        stderr: `New-VHD: the parent disk ${parentPath} does not stand\n`,
+        stdout: '',
+      };
+    await writeFile(
+      diskPath,
+      'stand-in differencing Windows child disk\n',
+    );
+    await writeFile(
+      `${diskPath}.parent`,
+      parentPath,
+    );
+    await writeFile(
+      join(
+        folder,
+        'maker.json',
+      ),
+      JSON.stringify({
+        pid: process.pid,
+        startTime: '2026-12-26T00:00:00.0000000Z',
+      },),
+    );
+    /**
+     Hyper-V identifier chosen for the new machine.
+     */
+    const id = randomUUID();
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    vms.push({
+      computerName: 'mvm-win-base',
+      diskPath,
+      folder,
+      id,
+      mac: `00155D${id.slice(
+        0,
+        6,
+      )}`.toUpperCase(),
+      name,
+      parentPath,
+      state: 'Off',
+    },);
+    await writeHyperVVms({
+      alias,
+      vms,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    if (world.cutOffOnStart === true)
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'CREATE_STALLED\n',
+      };
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `MACHINE_ID ${id}\n`,
+    };
+  }
+  if (script.includes('# mvm-windows-machine-start')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the start script names.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    if (world.windowsStartFails !== undefined)
+      return {
+        status: 1,
+        stderr: `${world.windowsStartFails}\n`,
+        stdout: '',
+      };
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    /**
+     Started machine record, when found.
+     */
+    const vm = vms.find(function sameId(entry,) {
+      return entry.id === machineId;
+    },);
+    if (vm === undefined)
+      return {
+        status: 1,
+        stderr: `Get-VM: machine ${machineId} not found\n`,
+        stdout: '',
+      };
+    vm.state = 'Running';
+    await writeHyperVVms({
+      alias,
+      vms,
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'STARTED\n',
+    };
+  }
+  if (script.includes('Register-ScheduledTask -TaskName ')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Task name the script registers.
+     */
+    const taskName = quotedAfter({
+      marker: 'Register-ScheduledTask -TaskName ',
+      script,
+    },);
+    await recordTask({
+      taskName,
+      tasksFile: join(
+        state,
+        alias,
+        'tasks.json',
+      ),
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'REGISTERED\n',
+    };
+  }
+  if (script.includes('DisallowStartIfOnBatteries : ')) {
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'DisallowStartIfOnBatteries : False\nStopIfGoingOnBatteries : False\nStartWhenAvailable : True\n',
+    };
+  }
+  if (script.includes('Write-Output ("STATE "')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    /**
+     Identifier looked up for the current note.
+     */
+    let lookupId = '';
+    /**
+     Folder looked up for the current note.
+     */
+    let lookupFolder = '';
+    /**
+     Lines of state answered.
+     */
+    let stdout = '';
+    for (const line of script.split('\n',)) {
+      if (line.includes('$mvmVm = Get-VM -Id ')) {
+        lookupId = quotedAfter({
+          marker: '$mvmVm = Get-VM -Id ',
+          script: line,
+        },);
+        lookupFolder = '';
+      }
+      else if (line.includes('$_.Path -eq ')) {
+        lookupFolder = quotedAfter({
+          marker: '$_.Path -eq ',
+          script: line,
+        },);
+        lookupId = '';
+      }
+      else if (line.includes('Write-Output ("STATE "')) {
+        /**
+         Attempt identifier on this line.
+         */
+         const attemptMatch = /\+ '((?:''|[^'])*)'/.exec(line,);
+        /**
+         Attempt identifier.
+         */
+        const attempt = (attemptMatch?.[1] ?? '').replaceAll(
+          "''",
+          "'",
+        );
+        /**
+         Matching machine.
+         */
+        const vm = vms.find(function matched(entry,) {
+          if (lookupId !== '')
+            return entry.id === lookupId;
+          return (entry.folder === lookupFolder)
+            || entry.folder.startsWith(`${lookupFolder}\\`,);
+        },);
+        stdout += (vm === undefined)
+          ? `STATE ${attempt} ended\n`
+          : `STATE ${attempt} ${vm.state}\n`;
+      }
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout,
+    };
+  }
+  if (script.includes('FOLDER_GONE') && script.includes('MAKER_GONE')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Folder the clean-up removes.
+     */
+    const folder = quotedAfter({
+      marker: '$_.Path -eq ',
+      script,
+    },);
+    /**
+     Machine identifier the clean-up also matches, when any.
+     */
+    const machineId = quotedAfter({
+      marker: '$_.Id.ToString() -eq ',
+      script,
+    },);
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    /**
+     Machines removed.
+     */
+    const removed = vms.filter(function matched(entry,) {
+      return (entry.folder === folder) || (entry.folder.startsWith(`${folder}\\`,))
+        || ((machineId !== '') && (entry.id === machineId));
+    },);
+    for (const vm of removed) {
+      await removeTask({
+        taskName: `mvm-deadline-${vm.id}`,
+        tasksFile: join(
+          state,
+          alias,
+          'tasks.json',
+        ),
+      },);
+    }
+    await writeHyperVVms({
+      alias,
+      vms: vms.filter(function kept(entry,) {
+        return !removed.includes(entry,);
+      },),
+    },);
+    await rm(
+      folder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    /**
+     Folder left after removal.
+     */
+    const left = await pathStands(folder,);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `MAKER_GONE\n${left ? 'FOLDER_LEFT' : 'FOLDER_GONE'}\n`,
+    };
+  }
+  if (script.includes('$mvmSeen = @{}')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the destroy names, when any.
+     */
+    const machineId = quotedAfter({
+      marker: 'Get-VM -Id ',
+      script,
+    },);
+    /**
+     Folder the destroy removes.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmFolder = ',
+      script,
+    },);
+    /**
+     Task name the destroy unregisters, when any.
+     */
+    const taskName = quotedAfter({
+      marker: 'Unregister-ScheduledTask -TaskName ',
+      script,
+    },);
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    /**
+     Machines matched by the destroy.
+     */
+    const matched = vms.filter(function matched(entry,) {
+      return ((machineId !== '') && (entry.id === machineId))
+        || (entry.folder === folder) || entry.folder.startsWith(`${folder}\\`,);
+    },);
+    await writeHyperVVms({
+      alias,
+      vms: vms.filter(function kept(entry,) {
+        return !matched.includes(entry,);
+      },),
+    },);
+    if (taskName !== '') {
+      await removeTask({
+        taskName,
+        tasksFile: join(
+          state,
+          alias,
+          'tasks.json',
+        ),
+      },);
+    }
+    await rm(
+      folder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    /**
+     What the host still holds.
+     */
+    const left: string[] = [];
+    for (const entry of matched)
+      left.push(`machine ${entry.id}`,);
+    if (await pathStands(folder,))
+      left.push(`folder ${folder}`,);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: left.length === 0 ? 'GONE\n' : `LEFT ${left.join('; ')}\n`,
+    };
+  }
+  if (script.includes('$mvmTaskVm = Get-VM -Id ')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the deadline script ends.
+     */
+    const machineId = quotedAfter({
+      marker: 'param([string]$MachineId = ',
+      script,
+    },);
+    /**
+     Folder the deadline script removes.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmFolder = ',
+      script,
+    },);
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    await writeHyperVVms({
+      alias,
+      vms: vms.filter(function kept(entry,) {
+        return entry.id !== machineId;
+      },),
+    },);
+    await removeTask({
+      taskName: `mvm-deadline-${machineId}`,
+      tasksFile: join(
+        state,
+        alias,
+        'tasks.json',
+      ),
+    },);
+    await rm(
+      folder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
+    };
+  }
   if (script.includes('New-Item -ItemType Directory -Force -Path ')
     && script.trim()
       .startsWith('New-Item -ItemType Directory -Force -Path ',)

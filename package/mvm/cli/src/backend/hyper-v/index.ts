@@ -172,3 +172,46 @@ export {
   listWindowsBaseCandidates,
   windowsBaseOf,
 } from './windows-base.ts';
+export {
+  NOT_WINDOWS_MACHINE_MARKER,
+  parseWindowsExecResult,
+  parseWindowsGuestFileFacts,
+  parseWindowsMachineMarker,
+  parseWindowsPictureLines,
+  windowsMachineComputerName,
+  windowsMachineMarker,
+  WINDOWS_MACHINE_MARKER_FILE,
+  WINDOWS_MACHINE_PICTURE_FILE,
+  type WindowsMachineMarker,
+} from './windows-machine-facts.ts';
+export {
+  isWindowsMachineFolder,
+  windowsMachineChildPath,
+  windowsMachineFolder,
+  windowsMachineMarkerPath,
+} from './windows-machine-paths.ts';
+export {
+  dataLinesText,
+  windowsGuestHostScript,
+  windowsMachineCommandBody,
+  windowsMachineCreateScript,
+  windowsMachineDirectScript,
+  windowsMachineExecScript,
+  windowsMachinePullScript,
+  windowsMachinePushScript,
+  windowsMachineRenameScript,
+  windowsMachineStartScript,
+} from './windows-machine-scripts.ts';
+export {
+  createWindowsHyperVMachine,
+  HYPERV_WINDOWS_DIRECT_TIMEOUT_ENV,
+  registerMachineDeadline,
+  waitForWindowsMachineDirect,
+  windowsMachineDirectBoundMilliseconds,
+} from './windows-machine.ts';
+export {
+  windowsMachineExec,
+  windowsMachineMarkerOf,
+  windowsMachinePullFile,
+  windowsMachinePushFile,
+} from './windows-machine-host.ts';

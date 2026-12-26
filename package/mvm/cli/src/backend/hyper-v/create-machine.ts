@@ -116,26 +116,18 @@ export async function createHyperVMachine({
   },);
   if (image === 'windows') {
     /**
-     Host alias, resolved for the base maker.
+     Module making a Windows machine, loaded only when one is asked for.
      */
-    const windowsAlias = await hyperVHostAlias((host === undefined ? {} : { host, }),);
-    /**
-     Path of the read-only Windows base, made or renewed as needed.
-     */
-    const windowsBase = await (await import('./windows-base.ts',)).windowsBaseOf({
-      host: {
-        alias: windowsAlias,
-        backends: ['hyper-v',],
-      },
-      onLine: function say(line,) {
-        tagged({
-          tag: createHyperVMachine.name,
-          l,
-        },)
-          .info(line,);
-      },
+    const { createWindowsHyperVMachine, } = await import('./windows-machine.ts');
+    return await createWindowsHyperVMachine({
+      ...(deleteAfter === undefined ? {} : { deleteAfter, }),
+      ...(host === undefined ? {} : { host, }),
+      memoryGiB,
+      name,
+      ...(network === undefined ? {} : { network, }),
+      ...(screen === undefined ? {} : { screen, }),
+      vcpus,
     },);
-    throw new Error(`the Windows base on host ${windowsAlias} stands at ${windowsBase}, and making a Windows machine from it is the next task: no machine was created`,);
   }
   if ((image !== undefined) && (image !== '')
     && (image !== 'ubuntu')

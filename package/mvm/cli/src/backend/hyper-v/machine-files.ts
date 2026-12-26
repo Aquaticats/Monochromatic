@@ -15,8 +15,15 @@ import {
   machinePrivateKeyPath,
   readyNoteOf,
 } from './machine-lookup.ts';
-import { runInMachine, } from './machine-command.ts';
+import {
+  isWindowsMachineNote,
+  runInMachine,
+} from './machine-command.ts';
 import { startRelay, } from './relay-session.ts';
+import {
+  windowsMachinePullFile,
+  windowsMachinePushFile,
+} from './windows-machine-host.ts';
 
 /**
  Copies one local file into a ready machine through the relay.
@@ -54,6 +61,18 @@ export async function hyperVPushFile({
     alias,
     note,
   } = await readyNoteOf({ name, },);
+  if (isWindowsMachineNote(note,)) {
+    if (note.state !== 'ready') {
+      throw new Error(`machine ${name} on host ${alias} has an unfinished create note, so Windows cannot be reached yet`,);
+    }
+    return await windowsMachinePushFile({
+      alias,
+      guestPath,
+      hostPath,
+      name,
+      note,
+    },);
+  }
   /**
    Local file bytes.
    */
@@ -147,6 +166,17 @@ export async function hyperVPullFile({
     alias,
     note,
   } = await readyNoteOf({ name, },);
+  if (isWindowsMachineNote(note,)) {
+    if (note.state !== 'ready') {
+      throw new Error(`machine ${name} on host ${alias} has an unfinished create note, so Windows cannot be reached yet`,);
+    }
+    return await windowsMachinePullFile({
+      alias,
+      guestPath,
+      name,
+      note,
+    },);
+  }
   /**
    Quoted guest path.
    */
