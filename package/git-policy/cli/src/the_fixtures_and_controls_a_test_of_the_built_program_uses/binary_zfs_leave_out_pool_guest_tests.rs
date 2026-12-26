@@ -26,7 +26,6 @@ use git_policy_cli::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_
     TRASH_PARENT,
 };
 use git_policy_cli::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::is_trash_name;
-use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::left_out_changes_name;
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::{
     ChangedPath,
     DifferenceWork,
@@ -74,6 +73,9 @@ use std::process::{
 
 /// The dataset leaf this control adds below the guest pool.
 const DATASET_LEAF: &str = "leave-outs-fixture";
+
+/// The file name suffix of one slot's left-out record in the wrapper's record home.
+const LEFT_OUT_CHANGES_SUFFIX: &str = ".left-out-changes";
 
 /// Where the control's dataset is mounted in the guest.
 const MOUNT: &str = "/root/leave-outs-fixture-mount";
@@ -1009,7 +1011,9 @@ fn report_the_killed_adds_trash(
             }
         }
     }
-    let left_out_record: PathBuf = fixture.home().join(left_out_changes_name(slot));
+    let left_out_record: PathBuf = fixture
+        .home()
+        .join(format!("{slot}{LEFT_OUT_CHANGES_SUFFIX}"));
     let temp_lists: usize = std::fs::read_dir(fixture.home().as_path())
         .map(|listing| {
             return listing
