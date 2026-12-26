@@ -149,9 +149,10 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:libvulkan1',
       'apt:mesa-vulkan-drivers',
       'tool:cargo-about',
+      'tool:ripgrep',
       'tool:slint-viewer',
     ],
-    reason: 'its tests and window test build the source navigator on the runner, where the notices task runs cargo-about, and its window test starts the built source navigator in the nested compositor and times its first picture against an empty Slint window run by slint-viewer, drawing through Mesa\'s llvmpipe CPU Vulkan adapter',
+    reason: 'its tests and window test build the source navigator on the runner, where the notices task runs cargo-about, the tests search through ripgrep, and its window test starts the built source navigator in the nested compositor and times its first picture against an empty Slint window run by slint-viewer, drawing through Mesa\'s llvmpipe CPU Vulkan adapter',
   },
   {
     folder: 'package/linter/monochromatic-lint-closure',
