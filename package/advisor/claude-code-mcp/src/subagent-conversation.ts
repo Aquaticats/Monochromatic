@@ -128,8 +128,12 @@ function oneLineDescription(text: string,): string {
    Trimmed description text.
    */
   const trimmed = text.trim();
-  /* oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded whitespace split on a short description is clearer than a manual scanner. */
+  /* oxlint-disable no-restricted-syntax/no-regex -- one bounded whitespace split on a short description is clearer than a manual scanner. */
+  /**
+   Words of the description, split on whitespace.
+   */
   const words = trimmed.split(/\s+/u,);
+  /* oxlint-enable no-restricted-syntax/no-regex */
   return words.join(' ',);
 }
 
