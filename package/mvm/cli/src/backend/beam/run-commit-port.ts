@@ -109,8 +109,10 @@ async function streamedCommandStatusOnBeam({ name, }: { readonly name: string; }
    Numeric status read from the file.
    */
   const status = Number(text,);
-  if ((!Number.isInteger(status,)) || (status < 0) || (status > 255)
-    || (String(status,) !== text))
+  const isInteger = Number.isInteger(status,);
+  const inRange = (status >= 0) && (status <= 255);
+  const sameDigits = String(status,) === text;
+  if ((!isInteger) || (!inRange) || (!sameDigits))
     return NO_COMMAND_STATUS;
   return status;
 }
@@ -280,7 +282,7 @@ export async function streamBeamCommand({
      Exit status the guest left in its status file, when it finished.
      */
     const status = await streamedCommandStatusOnBeam({ name, },);
-    if (typeof status === 'number')
+    if ((typeof status) === 'number')
       return status;
     throw new Error(BEAM_COMMAND_STATUS_LOST_MESSAGE,);
   }

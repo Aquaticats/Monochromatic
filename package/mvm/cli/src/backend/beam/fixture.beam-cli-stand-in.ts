@@ -1255,9 +1255,10 @@ async function vmExec({
   /**
    Whether this exec is the scenario's refused long-output command.
    */
+  const refusalMatches = (world.execRefusalContains === undefined)
+    || command.join(' ',).includes(world.execRefusalContains,);
   const refusalApplies = (world.execRefusal !== undefined)
-    && ((world.execRefusalContains === undefined)
-      || command.join(' ',).includes(world.execRefusalContains,));
+    && refusalMatches;
   if (refusalApplies) {
     if (world.execRefusalStdout !== undefined) {
       process.stdout
@@ -1359,15 +1360,20 @@ async function vmExec({
   }
   if (
     (command[0] === 'sh')
-    && (command[1] === '-c')
-    && ((typeof command[2]) === 'string')
-    && command[2].startsWith("cat -- '",)
-    && command[2].endsWith("'",)
+      && (command[1] === '-c')
+      && ((typeof command[2]) === 'string')
+      && command[2].startsWith("cat -- '",)
+      && command[2].endsWith("'",)
   ) {
     /**
      Guest path the status-read `cat` names, when this command is one.
      */
-    const guestPath = command[2].slice("cat -- '".length, -1);
+    const catPrefix = "cat -- '";
+    const guestPath = command[2]
+      .slice(
+        catPrefix.length,
+        -1,
+      );
     if (guestPath.length > 0) {
       /**
        Content saved by a push or a scenario.
