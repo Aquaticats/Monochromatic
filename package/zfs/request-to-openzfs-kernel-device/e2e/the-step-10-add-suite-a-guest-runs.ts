@@ -7,7 +7,11 @@ import {
   removeGuestPool,
   addPool,
 } from './fixture.remove-the-guests-own-pool.ts';
-import { addTestSteps, } from './fixture.run-the-zfs-worktree-add-tests.ts';
+import {
+  ORIGIN_SNAPSHOT_ARM,
+  addTestSteps,
+  checkOriginSnapshotLog,
+} from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { wrapperTestsBuild, } from './build-the-wrapper-tests-in-the-guest.ts';
 import {
   RECORD_TIMEOUT_MS,
@@ -148,10 +152,10 @@ async function runAddTests({
     'export HOME=/root',
     `export ${run.environment}`,
     `export ${step10Environment(options)}`,
-    ...addTestSteps(
+    ...addTestSteps({
       role,
-      run.runner,
-    ),
+      runner: run.runner,
+    },),
   ].join('\n',);
   await detachedGuest({
     options,
@@ -209,6 +213,82 @@ export async function step10Arms({
   await runAddTests({
     options,
     role: 'checkout',
+  },);
+}
+
+/**
+ Run only the origin snapshot mount arm in the guest the step 10 pool is on.
+ The arm makes its own accounts, its own checkout folder and its own dataset under the pool,
+ and removes its configuration record and checkout folder when it ends,
+ so a run can prove this one control without the rest of the add suite.
+
+ @param options - guest and logs shared by the run
+
+ @param guest - the guest runner the arm script is sent through
+
+ @param guestCapture - the guest capture the archive digest is read with
+
+ @throws Error when the arm cannot run or printed a SKIP or UNRUN line
+
+ @example
+ ```ts
+ await step10OriginSnapshot({ options, guest, guestCapture, });
+ ```
+ */
+export async function step10OriginSnapshot({
+  options,
+  guest,
+  guestCapture,
+}: {
+  readonly options: Options;
+  readonly guest: GuestRunner;
+  readonly guestCapture: GuestCaptureRunner;
+},): Promise<void> {
+  if (options.addTestsBuildDir !== undefined) {
+    await installZfsAddTestsBuild({
+      options,
+      guest,
+      guestCapture,
+    },);
+  }
+  await guest({
+    options,
+    script: worktreeAddModuleStep({ options, },)
+      .join('\n',),
+    log: 'step10-origin-snapshot-module.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },);
+  if (options.addTestsBuildDir === undefined) {
+    host(wrapperTestsBuild({
+      chosen: options,
+      suite: 'add',
+    },),);
+  }
+  /**
+   Where this run's add tests enter, which environment they read and which runner starts them.
+   */
+  const run = step10TestRunOf(options,);
+  /**
+   The script that runs the one origin snapshot arm.
+   */
+  const script = [
+    'set -eu',
+    `cd ${run.directory}`,
+    'export HOME=/root',
+    `export ${run.environment}`,
+    `export ${step10Environment(options)}`,
+    'unset CLI_GIT_ZFS_ADD_ACCOUNT_ARM CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT',
+    'log=/root/step10-origin-snapshot.log',
+    `if ${run.runner} --no-fail-fast --status-level pass --filterset "test(zfs_add_guest::${ORIGIN_SNAPSHOT_ARM})" > "$log" 2>&1; then status=0; else status=$?; fi`,
+    'tail --lines=100 "$log"',
+    'test "$status" = 0',
+    ...checkOriginSnapshotLog(),
+  ].join('\n',);
+  await guest({
+    options,
+    script,
+    log: 'step10-origin-snapshot-suite.log',
+    timeout: SUITE_TIMEOUT_MS,
   },);
 }
 

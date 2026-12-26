@@ -6624,7 +6624,12 @@ and every step reads the state a kill at the step before it leaves:
   `nodev` and `noexec`
   at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
   below a root-owned private folder with mode `0710` whose only other access is a named-user ACL entry giving the checkout's account search alone,
-  so other accounts cannot reach the nonce even when they share the account's primary group and nobody can exchange the mount point under a standing mount;
+  so other accounts cannot reach the nonce even when they share the account's primary group and the account cannot exchange the mount point under a standing mount;
+  the exchange works at any time for a holder of a private mount namespace made before the mount landed,
+  not only in a race window:
+  the kernel's `is_local_mountpoint` check in `vfs_rename` looks only at the caller's mount namespace,
+  so the rename there succeeds and the mount in the arm's namespace follows the dentry to the new name;
+  the root-owned folder's refusal of the account's rename and the unmount's recorded mount id with `UMOUNT_NOFOLLOW` are what keep an exchange from taking away another filesystem;
   a record is a `0640` file in a `0750` folder below it,
   with a named-user ACL entry giving that account read alone,
   since a record names the nonce,
