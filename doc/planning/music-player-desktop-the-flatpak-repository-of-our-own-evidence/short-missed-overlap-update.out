@@ -1,0 +1,3 @@
++ sudo --non-interactive --user=short --set-home -- env HOME=/home/short XDG_RUNTIME_DIR=/home/short/runtime XDG_DATA_HOME=/home/short/.local/share XDG_CACHE_HOME=/home/short/.cache XDG_CONFIG_HOME=/home/short/.config flatpak update --user --noninteractive
+F: Warning: Treating remote fetch error as non-fatal since app/dev.monochromatic.musicplayer/x86_64/stable is already installed: No such ref 'app/dev.monochromatic.musicplayer/x86_64/stable' in remote music-player
+error: The application dev.monochromatic.musicplayer/x86_64/stable requires the runtime org.freedesktop.Platform/x86_64/26.08 which was not found
