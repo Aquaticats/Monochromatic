@@ -410,7 +410,9 @@ await describe({
                 graph: NO_GRAPH,
                 cargoFolders: new Set(CRATES,),
                 headCommit: HEAD,
-                textAt: one.textAt,
+                textAt: async function textAtOf(request: { readonly commit: string; readonly path: string },): Promise<string> {
+                  return await one.textAt(request,);
+                },
                 jobFilesFrom: async function jobFiles(): Promise<readonly string[]> {
                   return one.jobFiles;
                 },

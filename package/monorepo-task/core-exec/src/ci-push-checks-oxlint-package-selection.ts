@@ -6,10 +6,7 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import type {
-  CommitTextReader,
-  CommitTextsReader,
-} from './ci-push-checks-package-tests-check.ts';
+import type { CommitTextReader, CommitTextsReader, } from './ci-push-checks-package-tests-check.ts';
 import type { LockImpact, } from './ci-push-checks-per-package-lock-impact.ts';
 import {
   OXLINT_PACKAGES_CHECK_ID,
