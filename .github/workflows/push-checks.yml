@@ -1975,13 +1975,13 @@ jobs:
 # folder differs from the restored entry.
       - name: Keep the Gradle build cache entries this build used and name its key
         id: gradle-build-cache-key
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.savesGradleBuildCache == true && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run') && matrix.savesGradleBuildCache == true && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         continue-on-error: true
         env:
           RESTORED_KEY: ${{ steps.gradle-build-cache-restore.outputs.cache-matched-key }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts
       - name: Save the Gradle build cache
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.savesGradleBuildCache == true && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' && steps.gradle-build-cache-key.outcome == 'success' && steps.gradle-build-cache-key.outputs.changed == 'true' }}
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run') && matrix.savesGradleBuildCache == true && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' && steps.gradle-build-cache-key.outcome == 'success' && steps.gradle-build-cache-key.outputs.changed == 'true' }}
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: ~/.gradle/caches/build-cache-1
