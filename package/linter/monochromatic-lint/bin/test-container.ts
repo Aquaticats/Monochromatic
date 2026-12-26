@@ -15,6 +15,7 @@ import {
   join,
   relative,
   resolve,
+  sep,
 } from 'node:path';
 
 import {
@@ -126,7 +127,7 @@ async function buildAndRun({
   );
   const repositoryRoot = resolve(source, '../../..');
   const repository = diskCrateRepository({ root: repositoryRoot });
-  const crateFolder = relative(repositoryRoot, source).split(String.fromCharCode(92)).join('/');
+  const crateFolder = relative(repositoryRoot, source).split(sep).join('/');
   const dependencyFiles = [
     'Cargo.toml',
     'Cargo.lock',

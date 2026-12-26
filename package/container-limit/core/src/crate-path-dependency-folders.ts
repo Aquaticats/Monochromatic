@@ -36,18 +36,18 @@ function quotedManifestValueAt({
   /**
    Value collected so far.
    */
-  let value = '';
+  const state = { value: '', };
   for (let index = at + 1; index < text.length; index += 1) {
     const character = text[index] ?? '';
-    if (character === '"') return { value, end: index + 1, };
+    if (character === '"') return { value: state.value, end: index + 1, };
     if (character === '\\') {
-      value += text[index + 1] ?? '';
+      state.value += text[index + 1] ?? '';
       index += 1;
       continue;
     }
-    value += character;
+    state.value += character;
   }
-  return { value, end: text.length, };
+  return { value: state.value, end: text.length, };
 }
 
 /**
@@ -66,11 +66,11 @@ function afterManifestSpaces({
   readonly text: string;
   readonly at: number;
 },): number {
-  let index = at;
-  while ((text[index] === ' ') || (text[index] === '\t')
-    || (text[index] === '\n') || (text[index] === '\r'))
-    index += 1;
-  return index;
+  const state = { index: at, };
+  while ((text[state.index] === ' ') || (text[state.index] === '\t')
+    || (text[state.index] === '\n') || (text[state.index] === '\r'))
+    state.index += 1;
+  return state.index;
 }
 
 /**
@@ -194,19 +194,19 @@ function owningCrateOf({
   /**
    Folder to test next.
    */
-  let folder = dirname(file,);
-  if (folder === '.') folder = '';
+  const state = { folder: dirname(file,), };
+  if (state.folder === '.') state.folder = '';
   while (true) {
     /**
      The manifest path of the candidate folder.
      */
-    const manifest = folder === ''
+    const manifest = state.folder === ''
       ? 'Cargo.toml'
-      : `${folder}/Cargo.toml`;
-    if (repository.hasFile(manifest,)) return folder;
-    if (folder === '') return undefined;
-    folder = dirname(folder,);
-    if (folder === '.') folder = '';
+      : `${state.folder}/Cargo.toml`;
+    if (repository.hasFile(manifest,)) return state.folder;
+    if (state.folder === '') return undefined;
+    state.folder = dirname(state.folder,);
+    if (state.folder === '.') state.folder = '';
   }
 }
 

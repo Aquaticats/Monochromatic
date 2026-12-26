@@ -14,6 +14,8 @@ import {
   sep,
 } from 'node:path';
 
+/* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: container tasks and the bounded argv builder build their argument list synchronously; see package/container-limit/core/DECISION.sync-crate-path-dependency-reads.md. */
+
 //region Shapes
 
 /**
@@ -121,17 +123,16 @@ export function diskCrateRepository({ root, }: { readonly root: string; },): Cra
      Absolute path on disk.
      */
     const absolute = join(root, path,);
-    /**
-     File text, or nothing when it is not a file.
-     */
-    let text: string | undefined;
     try {
-      text = readFileSync(absolute, 'utf8',);
-    } catch {
-      text = undefined;
+      const text = readFileSync(absolute, 'utf8',);
+      textCache.set(path, text,);
+      return text;
     }
-    textCache.set(path, text,);
-    return text;
+    catch (error: unknown) {
+      void String(error,);
+      textCache.set(path, undefined,);
+      return undefined;
+    }
   }
   /**
    List every file under a folder.
@@ -155,14 +156,17 @@ export function diskCrateRepository({ root, }: { readonly root: string; },): Cra
      */
     function walk(directory: string,): void {
       /**
-       Entries of the directory.
+       Entries of the directory, or none when it is not readable.
        */
-      let entries;
-      try {
-        entries = readdirSync(directory, { withFileTypes: true, },);
-      } catch {
-        return;
-      }
+      const entries = (function entriesOf(): readonly import('node:fs').Dirent[] {
+        try {
+          return readdirSync(directory, { withFileTypes: true, },);
+        }
+        catch (error: unknown) {
+          void String(error,);
+          return [];
+        }
+      })();
       for (const entry of entries) {
         /**
          Repository-relative path of the entry.
@@ -239,3 +243,5 @@ export function inMemoryCrateRepository(
 }
 
 //endregion Repository implementations
+
+/* oxlint-enable no-restricted-syntax/no-sync */

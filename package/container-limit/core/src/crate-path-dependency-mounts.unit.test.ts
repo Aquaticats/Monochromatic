@@ -39,7 +39,7 @@ await describe({
   children: [
     it({
       name: 'reads a direct path dependency from the manifest',
-      fn: () => {
+      fn: async () => {
         const repository = inMemoryCrateRepository({
           'package/app/Cargo.toml': '[dependencies]\nlib = { path = "../lib" }\n',
           'package/lib/Cargo.toml': '[package]\nname = "lib"\n',
@@ -52,7 +52,7 @@ await describe({
     },),
     it({
       name: 'follows a dependency of a dependency',
-      fn: () => {
+      fn: async () => {
         const repository = inMemoryCrateRepository({
           'package/app/Cargo.toml': '[dependencies]\nlib = { path = "../lib" }\n',
           'package/lib/Cargo.toml': '[dependencies]\ncore = { path = "../core" }\n',
@@ -66,7 +66,7 @@ await describe({
     },),
     it({
       name: 'reads a dev-dependency from the manifest',
-      fn: () => {
+      fn: async () => {
         const repository = inMemoryCrateRepository({
           'package/app/Cargo.toml':
             '[dev-dependencies]\ntime-growth = { path = "../time-growth/core-rust" }\n',
@@ -80,7 +80,7 @@ await describe({
     },),
     it({
       name: 'counts #[path] and include! of files outside the crate',
-      fn: () => {
+      fn: async () => {
         const repository = inMemoryCrateRepository({
           'package/app/Cargo.toml': '[package]\nname = "app"\n',
           'package/app/tests/growth.rs':
@@ -98,7 +98,7 @@ await describe({
     },),
     it({
       name: 'accepts a dependency covered by a parent-folder mount',
-      fn: () => {
+      fn: async () => {
         const repository = inMemoryCrateRepository({
           'package/app/Cargo.toml': '[dependencies]\nlib = { path = "../lib" }\n',
           'package/lib/Cargo.toml': '[package]\nname = "lib"\n',
@@ -113,7 +113,7 @@ await describe({
     },),
     it({
       name: 'reports a dependency mounted at the wrong container path',
-      fn: () => {
+      fn: async () => {
         const repository = inMemoryCrateRepository({
           'package/app/Cargo.toml': '[dependencies]\nlib = { path = "../lib" }\n',
           'package/lib/Cargo.toml': '[package]\nname = "lib"\n',
@@ -132,7 +132,7 @@ await describe({
     },),
     it({
       name: 'does not judge a task without a crate',
-      fn: () => {
+      fn: async () => {
         const repository = inMemoryCrateRepository({ 'package/app/README.md': 'text\n', },);
         expect(missingPathDependencyMountsForCrate({
           crate: 'package/app',
@@ -245,25 +245,28 @@ function targetsOfBuild(text: string,): readonly {
     if (text[index] !== '\n') continue;
     const line = text.slice(lineStart, index,);
     if (line.endsWith('(',) && !line.startsWith(' ',) && !line.startsWith('#',)) {
-      const nameMatch = /name="([^"]+)"/u.exec(
-        text.slice(index, index + 200,),
-      );
-      if (nameMatch !== null) {
-        const blockEnd = text.indexOf('\n)\n', index,);
-        const block = text.slice(
-          lineStart,
-          blockEnd === (-1)
-            ? text.length
-            : blockEnd + 3,
-        );
-        targets.push({
-          name: nameMatch[1] ?? '',
-          block,
-          args: argumentWords({
+      const nearby = text.slice(index, index + 200,);
+      const nameAt = nearby.indexOf('name="',);
+      if (nameAt !== (-1)) {
+        const valueStart = nameAt + 'name="'.length;
+        const valueEnd = nearby.indexOf('"', valueStart,);
+        if (valueEnd !== (-1)) {
+          const blockEnd = text.indexOf('\n)\n', index,);
+          const block = text.slice(
+            lineStart,
+            blockEnd === (-1)
+              ? text.length
+              : blockEnd + 3,
+          );
+          targets.push({
+            name: nearby.slice(valueStart, valueEnd,),
             block,
-            argument: 'args',
-          },),
-        });
+            args: argumentWords({
+              block,
+              argument: 'args',
+            },),
+          });
+        }
       }
     }
     lineStart = index + 1;
@@ -316,18 +319,23 @@ function scriptPathsIn(text: string,): readonly string[] {
   for (let index = 0; index < text.length - 2; index += 1) {
     if ((text[index] !== '.') || (text[index + 1] !== 't') || (text[index + 2] !== 's'))
       continue;
-    if ((text[index + 3] !== undefined) && /[A-Za-z0-9_]/u.test(text[index + 3] ?? '',))
+    const nextCharacter = text[index + 3] ?? '';
+    if (((nextCharacter >= 'a') && (nextCharacter <= 'z'))
+      || ((nextCharacter >= 'A') && (nextCharacter <= 'Z'))
+      || ((nextCharacter >= '0') && (nextCharacter <= '9'))
+      || (nextCharacter === '_'))
       continue;
     let start = index;
     while (start > 0) {
       const character = text[start - 1] ?? '';
-      if (!/[A-Za-z0-9_./-]/u.test(character,)) break;
+      const pathCharacter = ((character >= 'a') && (character <= 'z'))
+        || ((character >= 'A') && (character <= 'Z'))
+        || ((character >= '0') && (character <= '9'))
+        || (character === '_') || (character === '.') || (character === '/') || (character === '-');
+      if (!pathCharacter) break;
       start -= 1;
     }
     const found = text.slice(start, index + 3,);
-    if ((found.includes('/',)) && !found.startsWith('//',) && existsSync(resolve(start === 0 ? '.' : '', found,)) === false) {
-      // The path is resolved against the package folder by the caller; existence is checked there.
-    }
     if (found.includes('/',) && !paths.includes(found,)) paths.push(found,);
     index += 2;
   }
@@ -361,10 +369,12 @@ function localScriptText({
   readonly depth?: number;
 },): string {
   if ((depth > 2) || visiting.has(path,)) return '';
+  const normalizedPath = posix.normalize(path,);
+  if (normalizedPath.includes('container-limit/core/src/',)) return '';
   visiting.add(path,);
   const candidates = [
-    join(root, folder, path,),
-    join(root, path,),
+    join(root, folder, normalizedPath,),
+    join(root, normalizedPath,),
   ];
   const absolute = candidates.find((candidate,) => existsSync(candidate,),);
   if (absolute === undefined) return '';
@@ -417,16 +427,25 @@ function evaluatedPath({
     at: 0,
   },);
   if ((quoted !== undefined) && (quoted.end === trimmed.length)) return quoted.value;
-  const resolveMatch = /^(?:process\.getBuiltinModule\('node:path'\)\.)?resolve\((.+),\s*'([^']+)'\)$/u.exec(trimmed,);
-  if (resolveMatch !== null) {
-    const baseExpression = resolveMatch[1] ?? '';
-    const base = evaluatedPath({
-      expression: baseExpression,
-      folder,
-      constants,
-      depth: depth + 1,
-    },);
-    if (base !== undefined) return resolve(base, resolveMatch[2] ?? '',);
+  const resolvePrefix = trimmed.startsWith('resolve(',)
+    ? 'resolve('
+    : (trimmed.startsWith("process.getBuiltinModule('node:path').resolve(",)
+      ? "process.getBuiltinModule('node:path').resolve("
+      : '');
+  if ((resolvePrefix !== '') && trimmed.endsWith(')',)) {
+    const inside = trimmed.slice(resolvePrefix.length, -1,);
+    const commaAt = inside.lastIndexOf(", '",);
+    if (commaAt !== (-1)) {
+      const baseExpression = inside.slice(0, commaAt,).trim();
+      const relativeValue = inside.slice(commaAt + ", '".length, -1,);
+      const base = evaluatedPath({
+        expression: baseExpression,
+        folder,
+        constants,
+        depth: depth + 1,
+      },);
+      if (base !== undefined) return resolve(base, relativeValue,);
+    }
   }
   if (constants.has(trimmed,)) {
     return evaluatedPath({
@@ -484,10 +503,9 @@ function evaluatedVolumeSegment({
   readonly constants: ReadonlyMap<string, string>;
 },): string | undefined {
   if (!segment.includes('${',)) return segment;
-  const whole = /^\$\{(.+)\}$/.exec(segment,);
-  if (whole !== null) {
+  if (segment.startsWith('${',) && segment.endsWith('}',) && (segment.indexOf('}${',) === (-1))) {
     return evaluatedPath({
-      expression: whole[1] ?? '',
+      expression: segment.slice(2, -1,),
       folder,
       constants,
     },);
@@ -535,12 +553,10 @@ function evaluatedVolumeSegment({
  */
 function taskMounts({
   scriptText,
-  targetText,
   folder,
   root,
 }: {
   readonly scriptText: string;
-  readonly targetText: string;
   readonly folder: string;
   readonly root: string;
 },): {
@@ -551,8 +567,21 @@ function taskMounts({
   const absoluteFolder = join(root, folder,);
   const constants = new Map<string, string>();
   for (const line of scriptText.split('\n',)) {
-    const match = /^\s*(?:const|let)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*([^;]+);?\s*$/u.exec(line,);
-    if (match !== null) constants.set(match[1] ?? '', match[2] ?? '',);
+    const trimmed = line.trim();
+    const declaration = trimmed.startsWith('const ',)
+      ? trimmed.slice('const '.length,)
+      : (trimmed.startsWith('let ',)
+        ? trimmed.slice('let '.length,)
+        : '');
+    if (declaration === '') continue;
+    const equalsAt = declaration.indexOf('=',);
+    if (equalsAt === (-1)) continue;
+    const name = declaration.slice(0, equalsAt,).trim();
+    const trimmedValue = declaration.slice(equalsAt + 1,).trim();
+    const value = trimmedValue.endsWith(';',)
+      ? trimmedValue.slice(0, -1,)
+      : trimmedValue;
+    constants.set(name, value,);
   }
   const mounts: CrateFolderMount[] = [];
   function addMount({
@@ -576,45 +605,73 @@ function taskMounts({
         containerFolder: posix.normalize(container,),
       },);
   }
-  const repositoryMounts = /repositoryMounts\s*=\s*\[([\s\S]*?)\n\s*\]/u.exec(scriptText,);
-  if (repositoryMounts !== null) {
-    const pairPattern = /\[\s*'([^']*)'\s*,\s*'([^']*)'\s*\]/gu;
-    for (const pair of (repositoryMounts[1] ?? '').matchAll(pairPattern,)) {
+  const repositoryStart = scriptText.indexOf('const repositoryMounts = [',);
+  if (repositoryStart !== (-1)) {
+    const lineEnd = scriptText.indexOf('\n', repositoryStart,);
+    const mountText = scriptText.slice(
+      repositoryStart,
+      lineEnd === (-1) ? scriptText.length : lineEnd,
+    );
+    for (let index = 0; index < mountText.length; index += 1) {
+      if (mountText[index] !== '[') continue;
+      const hostStart = mountText.indexOf("'", index,);
+      if (hostStart === (-1)) continue;
+      const hostEnd = mountText.indexOf("'", hostStart + 1,);
+      const containerStart = mountText.indexOf("'", hostEnd + 1,);
+      const containerEnd = mountText.indexOf("'", containerStart + 1,);
+      if ((hostEnd === (-1)) || (containerStart === (-1)) || (containerEnd === (-1))) continue;
       addMount({
-        host: pair[1] ?? '',
-        container: pair[2] ?? '',
+        host: mountText.slice(hostStart + 1, hostEnd,),
+        container: mountText.slice(containerStart + 1, containerEnd,),
       },);
+      index = containerEnd;
     }
   }
-  const volumePattern = /(?:'--volume'|"--volume"|'-v'|"-v")\s*,\s*(?:`([^`]*)`|'([^']*)'|"([^"]*)")/gu;
-  for (const found of scriptText.matchAll(volumePattern,)) {
-    const spec = found[1] ?? found[2] ?? found[3] ?? '';
-    if (spec === '') continue;
-    const parts = volumeParts(spec,);
-    const host = evaluatedVolumeSegment({
-      segment: parts[0] ?? '',
-      folder: absoluteFolder,
-      constants,
-    },);
-    const container = evaluatedVolumeSegment({
-      segment: parts[1] ?? '',
-      folder: absoluteFolder,
-      constants,
-    },);
-    if ((host !== undefined) && (container !== undefined) && container.startsWith('/',))
-      addMount({
-        host,
-        container,
+  for (const token of ["'--volume'", '"--volume"', "'-v'", '"-v"',]) {
+    for (let at = scriptText.indexOf(token,); at !== (-1); at = scriptText.indexOf(token, at + token.length,)) {
+      let next = at + token.length;
+      while ((scriptText[next] === ' ') || (scriptText[next] === '\t') || (scriptText[next] === '\n')) next += 1;
+      if (scriptText[next] !== ',') continue;
+      next += 1;
+      while ((scriptText[next] === ' ') || (scriptText[next] === '\t') || (scriptText[next] === '\n')) next += 1;
+      const literal = stringAt({
+        text: scriptText,
+        at: next,
       },);
+      if (literal === undefined) continue;
+      const parts = volumeParts(literal.value,);
+      const host = evaluatedVolumeSegment({
+        segment: parts[0] ?? '',
+        folder: absoluteFolder,
+        constants,
+      },);
+      const container = evaluatedVolumeSegment({
+        segment: parts[1] ?? '',
+        folder: absoluteFolder,
+        constants,
+      },);
+      if ((host !== undefined) && (container !== undefined) && container.startsWith('/',))
+        addMount({
+          host,
+          container,
+        },);
+    }
   }
-  const helperFolder = /containerCrateFolder:\s*'([^']*)'/u.exec(scriptText,);
+  const helperAt = scriptText.indexOf('pathDependencyVolumeArguments',);
+  let helperContainerCrateFolder: string | undefined;
+  if (helperAt !== (-1)) {
+    const folderAt = scriptText.indexOf('containerCrateFolder:', helperAt,);
+    const quoteAt = folderAt === (-1) ? (-1) : scriptText.indexOf("'", folderAt,);
+    const quoteEnd = quoteAt === (-1) ? (-1) : scriptText.indexOf("'", quoteAt + 1,);
+    if (quoteEnd !== (-1)) helperContainerCrateFolder = scriptText.slice(quoteAt + 1, quoteEnd,);
+  }
   return {
     mounts,
     usesDerivedMounts: (scriptText.includes('pathDependencyVolumeArguments',)
       || scriptText.includes('pathDependencyClosureOfCrate',)
       || scriptText.includes('pathDependencyFoldersOfCrate',)
       || scriptText.includes('cratePathDependencyCopyEntries',)),
-    ...(helperFolder === null ? {} : { helperContainerCrateFolder: helperFolder[1] ?? '', }),
+    ...(helperContainerCrateFolder === undefined ? {} : { helperContainerCrateFolder, }),
   };
 }
 
@@ -661,7 +718,6 @@ function auditRepository(root: string,): {
       }
       const { mounts, usesDerivedMounts, helperContainerCrateFolder, } = taskMounts({
         scriptText,
-        targetText: target.block,
         folder,
         root,
       },);
@@ -729,7 +785,7 @@ await describe({
   children: [
     it({
       name: 'mounts each path dependency its crate reads, transitively and through #[path] and include!',
-      fn: () => {
+      fn: async () => {
         const root = resolve(import.meta.dirname, '../../../..',);
         const { tasks, findings, } = auditRepository(root,);
         expect(tasks.length,).toBeGreaterThan(25,);

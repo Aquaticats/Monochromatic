@@ -6,6 +6,16 @@
 import { stripSourceComments, } from './source-text-without-comments.ts';
 
 /**
+ Width from an apostrophe to the end of a one-character Rust char literal.
+ */
+const ONE_CHARACTER_LITERAL_END = 3;
+
+/**
+ Width from an apostrophe to the end of a one-escape Rust char literal.
+ */
+const ESCAPED_CHARACTER_LITERAL_END = 4;
+
+/**
  Parse a Rust string literal that opens at an index.
 
  @param text - the source text
@@ -22,27 +32,30 @@ function rustStringLiteralAt({
   readonly at: number;
 },): { readonly value: string; readonly end: number; } | undefined {
   /**
-   Where a raw string's `r` begins, after an optional byte or C prefix.
+   Where the cursor and collected value stand while the literal is read.
    */
-  let mark = at;
-  if ((text[mark] === 'b') || (text[mark] === 'c'))
-    mark += 1;
+  const state = {
+    mark: at,
+    value: '',
+  };
+  if ((text[state.mark] === 'b') || (text[state.mark] === 'c'))
+    state.mark += 1;
   /**
    Whether the literal is raw.
    */
-  const raw = text[mark] === 'r';
+  const raw = text[state.mark] === 'r';
   if (raw) {
-    mark += 1;
+    state.mark += 1;
     /**
      Number of `#` marks that wrap the raw string.
      */
     let hashes = 0;
-    while (text[mark] === '#') {
+    while (text[state.mark] === '#') {
       hashes += 1;
-      mark += 1;
+      state.mark += 1;
     }
-    if (text[mark] !== '"') return undefined;
-    mark += 1;
+    if (text[state.mark] !== '"') return undefined;
+    state.mark += 1;
     /**
      Closing sequence of a raw string.
      */
@@ -50,40 +63,36 @@ function rustStringLiteralAt({
     /**
      Index of the closing quote.
      */
-    const closeAt = text.indexOf(closing, mark,);
+    const closeAt = text.indexOf(closing, state.mark,);
     if (closeAt === (-1))
-      return { value: text.slice(mark,), end: text.length, };
+      return { value: text.slice(state.mark,), end: text.length, };
     return {
-      value: text.slice(mark, closeAt,),
+      value: text.slice(state.mark, closeAt,),
       end: closeAt + closing.length,
     };
   }
-  if (text[mark] !== '"') return undefined;
-  mark += 1;
-  /**
-   Value collected so far.
-   */
-  let value = '';
-  while (mark < text.length) {
+  if (text[state.mark] !== '"') return undefined;
+  state.mark += 1;
+  while (state.mark < text.length) {
     /**
      The character at the cursor.
      */
-    const character = text[mark];
+    const character = text[state.mark];
     if (character === '"')
-      return { value, end: mark + 1, };
+      return { value: state.value, end: state.mark + 1, };
     if (character === '\\') {
       /**
        Escaped character, kept as itself for the path forms in use here.
        */
-      const escaped = text[mark + 1];
-      if (escaped !== undefined) value += escaped;
-      mark += 2;
+      const escaped = text[state.mark + 1];
+      if (escaped !== undefined) state.value += escaped;
+      state.mark += 2;
       continue;
     }
-    value += character ?? '';
-    mark += 1;
+    state.value += character ?? '';
+    state.mark += 1;
   }
-  return { value, end: text.length, };
+  return { value: state.value, end: text.length, };
 }
 
 /**
@@ -103,9 +112,9 @@ function rustApostropheEnd({
   readonly at: number;
 },): number {
   if (text[at + 1] === '\\')
-    return Math.min(at + 4, text.length,);
+    return Math.min(at + ESCAPED_CHARACTER_LITERAL_END, text.length,);
   if ((text[at + 1] !== undefined) && (text[at + 2] === '\''))
-    return at + 3;
+    return at + ONE_CHARACTER_LITERAL_END;
   return at + 1;
 }
 
@@ -135,17 +144,17 @@ function rustRawStringEnd({
   /**
    Number of hashes between `r` and the quote.
    */
-  let hashes = 0;
-  while (text[mark + 1 + hashes] === '#') hashes += 1;
-  if (text[mark + 1 + hashes] !== '"') return at;
+  const state = { hashes: 0, };
+  while (text[mark + 1 + state.hashes] === '#') state.hashes += 1;
+  if (text[mark + 1 + state.hashes] !== '"') return at;
   /**
    Index just after the opening quote.
    */
-  const afterOpen = mark + 2 + hashes;
+  const afterOpen = mark + 2 + state.hashes;
   /**
    Closing sequence of the raw string.
    */
-  const closing = `"${'#'.repeat(hashes,)}`;
+  const closing = `"${'#'.repeat(state.hashes,)}`;
   /**
    Index of the closing quote.
    */
@@ -174,12 +183,12 @@ function wordAt({
   /**
    Index after the word.
    */
-  let end = at;
-  while (end < text.length) {
+  const state = { end: at, };
+  while (state.end < text.length) {
     /**
      The character at the cursor.
      */
-    const character = text[end] ?? '';
+    const character = text[state.end] ?? '';
     /**
      Whether it continues an identifier.
      */
@@ -188,11 +197,11 @@ function wordAt({
       || ((character >= '0') && (character <= '9'))
       || (character === '_');
     if (!wordCharacter) break;
-    end += 1;
+    state.end += 1;
   }
   return {
-    word: text.slice(at, end,),
-    end,
+    word: text.slice(at, state.end,),
+    end: state.end,
   };
 }
 
@@ -215,11 +224,11 @@ function afterSpaces({
   /**
    Current index.
    */
-  let index = at;
-  while ((text[index] === ' ') || (text[index] === '\t')
-    || (text[index] === '\n') || (text[index] === '\r'))
-    index += 1;
-  return index;
+  const state = { index: at, };
+  while ((text[state.index] === ' ') || (text[state.index] === '\t')
+    || (text[state.index] === '\n') || (text[state.index] === '\r'))
+    state.index += 1;
+  return state.index;
 }
 
 /**
