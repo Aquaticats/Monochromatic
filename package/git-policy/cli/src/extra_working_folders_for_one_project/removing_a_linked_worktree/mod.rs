@@ -701,6 +701,8 @@ pub mod worktree_removal_around_begun;
 /// which is the state a removal that was killed in the middle leaves.
 pub mod worktree_removal_only_deletions;
 pub mod worktree_removal_of_a_plain_worktree;
+pub mod worktree_removal_of_a_plain_worktree_old;
+pub mod worktree_removal_of_a_plain_worktree_resume;
 
 /// The subvolumes this program left inside a worktree for its commit service to delete,
 /// moved out of that tree before its removal hands anything to the kernel or to Git.

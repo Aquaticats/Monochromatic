@@ -213,7 +213,7 @@ pub fn remove_with(
     let target: &Path = request.plan.target.as_path();
     if !request.plan.force
         && let Some(outcome) =
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::resume_a_recorded_plain_removal(request)
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_resume::resume_a_recorded_plain_removal(request)
     {
         return outcome;
     }
@@ -278,7 +278,7 @@ pub fn remove_with(
         if foreign.is_empty() {
             if plain_handover
                 && let Some(report) =
-                    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::old_half_removed_plain_worktree(
+                    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_old::old_half_removed_plain_worktree(
                         request.context,
                         request.common_dir,
                         target,

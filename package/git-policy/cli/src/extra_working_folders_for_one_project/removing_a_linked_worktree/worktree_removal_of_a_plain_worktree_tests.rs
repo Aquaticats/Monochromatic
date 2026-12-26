@@ -5,6 +5,7 @@
 //! and the older half-removed worktree named but never finished unasked.
 
 use super::*;
+use super::super::worktree_removal_of_a_plain_worktree_resume::finish_recorded_plain_removals;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::hold;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registration_of;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with;

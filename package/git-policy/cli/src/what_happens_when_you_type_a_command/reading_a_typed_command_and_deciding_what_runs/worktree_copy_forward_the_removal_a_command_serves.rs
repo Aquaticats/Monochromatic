@@ -173,7 +173,7 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
             target,
             found.as_str(),
         ),
-        None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::old_half_removed_plain_worktree(
+        None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_old::old_half_removed_plain_worktree(
             &context,
             common,
             target,
