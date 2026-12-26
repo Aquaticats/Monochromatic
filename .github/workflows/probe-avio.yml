@@ -4,6 +4,9 @@ name: probe-avio
 # sound output that plays can vanish with none left? Remove in the last commit.
 
 on:
+  push:
+    branches:
+      - test/music-player-desktop-app-an-output-that-vanishes-on-a-mac-runner
   workflow_dispatch:
 
 permissions:
