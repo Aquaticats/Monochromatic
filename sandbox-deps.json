@@ -7436,6 +7436,32 @@
         "version": "22.1.0"
       }
     },
+    "package/third-party-notices/core": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/throws/core": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",

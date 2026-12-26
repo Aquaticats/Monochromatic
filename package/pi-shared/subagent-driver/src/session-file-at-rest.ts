@@ -24,6 +24,10 @@ import {
 } from './replacing-a-file-only-if-it-is-the-one-that-was-read.ts';
 import type { TextMasking, } from './secret-value-masking.ts';
 import {
+  type SessionTextForAFolder,
+  sessionTextForTheFolder,
+} from './the-folder-a-resumed-session-works-in.ts';
+import {
   type DroppedFromASessionTail,
   wholeSessionTailOf,
 } from './the-tail-of-a-session-a-run-resumes.ts';
@@ -140,6 +144,11 @@ export type MaskedSessionToResume =
      What the copy left behind because the file ended mid-turn, or nothing when it ended on a whole entry.
      */
     readonly dropped?: DroppedFromASessionTail;
+
+    /**
+     The folder the session named before the copy named the run's own, or nothing when it named that one already.
+     */
+    readonly movedFrom?: string;
   }
     | { readonly absent: true }
     | {
@@ -164,21 +173,26 @@ export type MaskedSessionToResume =
 
  @param mask - the masking
 
+ @param workingFolder - the folder the resuming run works in, which the copy names as the session's own; a caller that names none
+ leaves the folder the session holds
+
  @returns the copy's path, that there is no such session, or why the copy could not be written
 
  @example
  ```ts
- const copy = await maskASessionIntoACopy({ sessionFile, copyFile, mask, },);
+ const copy = await maskASessionIntoACopy({ sessionFile, copyFile, mask, workingFolder, },);
  ```
  */
 export async function maskASessionIntoACopy({
   sessionFile,
   copyFile,
   mask,
+  workingFolder,
 }: {
   readonly sessionFile: string;
   readonly copyFile: string;
   readonly mask: TextMasking;
+  readonly workingFolder?: string;
 },): Promise<MaskedSessionToResume> {
   /**
    The file's text, or why there is none.
@@ -195,9 +209,18 @@ export async function maskASessionIntoACopy({
      What stands of the session, which is every entry before the one the file ends in the middle of.
      */
     const tail = wholeSessionTailOf({ shown: read.text, },);
+    /**
+     The same entries under the folder the resuming run works in, because Pi works in the folder the session names.
+     */
+    const placed: SessionTextForAFolder = (workingFolder === undefined)
+      ? { text: tail.text, }
+      : sessionTextForTheFolder({
+        text: tail.text,
+        workingFolder,
+      },);
     await writeFile(
       copyFile,
-      mask.maskText(tail.text,),
+      mask.maskText(placed.text,),
       {
         mode: PRIVATE_FILE_MODE,
         flag: 'wx',
@@ -206,6 +229,7 @@ export async function maskASessionIntoACopy({
     return {
       path: copyFile,
       ...(tail.dropped === undefined ? {} : { dropped: tail.dropped, }),
+      ...(placed.movedFrom === undefined ? {} : { movedFrom: placed.movedFrom, }),
     };
   }
   catch (error) {

@@ -232,6 +232,68 @@ fn explain_names_the_output_rule_and_the_input_readers() {
 }
 
 #[test]
+fn outputs_lists_whole_and_partial_outputs_that_exist_drift_or_are_missing_and_writes_nothing() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            ("AGENTS.md", "body\n"),
+            (
+                "pkg/package.json",
+                "{\n  \"repository\": {\n    \"type\": \"git\"\n  }\n}\n",
+            ),
+            ("src-skills/a.md", "a\n"),
+            ("src-skills/b.md", "b\n"),
+        ],
+    );
+    let config = r#"{"rules": [
+        {"kind": "concat", "id": "claude", "output": "CLAUDE.md", "parts": [{"file": "AGENTS.md"}]},
+        {"kind": "json-keys", "id": "meta", "manifests": ["pkg/package.json"],
+         "edits": [{"guard": ["repository"], "path": ["repository", "type"], "value": "git"}]},
+        {"kind": "mode-only", "id": "mode", "path": "secret.local.txt", "mode": "0600"},
+        {"kind": "mirror", "id": "skills", "from": "src-skills", "to": "dst-skills"}]}"#;
+    let (code, events) = run_config(dir.path(), config, RunMode::Outputs);
+    assert_eq!(code, 0, "{events:?}");
+    assert_eq!(count_code(&events, "generated-path"), 5, "{events:?}");
+    assert_eq!(events.len(), 5, "only generated-path events: {events:?}");
+    let expected: [(&str, &str, &str, bool); 5] = [
+        ("CLAUDE.md", "claude", "concat", true),
+        ("pkg/package.json", "meta", "json-keys", false),
+        ("secret.local.txt", "mode", "mode-only", false),
+        ("dst-skills/a.md", "skills", "mirror", true),
+        ("dst-skills/b.md", "skills", "mirror", true),
+    ];
+    for (path, rule, kind, whole_file) in expected {
+        let event = events
+            .iter()
+            .find(|event| return event.fields["path"] == path)
+            .unwrap_or_else(|| panic!("no outputs event for {path}: {events:?}"));
+        assert_eq!(event.event_type, "outputs", "{event:?}");
+        assert_eq!(event.code, "generated-path", "{event:?}");
+        assert_eq!(event.fields["rule"], rule, "{path}: {event:?}");
+        assert_eq!(event.fields["kind"], kind, "{path}: {event:?}");
+        assert_eq!(event.fields["wholeFile"], whole_file, "{path}: {event:?}");
+    }
+    assert!(
+        !dir.path().join("CLAUDE.md").exists(),
+        "outputs writes nothing"
+    );
+    assert!(
+        !dir.path().join("secret.local.txt").exists(),
+        "mode-only never creates its file"
+    );
+    assert!(
+        !dir.path().join("dst-skills").exists(),
+        "the mirror's missing target stays missing"
+    );
+    assert_eq!(
+        read_text(dir.path(), "pkg/package.json"),
+        "{\n  \"repository\": {\n    \"type\": \"git\"\n  }\n}\n",
+        "a conforming manifest stays byte for byte"
+    );
+}
+
+#[test]
 fn staging_files_left_by_a_killed_run_are_cleaned_and_modes_are_set_before_rename() {
     let dir = scratch_dir();
     write_files(
@@ -314,6 +376,11 @@ impl Rule for RacingRule {
         return "concat";
     }
 
+    /// The racing rule writes its whole output.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// Reads `input.txt`,
     /// rewrites it on the first plan only,
     /// and copies what it read to `copy.txt`.
@@ -332,6 +399,7 @@ impl Rule for RacingRule {
         };
         return Ok(RulePlan {
             changes: vec![change],
+            outputs: vec!["copy.txt".to_string()],
             warnings: Vec::new(),
             errors: Vec::new(),
         });

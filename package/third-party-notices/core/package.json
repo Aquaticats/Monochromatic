@@ -1,0 +1,47 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/third-party-notices-core",
+  "description": "Writes the third-party license notice file of a desktop or mobile program from cargo-about output, its own license texts, extra notices and a vendored Slint license.",
+  "type": "module",
+  "version": "0.0.1",
+  "private": false,
+  "module": "dist/final/neutral/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/final/neutral/index.d.mts",
+      "default": "./dist/final/neutral/index.mjs"
+    },
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "files": [
+    "dist/final",
+    "src",
+    "LICENSES"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/third-party-notices/core"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./dist/final/neutral/index.d.mts",
+        "default": "./dist/final/neutral/index.mjs"
+      }
+    }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/third-party-notices/core"
+}

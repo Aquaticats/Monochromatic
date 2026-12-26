@@ -7,6 +7,19 @@ and to rotate or restore the Android signing key.
 The design and its reasons are in `doc/decision/music-player-releases.md`.
 The workflow is `.github/workflows/music-player-release.yml`.
 
+## What only a person can do
+
+- Sign in with `gh auth login`,
+  when `gh auth status` says that this computer is not signed in to GitHub any more.
+- Bring back the age identity file that opens the encrypted backup of the signing keys,
+  when it is missing on this computer.
+
+Everything else is commands.
+Merging a changed version into `main` starts the production run by itself,
+so the owner is told once more before that merge
+(`package/music-player/design/decisions.md`,
+D178).
+
 ## Default release path
 
 Build once in the production workflow.
@@ -74,7 +87,8 @@ One release holds one file per platform and a checksum file:
   the one release file without the version in its name;
   an unsigned single file built in the freedesktop SDK,
   with the desktop notices inside,
-  that runs on the Flathub runtime and brings no updates)
+  that runs on the Flathub runtime and brings no updates;
+  the repository named after this list does)
 - `music-player-<version>-android-arm64-v8a.apk` and `music-player-<version>-android-x86_64.apk`
   (one APK per ABI,
   no universal APK;
@@ -89,6 +103,16 @@ One release holds one file per platform and a checksum file:
 The tag is `music-player-v<version>`.
 Every release is flagged as a pre-release.
 Every file is attested with GitHub build provenance.
+
+After a real release is public,
+the job `publish-flatpak` uploads the Flatpak and its description files to the player's own repository
+at `https://music-player-flatpak.aquaticat.workers.dev`,
+so a client installs and updates from there.
+The GitHub environment `music-player-flatpak` holds the secrets
+`MUSIC_PLAYER_FLATPAK_WRITE_TOKEN` and `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY`.
+[The Flatpak repository runbook](music-player-flatpak-repository.md) makes,
+restores or rotates them.
+A failure in that job never fails the run or touches the GitHub release.
 
 The workflow takes this list from `releaseFiles` in
 `package/monorepo-task/core-exec/src/music-player-release-platforms.ts`.
@@ -235,6 +259,8 @@ and fails loudly on:
     which builds the file,
     runs the desktop tests on the Flatpak runtime,
     starts the built file and only then uploads it.
+    After publication the `publish-flatpak` job uploads that release to the player's Flatpak repository;
+    it continues on error so the GitHub release stands even when the upload does not.
     Windows x64 builds MSVC before GNU.
     Android signs both APKs on its own runner.
     Its recovery job normally skips.
@@ -383,7 +409,7 @@ and bound the container with `podman run --memory=2g --cpus=2 --rm`.
 
 Check the Windows files of a dry run the same way,
 in a new empty directory.
-The three `.exe` files print their imports in the log of the step "Package (Windows executable)",
+The three plain `.exe` files print their imports in the log of the step "Package (Windows executable and setup)",
 and the step "Check the linker rustc ran (Windows)" prints the linker program:
 `link.exe` for the two MSVC files,
 `x86_64-w64-mingw32-gcc` (GNU ld) for `windows-x64-gnu.exe`.
@@ -493,7 +519,7 @@ Read the message:
   section 2(b)).
   Reread the badge's file name and license in `logo/README.md` of the Slint repository,
   and move the commit in the image URL to the current Slint `master` head.
-  Then replace `desktop-app/notices/slint-royalty-free-2.0.md` and the SHA-256 in `bin/third-party-notices.mjs`.
+  Then replace `desktop-app/notices/slint-royalty-free-2.0.md` and the SHA-256 in `package/third-party-notices/core/src/slint-license.ts`.
   A new license identifier (a version other than `LicenseRef-Slint-Royalty-free-2.0`) fails the gate first;
   see `doc/troubleshooting/cargo-about-licenseref-text-is-dropped.md` for why the script supplies the text.
   A rewrap by this repository is the other cause,
@@ -512,7 +538,7 @@ Read the message:
   `package/music-player/android-app/app/build.gradle.kts`.
   Only Apache-2.0 is allowed,
   because the notices script carries only its text;
-  another license needs its text added to `desktop-app/bin/third-party-notices.mjs` as well.
+  another license needs its text added to the `licenseTexts` table of `desktop-app/bin/third-party-notices.ts` as well.
 - A desktop build failing in `build.rs` with `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES is true`,
   or the Android build failing in `thirdPartyLicensesAsset`,
   means the notices file did not reach the build.
@@ -714,13 +740,16 @@ Check the Android job's cache notice and the save step separately.
 A changed lock file starts from the previous entry and rebuilds only what changed.
 The entries together are about 4 GB,
 against the repository's 10 GB cap.
-The Alpine and Windows GNU release steps cache no Cargo registry or target directory.
-For those targets,
-every run builds them from a clean registry and target directory
-(14 to 20 minutes for the Alpine jobs in the two dry runs measured,
-which makes them the longest jobs of a release run;
-the Windows GNU time is in `doc/decision/music-player-releases.md`),
-and the repository's cap is not spent on them.
+The Alpine jobs restore and save a cache for their test and debug steps
+(`music-player-alpine-<arch>-<toolchain>-<lock hash>`),
+but their release binary is built in fresh `RUNNER_TEMP/cargo` and `RUNNER_TEMP/target` directories,
+off the restored caches,
+so every shipped Alpine file still comes from a cold build
+(14 to 20 minutes for those jobs in the two dry runs measured,
+which makes them the longest jobs of a release run).
+The Windows GNU job caches no Cargo registry or target directory,
+so every run builds it from a clean registry and target directory
+(its time is in `doc/decision/music-player-releases.md`).
 The Flatpak job caches nothing either.
 Every run installs the freedesktop SDK,
 runtime and two SDK extensions from Flathub
@@ -739,8 +768,9 @@ gh cache list --repo Aquaticats/Monochromatic --key music-player- --limit 50
 gh cache delete <key> --repo Aquaticats/Monochromatic
 ```
 
-To invalidate every entry at once,
-change `v1` in the `key` and `restore-keys` of the cache steps of the workflow.
+To invalidate a cache family at once,
+raise its `v1` (or `v2` for Gradle) in the `key` and `restore-keys` of the workflow's restore and save steps;
+the Alpine key has no version token.
 The log of each build job prints a notice titled `cache` with `exact_hit` and the matched key.
 
 ## Release tool versions
