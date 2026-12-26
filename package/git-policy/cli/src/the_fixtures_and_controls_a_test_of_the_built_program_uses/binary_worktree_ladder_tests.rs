@@ -121,7 +121,7 @@ fn a_worktree_added_from_the_main_checkout_is_a_subvolume() {
     let created: Observed = run_wrapped(
         &fixture,
         repo.as_path(),
-        &["worktree", "add", "-b", "topic", ".claude/worktrees/topic"],
+        &["worktree", "add", "-b", "topic", "../topic"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     let control: Observed = run_direct(
