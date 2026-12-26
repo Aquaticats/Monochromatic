@@ -18,7 +18,11 @@
  ```
  */
 
-import { readdir, } from 'node:fs/promises';
+import {
+  appendFile,
+  mkdir,
+  readdir,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -32,6 +36,10 @@ import {
   type WatchedRun,
 } from './ci-push-checks-android-app-run.ts';
 import { androidAppShardTasksOf, } from './ci-push-checks-android-app-shards.ts';
+import {
+  installGradleTimingInitScript,
+  machineTimingLine,
+} from './ci-push-checks-android-app-timing.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   appendToRunnerFile,
@@ -179,12 +187,35 @@ async function capture({
  ```
  */
 async function runTaskThroughPants(task: string,): Promise<WatchedRun> {
-  return await watchedRun({
+  const startedAt = Date.now();
+  const startedLine = `BENCH_WRAPPER_START ${task} ${new Date(startedAt,).toISOString()} epoch_ms=${String(startedAt,)}`;
+  say(startedLine,);
+  const result = await watchedRun({
     file: PANTS_PROGRAM,
     args: pantsTaskInvocationOf({ words: [task,], },)
       .args,
     cwd: process.cwd(),
   },);
+  const finishedAt = Date.now();
+  const finishedLine = `BENCH_WRAPPER_END ${task} ${new Date(finishedAt,).toISOString()} epoch_ms=${String(finishedAt,)} elapsed_ms=${String(finishedAt - startedAt,)}`;
+  say(finishedLine,);
+  const wrapperLog = join(
+    process.cwd(),
+    'package/music-player/android-app/build',
+    'bench-wrapper.log',
+  );
+  await mkdir(
+    join(
+      process.cwd(),
+      'package/music-player/android-app/build',
+    ),
+    { recursive: true, },
+  );
+  await appendFile(
+    wrapperLog,
+    `${startedLine}\n${finishedLine}\n`,
+  );
+  return result;
 }
 
 await runStep(async function androidAppChecks(): Promise<void> {
@@ -200,6 +231,8 @@ await runStep(async function androidAppChecks(): Promise<void> {
    Runs a program and reads its standard output.
    */
   const run: CapturedRun = capture;
+  await installGradleTimingInitScript();
+  say(machineTimingLine(),);
   await sayInputs({
     androidHome,
     run,

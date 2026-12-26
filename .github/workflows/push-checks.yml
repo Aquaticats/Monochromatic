@@ -1841,7 +1841,7 @@ jobs:
     runs-on: ubuntu-latest
 # The single job took 21 minutes 24 seconds in run 51681402680 on 2026-12-24; its two legs take about 16 minutes each,
 # with one setup of their own. This leaves room for one task to hang to its own step limit.
-    timeout-minutes: 45
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -1920,6 +1920,31 @@ jobs:
         # step, and the step that states the failure would be missing.
         timeout-minutes: 35
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
+      - name: Keep the Gradle timing baseline
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' && matrix.shard == 1 }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: gradle-timing-baseline
+          path: |
+            package/music-player/android-app/build/gradle-task-timing-*.log
+            package/music-player/android-app/build/bench-wrapper.log
+            package/music-player/android-app/build/reports/profile/**
+          if-no-files-found: warn
+      - name: Measure paired Gradle timing experiments
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' && matrix.shard == 1 }}
+        continue-on-error: true
+        timeout-minutes: 90
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-timing-experiment.ts
+      - name: Keep the Gradle timing experiments
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' && matrix.shard == 1 }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: gradle-timing-experiments
+          path: |
+            package/music-player/android-app/timing-experiments/**
+            package/music-player/android-app/build/gradle-task-timing-*.log
+            package/music-player/android-app/build/reports/profile/**
+          if-no-files-found: warn
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 part=${{ matrix.shard }}/${{ matrix.shards }} state=0
         if: ${{ !cancelled() && (needs.plan.outputs.check-music-player-android-app-record == 'on-success' || github.event_name == 'workflow_dispatch') && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
