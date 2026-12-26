@@ -336,7 +336,7 @@ pub(super) fn plan_with_real_git(
             }
         }
     }
-    let recovery_notice: Option<String> =
+    let recovery =
         match crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_recovery::recover_unfinished_adds_before_a_command(
             real_git.as_path(),
             overlay.as_slice(),
@@ -347,8 +347,7 @@ pub(super) fn plan_with_real_git(
             a_worktree_command,
             a_worktree_list,
         ) {
-            Ok(lines) if !lines.is_empty() => Some(lines.concat()),
-            Ok(_none) => None,
+            Ok(report) => report,
             Err(reason) => {
                 return Action::Exit {
                     code: crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
@@ -357,6 +356,18 @@ pub(super) fn plan_with_real_git(
                 };
             }
         };
+    if recovery.typed_removal_removed_the_slot {
+        return Action::Exit {
+            code: 0,
+            stdout: String::new(),
+            stderr: recovery.lines.concat(),
+        };
+    }
+    let recovery_notice: Option<String> = if recovery.lines.is_empty() {
+        None
+    } else {
+        Some(recovery.lines.concat())
+    };
     let stripped: StrippedInvocation = strip_wrapper_controls(arguments);
     // The global options before the subcommand select the repository for every fact query.
     let facts: GitFacts = git_facts(

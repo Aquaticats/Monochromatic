@@ -7191,6 +7191,9 @@ returns the record to `registered`
 and removes the add's records.
 Whether the pool holds a named object is decided by the error number (`ENOENT`),
 never by words of an error message.
+A typed removal whose settle rolls the add back prints that the add was removed and ends successfully without starting Git;
+when the rollback fails,
+its line is printed and the removal goes on to Git as before.
 A retry settle,
 a fallback,
 the rollback of a killed add and the settle of a clone whose worktree is gone throw the clone away

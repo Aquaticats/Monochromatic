@@ -131,6 +131,20 @@ impl RecoveryEnd {
     }
 }
 
+/// What:
+///  What one recovery pass left for its command to print,
+///  and whether a typed removal already removed its slot.
+/// Why:
+///  A typed removal whose add rolled back has nothing left for Git to remove,
+///  so the command ends successfully with that line instead of starting Git on a gone path.
+///
+pub(crate) struct RecoveryReport {
+    /// The lines the command prints before anything else.
+    pub(crate) lines: Vec<String>,
+    /// Whether a typed removal's slot was removed by the settle that ran for it.
+    pub(crate) typed_removal_removed_the_slot: bool,
+}
+
 /// Settle one meeting under its slot's claim.
 pub(super) fn settle_one(
     meeting: &Meeting<'_>,
@@ -140,6 +154,26 @@ pub(super) fn settle_one(
     real_git: &Path,
     overlay: &[(OsString, OsString)],
 ) -> Result<Option<String>, String> {
+    return Ok(settle_one_end(
+        meeting,
+        inside_slot,
+        add_destination,
+        removal_destination,
+        real_git,
+        overlay,
+    )?
+    .map(|end| return end.line(meeting.slot)));
+}
+
+/// Settle one meeting under its slot's claim and answer which ending it made.
+fn settle_one_end(
+    meeting: &Meeting<'_>,
+    inside_slot: Option<&Path>,
+    add_destination: Option<&Path>,
+    removal_destination: Option<&Path>,
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+) -> Result<Option<RecoveryEnd>, String> {
     let slot_path: PathBuf = match meeting.record.slot_path() {
         Some(path) => path,
         None => {
@@ -245,7 +279,7 @@ pub(super) fn settle_one(
     remove_capture(home_path.as_path(), meeting.slot);
     remove_kept_path(home_path.as_path(), meeting.slot);
     let _marker: Result<(), String> = remove_settle_marker(home_path.as_path(), meeting.slot);
-    return Ok(Some(end.line(meeting.slot)));
+    return Ok(Some(end));
 }
 
 /// What:
@@ -274,11 +308,15 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     direct_removal_destination: Option<&Path>,
     a_worktree_command: bool,
     a_worktree_list: bool,
-) -> Result<Vec<String>, String> {
+) -> Result<RecoveryReport, String> {
     let Some(start) = command_start else {
-        return Ok(Vec::new());
+        return Ok(RecoveryReport {
+            lines: Vec::new(),
+            typed_removal_removed_the_slot: false,
+        });
     };
     let mut lines: Vec<String> = Vec::new();
+    let mut typed_removal_removed_the_slot: bool = false;
     let mut targeted = Vec::new();
     let mut registrations = Vec::new();
     let mut common_dirs = Vec::new();
@@ -384,10 +422,17 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 continue;
             }
             if settled_before_a_typed_removal {
-                match settle_one(&meeting, inside_slot, None, None, real_git, overlay) {
-                    Ok(Some(line)) => lines.push(line),
+                match settle_one_end(&meeting, inside_slot, None, None, real_git, overlay) {
+                    Ok(Some(RecoveryEnd::RolledBack)) => {
+                        lines.push(format!(
+                            "monochromatic-git-policy-cli: removed the unfinished ZFS add at `{}` by rolling it back: its clone, origin snapshot, registration and records are gone and no worktree stands there\n",
+                            meeting.slot
+                        ));
+                        typed_removal_removed_the_slot = true;
+                    }
+                    Ok(Some(end)) => lines.push(end.line(meeting.slot)),
                     Ok(None) => {}
-                    Err(reason) => return Err(reason),
+                    Err(reason) => lines.push(format!("monochromatic-git-policy-cli: {reason}\n")),
                 }
                 continue;
             }
@@ -442,7 +487,10 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             ));
         }
     }
-    return Ok(lines);
+    return Ok(RecoveryReport {
+        lines,
+        typed_removal_removed_the_slot,
+    });
 }
 
 /// Controls stay out of the release executable.
