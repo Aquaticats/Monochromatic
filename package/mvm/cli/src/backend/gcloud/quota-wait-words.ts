@@ -304,18 +304,24 @@ export function gcloudQuotaAcceptedLine({
  sayGcloudQuotaAccepted({ fullName: 'mvm-dev', model: 'SPOT', quotaWait, rl, zone: 'us-central1-a' });
  ```
  */
-export function sayGcloudQuotaAccepted(
-  fullName: string,
-  model: string,
-  quotaWait: {
+export function sayGcloudQuotaAccepted({
+  fullName,
+  model,
+  quotaWait,
+  rl,
+  zone,
+}: {
+  readonly fullName: string;
+  readonly model: string;
+  readonly quotaWait: {
     readonly told: boolean;
     readonly tries?: number;
-  },
-  rl: {
+  };
+  readonly rl: {
     readonly info: (message: string,) => void;
-  },
-  zone: string,
-): void {
+  };
+  readonly zone: string;
+},): void {
   if (quotaWait.told) {
     rl.info(gcloudQuotaAcceptedLine({
       fullName,
@@ -343,32 +349,37 @@ export function sayGcloudQuotaAccepted(
  sayGcloudRunCommitQuotaAccepted({ option, quotaWait, rl, setup });
  ```
  */
-export function sayGcloudRunCommitQuotaAccepted(
-  option: {
+export function sayGcloudRunCommitQuotaAccepted({
+  option,
+  quotaWait,
+  rl,
+  setup,
+}: {
+  readonly option: {
     readonly attempt: {
       readonly zone: string;
     };
     readonly model: string;
-  },
-  quotaWait: {
+  };
+  readonly quotaWait: {
     readonly told: boolean;
     readonly tries?: number;
-  },
-  rl: {
+  };
+  readonly rl: {
     readonly info: (message: string,) => void;
-  },
-  setup: {
+  };
+  readonly setup: {
     readonly fullName: string;
-  },
-): void {
-  sayGcloudQuotaAccepted(
-    setup.fullName,
-    option.model,
+  };
+},): void {
+  sayGcloudQuotaAccepted({
+    fullName: setup.fullName,
+    model: option.model,
     quotaWait,
     rl,
-    option.attempt
+    zone: option.attempt
       .zone,
-  );
+  },);
 }
 
 //endregion Holder counts and lines

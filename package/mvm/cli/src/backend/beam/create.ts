@@ -296,7 +296,12 @@ export async function beamCreate({
           name,
           rl,
         },);
-        logAccountQuotaAccepted(fullName, tier, quotaWait, rl);
+        logAccountQuotaAccepted({
+          fullName,
+          quotaWait,
+          rl,
+          tier,
+        },);
         state.madeTier = tier;
         break;
       }

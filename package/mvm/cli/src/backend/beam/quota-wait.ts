@@ -224,12 +224,17 @@ export function accountQuotaAcceptedLine({
  logAccountQuotaAccepted('mvm-dev', 'spot', quotaWait, rl);
  ```
  */
-export function logAccountQuotaAccepted(
-  fullName: string,
-  tier: string,
-  quotaWait: { readonly told: boolean; },
-  rl: { readonly info: (message: string,) => void; },
-): void {
+export function logAccountQuotaAccepted({
+  fullName,
+  quotaWait,
+  rl,
+  tier,
+}: {
+  readonly fullName: string;
+  readonly quotaWait: { readonly told: boolean; };
+  readonly rl: { readonly info: (message: string,) => void; };
+  readonly tier: string;
+},): void {
   if (quotaWait.told) {
     rl.info(accountQuotaAcceptedLine({
       fullName,

@@ -143,7 +143,11 @@ export function quotaWaitElapsedText(milliseconds: number,): string {
 /**
  Backends a wait at one named place can try instead, in the order they are offered.
  */
-const OTHER_PLACES = ['gcloud', 'beam', 'aws',] as const;
+const OTHER_PLACES = [
+  'gcloud',
+  'beam',
+  'aws',
+] as const;
 
 /**
  The shared ways out of a wait, in words a person can type. A caller who chose

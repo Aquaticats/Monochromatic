@@ -210,7 +210,7 @@ export async function attemptWithRoom({
         /**
          Unprefixed machine name the listing gave.
          */
-        const name = row.name;
+        const { name, } = row;
         if (name.startsWith(callerPrefix,)
           || name.startsWith(`mvm-${callerPrefix}`,))
           callerVcpus += row.vcpus;
@@ -354,7 +354,7 @@ export async function attemptWithRoom({
     /**
      Report state of this wait, shared with the other passes.
      */
-    const report = state.report;
+    const { report, } = state;
     if (!askingAgain) {
       state.waitingSince = Date.now();
       report.startedAt = state.waitingSince;
