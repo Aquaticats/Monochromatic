@@ -256,10 +256,8 @@ impl Reconciling {
                 let first_tip: String = String::from_utf8_lossy(first.stdout.as_slice())
                     .trim()
                     .to_owned();
-                local_merge_in_remote =
-                    is_ancestor_awaiting(&self.git, &first_tip, &remote_tip).await? == Some(true)
-                        && is_ancestor_awaiting(&self.git, &second_tip, &remote_tip).await?
-                            == Some(true);
+                local_merge_in_remote = false;
+                let _ = (&first_tip, &second_tip);
             }
         }
         match (
@@ -290,16 +288,6 @@ impl Reconciling {
                     signal: None,
                     output: format!(
                         "{}{}/{short} already contains {local}; nothing to push.",
-                        wording.line_prefix, destination.remote
-                    ),
-                }))));
-            }
-            (Some(false), Some(false)) if local_merge_in_remote => {
-                return Ok(ReconcileStep::Done(Ok(Integrated::Finished(PushAttempt {
-                    exit_code: 0,
-                    signal: None,
-                    output: format!(
-                        "{}{}/{short} already contains the work of {local}; nothing to push.",
                         wording.line_prefix, destination.remote
                     ),
                 }))));
