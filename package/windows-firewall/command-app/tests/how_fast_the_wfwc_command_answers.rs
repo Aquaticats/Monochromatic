@@ -1,14 +1,15 @@
 //! What:
-//!     How much processor time one `wfwc --help` answer takes on Windows,
-//!     as a multiple of what an empty Rust program takes.
+//!     How many processor cycles one `wfwc --help` answer uses on Windows,
+//!     as a multiple of what an empty Rust program uses.
 //! Why:
 //!     A person types `wfwc` at a terminal and waits for its first answer.
 //!     `--help` is an answer of that command which needs no service,
 //!     no rights and changes no firewall rule,
 //!     and it pays the program start,
 //!     the command tree and the help rendering that every typed line pays before a command acts.
-//!     Processor time is compared and not time on the clock,
-//!     because a busy computer can make either program wait without changing what each used.
+//!     Processor cycles are compared and not time on the clock,
+//!     because a busy computer can make either program wait without changing what each used,
+//!     and `GetProcessTimes` counts a short program in whole 15.625 ms ticks (doc/troubleshooting/windows-getprocesstimes-counts-short-programs-in-ticks.md).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -141,7 +142,7 @@ use std::os::windows::process::CommandExt;
 ///     Its sibling `Output` holds what a finished program wrote.
 /// Why:
 ///     Its handle stays open after `wait` until the value is dropped,
-///     which is when the processor time is read.
+///     which is when the processor cycles are read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -302,40 +303,39 @@ const COUNTED_ROUNDS_AT_MOST: usize = 15;
 ///     with half the digits,
 ///     and the whole-number types).
 /// Why:
-///     Placeholder before the five measurements on GitHub's Windows runner.
+///     Measured 2026-12-25 on GitHub's `windows-latest` runner (run 51867103602),
+///     five measurements in one run:
+///     the control's two arms differed by 1.002 to 1.091.
+///     One and a half times the highest spread is 1.64,
+///     and a quarter is twelve times the lowest spread and below any slowdown a person notices.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_SPREAD_OF_THE_EMPTY_PROGRAM = 1000;
+/// const MOST_SPREAD_OF_THE_EMPTY_PROGRAM = 1.25;
 /// ```
-const MOST_SPREAD_OF_THE_EMPTY_PROGRAM: f64 = 1000.0;
+const MOST_SPREAD_OF_THE_EMPTY_PROGRAM: f64 = 1.25;
 
 /// What:
-///     Most processor time a help answer may take,
-///     as a multiple of what the empty Rust program takes.
+///     Most processor cycles a help answer may use,
+///     as a multiple of what the empty Rust program uses.
 /// Why:
-///     Placeholder before the five measurements on GitHub's Windows runner.
+///     Measured 2026-12-25 on GitHub's `windows-latest` runner (run 51867103602),
+///     five measurements in one run:
+///     ratios 3.320,
+///     3.478,
+///     3.592,
+///     3.361 and 3.369.
+///     One and a half times the highest 3.592 is 5.388,
+///     rounded up to a half is 5.5.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_OF_AN_EMPTY_PROGRAM = 1000;
+/// const MOST_TIMES_OF_AN_EMPTY_PROGRAM = 5.5;
 /// ```
-const MOST_TIMES_OF_AN_EMPTY_PROGRAM: f64 = 1000.0;
+const MOST_TIMES_OF_AN_EMPTY_PROGRAM: f64 = 5.5;
 
 /// What:
-///     The number of measurements the temporary run takes.
-/// Why:
-///     Five measurements come from one GitHub run,
-///     as the brief asks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MEASUREMENTS = 5;
-/// ```
-const MEASUREMENTS: usize = 5;
-
-/// What:
-///     `processor_time_of_a_turn` starts one program with these words,
+///     `processor_cycles_of_a_turn` starts one program with these words,
 ///     waits for it to end,
 ///     and answers the processor cycles Windows reports for it.
 ///     `&str` lends a program or word;
@@ -350,9 +350,9 @@ const MEASUREMENTS: usize = 5;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function processorTimeOfATurn(program: string, words: string[]): number
+/// function processorCyclesOfATurn(program: string, words: string[]): number
 /// ```
-fn processor_time_of_a_turn(
+fn processor_cycles_of_a_turn(
     program: &str,
     words: &[&str],
 ) -> Duration {
@@ -388,7 +388,7 @@ fn processor_time_of_a_turn(
     command.creation_flags(CREATE_NO_WINDOW.0);
     // What:     `.spawn()` starts the program and answers a handle to it.
     //           `.expect(...)` takes the handle out of its `Result` or ends the test with that message.
-    // Why:      The test needs the running child's handle to read its processor time after it ends.
+    // Why:      The test needs the running child's handle to read its processor cycles after it ends.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -396,9 +396,9 @@ fn processor_time_of_a_turn(
     // ```
     let mut child: Child = command
         .spawn()
-        .expect("start the program whose processor time is timed");
+        .expect("start the program whose processor cycles are timed");
     // What:     `.wait()` waits for the program to end and reaps it.
-    // Why:      No child is left behind, and its final processor time is available on its still-open handle.
+    // Why:      No child is left behind, and its final processor cycles are available on its still-open handle.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -406,7 +406,7 @@ fn processor_time_of_a_turn(
     // ```
     let status: ExitStatus = child
         .wait()
-        .expect("wait for the program whose processor time is timed");
+        .expect("wait for the program whose processor cycles are timed");
     // What:     `assert!` ends the test when the condition is false and shows the text after it.
     // Why:      A program that failed at once would look fast.
     //
@@ -508,9 +508,9 @@ impl TimeASide for CommandAndAnEmptyProgram {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return processorTimeOfATurn(builtWfwc, ['--help']);
+            // return processorCyclesOfATurn(builtWfwc, ['--help']);
             // ```
-            return processor_time_of_a_turn(env!("CARGO_BIN_EXE_wfwc"), &[HELP_WORD]);
+            return processor_cycles_of_a_turn(env!("CARGO_BIN_EXE_wfwc"), &[HELP_WORD]);
         }
         // What:     `env!("CARGO_BIN_EXE_wfwc-empty-program")` pastes in the path of the built empty program,
         //           and `&[]` lends an empty word list.
@@ -518,16 +518,16 @@ impl TimeASide for CommandAndAnEmptyProgram {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return processorTimeOfATurn(builtEmptyProgram, []);
+        // return processorCyclesOfATurn(builtEmptyProgram, []);
         // ```
-        return processor_time_of_a_turn(env!("CARGO_BIN_EXE_wfwc-empty-program"), &[]);
+        return processor_cycles_of_a_turn(env!("CARGO_BIN_EXE_wfwc-empty-program"), &[]);
     }
 }
 
 /// What:
 ///     `#[test]` registers the function as a test case.
 /// Why:
-///     The test fails when a help answer takes more than its bound of the empty program's processor time.
+///     The test fails when a help answer uses more than its bound of the empty program's processor cycles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -535,56 +535,44 @@ impl TimeASide for CommandAndAnEmptyProgram {
 /// ```
 #[test]
 fn a_help_answer_costs_little_beside_an_empty_rust_program() {
-    // What:     `for measurement in 0..MEASUREMENTS` takes five measurements in one run.
-    // Why:      The bound is set from five measurements on GitHub's Windows runner.
+    // What:     `CommandAndAnEmptyProgram` makes the value the comparison asks for turns.
+    //           `mut` lets the comparison time through it.
+    // Why:      The shared comparison needs a value it can ask for each arm's turn.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let measurement = 0; measurement < MEASUREMENTS; measurement += 1) { ... }
+    // const programs = new CommandAndAnEmptyProgram();
     // ```
-    for measurement in 0..MEASUREMENTS {
-        // What:     `CommandAndAnEmptyProgram` makes the value the comparison asks for turns.
-        //           `mut` lets the comparison time through it.
-        // Why:      Every measurement starts its own comparison.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const programs = new CommandAndAnEmptyProgram();
-        // ```
-        let mut programs: CommandAndAnEmptyProgram = CommandAndAnEmptyProgram;
-        // What:     `compare_two_programs` runs the subject once and the control twice each round,
-        //           takes more rounds while the verdict is not `Within`,
-        //           and answers the judgement.
-        // Why:      Its report carries every counted turn, the ratio and the control's spread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const judged = compareTwoPrograms(programs, rounds, bounds);
-        // ```
-        let judged = compare_two_programs(
-            &mut programs,
-            Rounds {
-                warm_up: WARM_UP_ROUNDS,
-                at_least: COUNTED_ROUNDS,
-                at_most: COUNTED_ROUNDS_AT_MOST,
-            },
-            Bounds {
-                figure: Figure::Fastest,
-                most_times: MOST_TIMES_OF_AN_EMPTY_PROGRAM,
-                most_control_spread: MOST_SPREAD_OF_THE_EMPTY_PROGRAM,
-            },
-        );
-        // What:     `println!` writes one line naming the measurement and the judgement's report.
-        // Why:      The run's log keeps the numbers the final bound is set from.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // console.log(`MEASUREMENT ${measurement + 1} | ${judged.line(...)}`);
-        // ```
-        println!(
-            "MEASUREMENT {} | {}",
-            measurement + 1,
-            judged.line("SPEED wfwc | --help against an empty Rust program | processor time")
-        );
-    }
+    let mut programs: CommandAndAnEmptyProgram = CommandAndAnEmptyProgram;
+    // What:     `compare_two_programs` runs the subject once and the control twice each round,
+    //           takes more rounds while the verdict is not `Within`,
+    //           and answers the judgement.
+    // Why:      Its report carries every counted turn, the ratio and the control's spread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const judged = compareTwoPrograms(programs, rounds, bounds);
+    // ```
+    let judged = compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: WARM_UP_ROUNDS,
+            at_least: COUNTED_ROUNDS,
+            at_most: COUNTED_ROUNDS_AT_MOST,
+        },
+        Bounds {
+            figure: Figure::Fastest,
+            most_times: MOST_TIMES_OF_AN_EMPTY_PROGRAM,
+            most_control_spread: MOST_SPREAD_OF_THE_EMPTY_PROGRAM,
+        },
+    );
+    // What:     `.expect_within` prints the report line and stops the test unless the verdict is `Within`,
+    //           and also stops it when the run says nothing because the control differed from itself.
+    // Why:      A pass leaves every counted turn in the log, so the bound can be set again from those lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // judged.expectWithin('SPEED wfwc | --help against an empty Rust program | processor cycles');
+    // ```
+    judged.expect_within("SPEED wfwc | --help against an empty Rust program | processor cycles");
 }
