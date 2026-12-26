@@ -106,10 +106,10 @@ async function sendDeleteOrPatch({
     if ('answer' in finished)
       return finished.answer;
     for (const diskName of attachedDisks) {
-      // oxlint-disable-next-line no-await-in-loop -- one attached disk's delete at a time, each waited by name
       /**
        What the disk delete answered.
        */
+      // oxlint-disable-next-line no-await-in-loop -- one attached disk's delete at a time, each waited by name
       const deleted = await sendDeleteOrPatch({
         context,
         label,

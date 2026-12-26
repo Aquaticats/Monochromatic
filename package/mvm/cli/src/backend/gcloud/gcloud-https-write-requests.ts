@@ -138,6 +138,11 @@ export function operationErrorAnswer({
  @param said - what could not be read
 
  @returns the refused answer
+
+ @example
+ ```ts
+ unusableAnswer({ context, label: 'compute.disks.create', said: 'no record' });
+ ```
  */
 export function unusableAnswer({
   context,

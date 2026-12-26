@@ -10,11 +10,11 @@ import {
   LIST_SEPARATOR,
   parseLabels,
   sizeGbOf,
-  durationSeconds
+  durationSeconds,
+  type ParsedFlags,
 } from './gcloud-https-write-flags.ts';
 import { metadataItems } from './gcloud-https-write-metadata.ts';
 import type { GcloudHttpsWriteTranslation } from './gcloud-https-write-plan-types.ts';
-import type { ParsedFlags } from './gcloud-https-write-flags.ts';
 
 import { GCLOUD_DEFAULT_IMAGE_PROJECT, } from './config.ts';
 

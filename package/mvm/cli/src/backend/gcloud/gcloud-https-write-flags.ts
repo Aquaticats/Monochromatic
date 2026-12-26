@@ -5,7 +5,7 @@
  Only the flags mvm's own argument builders emit are translated. Any other flag
  makes the write fall back to `gcloud` with one line naming why.
 
- @module
+ @packageDocumentation
  */
 
 
@@ -126,9 +126,13 @@ export function allDigits(text: string,): boolean {
  */
 export function parseFlags(args: readonly string[],): ParsedFlags {
   /**
+   Position of the resource name in a compute write's words.
+   */
+  const nameIndex = 3;
+  /**
    Name of the resource the verb acts on.
    */
-  const name = args[3] ?? '';
+  const name = args[nameIndex] ?? '';
   if ((name === '') || name.startsWith('--',)) {
     return {
       kind: 'fallback',
@@ -143,21 +147,30 @@ export function parseFlags(args: readonly string[],): ParsedFlags {
    Boolean flags read so far.
    */
   const booleans = new Set<string>();
-  for (let index = 4; index < args.length; index += 1) {
+  /**
+   Position of the first flag after the resource name.
+   */
+  const firstFlagIndex = nameIndex + 1;
+  for (const [offset, word,] of args.slice(firstFlagIndex,)
+    .entries()) {
+    /**
+     Position of this word in the argument vector.
+     */
+    const index = firstFlagIndex + offset;
     /**
      Word at the cursor.
      */
-    const word = args[index] ?? '';
-    if (!word.startsWith('--',)) {
+    const valueAt = word;
+    if (!valueAt.startsWith('--',)) {
       return {
         kind: 'fallback',
-        reason: `the write carries the word ${word}, which this HTTPS path does not translate`,
+        reason: `the write carries the word ${valueAt}, which this HTTPS path does not translate`,
       };
     }
     /**
      Flag name without dashes.
      */
-    const flag = word.slice(2,);
+    const flag = valueAt.slice(2,);
     /**
      Position of the inline value separator.
      */
@@ -191,7 +204,6 @@ export function parseFlags(args: readonly string[],): ParsedFlags {
         flag,
         args[index + 1] ?? '',
       );
-      index += 1;
       continue;
     }
     return {

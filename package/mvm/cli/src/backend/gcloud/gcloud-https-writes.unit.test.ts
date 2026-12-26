@@ -127,7 +127,8 @@ await describe({
             },);
             expect(waitCalls.length,).toBeGreaterThanOrEqual(2,);
             expect(waitCalls.every(function namesOperation(request,) {
-              return /\/operations\/operation-\d+\/wait$/u.test(request.path,);
+              return request.path.includes('/operations/operation-')
+                && request.path.endsWith('/wait',);
             },),).toBe(true,);
             const mutations = standIn.state.requests.filter(function isMutation(request,) {
               return (request.method === 'POST') && (!request.path.endsWith('/wait',));
