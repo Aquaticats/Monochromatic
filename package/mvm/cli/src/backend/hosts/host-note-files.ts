@@ -1,0 +1,303 @@
+/**
+ Note file paths on a host and the two host file operations they need: writing
+ one note whole by a rename from a temporary file beside it, and reading every
+ note file and the old single notes file in one command there.
+
+ @module
+ */
+
+import { randomUUID, } from 'node:crypto';
+
+import type { HostOs, } from './config.ts';
+import {
+  folderOf,
+  hostRootFolder,
+  posixQuote,
+  powerShellQuote,
+  scriptWords,
+} from './host-files.ts';
+import { runOnHost, } from './ssh-command-run.ts';
+
+//region Paths
+
+/**
+ Folder holding one file per machine attempt inside the host's root folder.
+
+ @param os - host operating system
+
+ @returns the notes folder path
+
+ @example
+ ```ts
+ hostNotesFolderPath('macos'); // '/Volumes/MacData/mvm/notes'
+ ```
+ */
+export function hostNotesFolderPath(os: HostOs,): string {
+  /**
+   Root folder of the host.
+   */
+  const root = hostRootFolder(os,);
+  return (os === 'macos') ? `${root}/notes` : `${root}\\notes`;
+}
+
+/**
+ Path of one attempt's note file inside the host's notes folder.
+
+ @param args - host operating system and attempt identifier
+
+ @returns the note file path
+
+ @example
+ ```ts
+ hostNotePath({ attempt: 'a-1', os: 'macos' }); // '/Volumes/MacData/mvm/notes/a-1.json'
+ ```
+ */
+export function hostNotePath({
+  attempt,
+  os,
+}: {
+  readonly attempt: string;
+  readonly os: HostOs;
+},): string {
+  /**
+   Notes folder on the host.
+   */
+  const folder = hostNotesFolderPath(os,);
+  return (os === 'macos') ? `${folder}/${attempt}.json` : `${folder}\\${attempt}.json`;
+}
+
+//endregion Paths
+
+//region Files
+
+/**
+ Writes a text file whole on the host: the text goes into a temporary file
+ beside the target and a rename puts it in place, so no reader sees it half
+ written.
+
+ @param alias - SSH alias of the host
+
+ @param os - host operating system
+
+ @param path - file path
+
+ @param text - content to write
+
+ @example
+ ```ts
+ await writeHostFileWhole({ alias: 'a-host', os: 'macos', path: '/a/x', text: '{}' });
+ ```
+ */
+export async function writeHostFileWhole({
+  alias,
+  os,
+  path,
+  text,
+}: {
+  readonly alias: string;
+  readonly os: HostOs;
+  readonly path: string;
+  readonly text: string;
+},): Promise<void> {
+  /**
+   Content as base64, so no quoting of the text is needed on either host.
+   */
+  const encoded = Buffer.from(
+    text,
+    'utf8',
+  )
+    .toString('base64',);
+  /**
+   Folder holding the target and its temporary file beside it.
+   */
+  const folder = folderOf(path,);
+  /**
+   Temporary file of this write, beside the target so the rename stays in one
+   folder and one filesystem.
+   */
+  const temp = (os === 'macos')
+    ? `${folder}/note-${randomUUID()}.tmp`
+    : `${folder}\\note-${randomUUID()}.tmp`;
+  /**
+   What the write answered.
+   */
+  const answer = await runOnHost({
+    alias,
+    words: scriptWords({
+      macScript: `mkdir -p ${posixQuote(folder,)} && printf %s ${posixQuote(encoded,)} | base64 -d > ${posixQuote(temp,)} && mv -f -- ${posixQuote(temp,)} ${posixQuote(path,)}`,
+      os,
+      windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(temp,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)})); try { [IO.File]::Move(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}, $true) } catch { Remove-Item -LiteralPath ${powerShellQuote(temp,)} -Force -ErrorAction SilentlyContinue; throw }`,
+    },),
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+  }
+}
+
+/**
+ One text file read from the host's notes folder.
+ */
+type HostNoteFileText = {
+  readonly name: string;
+  readonly text: string;
+};
+
+/**
+ State a line-by-line read of the host's answer carries.
+ */
+type HostNoteSourcesState = {
+  readonly files: readonly HostNoteFileText[];
+  readonly legacy: string;
+  readonly hasLegacy: boolean;
+};
+
+/**
+ Decodes one line of the host read answer into the sources state.
+
+ @param state - sources read before this line
+
+ @param rawLine - one line of host output
+
+ @param alias - SSH alias named in an error
+
+ @returns sources after this line
+ */
+function parseHostNoteSourceLine(
+  state: HostNoteSourcesState,
+  rawLine: string,
+  alias: string,
+): HostNoteSourcesState {
+  /**
+   Line without a trailing carriage return.
+   */
+  const line = rawLine.endsWith('\r',) ? rawLine.slice(
+    0,
+    -1,
+  ) : rawLine;
+  if (line === '')
+    return state;
+  const [
+    kind,
+    ...fields
+  ] = line.split('\t',);
+  if (kind === 'F') {
+    const [
+      name,
+      ...encoded
+    ] = fields;
+    if ((name === undefined) || (encoded.length === 0)) {
+      throw new Error(`reading the notes on host ${alias} answered a file line this reader does not understand`,);
+    }
+    return {
+      ...state,
+      files: [
+        ...state.files,
+        {
+          name,
+          text: Buffer.from(
+            encoded.join('\t',),
+            'base64',
+          )
+            .toString('utf8',),
+        },
+      ],
+    };
+  }
+  if (kind === 'L') {
+    if (fields.length === 0) {
+      throw new Error(`reading the notes on host ${alias} answered a legacy line this reader does not understand`,);
+    }
+    return {
+      ...state,
+      hasLegacy: true,
+      legacy: Buffer.from(
+        fields.join('\t',),
+        'base64',
+      )
+        .toString('utf8',),
+    };
+  }
+  throw new Error(`reading the notes on host ${alias} answered a line this reader does not understand`,);
+}
+
+/**
+ Reads every JSON file in the notes folder and the old single notes file, when
+ it stands, in one command on the host.
+
+ @param alias - SSH alias of the host
+
+ @param os - host operating system
+
+ @param folder - notes folder path
+
+ @param legacyPath - old single notes file path
+
+ @returns files in the folder, and the old file's text when it stands
+
+ @example
+ ```ts
+ const { files, legacy } = await readHostNoteFiles({ alias: 'a-host', folder: '/a/notes', legacyPath: '/a/notes.json', os: 'macos' });
+ ```
+ */
+export async function readHostNoteFiles({
+  alias,
+  folder,
+  legacyPath,
+  os,
+}: {
+  readonly alias: string;
+  readonly os: HostOs;
+  readonly folder: string;
+  readonly legacyPath: string;
+},): Promise<{
+  readonly files: readonly HostNoteFileText[];
+  readonly legacy?: string;
+}> {
+  /**
+   Quoted notes folder path for the host's shell.
+   */
+  const folderQ = posixQuote(folder,);
+  /**
+   Quoted old notes file path for the host's shell.
+   */
+  const legacyQ = posixQuote(legacyPath,);
+  /**
+   What the read answered.
+   */
+  const answer = await runOnHost({
+    alias,
+    words: scriptWords({
+      macScript: `if [ -d ${folderQ} ]; then for f in ${folderQ}/*.json; do [ -f "$f" ] || continue; printf 'F\\t%s\\t' "\${f##*/}"; base64 < "$f" | tr -d '\\n\\r'; printf '\\n'; done; fi; if [ -f ${legacyQ} ]; then printf 'L\\t'; base64 < ${legacyQ} | tr -d '\\n\\r'; printf '\\n'; fi`,
+      os,
+      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(folder,)} -PathType Container) { Get-ChildItem -LiteralPath ${powerShellQuote(folder,)} -File -Filter '*.json' | ForEach-Object { [Console]::Out.WriteLine('F' + [char]9 + $_.Name + [char]9 + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))) } }; if (Test-Path -LiteralPath ${powerShellQuote(legacyPath,)} -PathType Leaf) { [Console]::Out.WriteLine('L' + [char]9 + [Convert]::ToBase64String([IO.File]::ReadAllBytes(${powerShellQuote(legacyPath,)}))) }`,
+    },),
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`reading the notes on host ${alias} failed with status ${String(answer.status,)}`,);
+  }
+  /**
+   Sources read from every answer line.
+   */
+  const sources = answer.stdout
+    .split('\n',)
+    .reduce<HostNoteSourcesState>(
+      function parseLine(state, rawLine,) {
+        return parseHostNoteSourceLine(
+          state,
+          rawLine,
+          alias,
+        );
+      },
+      {
+        files: [],
+        hasLegacy: false,
+        legacy: '',
+      },
+    );
+  return {
+    files: sources.files,
+    ...(sources.hasLegacy ? { legacy: sources.legacy, } : {}),
+  };
+}
+
+//endregion Files

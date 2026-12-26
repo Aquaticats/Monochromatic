@@ -78,54 +78,6 @@ export function hostNotesPath(os: HostOs,): string {
 }
 
 /**
- Folder holding one file per machine attempt inside the host's root folder.
-
- @param os - host operating system
-
- @returns the notes folder path
-
- @example
- ```ts
- hostNotesFolderPath('macos'); // '/Volumes/MacData/mvm/notes'
- ```
- */
-export function hostNotesFolderPath(os: HostOs,): string {
-  /**
-   Root folder of the host.
-   */
-  const root = hostRootFolder(os,);
-  return (os === 'macos') ? `${root}/notes` : `${root}\\notes`;
-}
-
-/**
- Path of one attempt's note file inside the host's notes folder.
-
- @param os - host operating system
-
- @param attempt - identifier of the create attempt
-
- @returns the note file path
-
- @example
- ```ts
- hostNotePath({ attempt: 'a-1', os: 'macos' }); // '/Volumes/MacData/mvm/notes/a-1.json'
- ```
- */
-export function hostNotePath({
-  attempt,
-  os,
-}: {
-  readonly attempt: string;
-  readonly os: HostOs;
-},): string {
-  /**
-   Notes folder on the host.
-   */
-  const folder = hostNotesFolderPath(os,);
-  return (os === 'macos') ? `${folder}/${attempt}.json` : `${folder}\\${attempt}.json`;
-}
-
-/**
  Path of the hold file inside the host's root folder.
 
  @param os - host operating system
@@ -183,7 +135,7 @@ export function hostTempFilePath(os: HostOs,): string {
  posixQuote('a b'); // "'a b'"
  ```
  */
-function posixQuote(text: string,): string {
+export function posixQuote(text: string,): string {
   return `'${text.replaceAll(
     "'",
     String.raw`'\''`,
@@ -202,7 +154,7 @@ function posixQuote(text: string,): string {
  powerShellQuote('a b'); // "'a b'"
  ```
  */
-function powerShellQuote(text: string,): string {
+export function powerShellQuote(text: string,): string {
   return `'${text.replaceAll(
     "'",
     "''",
@@ -221,7 +173,7 @@ function powerShellQuote(text: string,): string {
  folderOf('/a/b/c'); // '/a/b'
  ```
  */
-function folderOf(path: string,): string {
+export function folderOf(path: string,): string {
   return path.slice(
     0,
     Math.max(
@@ -247,7 +199,7 @@ function folderOf(path: string,): string {
  const words = scriptWords({ os: 'macos', macScript: 'true', windowsScript: 'exit 0' });
  ```
  */
-function scriptWords({
+export function scriptWords({
   macScript,
   os,
   windowsScript,
@@ -379,182 +331,6 @@ export async function writeHostText({
   if (answer.status !== 0) {
     throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
   }
-}
-
-/**
- Writes a text file whole on the host: the text goes into a temporary file
- beside the target and a rename puts it in place, so no reader sees it half
- written.
-
- @param alias - SSH alias of the host
-
- @param os - host operating system
-
- @param path - file path
-
- @param text - content to write
-
- @example
- ```ts
- await writeHostFileWhole({ alias: 'a-host', os: 'macos', path: '/a/x', text: '{}' });
- ```
- */
-export async function writeHostFileWhole({
-  alias,
-  os,
-  path,
-  text,
-}: {
-  readonly alias: string;
-  readonly os: HostOs;
-  readonly path: string;
-  readonly text: string;
-},): Promise<void> {
-  /**
-   Content as base64, so no quoting of the text is needed on either host.
-   */
-  const encoded = Buffer.from(
-    text,
-    'utf8',
-  )
-    .toString('base64',);
-  /**
-   Folder holding the target and its temporary file beside it.
-   */
-  const folder = folderOf(path,);
-  /**
-   Temporary file of this write, beside the target so the rename stays in one
-   folder and one filesystem.
-   */
-  const temp = (os === 'macos')
-    ? `${folder}/note-${randomUUID()}.tmp`
-    : `${folder}\\note-${randomUUID()}.tmp`;
-  /**
-   What the write answered.
-   */
-  const answer = await runOnHost({
-    alias,
-    words: scriptWords({
-      macScript: `mkdir -p ${posixQuote(folder,)} && printf %s ${posixQuote(encoded,)} | base64 -d > ${posixQuote(temp,)} && mv -f -- ${posixQuote(temp,)} ${posixQuote(path,)}`,
-      os,
-      windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(temp,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)})); try { [IO.File]::Move(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}, $true) } catch { Remove-Item -LiteralPath ${powerShellQuote(temp,)} -Force -ErrorAction SilentlyContinue; throw }`,
-    },),
-  },);
-  if (answer.status !== 0) {
-    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
-  }
-}
-
-/**
- Reads every JSON file in the notes folder and the old single notes file, when
- it stands, in one command on the host.
-
- @param alias - SSH alias of the host
-
- @param os - host operating system
-
- @param folder - notes folder path
-
- @param legacyPath - old single notes file path
-
- @returns files in the folder, and the old file's text when it stands
-
- @example
- ```ts
- const { files, legacy } = await readHostNoteFiles({ alias: 'a-host', folder: '/a/notes', legacyPath: '/a/notes.json', os: 'macos' });
- ```
- */
-export async function readHostNoteFiles({
-  alias,
-  folder,
-  legacyPath,
-  os,
-}: {
-  readonly alias: string;
-  readonly os: HostOs;
-  readonly folder: string;
-  readonly legacyPath: string;
-},): Promise<{
-  readonly files: readonly {
-    readonly name: string;
-    readonly text: string;
-  }[];
-  readonly legacy?: string;
-}> {
-  /**
-   Quoted notes folder path for the host's shell.
-   */
-  const folderQ = posixQuote(folder,);
-  /**
-   Quoted old notes file path for the host's shell.
-   */
-  const legacyQ = posixQuote(legacyPath,);
-  /**
-   What the read answered.
-   */
-  const answer = await runOnHost({
-    alias,
-    words: scriptWords({
-      macScript: `if [ -d ${folderQ} ]; then for f in ${folderQ}/*.json; do [ -f "$f" ] || continue; printf 'F\\t%s\\t' "\${f##*/}"; base64 < "$f" | tr -d '\\n\\r'; printf '\\n'; done; fi; if [ -f ${legacyQ} ]; then printf 'L\\t'; base64 < ${legacyQ} | tr -d '\\n\\r'; printf '\\n'; fi`,
-      os,
-      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(folder,)} -PathType Container) { Get-ChildItem -LiteralPath ${powerShellQuote(folder,)} -File -Filter '*.json' | ForEach-Object { [Console]::Out.WriteLine('F' + [char]9 + $_.Name + [char]9 + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))) } }; if (Test-Path -LiteralPath ${powerShellQuote(legacyPath,)} -PathType Leaf) { [Console]::Out.WriteLine('L' + [char]9 + [Convert]::ToBase64String([IO.File]::ReadAllBytes(${powerShellQuote(legacyPath,)}))) }`,
-    },),
-  },);
-  if (answer.status !== 0) {
-    throw new Error(`reading the notes on host ${alias} failed with status ${String(answer.status,)}`,);
-  }
-  /**
-   Files read from the notes folder.
-   */
-  const files: {
-    readonly name: string;
-    readonly text: string;
-  }[] = [];
-  /**
-   Text of the old single notes file, absent when it stands not there.
-   */
-  let legacy: string | undefined;
-  for (const rawLine of answer.stdout.split('\n',)) {
-    /**
-     Line without a trailing carriage return.
-     */
-    const line = rawLine.endsWith('\r',) ? rawLine.slice(
-      0,
-      -1,
-    ) : rawLine;
-    if (line === '')
-      continue;
-    /**
-     Tab-separated fields of this line.
-     */
-    const parts = line.split('\t',);
-    if ((parts[0] === 'F') && (parts.length >= 3)) {
-      files.push({
-        name: parts[1] ?? '',
-        text: Buffer.from(
-          parts.slice(2,)
-            .join('\t',),
-          'base64',
-        )
-          .toString('utf8',),
-      },);
-      continue;
-    }
-    if ((parts[0] === 'L') && (parts.length >= 2)) {
-      legacy = Buffer.from(
-        parts.slice(1,)
-          .join('\t',),
-        'base64',
-      )
-        .toString('utf8',);
-      continue;
-    }
-    throw new Error(`reading the notes on host ${alias} answered a line this reader does not understand`,);
-  }
-  return {
-    files,
-    ...(legacy === undefined ? {} : { legacy, }),
-  };
 }
 
 /**

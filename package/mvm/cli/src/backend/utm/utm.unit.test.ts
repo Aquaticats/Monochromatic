@@ -1021,31 +1021,49 @@ await describe({
               pauseRelease: release,
             },),
           );
-          let listSettled = false;
-          let listError: unknown;
-          const listing = utmBackend.list({ host: world.alias, },)
-            .then(
-              function listed() {
-                listSettled = true;
-              },
-              function failed(error: unknown,) {
-                listSettled = true;
-                listError = error;
-              },
-            );
-          const startedAt = Date.now();
-          let paused = false;
-          while ((!listSettled) && ((Date.now() - startedAt) < 10_000)) {
-            // oxlint-disable-next-line no-await-in-loop -- one look at the pause marker per wait step
-            if (await pathStands(reached,)) {
-              paused = true;
-              break;
+          const listing = (async function runListing(): Promise<
+            | { readonly failed: false }
+            | { readonly failed: true; readonly error: unknown }
+          > {
+            try {
+              await utmBackend.list({ host: world.alias, },);
+              return { failed: false, };
             }
-            // oxlint-disable-next-line no-await-in-loop -- wait between looks at the pause marker
-            await delay(10,);
+            catch (error: unknown) {
+              return { error, failed: true, };
+            }
+          })();
+          const timer = new AbortController();
+          const raced = await Promise.race([
+            (async function awaitListing() {
+              return {
+                result: await listing,
+                source: 'list' as const,
+              };
+            })(),
+            (async function awaitTimer() {
+              try {
+                await delay(
+                  2_000,
+                  undefined,
+                  { signal: timer.signal, },
+                );
+              }
+              catch (error: unknown) {
+                if (!Error.isError(error,))
+                  throw error;
+              }
+              return { source: 'wait' as const, };
+            })(),
+          ]);
+          timer.abort();
+          const paused = (raced.source === 'wait') && await pathStands(reached,);
+          if (!paused) {
+            await writeFile(
+              join(world.state, 'mac-host.json',),
+              JSON.stringify({ mode: 'ok', },),
+            );
           }
-          if ((!paused) && (!listSettled))
-            paused = await pathStands(reached,);
           const created = await writeHostNoteBeforeMachine({
             alias: world.alias,
             backend: 'utm',
@@ -1055,8 +1073,8 @@ await describe({
           },);
           if (paused)
             await writeFile(release, 'go',);
-          await listing;
-          expect(listError,).toBeUndefined();
+          const listed = await listing;
+          expect(listed.failed,).toBe(false,);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes.map(function attempt(note,) {
             return note.attempt;

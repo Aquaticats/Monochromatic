@@ -20,15 +20,15 @@ import {
   type HostEntry,
 } from './config.ts';
 import {
-  hostNotesFolderPath,
   hostNotesPath,
   hostRootFolder,
   listHostFolder,
 } from './host-files.ts';
 import {
   readHostNotes,
-  type HostNote,
 } from './host-note.ts';
+import { hostNotesFolderPath, } from './host-note-files.ts';
+import type { HostNote, } from './host-note-json.ts';
 import type {
   HostAskMachineStates,
   HostMachineStateAnswer,

@@ -394,6 +394,61 @@ function quotedAfter({
 }
 
 /**
+ Finds every single-quoted literal after a marker.
+
+ @param marker - text before each literal
+
+ @param script - script text
+
+ @returns the literals in order
+ */
+function quotedAfterAll({
+  marker,
+  script,
+}: {
+  readonly marker: string;
+  readonly script: string;
+},): string[] {
+  /**
+   Literals read so far.
+   */
+  const literals: string[] = [];
+  /**
+   Position in the script the next look starts at.
+   */
+  const cursor = { from: 0, };
+  while (true) {
+    /**
+     Position of the next marker.
+     */
+    const at = script.indexOf(
+      marker,
+      cursor.from,
+    );
+    if (at === (-1))
+      return literals;
+    /**
+     Position of the opening quote after the marker.
+     */
+    const open = script.indexOf(
+      "'",
+      at + marker.length,
+    );
+    if (open === (-1))
+      return literals;
+    /**
+     Literal read at this position.
+     */
+    const read = readQuoted({
+      open,
+      text: script,
+    },);
+    literals.push(read.text,);
+    cursor.from = read.next;
+  }
+}
+
+/**
  Emulates the PowerShell commands the host files use.
 
  @param home - throwaway alias home
@@ -429,10 +484,10 @@ async function runPowerShellScript({
     /**
      Paths the script names after `Test-Path -LiteralPath`.
      */
-    const paths: string[] = [];
-    for (const match of script.matchAll(/Test-Path -LiteralPath '((?:[^']|'')*)' -PathType/g,)) {
-      paths.push((match[1] ?? '').replaceAll("''", "'",),);
-    }
+    const paths = quotedAfterAll({
+      marker: 'Test-Path -LiteralPath ',
+      script,
+    },);
     /**
      Notes folder path.
      */
@@ -454,13 +509,17 @@ async function runPowerShellScript({
         if (!name.endsWith('.json',))
           continue;
         try {
-          // oxlint-disable-next-line no-await-in-loop -- one note file read at a time
+          /* oxlint-disable no-await-in-loop -- one note file read at a time */
+          /**
+           Bytes of this note file.
+           */
           const bytes = await readFile(
             join(
               folder,
               name,
             ),
           );
+          /* oxlint-enable no-await-in-loop */
           lines.push(`F\t${name}\t${bytes.toString('base64',)}`,);
         }
         catch (error: unknown) {
@@ -1005,10 +1064,15 @@ async function main(): Promise<number> {
   }
   if ((world.delayMs ?? 0) > 0)
     await delay(world.delayMs ?? 0,);
-  if ((world.pauseContains !== undefined) && (world.pauseContains !== '')
-    && parsed.remoteWords
-      .join(' ',)
-      .includes(world.pauseContains,)) {
+  /**
+   Pause marker when the world names one, empty text otherwise.
+   */
+  const pauseContains = (world.pauseContains === undefined) ? '' : world.pauseContains;
+  /**
+   Remote words joined for the pause check.
+   */
+  const remoteText = parsed.remoteWords.join(' ',);
+  if ((pauseContains !== '') && remoteText.includes(pauseContains,)) {
     /**
      Whether this gate was already reached by another call.
      */

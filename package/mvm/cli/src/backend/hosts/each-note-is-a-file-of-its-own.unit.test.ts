@@ -205,8 +205,10 @@ async function pathStands(path: string,): Promise<boolean> {
 async function waitForFile(path: string,): Promise<void> {
   const startedAt = Date.now();
   while ((Date.now() - startedAt) < 10_000) {
+    // oxlint-disable-next-line no-await-in-loop -- one look at the marker per wait step
     if (await pathStands(path,))
       return;
+    // oxlint-disable-next-line no-await-in-loop -- wait between looks at the marker
     await delay(10,);
   }
   throw new Error(`the test waited for ${path} and it did not stand`,);
@@ -271,13 +273,13 @@ await describe({
         const whole = noteOf({ attempt: 'whole-attempt', name: 'whole', },);
         const cut = noteOf({ attempt: 'cut-attempt', name: 'cut', },);
         await writeNoteFile({ note: whole, root: world.root, },);
+        const cutText = JSON.stringify(cut,);
         await writeFile(
           join(world.root, 'notes', 'cut-attempt.json',),
-          JSON.stringify(cut,)
-            .slice(
-              0,
-              20,
-            ),
+          cutText.slice(
+            0,
+            20,
+          ),
         );
         await withEnv(envOf({
           alias: 'mac-host',
@@ -292,9 +294,7 @@ await describe({
           const warningText = warn.getCalls()
             .map(function callText(call,) {
               return call.args
-                .map(function text(arg,) {
-                  return String(arg,);
-                },)
+                .map(String,)
                 .join(' ',);
             },)
             .join('\n',);
@@ -312,7 +312,7 @@ await describe({
         const first = noteOf({ attempt: 'legacy-1', name: 'legacy-one', },);
         const second = noteOf({ attempt: 'legacy-2', name: 'legacy-two', state: 'making', },);
         await writeFile(
-          hostNotesPath('macos',),
+          join(world.root, 'notes.json',),
           JSON.stringify([
             first,
             second,
@@ -332,8 +332,10 @@ await describe({
             second,
           ],);
           const entries = await readdir(hostNotesFolderPath('macos',),);
-          expect(entries.sort(),).toEqual(['legacy-1.json', 'legacy-2.json',],);
-          expect(await pathStands(hostNotesPath('macos',),),).toBe(false,);
+          const sortedEntries = entries.toSorted();
+          expect(sortedEntries,).toEqual(['legacy-1.json', 'legacy-2.json',],);
+          const legacyGone = await pathStands(hostNotesPath('macos',),);
+          expect(legacyGone,).toBe(false,);
         },);
       },
     },),
@@ -343,7 +345,7 @@ await describe({
         const world = await makeWorld();
         const oldNote = noteOf({ attempt: 'old-attempt', name: 'old-machine', },);
         await writeFile(
-          hostNotesPath('macos',),
+          join(world.root, 'notes.json',),
           JSON.stringify([oldNote,],),
         );
         const reached = join(world.state, 'gate-reached',);

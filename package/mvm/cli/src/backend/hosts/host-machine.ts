@@ -31,9 +31,11 @@ import {
   readHostNotes,
   removeHostNote,
   writeHostNoteBeforeMachine,
-  type HostNote,
-  type HostNoteMaking,
 } from './host-note.ts';
+import type {
+  HostNote,
+  HostNoteMaking,
+} from './host-note-json.ts';
 import { withHostHold, } from './host-hold.ts';
 
 /**

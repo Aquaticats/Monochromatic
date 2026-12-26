@@ -22,200 +22,41 @@ import { computerMark, } from '../computer-mark.ts';
 import type { HostOs, } from './config.ts';
 import {
   createHostFileExclusively,
-  hostNotePath,
-  hostNotesFolderPath,
   hostNotesPath,
-  readHostNoteFiles,
   removeHostFile,
-  writeHostFileWhole,
 } from './host-files.ts';
 import { processStartOf, } from './host-hold-holder.ts';
+import {
+  hostNotePath,
+  hostNotesFolderPath,
+  readHostNoteFiles,
+  writeHostFileWhole,
+} from './host-note-files.ts';
+import {
+  isHostNote,
+  noteText,
+  parseHostNotes,
+  type HostNote,
+  type HostNoteMaking,
+  type HostNoteReady,
+} from './host-note-json.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
 
-//region Types
+/**
+ Sentinel a damaged note file parse returns after it has named the file.
+ */
+const NOT_A_NOTE: unique symbol = Symbol('note file is damaged and already named');
 
 /**
- Fields every note carries for the machine's whole life.
+ Sentinel an unparsable old notes file returns after it has named the file.
  */
-export type HostNoteBase = {
-  /**
-   Machine name without mvm's prefix.
-   */
-  readonly name: string;
-  /**
-   Identifier of the create attempt, which the backend writes into the
-   machine's notes field or folder name before the machine stands.
-   */
-  readonly attempt: string;
-  /**
-   Folder mvm chose on the host for this attempt. A machine whose files lie in
-   this folder is what the note names from the first moment, under Hyper-V too,
-   since New-VM has no notes parameter.
-   */
-  readonly folder: string;
-  /**
-   Host backend that is making the machine.
-   */
-  readonly backend: string;
-  /**
-   ISO 8601 time the note was written.
-   */
-  readonly createdAt: string;
-  /**
-   Process that wrote it.
-   */
-  readonly pid: number;
-  /**
-   Start time of the process that wrote it, so a reused process number is
-   never mistaken for the same builder.
-   */
-  readonly processStart?: string;
-  /**
-   Computer the note was written on, so its maker can be told from another's.
-   */
-  readonly computer: string;
-  /**
-   Checkout that wrote the note, so `destroy --all` ends only this checkout's
-   machines and not another worktree's on the same computer.
-   */
-  readonly checkout?: string;
-};
-
-/**
- Note of a machine whose making may still be half done.
- */
-export type HostNoteMaking = HostNoteBase & {
-  readonly state: 'making';
-  /**
-   Identifier the backend knows before the machine starts, when it has one
-   (UTM's UUID is chosen before the bundle is made). Absent on backends that
-   learn their identifier only once the machine stands.
-   */
-  readonly machineId?: string;
-};
-
-/**
- Note of a machine that stands, carrying the backend's own identifier for it.
- */
-export type HostNoteReady = HostNoteBase & {
-  readonly state: 'ready';
-  readonly machineId: string;
-};
-
-/**
- One machine `mvm` wrote down on a host. A ready note always names the
- machine's own identifier; nothing is ever ended by its name alone.
- */
-export type HostNote = HostNoteMaking | HostNoteReady;
-
-//endregion Types
+const NOT_PARSED: unique symbol = Symbol('old notes file did not parse and was named');
 
 //region Reading and writing
-
-/**
- Whether a parsed value is one host note.
-
- @param value - parsed value
-
- @returns whether it is a note
- */
-function isHostNote(value: unknown,): value is HostNote {
-  if (((typeof value) !== 'object') || (value === null))
-    return false;
-  if ((!('name' in value)) || ((typeof value.name) !== 'string'))
-    return false;
-  if ((!('attempt' in value)) || ((typeof value.attempt) !== 'string'))
-    return false;
-  if ((!('folder' in value)) || ((typeof value.folder) !== 'string')
-    || (value.folder === ''))
-    return false;
-  if ((!('backend' in value)) || ((typeof value.backend) !== 'string'))
-    return false;
-  if ((!('createdAt' in value)) || ((typeof value.createdAt) !== 'string'))
-    return false;
-  if ((!('pid' in value)) || ((typeof value.pid) !== 'number'))
-    return false;
-  if (('processStart' in value) && (value.processStart !== undefined)
-    && ((typeof value.processStart) !== 'string'))
-    return false;
-  if ((!('computer' in value)) || ((typeof value.computer) !== 'string'))
-    return false;
-  if (('checkout' in value) && (value.checkout !== undefined)
-    && ((typeof value.checkout) !== 'string'))
-    return false;
-  if (!('state' in value))
-    return false;
-  if (value.state === 'ready') {
-    return ('machineId' in value) && ((typeof value.machineId) === 'string')
-      && (value.machineId !== '');
-  }
-  if (value.state === 'making')
-    return (!('machineId' in value)) || (value.machineId === undefined)
-      || (((typeof value.machineId) === 'string') && (value.machineId !== ''));
-  return false;
-}
-
-/**
- Parses the old single notes file's text.
-
- @param text - file content
-
- @returns notes
-
- @throws Error when the text is damaged
-
- @example
- ```ts
- parseHostNotes('[]'); // []
- ```
- */
-export function parseHostNotes(text: string,): readonly HostNote[] {
-  if (text.trim() === '')
-    return [];
-  /**
-   Parsed file value.
-   */
-  const parsed: unknown = (function parse(): unknown {
-    try {
-      return JSON.parse(text,);
-    }
-    catch (error: unknown) {
-      throw new Error(
-        `the notes file is damaged: ${caughtValueText(error,)}`,
-        { cause: error, },
-      );
-    }
-  })();
-  if (!Array.isArray(parsed,)) {
-    throw new Error('the notes file must hold an array of notes',);
-  }
-  /**
-   Notes read so far.
-   */
-  const notes: HostNote[] = [];
-  for (const entry of parsed) {
-    if (!isHostNote(entry,)) {
-      throw new Error('the notes file holds an entry that is not a note',);
-    }
-    notes.push(entry,);
-  }
-  return notes;
-}
-
-/**
- Serializes one note for its own file.
-
- @param note - note to write
-
- @returns file text
- */
-function noteText(note: HostNote,): string {
-  return `${JSON.stringify(note)}\n`;
-}
 
 /**
  Names a damaged note file at warn level so it is not silent, and lets the
@@ -244,8 +85,28 @@ function warnDamagedNote({
 }
 
 /**
- Parses one note file, answering undefined and naming the file when its text is
- empty, damaged or not one note.
+ Attempt identifier a note file name carries.
+
+ @param name - note file name
+
+ @returns its attempt identifier
+ */
+function attemptOfFileName(name: string,): string {
+  /**
+   Ending of a note file name.
+   */
+  const ending = '.json';
+  if (!name.endsWith(ending,))
+    return name;
+  return name.slice(
+    0,
+    name.length - ending.length,
+  );
+}
+
+/**
+ Parses one note file, answering the sentinel and naming the file when its text
+ is empty, damaged or not one note.
 
  @param alias - SSH alias of the host
 
@@ -255,7 +116,7 @@ function warnDamagedNote({
 
  @param text - file text
 
- @returns the note, or undefined when damaged
+ @returns the note, or the sentinel when damaged
  */
 function parseHostNoteFile({
   alias,
@@ -267,37 +128,44 @@ function parseHostNoteFile({
   readonly file: string;
   readonly name: string;
   readonly text: string;
-},): HostNote | undefined {
+},): HostNote | typeof NOT_A_NOTE {
   if (text.trim() === '') {
     warnDamagedNote({
       alias,
       file,
       why: 'empty',
     },);
-    return undefined;
+    return NOT_A_NOTE;
   }
   /**
-   Parsed note value.
+   Parsed note value, or the sentinel after JSON.parse failed.
    */
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text,);
-  }
-  catch (error: unknown) {
-    warnDamagedNote({
-      alias,
-      file,
-      why: `not parsed: ${caughtValueText(error,)}`,
-    },);
-    return undefined;
-  }
+  const parseResult: { readonly value: unknown } | typeof NOT_PARSED = (function parse(): { readonly value: unknown } | typeof NOT_PARSED {
+    try {
+      return { value: JSON.parse(text,), };
+    }
+    catch (error: unknown) {
+      warnDamagedNote({
+        alias,
+        file,
+        why: `not parsed: ${caughtValueText(error,)}`,
+      },);
+      return NOT_PARSED;
+    }
+  })();
+  if (parseResult === NOT_PARSED)
+    return NOT_A_NOTE;
+  /**
+   Parsed value of the note file.
+   */
+  const parsed = parseResult.value;
   if (!isHostNote(parsed,)) {
     warnDamagedNote({
       alias,
       file,
       why: 'not one host note',
     },);
-    return undefined;
+    return NOT_A_NOTE;
   }
   if (name !== `${parsed.attempt}.json`) {
     warnDamagedNote({
@@ -305,7 +173,7 @@ function parseHostNoteFile({
       file,
       why: `named for another attempt than ${parsed.attempt}`,
     },);
-    return undefined;
+    return NOT_A_NOTE;
   }
   return parsed;
 }
@@ -368,12 +236,7 @@ export async function readHostNotes({
     /**
      Attempt the file name names.
      */
-    const attempt = file.name.endsWith('.json',)
-      ? file.name.slice(
-        0,
-        -'.json'.length,
-      )
-      : file.name;
+    const attempt = attemptOfFileName(file.name,);
     fileAttempts.add(attempt,);
     /**
      Note parsed from this file, when it is whole.
@@ -384,29 +247,33 @@ export async function readHostNotes({
       name: file.name,
       text: file.text,
     },);
-    if (note === undefined)
-      continue;
-    if (seenAttempts.has(note.attempt,))
+    if ((note === NOT_A_NOTE) || seenAttempts.has(note.attempt))
       continue;
     notes.push(note,);
     seenAttempts.add(note.attempt,);
   }
-  if (sources.legacy !== undefined) {
+  /**
+   Old single notes file's text, absent when it stands not there.
+   */
+  const legacyText = sources.legacy;
+  if (legacyText !== undefined) {
     /**
-     Notes the old file holds, when its text parses.
+     Notes the old file holds, or the sentinel after parseHostNotes threw.
      */
-    let legacyNotes: readonly HostNote[] | undefined;
-    try {
-      legacyNotes = parseHostNotes(sources.legacy,);
-    }
-    catch (error: unknown) {
-      warnDamagedNote({
-        alias,
-        file: legacyPath,
-        why: `not parsed: ${caughtValueText(error,)}`,
-      },);
-    }
-    if (legacyNotes !== undefined) {
+    const legacyNotes: readonly HostNote[] | typeof NOT_PARSED = (function parseLegacy(): readonly HostNote[] | typeof NOT_PARSED {
+      try {
+        return parseHostNotes(legacyText,);
+      }
+      catch (error: unknown) {
+        warnDamagedNote({
+          alias,
+          file: legacyPath,
+          why: `not parsed: ${caughtValueText(error,)}`,
+        },);
+        return NOT_PARSED;
+      }
+    })();
+    if (legacyNotes !== NOT_PARSED) {
       /**
        Old notes that have no file in the notes folder yet.
        */

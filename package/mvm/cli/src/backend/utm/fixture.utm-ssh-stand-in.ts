@@ -576,11 +576,17 @@ async function main(): Promise<number> {
     await delay(SILENT_HOLD_MS,);
     return 0;
   }
-  if ((world.pauseContains !== undefined) && (world.pauseContains !== '')
-    && collected.remoteWords
-      .slice(1,)
-      .join(' ',)
-      .includes(world.pauseContains,)) {
+  /**
+   Pause marker when the world names one, empty text otherwise.
+   */
+  const pauseContains = (world.pauseContains === undefined) ? '' : world.pauseContains;
+  /**
+   Remote words after the alias joined for the pause check.
+   */
+  const remoteText = collected.remoteWords
+    .slice(1,)
+    .join(' ',);
+  if ((pauseContains !== '') && remoteText.includes(pauseContains,)) {
     /**
      Whether this gate was already reached by another call.
      */
