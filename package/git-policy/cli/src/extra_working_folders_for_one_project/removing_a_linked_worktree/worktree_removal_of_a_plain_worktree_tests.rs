@@ -102,9 +102,16 @@ fn a_clean_plain_worktree_is_removed_and_its_registration_goes() {
         &LinuxOperations,
         &request_of(&git_context(), common.as_path(), &plan),
     );
-    assert_eq!(outcome, RemoveOutcome::RemovedFileByFile, "a clean plain worktree is removed");
+    assert_eq!(
+        outcome,
+        RemoveOutcome::RemovedFileByFile,
+        "a clean plain worktree is removed"
+    );
     assert!(!canonical.exists(), "the worktree folder is gone");
-    assert!(!repo.join(".git/worktrees/topic").exists(), "its registration is gone");
+    assert!(
+        !repo.join(".git/worktrees/topic").exists(),
+        "its registration is gone"
+    );
     remove(root.as_path());
 }
 
@@ -120,9 +127,16 @@ fn a_kill_after_the_record_is_finished_by_the_next_removal() {
         &LinuxOperations,
         &request_of(&git_context(), common.as_path(), &plan),
     );
-    assert_eq!(outcome, RemoveOutcome::RemovedFileByFile, "the next removal ends it: {outcome:?}");
+    assert_eq!(
+        outcome,
+        RemoveOutcome::RemovedFileByFile,
+        "the next removal ends it: {outcome:?}"
+    );
     assert!(!canonical.exists(), "the worktree folder is gone");
-    assert!(!repo.join(".git/worktrees/topic").exists(), "its registration is gone");
+    assert!(
+        !repo.join(".git/worktrees/topic").exists(),
+        "its registration is gone"
+    );
     remove(root.as_path());
 }
 
@@ -137,9 +151,16 @@ fn a_kill_after_the_record_and_before_any_deletion_is_finished_too() {
         &LinuxOperations,
         &request_of(&git_context(), common.as_path(), &plan),
     );
-    assert_eq!(outcome, RemoveOutcome::RemovedFileByFile, "the next removal ends it: {outcome:?}");
+    assert_eq!(
+        outcome,
+        RemoveOutcome::RemovedFileByFile,
+        "the next removal ends it: {outcome:?}"
+    );
     assert!(!canonical.exists(), "the worktree folder is gone");
-    assert!(!repo.join(".git/worktrees/topic").exists(), "its registration is gone");
+    assert!(
+        !repo.join(".git/worktrees/topic").exists(),
+        "its registration is gone"
+    );
     remove(root.as_path());
 }
 
@@ -166,7 +187,10 @@ fn an_edited_untracked_or_ignored_file_between_the_tries_keeps_the_worktree() {
             &LinuxOperations,
             &request_of(&git_context(), common.as_path(), &plan),
         );
-        assert!(matches!(outcome, RemoveOutcome::Refused(_)), "{label}: a newer file keeps it: {outcome:?}");
+        assert!(
+            matches!(outcome, RemoveOutcome::Refused(_)),
+            "{label}: a newer file keeps it: {outcome:?}"
+        );
         assert!(placed.exists(), "{label}: the file is still there");
         remove(root.as_path());
     }
@@ -187,9 +211,15 @@ fn an_older_half_removed_plain_worktree_is_named_and_never_finished_unasked() {
         panic!("an older half-removed worktree is refused, but it was {outcome:?}");
     };
     assert!(report.contains("half removed"), "{report}");
-    assert!(report.contains("git worktree remove --force --"), "{report}");
+    assert!(
+        report.contains("git worktree remove --force --"),
+        "{report}"
+    );
     assert!(canonical.exists(), "the worktree stays");
-    assert!(repo.join(".git/worktrees/topic").exists(), "its registration stays");
+    assert!(
+        repo.join(".git/worktrees/topic").exists(),
+        "its registration stays"
+    );
     remove(root.as_path());
 }
 

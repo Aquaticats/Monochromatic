@@ -471,7 +471,10 @@ fn an_add_inside_the_linked_worktree_is_refused_with_its_own_code() {
     assert!(message.contains("worktrees belong under"), "{message}");
     assert!(message.contains("--no-enforce-worktree-place"), "{message}");
     assert!(message.contains("git worktree add"), "{message}");
-    assert!(message.contains("Nothing was created, no branch was made"), "{message}");
+    assert!(
+        message.contains("Nothing was created, no branch was made"),
+        "{message}"
+    );
     remove(root.as_path());
 }
 

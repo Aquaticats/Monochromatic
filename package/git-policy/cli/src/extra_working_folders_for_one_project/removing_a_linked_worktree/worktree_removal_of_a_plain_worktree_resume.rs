@@ -69,16 +69,27 @@ use std::path::{
 /// ```ts
 /// const outcome = resumeARecordedPlainRemoval(request); // RemoveOutcome | undefined
 /// ```
-pub(crate) fn resume_a_recorded_plain_removal(request: &RemoveRequest<'_>) -> Option<RemoveOutcome> {
+pub(crate) fn resume_a_recorded_plain_removal(
+    request: &RemoveRequest<'_>
+) -> Option<RemoveOutcome> {
     let target: &Path = request.plan.target.as_path();
-    let (record_path, record): (PathBuf, PlainRecord) = record_of_removal(request.common_dir, target)?;
+    let (record_path, record): (PathBuf, PlainRecord) =
+        record_of_removal(request.common_dir, target)?;
     if record.destroyed {
-        return Some(finish_a_plain_registration(request.common_dir, target, &record));
+        return Some(finish_a_plain_registration(
+            request.common_dir,
+            target,
+            &record,
+        ));
     }
     let folder_stands: bool = std::fs::symlink_metadata(target).is_ok();
     if !folder_stands {
         mark_destroyed(record_path.as_path());
-        return Some(finish_a_plain_registration(request.common_dir, target, &record));
+        return Some(finish_a_plain_registration(
+            request.common_dir,
+            target,
+            &record,
+        ));
     }
     let worktree_now: ObjectId = match identity_of_path(target) {
         Ok(found) => found,
@@ -96,7 +107,10 @@ pub(crate) fn resume_a_recorded_plain_removal(request: &RemoveRequest<'_>) -> Op
             target.display()
         )));
     }
-    let admin_path: PathBuf = request.common_dir.join("worktrees").join(record.id.as_str());
+    let admin_path: PathBuf = request
+        .common_dir
+        .join("worktrees")
+        .join(record.id.as_str());
     let reported: Reported = reported_outside(request.context, target, admin_path.as_path(), &[]);
     if reported == Reported::Something {
         return Some(RemoveOutcome::Refused(format!(
@@ -123,7 +137,11 @@ pub(crate) fn resume_a_recorded_plain_removal(request: &RemoveRequest<'_>) -> Op
     );
     let parent_path: PathBuf = match target.parent() {
         Some(found) => found.to_path_buf(),
-        None => return Some(RemoveOutcome::Incomplete(String::from("the worktree has no parent directory"))),
+        None => {
+            return Some(RemoveOutcome::Incomplete(String::from(
+                "the worktree has no parent directory",
+            )));
+        }
     };
     let parent: File = match open_root(parent_path.as_path()) {
         Ok(found) => found,
@@ -135,21 +153,24 @@ pub(crate) fn resume_a_recorded_plain_removal(request: &RemoveRequest<'_>) -> Op
         }
     };
     let Some(name) = target.file_name() else {
-        return Some(RemoveOutcome::Incomplete(String::from("the worktree has no last component")));
+        return Some(RemoveOutcome::Incomplete(String::from(
+            "the worktree has no last component",
+        )));
     };
-    if let Err(reason) = remove_tree_beneath(
-        parent_path.as_path(),
-        &parent,
-        name,
-        Some(record.worktree),
-    ) {
+    if let Err(reason) =
+        remove_tree_beneath(parent_path.as_path(), &parent, name, Some(record.worktree))
+    {
         return Some(RemoveOutcome::Incomplete(format!(
             "monochromatic-git-policy-cli: finishing the removal of {} stopped: {reason}. Its record stays for the next command.",
             target.display()
         )));
     }
     mark_destroyed(record_path.as_path());
-    return Some(finish_a_plain_registration(request.common_dir, target, &record));
+    return Some(finish_a_plain_registration(
+        request.common_dir,
+        target,
+        &record,
+    ));
 }
 
 /// The operand of a printed command,

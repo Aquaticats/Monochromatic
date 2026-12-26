@@ -111,7 +111,8 @@ fn record_path(
     common_dir: &Path,
     target: &Path,
 ) -> PathBuf {
-    let digest: String = hexadecimal_of_bytes(sha1(target.as_os_str().as_encoded_bytes()).as_slice());
+    let digest: String =
+        hexadecimal_of_bytes(sha1(target.as_os_str().as_encoded_bytes()).as_slice());
     return common_dir.join(PLAIN_REMOVALS_FOLDER).join(digest);
 }
 
@@ -313,7 +314,13 @@ pub(crate) fn remove_a_clean_plain_worktree(
             target.display()
         ));
     }
-    return delete_entries_finish_and_forget(request, held, registration, target, &record_path(request.common_dir, target));
+    return delete_entries_finish_and_forget(
+        request,
+        held,
+        registration,
+        target,
+        &record_path(request.common_dir, target),
+    );
 }
 
 /// Delete the held worktree,

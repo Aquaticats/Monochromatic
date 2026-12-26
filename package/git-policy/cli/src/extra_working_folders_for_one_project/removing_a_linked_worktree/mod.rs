@@ -697,12 +697,12 @@ pub mod worktree_removal_goes_around_a_foreign_volume;
 /// so a command killed in that pass leaves a state the same command finishes.
 pub mod worktree_removal_around_begun;
 
-/// Whether everything Git reports about a worktree is an entry missing from it,
-/// which is the state a removal that was killed in the middle leaves.
-pub mod worktree_removal_only_deletions;
 pub mod worktree_removal_of_a_plain_worktree;
 pub mod worktree_removal_of_a_plain_worktree_old;
 pub mod worktree_removal_of_a_plain_worktree_resume;
+/// Whether everything Git reports about a worktree is an entry missing from it,
+/// which is the state a removal that was killed in the middle leaves.
+pub mod worktree_removal_only_deletions;
 
 /// The subvolumes this program left inside a worktree for its commit service to delete,
 /// moved out of that tree before its removal hands anything to the kernel or to Git.
