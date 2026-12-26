@@ -87,6 +87,7 @@ pub const STOP_STEPS: &[&str] = &[
     "way-back-clone-forgotten",
     "way-back-snapshot-destroyed",
     "way-back-snapshot-forgotten",
+    "retry-clone-forgotten",
     "leaving-clone-settling",
     "leaving-clone-set-aside",
     "leaving-clone-checked-out",

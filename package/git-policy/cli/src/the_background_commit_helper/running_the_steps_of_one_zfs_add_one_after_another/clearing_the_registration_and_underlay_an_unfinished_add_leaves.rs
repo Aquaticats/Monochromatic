@@ -1,11 +1,13 @@
 //! What:
-//!  Removing the pointer and registration of an unfinished ZFS add
-//!  when the registration directory is already gone,
-//!  and removing its empty underlay folder.
+//!  Removing the pointer,
+//!  the add's own registration (or one already gone),
+//!  and its empty underlay folder,
+//!  for a rollback whose record names no clone GUID.
 //! Why:
-//!  A rollback whose registration is absent still clears the slot's pointer
-//!  and an underlay whose identity the record proves,
-//!  so no slot stays half-cleared.
+//!  The add recorded the registration's identity before any clone was made,
+//!  so a rollback with no clone clears that registration only when the folder is the one recorded,
+//!  and clears the pointer and an underlay whose identity the record proves,
+//!  so no slot stays half-cleared and nothing another author made is touched.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,11 +49,40 @@ pub(super) fn clear_what_is_left(
     let Some(registration_name) = registration.file_name() else {
         return Ok(());
     };
+    // What: a registration that still stands is removed only when it is the one the record identified.
+    // Why:  a rollback with no clone GUID has no destruction proof to release a lock through,
+    //  and the accessible folder is the record's own only when its inode and birth time match.
     if registration.is_dir() {
-        return Err(format!(
-            "the registration {} still stands and the clone GUID is not recorded, so nothing removes it",
-            registration.display()
-        ));
+        let Some(recorded) = record.registration_identity else {
+            return Err(format!(
+                "the registration {} still stands and the record names no identity for it, so nothing removes it",
+                registration.display()
+            ));
+        };
+        let opened: std::fs::File = match std::fs::File::open(registration.as_path()) {
+            Ok(opened) => opened,
+            Err(error) => {
+                return Err(format!(
+                    "the registration {} cannot be opened ({error}), so nothing removes it",
+                    registration.display()
+                ));
+            }
+        };
+        let live = match identity_of(&opened) {
+            Ok(found) => found,
+            Err(error) => {
+                return Err(format!(
+                    "the registration {} cannot be identified ({error}), so nothing removes it",
+                    registration.display()
+                ));
+            }
+        };
+        if live.inode != recorded.inode() || live.birth != recorded.birth() {
+            return Err(format!(
+                "the registration {} answers another folder than the record names, so nothing removes it",
+                registration.display()
+            ));
+        }
     }
     let slot_parent: std::fs::File = match std::fs::File::open(slot_parent_path) {
         Ok(opened) => opened,

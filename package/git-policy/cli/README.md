@@ -1218,6 +1218,14 @@ run the real Git unchanged.
   or names it with `-C`,
   `--git-dir` or `--work-tree`,
   still settles it before Git runs.
+  A record a tried add left at `snapshotted` without a clone GUID is finished by a retry settle:
+  it clears the clone fields,
+  destroys the origin snapshot,
+  returns the record to `registered` and removes the add's records.
+  A new origin snapshot clears an origin inventory of another snapshot GUID or creation transaction group,
+  and a standing registration is removed by rollback only when its live inode and birth match the record.
+  The pool's absence of an object is decided by its error number (`ENOENT`),
+  never by words of an error message.
   A settle,
   by the service or by such a command,
   takes the slot's claim and re-reads the binding under it,
