@@ -1425,6 +1425,51 @@ a pnpm version is a version or a tag,
 and a folder is one absolute path on one line.
 `src/pants-setup.unit.test.ts` holds these.
 
+## The Namespace machine setup action
+
+Status:
+unapproved and non-final,
+written on 2026-12-26,
+citing no owner acceptance and no review by another vendor.
+
+`.github/actions/namespace-machine-setup` runs one program,
+`src/namespace-machine-setup.ts`,
+which does nothing and prints that on any runner whose name does not start with `nsc-`.
+On a Namespace machine it gives the job what a GitHub machine has and what the cache volume keeps:
+
+- `caches` (`true` by default):
+  checks `/cache` and its free room.
+  When it is missing or below the minimum,
+  one warning line names the missing volume or room and the job continues
+  without the cache.
+  Otherwise it bind-mounts `.cargo/registry`,
+  `.cargo/git`,
+  `.cargo/build` and `.local/share/pnpm` from `/cache` into
+  the runner's home folder.
+  It writes `$RUNNER_WORKSPACE/.cargo/config.toml` with
+  `[build] build-dir = "<home>/.cargo/build/{workspace-path-hash}"` and `[unstable] checksum-freshness = true`.
+  It clears the build folder when the marker `.namespace-toolchain` names another toolchain than the one
+  `chromapm.lock.json` records,
+  so the volume holds one generation.
+- `containers` (`false` by default):
+  installs `podman`,
+  `crun`,
+  `fuse-overlayfs`,
+  `uidmap` and `passt` beside the base packages `ninja-build` and `strace`,
+  creates
+  `/dev/net/tun` as character device 10:200 with mode 0666,
+  and prints one warning line naming
+  `namespace-features:container.privileged=true` when the device cannot be made.
+- Always:
+  gives a job without `XDG_RUNTIME_DIR` the folder `/run/user/<uid>` and appends the variable to `GITHUB_ENV`,
+  and installs `ninja-build` and `strace`.
+
+Its tests,
+`src/namespace-machine-setup.unit.test.ts`,
+run the program from source with stand-in programs for `sudo`,
+the privileged commands it starts and `df`,
+so no mount or package is touched.
+
 ## The build and test steps of an npm publish
 
 The workflow offers every workspace package that is not private,
@@ -3376,11 +3421,53 @@ so `playwright.e2e.config.ts` allows a case 90 s.
 End-to-end suites under `package-paused/`,
 which the Playwright configurations leave out.
 
+### Where the Rust checks run
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-26,
+no review by another vendor has read it.
+
+The closure rule check and the Rust lint check take one Namespace machine of 16 processors
+when that saves at least twelve minutes of a GitHub machine,
+and GitHub's machines otherwise.
+The Rust tests check is prepared for it in the same way and stays on GitHub:
+it tests one crate after another,
+and so one machine took 39 minutes for all crates
+(run 51965926356)
+where the longest of GitHub's ten legs took 31.
+`ci-push-checks-where-the-rust-jobs-run.ts` decides it in the plan,
+from the measured times of the selected packages.
+The plan writes the choice into the check's matrix leg as `namespace`,
+which the job's `runs-on` and its last step read,
+so the number of legs and the machine always fit each other.
+A plan that itself runs on a GitHub machine sends them there:
+the daily run,
+a request from a fork,
+and every run while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
+
+On such a machine `.github/actions/namespace-machine-setup` binds the folders the cache volume keeps:
+Cargo's registry and Git folders,
+pnpm's store and the build folder of the locked toolchain.
+Each check has a volume of its own,
+and one leg takes every selected package,
+so the volume holds what every crate built.
+
+Namespace keeps the volume only of a job that ends green
+(run 51950381251).
+So the last step of such a job names the red packages and does not turn the job red.
+The step of the check stays red,
+the job hands its outcome to the job `status`,
+and that turns the run red.
+A job with a green mark on a Namespace machine therefore does not say that its check passed:
+read the job "one status for this commit".
+
 ### The Rust lint check
 
 Status:
 unapproved and non-final,
 written by Claude on 2026-12-24,
+revised by Claude on 2026-12-26,
 no review by another vendor has read it.
 
 `rust-lint` runs the rustfmt check and the Clippy targets of every Rust crate a push can have changed,
@@ -3392,11 +3479,56 @@ Each matrix leg is one shard;
 (`ci-push-checks-rust-lint-times.data.ts`,
 which loads `ci-push-checks-rust-lint-times.data.json`) and gives each
 shard its crates longest first.
-`ci-push-checks-rust-lint-job-run.ts` runs one crate after another:
+`ci-push-checks-rust-lint-job-run.ts` runs up to the machine's share of crates at once,
+read from the machine's processors and memory by `ci-push-checks-rust-lint-crates-at-once.ts`.
+Each crate reserves two and a half processors and 4 GiB,
+beside 2 GiB for the runner,
+Node and Pants:
+a hosted GitHub machine of 4 processors and 16 GiB runs one crate after another,
+and a Namespace machine of 16 processors and 32 GiB runs six at once.
+Two at once on GitHub saved nothing,
+115 machine-minutes against 117
+(run 51952473669),
+because one crate's compilers keep its four processors busy.
+Six at once on Namespace took 623 seconds for all 91 crates with nothing built before
+and 264 with what the last run built
+(runs 51946926452 and 51948528397).
+Each crate's own targets still run in order,
+because they share its build folder,
+and the crates run in the bounded pool of `run-in-a-bounded-pool.ts`.
+
+Each crate's output is buffered while it runs and printed as one `::group::` when it is done,
+so two crates' lines never mix.
+While crates run,
+a line names the crates still running every tenth of one task's limit,
+with the seconds each has run,
+so a hanging crate is visible before its task is stopped.
 `cargo fetch --locked`,
-then each target through Pants,
-then Clippy again for each other system the crate has code for
-(see "Code Linux does not compile").
+each target through Pants,
+and the Clippy runs for other systems
+(see "Code Linux does not compile") all write into that one group.
+The error annotation,
+the red list,
+the state token,
+the summary lines,
+the start limit,
+the task limits and the prerequisites a crate waits for are unchanged.
+The measured-time line keeps the form `measured-time rust-lint <folder> <milliseconds>`.
+
+#### What the measured times mean for the shards
+
+A crate's measured time is now wall time while up to the machine's share of crates ran beside it,
+so it includes the time it waited for processors while its neighbours compiled.
+The nightly renewal adjusts the list to those parallel runs,
+and the warning for a crate far longer than its listed time compares runs of the same shape.
+The sum of the times is no longer how long one leg takes:
+`ci-push-checks-rust-lint-shards.ts` divides that sum by the machine's crates-at-once before sizing the shards,
+and still gives each shard its crates longest first,
+which balances the work each leg's slots carry.
+A single crate longer than a leg's target still bounds that leg's wall time,
+and no extra shard shortens it.
+The plan reads the share from the machine that plans it,
+which is the same kind of runner the legs use.
 
 #### Why it is a job of its own
 
@@ -4311,7 +4443,7 @@ each through its own task of that package's `BUILD`:
   no job here has a device or an emulator,
   and every line that names an APK says so.
 
-The job runs the app check as a matrix job of two legs when the app check runs.
+The job runs the app check as a matrix job of three legs when the app check runs.
 `src/ci-push-checks-android-app-shards.ts` sizes and fills the legs from the measured task times
 (`src/ci-push-checks-android-app-times.data.ts`),
 longest first,
@@ -4319,7 +4451,7 @@ with `test.instrumented.build` carrying its Pants `build.native` dependency and 
 The longest task,
 `test:unit:app`,
 takes one leg alone;
-the other leg runs every other task.
+the other two share every other task.
 A task no run has measured gets a 60 s default.
 The Kotlin linter's test stays with `lint:detekt`,
 because both build `package/linter/kotlin` and detekt reuses the Gradle output the tests left.
@@ -4329,7 +4461,7 @@ because both build `package/linter/kotlin` and detekt reuses the Gradle output t
 through `chromapm` from a plan narrowed to those tools beside a copy of the committed lock.
 The `test:unit:app` leg installs the Rust toolchain,
 JDK and Android SDK;
-the other leg installs the full set the app's tasks need;
+each other leg installs what its own tasks need;
 a run that selects only `linter-kotlin` installs only the JDK.
 `src/ci-push-checks-android-app-checks.ts` records the source revision and the tool versions,
 runs only its matrix leg's tasks whatever the ones before it came to,

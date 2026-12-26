@@ -230,6 +230,22 @@ the others that of 2026-12-25 13:20.
   so the service never calls its repository gone.
   They also write thousands of journal lines about nothing.
   An author mends both on `fix/git-policy-cli-a-service-ends-when-its-repository-is-deleted`.
+- **What the first reads of the next release found** (tasks 287 and 288).
+  Its finished parts are read while the others are still made
+  (two Claude Sonnet readers,
+  2026-12-26 11:16 and 11:18,
+  at `2bae1296b52`).
+  An add on ZFS that goes back to the older order and is stopped there leaves a record no later command can read:
+  `fix/git-policy-cli-a-killed-add-that-went-back-runs-again`.
+  A filling of build folders can run before or beside the relink:
+  `fix/git-policy-cli-the-filling-waits-for-the-relink`.
+  The two passes of the root half can meet on one clone:
+  `fix/git-policy-cli-root-claims-a-clone-by-one-name`,
+  whose root lines are read by hand before it is joined.
+  Left to read at the end:
+  the leave-out list,
+  held commits,
+  and these three.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.

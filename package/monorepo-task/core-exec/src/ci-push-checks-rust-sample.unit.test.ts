@@ -68,6 +68,7 @@ const NO_GRAPH: DependencyGraph = {
 const CRATES = [
   'package/async-prompt/cli',
   'package/catalog-specifier/core-rust',
+  'package/common-folder/core-rust',
   'package/ide/app',
   'package/logger/core',
   'package/system-monitor/app',
