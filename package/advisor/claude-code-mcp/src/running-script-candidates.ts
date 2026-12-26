@@ -128,7 +128,11 @@ function containsStandaloneInteger({
       digits,
       from,
     );
-    if (index === -1) return false;
+    /**
+     Whether the digits are absent.
+     */
+    const absent = index === -1;
+    if (absent) return false;
     /**
      Character immediately before the match, when any.
      */
@@ -140,11 +144,33 @@ function containsStandaloneInteger({
     /**
      Whether the character before the match is not a digit.
      */
-    const beforeNotDigit = (before === '') || (before < '0') || (before > '9');
+    /**
+     Whether the before character is empty.
+     */
+    const beforeEmpty = before === '';
+    /**
+     Whether the before character is a digit.
+     */
+    const beforeDigit = (before >= '0') && (before <= '9');
+    /**
+     Whether the before character is not a digit.
+     */
+    const beforeNotDigit = beforeEmpty || (!beforeDigit);
     /**
      Whether the character after the match is not a digit.
      */
-    const afterNotDigit = (after === '') || (after < '0') || (after > '9');
+    /**
+     Whether the after character is empty.
+     */
+    const afterEmpty = after === '';
+    /**
+     Whether the after character is a digit.
+     */
+    const afterDigit = (after >= '0') && (after <= '9');
+    /**
+     Whether the after character is not a digit.
+     */
+    const afterNotDigit = afterEmpty || (!afterDigit);
     if (beforeNotDigit && afterNotDigit) return true;
     from = index + 1;
   }
@@ -195,7 +221,7 @@ function recordDeliversEvalId({
   /**
    User message object.
    */
-  const message = record.message;
+  const { message, } = record;
   /**
    Message content blocks.
    */
