@@ -243,6 +243,8 @@ makes a child machine in about 34 s,
 `push` and `pull` compare content by SHA-256,
 and `destroy` leaves no machine,
 disk or note behind.
+The first destroy of a freshly made machine can wait about a minute while Windows shuts down after its first start;
+a destroy of a later machine took 4 s.
 If a create is cut off,
 the next create of the same name ends what the unfinished note names
 before making the machine.

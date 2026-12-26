@@ -11,6 +11,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { hostPath, } from './base-image-facts.ts';
+import { makerIdentityFirstActScript, } from './maker-identity.ts';
 import { writeHostBinary, } from './create-local-files.ts';
 import { removeHostFile, } from '../hosts/host-files.ts';
 import { runOnHost, } from '../hosts/ssh-command-run.ts';
@@ -122,6 +123,7 @@ export async function runWindowsMachineHostScript({
       .encode(
       [
         '$ProgressPreference = \'SilentlyContinue\'',
+        makerIdentityFirstActScript({ folder, }),
         script,
       ]
         .join('\n',),
