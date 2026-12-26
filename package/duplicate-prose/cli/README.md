@@ -437,3 +437,8 @@ unapproved and non-final;
 this README was updated in the run that built the report step,
 its tests passed against fixture databases,
 and real Voyage and `secret run` were not invoked in this run.
+A report run over a copy of the main checkout's database stopped naming
+68 passages without vectors and missing stored scores,
+so it printed no groups;
+that database was still missing its instructed second-model scores
+and had fallen behind the main checkout's Markdown.
