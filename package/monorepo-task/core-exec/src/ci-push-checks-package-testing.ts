@@ -144,8 +144,8 @@ export {
   changedJobFilesOf,
   CORE_EXEC_PACKAGE_FOLDER,
   sampleTestRunWaysOf,
-  sampleWaysOf,
   selectionWithSampleOf,
+  type SampleProfile,
   type TestRunSample,
 } from './ci-push-checks-package-tests-sample.ts';
 export {

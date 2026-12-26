@@ -14,7 +14,7 @@ import {
 import { CLOSURE_RULE_CODE, } from './ci-push-checks-closure-packages.ts';
 import { closureToolLockRowsChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
 import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import type { CommitTextReader, CommitTextsReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   allClosurePackages,
   CLOSURE_SHARED_READ_PATTERNS,
@@ -167,6 +167,7 @@ export async function decideClosureRustCheck({
   jobFilesFrom,
   headCommit,
   textAt,
+  textsAt,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -178,6 +179,7 @@ export async function decideClosureRustCheck({
   readonly jobFilesFrom?: JobFilesReader;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly textsAt?: CommitTextsReader;
 },): Promise<ClosureDecision> {
   /**
    The reader as the range helper takes it.
@@ -192,6 +194,10 @@ export async function decideClosureRustCheck({
    */
   const whenRunning = kind === 'push-main' ? 'on-success' : 'never';
   /**
+   Every Rust package folder the tree holds, ordered.
+   */
+  const everyPackage = allClosurePackages({ cargoFolders, },);
+  /**
    What the changed list modules of one range reach, read from their two versions.
 
    @param changed - the range
@@ -205,6 +211,7 @@ export async function decideClosureRustCheck({
    */
   async function listChangesOf(changed: ChangedPaths,): Promise<{
     readonly jobFiles?: readonly string[];
+    readonly preparedFolders?: ReadonlySet<string>;
     readonly listChanges: PackageListChanges;
   }> {
     /**
@@ -214,8 +221,20 @@ export async function decideClosureRustCheck({
       changed,
       ...jobReader,
     },);
+    /**
+     The crates prepared before the check, read only when job files were read.
+     */
+    const preparedFolders = jobRange.jobFiles === undefined
+      ? undefined
+      : await preparedClosureCratesOf({
+        folders: everyPackage,
+        headCommit,
+        textAt,
+        ...(textsAt === undefined ? {} : { textsAt, }),
+      },);
     return {
       ...jobRange,
+      ...(preparedFolders === undefined ? {} : { preparedFolders, }),
       listChanges: await packageListChangesAmongShared({
         paths: [...changed.paths,],
         sharedPatterns: sharedPatternsWithJobFiles({
@@ -229,10 +248,6 @@ export async function decideClosureRustCheck({
       },),
     };
   }
-  /**
-   Every Rust package folder the tree holds, ordered.
-   */
-  const everyPackage = allClosurePackages({ cargoFolders, },);
   if (kind === 'dispatch') {
     return wholeTreeDecision({
       reason: 'a manual dispatch runs every check over the whole tree',
@@ -269,12 +284,6 @@ export async function decideClosureRustCheck({
       textAt,
     },);
     /**
-     The crates prepared before the check, read only when job files were read.
-     */
-    const preparedFolders = perList.jobFiles === undefined
-      ? undefined
-      : await preparedClosureCratesOf({ folders: everyPackage, headCommit, textAt, },);
-    /**
      The packages the request's cumulative range selects.
      */
     const selection = selectClosurePackages({
@@ -283,7 +292,6 @@ export async function decideClosureRustCheck({
       cargoFolders,
       redPackages: [],
       ignoredPaths,
-      ...(preparedFolders === undefined ? {} : { preparedFolders, }),
       ...(requestToolLockChange.present ? { toolLockChange: requestToolLockChange.value, } : {}),
       ...(await rootBuildOfRange({
         changed: requestChanged,
@@ -387,12 +395,6 @@ export async function decideClosureRustCheck({
     textAt,
   },);
   /**
-   The crates prepared before the check, read only when job files were read.
-   */
-  const preparedFolders = perList.jobFiles === undefined
-    ? undefined
-    : await preparedClosureCratesOf({ folders: everyPackage, headCommit, textAt, },);
-  /**
    The packages this push checks.
    */
   const selection = selectClosurePackages({
@@ -401,7 +403,6 @@ export async function decideClosureRustCheck({
     cargoFolders,
     redPackages: decoded.value,
     ignoredPaths,
-    ...(preparedFolders === undefined ? {} : { preparedFolders, }),
     ...(toolLockChange.present ? { toolLockChange: toolLockChange.value, } : {}),
     ...(await rootBuildOfRange({
       changed,

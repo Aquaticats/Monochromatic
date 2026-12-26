@@ -13,8 +13,8 @@ export {
 } from './ci-push-checks-catalogue.ts';
 export { manifestGraphOf, } from './ci-push-checks-manifests.ts';
 export { publishRedState, } from './ci-push-checks-per-package-step.ts';
+export { decideRustTestsCheck, } from './ci-push-checks-rust-tests-decision.ts';
 export {
-  decideRustTestsCheck,
   RUST_TESTS_CHECK_ID,
   selectTestedCrates,
 } from './ci-push-checks-rust-tests-check.ts';
@@ -23,7 +23,7 @@ export { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
 export { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 export { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
-export { sampleRustTestsCratesOf, } from './ci-push-checks-rust-sample.ts';
+export { rustTestsSampleOf, } from './ci-push-checks-rust-sample.ts';
 export {
   rustTestsShardFoldersOf,
   rustTestsShardMatrixOf,

@@ -14,14 +14,7 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import {
-  packageListChangesAmongShared,
-  type PackageListChanges,
-} from './ci-push-checks-package-list-changes.ts';
-import {
-  decidePackageCheck,
-  type PackageDecision,
-} from './ci-push-checks-per-package-decision.ts';
+import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import {
   sharedPathsAmong,
   type PackageSelection,
@@ -37,12 +30,12 @@ import {
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
+import { rustLintSampleOf, } from './ci-push-checks-rust-sample.ts';
 import {
-  sampleRustLintCratesOf,
-  withCrateSampleOf,
-} from './ci-push-checks-rust-sample.ts';
-import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
-import type { TestRunSample, } from './ci-push-checks-package-tests-sample.ts';
+  changedJobFilesOf,
+  selectionWithSampleOf,
+  type SampleProfile,
+} from './ci-push-checks-package-tests-sample.ts';
 import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import {
   toolLockChangeMovesRows,
@@ -56,7 +49,6 @@ import { OTHER_SYSTEMS, } from './rust-code-for-other-systems.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
-  type RecordState,
 } from './ci-push-checks-types.ts';
 
 //region Constants
@@ -278,6 +270,9 @@ export async function selectRustLintCrates({
   headCommit,
   textAt,
   listChanges,
+  jobFiles,
+  workflowJobChanged,
+  sampleProfile,
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -286,6 +281,9 @@ export async function selectRustLintCrates({
   readonly headCommit: string;
   readonly textAt: ToolLockReader;
   readonly listChanges?: PackageListChanges;
+  readonly jobFiles?: readonly string[];
+  readonly workflowJobChanged?: boolean;
+  readonly sampleProfile?: SampleProfile;
 },): Promise<PackageSelection> {
   if (changed.start === WHOLE_TREE_START) return { all: true, packages: [], };
   /**
@@ -381,153 +379,48 @@ export async function selectRustLintCrates({
   const listed = (listChanges?.listed ?? []).filter(function isOwnCrate(folder: string,): boolean {
     return cargoFolders.has(folder,) && isRustLintCrateFolder(folder,);
   },);
-  return {
-    all: false,
-    packages: orderedCrateFoldersOf([
-      ...new Set([
-        ...reachedCratesOf({
-          changed: {
-            start: changed.start,
-            paths: new Set(paths,),
-          },
-          graph,
-          cargoFolders,
-          // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,
-          // so it could only fail on it for ever.
-          redPackages: [
-            ...redPackages,
-            ...reExcused,
-          ].filter(function holdsACrate(folder: string,): boolean {
-            return cargoFolders.has(folder,);
-          },),
-          isOwnCrate: isRustLintCrateFolder,
-          reachOf: rustLintReachOf,
-        },),
-        ...listed,
-      ],),
-    ],),
-  };
-}
-
-//endregion Selecting the crates one range lints
-
-//region The plan's decision for this check
-
-/**
- The plan's decision for the Rust lint check on one run.
-
- The check is heavy, so a record store that cannot be read fails it without running anything.
-
- @param record - what the record store answered for this check
-
- @param kind - the kind of run being decided
-
- @param requestChanged - the request's cumulative range, or no range when it has none
-
- @param changedPathsFrom - reads the range from one commit to this head, at most once per commit
-
- @param graph - the dependency graph of the commit under test
-
- @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
-
- @param headCommit - the commit under test
-
- @param textAt - reads one file at one commit
-
- @returns the check's decision, with its crate list when it runs
-
- @example
- ```ts
- await decideRustLintCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, graph, cargoFolders, headCommit, textAt });
- ```
- */
-export async function decideRustLintCheck({
-  record,
-  kind,
-  requestChanged,
-  changedPathsFrom,
-  graph,
-  cargoFolders,
-  headCommit,
-  textAt,
-  jobFilesFrom,
-  buildTextOf,
-}: {
-  readonly record: RecordState;
-  readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
-  readonly requestChanged: ChangedPaths;
-  readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
-  readonly graph: DependencyGraph;
-  readonly cargoFolders: ReadonlySet<string>;
-  readonly headCommit: string;
-  readonly textAt: ToolLockReader;
-  readonly jobFilesFrom?: JobFilesReader;
-  readonly buildTextOf?: (folder: string,) => string;
-},): Promise<PackageDecision> {
-  return await decidePackageCheck({
-    check: {
-      id: RUST_LINT_CHECK_ID,
-      words: {
-        does: 'lints',
-        reads: 'Clippy and rustfmt read',
-        subjects: 'Rust crates',
-      },
-      everyPackage: function everyCrate(): string {
-        return rustLintCratesOf({ cargoFolders, },)
-          .join(' ',);
-      },
-      unreadableStore: 'fails',
-      isRecordedFolder: isRustLintCrateFolder,
-      select: async function selectForLint({
-        changed,
-        redPackages,
-      }: {
-        readonly changed: ChangedPaths;
-        readonly redPackages: readonly string[];
-      },): Promise<PackageSelection> {
-        /**
-         The changed lists of this range, read by their entries.
-         */
-        const listChanges = await packageListChangesAmongShared({
-          paths: [...changed.paths,],
-          sharedPatterns: RUST_LINT_SHARED_INPUT_PATTERNS,
+  /**
+   The crates selected before the sample.
+   */
+  const selected = orderedCrateFoldersOf([
+    ...new Set([
+      ...reachedCratesOf({
+        changed: {
           start: changed.start,
-          headCommit,
-          textAt,
-        },);
-        const base = await selectRustLintCrates({
-          changed,
-          redPackages,
-          graph,
-          cargoFolders,
-          headCommit,
-          textAt,
-          listChanges,
-        },);
-        return await withCrateSampleOf({
-          base,
-          changed,
-          crates: rustLintCratesOf({ cargoFolders, },),
-          checkId: RUST_LINT_CHECK_ID,
-          headCommit,
-          textAt,
-          runs: 'the Rust lint check',
-          sharedPatterns: RUST_LINT_SHARED_INPUT_PATTERNS,
-          sampleOf: function sampleOf(): TestRunSample {
-            return sampleRustLintCratesOf({
-              folders: rustLintCratesOf({ cargoFolders, },),
-              ...(buildTextOf === undefined ? {} : { buildTextOf, }),
-            },);
-          },
-          ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
-        },);
-      },
-    },
-    record,
-    kind,
-    requestChanged,
-    changedPathsFrom,
+          paths: new Set(paths,),
+        },
+        graph,
+        cargoFolders,
+        // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,
+        // so it could only fail on it for ever.
+        redPackages: [
+          ...redPackages,
+          ...reExcused,
+        ].filter(function holdsACrate(folder: string,): boolean {
+          return cargoFolders.has(folder,);
+        },),
+        isOwnCrate: isRustLintCrateFolder,
+        reachOf: rustLintReachOf,
+      },),
+      ...listed,
+    ],),
+  ],);
+  /**
+   The changed job files that are no list read by its entries.
+   */
+  const changedJobFiles = changedJobFilesOf({
+    paths,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+  },)
+    .filter(function isNoList(path: string,): boolean {
+      return !(listChanges?.readPaths.has(path,) ?? false);
+    },);
+  return selectionWithSampleOf({
+    reachedPackages: selected,
+    changedJobFiles,
+    profile: sampleProfile ?? rustLintSampleOf({ folders: rustLintCratesOf({ cargoFolders, },), },),
   },);
 }
 
-//endregion The plan's decision for this check
+//endregion Selecting the crates one range lints

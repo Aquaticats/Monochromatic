@@ -12,10 +12,13 @@ import { CLOSURE_RUST_SHARED_INPUT_PATTERNS, } from './ci-push-checks-closure-ru
 import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
+import {
+  sharedPatternsWithJobFiles,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
 import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import { changedJobFilesOf, selectionWithSampleOf, } from './ci-push-checks-package-tests-sample.ts';
-import { sampleClosureCratesOf, } from './ci-push-checks-rust-sample.ts';
+import { closureSampleOf, } from './ci-push-checks-rust-sample.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   isAmongSharedPaths,
@@ -263,8 +266,13 @@ export function selectClosurePackages({
    */
   const shared = jobFiles === undefined
     ? CLOSURE_SHARED_READ_PATTERNS
-    : CLOSURE_SHARED_READ_PATTERNS.filter(function isNoJobPath(pattern: string,): boolean {
-      return (!['package/monorepo-task/', '.github/workflows/push-checks.yml', '.github/actions/repo-tools-setup/',].includes(pattern,));
+    : sharedPatternsWithJobFiles({
+      patterns: CLOSURE_RUST_SHARED_INPUT_PATTERNS.filter(function isNoJobPath(pattern: string,): boolean {
+        return (pattern !== '.github/workflows/push-checks.yml')
+          && (pattern !== '.github/actions/repo-tools-setup/');
+      },),
+      jobFiles,
+      includeJobFiles: false,
     },);
   /**
    The changed paths that matched the shared inputs of every Rust package's closure check.
@@ -366,23 +374,14 @@ export function selectClosurePackages({
     .filter(function isNoList(path: string,): boolean {
       return !(listChanges?.readPaths.has(path,) ?? false);
     },);
-  if (changedJobFiles.length === 0) return {
-    all: false,
-    packages: beforeSample,
-  };
-  return {
-    all: false,
-    ...selectionWithSampleOf({
-      reachedPackages: beforeSample,
-      changedJobFiles,
-      sample: sampleClosureCratesOf({
-        folders: allClosurePackages({ cargoFolders, },),
-        ...(preparedFolders === undefined ? {} : { preparedFolders, }),
-      },),
-      runs: 'the closure check',
-      counted: 'crate',
+  return selectionWithSampleOf({
+    reachedPackages: beforeSample,
+    changedJobFiles,
+    profile: closureSampleOf({
+      folders: allClosurePackages({ cargoFolders, },),
+      ...(preparedFolders === undefined ? {} : { preparedFolders, }),
     },),
-  };
+  },);
 }
 
 //endregion Selecting the packages one push checks

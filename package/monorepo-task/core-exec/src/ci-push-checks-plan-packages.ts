@@ -37,15 +37,11 @@ import {
   type CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
 import { packageTestsShardMatrixOf, } from './ci-push-checks-package-tests-shards.ts';
-import {
-  decideRustLintCheck,
-  RUST_LINT_CHECK_ID,
-} from './ci-push-checks-rust-lint-check.ts';
+import { RUST_LINT_CHECK_ID, } from './ci-push-checks-rust-lint-check.ts';
+import { decideRustLintCheck, } from './ci-push-checks-rust-lint-decision.ts';
 import { rustLintShardMatrixOf, } from './ci-push-checks-rust-lint-shards.ts';
-import {
-  decideRustTestsCheck,
-  RUST_TESTS_CHECK_ID,
-} from './ci-push-checks-rust-tests-check.ts';
+import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
+import { decideRustTestsCheck, } from './ci-push-checks-rust-tests-decision.ts';
 import { rustTestsShardMatrixOf, } from './ci-push-checks-rust-tests-shards.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import type { SampleProfile, TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
@@ -295,6 +291,7 @@ export function packagePlannerOf({
           cargoFolders,
           headCommit,
           textAt,
+          ...(textsAt === undefined ? {} : { textsAt, }),
         },);
       },
       matrixOf: closureShardMatrixOf,

@@ -421,12 +421,12 @@ await describe({
       name: 'each check\'s selection',
       children: [
         it({
-          name: 'selects everything for a file the job of closure runs, not for another of the folder, and leaves the other jobs to the sample',
+          name: 'leaves each job\'s files to that check\'s sample, not another file of the folder',
           fn: async () => {
             expect(checksAll({
               path: JOB_PROGRAM,
               jobFiles: [JOB_PROGRAM,],
-            },),).toBe(true,);
+            },),).toBe(false,);
             expect(checksAll({
               path: RELEASE_PROGRAM,
               jobFiles: [JOB_PROGRAM,],
@@ -562,7 +562,7 @@ await describe({
           },
         },),
         it({
-          name: 'selects the sample for a changed judging program of the three checks, and every crate for closure',
+          name: 'selects the sample for a changed judging program of the four checks',
           fn: async () => {
             /**
              One judging program of each check.
@@ -600,13 +600,19 @@ await describe({
               // oxlint-disable-next-line eslint/no-await-in-loop -- each check is its own case, and one at a time keeps a failure readable
               const jobFiles = await jobFilesOfCheck(id,);
               if (id === 'closure-rust') {
-                expect(selectClosurePackages({
+                /**
+                 What a change to the judging program selects.
+                 */
+                const selected = selectClosurePackages({
                   changed: rangeOf({ paths: [program,], },),
                   graph,
                   cargoFolders: new Set(['package/a/core',],),
                   redPackages: [],
                   jobFiles,
-                },).all,).toBe(true,);
+                },);
+                expect(selected.all,).toBe(false,);
+                expect(selected.packages,).toStrictEqual(['package/a/core',],);
+                expect(selected.note,).toContain(program,);
                 expect(selectClosurePackages({
                   changed: rangeOf({ paths: [readOut,], },),
                   graph,

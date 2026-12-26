@@ -13,8 +13,8 @@ export {
   reachedCratesOf,
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
+export { decideRustLintCheck, } from './ci-push-checks-rust-lint-decision.ts';
 export {
-  decideRustLintCheck,
   isRustLintCrateFolder,
   RUST_LINT_CHECK_ID,
   RUST_LINT_LEFT_OUT_CRATES,
@@ -60,7 +60,7 @@ export {
   summaryLinesOfLint,
   type CrateLintOutcome,
 } from './ci-push-checks-rust-lint-job-run.ts';
-export { sampleRustLintCratesOf, } from './ci-push-checks-rust-sample.ts';
+export { rustLintSampleOf, } from './ci-push-checks-rust-sample.ts';
 export {
   RUST_LINT_SETUP_MILLISECONDS,
   RUST_LINT_SHARD_TARGET_MILLISECONDS,
