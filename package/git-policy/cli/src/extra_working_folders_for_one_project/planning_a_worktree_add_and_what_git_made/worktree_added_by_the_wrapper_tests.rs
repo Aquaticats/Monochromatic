@@ -264,6 +264,34 @@ fn a_clone_needs_its_own_creation_record_and_the_whole_matching_lock() {
 /// ```ts
 /// recordClone(common, slot, binding); expect(exists(mark)).toBe(false);
 /// ```
+/// What:
+///  The record call a reflink add makes clears an old swept mark of its slot.
+/// Why:
+///  A reflink add shares the ordinary add's record path;
+///  keeping the old mark would explain away a later hand deletion of the new worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordOrLog(common, worktree); expect(exists(mark)).toBe(false);
+/// ```
+#[test]
+fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
+    use super::record_or_log;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+        SWEPT_CUT_OFF_ADD_SUFFIX,
+        home_folder,
+        slot_of,
+    };
+    let added: Added = a_repository_with_one_worktree("reflink-added-swept");
+    let slot: String = slot_of(added.worktree.as_path()).expect("the slot name");
+    let home: PathBuf = home_folder(added.common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
+    record_or_log(added.common.as_path(), added.worktree.as_path());
+    assert!(!mark.exists(), "the reflink add's record call cleared the old mark");
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn a_zfs_add_clears_the_slots_swept_mark() {

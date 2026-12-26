@@ -936,10 +936,6 @@ fn every_clone_option_makes_a_snapshot_with_a_clean_status() {
 #[test]
 fn an_ordinary_add_clears_the_slots_swept_mark() {
     let fixture: Fixture = fixture("ordinary-add-swept");
-    if !on_btrfs_or_acknowledged(&fixture, "ordinary-add-swept") {
-        remove(&fixture);
-        return;
-    }
     let repo: PathBuf = populated_repository(&fixture, false);
     let destination: PathBuf = fixture.root.join("topic");
     let slot: String = slot_of(destination.as_path()).expect("the slot name");
