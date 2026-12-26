@@ -1,8 +1,14 @@
 /**
  The source files a snapshot copies into its build context.
  */
+import { existsSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import {
+  diskCrateRepository,
+  pathDependencyClosureOfCrate,
+} from '../../../container-limit/core/src/crate-path-dependency-mounts.ts';
 
 import { mapInSequence } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
@@ -175,11 +181,52 @@ export async function copySources({
   readonly context: string;
   readonly fuzzing: boolean;
 }): Promise<void> {
+  const basePackages = [
+    scannerPackage,
+    enginePackage,
+    ...(fuzzing ? [fuzzPackage] : []),
+  ];
+  const baseDestinations = new Set(basePackages.map(function destinationOf(item) {
+    return item.destination;
+  }));
+  const dependencyFiles = [
+    'Cargo.toml',
+    'Cargo.lock',
+    'build.rs',
+    'src',
+    'tests',
+    'fixtures',
+    'data',
+    '.cargo',
+    'README.md',
+    'LICENSES',
+  ];
+  const repositoryFilesForCrates = diskCrateRepository({ root: repository });
+  const dependencyPackages: SourcePackage[] = [];
+  for (const item of basePackages) {
+    for (const dependency of pathDependencyClosureOfCrate({
+      crate: item.destination,
+      repository: repositoryFilesForCrates,
+    })) {
+      if ((dependency === '')
+        || baseDestinations.has(dependency)
+        || dependencyPackages.some(function alreadyCopied(copied) {
+          return copied.destination === dependency;
+        })) continue;
+      const source = join(repository, dependency);
+      dependencyPackages.push({
+        source,
+        destination: dependency,
+        files: dependencyFiles.filter(function present(name) {
+          return existsSync(join(source, name));
+        }),
+      });
+    }
+  }
   await mapInSequence({
     items: [
-      scannerPackage,
-      enginePackage,
-      ...(fuzzing ? [fuzzPackage] : []),
+      ...basePackages,
+      ...dependencyPackages,
     ].flatMap(function copiesFor(item) {
       return copiesOf({
         item,
