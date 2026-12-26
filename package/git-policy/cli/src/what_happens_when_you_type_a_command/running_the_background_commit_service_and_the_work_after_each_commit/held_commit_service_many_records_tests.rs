@@ -115,7 +115,7 @@ fn scans_over_sixty_seconds(
         .count();
     let _ = sleeper.kill();
     let _ = sleeper.wait();
-    remove(root.as_path());
+    remove(root);
     return scans_first + scans_later;
 }
 
