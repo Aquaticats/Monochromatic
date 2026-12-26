@@ -23,21 +23,22 @@ export type RustJobPrerequisite = {
    */
   readonly limitMilliseconds: number;
   /**
-   The job in which the crate's tests run on the runner and its prerequisite tasks are left out because they prepare its container image only.
+   The jobs in which the crate's tasks run on the runner,
+   so its prerequisite tasks are left out because they prepare its container image only.
    */
-  readonly hostBuildJob?: string;
+  readonly hostBuildJobs?: readonly string[];
 };
 
 /**
  The crates that need more than every crate gets, by folder.
  */
 export const RUST_JOB_PREREQUISITES: Readonly<Record<string, RustJobPrerequisite>> = {
-  // Its lint.clippy and its test each build its own container image from the terminal's, then its runtime and grammars,
-  // then work in that container. The release workflow builds the terminal image first the same way
-  // (.github/workflows/ide-release.yml).
+  // Outside the host build jobs, its lint.clippy and its test each build its own container image from the terminal's,
+  // then its runtime and grammars, then work in that container. The release workflow builds the terminal image first
+  // the same way (.github/workflows/ide-release.yml).
   'package/ide/app': {
     tasks: ['//package/terminal/app:image',],
     limitMilliseconds: 2_400_000,
-    hostBuildJob: 'rust-tests',
+    hostBuildJobs: ['rust-lint', 'rust-tests',],
   },
 };

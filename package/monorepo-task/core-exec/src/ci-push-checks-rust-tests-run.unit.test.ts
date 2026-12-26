@@ -440,7 +440,7 @@ await describe({
               value: {
                 tasks,
                 limitMilliseconds: 1,
-                hostBuildJob: 'rust-tests',
+                hostBuildJobs: ['rust-lint', 'rust-tests',],
               },
             } as const;
             expect(prerequisiteTasksOf({
@@ -450,6 +450,10 @@ await describe({
             expect(prerequisiteTasksOf({
               prerequisite,
               job: 'rust-lint',
+            },),).toEqual([],);
+            expect(prerequisiteTasksOf({
+              prerequisite,
+              job: 'tests',
             },),).toEqual(tasks,);
             expect(prerequisiteTasksOf({
               prerequisite: {

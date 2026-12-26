@@ -210,7 +210,7 @@ export function limitOf(prerequisite: Absence<RustJobPrerequisite>,): { readonly
 }
 
 /**
- The tasks a crate's prerequisite names, none in the job that builds the crate on the runner itself.
+ The tasks a crate's prerequisite names, none in a job that builds the crate on the runner itself.
 
  @param prerequisite - the crate's prerequisite, when it has one
 
@@ -235,8 +235,8 @@ export function prerequisiteTasksOf({
    What the prerequisite says of its tasks.
    */
   const {
-    hostBuildJob,
+    hostBuildJobs = [],
     tasks,
   } = prerequisite.value;
-  return hostBuildJob === job ? [] : tasks;
+  return hostBuildJobs.includes(job,) ? [] : tasks;
 }
