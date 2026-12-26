@@ -217,7 +217,7 @@ function announce(plan: ReleasePlan,): void {
     > 0) {
     say(
       `::warning title=Platforms the change reaches are not built::This run does not build ${plan.notBuilt
-        .join(', ',)}, whose build or test reads a file the change touched. Dispatch it again naming them, or with platforms=${EVERY_PLATFORM_REQUEST}, if a proof of them is wanted.`,
+        .join(', ',)}, whose build or test reads a file the change touched. Dispatch it again naming them, or with platforms=${EVERY_PLATFORM_REQUEST}, if a dry run of them is wanted.`,
     );
   }
   if (plan.unclaimed

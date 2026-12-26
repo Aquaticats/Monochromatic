@@ -125,7 +125,7 @@ It skips attestation and creates no tag and no release.
 
 Amended 2026-12-06:
 a dry run dispatched from a branch builds only the platforms its `platforms` input names,
-because a full proof run bills about 200 minutes,
+because a full dry run bills about 200 minutes,
 part of it on Windows and macOS
 (owner's answer "Touched only",
 `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
