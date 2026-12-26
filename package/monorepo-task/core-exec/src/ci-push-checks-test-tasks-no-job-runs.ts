@@ -1,5 +1,5 @@
 /**
- The list of test tasks no job runs, as the jobs read it: its two shapes and whether a task is on it.
+ The list of test, lint and inspection tasks no job runs, as the jobs read it: its shapes and whether a task is on it.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 
@@ -19,10 +19,36 @@ import {
  */
 export const TEST_TASK_LIST_PATH = 'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs.data.ts';
 
+/**
+ Every data file the list is spread over.
+ */
+export const TEST_TASK_LIST_PATHS: readonly string[] = [
+  TEST_TASK_LIST_PATH,
+  'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs-groups.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-run-as-program.data.ts',
+];
+
 //region Shapes
 
 /**
- Test tasks that one thing keeps out of every job.
+ One member of a group of tasks no job runs: an address or glob, or an address with what it would need to run.
+ */
+export type TestTaskNoJobRun =
+  | string
+  | {
+    /**
+     The Pants address or glob over addresses.
+     */
+    readonly task: string;
+    /**
+     What the task would need to run in a job: the tools and time a record gives.
+     */
+    readonly needs: string;
+  };
+
+/**
+ Test, lint and inspection tasks that one thing keeps out of every job.
  */
 export type TestTasksNoJobRuns = {
   /**
@@ -31,8 +57,9 @@ export type TestTasksNoJobRuns = {
   readonly reason: string;
   /**
    Pants addresses, as `//package/a/b:test.x`, or globs over them. A `*` does not cross a `/`, and `{a,b}` is either.
+   A member of the group whose reason is that no job runs it yet also says what it would need.
    */
-  readonly tasks: readonly string[];
+  readonly tasks: readonly TestTaskNoJobRun[];
 };
 
 /**
@@ -113,10 +140,10 @@ export function isListedTestTask({
     return program.task === address;
   },) || groups.some(function namesIt(group: TestTasksNoJobRuns,): boolean {
     return group.tasks
-      .some(function names(member: string,): boolean {
+      .some(function names(member: TestTaskNoJobRun,): boolean {
         return isNamedBy({
           address,
-          member,
+          member: typeof member === 'string' ? member : member.task,
         },);
       },);
   },);
