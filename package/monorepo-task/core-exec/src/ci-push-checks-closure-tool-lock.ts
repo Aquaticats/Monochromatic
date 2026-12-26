@@ -7,7 +7,10 @@
  */
 
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
-import { TOOL_LOCK_PATH, toolRowsOf, } from './ci-push-checks-package-tests-shared-inputs.ts';
+import {
+  TOOL_LOCK_PATH,
+  toolRowsOf,
+} from './ci-push-checks-package-tests-shared-inputs.ts';
 import { CLOSURE_RUST_TOOL_LOCK_ROWS, } from './ci-push-checks-closure-rust-inputs.data.ts';
 import {
   WHOLE_TREE_START,
@@ -61,6 +64,9 @@ export async function closureToolLockChangedOfRange({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Promise<boolean> {
+  /**
+   The rows the closure job reads, at the start of the range and at the commit under test.
+   */
   const [before = '', after = '',] = (await Promise.all([
     textAt({
       commit: start,

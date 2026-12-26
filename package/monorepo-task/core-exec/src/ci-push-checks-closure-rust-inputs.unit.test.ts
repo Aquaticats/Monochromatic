@@ -31,7 +31,7 @@ import {
   type DependencyGraph,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
-import measuredRanges from './ci-push-checks-closure-measured-ranges.data.json' with { type: 'json', };
+import measuredRanges from './ci-push-checks-closure-measured-ranges/fixture.json' with { type: 'json', };
 
 //region Fixtures
 
@@ -368,7 +368,6 @@ await describe({
               'package/linter/monochromatic-lint-closure/src/static_bound.rs',
               'package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts',
             ]) {
-              // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case, and one at a time keeps a failure readable
               const selection = selectionOfPath({ path, },);
               expect([path, selection.all, selection.packages,],).toStrictEqual([
                 path,
@@ -505,7 +504,8 @@ await describe({
             expect(unreadable?.run,).toBe(true,);
             expect(unreadable?.packages,).toBe('package/a/core package/b/core package/c/core',);
             for (const row of CLOSURE_RUST_TOOL_LOCK_ROWS) {
-              expect(closureToolLockRowsOf(before,),).not.toBe(closureToolLockRowsOf(lockTextOf({ [row]: 'changed', },),),);
+              const changedRows = lockTextOf({ [row]: 'changed', },);
+              expect(closureToolLockRowsOf(before,),).not.toBe(closureToolLockRowsOf(changedRows,),);
             }
           },
         },),
