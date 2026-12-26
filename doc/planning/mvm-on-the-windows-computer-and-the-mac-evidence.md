@@ -3099,3 +3099,62 @@ one machine stood at a time.
   `expected 'set -e\nfolder=\'/Volumes/MacData/mvm…' to include 'mkdir -p "$folder/seed"'`
   and the disk test failed with `expected 9 to equal 53687091200`.
   Commit `2cf681d5737` restored the repair.
+
+## `auto` with the Windows computer and the Mac as hosts, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Run through a small script outside the package that injected
+stand-ins for local,
+Beam and Google Cloud that all refused for capacity,
+and the real host places and host backends.
+The hosts file was a copy naming only the host in use,
+the provider records and host keys were kept in a disposable folder,
+and one machine stood at a time.
+No address,
+account or owner machine name is written here.
+
+- **Linux under Hyper-V through `auto` overflow:**
+  create took 22,934 ms and named `host ... (hyper-v)` and the reason
+  `every cloud and this workstation were full`;
+  `uname -a` inside it exited 0 and printed
+  `Linux mvm-auto-trial-1 6.8.0-155-generic ... x86_64`;
+  `list` named `auto-trial-1` on provider `hyper-v`;
+  `destroy` took 3,953 ms and removed its provider record;
+  after it the Windows computer listed no `mvm-*` VM and no `mvm-*`
+  scheduled task,
+  and its mvm folder held only `base` and `notes` beside another
+  author's folder.
+- **Nonexistent alias in the hosts file:**
+  with an empty hosts file a full refusal took 19 ms;
+  with the file naming `absent-host` a full refusal took 3,273 ms,
+  3,254 ms longer,
+  and its refusal line said
+  `host absent-host was passed over ... it could not be asked: reading the notes on host absent-host failed with status 255`.
+- **Name collision with a machine made by `--backend hyper-v`:**
+  that create took about 18 s and answered SSH;
+  asking `auto` for the same name in overflow took 330 ms and refused
+  with `host ... was passed over ... it already lists mvm-auto-trial-own`;
+  `exec uname -a` on the first machine still exited 0 afterwards,
+  and its `destroy` removed it and left the Windows computer with no
+  `mvm-*` VM,
+  task or machine folder.
+- **macOS under UTM through `auto`:**
+  a first create with the default local data folder refused writing its
+  `ssh-keygen` key with `Permission denied`;
+  with a disposable data folder the create took 18,890 ms,
+  named `host ... (utm)` and
+  `the job needs macOS, which only this host offers`,
+  and reported a 2-processor,
+  4 GiB copy of the macOS base;
+  `exec uname -a` exited 0 and printed
+  `Darwin ... RELEASE_ARM64_VMAPPLE arm64`;
+  `list` named `auto-trial-mac-1` on provider `utm`;
+  `destroy` took 26,492 ms;
+  the Mac then held `base`,
+  `macos-helper`,
+  `notes` and
+  `windows-starter`,
+  its `notes` folder was empty,
+  UTM listed no `mvm-auto-trial-*` machine,
+  and the disposable key folder was empty.

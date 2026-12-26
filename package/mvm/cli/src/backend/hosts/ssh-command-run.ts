@@ -114,11 +114,13 @@ async function runSsh({
   deadlineMs,
   folder,
   input,
+  signal,
 }: {
   readonly args: readonly string[];
   readonly deadlineMs: number;
   readonly folder: string;
   readonly input?: string;
+  readonly signal?: AbortSignal;
 },): Promise<Awaited<ReturnType<typeof runHostSsh>>> {
   /**
    Command mvm runs for ssh.
@@ -131,6 +133,7 @@ async function runSsh({
     leading,
     program,
     ...(input === undefined ? {} : { input, }),
+    ...(signal === undefined ? {} : { signal, }),
   },);
 }
 
@@ -186,6 +189,8 @@ async function dropKeptConnection({
 
  @param input - text handed to its standard input, when any
 
+ @param signal - abort signal that stops the ssh process
+
  @returns status and both streams
 
  @throws {@link HostNoAnswerError} when the host did not answer in time
@@ -202,11 +207,13 @@ export async function runOnHost({
   words,
   deadlineMs = hostCommandTimeoutMs(),
   input,
+  signal,
 }: {
   readonly alias: string;
   readonly words: readonly string[];
   readonly deadlineMs?: number;
   readonly input?: string;
+  readonly signal?: AbortSignal;
 },): Promise<HostCommandAnswer> {
   /**
    Logger scoped to this call.
@@ -246,6 +253,7 @@ export async function runOnHost({
     deadlineMs,
     folder,
     ...(input === undefined ? {} : { input, }),
+    ...(signal === undefined ? {} : { signal, }),
   },);
   if (answer.timedOut) {
     throw new HostNoAnswerError({
@@ -273,6 +281,7 @@ export async function runOnHost({
       deadlineMs,
       folder,
       ...(input === undefined ? {} : { input, }),
+      ...(signal === undefined ? {} : { signal, }),
     },);
     if (fresh.timedOut) {
       throw new HostNoAnswerError({
