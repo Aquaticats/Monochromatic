@@ -73,7 +73,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     note_the_list_route,
     write_this_adds_list,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::LeaveOutAnswer;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
+    LeaveOutAnswer,
+    TreeOfTheSnapshot,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_mounted_tree::MountedSnapshotTree;
 use std::time::{
     SystemTime,

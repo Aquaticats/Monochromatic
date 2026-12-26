@@ -67,8 +67,8 @@ impl EarlierListPool for LiveEarlierListPool<'_> {
         snapshot: SnapshotIdentity,
     ) -> Result<Option<String>, String> {
         let record = match read_binding(self.home, slot) {
-            Ok(Some(record)) => record,
-            Ok(None) | Err(RecordRefusalAtTheFile::Missing) => return Ok(None),
+            Ok(record) => record,
+            Err(RecordRefusalAtTheFile::Missing) => return Ok(None),
             Err(_refusal) => return Ok(None),
         };
         if record.origin_snapshot_guid.map(|guid| return guid.value()) != Some(snapshot.guid)
