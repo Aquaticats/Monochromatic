@@ -244,6 +244,7 @@ pub(crate) const BEFORE_A_BATCHES_SYNCS: &str = "before-a-batches-syncs";
 /// The second hold point before a batch's syncs,
 /// so two controls of one process each hold their own point
 /// without arming the same one twice (`service_fault_hooks_test_support.rs`).
+#[cfg(test)]
 pub(crate) const BEFORE_A_BATCHES_SYNCS_FULL: &str = "before-a-batches-syncs-full";
 
 /// The background task:
