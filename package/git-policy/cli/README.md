@@ -344,6 +344,10 @@ run the real Git unchanged.
   or that holds the lock or a file directly in this Git directory open;
   a Git of a linked worktree does not,
   and neither does the commit service itself.
+  A descriptor keeps a lock only when it was opened for writing:
+  whoever makes a lock has it open for writing,
+  a reader of the lock is no holder,
+  and a descriptor record that cannot be read keeps nothing.
   A command that is already waiting does not ask again,
   because the proof reads every process's open files.
   The scan runs on Linux only,

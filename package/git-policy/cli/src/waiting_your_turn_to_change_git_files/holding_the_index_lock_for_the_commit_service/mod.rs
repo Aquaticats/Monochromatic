@@ -71,6 +71,8 @@
 //!   and the lines written to the journal and the person.
 //! - `service_index_unheld_removal_set_aside.rs`:
 //!   the identity recheck and the discarded folder where a removed lock and its stale PID file are set aside.
+//! - `own_descriptors_that_write_the_lock.rs`:
+//!   how many descriptors of this process hold a lock open for writing.
 //! - `service_index_unheld_removal.rs`:
 //!   the removal of an index lock that no process holds and no living record or live Git using this index stands behind,
 //!   on a proof written to the service journal.
@@ -162,6 +164,9 @@ pub mod service_index_unheld_removal_proof;
 
 /// The identity recheck and the discarded folder where a removed lock and its stale PID file are set aside.
 pub mod service_index_unheld_removal_set_aside;
+
+/// How many descriptors of this process hold a lock open for writing.
+pub mod own_descriptors_that_write_the_lock;
 
 /// The removal of an index lock that no process holds and no Git lock PID file stands behind,
 /// on a proof written to the service journal.

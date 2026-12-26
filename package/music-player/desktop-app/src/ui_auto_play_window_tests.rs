@@ -91,9 +91,7 @@ use crate::ui_test_support::{
 // ```ts
 // import { press } from "./uiTestShortcuts";
 // ```
-use crate::ui_test_shortcuts::{
-    press,
-};
+use crate::ui_test_shortcuts::press;
 // What:     `use` brings in the action names of the binding table.
 // Why:      The test names what it does, and the table says which keys that is on each system.
 //
@@ -327,14 +325,22 @@ fn the_menu_play_item_starts_the_row_with_the_setting_on_or_off_and_the_selected
         let (app, host) = window_at(1200.0, 800.0);
         with_setting(&app, enabled);
         host.clear();
-        crate::ui_wire::play_row_now(host.as_ref(), 0, &crate::ui_screen::read_state(|state| return state.paths[0].clone()));
+        crate::ui_wire::play_row_now(
+            host.as_ref(),
+            0,
+            &crate::ui_screen::read_state(|state| return state.paths[0].clone()),
+        );
         assert_eq!(
             host.sent_texts(),
             ["select 0", "play"],
             "the explicit Play, setting {enabled}"
         );
         host.clear();
-        crate::ui_wire::play_row_now(host.as_ref(), 1, &crate::ui_screen::read_state(|state| return state.paths[1].clone()));
+        crate::ui_wire::play_row_now(
+            host.as_ref(),
+            1,
+            &crate::ui_screen::read_state(|state| return state.paths[1].clone()),
+        );
         assert_eq!(
             host.sent_texts(),
             ["toggle"],
@@ -498,7 +504,13 @@ fn the_arrow_keys_reach_the_switch_row_and_space_and_enter_toggle_it() {
         Route::Settings,
         "Enter on the switch opens no editor"
     );
-    for _ in ["Invert theme", "Text size", "Memory for track levels", "Permissions", "Licenses"] {
+    for _ in [
+        "Invert theme",
+        "Text size",
+        "Memory for track levels",
+        "Permissions",
+        "Licenses",
+    ] {
         tap(&app, "Down");
     }
     tap(&app, " ");
@@ -538,7 +550,13 @@ fn space_on_the_switch_row_sends_no_engine_command() {
     settle();
     host.clear();
     tap(&app, "End");
-    for _ in ["Permissions", "Text size", "Memory for track levels", "Invert theme", "Auto-play on select"] {
+    for _ in [
+        "Permissions",
+        "Text size",
+        "Memory for track levels",
+        "Invert theme",
+        "Auto-play on select",
+    ] {
         tap(&app, "Up");
     }
     tap(&app, " ");
@@ -715,7 +733,11 @@ fn settings_window(width: usize) -> Rendered {
     let rendered = Rendered::new(width, 900);
     press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
-    assert_eq!(rendered.app.get_route(), 2, "the Settings chord opened Settings");
+    assert_eq!(
+        rendered.app.get_route(),
+        2,
+        "the Settings chord opened Settings"
+    );
     return rendered;
 }
 
@@ -883,13 +905,22 @@ fn settings_icons_keep_the_pixel_category_colors_in_both_schemes() {
         (&about[0], ([0xA1, 0xC9, 0xFF], [0x04, 0x40, 0x9F])),
     ];
     for scheme in [1, 2] {
-        rendered.app.global::<crate::Theme>().set_scheme_override(scheme);
+        rendered
+            .app
+            .global::<crate::Theme>()
+            .set_scheme_override(scheme);
         rendered.wait(300);
         let frame = rendered.frame();
         for (icon, (circle, glyph)) in categories {
             let area = box_of(icon);
-            assert!(count_pixels(&frame, area, circle) > 0, "missing {circle:?} at {area:?}");
-            assert!(count_pixels(&frame, area, glyph) > 0, "missing {glyph:?} at {area:?}");
+            assert!(
+                count_pixels(&frame, area, circle) > 0,
+                "missing {circle:?} at {area:?}"
+            );
+            assert!(
+                count_pixels(&frame, area, glyph) > 0,
+                "missing {glyph:?} at {area:?}"
+            );
         }
     }
 }

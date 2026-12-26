@@ -15,8 +15,8 @@ use std::path::{
 /// path bytes from the facts file become an absolute path without assuming UTF-8.
 #[cfg(unix)]
 pub(crate) fn os_string_from_bytes(bytes: &[u8]) -> OsString {
-/// What:
-/// imports `std::os::unix::ffi::OsStringExt` so worker paths can reach the shared types and helpers it names.
+    /// What:
+    /// imports `std::os::unix::ffi::OsStringExt` so worker paths can reach the shared types and helpers it names.
     use std::os::unix::ffi::OsStringExt;
     return OsString::from_vec(bytes.to_vec());
 }
@@ -75,10 +75,10 @@ use super::worker_operations::Worker;
 /// What:
 /// imports the facts shapes the path helpers translate.
 use truepeak_core::facts_of_a_library::{
-    ObservedFile,
     LaunchEntry,
     Level,
     LookReport,
+    ObservedFile,
     TakeOverReport,
 };
 
@@ -109,7 +109,9 @@ impl Worker {
             return Some(path.to_vec());
         }
         // The separator has to follow: `Musicbox/b.flac` starts with `Music` and lies beside that folder.
-        let below: &[u8] = path.strip_prefix(self.opened_prefix.as_slice())?.strip_prefix(b"/")?;
+        let below: &[u8] = path
+            .strip_prefix(self.opened_prefix.as_slice())?
+            .strip_prefix(b"/")?;
         return Some(below.to_vec());
     }
 
@@ -230,5 +232,4 @@ impl Worker {
             written_at_nanos: raw.written_at_nanos,
         });
     }
-
 }

@@ -961,7 +961,7 @@ fn start_holder(lock: &Path) -> Child {
         Command::new("sh")
             .args([
                 "-c",
-                "exec 3<\"$0\"; exec sleep 30",
+                "exec 3<>\"$0\"; exec sleep 30",
                 lock.to_str().expect("UTF-8 lock path"),
             ])
             .stdin(Stdio::null())
@@ -1022,7 +1022,8 @@ fn a_real_child_holding_the_lock_is_found_on_linux() {
         descriptor_is_lock(proc_fd.as_path(), device, inode),
         "the child opened the lock on descriptor 3 within 10 s"
     );
-    let evidence: HolderEvidence = the_holder_scan(lock.as_path(), device, inode);
+    let evidence: HolderEvidence =
+        the_holder_scan_where_only_a_writer_counts(lock.as_path(), device, inode);
     let _ = child.kill();
     // What: `wait_within(child, A_KILLED_CHILD_IS_GIVEN)` reaps the killed holder within the grace the crate's
     //       library gives a child it has just killed.
@@ -1055,7 +1056,8 @@ fn an_unheld_lock_has_no_holders() {
     let lock: PathBuf = root.join("index.lock");
     std::fs::write(&lock, b"").expect("lock file");
     let (device, inode): (u64, u64) = identity_of(lock.as_path());
-    let evidence: HolderEvidence = the_holder_scan(lock.as_path(), device, inode);
+    let evidence: HolderEvidence =
+        the_holder_scan_where_only_a_writer_counts(lock.as_path(), device, inode);
     assert!(evidence.holders.is_empty());
     remove(root.as_path());
 }

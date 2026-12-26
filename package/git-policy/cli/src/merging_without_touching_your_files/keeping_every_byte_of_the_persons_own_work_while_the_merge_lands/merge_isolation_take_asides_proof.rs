@@ -27,7 +27,7 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
     Holder,
     HolderEvidence,
 };
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_any_open_descriptor_counts;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::{
     FileIdentity,
     file_identity,
@@ -242,7 +242,8 @@ pub(crate) async fn may_remove_the_copy_awaiting(
     let Some(held): Option<String> = raw_bytes_of_awaiting(git, root, aside).await else {
         return CopyRemoval::Changed;
     };
-    let scanned: HolderEvidence = the_bounded_holder_scan(aside, taken.device, taken.inode);
+    let scanned: HolderEvidence =
+        the_bounded_holder_scan_where_any_open_descriptor_counts(aside, taken.device, taken.inode);
     if !scanned.holders.is_empty() {
         return CopyRemoval::HeldBy(scanned.holders);
     }

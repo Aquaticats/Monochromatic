@@ -116,17 +116,6 @@ use std::path::PathBuf;
 /// // Built in: every object is shared.
 /// ```
 use std::sync::Arc;
-/// Import how an atomic is read.
-/// What:
-///     `Ordering` says which other writes must be seen with this one.
-/// Why:
-///     every atomic read names one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No equivalent.
-/// ```
-use std::sync::atomic::Ordering;
 /// Import the bell threads sleep on.
 /// What:
 ///     `Condvar` puts a thread to sleep until another rings it.
@@ -172,6 +161,17 @@ use std::sync::MutexGuard;
 /// // No equivalent.
 /// ```
 use std::sync::PoisonError;
+/// Import how an atomic is read.
+/// What:
+///     `Ordering` says which other writes must be seen with this one.
+/// Why:
+///     every atomic read names one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent.
+/// ```
+use std::sync::atomic::Ordering;
 /// Import the length of a time.
 /// What:
 ///     `Duration` is a length of time.

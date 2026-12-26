@@ -66,7 +66,11 @@ fn spelled_natively(path: &Path) -> PathBuf {
 fn run(command: &mut std::process::Command) {
     // `output` waits for the program and keeps what it printed, for the message.
     let output: std::process::Output = command.output().expect("the Windows program starts");
-    assert!(output.status.success(), "{command:?}: {}", String::from_utf8_lossy(&output.stdout));
+    assert!(
+        output.status.success(),
+        "{command:?}: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
 }
 
 /// What:
@@ -175,7 +179,14 @@ impl Locked {
         #[cfg(unix)]
         set_mode(path, 0o000).expect("locked");
         #[cfg(windows)]
-        refuse(path, if path.is_dir() { "RD,RA,WD,AD" } else { "RD,WD,AD" });
+        refuse(
+            path,
+            if path.is_dir() {
+                "RD,RA,WD,AD"
+            } else {
+                "RD,WD,AD"
+            },
+        );
         // `to_path_buf` copies the borrowed path into one this value keeps.
         return Locked(path.to_path_buf());
     }
@@ -247,7 +258,10 @@ pub(crate) fn take_writing_away(folder: &Path) {
     {
         set_mode(folder, 0o555).expect("the folder refuses writes");
         // `read_dir` gives the entries one by one; `filter_map` with `ok` leaves out those that failed.
-        for entry in std::fs::read_dir(folder).expect("the folder is listed").filter_map(|entry| return entry.ok()) {
+        for entry in std::fs::read_dir(folder)
+            .expect("the folder is listed")
+            .filter_map(|entry| return entry.ok())
+        {
             let _ = set_mode(&entry.path(), 0o444);
         }
     }
@@ -297,7 +311,10 @@ pub(crate) fn give_writing_back(folder: &Path) {
     #[cfg(unix)]
     {
         set_mode(folder, 0o755).expect("the folder takes writes");
-        for entry in std::fs::read_dir(folder).expect("the folder is listed").filter_map(|entry| return entry.ok()) {
+        for entry in std::fs::read_dir(folder)
+            .expect("the folder is listed")
+            .filter_map(|entry| return entry.ok())
+        {
             let _ = set_mode(&entry.path(), 0o644);
         }
     }

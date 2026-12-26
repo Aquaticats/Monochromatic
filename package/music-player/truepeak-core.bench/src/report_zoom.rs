@@ -18,6 +18,7 @@ use crate::corpus::{
 };
 /// Imports the frontier-zoom evaluation and its measures.
 use crate::zoom::{
+    MarginRule,
     evaluate_zoom,
     measure_zoom,
     zoom_under_read_quantile,
@@ -52,11 +53,45 @@ pub fn report_zoom(
 ) -> Result<()> {
     let policy = truepeak_core::default_policy();
     // The optional metadata argument (a non-flag after the corpus path) enables the split.
-    let safe: HashSet<String> = match args
-        .iter()
-        .skip(2)
-        .find(|arg| return !arg.starts_with("--"))
-    {
+    // What:     `let mut meta_path: Option<&String> = None` holds the first non-flag
+    //           argument after the corpus path; `Option` is the may-be-missing value.
+    // Why:      A loop replaces the `.find(...)` closure the closure rule reports.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let metaPath: string | undefined = undefined;
+    // ```
+    let mut meta_path: Option<&String> = None;
+    // What:     `for arg in args.iter().skip(2)` walks the arguments after program
+    //           name and corpus path.
+    // Why:      The first non-flag one is the optional metadata file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const arg of args.slice(2)) {
+    // ```
+    for arg in args.iter().skip(2) {
+        if !arg.starts_with("--") {
+            // What:     `Some(arg)` wraps the borrowed argument as present.
+            // Why:      Remember the metadata path for the match below.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // metaPath = arg;
+            // ```
+            meta_path = Some(arg);
+            break;
+        }
+    }
+    // What:     `match meta_path` loads the safe paths when metadata is present and
+    //           otherwise uses an empty set; `HashSet::new()` creates an empty set.
+    // Why:      Without a metadata pass no track is marked safe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const safe = metaPath ? loadSafePaths(metaPath) : new Set();
+    // ```
+    let safe: HashSet<String> = match meta_path {
         Some(meta) => load_safe_paths(Path::new(meta))?,
         None => HashSet::new(),
     };
@@ -91,9 +126,17 @@ pub fn report_zoom(
     }
     println!();
     for &margin in ZOOM_MARGINS {
+        // What:     `MarginRule::Fixed(margin)` wraps one margin in the rule enum.
+        // Why:      `measure_zoom` takes a rule value instead of a closure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rule = { kind: 'fixed', margin };
+        // ```
+        let rule = MarginRule::Fixed(margin);
         let m = measure_zoom(
             &rows,
-            &|_| return margin,
+            &rule,
             policy.max_too_loud_db,
             policy.ceiling_dbtp,
             tracks.len(),
@@ -104,15 +147,21 @@ pub fn report_zoom(
         );
     }
     if !safe.is_empty() {
+        // What:     `MarginRule::Provenance { safe_db, hot_db }` selects the split
+        //           margin by each row's provenance flag.
+        // Why:      `measure_zoom` takes a rule value instead of a closure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rule = { kind: 'provenance', safeDb: ZOOM_SPLIT_SAFE_DB, hotDb: ZOOM_SPLIT_HOT_DB };
+        // ```
+        let rule = MarginRule::Provenance {
+            safe_db: ZOOM_SPLIT_SAFE_DB,
+            hot_db: ZOOM_SPLIT_HOT_DB,
+        };
         let split = measure_zoom(
             &rows,
-            &|row| {
-                if row.safe {
-                    return ZOOM_SPLIT_SAFE_DB;
-                } else {
-                    return ZOOM_SPLIT_HOT_DB;
-                }
-            },
+            &rule,
             policy.max_too_loud_db,
             policy.ceiling_dbtp,
             tracks.len(),

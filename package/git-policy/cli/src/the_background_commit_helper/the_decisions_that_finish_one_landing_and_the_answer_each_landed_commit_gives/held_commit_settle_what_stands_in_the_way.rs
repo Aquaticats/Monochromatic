@@ -40,7 +40,7 @@ use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a
     PidFile,
     host_pid_process,
     read_pid_file_evidence,
-    the_bounded_holder_scan,
+    the_bounded_holder_scan_where_only_a_writer_counts,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::live_git_writer_in_repository;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
@@ -306,8 +306,11 @@ pub(crate) fn readiness(
     let index_lock: PathBuf = lock_path_of(held.index.as_path());
     if index_lock.symlink_metadata().is_ok() {
         if matches!(clearing, Clearing::Proved) {
-            let outcome =
-                remove_if_unowned(&SYSTEM, held.index.as_path(), &the_bounded_holder_scan);
+            let outcome = remove_if_unowned(
+                &SYSTEM,
+                held.index.as_path(),
+                &the_bounded_holder_scan_where_only_a_writer_counts,
+            );
             if matches!(outcome, Unheld::Removed(_)) {
                 // The lock is set aside, so the branch may move.
             } else if index_lock.symlink_metadata().is_ok() {

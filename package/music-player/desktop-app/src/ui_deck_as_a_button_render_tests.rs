@@ -29,7 +29,8 @@ use slint::PhysicalSize;
 #[test]
 fn clips_the_closed_button_to_a_circle() {
     let surface = crate::ui_render_support::install_software_platform();
-    let window = crate::DeckAsAButtonWindow::new().expect("the window builds on the software renderer");
+    let window =
+        crate::DeckAsAButtonWindow::new().expect("the window builds on the software renderer");
     crate::ui_deck_labels::wire_deck_labels(window.global::<crate::DeckLabels>());
     let (width, height): (usize, usize) = (370, 427);
     surface.set_size(PhysicalSize::new(width as u32, height as u32));
@@ -46,8 +47,13 @@ fn clips_the_closed_button_to_a_circle() {
 }
 
 /// Frames drawn in steps of 16 ms over `milliseconds`.
-fn frames(rendered: &crate::ui_render_support::Rendered, milliseconds: u64) -> u64 {
-    return (0..milliseconds / FRAME_MS).filter(|_| return rendered.frame_after(FRAME_MS)).count() as u64;
+fn frames(
+    rendered: &crate::ui_render_support::Rendered,
+    milliseconds: u64,
+) -> u64 {
+    return (0..milliseconds / FRAME_MS)
+        .filter(|_| return rendered.frame_after(FRAME_MS))
+        .count() as u64;
 }
 
 /// One frame of a 60 Hz screen,
@@ -72,18 +78,36 @@ fn draws_no_frame_while_closed_and_one_for_each_step_of_an_opening() {
     let app = &rendered.app;
     assert!(app.get_deck_short(), "a short window");
     let _ = frames(&rendered, SETTLED_MS);
-    assert_eq!(frames(&rendered, SETTLED_MS), 0, "time passing draws nothing");
+    assert_eq!(
+        frames(&rendered, SETTLED_MS),
+        0,
+        "time passing draws nothing"
+    );
     app.set_position(150.0);
     app.set_position_text("2:30".into());
-    assert_eq!(frames(&rendered, SETTLED_MS), 0, "the position of a hidden deck draws nothing");
+    assert_eq!(
+        frames(&rendered, SETTLED_MS),
+        0,
+        "the position of a hidden deck draws nothing"
+    );
     app.set_playing(true);
-    assert!(frames(&rendered, SETTLED_MS) > 0, "the button shows what plays");
+    assert!(
+        frames(&rendered, SETTLED_MS) > 0,
+        "the button shows what plays"
+    );
     app.set_deck_open(true);
     let opening = frames(&rendered, SETTLED_MS);
     let steps = OPENING_MS / FRAME_MS;
-    assert!(opening >= steps && opening <= steps + 3, "{opening} frames for {steps} steps");
+    assert!(
+        opening >= steps && opening <= steps + 3,
+        "{opening} frames for {steps} steps"
+    );
     println!("frames of an opening: {opening}");
-    assert_eq!(frames(&rendered, SETTLED_MS), 0, "an open deck at rest draws nothing");
+    assert_eq!(
+        frames(&rendered, SETTLED_MS),
+        0,
+        "an open deck at rest draws nothing"
+    );
 }
 
 /// A tooltip of a control that went leaves with it:
@@ -104,8 +128,13 @@ fn leaves_no_tooltip_behind_when_escape_closes_under_a_resting_pointer() {
     crate::ui_test_support::tap(app, "Escape");
     let _ = frames(&rendered, SETTLED_MS);
     let after = rendered.frame();
-    let (left, top, _, _) = before.differing_box(&after).expect("the keyboard ring at least");
-    assert!(left >= BUTTON_LEFT && top >= BUTTON_TOP, "something else stayed: from {left} {top}");
+    let (left, top, _, _) = before
+        .differing_box(&after)
+        .expect("the keyboard ring at least");
+    assert!(
+        left >= BUTTON_LEFT && top >= BUTTON_TOP,
+        "something else stayed: from {left} {top}"
+    );
 }
 
 /// Longer than a tooltip waits before it shows.

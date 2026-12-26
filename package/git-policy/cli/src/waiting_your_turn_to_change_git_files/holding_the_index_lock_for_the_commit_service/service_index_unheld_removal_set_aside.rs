@@ -54,6 +54,23 @@ pub(crate) fn still_the_judged_file(
     let Ok(now) = std::fs::symlink_metadata(path) else {
         return false;
     };
+    return still_the_judged_file_on(&now, opened);
+}
+
+/// What:
+///  Whether metadata `now` names the same file as metadata `opened`.
+/// Why:
+///  The removal reads the name's metadata once and compares it with the descriptor's own metadata,
+///  so the name is not looked at twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sameFileMetadata(now, opened) // same device, inode, size, ctime and mtime
+/// ```
+pub(crate) fn still_the_judged_file_on(
+    now: &std::fs::Metadata,
+    opened: &std::fs::Metadata,
+) -> bool {
     return now.dev() == opened.dev()
         && now.ino() == opened.ino()
         && now.len() == opened.len()

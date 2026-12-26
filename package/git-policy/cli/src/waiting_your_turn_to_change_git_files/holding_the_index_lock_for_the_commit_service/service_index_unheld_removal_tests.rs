@@ -34,7 +34,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     lock_path_of,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::Holder;
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::proc_fd_holder_scan::{
     ScanLimit,
     scan_proc_fd_holders_stopping,
@@ -130,14 +130,31 @@ fn complete_and_empty(
     };
 }
 
-/// A child of this process that has the file at `lock` open as its standard input,
+/// A child of this process that has the file at `lock` open for writing as its standard input,
 /// and no other descriptor of this process names it.
+/// Whoever makes a lock has it open for writing,
+/// so this is a writer holder.
 fn holder_of(lock: &Path) -> std::process::Child {
-    let file: std::fs::File = std::fs::File::open(lock).expect("the lock");
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(lock)
+        .expect("the lock");
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120").stdin(std::process::Stdio::from(file));
     let child: std::process::Child = spawn_owned(&mut command).expect("a holder");
     // The command held the parent's copy of the descriptor until here.
+    drop(command);
+    return child;
+}
+
+/// A child of this process that has the file at `lock` open for reading only as its standard input,
+/// which is a reader and no holder.
+fn reader_of(lock: &Path) -> std::process::Child {
+    let file: std::fs::File = std::fs::File::open(lock).expect("the lock");
+    let mut command: std::process::Command = std::process::Command::new("sleep");
+    command.arg("120").stdin(std::process::Stdio::from(file));
+    let child: std::process::Child = spawn_owned(&mut command).expect("a reader");
     drop(command);
     return child;
 }
@@ -282,12 +299,17 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         meta.len() > 0,
         "the lock of an editor-phase commit holds the index"
     );
-    let seen: HolderEvidence = the_bounded_holder_scan(&lock, meta.dev(), meta.ino());
+    let seen: HolderEvidence =
+        the_bounded_holder_scan_where_only_a_writer_counts(&lock, meta.dev(), meta.ino());
     assert!(
         seen.holders.is_empty(),
         "the scan sees a holder the measurement says there is none: {seen:?}"
     );
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
     std::fs::write(root.join("editor.release"), "").expect("release");
     let status: std::process::ExitStatus =
         wait_within(commit, FIXTURE_GIT_BOUND).expect("the commit ends");
@@ -312,14 +334,19 @@ fn a_lock_a_live_process_has_open_is_never_removed() {
     std::fs::write(&lock, "").expect("empty foreign lock");
     let holder: std::process::Child = holder_of(&lock);
     let meta: std::fs::Metadata = std::fs::metadata(&lock).expect("lock");
-    let seen: HolderEvidence = the_bounded_holder_scan(&lock, meta.dev(), meta.ino());
+    let seen: HolderEvidence =
+        the_bounded_holder_scan_where_only_a_writer_counts(&lock, meta.dev(), meta.ino());
     assert!(
         seen.holders.iter().any(|found| {
             return found.pid == i64::from(holder.id());
         }),
         "the scan does not see the holder: {seen:?}"
     );
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
     release(holder);
     assert_eq!(outcome, Unheld::Kept);
     assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");
@@ -518,6 +545,7 @@ fn only_a_scan_that_finished_may_prove_a_lock_unheld() {
             device,
             inode,
             0,
+            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
             ScanLimit {
                 deadline: None,
                 processes: Some(0),
@@ -531,13 +559,21 @@ fn only_a_scan_that_finished_may_prove_a_lock_unheld() {
             device,
             inode,
             0,
+            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
             ScanLimit::default(),
         );
     };
     // The process 9 has a descriptor directory that is not a directory, which the scan reports as that process's descriptors being unreadable.
     std::fs::write(proc.join("9").join("fd"), "").expect("descriptors that cannot be listed");
     let refused = |_lock: &Path, device: u64, inode: u64| {
-        return scan_proc_fd_holders_stopping(&proc, device, inode, 0, ScanLimit::default());
+        return scan_proc_fd_holders_stopping(
+            &proc,
+            device,
+            inode,
+            0,
+            monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
+            ScanLimit::default(),
+        );
     };
     for (name, scan, removed) in [
         (
@@ -570,7 +606,7 @@ fn only_a_scan_that_finished_may_prove_a_lock_unheld() {
     remove(proc.as_path());
 }
 
-/// A lock this process itself holds open (another landing of the service,
+/// A lock this process itself holds open for writing (another landing of the service,
 /// placing a lock on a file system that makes no file whole) is never removed,
 /// though the scan leaves this process out;
 /// it is removable once that descriptor is closed.
@@ -579,7 +615,11 @@ fn a_lock_a_thread_of_this_process_holds_open_is_never_removed() {
     let (root, index) = index_in("unheld-own-descriptor");
     let lock: PathBuf = lock_path_of(&index);
     std::fs::write(&lock, "").expect("empty foreign lock");
-    let held: std::fs::File = std::fs::File::open(&lock).expect("another thread's descriptor");
+    let held: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&lock)
+        .expect("another thread's descriptor");
     assert_eq!(
         remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
@@ -866,7 +906,7 @@ fn a_descriptor_the_scan_could_not_identify_keeps_the_lock() {
 /// `opened_file_of_our_own`).
 #[test]
 fn this_processes_descriptors_are_read_through_the_reader_that_walks_no_path() {
-    let source: &str = include_str!("service_index_unheld_removal.rs");
+    let source: &str = include_str!("own_descriptors_that_write_the_lock.rs");
     assert!(
         !source.contains("fs::metadata("),
         "no descriptor of this process is read with `metadata`"
@@ -1081,7 +1121,7 @@ fn an_empty_lock_beside_an_older_dead_pid_file_is_set_aside_with_it() {
     remove(root.as_path());
 }
 
-/// A lock a stopped process holds open is never touched.
+/// A lock a stopped writer holds open is never touched.
 #[test]
 #[cfg(unix)]
 fn a_stopped_process_holding_the_lock_open_keeps_it() {
@@ -1091,12 +1131,44 @@ fn a_stopped_process_holding_the_lock_open_keeps_it() {
     let holder: std::process::Child = holder_of(&lock);
     // SAFETY: the signal goes to the child this control started, named by the number spawn returned.
     let _stopped = unsafe { libc::kill(holder.id() as i32, libc::SIGSTOP) };
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
     // SAFETY: the same child, resumed before it is killed and reaped.
     let _continued = unsafe { libc::kill(holder.id() as i32, libc::SIGCONT) };
     release(holder);
     assert_eq!(outcome, Unheld::Kept);
     assert!(lock.exists());
+    remove(root.as_path());
+}
+
+/// A stopped reader of the lock does not keep it:
+/// a descriptor opened for reading alone is no holder,
+/// and the lock is set aside while the reader still has it open.
+#[test]
+#[cfg(unix)]
+fn a_stopped_reader_of_the_lock_does_not_keep_it() {
+    let (root, index) = index_in("unowned-stopped-reader");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let reader: std::process::Child = reader_of(&lock);
+    // SAFETY: the signal goes to the child this control started, named by the number spawn returned.
+    let _stopped = unsafe { libc::kill(reader.id() as i32, libc::SIGSTOP) };
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
+    // SAFETY: the same child, resumed before it is killed and reaped.
+    let _continued = unsafe { libc::kill(reader.id() as i32, libc::SIGCONT) };
+    release(reader);
+    assert!(
+        matches!(outcome, Unheld::Removed(_)),
+        "a reader does not keep the lock: {outcome:?}"
+    );
+    assert!(!lock.exists());
     remove(root.as_path());
 }
 
@@ -1119,7 +1191,10 @@ fn a_pid_file_naming_a_number_reused_after_the_lock_does_not_keep_the_lock() {
     remove(root.as_path());
 }
 
-/// Two commands that find the same dead lock at once cannot both remove it.
+/// Two commands that find the same dead lock at once cannot both remove it:
+/// neither judge keeps the lock for the other's read-only descriptor's sake,
+/// one rename decides it,
+/// the other finds the name gone and answers changed.
 #[test]
 fn two_removals_of_one_dead_lock_at_once_set_aside_one_file_once() {
     let (root, index) = index_in("unowned-two-at-once");
@@ -1137,9 +1212,133 @@ fn two_removals_of_one_dead_lock_at_once_set_aside_one_file_once() {
         .iter()
         .filter(|o| matches!(o, Unheld::Removed(_)))
         .count();
+    let changed: usize = [&a, &b]
+        .iter()
+        .filter(|o| matches!(o, Unheld::Changed))
+        .count();
     assert_eq!(removed, 1, "one removal: {a:?} and {b:?}");
+    assert_eq!(
+        changed, 1,
+        "the second finds the name gone: {a:?} and {b:?}"
+    );
     assert!(!lock.exists());
     remove(root.as_path());
+}
+
+/// Two processes that find one dead lock at once,
+/// both held at the point after the scan,
+/// remove it once and answer one removed,
+/// the other changed.
+/// Why:
+///  A judge opens the lock read-only and a scan of every process that counts a read-only descriptor as a holder
+///  makes two judges keep the lock for each other's sake;
+/// holding both after the scan makes that certain.
+///  The one rename stays the deciding step,
+/// and a new lock that took the name between them stays.
+#[test]
+fn two_processes_that_judge_one_dead_lock_at_once_remove_it_once() {
+    if std::env::var_os("UNHELD_WHO").is_some() {
+        judge_one_dead_lock_at_once_in_this_process();
+        return;
+    }
+    let (root, index) = index_in("unowned-two-processes");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let barrier: PathBuf = root.join("barrier");
+    std::fs::create_dir(barrier.as_path()).expect("barrier folder");
+    let path: String = format!(
+        "{}::two_processes_that_judge_one_dead_lock_at_once_remove_it_once",
+        module_path!()
+            .split_once("::")
+            .map_or(module_path!(), |(_, rest)| return rest)
+    );
+    let mut threads: Vec<std::thread::JoinHandle<()>> = Vec::new();
+    for who in ["one", "two"] {
+        let index_for_child: PathBuf = index.clone();
+        let barrier_for_child: PathBuf = barrier.clone();
+        let path_for_child: String = path.clone();
+        threads.push(std::thread::spawn(move || {
+            let environment: [(&str, &std::ffi::OsStr); 3] = [
+                ("UNHELD_INDEX", index_for_child.as_os_str()),
+                ("UNHELD_BARRIER", barrier_for_child.as_os_str()),
+                ("UNHELD_WHO", std::ffi::OsStr::new(who)),
+            ];
+            let _output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                    exact_test: path_for_child.as_str(),
+                    environment: environment.as_slice(),
+                    ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+                },
+            );
+        }));
+    }
+    for thread in threads {
+        thread.join().expect("the judge process ends");
+    }
+    let mut outcomes: Vec<String> = Vec::new();
+    for who in ["one", "two"] {
+        let file: PathBuf = barrier.join(format!("{who}.outcome"));
+        outcomes.push(std::fs::read_to_string(file.as_path()).expect("the judge's answer"));
+    }
+    outcomes.sort();
+    assert_eq!(
+        outcomes,
+        vec![String::from("changed"), String::from("removed")],
+        "one removal, the other changed"
+    );
+    assert!(!lock.exists());
+    remove(root.as_path());
+}
+
+/// The body of one judge process of the two-process control,
+/// held after its scan until the other judge has also reached that point.
+fn judge_one_dead_lock_at_once_in_this_process() {
+    let index: PathBuf = PathBuf::from(std::env::var_os("UNHELD_INDEX").expect("the index"));
+    let barrier: PathBuf = PathBuf::from(std::env::var_os("UNHELD_BARRIER").expect("the barrier"));
+    let who: String = std::env::var("UNHELD_WHO").expect("the judge's name");
+    let hook_barrier: PathBuf = barrier.clone();
+    let hook_who: String = who.clone();
+    hooks::set(
+        "unheld-scanned",
+        std::rc::Rc::new(move || {
+            let here: PathBuf = hook_barrier.join(format!("{hook_who}.here"));
+            std::fs::write(here.as_path(), "").expect("the judge's arrival");
+            let began: Instant = Instant::now();
+            loop {
+                let arrived: usize = std::fs::read_dir(hook_barrier.as_path())
+                    .expect("the barrier folder")
+                    .flatten()
+                    .filter(|entry| {
+                        return entry.file_name().to_string_lossy().ends_with(".here");
+                    })
+                    .count();
+                if arrived >= 2 {
+                    break;
+                }
+                assert!(
+                    began.elapsed() < Duration::from_secs(10),
+                    "the other judge never reached the point after the scan"
+                );
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }),
+    );
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
+    hooks::clear();
+    let word: &str = match outcome {
+        Unheld::Removed(_) => "removed",
+        Unheld::Changed => "changed",
+        Unheld::Kept => "kept",
+    };
+    std::fs::write(barrier.join(format!("{who}.outcome")), word).expect("the judge's answer");
+    assert!(
+        word == "removed" || word == "changed",
+        "a judge kept the dead lock for the other's read-only descriptor's sake: {outcome:?}"
+    );
 }
 
 /// A kill between judging the lock and setting it aside never moves a replacement lock.

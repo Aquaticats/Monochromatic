@@ -188,6 +188,9 @@ checked on 2026-12-24:
 
 ### Text to post
 
+**Posted on 2026-12-26** as [ota-meshi/toml-eslint-parser#306](https://github.com/ota-meshi/toml-eslint-parser/issues/306),
+word for word.
+
 ~~~md
 Title: A string of 150,000 characters throws `RangeError: Maximum call stack size exceeded`
 

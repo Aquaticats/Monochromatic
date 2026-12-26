@@ -58,7 +58,8 @@ fn a_seek_starts_at_the_place_asked_for() {
                 continue;
             }
             let heard = rest(source.as_mut());
-            let skipped = ((place * f64::from(spec.rate)).round() as usize).saturating_mul(channels);
+            let skipped =
+                ((place * f64::from(spec.rate)).round() as usize).saturating_mul(channels);
             let expected = &whole[skipped.min(whole.len())..];
             if heard.len() != expected.len() {
                 wrong.push(format!(
@@ -86,7 +87,9 @@ fn a_seek_starts_at_the_place_asked_for() {
                     .zip(later)
                     .any(|(one, other)| return (one - other).abs() > tolerance)
             {
-                wrong.push(format!("{name} at {place}: one frame later is not told apart"));
+                wrong.push(format!(
+                    "{name} at {place}: one frame later is not told apart"
+                ));
             }
         }
     }
@@ -112,7 +115,10 @@ fn a_seek_near_the_sound_heard_last_starts_at_the_place() {
                 .expect("a seek nearby");
             let chunk = seeker.next_chunk().expect("a chunk after the seek");
             let expected = &whole[(place * channels).min(whole.len())..];
-            assert!(chunk.len() <= expected.len(), "{name} at frame {place}: too much sound");
+            assert!(
+                chunk.len() <= expected.len(),
+                "{name} at frame {place}: too much sound"
+            );
             assert!(
                 chunk
                     .iter()
@@ -154,7 +160,10 @@ fn unreadable_mp3_frames(count: usize) -> Vec<u8> {
 }
 
 // Writes bytes to a file under the build folder and opens it.
-fn opened(name: &str, bytes: &[u8]) -> Result<Box<dyn Source>, PlayerError> {
+fn opened(
+    name: &str,
+    bytes: &[u8],
+) -> Result<Box<dyn Source>, PlayerError> {
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/test-tracks");
     std::fs::create_dir_all(&folder).expect("a folder for test tracks");
     let path = folder.join(name);
