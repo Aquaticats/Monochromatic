@@ -182,7 +182,10 @@ import dev.monochromatic.musicplayer.core.trackTitleFor
 // In TS you'd write (pseudocode):
 // ```ts
 // class PlayerController {
-//   constructor(private readonly engine: AudioEngine, private readonly log: (message: string, warning: boolean) => void = () => {}) {}
+//   constructor(
+//     private readonly engine: AudioEngine,
+//     private readonly log: (message: string, warning: boolean) => void = () => {},
+//   ) {}
 //   // ...state and methods below...
 // }
 // ```

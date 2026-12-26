@@ -1067,7 +1067,10 @@ class PlaybackService : MediaSessionService() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.controller = new PlayerController(createAudioEngine(this), (msg, warn) => warn ? Log.w(LOG_TAG, msg) : Log.i(LOG_TAG, msg));
+        // this.controller = new PlayerController(
+        //   createAudioEngine(this),
+        //   (message, warning) => (warning ? Log.w(LOG_TAG, message) : Log.i(LOG_TAG, message)),
+        // );
         // ```
         controller = PlayerController(
             engine = createAudioEngine(this),

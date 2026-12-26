@@ -922,8 +922,10 @@ private fun sampleOverlayScene(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const sampleSearchLibrary = (query: string, tracks: Track[]) => sharedAnswerState(new SharedSearchIndex(0).search(query), ...);
+// const sampleSearchLibrary = (query: string, tracks: Track[]) =>
+//   sharedAnswerState(new SharedSearchIndex(0).search(query), (position) => tracks[position]?.uri);
 // ```
+/** Answers one sample Search query over [tracks] through the shared index. */
 private fun sampleSearchLibrary(query: String, tracks: List<Track>): SearchState {
     /** Shared index of the sample tracks, in list order so a track's number is its position in the list. */
     val index = SharedSearchIndex(0UL)

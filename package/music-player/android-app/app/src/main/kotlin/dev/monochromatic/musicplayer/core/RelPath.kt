@@ -53,7 +53,7 @@ internal fun isMeaningful(path: String, start: Int, end: Int): Boolean {
 // ```ts
 // function forEachPathSegment(path, action) {
 //   for (const [start, end] of pathSegments(path))
-//     action(start, end, path.slice(start, end) !== "" && path.slice(start, end) !== "." && path.slice(start, end) !== "..");
+//     action(start, end, isMeaningful(path.slice(start, end)));
 // }
 // ```
 /** Calls `action` with each segment's bounds and whether it is meaningful. */

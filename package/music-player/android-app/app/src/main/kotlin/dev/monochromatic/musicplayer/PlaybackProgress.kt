@@ -83,6 +83,7 @@ import kotlinx.coroutines.delay
 // ```ts
 // const POSITION_POLL_MS = 200;
 // ```
+/** Milliseconds between two questions for the place and the length. */
 private const val POSITION_POLL_MS: Long = 200L
 
 /** Holds live seek position and duration sampled from current controller. */

@@ -735,7 +735,8 @@ object MediaStoreSource {
             return null
         }
         // What:     `if (rawName.isBlank()) { return null }` drops empty and whitespace-only names.
-        // Why:      A blank name would make a display path end in a separator, which the path splitters read as a folder.
+        // Why:      A blank name would make a display path end in a separator, which the path splitters read as a
+        //           folder.
         //
         // In TS you'd write (pseudocode):
         // ```ts

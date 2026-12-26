@@ -310,8 +310,8 @@ class NormalizationGainResolverTest {
             },
             report = { _, _ -> },
         )
-        /** Coroutine waiting for the stalled resolution. */
-        val resolution = launch { resolver.resolve("content://invented/close") }
+        /** Coroutine waiting for the stalled resolution, on another thread because this one blocks on [started]. */
+        val resolution = launch(Dispatchers.IO) { resolver.resolve("content://invented/close") }
         assertTrue("the opener started", started.await(LATCH_WAIT_SECONDS, TimeUnit.SECONDS))
         resolver.close()
         release.countDown()
