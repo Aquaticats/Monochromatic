@@ -290,9 +290,9 @@ the others that of 2026-12-25 13:20.
   (`doctor` names it as `blocked-removal`);
   its branch is on `main`.
   Remove it with `git worktree remove` after the install of the next release and record what happens (tasks 223 and 262).
-- **Two services of one worktree started 6 ms apart** (task 293) in two whole suites of 2026-12-26 (13:11 and 13:57),
-  and the index did not catch up with a held commit.
-  `fix/git-policy-cli-one-service-starts-for-one-worktree` looks whether a person can meet it.
+- **A Beam run loses its exit status when its command prints more than Beam's client accepts** (task 296),
+  met twice on 2026-12-26 with whole test suites;
+  `fix/mvm-cli-a-long-output-at-beam-keeps-its-result`.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
