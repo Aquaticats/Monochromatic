@@ -1146,7 +1146,6 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
         );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    std::fs::remove_file(lock.as_path()).expect("the lock goes while the merge is prepared");
     std::fs::write(markers.join("merge-intent.release"), b"").expect("release the merge");
     let output = supervised_wait(child, &[], || {});
     let merge_said: String = String::from_utf8_lossy(&output.stderr).into_owned();
@@ -1163,6 +1162,7 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
         merge_said.contains("saved on refs/cli-git/kept/"),
         "the merge is saved for a later command: {merge_said}"
     );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes after the merge saved");
     let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
     assert_eq!(
@@ -1273,7 +1273,6 @@ fn a_merge_saved_behind_a_held_commit_leaves_the_persons_edit_untouched() {
         );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    std::fs::remove_file(lock.as_path()).expect("the lock goes while the merge is prepared");
     std::fs::write(markers.join("merge-intent.release"), b"").expect("release the merge");
     let output = supervised_wait(child, &[], || {});
     assert_eq!(
@@ -1282,6 +1281,7 @@ fn a_merge_saved_behind_a_held_commit_leaves_the_persons_edit_untouched() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes after the merge saved");
     let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
     assert_eq!(status.code, Some(0), "{status_said}");
