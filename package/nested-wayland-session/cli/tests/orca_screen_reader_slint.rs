@@ -41,6 +41,7 @@ fn a_real_orca_speaks_a_slint_picker_and_its_focus_moves() -> Result<()> {
     let second = encode_text(&format!("{SECOND_CONTROL} button"));
     // What: Reads recorded speech from sequence zero until the title and first button appear.
     // Why: The initial activation and focus announcements may arrive as separate utterances.
+    session.read_speech_until(0, |text| text.contains("words%20nobody%20speaks"))?;
     let (title_transcript, after_title) = session.read_speech_until(0, |text| {
         return text.contains(&title) && text.contains(&first);
     })?;
