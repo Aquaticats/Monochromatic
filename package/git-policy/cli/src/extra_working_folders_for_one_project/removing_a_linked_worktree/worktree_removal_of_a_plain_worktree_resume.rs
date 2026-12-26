@@ -288,7 +288,7 @@ fn finish_a_plain_registration(
 /// ```ts
 /// for (const record of records) if (record.destroyed || !exists(record.target)) finish(record);
 /// ```
-pub fn finish_recorded_plain_removals(common_dir: &Path) {
+pub(crate) fn finish_recorded_plain_removals(common_dir: &Path) {
     let folder: PathBuf = common_dir.join(PLAIN_REMOVALS_FOLDER);
     let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
         return;

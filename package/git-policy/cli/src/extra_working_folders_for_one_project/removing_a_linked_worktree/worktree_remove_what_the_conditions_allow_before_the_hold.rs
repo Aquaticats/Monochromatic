@@ -287,8 +287,11 @@ pub(crate) fn what_the_conditions_allow_before_the_hold(
         )));
     }
     let foreign: Vec<Boundary> = below.volumes;
-    let plain_handover: bool =
-        !destroy && !cut_off && foreign.is_empty() && operations.plain_removal_allowed(target);
+    let plain_handover: bool = !request.plan.force
+        && !destroy
+        && !cut_off
+        && foreign.is_empty()
+        && operations.plain_removal_allowed(target);
     if !destroy && foreign.is_empty() && !cut_off && !plain_handover {
         return Err(RemoveOutcome::LeftToGit);
     }

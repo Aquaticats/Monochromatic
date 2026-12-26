@@ -42,6 +42,7 @@ fn a_plain_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf) {
         ],
     );
     age(worktree.join("tracked.txt").as_path());
+    age(worktree.join(".gitignore").as_path());
     git(worktree.as_path(), &["update-index", "--refresh"]);
     return (root, repo, worktree);
 }
