@@ -37,8 +37,9 @@ pub const SEARCH_ROW_HEIGHT_PX: f32 = 72.0;
 ///      `pub const SEARCH_VISIBLE_ROWS: usize = 12`.
 ///  How many result rows the anchor scan looks through.
 /// Why:
-///      twelve rows of `SEARCH_ROW_HEIGHT_PX` cover the result pane of a 900 px tall window,
-/// so the anchor is found on screen and never on a row below the fold.
+///      the first visible row is tried first,
+/// and a row further down is asked only when every row above it is gone from the new results.
+/// Twelve rows of `SEARCH_ROW_HEIGHT_PX` fill the result pane of a window about 900 px tall.
 pub const SEARCH_VISIBLE_ROWS: usize = 12;
 
 /// What:
