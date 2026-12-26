@@ -11,7 +11,7 @@ import {
   manifestFallbackFoldersOf,
   narrowedFoldersOf,
 } from './ci-push-checks-package-tests-import-selection.ts';
-import { pathsWithoutVersionOnly, } from './ci-push-checks-package-manifests-version-only.ts';
+import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
 import {
   lockImpactOfRange,
@@ -239,15 +239,21 @@ export async function selectTestedPackages({
     };
   }
   /**
-   The changed paths that matter to this check, without a manifest that changed only its version.
+   The changed `package.json` paths whose only change is the version line, which is no change for this check.
    */
-  const relevantPaths = await pathsWithoutVersionOnly({
+  const versionOnly = await versionOnlyPackageManifestPathsOfRange({
     changed: {
       start: changed.start,
       paths: new Set(paths,),
     },
     headCommit,
     textAt,
+  },);
+  /**
+   The changed paths that matter to this check, without a manifest that changed only its version.
+   */
+  const relevantPaths = paths.filter(function isNotVersionOnly(path: string,): boolean {
+    return !versionOnly.has(path,);
   },);
   /**
    The changed package folders themselves.

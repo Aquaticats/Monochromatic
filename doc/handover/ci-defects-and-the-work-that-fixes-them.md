@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T22:52-05:00.
+as of 2026-12-25T23:05-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -65,9 +65,16 @@ Being worked on:
   only from runs a writer of this repository started.
   A writer lets the update call it.
 - `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
-  the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
-  A writer divides the files of such a package over machines by their measured times,
-  agreed with the session that owns the package.
+  the tests of `mvm/cli` take 15 to 20 minutes in one go.
+  Its files are divided over machines by their measured times,
+  every file in exactly one part,
+  and the package is red when one part is;
+  all parts were green in run 51891304928.
+  A writer clears 55 findings of style before it lands.
+  After that:
+  two units stand in the reckoning,
+  so the four parts took from under 2 to 9 minutes,
+  and the two longest came to one machine.
 - `perf/push-checks-the-typescript-tests-look-at-the-packages-that-import-a-changed-file`:
   the tests run for every user of a changed package,
   over any number of steps,
@@ -92,6 +99,13 @@ Being worked on:
   and that runs everything whatever the graph says.
   The choice is between that and the package of these programs with a sample,
   while the daily run at 04:17 UTC goes over everything as it does now.
+- `perf/push-checks-only-what-judges-a-package-chooses-every-package`:
+  run 51891607757 of `main` goes over every package in four checks
+  because one reason in `ci-push-checks-test-tasks-no-job-runs.data.ts` got other words.
+  The step that only reads out a job's results counts like the programs that judge a package,
+  and lists with one entry for each package count as a whole;
+  the check catalogue alone changed in 116 commits in seven days.
+  A writer mends both.
 - two follow-ups of the narrow lists,
   a writer each:
   a new version number in the `package.json` of a lint plugin no longer makes Oxlint check all 227 packages,

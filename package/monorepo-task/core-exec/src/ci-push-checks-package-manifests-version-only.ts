@@ -1,9 +1,9 @@
 /**
  Which changed `package.json` files differ only in the value of their top-level `version`, read at both ends of a range.
 
- A published package gets a new version line on almost every push here. Neither the package tests check nor the Oxlint
- check reads a package version for its decision, so a manifest whose only change is that line is no change for them. A
- new or removed file, a text that is not JSON, and any other differing field stay changes, exactly as before.
+ A published package gets a new version line on almost every push here. Oxlint reads no package version for its rules,
+ so a manifest whose only change is that line is no change for the Oxlint check. A new or removed file, a text that is not
+ JSON, and any other differing field stay changes, exactly as before.
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
 
@@ -26,19 +26,6 @@ import {
  The root `package.json` and every folder's `package.json` share this filename.
  */
 const PACKAGE_MANIFEST_FILE_NAME = 'package.json';
-
-/**
- How many changed manifests are read at once, so a range that changed many does not start every reader together.
- */
-const MANIFESTS_PER_WAVE = 16;
-
-/**
- Reads many files of one commit in one answer, as `fileTextsOf` does.
- */
-export type CommitTextsReader = (request: {
-  readonly commit: string;
-  readonly paths: readonly string[];
-},) => Promise<ReadonlyMap<string, string>>;
 
 /**
  Whether one changed path names a `package.json` file.
@@ -147,8 +134,6 @@ export function manifestsDifferOnlyInVersion({
 
  @param textAt - reads one file's text at one commit, empty when that commit holds none
 
- @param textsAt - reads many files of one commit at once, when the plan supplies one
-
  @returns the paths whose change is only the version line
 
  @example
@@ -160,12 +145,10 @@ export async function versionOnlyPackageManifestPathsOfRange({
   changed,
   headCommit,
   textAt,
-  textsAt,
 }: {
   readonly changed: ChangedPaths;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
-  readonly textsAt?: CommitTextsReader;
 },): Promise<ReadonlySet<string>> {
   /**
    The changed paths that are package manifests.
@@ -176,120 +159,44 @@ export async function versionOnlyPackageManifestPathsOfRange({
    */
   const versionOnly = new Set<string>();
   if (manifestPaths.length === 0) return versionOnly;
-  if (textsAt !== undefined) {
+  /**
+   The two ends of each manifest, read together.
+   */
+  const texts = await Promise.all(manifestPaths.map(async function endsOf(path: string,): Promise<{
+    readonly path: string;
+    readonly before: string;
+    readonly after: string;
+  }> {
     /**
-     Both ends of every changed manifest, one batch read each.
+     The manifest's text at both ends.
      */
     const [before, after,] = await Promise.all([
-      textsAt({
+      textAt({
         commit: changed.start,
-        paths: manifestPaths,
+        path,
       },),
-      textsAt({
+      textAt({
         commit: headCommit,
-        paths: manifestPaths,
+        path,
       },),
     ],);
-    for (const path of manifestPaths) {
-      if (manifestsDifferOnlyInVersion({
-        before: before.get(path,) ?? '',
-        after: after.get(path,) ?? '',
-      },)) versionOnly.add(path,);
-    }
-    return versionOnly;
-  }
-  /* oxlint-disable eslint/no-await-in-loop -- each wave of manifests is read before the next starts, so many changed manifests do not start every reader together. */
-  for (let at = 0; at < manifestPaths.length; at += MANIFESTS_PER_WAVE) {
-    /**
-     This wave's manifests.
-     */
-    const wave = manifestPaths.slice(
-      at,
-      at + MANIFESTS_PER_WAVE,
-    );
-    /**
-     The two ends of each manifest in the wave, read together.
-     */
-    const texts = await Promise.all(wave.map(async function endsOf(path: string,): Promise<{
-      readonly path: string;
-      readonly before: string;
-      readonly after: string;
-    }> {
-      /**
-       The manifest's text at both ends.
-       */
-      const [before, after,] = await Promise.all([
-        textAt({
-          commit: changed.start,
-          path,
-        },),
-        textAt({
-          commit: headCommit,
-          path,
-        },),
-      ],);
-      return {
-        path,
-        before,
-        after,
-      };
-    },),);
-    for (const {
+    return {
       path,
       before,
       after,
-    } of texts) {
-      if (manifestsDifferOnlyInVersion({
-        before,
-        after,
-      },)) versionOnly.add(path,);
-    }
+    };
+  },),);
+  for (const {
+    path,
+    before,
+    after,
+  } of texts) {
+    if (manifestsDifferOnlyInVersion({
+      before,
+      after,
+    },)) versionOnly.add(path,);
   }
-  /* oxlint-enable eslint/no-await-in-loop */
   return versionOnly;
-}
-
-/**
- The changed paths of one range without the manifests whose only change is their top-level version.
-
- @param changed - the check's range
-
- @param headCommit - the commit under test
-
- @param textAt - reads one file's text at one commit
-
- @param textsAt - reads many files of one commit at once, when the plan supplies one
-
- @returns the changed paths that stay changes for the check
-
- @example
- ```ts
- await pathsWithoutVersionOnly({ changed, headCommit, textAt });
- ```
- */
-export async function pathsWithoutVersionOnly({
-  changed,
-  headCommit,
-  textAt,
-  textsAt,
-}: {
-  readonly changed: ChangedPaths;
-  readonly headCommit: string;
-  readonly textAt: CommitTextReader;
-  readonly textsAt?: CommitTextsReader;
-},): Promise<readonly string[]> {
-  /**
-   The changed manifests whose only change is their version line.
-   */
-  const versionOnly = await versionOnlyPackageManifestPathsOfRange({
-    changed,
-    headCommit,
-    textAt,
-    ...(textsAt === undefined ? {} : { textsAt, }),
-  },);
-  return [...changed.paths,].filter(function isNotVersionOnly(path: string,): boolean {
-    return !versionOnly.has(path,);
-  },);
 }
 
 //endregion Reading every changed manifest of a range

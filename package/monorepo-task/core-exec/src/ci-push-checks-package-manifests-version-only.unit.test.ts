@@ -17,7 +17,7 @@ import {
   manifestsDifferOnlyInVersion,
   type ChangedPaths,
   versionOnlyPackageManifestPathsOfRange,
-} from '../dist/final/node/ci-push-checks-package-testing.mjs';
+} from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region Fixtures
 
