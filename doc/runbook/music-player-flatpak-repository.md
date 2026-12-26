@@ -8,13 +8,19 @@ The Worker code and routes are in
 [`package/config/flatpak-r2-worker`](../../package/config/flatpak-r2-worker/README.md).
 The release step is
 [`music-player-flatpak-repository.ts`](../../package/monorepo-task/core-exec/src/music-player-flatpak-repository.ts).
-Nothing is created at Cloudflare or GitHub until the commands below are run.
 
-The repository does not exist yet.
-Run the sections in order from the checkout root.
-One person-only step comes first:
+Set up on 2026-12-26T01:22:00-05:00 (**Written by Claude**):
+bucket,
+Worker,
+write token,
+signing key with its encrypted backup,
+and both secrets of the GitHub environment `music-player-flatpak`.
+The first release after that day fills the bucket.
+The sections up to "Check the deployment" are for setting it up anew;
+run them in order from the checkout root.
+One step needs a person,
+and only when this computer is not signed in any more:
 `wrangler login` opens a browser and asks for the two-factor prompt.
-Every other command is run by the session.
 
 ## 1. Tools and Cloudflare sign-in
 
@@ -77,108 +83,97 @@ with no `DELETE`.
 
 ## 3. Write token
 
-Create the write token and store it as the Worker secret:
+The token is made in a shell variable and handed to both places from there,
+so it is written to no file:
 
 ```sh
-mkdir --parents "$HOME/temp/agent"
-chmod 700 "$HOME/temp/agent"
-openssl rand --hex 32 | tr --delete '\n' > "$HOME/temp/agent/flatpak-write-token.txt"
-wc --bytes "$HOME/temp/agent/flatpak-write-token.txt"
-pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:secret.write-token < "$HOME/temp/agent/flatpak-write-token.txt"
+token=$(openssl rand -hex 32)
+printf '%s' "$token" \
+  | ./node_modules/.bin/launcher exec -- wrangler secret put FLATPAK_WRITE_TOKEN --cwd package/config/flatpak-r2-worker
+gh api --method PUT repos/Aquaticats/Monochromatic/environments/music-player-flatpak > /dev/null
+printf '%s' "$token" \
+  | gh secret set MUSIC_PLAYER_FLATPAK_WRITE_TOKEN --env music-player-flatpak --repo Aquaticats/Monochromatic
+unset token
 ```
 
 Expected:
-`wc --bytes` prints `64`;
-the secret command prints
-`✨ Success! Uploaded secret FLATPAK_WRITE_TOKEN`.
-
-Confirm the secret is listed:
-
-```sh
-./node_modules/.bin/launcher exec -- wrangler secret list --cwd package/config/flatpak-r2-worker
-```
-
-Expected:
-the output includes `FLATPAK_WRITE_TOKEN`.
+`wrangler` prints `Success! Uploaded secret FLATPAK_WRITE_TOKEN`,
+and `gh` exits 0.
+A lost token is replaced by running this again.
 Remove it with
 `pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:secret.remove`.
 
 ## 4. Signing key and encrypted backup
 
 The GPG key signs the repository commits and summary.
-It has no passphrase because `flatpak build-import-bundle` runs unattended in
-the release job.
-Make it in a temporary home,
-never in the person's own GnuPG home:
+It has no passphrase because `flatpak build-import-bundle` runs unattended in the release job,
+and no email address,
+because its name becomes public.
+It never reaches a disk in clear:
+it is made in a folder that lives in memory only.
+AppArmor lets `gpg` use a throwaway home under `~/temp/agent` and not under `/run/user`,
+so the memory folder is mounted there,
+in a namespace of its own that ends with the shell:
 
 ```sh
-export GNUPGHOME="$HOME/temp/agent/flatpak-release-gpg"
-mkdir --parents "$GNUPGHOME"
-chmod 700 "$GNUPGHOME"
+mkdir --parents "$HOME/temp/agent/flatpak-signing-key-in-memory"
+unshare --user --map-root-user --mount bash
+mount -t tmpfs -o mode=700,size=16m tmpfs "$HOME/temp/agent/flatpak-signing-key-in-memory"
+exec unshare --user --map-user=1000 --map-group=1000 bash
+cd "$HOME/temp/agent/flatpak-signing-key-in-memory"
+df --output=fstype . | tail -1
+mkdir --mode=700 home
+export GNUPGHOME="$PWD/home"
 gpg --batch --pinentry-mode loopback --passphrase '' \
-  --quick-generate-key 'Music Player Flatpak release <an@aquati.cat>' rsa4096 sign never
-gpg --batch --with-colons --list-secret-keys | awk -F: '/^sec:/{found=1} found && /^fpr:/{print $10; exit}'
-gpg --batch --armor --export-secret-keys 'Music Player Flatpak release' > "$GNUPGHOME/flatpak-private.asc"
-gpg --batch --armor --export 'Music Player Flatpak release' > "$GNUPGHOME/flatpak-public.asc"
-wc --bytes "$GNUPGHOME/flatpak-private.asc" "$GNUPGHOME/flatpak-public.asc"
+  --quick-generate-key 'Music Player Flatpak release' rsa4096 sign never
+gpg --batch --armor --export-secret-keys 'Music Player Flatpak release' > key.asc
 ```
 
 Expected:
-`gpg` prints `revocation certificate stored as ...`;
-the fingerprint line prints one 40-character hex fingerprint;
-`wc --bytes` prints two nonzero byte counts.
+`df` prints `tmpfs`;
+stop when it prints anything else.
 
-Back up the private key encrypted to the same age identity as the Android
-signing key,
-beside the Android key in
-`~/.config/monochromatic-dev/music-player-release-keys`:
+Back it up in the same shell,
+encrypted to the same age identity as the Android signing key and beside it,
+and compare:
 
 ```sh
-mkdir --parents "$HOME/.config/monochromatic-dev/music-player-release-keys"
-chmod 700 "$HOME/.config/monochromatic-dev/music-player-release-keys"
-SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --encrypt \
-  --age "$(age-keygen -y "$HOME/.config/monochromatic-dev/age.txt")" \
-  --input-type binary --output-type json "$GNUPGHOME/flatpak-private.asc" \
-  > "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json"
-chmod 600 "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json"
-SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --decrypt \
-  --input-type json --output-type binary \
-  "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json" \
-  | cmp - "$GNUPGHOME/flatpak-private.asc"
+export SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt"
+backup="$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json"
+sops --encrypt --age "$(age-keygen -y "$SOPS_AGE_KEY_FILE")" \
+  --input-type binary --output-type json key.asc > "$backup"
+chmod 600 "$backup"
+sops --decrypt --input-type json --output-type binary "$backup" | cmp - key.asc
 ```
 
 Expected:
-`sops` exits 0 and `cmp` prints nothing with status 0.
-The backup file must exist and be mode 600.
-
-Restore the armored private key at any time with:
+`cmp` prints nothing and exits 0.
+Set the GitHub secret of section 5 from `key.asc` in this shell,
+then stop the agent and leave;
+the key is gone with the shell:
 
 ```sh
-SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --decrypt \
-  --input-type json --output-type binary \
-  "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json" \
-  > "$HOME/temp/agent/flatpak-private-restored.asc"
+gpgconf --kill gpg-agent
+exit
 ```
 
-Delete the temporary home after the secrets are set with its literal path,
-for example `rm --recursive --force -- ~/temp/agent/flatpak-release-gpg`,
-and keep no unencrypted copy of the private key.
+To use the key again,
+pipe the backup into the program that needs it,
+as the `sops --decrypt` line shows,
+and write it to no file outside such a memory folder.
 
 ## 5. GitHub environment and secrets
 
 The workflow job `publish-flatpak` uses the environment
 `music-player-flatpak`
 and reads two environment secrets.
-Create the environment and set both secrets:
+Section 3 made the environment and the first of them;
+the second is set in the shell of section 4:
 
 ```sh
-gh api --method PUT repos/Aquaticats/Monochromatic/environments/music-player-flatpak >/dev/null
-gh secret set MUSIC_PLAYER_FLATPAK_WRITE_TOKEN \
-  --env music-player-flatpak --repo Aquaticats/Monochromatic \
-  < "$HOME/temp/agent/flatpak-write-token.txt"
 gh secret set MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY \
   --env music-player-flatpak --repo Aquaticats/Monochromatic \
-  < "$HOME/temp/agent/flatpak-release-gpg/flatpak-private.asc"
+  < key.asc
 gh secret list --env music-player-flatpak --repo Aquaticats/Monochromatic
 ```
 
@@ -210,82 +205,36 @@ the first answers `HTTP/2 200` with `cache-control: no-cache`,
 and the second answers `HTTP/2 200` with `cache-control: no-store`.
 `/repository-index.json` answers `HTTP/2 404`.
 
-Remove the local token file only after both GitHub secrets are confirmed:
-`rm --force -- ~/temp/agent/flatpak-write-token.txt`.
 
 ## Changing the key
 
-1.  Keep the old private key from the encrypted backup and generate a new
-     passphrase-free key in a second temporary home:
-
-    ```sh
-    export GNUPGHOME="$HOME/temp/agent/flatpak-release-gpg-next"
-    mkdir --parents "$GNUPGHOME"
-    chmod 700 "$GNUPGHOME"
-    gpg --batch --pinentry-mode loopback --passphrase '' \
-      --quick-generate-key 'Music Player Flatpak release 2 <an@aquati.cat>' rsa4096 sign never
-    gpg --batch --armor --export-secret-keys 'Music Player Flatpak release 2' \
-      > "$GNUPGHOME/flatpak-private-next.asc"
-    SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --decrypt \
-      --input-type json --output-type binary \
-      "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json" \
-      > "$GNUPGHOME/flatpak-private-old.asc"
-    cat "$GNUPGHOME/flatpak-private-old.asc" "$GNUPGHOME/flatpak-private-next.asc" \
-      > "$GNUPGHOME/flatpak-private-both.asc"
-    ```
-
-    Expected:
-    `gpg` prints the new revocation certificate path,
-    and the `cat` writes one file with two armored blocks.
-
-2.  Put both keys,
-    old first,
+1.  Make a second key as in section 4,
+    named `Music Player Flatpak release 2`,
+    and in the same shell put both keys,
+    the old one first,
     into the workflow secret:
 
     ```sh
-    gh secret set MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY \
-      --env music-player-flatpak --repo Aquaticats/Monochromatic \
-      < "$HOME/temp/agent/flatpak-release-gpg-next/flatpak-private-both.asc"
+    { sops --decrypt --input-type json --output-type binary "$backup"; cat key.asc; } \
+      | gh secret set MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY \
+        --env music-player-flatpak --repo Aquaticats/Monochromatic
     ```
 
-    Expected:
-    the command exits 0 and prints the secret name.
+    Back up the new key beside the old one under a name of its own.
 
-3.  Let one real release run.
-     The step imports both keys,
-     signs the commit and summary with both,
-     writes both public keys into the summary and both root description
-     files,
-     and uploads the changed description files.
+2.  Let one real release run.
+    The step imports both keys,
+    signs the commit and summary with both,
+    writes both public keys into the summary and both root description files,
+    and uploads the changed description files.
 
-4.  Wait for installed clients to update once;
-     they trust the new key from the summary metadata and `.flatpakrepo`.
+3.  Wait for installed clients to update once;
+    they trust the new key from the summary metadata and `.flatpakrepo`.
 
-5.  Replace the secret with the new key alone,
-     then replace the encrypted backup and verify it:
+4.  Set the secret to the new key alone from its backup,
+    and delete the backup of the old one.
 
-    ```sh
-    gh secret set MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY \
-      --env music-player-flatpak --repo Aquaticats/Monochromatic \
-      < "$HOME/temp/agent/flatpak-release-gpg-next/flatpak-private-next.asc"
-    SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --encrypt \
-      --age "$(age-keygen -y "$HOME/.config/monochromatic-dev/age.txt")" \
-      --input-type binary --output-type json \
-      "$HOME/temp/agent/flatpak-release-gpg-next/flatpak-private-next.asc" \
-      > "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json"
-    SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --decrypt \
-      --input-type json --output-type binary \
-      "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json" \
-      | cmp - "$HOME/temp/agent/flatpak-release-gpg-next/flatpak-private-next.asc"
-    ```
-
-    Expected:
-    both commands exit 0 and `cmp` prints nothing.
-
-6.  Remove the two temporary key homes by their literal paths.
-
-A client that skips the overlap release may reject the new summary until its
-remote trusts the new key;
+A client that skips the overlap release may reject the new summary until its remote trusts the new key;
 re-adding the remote from
 `https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakrepo`
 repairs it.
