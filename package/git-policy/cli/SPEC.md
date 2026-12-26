@@ -6559,6 +6559,27 @@ and every step reads the state a kill at the step before it leaves:
   A dataset that already answers at the clone's name is adopted only when its origin is the recorded snapshot;
   any other dataset there refuses.
   The phase becomes `cloned`.
+- The root half also mounts the add's origin snapshot read-only at a private place for a moment
+  (owner's words,
+  2026-12-25).
+  The account writes the clone's local property
+  `org.monochromatic:git-worktree-origin-snapshot-mount-request`
+  with the request grammar `v1|<nonce>|<mount|unmount>|<clone GUID>|<snapshot GUID>|<snapshot creation txg>|<account>|<add pid>|<add birth>`.
+  The handler proves the request against the pool and the checkout's account,
+  mounts the snapshot read-only with `nosuid`,
+  `nodev` and `noexec`
+  at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>`,
+  a private folder owned by that account alone,
+  and files its receipt under `/run/git-worktree-origin-snapshot-mount-results/<clone GUID>`.
+  It refuses a request naming another dataset,
+  snapshot,
+  creation transaction or account,
+  a mount on or below the live checkout,
+  and a request whose add process no longer runs.
+  The account takes the mount away with an `unmount` request under the same nonce.
+  The handler's next sweep takes away a mount whose add process ended,
+  and finishes a mount whose handler was killed between mounting and filing the receipt.
+  `doctor` reports each standing record as `zfs: origin-snapshot-mount:`.
 - The add asks the handler for the mount through the clone's local desired-state user property,
   and waits,
   bounded by the protocol's provisional mount-request deadline,

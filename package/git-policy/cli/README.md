@@ -9,7 +9,12 @@ and checks the commands and the commits that pass through it against policies th
 
 The executable a caller runs is `monochromatic-git-policy-cli`.
 The release holds that one executable,
-and the ZFS worktree route's root modes are modes of it
+and the ZFS worktree route's root modes are modes of it.
+The root half mounts a new worktree add's origin snapshot read-only at a private place for a moment
+(owner's words),
+proves the request against the pool,
+answers it with a receipt,
+and takes the mount away on its own request or the next sweep
 (`SPEC.md`,
 "The single executable and shipped policies").
 The library inside the crate is named `git_policy_cli`.
