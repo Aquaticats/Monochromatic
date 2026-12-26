@@ -36,7 +36,8 @@ and is deleted when the owner says no.
 
 - Posted,
   waiting for the projects:
-  [jsonc-parser](https://github.com/dprint/jsonc-parser/issues/95),
+  [jsonc-parser](https://github.com/dprint/jsonc-parser/issues/95) (fixed on its main branch,
+  not released yet),
   hcl-rs ([numbers](https://github.com/martinohmann/hcl-rs/issues/602) and [order of the keys](https://github.com/martinohmann/hcl-rs/issues/603)) and
   [Helix](https://github.com/helix-editor/helix/issues/16591).
   A question from a maintainer goes to the owner before anything is answered.
