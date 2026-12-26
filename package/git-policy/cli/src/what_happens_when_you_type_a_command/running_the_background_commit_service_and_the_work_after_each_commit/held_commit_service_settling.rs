@@ -118,7 +118,7 @@ pub(crate) struct HeldService {
     /// The branch value and locks each record was last tried at.
     last: HashMap<(PathBuf, u64), Fingerprint>,
     /// The pause between two looks where no watch can be set.
-    fallback: Duration,
+    pub(crate) fallback: Duration,
     /// The records whose last outcome was waiting for locks,
     /// tried again at every look because a lock a living Git holds can be freed without the file changing.
     waiting: HashSet<(PathBuf, u64)>,

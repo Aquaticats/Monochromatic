@@ -1,6 +1,7 @@
 //! Controls for two settlements of one held record meeting at once:
 //!  the commit lands once.
 use super::*;
+use super::support_tests::*;
 use crate::the_background_commit_helper::landing_commits::service_journal::{
     write_intent,
     write_start,
