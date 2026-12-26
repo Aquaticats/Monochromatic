@@ -131,6 +131,7 @@ pub(crate) enum AskingClock<'a> {
     /// Read from the instant asking began.
     Since(std::time::Instant),
     /// Told by a control.
+    #[cfg(test)]
     Told(&'a mut dyn FnMut() -> u64),
 }
 
@@ -139,6 +140,7 @@ impl AskingClock<'_> {
     pub(crate) fn millis(&mut self) -> u64 {
         return match self {
             AskingClock::Since(began) => began.elapsed().as_millis() as u64,
+            #[cfg(test)]
             AskingClock::Told(told) => told(),
         };
     }
