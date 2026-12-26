@@ -654,7 +654,6 @@ async fn wait_for_bounded_answer(
     mut pending: Option<RecordedWait>,
     liveness: &TheRequestsLiveness<'_>,
 ) -> Result<CloneMountReceipt, WaitRefusal> {
-    let liveness: &TheRequestsLiveness<'_> = &TheRequestsLiveness::dead();
     let started: tokio::time::Instant = tokio::time::Instant::now();
     let mut last: Option<LastObservation> = None;
     let mut told_why: bool = false;

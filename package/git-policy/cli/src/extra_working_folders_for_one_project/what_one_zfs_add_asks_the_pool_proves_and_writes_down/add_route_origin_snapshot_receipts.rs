@@ -198,7 +198,6 @@ pub(super) fn wait_for_the_receipt_with(
     liveness: &TheRequestsLiveness<'_>,
     bound: std::time::Duration,
 ) -> ReceiptLook {
-    let liveness: &TheRequestsLiveness<'_> = &TheRequestsLiveness::dead();
     let started: Instant = Instant::now();
     let mut told_why: bool = false;
     loop {
