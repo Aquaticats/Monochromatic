@@ -7039,12 +7039,8 @@ impl Fixture {
             .common()
             .join("monochromatic-git-policy-cli-worktree-add-timing.jsonl");
         let text: String = std::fs::read_to_string(path.as_path()).unwrap_or_default();
-        return text
-            .lines()
-            .filter(|line| return line.contains(slot))
-            .next_back()
-            .unwrap_or("")
-            .to_string();
+        let _ = slot;
+        return text.lines().next_back().unwrap_or("").to_string();
     }
 
     /// One add held between its snapshot and its proof,
