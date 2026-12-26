@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T22:22-05:00.
+as of 2026-12-25T22:52-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -72,21 +72,33 @@ Being worked on:
   the tests run for every user of a changed package,
   over any number of steps,
   so one new helper file in `test-harness/core` runs those of 248 of 265 packages.
-  By the files a package imports,
-  a rough count over nine ranges of `main` gives a median of 57 packages where it is 249 today
-  (highest 226,
-  lowest 9).
-  A writer builds it.
+  A graph of the files a package imports is written and green,
+  but narrowed almost nothing:
+  a file that only holds folder names as texts counted as an import of everything in them,
+  and passed that on to all its users.
+  Without that,
+  and without packages that only got a new version number,
+  ten ranges of `main` choose 13,
+  18,
+  32,
+  45,
+  54,
+  80,
+  161 and 221 packages of about 230,
+  and all of them twice.
+  A writer mends it.
+  **Open for the owner once it is measured**:
+  in eight of the ten ranges a program that chooses or starts the tests changed too,
+  and that runs everything whatever the graph says.
+  The choice is between that and the package of these programs with a sample,
+  while the daily run at 04:17 UTC goes over everything as it does now.
 - two follow-ups of the narrow lists,
   a writer each:
   a new version number in the `package.json` of a lint plugin no longer makes Oxlint check all 227 packages,
   which it did in at least five of ten ranges,
   and a change of `push-checks.yml` counts for a check only when it touches the check's own job.
-- speed tests,
-  one writer for each:
-  `ide/app`,
-  `windows-firewall/pop-up-app`,
-  and both packages of `browser-selector`.
+- the speed test of `ide/app`,
+  written and to be made green on GitHub.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -186,8 +198,11 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     The long files and folder links of `git-policy/cli` are exempt and go with its next release;
   - `opened-files` (unused imports on Windows) and a long file of the music player's Windows setup:
     both mended on `main` since;
+  - two lock files held `proc-macro2` 1.0.108,
+    which was some hours old where a day is asked for;
+    both hold 1.0.107 again since 22:46;
   - `mvm/cli`,
-    at its limit of time,
+    at its limit of time in some runs,
     until its test files run on several machines.
 - **A whole push run of `main` takes 30 minutes** from its first job to its last (51872324308),
   where the one before it took 52 (51858781061),
@@ -327,9 +342,9 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **8 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T22:06-05:00.
-  Four have a writer,
+- **5 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T22:52-05:00.
+  `ide/app` has a writer,
   and four belong to work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,
