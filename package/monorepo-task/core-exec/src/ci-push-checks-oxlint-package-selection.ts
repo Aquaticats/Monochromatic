@@ -24,7 +24,6 @@ import {
   sharedPatternsWithJobFiles,
   type JobFilesReader,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
-import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
@@ -133,8 +132,6 @@ function keptRedPackagesOf({
  @param toolLockChanged - whether the tool lock changed a tool that runs the lint, or nothing when it was not read, which
    selects every package
 
- @param listChanges - the changed list modules read by their entries, when they were read
-
  @param versionOnlyManifestPaths - the changed `package.json` paths whose two texts differ only in `version`, or nothing
    when they were not read by content, which keeps every changed manifest a change
 
@@ -155,7 +152,6 @@ export function selectOxlintPackages({
   workflowJobChanged,
   lockImpact,
   toolLockChanged,
-  listChanges,
   versionOnlyManifestPaths,
 }: {
   readonly changed: ChangedPaths;
@@ -167,7 +163,6 @@ export function selectOxlintPackages({
   readonly workflowJobChanged?: boolean;
   readonly lockImpact?: LockImpact;
   readonly toolLockChanged?: boolean;
-  readonly listChanges?: PackageListChanges;
   readonly versionOnlyManifestPaths?: ReadonlySet<string>;
 },): OxlintSelection {
   /**
@@ -195,13 +190,6 @@ export function selectOxlintPackages({
       ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
     },)
       .some(function isShared(path: string,): boolean {
-        if (listChanges !== undefined) {
-          /**
-           The list files read by their entries.
-           */
-          const readByEntries = listChanges.readPaths;
-          if (readByEntries.has(path,)) return false;
-        }
         return isAmongSharedPaths({
           path,
           patterns: shared,
@@ -266,7 +254,6 @@ export function selectOxlintPackages({
       ...[
         ...reached,
         ...(rootBuild?.listed ?? []),
-        ...(listChanges?.listed ?? []),
       ].filter(function canBeLinted(folder: string,): boolean {
         return lintable?.linted
           .has(folder,)

@@ -492,9 +492,16 @@ export async function packageListChangesOfRange({
   for (const reading of readings) {
     if ((reading.before === '') || (reading.after === '')) continue;
     /**
+     The path of the file read.
+     */
+    const listPath = reading.path;
+    /**
+     Whether the file is a JSON record.
+     */
+    const isJson = listPath.endsWith('.json',);
+    /**
      The folders the entries that changed name.
      */
-    const isJson = reading.path.endsWith('.json',);
     const folders = isJson
       ? changedFoldersOfJsonListTexts({
         before: reading.before,
