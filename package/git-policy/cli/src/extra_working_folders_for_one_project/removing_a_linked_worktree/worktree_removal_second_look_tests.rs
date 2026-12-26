@@ -563,7 +563,7 @@ fn an_ordinary_add_ignored_file_main_changed_after_the_add_goes() {
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: fixture.common.as_path(),
-        sight: &sight_of_a_fixture_table(empty.as_path()),
+        proc_root: empty.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
     };
