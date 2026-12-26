@@ -146,14 +146,14 @@ pub(super) fn promote_push_of(
     let work_dir: PathBuf = work_directory(held.git_dir.as_path());
     let finished = finished_of(held);
     let commits: Vec<String> = match &finished {
-        Some(finished) => finished.commits.clone(),
+        Some(found) => found.commits.clone(),
         None => match intent_of(held) {
             Ok(Some(open)) => open.commits.clone(),
             _ => vec![commit.to_string()],
         },
     };
     let transports: Vec<bool> = match &finished {
-        Some(finished) => finished.transports.clone(),
+        Some(found) => found.transports.clone(),
         None => Vec::new(),
     };
     let mut promoted: bool = false;
