@@ -346,11 +346,28 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         "the pull saves its merge: {pull_said}"
     );
     std::fs::remove_file(lock.as_path()).expect("the lock goes after the pull saved its merge");
+    let mut settle = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-edit", "--ff-only", "main"],
+    );
+    settle.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("merge-push-owed:pause:{}", markers_owed.display()),
+    );
+    settle
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    let settle_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut settle)
+        .expect("the settling command starts");
     let owed_began = std::time::Instant::now();
     while !markers_owed.join("merge-push-owed.reached").exists() {
         assert!(
             owed_began.elapsed() < std::time::Duration::from_secs(60),
-            "the settle reaches the push it owes"
+            "the settle reaches the push it owes
+{}",
+            evidence(&fixture, repo.as_path())
         );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
@@ -427,7 +444,14 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         ],
     );
     std::fs::write(markers_owed.join("merge-push-owed.release"), b"")
-        .expect("release the service settle");
+        .expect("release the settling command");
+    let settle_output = crate::support_observation::supervised_wait(settle_child, &[], || {});
+    let settle_said: String = String::from_utf8_lossy(&settle_output.stderr).into_owned();
+    assert_eq!(
+        settle_output.status.code(),
+        Some(0),
+        "the settling command ends: {settle_said}"
+    );
     crate::support_observation_waiting_for_the_after_commit_work::settle_service_work(
         repo.as_path(),
     );
