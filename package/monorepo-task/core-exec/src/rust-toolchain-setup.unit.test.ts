@@ -115,6 +115,8 @@ function lockWithRustVersion(
 
  @param components - What the action's `components` input hands the step, or nothing when the job asks for none
 
+ @param onRunner - Whether the step runs on a GitHub Actions runner
+
  @returns What the step printed and what it appended to the runner's files
 
  @example
@@ -125,6 +127,7 @@ function lockWithRustVersion(
 async function runStep(
   fixture: StepFixture,
   components?: string,
+  onRunner = false,
 ): Promise<StepRun> {
   await fixture.writeProgram({
     name: 'rustup',
@@ -135,11 +138,11 @@ async function runStep(
       process.execPath,
       PROGRAM,
     ],
-    env: components === undefined
-      ? {}
-      : {
-        RUST_COMPONENTS: components,
-      },
+    env: {
+      // Named either way, so the test says the same on a runner, which sets it, and on a developer's machine.
+      GITHUB_ACTIONS: String(onRunner,),
+      ...(components === undefined ? {} : { RUST_COMPONENTS: components, }),
+    },
   },);
 }
 
@@ -202,6 +205,32 @@ await describe({
             'rustc',
             '--version',
             '--verbose',
+          ],
+        ],);
+      },
+    }),
+    it({
+      name: 'makes the toolchain rustup\'s default on a runner, where a Pants task gets no RUSTUP_TOOLCHAIN',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion({ version: LOCKED_TOOLCHAIN, },),);
+        /**
+         What the step left.
+         */
+        const run = await runStep(fixture, undefined, true,);
+        expect(run.status,).toBe(0,);
+        expect((await rustupCalls(fixture,)).slice(0, 2,),).toEqual([
+          [
+            'toolchain',
+            'install',
+            LOCKED_TOOLCHAIN,
+            '--profile',
+            'minimal',
+            '--no-self-update',
+          ],
+          [
+            'default',
+            LOCKED_TOOLCHAIN,
           ],
         ],);
       },

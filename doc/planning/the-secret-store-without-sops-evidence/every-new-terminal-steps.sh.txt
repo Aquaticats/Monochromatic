@@ -1,0 +1,14 @@
+#!/bin/bash
+# Runs as the administrator of a throwaway container with systemd in it.
+set -u
+cd /trial
+# The entries of the made-up person are written directly.
+echo 'you:x:1000:1000::/home/you:/usr/bin/fish' >> /etc/passwd
+echo 'you:x:1000:' >> /etc/group
+echo "you:$(openssl passwd -6 made-up-password):20000:0:99999:7:::" >> /etc/shadow
+echo 'you ALL=(ALL:ALL) ALL' > /etc/sudoers.d/you
+mkdir --parents /home/you/work/customer /home/you/other /home/you/.config/fish
+cp /trial/config.fish /home/you/.config/fish/config.fish
+chown --recursive you:you /home/you
+command -v zsh > /dev/null || pacman --sync --refresh --noconfirm zsh > /tmp/pacman.txt 2>&1 || tail -n 5 /tmp/pacman.txt
+python3 /trial/scenes2.py

@@ -62,18 +62,6 @@ use std::io::{
 use std::path::Path;
 
 /// What:
-/// Another program.
-/// Why:
-/// It is `sudo`,
-/// which starts this command again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawnSync } from 'node:child_process';
-/// ```
-use std::process::Command;
-
-/// What:
 /// A wrapper that overwrites its contents when they are no longer needed.
 /// Why:
 /// Real values pass through here.
@@ -85,15 +73,18 @@ use std::process::Command;
 use zeroize::Zeroizing;
 
 /// What:
-/// Writes a line of the answer.
+/// Write a line of the answer and one beside it.
 /// Why:
 /// A reader that has gone away must not end the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// import { remark, say } from '../telling_the_person/lines_for_a_person.ts';
 /// ```
-use crate::telling_the_person::lines_for_a_person::say;
+use crate::telling_the_person::lines_for_a_person::{
+    remark,
+    say,
+};
 
 /// What:
 /// Typing a value without showing it,
@@ -104,16 +95,16 @@ use crate::telling_the_person::lines_for_a_person::say;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { startWithInput, throughSudo } from './becoming_the_administrator.ts';
+/// import { ThroughSudo } from './becoming_the_administrator.ts';
 /// import { readAHiddenValue } from './reading_a_hidden_value.ts';
 /// ```
 use crate::doing_what_is_asked::{
-    becoming_the_administrator::{
-        start_with_input,
-        through_sudo,
-    },
+    becoming_the_administrator::ThroughSudo,
     checking_the_store::is_read_with_a_password,
-    looking_at_the_store::rule_for,
+    looking_at_the_store::{
+        look,
+        rule_for,
+    },
     reading_a_hidden_value::read_a_hidden_value,
 };
 
@@ -280,9 +271,35 @@ pub fn ask_and_hand_over(
     arguments: &[OsString],
 ) -> Result<i32, String> {
     let name: SecretName = read_name(typed)?;
-    let mut administrator: Command = through_sudo(Path::new(COMMAND), arguments)?;
+    let administrator: ThroughSudo = ThroughSudo::prepare(Path::new(COMMAND), arguments)?;
+    let is_there: bool = look()?.found.names.contains(&name);
     let value: Zeroizing<Vec<u8>> = new_value(&name)?;
-    return start_with_input(&mut administrator, &value);
+    let allows: String = if is_there {
+        format!("{name} gets the value you just entered, in place of its old one")
+    } else {
+        format!("a new secret {name} gets the value you just entered")
+    };
+    return administrator.wait_with_input(&allows, &value);
+}
+
+/// What:
+/// Makes sure that there is a secret with this name,
+/// before the administrator is needed.
+/// Why:
+/// Nobody should confirm something that then fails because of a typing mistake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mustBeThere(typed: string): void
+/// ```
+pub fn must_be_there(typed: &str) -> Result<(), String> {
+    let name: SecretName = read_name(typed)?;
+    if look()?.found.names.contains(&name) {
+        return Ok(());
+    }
+    return Err(format!(
+        "there is no secret {name}; to see their names, type: secret list"
+    ));
 }
 
 /// What:
@@ -434,6 +451,47 @@ pub fn show(typed: &str) -> Result<i32, String> {
         return Err(format!("{name} could not be written: {problem}"));
     }
     return Ok(0);
+}
+
+/// What:
+/// Shows the key that opens every secret.
+/// Why:
+/// A backup of the home folder cannot have it,
+/// and without a copy elsewhere all secrets are lost with this computer.
+/// With `sudo cat` nobody would say what it is,
+/// and `sudo` would not ask again for a while.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function showTheKey(): number
+/// ```
+pub fn show_the_key() -> Result<i32, String> {
+    let (_, folder) = open_their_folder()?;
+    let key: TheKey = read_the_key(&folder)?;
+    // This goes beside the answer, so that only the key gets into a file.
+    remark("Whoever has this key and your encrypted secrets can open all of them.");
+    remark("Keep it where you would find it without this computer, such as in a password manager.");
+    say(without_the_public_half(&key.to_text()));
+    return Ok(0);
+}
+
+/// What:
+/// The line of a key that opens secrets.
+/// Why:
+/// The public half stands above it as a comment and is very long.
+/// It can be made from this line at any time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutThePublicHalf = (text: string) => text.split('\\n').find(line => !line.startsWith('#')) ?? '';
+/// ```
+fn without_the_public_half(text: &str) -> &str {
+    for line in text.lines() {
+        if !line.starts_with('#') {
+            return line;
+        }
+    }
+    return "";
 }
 
 /// What:

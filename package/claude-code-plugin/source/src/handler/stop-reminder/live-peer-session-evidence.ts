@@ -8,6 +8,9 @@
  turn. On 2026-12-15 the owner chose proof in the transcript: a current-turn `ListAgents`
  result that lists a busy peer session, or a message received from a peer, releases the wait.
 
+ On 2026-12-26 the owner narrowed it: the reply must also speak of that session. A turn had received a peer's
+ message about something else, its reply waited on a run that had never started, and the hook released it.
+
  Only host-written records count. An assistant message that quotes a listing or a
  `<cross-session-message>` tag is not evidence.
 
@@ -266,10 +269,213 @@ function mentionsPeerSessionEvidence(line: string,): boolean {
 
 //endregion Record readers
 
+//region Names
+
+/**
+ Opening text of the attribute that carries the sending session's name.
+ */
+const FROM_NAME_OPEN = ' from-name="' as const;
+
+/**
+ The word that readers and the owner use for another Claude Code window, in both numbers.
+ */
+const SESSION_WORDS: ReadonlySet<string> = new Set([
+  'session',
+  'sessions',
+],);
+
+/**
+ Words in front of it that mean the session which writes the reply, never the one it waits on.
+ */
+const OWN_WORDS: ReadonlySet<string> = new Set([
+  'this',
+  'my',
+  'our',
+  'own',
+  'current',
+],);
+
+/**
+ Words of a text in lower case, without punctuation and spaces.
+
+ @param prose - text to take apart in one pass
+
+ @returns generator of one word after the other
+
+ @example
+ ```ts
+ [...wordsOf('My session.')]; // ['my', 'session']
+ ```
+ */
+function* wordsOf(prose: string,): Generator<string> {
+  for (const {
+    isWordLike,
+    segment,
+  } of new Intl.Segmenter(
+    'en',
+    { granularity: 'word', },
+  ).segment(prose,)) {
+    if (isWordLike === true)
+      yield segment.toLowerCase();
+  }
+}
+
+/**
+ Reports whether a text uses the word for a session other than the writer's own.
+
+ @param prose - text whose words are read
+
+ @returns whether at least one use means another session
+
+ @example
+ ```ts
+ speaksOfAnotherSession('In this session I wait for the docs session.'); // true
+ ```
+ */
+function speaksOfAnotherSession(prose: string,): boolean {
+  /**
+   All words, so each can be read with the one before it.
+   */
+  const words = [...wordsOf(prose,),];
+  return words.some(function meansAnother(
+    word,
+    index,
+  ) {
+    return SESSION_WORDS.has(word,) && (!OWN_WORDS.has(words[index - 1] ?? '',));
+  },);
+}
+
+/**
+ Names of the busy peer sessions in a `ListAgents` result.
+
+ @param record - parsed transcript record
+
+ @returns name of each busy row that has one
+
+ @example
+ ```ts
+ busyPeerNames({ type: 'user', toolUseResult: { sections: [{ kind: 'sessions', rows: [{ name: 'Docs', status: 'busy' }] }] } }); // ['Docs']
+ ```
+ */
+function busyPeerNames(record: TranscriptRecord,): readonly string[] {
+  /**
+   Structured sections of the listing result, left unknown until checked.
+   */
+  const sections: unknown = record.toolUseResult
+    ?.sections;
+  if (!Array.isArray(sections,))
+    return [];
+  return sections.flatMap(function namesOf(section,): readonly string[] {
+    if ((!isObjectRecord(section,)) || (section.kind !== SESSIONS_SECTION_KIND)
+      || (!Array.isArray(section.rows,)))
+      return [];
+    return section.rows
+      .flatMap(function nameOf(row,): readonly string[] {
+        return (isObjectRecord(row,) && (row.status === BUSY_SESSION_STATUS)
+          && ((typeof row.name) === 'string'))
+          ? [row.name as string,]
+          : [];
+      },);
+  },);
+}
+
+/**
+ Name of the session that sent a queued message.
+
+ @param content - whole cross-session message
+
+ @returns the name, or nothing when the opening tag carries none
+
+ @example
+ ```ts
+ senderName('<cross-session-message from="a" from-name="Docs">\nhi\n</cross-session-message>'); // ['Docs']
+ ```
+ */
+function senderName(content: string,): readonly string[] {
+  /**
+   Opening tag alone, so text inside the message cannot supply a name.
+   */
+  const openingTag = content.slice(
+    0,
+    content.indexOf('>',),
+  );
+  /**
+   Position of the attribute's value.
+   */
+  const start = openingTag.indexOf(FROM_NAME_OPEN,);
+  if (start === (-1))
+    return [];
+  /**
+   Text from the value to the end of the tag.
+   */
+  const rest = openingTag.slice(start + FROM_NAME_OPEN.length,);
+  return [rest.slice(
+    0,
+    rest.indexOf('"',),
+  ),];
+}
+
+/**
+ Reports whether a reply speaks of another session, by a peer's name or by the word itself.
+
+ @param prose - final message without code and quotations
+
+ @param message - final message as it was written, because a name often stands in code marks
+
+ @param peerNames - names of the live peers of this turn
+
+ @returns whether a wait in this reply can be a wait on a peer
+
+ @example
+ ```ts
+ speaksOfPeerSession({ prose: 'The docs session is still writing.', message: '', peerNames: [] }); // true
+ ```
+ */
+function speaksOfPeerSession(
+  {
+    prose,
+    message,
+    peerNames,
+  }: {
+    readonly prose: string;
+    readonly message: string;
+    readonly peerNames: readonly string[];
+  },
+): boolean {
+  return speaksOfAnotherSession(prose,)
+    || peerNames.some(function isNamed(name,) {
+      return (name !== '') && message.includes(name,);
+    },);
+}
+
+//endregion Names
+
 //region Detection
 
 /**
- Reports whether the current turn holds host evidence of a live peer session.
+ Live peer sessions of the current turn.
+ */
+type LivePeers = {
+  /**
+   Whether the host recorded either kind of evidence.
+   */
+  readonly live: boolean;
+  /**
+   Names that evidence carries, empty when it names nobody.
+   */
+  readonly names: readonly string[];
+};
+
+/**
+ State before any evidence.
+ */
+const NOBODY: LivePeers = {
+  live: false,
+  names: [],
+};
+
+/**
+ Reads the host evidence of live peer sessions in the current turn.
 
  Walks the transcript oldest first and resets on each human turn, so only records since the
  last human turn count. A `ListAgents` result counts only when it answers a listing call from
@@ -278,22 +484,22 @@ function mentionsPeerSessionEvidence(line: string,): boolean {
 
  @param transcriptLines - transcript lines, oldest first
 
- @returns whether the current turn holds either kind of host evidence
+ @returns whether the current turn holds either kind of host evidence, and the names in it
 
  @example
  ```ts
- hasLivePeerSessionEvidence([humanTurn, listAgentsCall, busyListAgentsResult]); // true
+ readLivePeers([humanTurn, listAgentsCall, busyListAgentsResult]); // { live: true, names: ['Docs'] }
  ```
  */
-function hasLivePeerSessionEvidence(transcriptLines: readonly string[],): boolean {
+function readLivePeers(transcriptLines: readonly string[],): LivePeers {
   /**
    `ListAgents` call identifiers seen since the last human turn.
    */
   let callIds = new Set<string>();
   /**
-   Whether either kind of evidence appeared since the last human turn.
+   Evidence of either kind since the last human turn.
    */
-  let found = false;
+  let peers: LivePeers = NOBODY;
   for (const line of transcriptLines) {
     if ((line === '')
       || ((!mentionsTurnBoundary(line,)) && (!mentionsPeerSessionEvidence(line,))))
@@ -306,11 +512,21 @@ function hasLivePeerSessionEvidence(transcriptLines: readonly string[],): boolea
       continue;
     if (isHumanTurnRecord(record,)) {
       callIds = new Set();
-      found = false;
+      peers = NOBODY;
       continue;
     }
-    if (isPeerMessage(record,)) {
-      found = true;
+    /**
+     Queued text, present on a peer's message and on other queue records.
+     */
+    const { content, } = record;
+    if (isPeerMessage(record,) && ((typeof content) === 'string')) {
+      peers = {
+        live: true,
+        names: [
+          ...peers.names,
+          ...senderName(content,),
+        ],
+      };
       continue;
     }
     for (const id of listAgentsCallIds(record,)) {
@@ -319,12 +535,41 @@ function hasLivePeerSessionEvidence(transcriptLines: readonly string[],): boolea
     if (isBusyListAgentsResult({
       record,
       callIds,
-    },))
-      found = true;
+    },)) {
+      peers = {
+        live: true,
+        names: [
+          ...peers.names,
+          ...busyPeerNames(record,),
+        ],
+      };
+    }
   }
-  return found;
+  return peers;
+}
+
+/**
+ Reports whether the current turn holds host evidence of a live peer session.
+
+ @param transcriptLines - transcript lines, oldest first
+
+ @returns whether the current turn holds either kind of host evidence
+
+ @example
+ ```ts
+ hasLivePeerSessionEvidence([humanTurn, listAgentsCall, busyListAgentsResult]); // true
+ ```
+ */
+function hasLivePeerSessionEvidence(transcriptLines: readonly string[],): boolean {
+  return readLivePeers(transcriptLines,)
+    .live;
 }
 
 //endregion Detection
 
-export { hasLivePeerSessionEvidence, };
+export {
+  hasLivePeerSessionEvidence,
+  type LivePeers,
+  readLivePeers,
+  speaksOfPeerSession,
+};

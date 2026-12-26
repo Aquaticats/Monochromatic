@@ -116,17 +116,18 @@ use crate::being_the_service::from_start_to_end::{
 use crate::doing_what_is_asked::{
     asking_the_service::connect,
     becoming_the_administrator::{
+        ThroughSudo,
         continue_as_the_administrator,
         is_the_administrator,
-        start_and_wait,
-        through_sudo,
     },
     changing_a_secret::{
         ask_and_hand_over,
+        must_be_there,
         refuse_a_value_on_the_line,
         remove,
         set,
         show,
+        show_the_key,
     },
     changing_the_rules::{
         change_the_rules,
@@ -258,6 +259,9 @@ enum Typed {
         /// Its name
         name: String,
     },
+    /// Show the key that opens all secrets,
+    /// to keep a copy of it elsewhere
+    Key,
     /// Edit the rules
     Rules {
         /// A finished copy to save
@@ -405,14 +409,33 @@ fn do_it(
         Typed::Show {
             name,
         } => {
-            continue_as_the_administrator(Path::new(COMMAND), arguments)?;
+            must_be_there(&name)?;
+            let place: &str = if std::io::stdout().is_terminal() {
+                "is shown in this terminal"
+            } else {
+                "is written to where the output of this command goes"
+            };
+            let allows: String = format!("{name} {place}");
+            continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
             show(&name)
         }
         Typed::Remove {
             name,
         } => {
-            continue_as_the_administrator(Path::new(COMMAND), arguments)?;
+            must_be_there(&name)?;
+            let allows: String = format!("{name} is removed for good");
+            continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
             remove(&name)
+        }
+        Typed::Key => {
+            let place: &str = if std::io::stdout().is_terminal() {
+                "is shown in this terminal"
+            } else {
+                "is written to where the output of this command goes"
+            };
+            let allows: String = format!("the key that opens all your secrets {place}");
+            continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
+            show_the_key()
         }
         Typed::Rules {
             save: Some(copy),
@@ -431,13 +454,20 @@ fn do_it(
             name,
             remove,
         } => {
-            continue_as_the_administrator(Path::new(COMMAND), arguments)?;
+            let allows: String = if remove {
+                format!("the app password {name} is removed, and its apps get nothing any more")
+            } else {
+                format!(
+                    "a new app password {name} is made and shown once, and an old one stops working"
+                )
+            };
+            continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
             change_an_app_password(&name, remove)
         }
         Typed::Init {
             shell: None,
             ..
-        } => offer_to_every_shell(false),
+        } => offer_to_every_shell(),
         Typed::Init {
             shell: Some(shell),
             process: Some(process),
@@ -456,17 +486,23 @@ fn do_it(
         }
         Typed::Install if is_the_administrator() => install(&this_program()?),
         Typed::Install => {
-            let is_new: bool = !Path::new(COMMAND).exists();
-            let code: i32 = start_and_wait(&mut through_sudo(&this_program()?, arguments)?)?;
+            let allows: &str = if Path::new(COMMAND).exists() {
+                "this version of secret takes the place of the installed one; your secrets, the rules and the key stay as they are"
+            } else {
+                "secret is installed, which is the command, its service, a setting for sudo and the folder ~/.config/secret"
+            };
+            let code: i32 = ThroughSudo::prepare(&this_program()?, arguments)?.wait(allows)?;
             if code != 0 || !somebody_is_there() {
                 return Ok(code);
             }
             say("");
-            offer_to_every_shell(is_new)
+            offer_to_every_shell()
         }
         Typed::Uninstall if is_the_administrator() => uninstall(),
         Typed::Uninstall => {
-            let code: i32 = start_and_wait(&mut through_sudo(&this_program()?, arguments)?)?;
+            let code: i32 = ThroughSudo::prepare(&this_program()?, arguments)?.wait(
+                "secret is taken off this computer; your secrets, the rules and the key stay in ~/.config/secret",
+            )?;
             if code == 0 {
                 take_the_lines_back()?;
             }
