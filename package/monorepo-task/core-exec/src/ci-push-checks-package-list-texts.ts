@@ -401,11 +401,16 @@ export function changedFoldersOfLinterConfigTexts({
     const keptAfter = next.filter(function isKept(block: string,): boolean {
       return earlier.has(block,);
     },);
-    // A later block overrides an earlier one, so a new order can change the rules of any file.
-    if (previous.filter(function isKept(block: string,): boolean {
+    /**
+     The same blocks in the order the earlier version gives them.
+     */
+    const keptBefore = previous.filter(function isKept(block: string,): boolean {
       return later.has(block,);
-    },)
-      .join('\n',) !== keptAfter.join('\n',)) throw new TypeError('the blocks both versions hold stand in another order',);
+    },);
+    // A later block overrides an earlier one, so a new order can change the rules of any file.
+    if (keptBefore.join('\n',) !== keptAfter.join('\n',)) throw new TypeError(
+      'the blocks both versions hold stand in another order',
+    );
     /**
      The blocks only one version holds.
      */
