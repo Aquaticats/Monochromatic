@@ -237,3 +237,75 @@ fn a_record_whose_folder_is_gone_finishes_its_registration_on_the_next_command()
     );
     remove(root.as_path());
 }
+
+/// A new worktree at the place of a finished one is judged by itself:
+/// the record of the old removal names another registration and goes.
+#[test]
+fn a_new_worktree_at_the_same_place_is_no_leftover_of_the_old_removal() {
+    let (root, repo, worktree) = a_plain_worktree("plain-same-place-again");
+    begin_and_kill(repo.as_path(), worktree.as_path());
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
+    let record: PathBuf = record_path(common.as_path(), canonical.as_path());
+    std::fs::remove_dir_all(worktree.as_path()).expect("the folder gone as the removal leaves it");
+    mark_destroyed(record.as_path());
+    git(repo.as_path(), &["worktree", "prune", "--expire=now"]);
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            canonical.to_str().expect("a UTF-8 fixture path"),
+            "topic",
+        ],
+    );
+    let plan: RemovePlan = plan_of(canonical.as_path());
+    let outcome: RemoveOutcome = remove_with(
+        &LinuxOperations,
+        &request_of(&git_context(), common.as_path(), &plan),
+    );
+    assert_eq!(
+        outcome,
+        RemoveOutcome::RemovedFileByFile,
+        "the new worktree goes like any clean one: {outcome:?}"
+    );
+    assert!(!record.exists(), "no record of either removal is left");
+    remove(root.as_path());
+}
+
+/// A removal whose process still runs clears its registration itself,
+/// so another command leaves both alone.
+#[test]
+fn a_removal_that_still_runs_is_finished_by_nobody_else() {
+    let (root, repo, worktree) = a_plain_worktree("plain-owner-still-runs");
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
+    let registration =
+        registration_of(common.as_path(), canonical.as_path(), canonical.as_os_str())
+            .expect("the worktree's registration");
+    let held: Held = hold(canonical.as_path(), &registration).expect("the held worktree");
+    let owner: String = format!(
+        "{}:{}",
+        std::process::id(),
+        current_birth_identity().expect("this process's identity")
+    );
+    record_clean(
+        common.as_path(),
+        &registration,
+        &held,
+        canonical.as_path(),
+        Some(owner.as_str()),
+    )
+    .expect("the clean record");
+    std::fs::remove_dir_all(worktree.as_path()).expect("the folder the removal took");
+    let record: PathBuf = record_path(common.as_path(), canonical.as_path());
+    mark_destroyed(record.as_path());
+    finish_recorded_plain_removals(common.as_path());
+    assert!(
+        repo.join(".git/worktrees/topic").exists(),
+        "the registration stays for the removal that still runs"
+    );
+    assert!(record.exists(), "its record stays too");
+    remove(root.as_path());
+}
