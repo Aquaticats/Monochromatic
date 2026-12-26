@@ -204,6 +204,7 @@ impl JetbrainsHarperRule {
         let warning = Diagnostic::new("jetbrains-harper-skipped", &message).with_rule(&self.id);
         return RulePlan {
             changes: Vec::new(),
+            outputs: Vec::new(),
             warnings: vec![warning],
             errors: Vec::new(),
         };
@@ -230,6 +231,11 @@ impl Rule for JetbrainsHarperRule {
     /// The kind tag.
     fn kind(&self) -> &str {
         return "jetbrains-harper";
+    }
+
+    /// Owns only some entries of the IDE's hand-written settings files.
+    fn whole_file(&self) -> bool {
+        return false;
     }
 
     /// What:
@@ -275,6 +281,20 @@ impl Rule for JetbrainsHarperRule {
         let language = self.updated_language(&settings, &key)?;
         let user = self.updated_user(&settings, &key)?;
         let mut plan = RulePlan::default();
+        // What:
+        //  `plan.outputs.push(settings.language_path.clone())` appends an OWNED copy of the language settings
+        //  file's path to the plan's declared outputs. `.clone()` allocates a fresh `String` (sibling: borrowed
+        //  `&str`) because the change below moves `settings.language_path`.
+        // Why:
+        //  Both settings files are outputs of this rule even when the policy leaves their text unchanged.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // plan.outputs.push(settings.languagePath);
+        // ```
+        plan.outputs.push(settings.language_path.clone());
+        // A copied path for the second settings file, pushed the same way.
+        plan.outputs.push(settings.user_path.clone());
         if language != settings.language_text {
             plan.changes.push(Change::Write {
                 path: settings.language_path.clone(),

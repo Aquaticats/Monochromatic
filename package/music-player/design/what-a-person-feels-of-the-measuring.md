@@ -481,8 +481,12 @@ the figures ask for no change.
 - Desktop asks several folders ahead (`folders_read_ahead.rs`);
   Android's walk asks four folders ahead (`SafTreeSource.kt::query`,
   `FolderWalkAhead.kt`,
-  `FOLDER_ASKERS`),
-  fixed by measurement:
+  `FOLDER_ASKERS`) of a provider that is not the device's own storage,
+  and one of that storage (`folderAskersOf`),
+  where four gained nothing on a Pixel 6
+  (9.0 s to 16.6 s in six walks,
+  8.5 s to 10.8 s with one the day before).
+  Four is fixed by measurement:
   on 400 folders at 30 ms over a provider serving many calls at once,
   four askers took 0.255 (0.249 to 0.256) of one asker's time,
   and on 10,000 flat folders at 1 ms 0.264 (0.263 to 0.267);

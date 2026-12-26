@@ -163,3 +163,37 @@ fn one_of_a_list_is_enough() {
     assert!(!any_fits(&patterns, "c"));
     assert!(!any_fits(&[], ""));
 }
+
+/// A pattern for one path gives that path,
+/// with the home folder in place of `~`.
+/// One that can fit several gives none.
+#[test]
+fn a_plain_path_is_known() {
+    for (written, expected) in [
+        ("/usr/bin/psql", Some("/usr/bin/psql")),
+        ("~/bin/my-tool_2", Some("/home/a.b/bin/my-tool_2")),
+        ("/usr/bin/python3[.]14", Some("/usr/bin/python3.14")),
+        (r"/usr/bin/g\+\+", Some("/usr/bin/g++")),
+        ("/usr/bin/a+", None),
+        ("/usr/bin/(?:a|b)", None),
+        ("/opt/[^/]+/run", None),
+        (r"/usr/bin/a\d", None),
+    ] {
+        assert_eq!(
+            read(written, Kind::Program).plain_path().as_deref(),
+            expected,
+            "{written}"
+        );
+    }
+}
+
+/// A folder is written like a program,
+/// and a slash at its end changes nothing.
+#[test]
+fn a_folder_is_a_path() {
+    assert!(read("~/work/", Kind::Folder).fits("/home/a.b/work"));
+    assert!(read("~/work", Kind::Folder).fits("/home/a.b/work"));
+    assert!(!read("~/work", Kind::Folder).fits("/home/a.b/work/deeper"));
+    assert!(read("/", Kind::Folder).fits("/"));
+    assert_eq!(refused("work", Kind::Folder), PatternProblem::NoFullPath);
+}

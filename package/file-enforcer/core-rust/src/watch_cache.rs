@@ -272,7 +272,7 @@ pub(crate) struct RuleRecord {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CachedRule = { id: string; kind: string; effects: CachedEffect[]; warnings: Diagnostic[]; errors: Diagnostic[]; files: Map<string, DependencyStamp>; dirs: Map<string, [DependencyStamp, string]>; overlayReads: Map<string, PlannedSnapshot>; overlayLists: Map<string, string>; unsettled: string[]; accesses: string[] };
+/// type CachedRule = { id: string; kind: string; outputs: string[]; effects: CachedEffect[]; warnings: Diagnostic[]; errors: Diagnostic[]; files: Map<string, DependencyStamp>; dirs: Map<string, [DependencyStamp, string]>; overlayReads: Map<string, PlannedSnapshot>; overlayLists: Map<string, string>; unsettled: string[]; accesses: string[] };
 /// ```
 #[derive(Debug)]
 pub(crate) struct CachedRule {
@@ -280,6 +280,9 @@ pub(crate) struct CachedRule {
     pub id: String,
     /// Rule kind.
     pub kind: String,
+    /// Paths the rule declared it owns,
+    /// kept so a replayed round still answers `outputs` for untouched paths.
+    pub outputs: Vec<String>,
     /// Effects to replay into the overlay.
     pub effects: Vec<CachedEffect>,
     /// Warnings the rule returned.

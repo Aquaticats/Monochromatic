@@ -211,6 +211,13 @@ fn start(
             //           `?` hands the error on; `as Box<dyn Drive>` forgets that it is a `File`.
             // Why:      An eject waits for the count, so a file being opened right then must already be in it.
             let file = crate::files_on_the_drive::Counted::<std::fs::File>::open(&owned)?;
+            #[cfg(test)]
+            if let Some(state) = crate::hung_file_reads::state_of(&owned) {
+                return Ok(
+                    Box::new(crate::hung_file_reads::HungReadDrive::new(file, state))
+                        as Box<dyn Drive>,
+                );
+            }
             return Ok(Box::new(file) as Box<dyn Drive>);
         }),
         room,
@@ -219,14 +226,35 @@ fn start(
     );
 }
 
+/// How an already held file compares with the drive now.
+pub(super) enum Freshness {
+    /// The held bytes are still the file's.
+    Fresh,
+    /// The file changed,
+    /// so its held bytes cannot be used.
+    Changed,
+    /// A newer command ended the wait for the drive's answer.
+    WaitEnded,
+}
+
 /// Whether `held` still is what the drive has under `path`.
 /// A drive that does not answer leaves what is held as good as it was.
 fn fresh(
     held: &HeldFile,
     path: &Path,
 ) -> bool {
+    return matches!(fresh_for(held, path, None), Freshness::Fresh);
+}
+
+/// Compare `held` with the drive,
+/// letting an engine wait end the drive's answer.
+pub(super) fn fresh_for(
+    held: &HeldFile,
+    path: &Path,
+    waiter: Option<(&crate::drive_wait::DriveWait, crate::drive_wait::WaitTicket)>,
+) -> Freshness {
     if held.is_spent() {
-        return false;
+        return Freshness::Changed;
     }
     // What: treat a held file as no longer fresh once a quit was asked for.
     // Why: the metadata question below is a drive read, and no new read starts after the quit.
@@ -236,15 +264,30 @@ fn fresh(
     // if (SweepGate.shared().isQuitting()) return false;
     // ```
     if crate::sweep_gate::SweepGate::shared().is_quitting() {
-        return false;
+        return Freshness::Changed;
     }
     // `let ... else` leaves early when the pattern does not fit.
     let Some(stamp) = held.stamp() else {
-        return true;
+        return Freshness::Fresh;
     };
-    return match std::fs::metadata(path) {
-        Ok(now) => Stamp::of(&now) == stamp,
-        Err(_) => true,
+    let now: Option<Stamp> = match waiter {
+        Some((wait, ticket)) => {
+            let owned = path.to_path_buf();
+            match wait.drive_call(ticket, move || return std::fs::metadata(&owned)) {
+                Some(Ok(metadata)) => Some(Stamp::of(&metadata)),
+                Some(Err(_)) => None,
+                None => return Freshness::WaitEnded,
+            }
+        }
+        None => match std::fs::metadata(path) {
+            Ok(metadata) => Some(Stamp::of(&metadata)),
+            Err(_) => None,
+        },
+    };
+    return match now {
+        Some(current) if current == stamp => Freshness::Fresh,
+        Some(_) => Freshness::Changed,
+        None => Freshness::Fresh,
     };
 }
 

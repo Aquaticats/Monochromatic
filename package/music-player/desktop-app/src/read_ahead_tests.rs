@@ -755,3 +755,16 @@ fn the_track_that_next_reaches_is_held_while_one_repeats() {
         "the repeat leaves it held"
     );
 }
+
+/// A file shorter than two pieces is ready for staging once it is whole.
+#[test]
+fn a_file_shorter_than_two_pieces_is_ready_once_whole() {
+    let path = copy("tone.wav", "small-ready");
+    let mut player = ReadAhead::default();
+    let held = player.play(&path);
+    until(&mut || return held.is_whole());
+    assert_eq!(
+        held.readiness(2 * monochromatic_file_read_ahead::PIECE_BYTES),
+        Readiness::Ready
+    );
+}

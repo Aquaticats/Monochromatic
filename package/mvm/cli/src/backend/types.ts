@@ -52,10 +52,13 @@ export type BackendKind =
     | 'gcloud'
     | 'gcloud-run'
     | 'hetzner'
+    | 'hyper-v'
     | 'libvirt'
     | typeof AUTO_BACKEND_KIND
     | 'ovh'
-    | 'podman';
+    | 'podman'
+    | 'utm'
+    | 'windows-sandbox';
 
 //endregion Backend kind
 
@@ -72,6 +75,7 @@ export type BackendKind =
 export type LeftoverKind =
   | 'aws-kept'
     | 'aws-left-by-create'
+    | 'host-leftover'
     | 'iap-nat-pair'
     | 'machine-folder'
     | 'run-commit-template'
@@ -102,6 +106,10 @@ export type Leftover = {
    Description printed before the hint.
    */
   readonly display: string;
+  /**
+   Host alias the leftover lies on, when it lies on a host computer.
+   */
+  readonly host?: string;
 };
 
 //endregion What remains behind
@@ -153,6 +161,12 @@ export type CreatedMachine = {
    when there is nothing to say.
    */
   readonly notes?: readonly string[];
+  /**
+   Whether the provider holds the worktree template after this create, when the
+   create knows more than the listing before it did. Absent keeps that listing's
+   answer.
+   */
+  readonly templatePresent?: boolean;
   /**
    One line naming the size the machine was made with, how much it holds and what
    an hour of it costs, or the empty string for a clone, which keeps the source's
@@ -329,6 +343,10 @@ export type Backend = {
    */
   readonly create: (args: {
     readonly name: string;
+    /**
+     Host alias to make the machine on, or absent to ask the one host offering the backend.
+     */
+    readonly host?: string;
     readonly image?: string;
     /**
      A qcow2 template this host already holds, which the local libvirt backend
@@ -477,8 +495,10 @@ export type Backend = {
 
   /**
    Lists managed VMs with their state.
+
+   @param args - optional host alias for a backend that reaches hosts
    */
-  readonly list: () => Promise<readonly VmInfo[]>;
+  readonly list: (args?: { readonly host?: string; },) => Promise<readonly VmInfo[]>;
 
   /**
    Names the folders under the account's `vms` directory that no machine of this
@@ -491,7 +511,7 @@ export type Backend = {
    folder the backend cannot account for may hold a file somebody still wants,
    and may belong to another backend's machine.
    */
-  readonly leftovers: () => Promise<readonly Leftover[]>;
+  readonly leftovers: (args?: { readonly host?: string; },) => Promise<readonly Leftover[]>;
 
   /**
    Removes one kept `run-commit` template that no machine uses, on backends that

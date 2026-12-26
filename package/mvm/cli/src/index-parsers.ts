@@ -302,6 +302,16 @@ const INFRA_FLAGS: ReadonlySet<string> = new Set(['--verbose',],);
 const BACKEND_FLAG_EQ = `${BACKEND_FLAG}=`;
 
 /**
+ Flag naming the host computer a host backend asks.
+ */
+const HOST_FLAG = '--host';
+
+/**
+ Inline form `--host=value`.
+ */
+const HOST_FLAG_EQ = `${HOST_FLAG}=`;
+
+/**
  Separate global flags from the arguments parsed by each subcommand.
  The branch scanner owns its own backend flag and the guest owns everything after `--`.
 
@@ -326,19 +336,30 @@ export function splitGlobalFlags({
 },): {
   readonly backendValue: string;
   readonly filteredArgs: readonly string[];
+  readonly hostValue: string;
 } {
   /**
    Words for Optique, including the scanner's own flags and the guest command.
    */
   const kept: string[] = [];
   /**
-   Consume each global flag once and return the last backend selected.
+   Consume each global flag once and return the last backend and host selected.
    */
-  const backendValue = (function readBackend(): string {
+  const {
+    backendValue,
+    hostValue,
+  } = (function readBackend(): {
+    readonly backendValue: string;
+    readonly hostValue: string;
+  } {
     /**
      No backend is selected until a flag supplies one.
      */
     let captured = '';
+    /**
+     Host alias the command line named, empty when none.
+     */
+    let selectedHost = '';
     for (let idx = 0; idx < rawArgs.length; idx += 1) {
       /**
        Current word, including guest arguments after the separator.
@@ -366,13 +387,26 @@ export function splitGlobalFlags({
         captured = arg.slice(BACKEND_FLAG_EQ.length,);
         continue;
       }
+      if (arg === HOST_FLAG) {
+        idx += 1;
+        selectedHost = rawArgs[idx] ?? '';
+        continue;
+      }
+      if (arg.startsWith(HOST_FLAG_EQ,)) {
+        selectedHost = arg.slice(HOST_FLAG_EQ.length,);
+        continue;
+      }
       kept.push(arg,);
     }
-    return captured;
+    return {
+      backendValue: captured,
+      hostValue: selectedHost,
+    };
   })();
   return {
     backendValue,
     filteredArgs: kept,
+    hostValue,
   };
 }
 

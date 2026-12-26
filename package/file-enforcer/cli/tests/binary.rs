@@ -39,6 +39,10 @@ mod config_errors;
 #[path = "binary/check_outputs.rs"]
 mod check_outputs;
 
+/// The binary test for the command that lists every generated path.
+#[path = "binary/outputs_command.rs"]
+mod outputs_command;
+
 /// The binary test for the watch command.
 #[path = "binary/watch.rs"]
 mod watch;

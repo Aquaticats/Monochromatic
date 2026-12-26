@@ -181,7 +181,15 @@ pub fn install(program: &Path) -> Result<i32, String> {
     say("  secret set NAME   adds a secret");
     say("  secret rules      says which programs and sites get it");
     say("  secret shell      starts a shell with stand-ins");
+    say("  secret check      says what is not in order");
     say("");
+    if person.shell.ends_with("fish") {
+        say(
+            "To have stand-ins in every new terminal, add this at the end of ~/.config/fish/config.fish:",
+        );
+        say(&format!("  {}", line_for_fish()));
+        say("");
+    }
     say("Your backup copies the secrets, but it cannot copy the key that opens them.");
     say("Without the key they are lost. To see it and keep a copy elsewhere, type:");
     say("  sudo cat ~/.config/secret/key");
@@ -190,6 +198,24 @@ pub fn install(program: &Path) -> Result<i32, String> {
         say(&format!("Please note: {IT_NEVER_ASKS}."));
     }
     return Ok(0);
+}
+
+/// What:
+/// The line that gives every new terminal stand-ins.
+/// Why:
+/// After an uninstallation it does nothing,
+/// and scripts that fish runs do not need it.
+/// The full path starts the right command,
+/// whatever PATH says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lineForFish = () => `test -x ${COMMAND}; and status is-interactive; and ${COMMAND} init fish | source`;
+/// ```
+fn line_for_fish() -> String {
+    return format!(
+        "test -x {COMMAND}; and status is-interactive; and {COMMAND} init fish | source"
+    );
 }
 
 /// What:

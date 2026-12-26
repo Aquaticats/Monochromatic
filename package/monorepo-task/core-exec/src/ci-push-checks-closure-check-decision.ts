@@ -11,7 +11,7 @@ import {
   CLOSURE_RUST_CHECK_ID,
   decodeClosureRecordState,
 } from './ci-push-checks-closure-record-state.ts';
-import { closureToolLockChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
+import { closureToolLockRowsChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   allClosurePackages,
@@ -245,6 +245,14 @@ export async function decideClosureRustCheck({
   }
   if (kind === 'request') {
     /**
+     What the request's range changed of the tool lock rows the closure rule reads.
+     */
+    const requestToolLockChange = await closureToolLockRowsChangeOfRange({
+      changed: requestChanged,
+      headCommit,
+      textAt,
+    },);
+    /**
      The job files and list changes of the request's range.
      */
     const perList = await listChangesOf(requestChanged,);
@@ -256,11 +264,7 @@ export async function decideClosureRustCheck({
       graph,
       cargoFolders,
       redPackages: [],
-      toolLockChanged: await closureToolLockChangeOfRange({
-        changed: requestChanged,
-        headCommit,
-        textAt,
-      },),
+      ...(requestToolLockChange.present ? { toolLockChange: requestToolLockChange.value, } : {}),
       ...(await rootBuildOfRange({
         changed: requestChanged,
         ...reader,
@@ -298,7 +302,10 @@ export async function decideClosureRustCheck({
       id: CLOSURE_RUST_CHECK_ID,
       run: true,
       start: requestChanged.start,
-      reason: `checks ${String(packageCount,)} Rust package(s) the request changed`,
+      reason: selection.all
+        ? selection.reason
+          ?? 'the request changes what every Rust package\'s closure check reads'
+        : `checks ${String(packageCount,)} Rust package(s) the request changed`,
       record: 'never',
       packages: packageList,
       fail: false,
@@ -340,6 +347,14 @@ export async function decideClosureRustCheck({
    */
   const changed = await changedPathsFrom(record.commit,);
   /**
+   What this push's range changed of the tool lock rows the closure rule reads.
+   */
+  const toolLockChange = await closureToolLockRowsChangeOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
    The job files and list changes of this push's range.
    */
   const perList = await listChangesOf(changed,);
@@ -351,11 +366,7 @@ export async function decideClosureRustCheck({
     graph,
     cargoFolders,
     redPackages: decoded.value,
-    toolLockChanged: await closureToolLockChangeOfRange({
-      changed,
-      headCommit,
-      textAt,
-    },),
+    ...(toolLockChange.present ? { toolLockChange: toolLockChange.value, } : {}),
     ...(await rootBuildOfRange({
       changed,
       ...reader,
@@ -407,7 +418,7 @@ export async function decideClosureRustCheck({
     run: true,
     start: record.commit,
     reason: selection.all
-      ? selection.reason ?? 'a shared input changed, so it checks every Rust package'
+      ? selection.reason ?? 'shared inputs changed, so it checks every Rust package'
       : redCount > 0
         ? `checks ${String(packageCount,)} Rust package(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
         : `checks ${String(packageCount,)} changed Rust package(s) since ${shortCommit}`,

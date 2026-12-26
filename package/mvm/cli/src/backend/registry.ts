@@ -11,6 +11,7 @@
 
 import { loadBackendCredentials, } from './credentials-from-the-store.ts';
 import { refusingDeleteAfter, } from './delete-after.ts';
+import { isHostBackendKind, } from './host-backend-kind.ts';
 import { refusingWhatOnlyThisMachineMakes, } from './rented-machine-refusals.ts';
 import {
   AUTO_BACKEND_KIND,
@@ -133,6 +134,15 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
       return (await import('./ovh/index.ts')).ovhBackend;
     },
   },
+  'hyper-v': {
+    meta: {
+      description: 'Hyper-V machines on a host computer named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; list and leftovers are built)',
+      platforms: 'all',
+    },
+    load: async function loadHyperV(): Promise<Backend> {
+      return (await import('./hosts/index.ts')).hyperVBackend;
+    },
+  },
   libvirt: {
     meta: {
       description: 'Local QEMU/KVM virtual machines via libvirt (Linux only)',
@@ -158,6 +168,24 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
     },
     load: async function loadPodman(): Promise<Backend> {
       return (await import('./podman/index.ts')).podmanBackend;
+    },
+  },
+  utm: {
+    meta: {
+      description: 'UTM and our program for the rest, on a Mac named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; list and leftovers are built)',
+      platforms: 'all',
+    },
+    load: async function loadUtm(): Promise<Backend> {
+      return (await import('./utm/index.ts')).utmBackend;
+    },
+  },
+  'windows-sandbox': {
+    meta: {
+      description: 'Windows Sandbox on a host computer named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; list and leftovers are built)',
+      platforms: 'all',
+    },
+    load: async function loadWindowsSandbox(): Promise<Backend> {
+      return (await import('./hosts/index.ts')).windowsSandboxBackend;
     },
   },
 };
@@ -346,8 +374,27 @@ export async function selectBackendWithStoredCredentials(kind: BackendKind,): Pr
 }
 
 /**
- Loads a backend, putting the refusals of what only a guest on this machine can
- be in front of every rented one (`rented-machine-refusals.ts`).
+ Whether a backend kind's provider or backend can delete a machine after a time
+ the caller named, so `--delete-after` is not refused in front of its create.
+
+ @param kind - the backend's name, as a person names it
+
+ @returns whether `--delete-after` passes the registry to the backend
+
+ @example
+ ```ts
+ registryHonoursDeleteAfter({ kind: 'utm' }); // true
+ ```
+ */
+export function registryHonoursDeleteAfter({ kind, }: { readonly kind: BackendKind; },): boolean {
+  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler; the utm backend leaves two launch agents of the signed-in user on the Mac.
+  return (kind === 'gcloud')
+    || (kind === 'aws')
+    || (kind === 'utm');
+}
+
+/**
+ Loads one backend and wraps it with what the registry refuses in front of it.
 
  @param kind - the backend's name
 
@@ -367,14 +414,14 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
   /**
    The backend with the rented-machine refusals in front of it, when it rents.
    */
-  const rented = ((kind === 'libvirt') || (kind === AUTO_BACKEND_KIND))
+  const rented = ((kind === 'libvirt') || (kind === AUTO_BACKEND_KIND)
+    || isHostBackendKind(kind,))
     ? backend
     : refusingWhatOnlyThisMachineMakes({
       backend,
       kind,
     },);
-  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler.
-  return ((kind === 'gcloud') || (kind === 'aws'))
+  return registryHonoursDeleteAfter({ kind, },)
     ? rented
     : refusingDeleteAfter({
       backend: rented,

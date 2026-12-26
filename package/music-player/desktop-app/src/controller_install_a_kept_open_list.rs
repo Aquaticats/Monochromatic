@@ -35,12 +35,14 @@ impl Controller {
                     if load_at_once {
                         // A visit's song that cannot be read keeps its row, as a press does.
                         let loaded: bool = self.load_selected();
-                        if self.waiting_failures.chosen.is_none() {
+                        if !self.open_given_up && self.waiting_failures.chosen.is_none() {
                             self.set_playing(play && loaded);
                         }
                     } else {
                         let ok = self.load_current();
-                        self.set_playing(play && ok);
+                        if !self.open_given_up {
+                            self.set_playing(play && ok);
+                        }
                     }
                 }
                 None => {
@@ -93,7 +95,11 @@ impl Controller {
                     match found {
                         Some(index) => {
                             self.queue.restore_index_preserving_page(index);
+                            self.note_the_place_to_reach(position);
                             let loaded: bool = self.load_current();
+                            if self.open_given_up {
+                                return;
+                            }
                             if !loaded {
                                 self.emit_no_track();
                             }
@@ -118,7 +124,9 @@ impl Controller {
                     }
                 } else if play && self.queue.current_path().is_some() {
                     let ok = self.load_current();
-                    self.set_playing(ok);
+                    if !self.open_given_up {
+                        self.set_playing(ok);
+                    }
                 } else {
                     self.queue.clear_selection();
                     self.emit_no_track();
