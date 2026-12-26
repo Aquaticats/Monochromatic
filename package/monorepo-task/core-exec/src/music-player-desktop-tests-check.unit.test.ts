@@ -103,11 +103,13 @@ async function decide({
   head,
   changed,
   kind = 'schedule',
+  namedChecks,
 }: {
   readonly record: RecordState;
   readonly head: string;
   readonly changed: readonly string[];
   readonly kind?: 'schedule' | 'push-main' | 'request' | 'dispatch';
+  readonly namedChecks?: readonly string[];
 },): Promise<{
   readonly decision: CheckDecision;
   readonly starts: readonly string[];
@@ -131,6 +133,7 @@ async function decide({
         paths: new Set(changed,),
       };
     },
+    ...(namedChecks === undefined ? {} : { namedChecks, }),
   },);
   const decision = decisions[0];
   if (decision === undefined) throw new Error('the plan answered no decision',);
@@ -251,11 +254,19 @@ await describe({
               changed: [DESKTOP_SOURCE,],
             },);
             expect(onRequest.decision.run,).toBe(false,);
+            const onUnnamedDispatch = await decide({
+              kind: 'dispatch',
+              record: { kind: 'absent', },
+              head: LATER,
+              changed: [],
+            },);
+            expect(onUnnamedDispatch.decision.run,).toBe(false,);
             const onDispatch = await decide({
               kind: 'dispatch',
               record: { kind: 'absent', },
               head: LATER,
               changed: [],
+              namedChecks: [CHECK_ID,],
             },);
             expect(onDispatch.decision.run,).toBe(true,);
             expect(onDispatch.decision.start,).toBe(WHOLE_TREE_START,);

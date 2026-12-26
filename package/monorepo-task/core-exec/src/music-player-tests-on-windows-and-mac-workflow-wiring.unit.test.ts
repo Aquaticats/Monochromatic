@@ -377,11 +377,11 @@ await describe({
               const namespace = NAMESPACE_RUNNER_OF_JOB.get(job.id,) ?? '';
               const template = platformTemplateOf(job,);
               expect(template,).toContain(
-                `${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
+                `\${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
               );
               for (const runner of [namespace, github,]) {
                 const handed = JSON.parse(template.replace(
-                  `${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
+                  `\${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
                   runner,
                 ),) as Readonly<Record<string, string>>;
                 expect(handed.runner,).toBe(runner,);
