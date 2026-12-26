@@ -153,7 +153,10 @@ function envOf({
   readonly state: string;
   readonly extra?: Readonly<Record<string, string>>;
 },): Readonly<Record<string, string>> {
-  return {
+  /**
+   Host stand-in environment without the callback's extras.
+   */
+  const base: Readonly<Record<string, string>> = {
     [HOST_ROOT_FOLDER_ENV]: root,
     [HOST_SCP_COMMAND_ENV]: JSON.stringify([
       process.execPath,
@@ -179,8 +182,13 @@ function envOf({
       SSH_STAND_IN,
     ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
-    ...(extra ?? {}),
   };
+  if (extra === undefined)
+    return base;
+  return Object.fromEntries([
+    ...Object.entries(base,),
+    ...Object.entries(extra,),
+  ],);
 }
 
 /**

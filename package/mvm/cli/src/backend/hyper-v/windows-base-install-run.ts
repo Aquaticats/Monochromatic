@@ -57,12 +57,12 @@ const MS_PER_SECOND = 1_000;
 /**
  Millisecond bound of one PowerShell Direct look.
  */
+export const DIRECT_LOOK_MILLISECONDS: number = 240_000;
+
 /**
  Extra time given past one look's own bound for the host call to answer.
  */
 const DEADLINE_SLACK_MILLISECONDS = 60_000;
-
-export const DIRECT_LOOK_MILLISECONDS: number = 240_000;
 
 /**
  How long a base install may take, start to PowerShell Direct answer, in

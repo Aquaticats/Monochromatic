@@ -1315,16 +1315,22 @@ function findStateMachine({
   readonly vms: readonly StandInHyperVVM[];
   readonly lookupId: string;
   readonly lookupFolder: string;
-},): StandInHyperVVM | undefined {
-  for (const entry of vms) {
-    if ((lookupId !== '') && (entry.id === lookupId))
-      return entry;
-    if ((entry.folder === lookupFolder)
-      || entry.folder
-        .startsWith(`${lookupFolder}\\`,))
-      return entry;
+},) {
+  if (lookupId !== '') {
+    /**
+     Machine named by identifier.
+     */
+    const byId = vms.find(function matchedById(entry,) {
+      return entry.id === lookupId;
+    },);
+    if (byId !== undefined)
+      return byId;
   }
-  return undefined;
+  return vms.find(function matchedByFolder(entry,) {
+    return (entry.folder === lookupFolder)
+      || entry.folder
+        .startsWith(`${lookupFolder}\\`,);
+  },);
 }
 
 /**
@@ -1362,7 +1368,7 @@ function cmdExitStatusOf(body: string,): number {
     text: body,
   },)
     .text;
-  for (const part of cmdLine.split('&',)) {
+  for (const part of cmdLine.split(' & ',)) {
     /**
      Trimmed command piece.
      */
@@ -1434,7 +1440,7 @@ function emulateWindowsCommandBody(body: string,): {
         text: body,
       },)
         .text;
-    for (const part of cmdLine.split('&',)) {
+    for (const part of cmdLine.split(' & ',)) {
       /**
        Trimmed command piece.
        */
