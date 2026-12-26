@@ -11,16 +11,11 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const mayWrite = (gitDir, installedBefore, stderr) => installedBefore ? mayInstall(wait(gitDir)) : !lockStands(gitDir);
+//! const mayWrite = (gitDir, installedBefore, stderr) => installedBefore ? mayInstall(wait(gitDir)) : !lockStands(gitDir + '/index');
 //! ```
 
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
-    remove_if_unowned,
-};
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_dead_lock_before_a_command_begins::remove_a_dead_lock_and_say_so;
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_while_finishing_a_merge;
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::{
     THE_ENDING_SAYS_IT,
     dead_owner_diagnostic,
@@ -59,7 +54,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const mayWrite = (gitDir, installedBefore, stderr) => installedBefore ? mayInstall(gitDir, wait(gitDir, stderr)) : lockOfANothingInstalledMergeStands(gitDir, stderr) === false;
+/// const mayWrite = (gitDir, installedBefore, stderr) => installedBefore ? mayInstall(gitDir, wait(gitDir, stderr)) : lockOfANothingInstalledMergeStands(gitDir + '/index', stderr) === false;
 /// ```
 pub fn may_write<W: Write + ?Sized>(
     git_dir: &Path,
@@ -71,12 +66,11 @@ pub fn may_write<W: Write + ?Sized>(
         true => may_install(
             git_dir,
             wait_for_index_release_while_finishing_a_merge(index.as_path(), out),
-        ),
-        false => !the_lock_of_a_merge_that_installed_nothing_stands_in_the_way(
-            git_dir,
-            index.as_path(),
             out,
         ),
+        false => {
+            !the_lock_of_a_merge_that_installed_nothing_stands_in_the_way(index.as_path(), out)
+        }
     };
 }
 
@@ -87,7 +81,7 @@ pub fn may_write<W: Write + ?Sized>(
 /// and trying would fail with Git's own sentence in place of the record;
 /// leaving the record and writing nothing is safe,
 /// because the recovery is idempotent.
-/// A wait that ended on a lock a gone process left is answered by clearing it.
+/// A wait that ended on a lock a gone process left is answered by clearing it and saying so to `out`.
 ///  The steps that write the index for a carry,
 /// a clear and a putting back ask this same question
 ///  (`merge_isolation_carry_writes.rs`),
@@ -95,16 +89,19 @@ pub fn may_write<W: Write + ?Sized>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const mayInstall = (gitDir, waited) => waited.kind === 'not-held' || waited.kind === 'released' || (waited.kind === 'owner-gone' && clearTheLockAGoneOwnerLeft(gitDir));
+/// const mayInstall = (gitDir, waited, stderr) => waited.kind === 'not-held' || waited.kind === 'released' || (waited.kind === 'owner-gone' && removeADeadLockAndSaySo(gitDir + '/index', stderr));
 /// ```
-pub fn may_install(
+pub fn may_install<W: Write + ?Sized>(
     git_dir: &Path,
     waited: IndexWait,
+    out: &mut W,
 ) -> bool {
     return match waited {
         IndexWait::NotHeld | IndexWait::Released(_) => true,
         IndexWait::GaveUp(_) | IndexWait::HeldByAnotherCommand(_) => false,
-        IndexWait::OwnerGone(_) => clear_the_lock_a_gone_owner_left(git_dir),
+        IndexWait::OwnerGone(_) => {
+            remove_a_dead_lock_and_say_so(git_dir.join("index").as_path(), out)
+        }
     };
 }
 
@@ -115,19 +112,18 @@ pub fn may_install(
 ///  Nothing of such a merge is installed,
 /// so a lock cannot be in its way,
 /// and a lock a gone process left is cleared on the commit service's proof of disuse.
-/// The line that says so is the wait's own,
-/// so a person who removes such a lock by hand learns nothing they did not already read.
+/// The first line names the lock and what clears it,
+/// and the removal says that it is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stands = (gitDir, index, stderr) => match (lookAtTheIndexLockOnce(index)) {
+/// const stands = (index, stderr) => match (lookAtTheIndexLockOnce(index)) {
 ///   case 'free': return false;
-///   case 'left-by-a-gone-process': stderr.write(deadOwnerDiagnostic(...)); return !clearTheLockAGoneOwnerLeft(gitDir);
+///   case 'left-by-a-gone-process': stderr.write(deadOwnerDiagnostic(...)); return !removeADeadLockAndSaySo(index, stderr);
 ///   case 'held': return true;
 /// };
 /// ```
 fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Sized>(
-    git_dir: &Path,
     index: &Path,
     out: &mut W,
 ) -> bool {
@@ -144,29 +140,8 @@ fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Size
                 )
                 .as_bytes(),
             );
-            !clear_the_lock_a_gone_owner_left(git_dir)
+            !remove_a_dead_lock_and_say_so(index, out)
         }
         IndexLook::Held => true,
     };
-}
-
-/// What:
-///  Whether the index lock a process that no longer runs left is gone now.
-/// Why:
-///   The merge's own path and the recovery of an interrupted merge clear such a lock on one proof,
-/// so neither can drift from the other's conditions.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const cleared = (gitDir) => removeIfUnowned(gitDir) === 'removed' || (changed && !exists(gitDir + '/index.lock'));
-/// ```
-fn clear_the_lock_a_gone_owner_left(git_dir: &Path) -> bool {
-    let outcome: Unheld = remove_if_unowned(
-        &SYSTEM,
-        git_dir.join("index").as_path(),
-        &the_bounded_holder_scan_where_only_a_writer_counts,
-    );
-    return matches!(outcome, Unheld::Removed(_))
-        || (matches!(outcome, Unheld::Changed)
-            && std::fs::symlink_metadata(git_dir.join("index.lock").as_path()).is_err());
 }

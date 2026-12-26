@@ -15,6 +15,7 @@ import {
   narrowedFoldersOf,
 } from './ci-push-checks-package-tests-import-selection.ts';
 import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
+import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
 import { lockImpactOfRange, } from './ci-push-checks-package-tests-lock-changes.ts';
 import {
@@ -111,9 +112,11 @@ export async function selectTestedPackages({
   readonly everyPackageAction?: string;
 },): Promise<PackageSelection> {
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without a changelog no test reads.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !isChangelogPath(path,);
+  },);
   /**
    What a change of the check catalogue reaches, when the range changed it and it was read by content.
    */

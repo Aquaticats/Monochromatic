@@ -383,14 +383,30 @@ fn a_file_of_an_older_folder_copied_into_a_clone_and_touched_is_named() {
     );
 }
 
-/// The current clock as seconds and nanoseconds since 1970.
-fn now_parts() -> (i64, u32) {
-    let since: Duration = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .expect("the clock is after 1970");
+/// What:
+///  The modification time of a record written now below `root`,
+///  as seconds and nanoseconds since 1970.
+/// Why:
+///  An ordinary add's moment is the time the file system gave the record it writes,
+///  and the kernel takes the times of files from a clock that runs a few milliseconds behind the exact one.
+///  A moment read from the exact clock can therefore lie after a change made later,
+///  and that change then looks older than the add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordWrittenNow = (root) => { writeFileSync(join(root, 'record'), ''); return mtimeInParts(join(root, 'record')); };
+/// ```
+fn record_written_now(root: &Path) -> (i64, u32) {
+    let record: PathBuf = root.join("record-the-add-writes");
+    write(
+        record.as_path(),
+        "written after the copy
+",
+    );
+    let entry = std::fs::symlink_metadata(record.as_path()).expect("the record is read");
     return (
-        i64::try_from(since.as_secs()).expect("the clock fits"),
-        since.subsec_nanos(),
+        entry.mtime(),
+        u32::try_from(entry.mtime_nsec()).expect("the nanoseconds fit"),
     );
 }
 
@@ -421,7 +437,7 @@ fn an_ordinary_add_copied_file_whose_folder_gained_a_name_is_unchanged() {
         .set_modified(SystemTime::now() - Duration::from_secs(60))
         .expect("the old modification time stays");
     std::thread::sleep(Duration::from_millis(20));
-    let moment: (i64, u32) = now_parts();
+    let moment: (i64, u32) = record_written_now(root.as_path());
     std::thread::sleep(Duration::from_millis(20));
     write(
         modules.join("sibling.txt").as_path(),
@@ -468,7 +484,7 @@ fn an_ordinary_add_note_written_while_it_ran_is_named() {
 ",
     );
     std::thread::sleep(Duration::from_millis(20));
-    let moment: (i64, u32) = now_parts();
+    let moment: (i64, u32) = record_written_now(root.as_path());
     std::thread::sleep(Duration::from_millis(20));
     write(
         worktree.join("local/sibling.txt").as_path(),
@@ -510,7 +526,7 @@ fn a_file_of_an_older_folder_moved_into_an_ordinary_add_is_named() {
     std::fs::create_dir_all(worktree.join("local").as_path()).expect("the local folder");
     let moved: PathBuf = worktree.join("local/nested");
     std::fs::rename(incoming.as_path(), moved.as_path()).expect("the older folder moves in");
-    let moment: (i64, u32) = now_parts();
+    let moment: (i64, u32) = record_written_now(root.as_path());
     let swap: PathBuf = moved.join("swap");
     write(
         swap.as_path(),

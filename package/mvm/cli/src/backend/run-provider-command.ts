@@ -5,12 +5,11 @@
  @module
  */
 
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
-
 import {
   ExecutableNotFoundError,
   isMissingExecutable,
 } from '../spawn-errors.ts';
+import { runCommandKeepingItsOutput, } from './running-a-command-keeping-its-output.ts';
 
 /**
  What one run of a provider's command answered.
@@ -53,54 +52,6 @@ export type ProviderCommandAnswer = {
    */
   readonly apiUnanswered?: boolean;
 };
-
-/**
- Turns a nano-spawn failure into an answer, keeping the exit status, both
- streams and the signal that ended it, or throws when the executable itself
- could not be started.
-
- @param error - rejection from nano-spawn
-
- @param executable - the configured executable, named when it is missing
-
- @param remedy - how to make the executable available
-
- @returns the answer the failed command gave
-
- @throws {@link ExecutableNotFoundError} when the executable is missing
-
- @example
- ```ts
- const answer = failureAnswer({ error, executable: 'gcloud', remedy: '' });
- ```
- */
-function failureAnswer({
-  error,
-  executable,
-  remedy,
-}: {
-  readonly error: unknown;
-  readonly executable: string;
-  readonly remedy: string;
-},): ProviderCommandAnswer {
-  if (isMissingExecutable(error,)) {
-    throw new ExecutableNotFoundError({
-      cause: error,
-      executable,
-      remedy,
-    },);
-  }
-  if (error instanceof SubprocessError) {
-    return {
-      stderr: error.stderr,
-      stdout: error.stdout,
-      ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
-      ...(error.signalName === undefined ? {} : { signalName: error.signalName, }),
-      timedOut: error.isCanceled,
-    };
-  }
-  throw error;
-}
 
 /**
  Runs a provider's command once.
@@ -177,41 +128,31 @@ export async function runProviderCommand({
   ];
   try {
     /**
-     What the successful command printed.
+     What the command answered.
      */
-    const result = await nanoSpawn(
-      executable,
-      [
+    const result = await runCommandKeepingItsOutput({
+      args: [
         ...leading,
         ...args,
       ],
-      {
-        // nano-spawn refuses `stdin` beside `input`: both would describe the same stream.
-        ...((input === undefined)
-          ? { stdin: forwardStdin ? 'inherit' as const : 'ignore' as const, }
-          : { input, }),
-        detached,
-        ...(env === undefined ? {} : { env, }),
-        ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
-        ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
-      },
-    );
-    return {
-      stderr: result.stderr,
-      status: 0,
-      stdout: result.stdout,
-      timedOut: false,
-    };
-  }
-  catch (error: unknown) {
+      detached,
+      ...(env === undefined ? {} : { env, }),
+      executable,
+      forwardStdin,
+      ...(input === undefined ? {} : { input, }),
+      ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
+      ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
+    },);
     /**
      What the failed command answered.
      */
-    const answer = failureAnswer({
-      error,
-      executable,
-      remedy,
-    },);
+    const answer: ProviderCommandAnswer = {
+      stderr: result.stderr,
+      stdout: result.stdout,
+      ...(result.status === undefined ? {} : { status: result.status, }),
+      ...(result.signalName === undefined ? {} : { signalName: result.signalName, }),
+      timedOut: result.timedOut,
+    };
     if ((deadlineMs !== undefined)
       && answer.timedOut
       && (deadline?.aborted === true)
@@ -222,5 +163,15 @@ export async function runProviderCommand({
       };
     }
     return answer;
+  }
+  catch (error: unknown) {
+    if (isMissingExecutable(error,)) {
+      throw new ExecutableNotFoundError({
+        cause: error,
+        executable,
+        remedy,
+      },);
+    }
+    throw error;
   }
 }

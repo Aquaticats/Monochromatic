@@ -114,6 +114,8 @@ use crate::being_the_service::from_start_to_end::{
 /// import { startAShell /* ... */ } from './index.ts';
 /// ```
 use crate::doing_what_is_asked::{
+    asking_a_question::yes,
+    asking_how_tightly::how_tightly,
     asking_the_service::connect,
     becoming_the_administrator::{
         ThroughSudo,
@@ -127,7 +129,13 @@ use crate::doing_what_is_asked::{
         remove,
         set,
         show,
-        show_the_key,
+    },
+    changing_master_keys::{
+        after_a_bios_update,
+        before_a_bios_update,
+        new_master_key,
+        show_a_master_key,
+        which_to_show,
     },
     changing_the_rules::{
         change_the_rules,
@@ -174,8 +182,23 @@ use crate::doing_what_is_asked::{
 use crate::installing::{
     certificates_on_disk::renew_certificates,
     install::install,
+    master_keys_on_this_computer::{
+        LockTo,
+        hand_over_master_keys,
+    },
     uninstall::uninstall,
 };
+
+/// What:
+/// The kinds of master keys.
+/// Why:
+/// A person says which kind a new one is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Kind } from '../keeping_secrets_in_files/the_folder_of_master_keys.ts';
+/// ```
+use crate::keeping_secrets_in_files::the_folder_of_master_keys::Kind;
 
 /// What:
 /// Where the installed command is.
@@ -237,14 +260,18 @@ enum Typed {
     List,
     /// Say how the service is doing
     Status,
-    /// Look for mistakes in the rules and for secrets that are of no use
-    Check,
+    /// Say what is not in order and what to do about it
+    Doctor,
     /// Add or change one secret,
     /// without showing the old value
     Set {
         /// Its name,
         /// which is also the name of the variable
         name: String,
+        /// The master key for a new secret;
+        /// without it you are asked
+        #[arg(long)]
+        master_key: Option<String>,
         /// The value does not belong here
         #[arg(hide = true, trailing_var_arg = true, allow_hyphen_values = true)]
         more: Vec<OsString>,
@@ -259,9 +286,28 @@ enum Typed {
         /// Its name
         name: String,
     },
-    /// Show the key that opens all secrets,
-    /// to keep a copy of it elsewhere
-    Key,
+    /// Show the master key that you keep a copy of
+    Key {
+        /// The name of another master key
+        name: Option<String>,
+    },
+    /// Make another master key,
+    /// besides the two that every installation has
+    NewMasterKey {
+        /// Its name
+        name: String,
+        /// It opens only on this computer
+        #[arg(long, conflicts_with = "with_a_copy")]
+        only_here: bool,
+        /// You keep a copy of it
+        #[arg(long)]
+        with_a_copy: bool,
+    },
+    /// Type this before you update the BIOS or change its settings
+    BeforeBiosUpdate,
+    /// Look whether everything still opens,
+    /// and what to do if not
+    AfterBiosUpdate,
     /// Edit the rules
     Rules {
         /// A finished copy to save
@@ -295,7 +341,12 @@ enum Typed {
         process: Option<u32>,
     },
     /// Install the command and the service for yourself
-    Install,
+    Install {
+        /// How tightly master keys are tied to this computer;
+        /// without it you are asked
+        #[arg(long)]
+        lock_to: Option<LockTo>,
+    },
     /// Remove the command and the service,
     /// and leave the secrets where they are
     Uninstall,
@@ -314,6 +365,13 @@ enum Typed {
         /// The number of the group of the command
         #[arg(long)]
         group_of_the_command: u32,
+    },
+    /// Open the master keys for the service
+    #[command(hide = true)]
+    HandOverMasterKeys {
+        /// The number of the person
+        #[arg(long)]
+        person: u32,
     },
     /// Write the list of certificates again
     #[command(hide = true)]
@@ -395,16 +453,17 @@ fn do_it(
         },
         Typed::List => list(),
         Typed::Status => status(),
-        Typed::Check => check(),
+        Typed::Doctor => check(),
         Typed::Set {
             name,
+            master_key,
             more,
         } => {
             refuse_a_value_on_the_line(&name, &more)?;
             if is_the_administrator() {
-                return set(&name);
+                return set(&name, master_key);
             }
-            ask_and_hand_over(&name, arguments)
+            ask_and_hand_over(&name, master_key)
         }
         Typed::Show {
             name,
@@ -427,15 +486,63 @@ fn do_it(
             continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
             remove(&name)
         }
-        Typed::Key => {
+        Typed::Key {
+            name,
+        } => {
+            let shown = which_to_show(name.as_deref())?;
             let place: &str = if std::io::stdout().is_terminal() {
                 "is shown in this terminal"
             } else {
                 "is written to where the output of this command goes"
             };
-            let allows: String = format!("the key that opens all your secrets {place}");
+            let allows: String = format!("the master key {shown} {place}");
             continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
-            show_the_key()
+            show_a_master_key(name.as_deref())
+        }
+        Typed::NewMasterKey {
+            name,
+            only_here,
+            with_a_copy,
+        } => {
+            let mut for_sudo: Vec<OsString> = arguments.to_vec();
+            let is_only_here: bool = if only_here || with_a_copy {
+                only_here
+            } else {
+                let answer: bool = yes(&format!(
+                    "Should {name} open only on this computer? Then nobody can use it from a backup, and you cannot either."
+                ))?;
+                let option: &str = if answer {
+                    "--only-here"
+                } else {
+                    "--with-a-copy"
+                };
+                for_sudo.push(OsString::from(option));
+                answer
+            };
+            let kind: Kind = if is_only_here {
+                Kind::OnlyHere
+            } else {
+                Kind::WithACopy
+            };
+            let allows: String = format!("a new master key {name} is made");
+            continue_as_the_administrator(Path::new(COMMAND), &for_sudo, &allows)?;
+            new_master_key(&name, kind)
+        }
+        Typed::BeforeBiosUpdate => {
+            continue_as_the_administrator(
+                Path::new(COMMAND),
+                arguments,
+                "your master keys open without the security chip until the next start of this computer",
+            )?;
+            before_a_bios_update()
+        }
+        Typed::AfterBiosUpdate => {
+            continue_as_the_administrator(
+                Path::new(COMMAND),
+                arguments,
+                "secret tries your master keys, and asks you before it changes anything",
+            )?;
+            after_a_bios_update()
         }
         Typed::Rules {
             save: Some(copy),
@@ -484,14 +591,24 @@ fn do_it(
             say(&script_for(shell, &CommandLine::command()));
             Ok(0)
         }
-        Typed::Install if is_the_administrator() => install(&this_program()?),
-        Typed::Install => {
+        Typed::Install {
+            lock_to,
+        } if is_the_administrator() => install(&this_program()?, how_tightly(lock_to)?),
+        Typed::Install {
+            lock_to,
+        } => {
+            let mut for_sudo: Vec<OsString> = arguments.to_vec();
+            if lock_to.is_none()
+                && let Some(chosen) = how_tightly(None)?
+            {
+                for_sudo.extend(["--lock-to", chosen.as_text()].map(OsString::from));
+            }
             let allows: &str = if Path::new(COMMAND).exists() {
-                "this version of secret takes the place of the installed one; your secrets, the rules and the key stay as they are"
+                "this version of secret takes the place of the installed one; your secrets and the rules stay as they are"
             } else {
                 "secret is installed, which is the command, its service, a setting for sudo and the folder ~/.config/secret"
             };
-            let code: i32 = ThroughSudo::prepare(&this_program()?, arguments)?.wait(allows)?;
+            let code: i32 = ThroughSudo::prepare(&this_program()?, &for_sudo)?.wait(allows)?;
             if code != 0 || !somebody_is_there() {
                 return Ok(code);
             }
@@ -501,7 +618,7 @@ fn do_it(
         Typed::Uninstall if is_the_administrator() => uninstall(),
         Typed::Uninstall => {
             let code: i32 = ThroughSudo::prepare(&this_program()?, arguments)?.wait(
-                "secret is taken off this computer; your secrets, the rules and the key stay in ~/.config/secret",
+                "secret is taken off this computer; your secrets, the rules and the master keys stay in ~/.config/secret",
             )?;
             if code == 0 {
                 take_the_lines_back()?;
@@ -522,6 +639,16 @@ fn do_it(
             Ok(()) => Ok(0),
             Err(problem) => Err(problem.to_string()),
         },
+        Typed::HandOverMasterKeys {
+            person,
+        } => {
+            // The service explains better than systemd what is missing, so it has to start in any case.
+            let target = std::env::var_os("RUNTIME_DIRECTORY").unwrap_or_default();
+            if let Err(problem) = hand_over_master_keys(person, Path::new(&target)) {
+                remark(&format!("secret: {problem}"));
+            }
+            Ok(0)
+        }
         Typed::RenewCertificates {
             person,
         } => renew_certificates(person),

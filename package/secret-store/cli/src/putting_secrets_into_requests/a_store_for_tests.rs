@@ -58,6 +58,17 @@ use crate::keeping_secrets_in_files::one_file_for_each_secret::FolderOfSecrets;
 use crate::keeping_secrets_in_files::the_key::TheKey;
 
 /// What:
+/// Several master keys.
+/// Why:
+/// The service has them in this form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MasterKeys } from '../keeping_secrets_in_files/master_keys.ts';
+/// ```
+use crate::keeping_secrets_in_files::master_keys::MasterKeys;
+
+/// What:
 /// A program and when it started.
 /// Why:
 /// Stand-ins are made for the program that runs the tests.
@@ -114,7 +125,7 @@ pub struct StoreForTests {
     /// The encrypted values.
     pub secrets: FolderOfSecrets,
     /// What opens them.
-    pub key: TheKey,
+    pub keys: MasterKeys,
 }
 
 /// The functions that the tests call.
@@ -141,7 +152,7 @@ impl StoreForTests {
             rules: Rules::read(&source, "/home/you").expect("the rules have no mistakes"),
             stand_ins: StandIns::new(&key, "today"),
             secrets,
-            key,
+            keys: MasterKeys::only(key),
         };
     }
 
@@ -174,7 +185,7 @@ impl StoreForTests {
             self.rules.for_site(site),
             &self.stand_ins,
             &self.secrets,
-            &self.key,
+            &self.keys,
         );
     }
 }

@@ -133,7 +133,7 @@ pub fn uninstall() -> Result<i32, String> {
     }
     say(&format!("secret is uninstalled for {}.", person.name));
     say(&format!(
-        "Your secrets, the rules and the key are still in {}.",
+        "Your secrets, the rules and the master keys are still in {}.",
         folder_of(&person).display()
     ));
     return Ok(0);
