@@ -368,6 +368,34 @@ pub(crate) async fn is_ancestor_awaiting(
 /// ```ts
 /// async function theMergeIsInTheBranch({ place, root, intent, head }): Promise<boolean>;
 /// ```
+pub(crate) async fn the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting(
+    place: &RecoveryPlace,
+    root: &Path,
+    intent: &MergeIntent,
+    head: &str,
+) -> Result<bool, MergeRefusal> {
+    if is_ancestor_awaiting(place, root, intent.new_oid.as_str(), head).await? {
+        return Ok(true);
+    }
+    let second: String = format!("{}^2", intent.new_oid);
+    let Some(second_parent) = resolve_commit_awaiting(place, root, second.as_str())
+        .await
+        .map_err(|error| MergeRefusal {
+            error,
+            began: false,
+        })?
+    else {
+        return Ok(false);
+    };
+    return is_ancestor_awaiting(place, root, second_parent.as_str(), head).await;
+}
+
+/// What:
+///  Whether the merge's work is in the branch and its record may go,
+///  including any carried uncommitted bytes and parked conflict answers.
+/// Why:
+///  A branch holding the second parent alone does not hold work carried outside the commit,
+///  and dropping that record would lose the person's bytes.
 pub(crate) async fn the_merge_is_in_the_branch_awaiting(
     place: &RecoveryPlace,
     root: &Path,
@@ -382,7 +410,13 @@ pub(crate) async fn the_merge_is_in_the_branch_awaiting(
         return Ok(false);
     }
     let second: String = format!("{}^2", intent.new_oid);
-    let Some(second_parent) = resolve_commit_awaiting(place, root, second.as_str()).await? else {
+    let Some(second_parent) = resolve_commit_awaiting(place, root, second.as_str())
+        .await
+        .map_err(|error| MergeRefusal {
+            error,
+            began: false,
+        })?
+    else {
         return Ok(false);
     };
     if !is_ancestor_awaiting(place, root, second_parent.as_str(), head).await? {

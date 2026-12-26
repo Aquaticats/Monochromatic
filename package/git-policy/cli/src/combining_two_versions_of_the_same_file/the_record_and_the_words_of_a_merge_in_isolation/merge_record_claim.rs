@@ -220,6 +220,60 @@ fn current_claim_owner() -> Result<TransactionOwner, RecoveryError> {
 }
 
 /// What:
+///  Remove claims left in the merge record folder whose record is gone,
+///  and private clearing names whose owner no longer runs.
+/// Why:
+///  A killed finisher leaves a claim file whose record another finisher already removed,
+///  and the listing of records and the next cleanup must not treat it as a record or keep it for ever.
+///  A live holder is left alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sweepClaimsWithoutRecords(gitDir) { for (const name of readdir(intentDir(gitDir))) { if (name.endsWith('.claim') && !exists(recordOf(name))) removeIfDead(...); if (name.startsWith('.claim-clearing-')) removeIfDead(...); } }
+/// ```
+pub(crate) fn sweep_claims_without_records(git_dir: &Path) -> Result<(), RecoveryError> {
+    let directory: PathBuf =
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::intent_directory(git_dir);
+    let listing: std::fs::ReadDir = match std::fs::read_dir(directory.as_path()) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(io_failure("listing", directory.as_path(), &error)),
+    };
+    for item in listing {
+        let entry = match item {
+            Ok(found) => found,
+            Err(error) => return Err(io_failure("listing", directory.as_path(), &error)),
+        };
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        let orphan: bool = if name.ends_with(".claim") {
+            !entry.path().with_extension("json").exists()
+        } else {
+            name.starts_with(CLEARING_PREFIX)
+        };
+        if !orphan {
+            continue;
+        }
+        let path: PathBuf = entry.path();
+        let holder: Option<TransactionOwner> = match claim_holder(path.as_path()) {
+            Ok(found) => found,
+            Err(_) => {
+                let _removed: Result<(), _> = std::fs::remove_file(path.as_path());
+                continue;
+            }
+        };
+        let Some(owner) = holder else {
+            let _removed: Result<(), _> = std::fs::remove_file(path.as_path());
+            continue;
+        };
+        match owner_liveness_of(&owner, path.as_path())? {
+            OwnerLiveness::Alive => {}
+            OwnerLiveness::Dead => remove_the_claim_at(path.as_path(), &owner)?,
+        }
+    }
+    return Ok(());
+}
+
+/// What:
 ///  Take the claim on one merge record,
 ///  waiting for nothing.
 /// Why:

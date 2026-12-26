@@ -13,7 +13,6 @@
 //! ```
 
 /// The person's work as the capture recorded it.
-use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture;
 /// Running Git in the worktree.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
 /// The questions the steps of making a saved merge again share.

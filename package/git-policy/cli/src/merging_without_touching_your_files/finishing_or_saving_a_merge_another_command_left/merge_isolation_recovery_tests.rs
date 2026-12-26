@@ -142,3 +142,8 @@ mod named_pipe;
 /// and the records that must stay.
 #[path = "merge_isolation_landed_and_claim_tests.rs"]
 mod landed_and_claim;
+
+/// The landed and record-drop questions,
+/// and the orphan claim sweep.
+#[path = "merge_isolation_questions_and_claim_sweep_tests.rs"]
+mod questions_and_claim_sweep;

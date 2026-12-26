@@ -67,14 +67,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     RecoveryError,
     io_failure,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
-    OwnerLiveness,
-    TransactionOwner,
-    current_transaction_owner,
-};
-/// The identifier and the time of the mark a settle takes.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
     reach_transaction_phase,
@@ -266,6 +259,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     if let Some(dead) = dead_install_guard_owner(git_dir)? {
         clear_install_guard(git_dir, &dead)?;
     }
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_record_claim::sweep_claims_without_records(git_dir)?;
     // What: a live merge is installing its result in this worktree, so no record is settled here.
     // Why:  the live merge owns the checkout until its install ends, and a second settle would read the
     //       installing merge's own files and index as another merge's partial work and call it interrupted.

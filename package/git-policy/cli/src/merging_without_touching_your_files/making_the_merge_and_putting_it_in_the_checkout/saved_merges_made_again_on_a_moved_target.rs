@@ -54,8 +54,6 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeIntent,
     list_merge_intents,
     parse_merge_intent,
-    remove_merge_intent,
-    waiting_marker,
 };
 /// The claim on one merge record,
 /// so one finisher works on it at a time.
@@ -99,7 +97,6 @@ use std::path::Path;
 /// import { WhereTheSavedMergesAre, Attempt, answer, is_behind, short } from './saved_merge_made_again_questions';
 /// ```
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::{
-    GitStartFailure,
     WhereTheSavedMergesAre,
     Attempt,
 };

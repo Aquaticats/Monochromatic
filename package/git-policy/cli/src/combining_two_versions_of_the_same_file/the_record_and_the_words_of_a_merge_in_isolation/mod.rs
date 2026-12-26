@@ -25,6 +25,8 @@
 //!   the raw differences of an isolated merge and the worktree state of each changed path.
 //! - `merge_isolation_journal_conflict.rs`:
 //!   the conflict paths and last-conflict marker of a merge parked because it conflicts.
+//! - `merge_record_names.rs`:
+//!   which names in the merge record folder are records and which are claim siblings.
 //! - `merge_isolation_journal.rs`:
 //!   the durable intent record of an isolated merge,
 //!   and whether the process that owns one still runs.
@@ -59,6 +61,9 @@ pub mod merge_isolation_recovery_record;
 
 /// The conflict paths and last-conflict marker of a parked merge's intent record.
 pub mod merge_isolation_journal_conflict;
+
+/// Which names in the merge record folder are records and which are claim siblings.
+pub mod merge_record_names;
 
 /// The durable intent record of an isolated merge.
 pub mod merge_isolation_journal;

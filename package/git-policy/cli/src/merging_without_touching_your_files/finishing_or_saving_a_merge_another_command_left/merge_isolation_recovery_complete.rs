@@ -25,7 +25,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::{
     resolve_commit_awaiting,
     symbolic_ref_awaiting,
-    the_merge_is_in_the_branch_awaiting,
+    the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting,
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::partly_installed;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
@@ -146,7 +146,11 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
         let landed_there: bool = match now_names.as_deref() {
             Some(found) if found == intent.new_oid => true,
             Some(found) => {
-                match the_merge_is_in_the_branch_awaiting(place, root, intent, found).await {
+                match the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting(
+                    place, root, intent, found,
+                )
+                .await
+                {
                     Ok(held) => held,
                     Err(refusal) => return Err(refusal),
                 }
@@ -172,7 +176,7 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
             {
                 let settled: MergeRecoveryAction =
                     settle_moved_branch_awaiting(place, record, intent, found, true, out).await?;
-                if settled == MergeRecoveryAction::IndexHeld {
+                if matches!(settled, MergeRecoveryAction::IndexHeld(_)) {
                     return Ok(Installed::IndexHeld);
                 }
             }

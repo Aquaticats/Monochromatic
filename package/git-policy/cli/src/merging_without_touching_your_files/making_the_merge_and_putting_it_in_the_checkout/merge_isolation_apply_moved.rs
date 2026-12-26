@@ -55,7 +55,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// The place a recovery step runs in.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 /// Whether the branch holds this merge.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::the_merge_is_in_the_branch_awaiting;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting;
 /// The commit the branch names now.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::resolve_commit_awaiting;
 /// The merge as one round resolved it.
@@ -244,7 +244,7 @@ async fn after_the_carry_awaiting(
     // A branch that does not hold this merge is one this command may not write over: the record keeps the person's bytes and the
     //  command that owns the moved checkout puts them back.
     let answer: Result<bool, crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRefusal> =
-        the_merge_is_in_the_branch_awaiting(place, root, intent, tip.as_str()).await;
+        the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting(place, root, intent, tip.as_str()).await;
     let built_on_it: bool = match answer {
         Ok(found) => found,
         Err(refusal) => return Err(refusal.error.0),

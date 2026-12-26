@@ -54,10 +54,10 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// What one run integrates,
 /// how it ended,
 /// and the words it prints.
+pub(crate) use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::ReconcileStep;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::{
     Integrated,
     Reconcile,
-    ReconcileStep,
     Wording,
     with_closing_keyword_warnings,
     wording_of,
