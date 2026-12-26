@@ -540,11 +540,13 @@ await describe({
             const notes = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
             expect(notes.map(function name(note,) {
               return note.name;
-            },),).toEqual(['win-1', 'win-2',],);
+            },)
+              .sort(),).toEqual(['win-1', 'win-2',],);
             const listed = await hyperVBackend.list({ host: 'x13-win', },);
             expect(listed.map(function rowOf(row,) {
               return row.name;
-            },),).toEqual(['win-1', 'win-2',],);
+            },)
+              .sort(),).toEqual(['win-1', 'win-2',],);
             expect(listed.map(function rowOf(row,) {
               return row.state;
             },),).toEqual(['running', 'running',],);

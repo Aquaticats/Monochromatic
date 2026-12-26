@@ -287,8 +287,13 @@ export function parseWindowsStallLines(stdout: string,): WindowsStallLines {
       continue;
     }
     if (trimmed.startsWith('DISCS_RELEASED ',)) {
-      found.discsReleased = trimmed.split(' ',)
+      /**
+       Mode the disc release line names last.
+       */
+      const released = trimmed.split(' ',)
         .at(-1,);
+      if (released !== undefined)
+        found.discsReleased = released;
       continue;
     }
     if (trimmed.startsWith('DISCS_FAILED ',)) {
