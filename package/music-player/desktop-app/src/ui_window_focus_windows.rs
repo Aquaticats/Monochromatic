@@ -32,10 +32,6 @@ use i_slint_backend_winit::winit::raw_window_handle::{
 /// type Window = { nativeHandle: unknown };
 /// ```
 use i_slint_backend_winit::winit::window::Window;
-use std::sync::atomic::{
-    AtomicIsize,
-    Ordering,
-};
 /// Imports the Win32 window handle type.
 /// What:
 ///     `HWND` is Win32's opaque window handle.
@@ -67,37 +63,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SetForegroundWindow,
     ShowWindow,
 };
-
-/// The window handle remembered for a click on the app's own notification.
-static STANDING_HWND: AtomicIsize = AtomicIsize::new(0);
-
-/// Remember the standing window's handle while it exists.
-pub(crate) fn remember_standing_window(window: &Window) {
-    if let Ok(handle) = window.window_handle()
-        && let RawWindowHandle::Win32(win32) = handle.as_raw()
-    {
-        STANDING_HWND.store(win32.hwnd.get(), Ordering::Relaxed);
-    }
-}
-
-/// Try to bring the standing window forward on the thread that heard the click.
-pub(crate) fn raise_on_click_thread() -> bool {
-    let raw: isize = STANDING_HWND.load(Ordering::Relaxed);
-    if raw == 0 {
-        tracing::debug!(
-            raised = false,
-            "a notification body click had no remembered window handle"
-        );
-        return false;
-    }
-    let hwnd: HWND = HWND(raw as *mut core::ffi::c_void);
-    let raised: bool = unsafe { SetForegroundWindow(hwnd) }.as_bool();
-    tracing::debug!(
-        raised,
-        "a notification body click tried SetForegroundWindow on its own thread"
-    );
-    return raised;
-}
 
 /// What:
 ///     `raise_standing_window` restores `window` if still minimized and calls `SetForegroundWindow`.

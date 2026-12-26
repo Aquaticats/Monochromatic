@@ -230,3 +230,40 @@ notification tests and desktop tests as failures,
 whose logs were not read before the hour ended.
 Linux whole check was not run;
 the session runs the whole check after this run ends.
+
+## Round 6 and 7: the scheme goes, one covered try, one quit clear (2026-12-26)
+
+**Written by Claude**,
+after the owner read the round-5 measurements:
+the scheme brought a covered window no further than the in-process click did (both `raised=false` and taskbar attention;
+a minimized window returns in both) and only added a start after quit.
+So the scheme,
+its toast activationType,
+its registry entries at run time and in `music-player.iss` with the core-exec checks,
+the `AppIdentity` field and their tests were removed;
+the click is told in process through `body_clicks` again (commits `ef83099f087`,
+`9283736fcf2`).
+The earlier click pictures stay in this folder.
+
+On Windows the player now calls `windows::clear_history(id)` while quitting.
+In guest `mp-notif-win-r6` one quit with standing Music Player notifications logged `standing notifications were taken back at quit elapsed_ms=5`;
+before it the center showed the Music Player group,
+after it only other apps (`quit-center.png`,
+`quit-center2.png`).
+
+The Pause button stays behind the notification card small arrow;
+one sentence in the library README says so.
+
+Attempt (a) for a covered window,
+SetForegroundWindow on the thread that heard the click,
+was built and clicked once in guest `mp-notif-win-r6`:
+the log named `a notification was clicked` and `a notification body click tried SetForegroundWindow on its own thread raised=false`,
+and the window stayed covered (`tryA2-after.png`).
+That is less than five of five,
+so attempt (a) was taken out again;
+a Windows body click while another window covers the player leaves the player behind and asks the taskbar button for attention.
+
+Windows checks:
+run 51910163810 on commit `11143e865d1` was green (notification and desktop Clippy,
+build,
+both suites).

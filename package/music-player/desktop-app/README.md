@@ -3368,6 +3368,7 @@ and taken back when it ends and when the player quits.
 A quit waits half a second at most for the server,
 so one that is slower then keeps the notification.
 On Windows the player clears every standing toast of its own id while it quits.
+On Windows a click on a notification body while another window covers the player asks the taskbar button for attention instead of bringing the player forward.
 A dismissed one does not come back until the state has ended and begun anew.
 It is posted without expiry,
 as `resident` when the server offers buttons,
