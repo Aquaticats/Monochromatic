@@ -243,7 +243,7 @@ pub(crate) fn is_where_drives_are_mounted(folder: &Path) -> bool {
 ///  The Git directory a note or a record line names for an instance,
 /// when the path it names hashes to that instance.
 /// Why:
-///   A note of this release holds the bytes of the directory and one line break after them;
+///   A note of this release holds the bytes of the directory on its first line and the filesystem on a later one;
 /// a note of an earlier release holds its text and nothing after it,
 /// so the last byte of that text is the path's even when it is a line break.
 /// A note whose bytes do not decode names nothing,
@@ -254,7 +254,7 @@ fn named_for(
 ) -> Option<PathBuf> {
     let (bytes, plain): (Option<&str>, Option<&str>) = match text.strip_prefix(GITDIR_HEX_PREFIX) {
         Some(hexadecimal) => (
-            Some(hexadecimal.strip_suffix('\n').unwrap_or(hexadecimal)),
+            Some(hexadecimal.split('\n').next().unwrap_or(hexadecimal)),
             None,
         ),
         None if text.is_empty() => (None, None),
