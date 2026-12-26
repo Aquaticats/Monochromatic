@@ -250,8 +250,7 @@ fn a_repository_deleted_from_an_empty_folder_is_proven_gone_by_its_remembered_fi
 ///  sshfs and virtiofs keep waiting when their storage goes.
 /// Why:
 ///  Those mounts stay mounted while their storage is unreachable,
-///  so the same device and mount number does not mean the
-///  repository was deleted,
+///  so the same device and mount number does not mean the repository was deleted,
 ///  and the plan must stay for the storage to come back.
 #[test]
 fn a_same_mount_on_a_remote_filesystem_may_return() {

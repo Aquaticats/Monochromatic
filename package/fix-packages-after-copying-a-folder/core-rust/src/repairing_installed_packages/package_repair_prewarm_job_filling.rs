@@ -372,6 +372,26 @@ pub async fn fill_one_with_stats(
 }
 
 /// What:
+///  The copies directory of the worktree's lock,
+///  when the Git directory that keeps it is known.
+/// Why:
+///  The copies directory is this entry's own lock named by the program's encoder,
+///  so the library builds no such name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copiesOfTheKeptLock = (keptIn: string | undefined, encode: EncodedNameOfAPath, lock: string) => keptIn === undefined ? undefined : copiesDirectory(keptIn, encode(lock));
+/// ```
+fn copies_of_the_kept_lock(
+    kept_in: Option<&Path>,
+    encode: EncodedNameOfAPath,
+    lock: &Path,
+) -> Option<PathBuf> {
+    let git_directory: &Path = kept_in?;
+    return Some(copies_directory(git_directory, encode(lock).as_str()));
+}
+
+/// What:
 ///  The three steps of one workspace's filling:
 /// clone the source's build directory into the staging copy,
 /// less what the new worktree cannot use (`package_repair_prewarm_job_what_the_clone_leaves_out.rs`),
@@ -449,9 +469,8 @@ async fn fill_the_staging(
             if let Some(written) = the_cleans_own.as_deref() {
                 // The copies directory is this entry's own lock named by the program's encoder, so the library builds no such name.
                 let lock: PathBuf = entry.root.join(LOCK_FILE);
-                let copies: Option<PathBuf> = fill.kept_in.as_deref().map(|git_directory| {
-                    return copies_directory(git_directory, (fill.encode)(lock.as_path()).as_str());
-                });
+                let copies: Option<PathBuf> =
+                    copies_of_the_kept_lock(fill.kept_in.as_deref(), fill.encode, lock.as_path());
                 match restore_only_the_cleans_own(
                     entry.root.as_path(),
                     lock_before.as_deref(),

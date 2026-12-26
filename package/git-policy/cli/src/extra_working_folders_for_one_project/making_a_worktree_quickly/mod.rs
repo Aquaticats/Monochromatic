@@ -305,6 +305,8 @@
 //!   the kept-list files standing in the record folder,
 //!   newest snapshot first.
 //! - `worktree_leave_outs_follow_a_list.rs`:
+//!   the shapes of the route that follows the newest usable kept list to this add's snapshot.
+//! - `worktree_leave_outs_follow_a_list_route.rs`:
 //!   following the newest usable kept list to this add's snapshot or answering the walk.
 //! - `worktree_trash_leave_out_counts.rs`:
 //!   what one walk for the leave-out counted.
@@ -403,10 +405,14 @@ pub mod worktree_leave_out_pool_changes;
 #[cfg(target_os = "linux")]
 pub(crate) mod worktree_leave_out_list_candidates;
 
+/// The shapes of the route that follows the kept list an earlier add wrote beside its slot's record.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_leave_outs_follow_a_list;
+
 /// Following the kept list an earlier add wrote beside its slot's record,
 /// or answering the walk.
 #[cfg(target_os = "linux")]
-pub(crate) mod worktree_leave_outs_follow_a_list;
+pub(crate) mod worktree_leave_outs_follow_a_list_route;
 
 /// Writing one add's kept list and noting the list route in the timing record.
 #[cfg(target_os = "linux")]

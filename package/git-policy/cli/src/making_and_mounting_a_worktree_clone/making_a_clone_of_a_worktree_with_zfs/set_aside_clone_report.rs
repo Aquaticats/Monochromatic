@@ -98,10 +98,11 @@ fn the_look_at(clone: &GivenUpClone) -> Option<Attempt> {
 /// The worktree's name the add had,
 /// or words for a record that names none.
 fn the_slot_of(record: &BindingRecord) -> String {
-    // `unwrap_or_else` takes the fallback when the record names no slot.
-    return record
-        .slot_name()
-        .unwrap_or_else(|| return String::from("a worktree"));
+    // `match` takes the fallback when the record names no slot.
+    return match record.slot_name() {
+        Some(slot) => slot,
+        None => String::from("a worktree"),
+    };
 }
 
 /// What:
@@ -190,16 +191,20 @@ pub(crate) fn the_lines_of_kept_set_aside_clones(
     common_dir: &Path,
     hears: &dyn Fn(&str) -> bool,
 ) -> Vec<String> {
-    // `into_iter` hands the copies over one by one, `filter` keeps those the arrow function passes, `map` turns each
-    // into its line, and `collect` makes an array of them.
-    return given_up_clones(common_dir)
-        .into_iter()
-        .filter(|clone| {
-            return the_look_at(clone).is_some_and(|look| return look.state == AttemptState::Stays)
-                && hears(the_slot_of(&clone.record).as_str());
-        })
-        .map(|clone| return the_line_of_a_kept_set_aside_clone(&clone.record))
-        .collect();
+    // `for` hands the copies over one by one, and `push` adds the line of each kept one a command hears of.
+    let mut lines: Vec<String> = Vec::new();
+    for clone in given_up_clones(common_dir) {
+        // `match` takes the look's cases apart; only a copy whose last look says it stays is named.
+        let stays: bool = match the_look_at(&clone) {
+            Some(found) => found.state == AttemptState::Stays,
+            None => false,
+        };
+        if !stays || !hears(the_slot_of(&clone.record).as_str()) {
+            continue;
+        }
+        lines.push(the_line_of_a_kept_set_aside_clone(&clone.record));
+    }
+    return lines;
 }
 
 /// What:

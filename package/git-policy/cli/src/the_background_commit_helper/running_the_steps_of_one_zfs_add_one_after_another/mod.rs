@@ -194,6 +194,9 @@
 //! - `sweeping_the_cut_off_adds_with_nothing_left_record_folder.rs`:
 //!   the file names one add leaves in the record folder,
 //!   and the slots that folder names for a sweep.
+//! - `sweeping_the_cut_off_adds_with_nothing_left_pool.rs`:
+//!   the two questions the sweep asks the pool before a cut-off add's records may go,
+//!   and the release's answer through the kernel's ZFS device.
 //! - `sweeping_the_cut_off_adds_with_nothing_left.rs`:
 //!   what sweeps the records of cut-off adds whose clone,
 //!   snapshot,
@@ -445,6 +448,10 @@ pub(crate) mod unfinished_add_attempts;
 /// The file names one add leaves in the record folder,
 /// and the slots that folder names for a sweep.
 pub(crate) mod sweeping_the_cut_off_adds_with_nothing_left_record_folder;
+
+/// The two questions the sweep asks the pool before a cut-off add's records may go,
+/// and the release's answer through the kernel's ZFS device.
+pub(crate) mod sweeping_the_cut_off_adds_with_nothing_left_pool;
 
 /// Removing the records of a cut-off add that left nothing behind.
 pub(crate) mod sweeping_the_cut_off_adds_with_nothing_left;

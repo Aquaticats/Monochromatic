@@ -365,6 +365,19 @@ pub(crate) fn start_sweeping_finished_records_beside_the_service(
 }
 
 /// What:
+///  The path of one entry of a directory listing.
+/// Why:
+///  The sweep sorts each linked worktree's own work directory by that path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entryPath = (entry: DirEntry) => entry.path();
+/// ```
+fn entry_path(entry: std::fs::DirEntry) -> PathBuf {
+    return entry.path();
+}
+
+/// What:
 ///  The work directories whose finished records the sweep reads:
 ///  the common Git directory's own,
 ///  and each linked worktree's own Git directory below `worktrees`.
@@ -382,7 +395,7 @@ fn work_directories_to_sweep(common_dir: &Path) -> Vec<PathBuf> {
     let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
         return directories;
     };
-    let mut linked: Vec<PathBuf> = listing.flatten().map(|entry| return entry.path()).collect();
+    let mut linked: Vec<PathBuf> = listing.flatten().map(entry_path).collect();
     linked.sort();
     for admin in linked {
         let Ok(metadata) = std::fs::symlink_metadata(admin.as_path()) else {
