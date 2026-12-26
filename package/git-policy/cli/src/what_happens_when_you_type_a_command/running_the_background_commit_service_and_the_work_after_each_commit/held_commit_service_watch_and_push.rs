@@ -197,6 +197,16 @@ pub(super) struct WaitingSeen {
     pub(super) live_holder: Option<HolderIdentity>,
 }
 
+/// Whether `seen` names the same lock files and PID holder as `state`.
+pub(super) fn locks_match(
+    seen: Option<&WaitingSeen>,
+    state: &WaitingState,
+) -> bool {
+    return seen.is_some_and(|seen| {
+        return seen.state.files == state.files && seen.state.pid_holder == state.pid_holder;
+    });
+}
+
 /// What one look at the held commits found.
 ///
 /// In TS you'd write (pseudocode):
