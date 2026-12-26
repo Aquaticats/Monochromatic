@@ -199,6 +199,10 @@ export {
   guestCommandOutcomeOf,
 } from '../run-commit/connection-lost.ts';
 export {
+  commandStatusPathIn,
+  RUN_COMMIT_COMMAND_STATUS_PATH,
+} from '../run-commit/run-commit-command-status.ts';
+export {
   GUEST_EARLY_WRITEBACK_BYTES,
   RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
   RUN_COMMIT_GIT_CONFIG_PATH,
