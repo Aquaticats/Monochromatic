@@ -69,8 +69,8 @@ concurrency:
 # that stays under this many bytes each second for this many seconds, and the checkout action then starts it again, three
 # times at most. A job whose checkout has `filter` or `sparse-checkout` turns the limit off with a zero.
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1000000000000'
-  GIT_HTTP_LOW_SPEED_TIME: '2'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
   plan:
