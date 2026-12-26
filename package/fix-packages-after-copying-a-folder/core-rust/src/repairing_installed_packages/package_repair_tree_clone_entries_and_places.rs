@@ -138,17 +138,6 @@ pub struct Cloned {
     pub made: usize,
     /// The paths below the source that could not be read and so are not in the destination.
     pub left_out: Vec<PathBuf>,
-    /// The bytes of the regular files this clone placed.
-    pub bytes: u64,
-}
-
-/// What one slice of a clone placed.
-#[derive(Debug, Eq, PartialEq)]
-pub struct SlicePlaced {
-    /// The paths this slice left out because the source could not be read.
-    pub skipped: Vec<PathBuf>,
-    /// The bytes of the regular files this slice placed.
-    pub bytes: u64,
 }
 
 /// What:

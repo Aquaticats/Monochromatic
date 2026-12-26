@@ -28,7 +28,6 @@ use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_p
     Entry,
     Kind,
     PlacesOfAClone,
-    SlicePlaced,
     run_a_clone_step,
     say_where,
 };
@@ -128,29 +127,12 @@ pub type CopyFileExclusively = fn(&Path, &Path) -> Result<(), CopyFileFailure>;
 /// ```ts
 /// function place(source: string, destination: string, entry: Entry): void;
 /// ```
-#[cfg(any(test, feature = "test-only-switches"))]
 pub(super) fn place(
     source: &Path,
     destination: &Path,
     entry: &Entry,
     copy: CopyFileExclusively,
 ) -> Result<Option<PathBuf>, String> {
-    let (skipped, _bytes): (Option<PathBuf>, u64) =
-        place_with_bytes(source, destination, entry, copy)?;
-    return Ok(skipped);
-}
-
-/// What:
-///  Make one file or link in the destination like its source and say the bytes a regular file copied.
-/// Why:
-///   The count of bytes cloned is dropped nowhere:
-///  the filling's record names it.
-fn place_with_bytes(
-    source: &Path,
-    destination: &Path,
-    entry: &Entry,
-    copy: CopyFileExclusively,
-) -> Result<(Option<PathBuf>, u64), String> {
     let from: PathBuf = source.join(&entry.relative);
     let to: PathBuf = destination.join(&entry.relative);
     if entry.kind == Kind::Link {
@@ -160,7 +142,7 @@ fn place_with_bytes(
             "cannot be read as a link",
         )?;
         say_where(symlink(&target, &to), to.as_path(), "cannot be made")?;
-        return Ok((None, 0));
+        return Ok(None);
     }
     let before: Metadata = say_where(std::fs::metadata(&from), from.as_path(), "cannot be read")?;
     if let Err(failure) = copy(&from, &to) {
@@ -179,7 +161,7 @@ fn place_with_bytes(
             if failure.made_the_destination {
                 let _removed = std::fs::remove_file(&to);
             }
-            return Ok((Some(entry.relative.clone()), 0));
+            return Ok(Some(entry.relative.clone()));
         }
         return Err(format!(
             "{} cannot be cloned ({})",
@@ -193,7 +175,7 @@ fn place_with_bytes(
     // In TS: `if (removeACmakeCacheThatNamesAnotherFolder(to) === 'removed') return undefined;`
     let cache_answer: CacheAnswer = remove_a_cmake_cache_that_names_another_folder(to.as_path());
     if cache_answer == CacheAnswer::Removed {
-        return Ok((None, before.len()));
+        return Ok(None);
     }
     say_where(
         std::fs::set_permissions(&to, before.permissions()),
@@ -206,7 +188,7 @@ fn place_with_bytes(
     let made: std::fs::File =
         say_where(std::fs::File::open(&to), to.as_path(), "cannot be opened")?;
     say_where(made.set_times(times), to.as_path(), "cannot take its times")?;
-    return Ok((None, before.len()));
+    return Ok(None);
 }
 
 /// What:
@@ -229,24 +211,15 @@ pub(super) fn place_slice(
     source: &Path,
     destination: &Path,
     copy: CopyFileExclusively,
-) -> Result<SlicePlaced, String> {
+) -> Result<Vec<PathBuf>, String> {
     let mut skipped: Vec<PathBuf> = Vec::new();
-    let mut bytes: u64 = 0;
     for at in positions {
         let Some(entry) = entries.get(*at) else {
             continue;
         };
-        let (left, placed_bytes): (Option<PathBuf>, u64) =
-            place_with_bytes(source, destination, entry, copy)?;
-        if let Some(path) = left {
-            skipped.push(path);
-        }
-        bytes += placed_bytes;
+        skipped.extend(place(source, destination, entry, copy)?);
     }
-    return Ok(SlicePlaced {
-        skipped,
-        bytes,
-    });
+    return Ok(skipped);
 }
 
 /// What:
@@ -283,7 +256,7 @@ pub(super) type ASliceToPlace = (
 /// ```
 pub(super) fn place_a_slice_of(
     (entries, positions, source, destination, copy): ASliceToPlace
-) -> Result<SlicePlaced, String> {
+) -> Result<Vec<PathBuf>, String> {
     return place_slice(
         entries.as_ref(),
         positions.as_slice(),
@@ -330,7 +303,7 @@ pub(super) struct ThePlacing {
 /// ```ts
 /// const emptyAnswer = () => undefined;
 /// ```
-pub(super) fn empty_answer() -> Option<Result<SlicePlaced, String>> {
+pub(super) fn empty_answer() -> Option<Result<Vec<PathBuf>, String>> {
     return None;
 }
 
@@ -357,10 +330,10 @@ pub(super) async fn place_slices_awaiting(
     placing: ThePlacing,
     slices: Vec<Vec<usize>>,
     places: PlacesOfAClone,
-) -> Vec<Result<SlicePlaced, String>> {
+) -> Vec<Result<Vec<PathBuf>, String>> {
     let count: usize = slices.len();
     let entries: Arc<[Entry]> = placing.entries;
-    let mut started: tokio::task::JoinSet<(usize, Result<SlicePlaced, String>)> =
+    let mut started: tokio::task::JoinSet<(usize, Result<Vec<PathBuf>, String>)> =
         tokio::task::JoinSet::new();
     for (index, positions) in slices.into_iter().enumerate() {
         let theirs: Arc<[Entry]> = Arc::clone(&entries);
@@ -374,7 +347,7 @@ pub(super) async fn place_slices_awaiting(
                 place_a_slice_of,
             )
             .await;
-            let answer: Result<SlicePlaced, String> = match placed {
+            let answer: Result<Vec<PathBuf>, String> = match placed {
                 Ok(outcome) => outcome,
                 // The entries of a slice that did not run are not in the destination, and the words say only that.
                 Err(BlockingJobError::Panicked) => {
@@ -385,7 +358,7 @@ pub(super) async fn place_slices_awaiting(
             return (index, answer);
         });
     }
-    let mut answers: Vec<Option<Result<SlicePlaced, String>>> =
+    let mut answers: Vec<Option<Result<Vec<PathBuf>, String>>> =
         std::iter::repeat_with(empty_answer).take(count).collect();
     while let Some(joined) = started.join_next().await {
         match joined {
@@ -394,7 +367,7 @@ pub(super) async fn place_slices_awaiting(
             Err(_panicked) => {}
         }
     }
-    let mut outcomes: Vec<Result<SlicePlaced, String>> = Vec::new();
+    let mut outcomes: Vec<Result<Vec<PathBuf>, String>> = Vec::new();
     for (index, answer) in answers.into_iter().enumerate() {
         outcomes.push(match answer {
             Some(given) => given,
