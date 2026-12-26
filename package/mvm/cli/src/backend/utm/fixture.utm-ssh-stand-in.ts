@@ -39,6 +39,14 @@ const HELPER_STAND_IN = join(
 );
 
 /**
+ Stand-in for the built Windows guest starter, run by the clang stand-in's output.
+ */
+const WINDOWS_STARTER_STAND_IN = join(
+  import.meta.dirname,
+  'fixture.windows-guest-starter-stand-in.ts',
+);
+
+/**
  Milliseconds a silent host never answers.
  */
 const SILENT_HOLD_MS = 86_400_000;
@@ -288,7 +296,25 @@ fs.writeFileSync(out, script, { mode: 0o755 })
 `,
     { mode: 0o755, },
   );
-  // codesign logs its call and checks the virtualization entitlement was named.
+  // clang writes an executable stand-in Windows starter that runs its fixture.
+  await writeFile(
+    join(
+      bin,
+      'clang',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+const out = args[args.indexOf('-o') + 1]
+fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'clang-calls.jsonl'), JSON.stringify(args) + '\\n')
+const newline = String.fromCharCode(10)
+const script = ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(WINDOWS_STARTER_STAND_IN)}) + ' "$@"'].join(newline) + newline
+fs.writeFileSync(out, script, { mode: 0o755 })
+`,
+    { mode: 0o755, },
+  );
+  // codesign logs its call and the entitlements file it was handed.
   await writeFile(
     join(
       bin,
@@ -299,7 +325,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const args = process.argv.slice(2)
 fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'codesign-calls.jsonl'), JSON.stringify(args) + '\\n')
-if (!args.includes('--entitlements')) { process.stderr.write('no entitlements named\\n'); process.exitCode = 1 }
+if (!args.includes('--entitlements')) { process.stderr.write('no entitlements named\\n'); process.exitCode = 1 } else { const file = args[args.indexOf('--entitlements') + 1]; if (file && fs.existsSync(file)) fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'codesign-entitlements.jsonl'), fs.readFileSync(file, 'utf8') + '\\n') }
 `,
     { mode: 0o755, },
   );

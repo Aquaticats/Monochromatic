@@ -1,11 +1,14 @@
 /**
  Reading a macOS guest's address from the Mac's own DHCP leases by its hardware
- address, and waiting until a fresh machine's lease appears. No address is
- printed or kept in code: the lease file is read on the Mac and only the result
- is used to reach the guest.
+ address, and the loopback port on which a Windows for Arm guest's QEMU
+ forwards its SSH, both derived per machine. No guest address is printed or kept
+ in code: the lease file is read on the Mac and only the result is used to
+ reach the guest.
 
  @module
  */
+
+import { createHash, } from 'node:crypto';
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
@@ -29,18 +32,34 @@ const DEFAULT_MACOS_LEASES_PATH = '/var/db/dhcpd_leases';
  */
 const LEASE_POLL_PAUSE_MS = 1_000;
 
+/**
+ Lowest loopback port a Windows for Arm guest's QEMU forwards.
+ */
+const WINDOWS_FORWARD_PORT_MIN = 20_000;
+
+/**
+ Number of loopback ports a Windows for Arm guest's hash chooses from, below
+ the ephemeral port range.
+ */
+const WINDOWS_FORWARD_PORT_SPAN = 10_000;
+
+/**
+ Loopback address of the Mac on which QEMU forwards a Windows guest's SSH.
+ */
+const WINDOWS_GUEST_LOOPBACK = '127.0.0.1';
+
 //endregion Constants
 
 //region Address from leases
 
 /**
- Finds the address of a guest in macOS's DHCP lease file by its hardware address.
- The file is read on the Mac; nothing here prints an address.
- 
+ Finds the address of a macOS guest in macOS's DHCP lease file by its hardware
+ address. The file is read on the Mac; nothing here prints an address.
+
  @param alias - SSH alias of the Mac
- 
+
  @param macAddress - hardware address the machine's bundle carries
- 
+
  @returns the address, or empty text when the lease has not been written yet
 
  @example
@@ -113,17 +132,17 @@ awk -v mac=${posixQuote(shortMac,)} '
 /**
  Waits until the Mac's lease file names an address for this machine's hardware
  address, bounded.
- 
+
  @param alias - SSH alias of the Mac
- 
+
  @param macAddress - hardware address of the machine
- 
+
  @param deadlineMs - longest the wait may last
- 
+
  @param name - machine name for the refusal
- 
+
  @returns the address
- 
+
  @throws Error when no address appears before the deadline
 
  @example
@@ -164,3 +183,50 @@ export async function waitForMacosGuestAddress({
 }
 
 //endregion Address from leases
+
+//region Windows loopback forward
+
+/**
+ Loopback port on the Mac on which one Windows for Arm guest's QEMU forwards
+ its SSH, derived from the machine's UUID so every machine gets its own and a
+ note's address can be found again without another file.
+
+ @param uuid - machine UTM identifier
+
+ @returns TCP port on the Mac's loopback
+
+ @example
+ ```ts
+ const port = windowsGuestPortFor('A4677F4C-4705-4B34-ABF3-E8FBE2F5377B');
+ ```
+ */
+export function windowsGuestPortFor(uuid: string,): number {
+  /**
+   Digest of the UUID.
+   */
+  const digest = createHash('sha256',)
+    .update(uuid,)
+    .digest();
+  /**
+   Two digest bytes as a number.
+   */
+  const choice = ((digest[0] ?? 0) << 8) | (digest[1] ?? 0);
+  return WINDOWS_FORWARD_PORT_MIN + (choice % WINDOWS_FORWARD_PORT_SPAN);
+}
+
+/**
+ Loopback address of the Mac on which a Windows for Arm guest's SSH is
+ reached through its forwarded port.
+
+ @returns loopback address
+
+ @example
+ ```ts
+ windowsGuestLoopback(); // '127.0.0.1'
+ ```
+ */
+export function windowsGuestLoopback(): string {
+  return WINDOWS_GUEST_LOOPBACK;
+}
+
+//endregion Windows loopback forward
