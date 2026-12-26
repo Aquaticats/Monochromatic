@@ -60,6 +60,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// import { landingStillStands } from './worktree_branch_tips';
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::landing_still_stands;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::tip_of_branch;
 /// What:
 ///  `Path` is a borrowed filesystem path.
 /// Why:
@@ -179,10 +180,21 @@ pub(crate) fn check_queued_landing(
     // A removal queued by an earlier release can stand on a merge that only brought this branch
     // into one made from it (issue 7271).
     let destination: String = format!("refs/heads/{}", record.destination);
-    if !Lineage::read(context, common_dir).landed(record.branch.as_str(), destination.as_str()) {
+    let lineage = Lineage::read(context, common_dir);
+    if !lineage.landed(record.branch.as_str(), destination.as_str()) {
         return Err(format!(
             "nothing shows that the work of {} landed on {}: it was not made from {}, and {} is not the main checkout's branch, so the worktree stays",
             record.branch, record.destination, record.destination, record.destination
+        ));
+    }
+    if !lineage.is_main_branch(destination.as_str())
+        && (tip_of_branch(context, common_dir, destination.as_str()).as_deref()
+            == Some(record.tip.as_str())
+            || lineage.moved_onto_by_fast_forward(destination.as_str(), record.tip.as_str()))
+    {
+        return Err(format!(
+            "the branch {} was fast-forwarded onto the tip of {}, so {} is still the front of the work and the worktree stays",
+            record.destination, record.branch, record.branch
         ));
     }
     return Ok(());

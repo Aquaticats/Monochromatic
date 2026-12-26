@@ -276,8 +276,10 @@ pub(super) fn retry_remembered(
         // A fast-forward onto a branch other than main left the merged branch as the front of the work,
         // so a record an earlier release wrote there is dropped.
         if !lineage.is_main_branch(destination.as_str())
-            && tip_of_branch(place.context, place.common_dir, destination.as_str()).as_deref()
+            && (tip_of_branch(place.context, place.common_dir, destination.as_str()).as_deref()
                 == Some(remembered.tip.as_str())
+                || lineage
+                    .moved_onto_by_fast_forward(destination.as_str(), remembered.tip.as_str()))
         {
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;

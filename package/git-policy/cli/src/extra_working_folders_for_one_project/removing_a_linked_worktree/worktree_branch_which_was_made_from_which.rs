@@ -236,6 +236,24 @@ impl<'a> Lineage<'a> {
     }
 
     /// What:
+    ///  Whether the reflog of `reference` records a fast-forward move onto `commit`,
+    ///  read from this judgment's remembered reflogs.
+    /// Why:
+    ///  A record an earlier release wrote for a fast-forward onto a branch other than main is dropped.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lineage.movedOntoByFastForward('refs/heads/older', 'dfc6c4e...')
+    /// ```
+    pub(crate) fn moved_onto_by_fast_forward(
+        &self,
+        reference: &str,
+        commit: &str,
+    ) -> bool {
+        return self.reflogs.moved_onto_by_fast_forward(reference, commit);
+    }
+
+    /// What:
     ///  Whether the reflog of `reference` records a move onto `commit`,
     ///  read from this judgment's remembered reflogs.
     /// Why:
