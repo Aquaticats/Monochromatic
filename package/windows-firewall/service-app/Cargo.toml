@@ -31,6 +31,11 @@ path = "src/lib.rs"
 name = "wfwc-svc"
 path = "src/main.rs"
 
+# The empty program the speed test times the service against (tests/how_fast_the_wfwc_service_answers.rs); it is not installed.
+[[bin]]
+name = "wfwc-svc-empty-program"
+path = "src/bin/empty_program.rs"
+
 [dependencies]
 # The stored answers, update following, exact Windows rules and word lookup the service decides with.
 monochromatic-windows-firewall-rule-core = { path = "../rule-core-rust", version = "=0.1.0" }
@@ -62,8 +67,15 @@ windows = { workspace = true, features = [
   "Win32_System_Services",
   "Win32_System_SystemInformation",
   "Win32_System_Threading",
+  "Win32_System_WindowsProgramming",
   "Win32_UI_WindowsAndMessaging",
 ] }
+
+[dev-dependencies]
+# Takes turns of a service start-and-answer and an empty Rust program, and judges the processor-cycle ratio (tests/how_fast_the_wfwc_service_answers.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+# Holds answering with many stored rules and programs to time growing with their size (tests/time_grows_with_rules_and_programs.rs).
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).

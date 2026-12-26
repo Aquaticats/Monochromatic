@@ -11,6 +11,8 @@ import {
   CLOSURE_RUST_CHECK_ID,
   decodeClosureRecordState,
 } from './ci-push-checks-closure-record-state.ts';
+import { closureToolLockChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
+import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   allClosurePackages,
   selectClosurePackages,
@@ -133,11 +135,15 @@ function wholeTreeDecision({
 
  @param jobFilesFrom - reads the files the job runs, or nothing to keep all of the task folder a shared input
 
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
  @returns the check's decision, with its package list when it runs
 
  @example
  ```ts
- await decideClosureRustCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, graph, cargoFolders });
+ await decideClosureRustCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, graph, cargoFolders, headCommit, textAt });
  ```
  */
 export async function decideClosureRustCheck({
@@ -149,6 +155,8 @@ export async function decideClosureRustCheck({
   cargoFolders,
   rootImpactFrom,
   jobFilesFrom,
+  headCommit,
+  textAt,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -158,6 +166,8 @@ export async function decideClosureRustCheck({
   readonly cargoFolders: ReadonlySet<string>;
   readonly rootImpactFrom?: RootBuildImpactReader;
   readonly jobFilesFrom?: JobFilesReader;
+  readonly headCommit: string;
+  readonly textAt: CommitTextReader;
 },): Promise<ClosureDecision> {
   /**
    The reader as the range helper takes it.
@@ -198,6 +208,11 @@ export async function decideClosureRustCheck({
       graph,
       cargoFolders,
       redPackages: [],
+      toolLockChanged: await closureToolLockChangeOfRange({
+        changed: requestChanged,
+        headCommit,
+        textAt,
+      },),
       ...(await rootBuildOfRange({
         changed: requestChanged,
         ...reader,
@@ -281,6 +296,11 @@ export async function decideClosureRustCheck({
     graph,
     cargoFolders,
     redPackages: decoded.value,
+    toolLockChanged: await closureToolLockChangeOfRange({
+      changed,
+      headCommit,
+      textAt,
+    },),
     ...(await rootBuildOfRange({
       changed,
       ...reader,
