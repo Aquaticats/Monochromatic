@@ -173,3 +173,15 @@ Its path list starts the nightly check when something the desktop tests read cha
 
 The release's part of the same list is what `music-player-release-plan.ts` widens a branch dry run with
 when a shared input changes.
+
+## Proof run on GitHub machines
+
+On 2026-12-26 a manual run with `machines: github` ran the Windows job on `windows-2025`
+in run `51968081624` from 15:27:10Z to 15:41:53Z (14m43s,
+success).
+The macOS job in that run and in runs `51970161892` and `51972329446`
+was cancelled after 15 minutes with no steps and no runner,
+because GitHub's hosted macOS arm64 pool did not acquire a machine.
+Run `51972329446` was retried once and its macOS job was cancelled the same way.
+Both jobs' times on GitHub machines therefore remain unmeasured for macOS
+until GitHub's pool assigns one.
