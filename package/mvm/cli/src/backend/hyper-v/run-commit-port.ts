@@ -146,6 +146,8 @@ export function createHyperVRunCommitPort({
       /**
        Stops the first ending signal from killing this process before the machine
        is ended, so a Ctrl-C during a make removes what the make put on the host.
+
+       @param signal - the ending signal received
        */
       function onSignal(signal: NodeJS.Signals,): void {
         if (interrupted.signal !== undefined)
@@ -153,8 +155,22 @@ export function createHyperVRunCommitPort({
         interrupted.signal = signal;
         rl.info(`received ${signal} while making Hyper-V machine ${request.name}, cleaning up...`,);
       }
-      for (const signal of ENDING_SIGNALS)
-        process.on(signal, onSignal,);
+      for (const signal of ENDING_SIGNALS) {
+        process.on(
+          signal,
+          onSignal,
+        );
+      }
+      using _listeners = {
+        [Symbol.dispose]() {
+          for (const signal of ENDING_SIGNALS) {
+            process.removeListener(
+              signal,
+              onSignal,
+            );
+          }
+        },
+      };
       try {
         /**
          What the create answered.
@@ -171,8 +187,6 @@ export function createHyperVRunCommitPort({
             ...(host === undefined ? {} : { host, }),
             name: request.name,
           },);
-          for (const signal of ENDING_SIGNALS)
-            process.removeListener(signal, onSignal,);
           process.kill(
             process.pid,
             interrupted.signal,
@@ -194,10 +208,6 @@ export function createHyperVRunCommitPort({
           );
         }
         throw error;
-      }
-      finally {
-        for (const signal of ENDING_SIGNALS)
-          process.removeListener(signal, onSignal,);
       }
     },
     createTemplate(): Promise<void> {
