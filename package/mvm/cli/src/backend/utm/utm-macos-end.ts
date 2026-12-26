@@ -18,8 +18,6 @@ import {
   readMakerProcess,
   removeHostNote,
   runOnHost,
-  type HostAskMachineStates,
-  type HostEndMachine,
   type HostEndOutcome,
   type HostMachineStateAnswer,
   type HostNote,
@@ -250,13 +248,17 @@ async function tryGuestShutdown({
  or the helper's stop sequence, the helper process, and the attempt folder, and
  proves process and folder are gone.
  *
- * @param args - Mac alias, host operating system and the note
+ * @param alias - Mac alias
+ *
+ * @param note - the note
+ *
+ * @param os - host operating system
  *
  * @returns proof nothing remains, or what is left
  */
 export { macosHelperProcessPath, };
 
-export const endMacosMachine: HostEndMachine = async function endMacosMachine({
+export async function endMacosMachine({
   alias,
   note,
 }: {
@@ -409,7 +411,7 @@ export const endMacosMachine: HostEndMachine = async function endMacosMachine({
     };
   }
   return { gone: true, };
-};
+}
 
 //endregion Ending one machine
 
@@ -420,11 +422,13 @@ export const endMacosMachine: HostEndMachine = async function endMacosMachine({
  process and attempt folder, so machines our helper runs and UTM never lists are
  reported truthfully.
  *
- * @param args - Mac alias and every note standing on the host
+ * @param alias - Mac alias
+ *
+ * @param notes - every note standing on the host
  *
  * @returns one answer per noted machine
  */
-export const askUtmAndMacosMachineStates: HostAskMachineStates = async function askUtmAndMacosMachineStates({
+export async function askUtmAndMacosMachineStates({
   alias,
   notes,
 },): Promise<readonly HostMachineStateAnswer[]> {
@@ -469,7 +473,13 @@ export const askUtmAndMacosMachineStates: HostAskMachineStates = async function 
     }
     if (macos.has(note.attempt,)) {
       // oxlint-disable-next-line no-await-in-loop -- one folder check at a time
-      const there = await folderStands({
+      /**
+       Whether the attempt folder stands.
+       */
+      /**
+     Whether the attempt folder stands.
+     */
+    const there = await folderStands({
         alias,
         folder: note.folder,
       },);
@@ -482,6 +492,9 @@ export const askUtmAndMacosMachineStates: HostAskMachineStates = async function 
         continue;
       }
       // oxlint-disable-next-line no-await-in-loop -- one process record read at a time
+      /**
+       Helper process record the folder holds.
+       */
       const helper = await readMacosHelperProcess({
         alias,
         folder: note.folder,
@@ -495,6 +508,9 @@ export const askUtmAndMacosMachineStates: HostAskMachineStates = async function 
         continue;
       }
       // oxlint-disable-next-line no-await-in-loop -- one process check at a time
+      /**
+       Whether the helper process is alive.
+       */
       const alive = await recordedProcessAlive({
         alias,
         pid: helper.pid,
@@ -523,13 +539,20 @@ export const askUtmAndMacosMachineStates: HostAskMachineStates = async function 
     },);
   }
   return answers;
-};
+}
 
 /**
  Clears ready macOS notes whose folder is already gone, as a Linux note is
  cleared when UTM no longer lists its machine.
  *
- * @param args - Mac alias and notes read from the host
+ * @param alias - Mac alias
+ *
+ * @param notes - notes read from the host
+ *
+ * @example
+ * ```ts
+ * await clearGoneMacosNotes({ alias: 'm1', notes });
+ * ```
  */
 export async function clearGoneMacosNotes({
   alias,
@@ -547,6 +570,9 @@ export async function clearGoneMacosNotes({
     const base = note.folder.slice(note.folder.lastIndexOf('/',) + 1,);
     if (!base.startsWith('macos-',))
       continue;
+    /**
+     Whether the attempt folder stands.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one machine at a time
     const there = await folderStands({
       alias,
@@ -554,6 +580,9 @@ export async function clearGoneMacosNotes({
     },);
     if (there)
       continue;
+    /**
+     What ending the machine proved.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one machine at a time
     const outcome = await endMacosMachine({
       alias,

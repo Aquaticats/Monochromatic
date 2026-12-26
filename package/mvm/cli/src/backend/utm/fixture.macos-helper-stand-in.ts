@@ -66,8 +66,7 @@ if (args[0] === 'reid') {
       /**
        Octet without leading zeroes.
        */
-      const stripped = octet.replace(/^0+/u, '',);
-      return (stripped === '') ? '0' : stripped;
+      return Number.parseInt(octet, 16,).toString(16,);
     },)
     .join(':',);
   await appendFile(
@@ -81,12 +80,13 @@ if (args[0] === 'reid') {
 }
 else if (args[0] === 'run') {
   process.stdout.write('STARTED\n',);
-  process.once('SIGTERM', () => {
+  process.once('SIGTERM', function stop() {
     process.stdout.write('STOPPED\n',);
+    // oxlint-disable-next-line unicorn/no-process-exit -- the stand-in helper ends at once on TERM
     process.exit(0);
   },);
   await delay(20_000,);
-  process.exit(0,);
+  process.exitCode = 0;
 }
 else {
   process.stderr.write('unknown helper subcommand\n',);

@@ -191,7 +191,8 @@ async function readCalls({
     )).split('\n',)
       .filter(Boolean,);
   }
-  catch {
+  catch (error: unknown) {
+    void error;
     return [];
   }
 }
@@ -204,7 +205,8 @@ async function pathStands(path: string,): Promise<boolean> {
     await access(path,);
     return true;
   }
-  catch {
+  catch (error: unknown) {
+    void error;
     return false;
   }
 }

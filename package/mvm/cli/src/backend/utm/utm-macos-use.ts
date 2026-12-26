@@ -69,7 +69,13 @@ async function reachOf({
 /**
  Runs a command in a macOS machine named by a note.
  *
- * @param args - Mac alias, note, words, and whether input is forwarded
+ * @param alias - Mac alias
+ *
+ * @param note - note of the machine
+ *
+ * @param standardInput - whether input is forwarded
+ *
+ * @param words - words to run
  *
  * @returns captured streams and exit code
  */
@@ -104,7 +110,13 @@ export async function execMacosNote({
 /**
  Pushes a local file into a macOS machine named by a note.
  *
- * @param args - Mac alias, note, host source path and guest destination path
+ * @param alias - Mac alias
+ *
+ * @param guestPath - guest destination path
+ *
+ * @param hostPath - host source path
+ *
+ * @param note - note of the machine
  *
  * @returns the guest path
  */
@@ -143,7 +155,11 @@ export async function pushMacosNote({
 /**
  Pulls a file out of a macOS machine named by a note.
  *
- * @param args - Mac alias, note and guest source path
+ * @param alias - Mac alias
+ *
+ * @param guestPath - guest source path
+ *
+ * @param note - note of the machine
  *
  * @returns its bytes
  */

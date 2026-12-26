@@ -29,12 +29,10 @@ import {
 import { utmDataDir, } from './config.ts';
 import {
   ensureKeypair,
-  guestSshArgs,
   machineKeyDir,
   utmPullFile,
   utmPushFile,
   utmSshCommand,
-  waitForGuestSsh,
 } from './utm-ssh.ts';
 import { posixQuote, } from './utmctl.ts';
 
@@ -171,7 +169,8 @@ async function ensureBaseSecret({
       await readFile(localPath,);
       return true;
     }
-    catch {
+    catch (error: unknown) {
+      void error;
       return false;
     }
   })();
@@ -314,6 +313,54 @@ export function macosMachineKeyPath({ uuid, }: { readonly uuid: string; },): str
 //region Guest commands
 
 /**
+ Builds ssh's arguments for one command in a macOS guest through the Mac's
+ alias, quiet on success so no address is printed.
+
+ @param alias - SSH alias of the Mac
+
+ @param address - guest address
+
+ @param keyPath - machine's private key
+
+ @param command - line the guest shell reads
+
+ @returns arguments after ssh's own
+ */
+function macosGuestSshArgs({
+  address,
+  alias,
+  command,
+  keyPath,
+}: {
+  readonly alias: string;
+  readonly address: string;
+  readonly command: string;
+  readonly keyPath: string;
+},): readonly string[] {
+  return [
+    '-i',
+    keyPath,
+    '-J',
+    alias,
+    '-o',
+    'BatchMode=yes',
+    '-o',
+    'StrictHostKeyChecking=no',
+    '-o',
+    'UserKnownHostsFile=/dev/null',
+    '-o',
+    'LogLevel=ERROR',
+    '-o',
+    'ConnectTimeout=10',
+    '-l',
+    MACOS_GUEST_USER,
+    address,
+    command,
+  ];
+}
+
+
+/**
  Runs a command in a macOS guest by SSH with the given key, its words becoming
  the line the guest shell reads, and an optional input text on standard input.
  *
@@ -353,7 +400,7 @@ export async function macosGuestExec({
   /**
    Arguments of ssh.
    */
-  const args = guestSshArgs({
+  const args = macosGuestSshArgs({
     address,
     alias,
     command: shellLineFromWords({
@@ -476,12 +523,29 @@ export async function waitForMacosGuestSsh({
   readonly deadlineMs: number;
   readonly keyPath: string;
 },): Promise<void> {
-  await waitForGuestSsh({
-    address,
-    alias,
-    deadlineMs,
-    keyPath,
-  },);
+  /**
+   When the wait started.
+   */
+  const startedAt = Date.now();
+  while ((Date.now() - startedAt) < deadlineMs) {
+    // oxlint-disable-next-line no-await-in-loop -- one probe at a time, ending at the deadline
+    const probe = await macosGuestExec({
+      address,
+      alias,
+      keyPath,
+      words: ['true',],
+    },);
+    if (probe.exitCode === 0)
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- wait between probes
+    await new Promise(function pause(resolve,) {
+      setTimeout(
+        resolve,
+        1_000,
+      );
+    },);
+  }
+  throw new Error(`macOS guest on host ${alias} did not answer by SSH within ${String(deadlineMs,)} ms`,);
 }
 
 /**
@@ -627,8 +691,7 @@ export async function macosGuestAddressFromLease({
       /**
        Octet without its leading zero.
        */
-      const stripped = octet.replace(/^0+/u, '',);
-      return (stripped === '') ? '0' : stripped;
+      return Number.parseInt(octet, 16,).toString(16,);
     },)
     .join(':',);
   /**
@@ -702,6 +765,9 @@ export async function waitForMacosGuestAddress({
   const startedAt = Date.now();
   while ((Date.now() - startedAt) < deadlineMs) {
     // oxlint-disable-next-line no-await-in-loop -- one lease read at a time, ending at the deadline
+    /**
+     Address the lease file names.
+     */
     const address = await macosGuestAddressFromLease({
       alias,
       macAddress,

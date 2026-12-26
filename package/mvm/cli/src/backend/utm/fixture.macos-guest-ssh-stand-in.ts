@@ -48,10 +48,11 @@ else if (command.includes('echo'))
 /**
  Standard input, read when the call carries any.
  */
-let input = '';
+const chunks: string[] = [];
 for await (const chunk of process.stdin) {
-  input += String(chunk,);
+  chunks.push(String(chunk,));
 }
+const input = chunks.join('',);
 if (input !== '') {
   await writeFile(
     join(
