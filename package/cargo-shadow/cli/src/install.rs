@@ -474,11 +474,9 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
         // ```ts
         // [...slice]
         // ```
-        let mut problems: Vec<String> = outcome.problems;
-        crate::policy::add_way_back_to_release_age_findings(&mut problems);
         return Ok(InstallReport {
             crate_dirs: request.crate_dirs.to_vec(),
-            problems,
+            problems: outcome.problems,
             warnings: outcome.warnings,
             ..InstallReport::default()
         });
