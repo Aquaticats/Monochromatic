@@ -30,6 +30,10 @@ import {
 } from './ci-push-checks-rust-lint-job-other-system-runs.ts';
 import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import type { RustJobPrerequisite, } from './ci-push-checks-rust-job-prerequisites.data.ts';
+import {
+  prerequisiteOf,
+  prerequisiteTasksOf,
+} from './ci-push-checks-rust-tests-leg-needs.ts';
 import { runProgram, } from './github-actions-step-support.ts';
 import {
   PANTS_PROGRAM,
@@ -216,6 +220,10 @@ export type ShardTools = {
    What a crate needs before its targets, by folder.
    */
   readonly prerequisites: Readonly<Record<string, RustJobPrerequisite>>;
+  /**
+   The job this runs in, empty outside GitHub.
+   */
+  readonly job: string;
 };
 
 /**
@@ -288,12 +296,22 @@ export async function outcomeOf({
   /**
    What the crate needs before its own targets.
    */
-  const needed = tools.prerequisites[folder];
+  const prerequisite = prerequisiteOf({
+    folder,
+    prerequisites: tools.prerequisites,
+  },);
+  /**
+   What the crate needs beyond every crate, when it declares one.
+   */
+  const needed = prerequisite.present ? prerequisite.value : undefined;
   /**
    The tasks to run: what the crate needs first, then the quick format check, then Clippy.
    */
   const tasks = [
-    ...(needed?.tasks ?? []),
+    ...prerequisiteTasksOf({
+      prerequisite,
+      job: tools.job,
+    },),
     ...(targets.formatTask === '' ? [] : [targets.formatTask,]),
     ...targets.clippyTasks,
   ];

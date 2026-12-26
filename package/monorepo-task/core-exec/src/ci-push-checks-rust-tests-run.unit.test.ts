@@ -14,6 +14,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { summaryLinesOf, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import {
   crateFailingLinesOf,
   crateLegNeedsOf,
@@ -23,6 +24,39 @@ import {
   testsRunOf,
   withoutColorCodes,
 } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
+
+/**
+ Bytes in one GiB, as the machines' memory is counted in these cases.
+ */
+const BYTES_PER_GIBIBYTE = 1_073_741_824;
+
+/**
+ Whole processors a hosted GitHub machine has.
+ */
+const HOSTED_RUNNER_PROCESSORS = 4;
+
+/**
+ Memory bytes a hosted GitHub machine has.
+ */
+const HOSTED_RUNNER_MEMORY_BYTES = 16 * BYTES_PER_GIBIBYTE;
+
+/**
+ Whole processors a Namespace machine has.
+ */
+const NAMESPACE_RUNNER_PROCESSORS = 16;
+
+/**
+ Memory bytes a Namespace machine has.
+ */
+const NAMESPACE_RUNNER_MEMORY_BYTES = 32 * BYTES_PER_GIBIBYTE;
+
+/**
+ The hosted runner's share, which runs one crate after another.
+ */
+const ONE_AT_A_TIME = {
+  processors: HOSTED_RUNNER_PROCESSORS,
+  totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+} as const;
 
 //region Captured output
 
@@ -195,6 +229,7 @@ await describe({
                 'package/b/core-rust',
               ],
               cwd: '/nowhere',
+              ...ONE_AT_A_TIME,
               fetch: async function fetch({ folder, },) {
                 asked.push(`fetch ${folder}`,);
                 return {
@@ -257,6 +292,7 @@ await describe({
             const outcomes = await testCrates({
               folders: ['package/a/core-rust',],
               cwd: '/nowhere',
+              ...ONE_AT_A_TIME,
               needs: [
                 {
                   folder: 'package/a/core-rust',
@@ -342,6 +378,7 @@ await describe({
             await testCrates({
               folders: ['package/a/core-rust',],
               cwd: '/nowhere',
+              ...ONE_AT_A_TIME,
               needs: [
                 {
                   folder: 'package/a/core-rust',
@@ -402,6 +439,7 @@ await describe({
                 'package/b/core-rust',
               ],
               cwd: '/nowhere',
+              ...ONE_AT_A_TIME,
               fetch: async function fetch() {
                 return {
                   status: 0,
@@ -452,6 +490,7 @@ await describe({
             const outcomes = await testCrates({
               folders: ['package/a/core-rust',],
               cwd: '/nowhere',
+              ...ONE_AT_A_TIME,
               deadline: 0,
               fetch: async function never() {
                 throw new Error('a crate past the deadline was fetched',);
@@ -460,6 +499,378 @@ await describe({
               printError: function quiet() {},
             },);
             expect(outcomes[0]?.verdict,).toBe('not-looked-at',);
+          },
+        },),
+        it({
+          name: 'tests several crates at once, keeps their outcome and summary order when they finish out of order, and runs a green crate beside red ones',
+          fn: async () => {
+            /**
+             The shard's crate folders.
+             */
+            const folders = [
+              'package/a/core-rust',
+              'package/b/core-rust',
+              'package/c/core-rust',
+            ];
+            /**
+             How many crates run at once now.
+             */
+            let active = 0;
+            /**
+             The most crates running at once.
+             */
+            let mostActive = 0;
+            /**
+             Resolves when all three crates have started.
+             */
+            const allStarted = Promise.withResolvers<void>();
+            /**
+             The order the crates finished in.
+             */
+            const finished: string[] = [];
+            /**
+             What became of each crate.
+             */
+            const outcomes = await testCrates({
+              folders,
+              cwd: '/nowhere',
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function runTest({ folder, },) {
+                active += 1;
+                mostActive = Math.max(mostActive, active,);
+                if (active === folders.length) allStarted.resolve();
+                await Promise.race([
+                  allStarted.promise,
+                  new Promise<void>(function afterWait(resolve) {
+                    setTimeout(resolve, 500,);
+                  },),
+                ],);
+                // The first crate finishes last, though its outcome stays first.
+                if (folder === folders[0]) {
+                  await new Promise<void>(function wait(resolve) {
+                    setTimeout(resolve, 30,);
+                  },);
+                }
+                active -= 1;
+                finished.push(folder,);
+                return folder === folders[0]
+                  ? {
+                    status: 0,
+                    output: PASSING,
+                  }
+                  : {
+                    status: 100,
+                    output: FAILING,
+                  };
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(mostActive,).toBe(folders.length,);
+            expect(finished.at(-1,),).toBe(folders[0],);
+            expect(outcomes.map(function folderOf(outcome,) {
+              return outcome.folder;
+            },),).toEqual(folders,);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toEqual([
+              'passed',
+              'failed',
+              'failed',
+            ],);
+            /**
+             The run's last lines for the same outcomes.
+             */
+            const summary = summaryLinesOf({ outcomes: outcomes.map(function withTasks(outcome,) {
+              return {
+                ...outcome,
+                redTasks: [],
+              };
+            },), },);
+            expect(summary[0],).toBe('1 package(s) passed, 2 red',);
+            expect(summary.filter(function isRedLine(line: string,): boolean {
+              return line.startsWith('red ',);
+            },),).toEqual([
+              'red package/b/core-rust: its test task ended with exit status 100',
+              'red package/c/core-rust: its test task ended with exit status 100',
+            ],);
+          },
+        },),
+        it({
+          name: 'starts no crate once the deadline passes while two crates beside each other are still running',
+          fn: async () => {
+            /**
+             The shard's crate folders.
+             */
+            const folders = [
+              'package/a/core-rust',
+              'package/b/core-rust',
+              'package/c/core-rust',
+            ];
+            /**
+             The moment the test reads as now.
+             */
+            let clock = 0;
+            /**
+             How many crates run at once now.
+             */
+            let active = 0;
+            /**
+             Resolves when the two crates the pool may start together have started.
+             */
+            const bothStarted = Promise.withResolvers<void>();
+            /**
+             The crates fetched, in order.
+             */
+            const fetched: string[] = [];
+            /**
+             The crates tested, in order.
+             */
+            const tested: string[] = [];
+            /**
+             The error lines printed.
+             */
+            const errors: string[] = [];
+            /**
+             What became of each crate.
+             */
+            const outcomes = await testCrates({
+              folders,
+              cwd: '/nowhere',
+              processors: 5,
+              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+              deadline: 10,
+              now: function moment(): number {
+                return clock;
+              },
+              fetch: async function fetch({ folder, },) {
+                fetched.push(folder,);
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function runTest({ folder, },) {
+                active += 1;
+                tested.push(folder,);
+                if (active === 2) {
+                  // Time moves past the deadline while both crates still run.
+                  clock = 100;
+                  bothStarted.resolve();
+                }
+                await bothStarted.promise;
+                active -= 1;
+                return {
+                  status: 0,
+                  output: PASSING,
+                };
+              },
+              print: function quiet() {},
+              printError: function recordError(line: string,): void {
+                errors.push(line,);
+              },
+            },);
+            expect(tested,).toEqual(folders.slice(0, 2,),);
+            expect(fetched,).toEqual(folders.slice(0, 2,),);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toEqual([
+              'passed',
+              'passed',
+              'not-looked-at',
+            ],);
+            expect(errors,).toEqual([`::error::${folders[2]} was not looked at: the shard's time ran out before it started`,],);
+          },
+        },),
+        it({
+          name: 'runs a build two crates share once, and starts neither crate test before it finishes',
+          fn: async () => {
+            /**
+             The shard's crate folders.
+             */
+            const folders = [
+              'package/a/core-rust',
+              'package/b/core-rust',
+            ];
+            /**
+             The target both crates need built first.
+             */
+            const sharedTarget = '//package/c/core:build';
+            /**
+             How many times the shared build ran.
+             */
+            const buildCalls: string[] = [];
+            /**
+             How many crates fetched their dependencies.
+             */
+            let fetchedCount = 0;
+            /**
+             Resolves when both crates have fetched.
+             */
+            const bothFetched = Promise.withResolvers<void>();
+            /**
+             Whether the shared build has finished.
+             */
+            let buildFinished = false;
+            /**
+             The crates whose tests started after the build finished.
+             */
+            const testStarts: string[] = [];
+            /**
+             What became of each crate.
+             */
+            const outcomes = await testCrates({
+              folders,
+              cwd: '/nowhere',
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
+              fetch: async function fetch() {
+                fetchedCount += 1;
+                if (fetchedCount === folders.length) bothFetched.resolve();
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              needs: folders.map(function needOfCrate(folder,) {
+                return {
+                  folder,
+                  needs: [`task:${sharedTarget}`,],
+                  reason: 'fixture',
+                };
+              },),
+              runNeeded: async function runNeeded({ step, },) {
+                buildCalls.push(step.target,);
+                await bothFetched.promise;
+                // Let the other crate reach the same shared step while this build is in flight.
+                await new Promise<void>(function wait(resolve) {
+                  setTimeout(resolve, 20,);
+                },);
+                buildFinished = true;
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              runTest: async function runTest({ folder, },) {
+                if (!buildFinished) throw new Error(`${folder}'s test started before the shared build finished`,);
+                testStarts.push(folder,);
+                return {
+                  status: 0,
+                  output: PASSING,
+                };
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(buildCalls,).toEqual([sharedTarget,],);
+            expect(testStarts.toSorted(),).toEqual(folders.toSorted(),);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toEqual([
+              'passed',
+              'passed',
+            ],);
+          },
+        },),
+        it({
+          name: 'runs a crate whose needs name runs-alone while no other crate runs, and starts its neighbours after it ends',
+          fn: async () => {
+            /**
+             The shard's crate folders.
+             */
+            /**
+             The alone crate's folder.
+             */
+            const aloneFolder = 'package/b/core-rust';
+            /**
+             The shard's crate folders.
+             */
+            const folders = [
+              'package/a/core-rust',
+              aloneFolder,
+              'package/c/core-rust',
+            ];
+            /**
+             What started and ended, in order.
+             */
+            const events: string[] = [];
+            /**
+             How many crates run at once now.
+             */
+            let active = 0;
+            /**
+             The most crates running at once.
+             */
+            let mostActive = 0;
+            /**
+             What became of each crate.
+             */
+            const outcomes = await testCrates({
+              folders,
+              cwd: '/nowhere',
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              needs: [
+                {
+                  folder: aloneFolder,
+                  needs: ['runs-alone',],
+                  reason: 'fixture',
+                },
+              ],
+              runTest: async function runTest({ folder, },) {
+                active += 1;
+                mostActive = Math.max(mostActive, active,);
+                events.push(`start ${folder}`,);
+                if ((folder === aloneFolder) && (active !== 1)) {
+                  throw new Error(`${folder} ran beside ${String(active - 1,)} crate(s)`,);
+                }
+                await new Promise<void>(function wait(resolve) {
+                  setTimeout(resolve, folder === folders[0] ? 30 : 10,);
+                },);
+                active -= 1;
+                events.push(`end ${folder}`,);
+                return {
+                  status: 0,
+                  output: PASSING,
+                };
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(mostActive,).toBe(1,);
+            expect(events,).toEqual([
+              `start ${folders[0]}`,
+              `end ${folders[0]}`,
+              `start ${aloneFolder}`,
+              `end ${aloneFolder}`,
+              `start ${folders[2]}`,
+              `end ${folders[2]}`,
+            ],);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toEqual([
+              'passed',
+              'passed',
+              'passed',
+            ],);
           },
         },),
       ],
@@ -482,7 +893,7 @@ await describe({
               value: {
                 tasks,
                 limitMilliseconds: 1,
-                hostBuildJob: 'rust-tests',
+                hostBuildJobs: ['rust-lint', 'rust-tests',],
               },
             } as const;
             expect(prerequisiteTasksOf({
@@ -492,6 +903,10 @@ await describe({
             expect(prerequisiteTasksOf({
               prerequisite,
               job: 'rust-lint',
+            },),).toEqual([],);
+            expect(prerequisiteTasksOf({
+              prerequisite,
+              job: 'tests',
             },),).toEqual(tasks,);
             expect(prerequisiteTasksOf({
               prerequisite: {
@@ -545,6 +960,18 @@ await describe({
             expect(needs.libraries,).toContain('libfontconfig-dev',);
             expect(needs.libraries,).toContain('libwayland-dev',);
             expect(needs.userManager,).toBe(false,);
+            expect(needs.firefox,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'names Firefox as a need of a leg whose crate needs it',
+          fn: async () => {
+            /**
+             What a leg of the crate that starts Firefox needs.
+             */
+            const needs = crateLegNeedsOf({ folders: ['package/nested-wayland-session/cli',], },);
+            expect(needs.firefox,).toBe(true,);
+            expect(needs.libraries,).toContain('orca',);
           },
         },),
       ],

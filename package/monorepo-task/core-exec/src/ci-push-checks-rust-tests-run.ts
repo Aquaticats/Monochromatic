@@ -1,6 +1,6 @@
 /**
- The Rust tests check of `.github/workflows/push-checks.yml`: each crate of a shard is fetched and tested once, one after
- another.
+ The Rust tests check of `.github/workflows/push-checks.yml`: each crate of a shard is fetched and tested once, up to the
+ machine's share of crates beside each other with each crate's output printed as one group when it is done.
 
  A crate that is red at the end of a run is named in the run's last lines and carried in the state token the record step
  takes, so the next push tests it again even when it changed nothing. A crate the run had no time left to start is carried
@@ -11,385 +11,143 @@
  @module
  */
 
-import { fetchPackage, } from './cargo-fetch-locked-package.ts';
-import type { PackageTestOutcome, } from './ci-push-checks-package-tests-run.ts';
 import {
-  dependenciesSubjectOf,
-  limitOf,
-  otherCrateFetchesNeededBy,
+  availableParallelism,
+  totalmem,
+} from 'node:os';
+
+import {
   prerequisiteOf,
-  prerequisiteTasksOf,
+  runsAloneOf,
 } from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
   neededStepsMetOnce,
   type NeededStepRunner,
 } from './ci-push-checks-needed-steps-met-once.ts';
-import {
-  stepsNeededBy,
-  type NeededStep,
-  type PackageRunnerNeed,
-} from './ci-push-checks-package-tests-runner-needs.ts';
-import {
-  redReasonOf,
-  runNeededStep,
-  type PackageTestRun,
-} from './ci-push-checks-package-tests-task.ts';
+import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
+import { runNeededStep, } from './ci-push-checks-package-tests-task.ts';
 import {
   RUST_JOB_PREREQUISITES,
   type RustJobPrerequisite,
 } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
-import {
-  crateFailingLinesOf,
-  crateRedReasonOf,
-  runCrateTest,
-} from './ci-push-checks-rust-tests-task.ts';
-import {
-  NOTHING_FOUND,
-  present,
-  type Absence,
-} from './ci-push-checks-types.ts';
-import type { ProgramResult, } from './github-actions-step-support-program.ts';
+import { runCrateTest, } from './ci-push-checks-rust-tests-task.ts';
 import * as measuredTime from './ci-push-checks-measured-time.ts';
 import * as rustTimes from './ci-push-checks-rust-tests-times.data.ts';
 import {
-  runProgram,
   say,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
+import { runCratesInBoundedPool, } from './ci-push-checks-rust-crates-at-once.ts';
+import {
+  fetchCrate,
+  outcomeOfCrate,
+  type CrateFetcher,
+  type CrateTestOutcome,
+  type CrateTestRunner,
+} from './ci-push-checks-rust-tests-one-crate.ts';
 
-//region Constants
+export {
+  fetchCrate,
+  type CrateFetcher,
+  type CrateTestOutcome,
+  type CrateTestRunner,
+} from './ci-push-checks-rust-tests-one-crate.ts';
 
-//endregion Constants
-
-//region What a run reads and does
-
-/**
- What became of one crate of a shard: a package's outcome without the tasks that run it again, which the step that
- publishes them reads from the crate's `BUILD` file.
- */
-export type CrateTestOutcome = Omit<PackageTestOutcome, 'redTasks'>;
-
-/**
- Fetches one crate's dependencies, locked to its manifest unless told otherwise.
- */
-export type CrateFetcher = (request: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly locked?: boolean;
-},) => Promise<ProgramResult>;
+//region The pool's seams
 
 /**
- Runs one crate's test task.
- */
-export type CrateTestRunner = (request: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly limitMilliseconds?: number;
-},) => Promise<PackageTestRun>;
-
-/**
- Fetches one crate's dependencies, printing what cargo prints.
+ The title of one crate's buffered output group.
 
  @param folder - the crate folder
 
- @param cwd - the checkout root
+ @param at - its place among the shard's crates, from zero
 
- @param locked - whether Cargo refuses to change the manifest's `Cargo.lock`
+ @param count - how many crates the shard has
 
- @returns cargo's status and output
+ @returns the group title
 
  @example
  ```ts
- await fetchCrate({ folder: 'package/or-throw/core', cwd: process.cwd() });
+ testCrateGroupTitleOf({ folder: 'package/a/core-rust', at: 0, count: 1 });
+ // 'package/a/core-rust: test (1 of 1)'
  ```
  */
-export async function fetchCrate({
+function testCrateGroupTitleOf({
   folder,
-  cwd,
-  locked = true,
+  at,
+  count,
 }: {
   readonly folder: string;
-  readonly cwd: string;
-  readonly locked?: boolean;
-},): Promise<ProgramResult> {
-  return await fetchPackage({
-    folder,
-    cwd,
-    run: runProgram,
-    locked,
-  },);
+  readonly at: number;
+  readonly count: number;
+},): string {
+  return `${folder}: test (${String(at + 1,)} of ${String(count,)})`;
 }
 
-//endregion What a run reads and does
+/**
+ What a crate the shard had no time left to start leaves.
+
+ @param folder - the crate folder
+
+ @param reason - why it did not start
+
+ @returns its outcome without a time
+
+ @example
+ ```ts
+ notLookedAtCrateTestOf({ folder: 'package/a/core-rust', reason: 'the shard\'s time ran out before it started' });
+ ```
+ */
+function notLookedAtCrateTestOf({
+  folder,
+  reason,
+}: {
+  readonly folder: string;
+  readonly reason: string;
+},): Omit<CrateTestOutcome, 'milliseconds'> {
+  return {
+    folder,
+    verdict: 'not-looked-at',
+    reason,
+    failingLines: [],
+  };
+}
+
+/**
+ The GitHub measured time of one crate, or the default for a crate no run measured.
+
+ @param folder - the crate folder
+
+ @returns the time in milliseconds
+
+ @example
+ ```ts
+ listedTestTimeOf('package/a/core-rust');
+ ```
+ */
+function listedTestTimeOf(folder: string,): number {
+  return rustTimes.CRATE_TEST_MILLISECONDS[folder] ?? rustTimes.DEFAULT_CRATE_TEST_MILLISECONDS;
+}
+
+//endregion The pool's seams
 
 //region Testing the crates of one shard
 
 /**
- The first step one crate needs before its tests that failed, or nothing when each of them ended well.
+ Tests each crate of one shard, up to the machine's share beside each other.
 
- @param folder - the crate folder
-
- @param cwd - the checkout root
-
- @param needs - the needs data
-
- @param prerequisite - the tasks and time limit a job gives this crate beyond every crate's, when it needs them
-
- @param runNeeded - meets one step, once a run however many crates need it
-
- @returns why the tests cannot run, and what the step printed, or nothing
-
- @example
- ```ts
- await failedStepOf({ folder: 'package/file-enforcer/cli', cwd: process.cwd(), needs, prerequisite: NOTHING_FOUND, runNeeded });
- ```
- */
-async function failedStepOf({
-  folder,
-  cwd,
-  needs,
-  prerequisite,
-  runNeeded,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly needs: readonly PackageRunnerNeed[];
-  readonly prerequisite: Absence<RustJobPrerequisite>;
-  readonly runNeeded: NeededStepRunner;
-},): Promise<Absence<{
-  readonly reason: string;
-  readonly output: string;
-}>> {
-  /**
-   The tasks the crate's prerequisite names, none for a crate without one or one whose tests run on the runner.
-   */
-  const prerequisiteTasks = prerequisiteTasksOf({
-    prerequisite,
-    job: process.env
-      .GITHUB_JOB
-      ?? '',
-  },);
-  /**
-   The tasks that build what the crate's own targets need, then what its tests need beyond that.
-   */
-  const steps: readonly NeededStep[] = [
-    ...prerequisiteTasks.map(function stepOfTask(target: string,): NeededStep {
-      return {
-        kind: 'task',
-        target,
-      };
-    },),
-    ...stepsNeededBy({
-      folder,
-      needs,
-    },),
-  ];
-  /* oxlint-disable eslint/no-await-in-loop -- a task may build what the next one uses, so they run in order. */
-  for (const step of steps) {
-    /**
-     What the step left.
-     */
-    const run = await runNeeded({
-      step,
-      cwd,
-      ...limitOf(prerequisite,),
-    },);
-    /**
-     Why it is red, or an empty string.
-     */
-    const reason = redReasonOf({ run, },);
-    if (reason !== '') return present({
-      reason: `${step.target}, which its tests need, failed: ${reason}`,
-      output: run.output,
-    },);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  return NOTHING_FOUND;
-}
-
-/**
- Fetches the dependencies one crate's tests read: its own locked ones, and those of every other crate or fixture manifest its needs name.
-
- @param folder - the crate folder
-
- @param cwd - the checkout root
-
- @param fetch - fetches one crate's dependencies
-
- @param needs - the needs data
-
- @param print - where cargo's lines of a failed fetch go
-
- @returns why the tests cannot run, when a fetch failed
-
- @example
- ```ts
- await failedFetchOf({ folder: 'package/a/core-rust', cwd: process.cwd(), fetch: fetchCrate, needs: [], print: say });
- ```
- */
-async function failedFetchOf({
-  folder,
-  cwd,
-  fetch,
-  needs,
-  print,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly fetch: CrateFetcher;
-  readonly needs: readonly PackageRunnerNeed[];
-  readonly print: (line: string,) => void;
-},): Promise<Absence<string>> {
-  /**
-   Every crate to fetch, the crate's own locked dependencies first.
-   */
-  const fetches = [
-    {
-      folder,
-      locked: true,
-    },
-    ...otherCrateFetchesNeededBy({
-      folder,
-      needs,
-    },),
-  ];
-  /* oxlint-disable eslint/no-await-in-loop -- cargo holds one lock on its registry, so fetches go one after another. */
-  for (const wanted of fetches) {
-    /**
-     What fetching the dependencies left.
-     */
-    const fetched = await fetch({
-      folder: wanted.folder,
-      cwd,
-      locked: wanted.locked,
-    },);
-    if (fetched.status !== 0) {
-      print(fetched.stdout
-        .trimEnd(),);
-      /**
-       Whose dependencies they are, as the reason says it.
-       */
-      const whose = dependenciesSubjectOf({
-        fetch: wanted,
-        own: folder,
-      },);
-      return present(`${whose} could not be fetched: cargo ended with exit status ${String(fetched.status,)}`,);
-    }
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  return NOTHING_FOUND;
-}
-
-/**
- What one crate's fetch and tests left.
-
- @param folder - the crate folder
-
- @param cwd - the checkout root
-
- @param fetch - fetches the crate's dependencies
-
- @param needs - the needs data
-
- @param prerequisite - the tasks and time limit a job gives this crate beyond every crate's, when it needs them
-
- @param runNeeded - meets one step the crate's tests need
-
- @param runTest - runs its test task
-
- @param print - where the step's lines go
-
- @returns what became of it, without the time it took
-
- @example
- ```ts
- await outcomeOfCrate({ folder: 'package/a/core-rust', cwd: process.cwd(), fetch: fetchCrate, needs: [], prerequisite: NOTHING_FOUND, runNeeded: runNeededStep, runTest: runCrateTest, print: say });
- ```
- */
-async function outcomeOfCrate({
-  folder,
-  cwd,
-  fetch,
-  needs,
-  prerequisite,
-  runNeeded,
-  runTest,
-  print,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly fetch: CrateFetcher;
-  readonly needs: readonly PackageRunnerNeed[];
-  readonly prerequisite: Absence<RustJobPrerequisite>;
-  readonly runNeeded: NeededStepRunner;
-  readonly runTest: CrateTestRunner;
-  readonly print: (line: string,) => void;
-},): Promise<Omit<CrateTestOutcome, 'milliseconds'>> {
-  /**
-   Why the dependencies the tests read are not all there, when a fetch failed.
-   */
-  const unfetched = await failedFetchOf({
-    folder,
-    cwd,
-    fetch,
-    needs,
-    print,
-  },);
-  if (unfetched.present) return {
-    folder,
-    verdict: 'failed',
-    reason: unfetched.value,
-    failingLines: [],
-  };
-  /**
-   The step before the tests that failed, when one did.
-   */
-  const before = await failedStepOf({
-    folder,
-    cwd,
-    needs,
-    prerequisite,
-    runNeeded,
-  },);
-  if (before.present) return {
-    folder,
-    verdict: 'failed',
-    reason: before.value
-      .reason,
-    failingLines: crateFailingLinesOf({ output: before.value
-      .output, },),
-  };
-  /**
-   What the test task left.
-   */
-  const run = await runTest({
-    folder,
-    cwd,
-    ...limitOf(prerequisite,),
-  },);
-  /**
-   Why the run is red, or nothing.
-   */
-  const reason = crateRedReasonOf({ run, },);
-  return {
-    folder,
-    verdict: reason === '' ? 'passed' : 'failed',
-    reason,
-    failingLines: reason === '' ? [] : crateFailingLinesOf({ output: run.output, },),
-  };
-}
-
-/**
- Tests each crate of one shard, one after another.
-
- @param folders - the shard's crate folders, in the order they run
+ @param folders - the shard's crate folders, in the order they start
 
  @param cwd - the checkout root
 
  @param deadline - the moment after which no further crate starts, in milliseconds since the epoch
 
  @param now - reads the moment
+
+ @param processors - whole processors the machine has, read from the machine at run time
+
+ @param totalMemoryBytes - the machine's memory in bytes, read from the machine at run time
 
  @param fetch - fetches one crate's dependencies
 
@@ -405,7 +163,7 @@ async function outcomeOfCrate({
 
  @param printError - where the step's error lines go
 
- @returns what became of each crate
+ @returns what became of each crate, in the order of `folders`
 
  @example
  ```ts
@@ -417,6 +175,8 @@ export async function testCrates({
   cwd,
   deadline = Number.POSITIVE_INFINITY,
   now = Date.now,
+  processors = availableParallelism(),
+  totalMemoryBytes = totalmem(),
   fetch = fetchCrate,
   needs = CRATE_TEST_RUNNER_NEEDS,
   prerequisites = RUST_JOB_PREREQUISITES,
@@ -429,6 +189,8 @@ export async function testCrates({
   readonly cwd: string;
   readonly deadline?: number;
   readonly now?: () => number;
+  readonly processors?: number;
+  readonly totalMemoryBytes?: number;
   readonly fetch?: CrateFetcher;
   readonly needs?: readonly PackageRunnerNeed[];
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
@@ -438,73 +200,57 @@ export async function testCrates({
   readonly printError?: (line: string,) => void;
 },): Promise<readonly CrateTestOutcome[]> {
   /**
-   What became of each crate.
-   */
-  const outcomes: CrateTestOutcome[] = [];
-  /**
    Meets a step two crates need once.
    */
   const runOnce = neededStepsMetOnce(runNeeded,);
-  /* oxlint-disable eslint/no-await-in-loop -- the crates share the runner's processors and disk, so they are tested one after another. */
-  for (const [at, folder,] of folders.entries()) {
-    if (now() >= deadline) {
-      /**
-       Why a crate the leg had no time left for is red.
-       */
-      const reason = 'the shard\'s time ran out before it started';
-      printError(`::error::${folder} was not looked at: ${reason}`,);
-      outcomes.push({
-        folder,
-        verdict: 'not-looked-at',
-        reason,
-        failingLines: [],
-        milliseconds: 0,
-      },);
-      continue;
-    }
-    /**
-     When this crate started.
-     */
-    const startedAt = now();
-    print(`::group::${folder}: test (${String(at + 1,)} of ${String(folders.length,)})`,);
-    /**
-     What became of the crate.
-     */
-    const outcome = await outcomeOfCrate({
+  return await runCratesInBoundedPool<Omit<CrateTestOutcome, 'milliseconds'>>({
+    folders,
+    deadline,
+    now,
+    processors,
+    totalMemoryBytes,
+    groupTitleOf: testCrateGroupTitleOf,
+    notLookedAtOf: notLookedAtCrateTestOf,
+    runCrate: async function testOneCrate({
       folder,
-      cwd,
-      fetch,
-      needs,
-      prerequisite: prerequisiteOf({
+      write,
+    },) {
+      return await outcomeOfCrate({
         folder,
-        prerequisites,
-      },),
-      runNeeded: runOnce,
-      runTest,
-      print,
-    },);
-    print('::endgroup::',);
-    /**
-     How long it took.
-     */
-    const milliseconds = now() - startedAt;
-    measuredTime.reportMeasuredTime({
+        cwd,
+        fetch,
+        needs,
+        prerequisite: prerequisiteOf({
+          folder,
+          prerequisites,
+        },),
+        runNeeded: runOnce,
+        runTest,
+        write,
+      },);
+    },
+    measuredTimeOf: {
       list: measuredTime.MEASURED_TIME_LISTS
         .rustTests,
-      item: folder,
+      listedMillisecondsOf: listedTestTimeOf,
+    },
+    aloneOf: function runsAlone(folder,) {
+      return runsAloneOf({
+        folder,
+        needs,
+      },);
+    },
+    afterOutcomeOf: function announce({
+      folder,
+      outcome,
       milliseconds,
-      listedMilliseconds: rustTimes.CRATE_TEST_MILLISECONDS[folder] ?? rustTimes.DEFAULT_CRATE_TEST_MILLISECONDS,
-      passed: outcome.verdict === 'passed',
-    },);
-    if (outcome.verdict === 'passed') print(`Passed ${folder} in ${measuredTime.secondsTextOf(milliseconds,)}`,);
-    else printError(`::error::${folder} is red: ${outcome.reason} (after ${measuredTime.secondsTextOf(milliseconds,)})`,);
-    outcomes.push({
-      ...outcome,
-      milliseconds,
-    },);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  return outcomes;
+    },) {
+      if (outcome.verdict === 'passed') print(`Passed ${folder} in ${measuredTime.secondsTextOf(milliseconds,)}`,);
+      else printError(`::error::${folder} is red: ${outcome.reason} (after ${measuredTime.secondsTextOf(milliseconds,)})`,);
+    },
+    print,
+    printError,
+  },);
 }
 
 //endregion Testing the crates of one shard

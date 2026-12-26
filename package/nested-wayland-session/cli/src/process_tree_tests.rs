@@ -6,6 +6,11 @@ use std::process::{
     Command,
     Stdio,
 };
+/// Imports the bound of the wait for the child's name.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Imports the result channel.
 use anyhow::Result;
@@ -16,6 +21,12 @@ use super::{
     process_is_named_descendant,
     process_name_and_parent,
 };
+
+/// How long the child may take to carry the name of its program.
+const NAME_BOUND: Duration = Duration::from_secs(10);
+
+/// How long the test rests between two looks at the child's name.
+const NAME_POLL_INTERVAL: Duration = Duration::from_millis(5);
 
 /// A child `sleep` process killed and reaped when the test ends.
 struct SleepGuard {
@@ -57,7 +68,16 @@ fn a_child_process_is_found_under_its_parent() -> Result<()> {
     let pid = guard.child.id();
     let parent = std::process::id();
     assert!(process_belongs_to_roots(pid, &[parent]));
-    assert!(process_is_named_descendant(pid, "sleep", parent));
+    // The kernel lets the parent go on before it renames the child after its new program, so the name is asked for until it
+    // is there.
+    let deadline = Instant::now() + NAME_BOUND;
+    while !process_is_named_descendant(pid, "sleep", parent) {
+        assert!(
+            Instant::now() < deadline,
+            "the child never carried the name of its program"
+        );
+        std::thread::sleep(NAME_POLL_INTERVAL);
+    }
     assert!(!process_is_named_descendant(pid, "orca", parent));
     return Ok(());
 }

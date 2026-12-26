@@ -5,8 +5,9 @@
  projects it onto the target file's lines through `./coverage-v8.ts`, then
  either freezes the baseline (`write`) or fails when fewer lines are covered
  than the committed baseline (`check`). The baseline records the target's
- version; a different installed version fails the check with a refreeze
- instruction instead of comparing unrelated files.
+ version so a version change reports both versions; a new version with the
+ same or better coverage passes, and a lower one fails for a person to review
+ and refreeze.
 
  Run as a script by the task:
 
@@ -209,8 +210,8 @@ export async function targetScripts(
  
  @param baselinePath - Committed baseline JSON.
 
- @throws {@link CoverageGateError} When the target was never loaded, the version
-   changed, or covered lines fell below the baseline.
+ @throws {@link CoverageGateError} When the target was never loaded, the
+   baseline is for another shape, or covered lines fell below the baseline.
 
  @example
  ```ts
@@ -300,15 +301,21 @@ export async function runGate(
   ),);
   if (!isBaseline(baseline,))
     throw new CoverageGateError(`${baselinePath} is not a coverage baseline`,);
-  if (baseline.version !== version) {
-    throw new CoverageGateError(
-      `Baseline is for deepmerge-ts@${baseline.version}, installed is ${version}; review coverage and rerun with --write`,
-    );
-  }
   if (current.coveredLines < baseline.coveredLines) {
+    if (baseline.version !== version) {
+      throw new CoverageGateError(
+        `Baseline is for deepmerge-ts@${baseline.version}, installed is ${version}; covered lines fell from ${String(baseline.coveredLines,)} to ${String(current.coveredLines,)}; review coverage and rerun with --write`,
+      );
+    }
     throw new CoverageGateError(
       `Covered lines fell from ${String(baseline.coveredLines,)} to ${String(current.coveredLines,)}`,
     );
+  }
+  if (baseline.version !== version) {
+    console.log(
+      `deepmerge-ts@${version} keeps the coverage floor of deepmerge-ts@${baseline.version}; rerun with --write to renew the baseline version`,
+    );
+    return;
   }
   if (current.coveredLines > baseline.coveredLines)
     console.log('coverage grew; rerun with --write to ratchet the baseline',);

@@ -1,0 +1,893 @@
+/**
+ Windows machines made from the read-only Windows base under Hyper-V: one
+ differencing child per machine in its attempt folder, unique computer names,
+ commands and files by PowerShell Direct with both streams and the status,
+ hashed file transfers, the end by time, a cut-off create, a machine whose
+ Windows never answers, destroy and destroy --all of this checkout only, all
+ against the shared ssh stand-in. No claim about real Windows rests on the
+ stand-in.
+
+ @module
+ */
+
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+//region Disposable home and runtime folder
+
+await mkdir(
+  join(
+    homedir(),
+    'temp',
+    'agent',
+  ),
+  { recursive: true, },
+);
+const SCRATCH = await mkdtemp(join(
+  homedir(),
+  'temp',
+  'agent',
+  'mvm-hyperv-win-machine-',
+),);
+
+const SHORT_RUNTIME = await mkdtemp(join(
+  homedir(),
+  'temp',
+  'agent',
+  'mwm-',
+),);
+
+const home = join(
+  SCRATCH,
+  'home',
+);
+await mkdir(
+  home,
+  { recursive: true, },
+);
+process.env.HOME = home;
+process.env.XDG_CACHE_HOME = join(
+  home,
+  'cache',
+);
+
+const {
+  HOST_ROOT_FOLDER_ENV,
+  HOST_SCP_COMMAND_ENV,
+  HOSTS_FILE_ENV,
+  HYPERV_BASE_FOLDER_NAME,
+  HYPERV_WINDOWS_DIRECT_TIMEOUT_ENV,
+  hostNotesPath,
+  hyperVBackend,
+  isWindowsMachineFolder,
+  NOT_WINDOWS_EXEC_RESULT,
+  parseWindowsExecResult,
+  parseWindowsGuestFileFacts,
+  parseWindowsMachineMarker,
+  parseWindowsPictureLines,
+  readHostNotes,
+  runHostPowerShell,
+  windowsBaseOf,
+  windowsGuestHostScript,
+  windowsMachineCommandBody,
+  windowsMachineComputerName,
+  windowsMachineCreateScript,
+  windowsMachineDirectScript,
+  windowsMachineExecScript,
+  windowsMachineFolder,
+  windowsMachineMarkerPath,
+  windowsMachinePullScript,
+  windowsMachinePushScript,
+  WINDOWS_MACHINE_MARKER_FILE,
+} = await import('../../../dist/final/node/index.mjs');
+
+//endregion Disposable home and runtime folder
+
+//region Fixtures
+
+/**
+ Stand-in ssh and scp program path.
+ */
+const SSH_STAND_IN = join(
+  import.meta.dirname,
+  '../hosts/fixture.ssh-stand-in.ts',
+);
+
+/**
+ Stand-in base bytes, made up here.
+ */
+const STAND_IN_ISO_BYTES = 'stand-in windows evaluation iso bytes\n';
+
+/**
+ Host entry the base is asked for.
+ */
+const HOST_ENTRY = {
+  alias: 'x13-win',
+  backends: ['hyper-v',],
+} as const;
+
+/**
+ One test world with a hosts file and world JSON.
+ */
+type World = {
+  readonly root: string;
+  readonly state: string;
+  readonly setWorld: (world: Record<string, unknown>,) => Promise<void>;
+};
+
+/**
+ Environment installed for every call of one case.
+ */
+function envOf({
+  directTimeoutMs = '5000',
+  root,
+  state,
+}: {
+  readonly directTimeoutMs?: string;
+  readonly root: string;
+  readonly state: string;
+},): Readonly<Record<string, string>> {
+  return {
+    [HOST_ROOT_FOLDER_ENV]: root,
+    [HOST_SCP_COMMAND_ENV]: JSON.stringify([
+      process.execPath,
+      SSH_STAND_IN,
+      '--scp',
+    ],),
+    [HOSTS_FILE_ENV]: join(
+      state,
+      'hosts.jsonc',
+    ),
+    [HYPERV_WINDOWS_DIRECT_TIMEOUT_ENV]: directTimeoutMs,
+    MVM_FAKE_HOST_ALIAS: 'x13-win',
+    MVM_FAKE_SCP_LOG: join(
+      state,
+      'scp-calls.log',
+    ),
+    MVM_FAKE_SSH_DIR: state,
+    MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
+    MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
+    MVM_HOST_CONNECTION_PROBE_MS: '500',
+    MVM_HOST_HOLD_WAIT_MS: '10000',
+    MVM_HOST_SSH_COMMAND: JSON.stringify([
+      process.execPath,
+      SSH_STAND_IN,
+    ],),
+    XDG_RUNTIME_DIR: SHORT_RUNTIME,
+  };
+}
+
+/**
+ Installs environment variables for one callback and restores them after.
+
+ @param env - variables to set
+
+ @param fn - callback that runs with them
+
+ @returns what the callback answered
+ */
+async function withEnv<T>(
+  env: Readonly<Record<string, string>>,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const prior = new Map<string, string>();
+  for (const [key, value,] of Object.entries(env,)) {
+    prior.set(
+      key,
+      process.env[key] ?? '',
+    );
+    process.env[key] = value;
+  }
+  using _restore = {
+    [Symbol.dispose](): void {
+      for (const [key, value,] of prior) {
+        if (value === '')
+          Reflect.deleteProperty(process.env, key,);
+        else
+          process.env[key] = value;
+      }
+    },
+  };
+  return await fn();
+}
+
+/**
+ Builds one fresh stand-in world with an evaluation ISO source and world JSON.
+
+ @param world - world flags
+
+ @returns world paths and reset
+ */
+async function worldOf(world: Record<string, unknown> = {},): Promise<World> {
+  /**
+   Folder this case owns.
+   */
+  const folder = await mkdtemp(join(SCRATCH, 'case-',),);
+  /**
+   Host root stand-in.
+   */
+  const root = join(
+    folder,
+    'host-root',
+  );
+  /**
+   SSH stand-in state folder.
+   */
+  const state = join(
+    folder,
+    'ssh-state',
+  );
+  await mkdir(
+    join(
+      root,
+      HYPERV_BASE_FOLDER_NAME,
+    ),
+    { recursive: true, },
+  );
+  await mkdir(
+    state,
+    { recursive: true, },
+  );
+  /**
+   Stand-in evaluation ISO file.
+   */
+  const iso = join(
+    SCRATCH,
+    `iso-${String(Math.random(),)}`,
+  );
+  await writeFile(
+    iso,
+    STAND_IN_ISO_BYTES,
+  );
+  /**
+   Writes the alias world JSON.
+
+   @param next - world fields to write
+
+   @returns nothing
+   */
+  async function setWorld(next: Record<string, unknown>,): Promise<void> {
+    await writeFile(
+      join(
+        state,
+        'x13-win.json',
+      ),
+      JSON.stringify({
+        mode: 'ok',
+        windowsIsoSource: iso,
+        ...next,
+      },),
+    );
+  }
+  await setWorld(world,);
+  await writeFile(
+    join(
+      state,
+      'hosts.jsonc',
+    ),
+    JSON.stringify({ hosts: { 'x13-win': { backends: ['hyper-v',], }, }, },),
+  );
+  return {
+    root,
+    state,
+    setWorld,
+  };
+}
+
+/**
+ Reads the stand-in host's Hyper-V machine records.
+ */
+async function standInVms(state: string,): Promise<readonly {
+  readonly id: string;
+  readonly name: string;
+  readonly folder: string;
+  readonly diskPath: string;
+  readonly parentPath: string;
+  readonly state: string;
+  readonly computerName: string;
+}[]> {
+  try {
+    return JSON.parse(await readFile(
+      join(
+        state,
+        'x13-win',
+        'hyperv-vms.json',
+      ),
+      'utf8',
+    ),) as readonly {
+      readonly id: string;
+      readonly name: string;
+      readonly folder: string;
+      readonly diskPath: string;
+      readonly parentPath: string;
+      readonly state: string;
+      readonly computerName: string;
+    }[];
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return [];
+  }
+}
+
+/**
+ Whether a path stands.
+ */
+async function pathStands(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return false;
+  }
+}
+
+/**
+ Makes the Windows base and answers its path.
+ */
+async function makeBase(): Promise<string> {
+  return await windowsBaseOf({
+    host: HOST_ENTRY,
+    onLine: function ignore() {},
+  },);
+}
+
+//endregion Fixtures
+
+//region Pure pieces
+
+await describe({
+  name: 'windows machine facts and scripts',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'gives two machines of one base different computer names within 15 characters',
+      fn: async () => {
+        const first = windowsMachineComputerName('win-1',);
+        const second = windowsMachineComputerName('win-2',);
+        expect(first,).toBe('mvm-win-1',);
+        expect(second,).toBe('mvm-win-2',);
+        expect(first,).not.toBe(second,);
+        const longOne = windowsMachineComputerName('windows-machine-with-a-very-long-name-one',);
+        const longTwo = windowsMachineComputerName('windows-machine-with-a-very-long-name-two',);
+        expect(longOne.length,).toBeLessThanOrEqual(15,);
+        expect(longTwo.length,).toBeLessThanOrEqual(15,);
+        expect(longOne,).not.toBe(longTwo,);
+        expect(longOne.startsWith('mvm-',),).toBe(true,);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'makes a differencing child of the read-only base, generation 2 and without checkpoints',
+      fn: async () => {
+        const script = windowsMachineCreateScript({
+          baseDiskPath: String.raw`C:\ProgramData\mvm\base\windows.vhdx`,
+          computerName: 'mvm-win-1',
+          diskPath: String.raw`C:\ProgramData\mvm\windows-win-1\disk.vhdx`,
+          folder: String.raw`C:\ProgramData\mvm\windows-win-1`,
+          machineName: 'mvm-win-1',
+          memoryGiB: 1,
+          vcpus: 4,
+        },);
+        expect(script,).toContain(String.raw`New-VHD -Path 'C:\ProgramData\mvm\windows-win-1\disk.vhdx' -Differencing -ParentPath 'C:\ProgramData\mvm\base\windows.vhdx'`,);
+        expect(script,).toContain('-Generation 2',);
+        expect(script,).toContain('-EnableSecureBoot Off',);
+        expect(script,).toContain('-AutomaticCheckpointsEnabled $false',);
+        expect(script,).not.toContain('Copy-Item',);
+        expect(script,).toContain('MACHINE_ID',);
+        expect(script,).toContain('maker.json',);
+        expect(script,).toContain('$mvmComputer = \'mvm-win-1\'',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'opens PowerShell Direct sessions by VM identifier and keeps the password out of scripts and command lines',
+      fn: async () => {
+        const scripts = [
+          windowsMachineDirectScript({
+            machineId: '11111111-2222-3333-4444-555555555555',
+            name: 'win-1',
+            picturePath: String.raw`C:\ProgramData\mvm\windows-win-1\windows-stall.png`,
+            waitSeconds: 30,
+          },),
+          windowsMachineExecScript({
+            machineId: '11111111-2222-3333-4444-555555555555',
+            words: ['Write-Output', 'hi'],
+          },),
+          windowsMachinePushScript({
+            guestPath: String.raw`C:\Temp\in.bin`,
+            hostPath: String.raw`C:\Temp\in.bin`,
+            machineId: '11111111-2222-3333-4444-555555555555',
+          },),
+          windowsMachinePullScript({
+            guestPath: String.raw`C:\Temp\out.bin`,
+            hostPath: String.raw`C:\Temp\out.bin`,
+            machineId: '11111111-2222-3333-4444-555555555555',
+          },),
+        ];
+        for (const script of scripts) {
+          expect(script,).toContain('New-PSSession -VMId',);
+          expect(script,).not.toContain('New-PSSession -VMName',);
+          expect(script,).toContain('[Console]::In.ReadLine()',);
+        }
+        expect(scripts[0],).toContain('Wait-Job -Job $mvmJob -Timeout 8',);
+        expect(scripts[2],).toContain('Copy-Item -LiteralPath $mvmHost',);
+        expect(scripts[2],).toContain('-ToSession $mvmSession',);
+        expect(scripts[2],).not.toContain('24000',);
+        expect(scripts[3],).toContain('-FromSession $mvmSession',);
+        expect(scripts[3],).not.toContain('$mvmOffset, 18000 -ScriptBlock',);
+        const host = windowsGuestHostScript({
+          credentialsPath: String.raw`C:\ProgramData\mvm\base\windows-credentials.json`,
+          innerScript: scripts[1] ?? '',
+        },);
+        expect(host,).toContain('# mvm-windows-guest-host',);
+        expect(host,).toContain(String.raw`Get-Content -LiteralPath 'C:\ProgramData\mvm\base\windows-credentials.json'`,);
+        expect(host,).toContain('ConvertFrom-Json',);
+        expect(host,).toContain('[Console]::In.ReadToEnd()',);
+        expect(host,).not.toContain('[Console]::Out.WriteLine($mvmPassword)',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'runs a cmd command and a PowerShell command as the other Windows backends do',
+      fn: async () => {
+        const ps = windowsMachineCommandBody({ words: ['Write-Output', 'hi there',], },);
+        expect(ps,).toContain('& \'Write-Output\' \'hi there\'',);
+        expect(ps,).toContain('exit $LASTEXITCODE',);
+        const cmd = windowsMachineCommandBody({ words: ['cmd /c echo out & exit 7',], },);
+        expect(cmd,).toContain('& \'cmd.exe\' \'/c\'',);
+        expect(() => windowsMachineCommandBody({ words: [], },),).toThrow('mvm exec needs a command',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'parses exec markers, guest file facts, picture lines and markers',
+      fn: async () => {
+        const parsed = parseWindowsExecResult('MVM_EXIT 7\nMVM_OUT aGk=\nMVM_ERR ZXI=\n',);
+        expect(parsed === NOT_WINDOWS_EXEC_RESULT,).toBe(false,);
+        if ((typeof parsed) !== 'object')
+          throw new Error('expected markers');
+        expect(parsed.exitCode,).toBe(7,);
+        expect(parsed.stdout.toString('utf8',),).toBe('hi',);
+        expect(parsed.stderr.toString('utf8',),).toBe('er',);
+        expect(parseWindowsExecResult('nothing\n',),).toBe(NOT_WINDOWS_EXEC_RESULT,);
+        expect(parseWindowsGuestFileFacts('GUEST_SHA256 AB\nGUEST_SIZE 3\n',),).toEqual({
+          sha256: 'ab',
+          size: 3,
+        },);
+        expect(parseWindowsPictureLines('PICTURE C:\\a.png\n',),).toEqual({ picturePath: String.raw`C:\a.png`, },);
+        const marker = parseWindowsMachineMarker(JSON.stringify({
+          computerName: 'mvm-win-1',
+          credentialsPath: String.raw`C:\b\c.json`,
+        },),);
+        expect(marker,).toEqual({
+          computerName: 'mvm-win-1',
+          credentialsPath: String.raw`C:\b\c.json`,
+        },);
+        expect(isWindowsMachineFolder(String.raw`C:\ProgramData\mvm\windows-win-1`,),).toBe(true,);
+        expect(isWindowsMachineFolder(String.raw`C:\ProgramData\mvm\linux-1`,),).toBe(false,);
+        expect(windowsMachineFolder({ name: 'win-1', },),).toContain('windows-win-1',);
+        expect(windowsMachineMarkerPath('/r/windows-win-1',),).toBe(`/r/windows-win-1/${WINDOWS_MACHINE_MARKER_FILE}`,);
+      },
+      timeout: 60_000,
+    },),
+  ],
+});
+
+//endregion Pure pieces
+
+//region Against the stand-in host
+
+await describe({
+  name: 'windows machine backend against the host stand-in',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'creates two machines as differencing children, lists them, runs commands both ways, transfers files by hash and destroys one',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            const base = await makeBase();
+            const baseBytes = await readFile(base,);
+            const created = await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-1',
+              vcpus: 2,
+            },);
+            expect(created.osFamily,).toBe('windows',);
+            expect(created.provider,).toBe('hyper-v',);
+            expect(created.sizeLine,).toContain('Windows',);
+            const createdTwo = await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-2',
+              vcpus: 2,
+            },);
+            expect(createdTwo.osFamily,).toBe('windows',);
+            const vms = await standInVms(world.state,);
+            expect(vms,).toHaveLength(2,);
+            const first = vms.find(function byName(vm,) {
+              return vm.name === 'mvm-win-1';
+            },);
+            const second = vms.find(function byName(vm,) {
+              return vm.name === 'mvm-win-2';
+            },);
+            expect(first?.parentPath,).toBe(base,);
+            expect(second?.parentPath,).toBe(base,);
+            expect(first?.id,).not.toBe(second?.id,);
+            expect(first?.computerName,).not.toBe(second?.computerName,);
+            expect(await readFile(base,),).toEqual(baseBytes,);
+            const childBytes = await readFile(first?.diskPath ?? '',);
+            expect(childBytes.equals(baseBytes,),).toBe(false,);
+            expect(first?.folder,).toBe(windowsMachineFolder({ name: 'win-1', },),);
+            const notes = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
+            expect(notes.map(function name(note,) {
+              return note.name;
+            },)
+              .toSorted(),).toEqual(['win-1', 'win-2',],);
+            const listed = await hyperVBackend.list({ host: 'x13-win', },);
+            expect(listed.map(function rowOf(row,) {
+              return row.name;
+            },)
+              .toSorted(),).toEqual(['win-1', 'win-2',],);
+            expect(listed.map(function rowOf(row,) {
+              return row.state;
+            },),).toEqual(['running', 'running',],);
+            await world.setWorld({},);
+            const powershellRun = await hyperVBackend.exec({
+              name: 'win-1',
+              standardInput: 'end',
+              words: ['Write-Output hi',],
+            },);
+            expect(powershellRun.exitCode,).toBe(0,);
+            expect(powershellRun.stdout,).toBe('hi\n',);
+            expect(powershellRun.stderr,).toBe('',);
+            const cmdRun = await hyperVBackend.exec({
+              name: 'win-1',
+              standardInput: 'end',
+              words: ['cmd', '/c', 'echo out & echo err 1>&2 & exit 7',],
+            },);
+            expect(cmdRun.exitCode,).toBe(7,);
+            expect(cmdRun.stdout,).toBe('out\n',);
+            expect(cmdRun.stderr,).toBe('err\n',);
+            await world.setWorld({
+              execStderr: 'err line\n',
+              execStatus: 7,
+              execStdout: 'out line\nlast',
+            },);
+            const exactRun = await hyperVBackend.exec({
+              name: 'win-1',
+              standardInput: 'end',
+              words: ['Write-Output', 'ignored',],
+            },);
+            expect(exactRun.exitCode,).toBe(7,);
+            expect(exactRun.stdout,).toBe('out line\nlast',);
+            expect(exactRun.stderr,).toBe('err line\n',);
+            await world.setWorld({},);
+            const hostIn = join(world.root, 'both.bin',);
+            const bytes = Buffer.from([0, 1, 2, 255, 254, 13, 10,],);
+            await writeFile(hostIn, bytes,);
+            const pushed = await hyperVBackend.pushFile({
+              guestPath: String.raw`C:\Temp\both.bin`,
+              hostPath: hostIn,
+              name: 'win-1',
+            },);
+            expect(pushed,).toBe(String.raw`C:\Temp\both.bin`,);
+            const pulled = await hyperVBackend.pullFile({
+              guestPath: String.raw`C:\Temp\both.bin`,
+              name: 'win-1',
+            },);
+            expect(pulled.equals(bytes,),).toBe(true,);
+            await world.setWorld({ windowsCorruptTransfer: true, },);
+            let refusedPush: unknown;
+            try {
+              await hyperVBackend.pushFile({
+                guestPath: String.raw`C:\Temp\both.bin`,
+                hostPath: hostIn,
+                name: 'win-1',
+              },);
+            }
+            catch (error: unknown) {
+              refusedPush = error;
+            }
+            expect(String(refusedPush,),).toContain('did not match',);
+            let refusedPull: unknown;
+            try {
+              await hyperVBackend.pullFile({
+                guestPath: String.raw`C:\Temp\both.bin`,
+                name: 'win-1',
+              },);
+            }
+            catch (error: unknown) {
+              refusedPull = error;
+            }
+            expect(String(refusedPull,),).toContain('did not match',);
+            await world.setWorld({},);
+            let missingPull: unknown;
+            try {
+              await hyperVBackend.pullFile({
+                guestPath: String.raw`C:\Temp\missing.bin`,
+                name: 'win-1',
+              },);
+            }
+            catch (error: unknown) {
+              missingPull = error;
+            }
+            expect(String(missingPull,),).toContain('GUEST_MISSING',);
+            expect(String(missingPull,),).not.toContain('#< CLIXML',);
+            await hyperVBackend.destroy({
+              by: 'name',
+              word: 'win-1',
+            },);
+            expect((await standInVms(world.state,)).map(function name(vm,) {
+              return vm.name;
+            },),).toEqual(['mvm-win-2',],);
+            const oldFolder = windowsMachineFolder({ name: 'win-1', },);
+            expect(await pathStands(oldFolder,),).toBe(false,);
+            expect((await hyperVBackend.list({ host: 'x13-win', },)).map(function rowOf(row,) {
+              return row.name;
+            },),).toEqual(['win-2',],);
+            await hyperVBackend.destroy({
+              by: 'name',
+              word: 'win-2',
+            },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'cleans a cut-off create on the next create of the same name and leaves one ready note',
+      fn: async () => {
+        const world = await worldOf({ cutOffOnStart: true, },);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            let cutOff: unknown;
+            try {
+              await hyperVBackend.create({
+                host: 'x13-win',
+                image: 'windows',
+                memoryGiB: 1,
+                name: 'win-cut',
+                vcpus: 2,
+              },);
+            }
+            catch (error: unknown) {
+              cutOff = error;
+            }
+            expect(String(cutOff,),).toContain('no machine identifier',);
+            const leftNotes = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
+            expect(leftNotes,).toHaveLength(1,);
+            expect(leftNotes[0]?.state,).toBe('making',);
+            const cutVms = await standInVms(world.state,);
+            expect(cutVms,).toHaveLength(1,);
+            const oldId = cutVms[0]?.id ?? '';
+            await world.setWorld({},);
+            await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-cut',
+              vcpus: 2,
+            },);
+            const notes = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
+            expect(notes,).toHaveLength(1,);
+            expect(notes[0]?.state,).toBe('ready',);
+            const freshId = notes[0]?.state === 'ready' ? notes[0].machineId : '';
+            expect(freshId,).not.toBe(oldId,);
+            const vms = await standInVms(world.state,);
+            expect(vms,).toHaveLength(1,);
+            expect(vms[0]?.id,).toBe(freshId,);
+            await hyperVBackend.destroy({ word: 'win-cut', },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'registers the deadline task with battery settings and its script ends the machine and folder',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            await hyperVBackend.create({
+              deleteAfter: '5m',
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-time',
+              vcpus: 2,
+            },);
+            const notes = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
+            const machineId = notes[0]?.state === 'ready' ? notes[0].machineId : '';
+            const tasks: unknown = JSON.parse(await readFile(
+              join(
+                world.state,
+                'x13-win',
+                'tasks.json',
+              ),
+              'utf8',
+            ),);
+            expect(Object.keys(tasks as Record<string, unknown>,),).toEqual([`mvm-deadline-${machineId}`,],);
+            const folder = windowsMachineFolder({ name: 'win-time', },);
+            const scriptPath = join(
+              folder,
+              'destroy.ps1',
+            );
+            expect(await pathStands(scriptPath,),).toBe(true,);
+            const destroyScript = await readFile(scriptPath, 'utf8',);
+            expect(destroyScript,).toContain(`param([string]$MachineId = '${machineId}')`,);
+            const answer = await runHostPowerShell({
+              alias: 'x13-win',
+              script: destroyScript,
+            },);
+            expect(answer.status,).toBe(0,);
+            expect(await standInVms(world.state,),).toEqual([],);
+            expect(await pathStands(folder,),).toBe(false,);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'says what it waited for and names the thumbnail when Windows never answers',
+      fn: async () => {
+        const world = await worldOf({ windowsNeverAnswers: true, },);
+        await withEnv(
+          envOf({
+            directTimeoutMs: '350',
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            let caught: unknown;
+            try {
+              await hyperVBackend.create({
+                host: 'x13-win',
+                image: 'windows',
+                memoryGiB: 1,
+                name: 'win-silent',
+                vcpus: 2,
+              },);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            const text = String(caught,);
+            expect(text,).toContain('did not answer',);
+            expect(text,).toContain('PowerShell Direct',);
+            expect(text,).toContain('New-PSSession -VMId',);
+            expect(text,).toContain('Thumbnail of the machine saved at'.toLowerCase(),);
+            expect(text,).toContain('windows-machine-stall-',);
+            const notes = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
+            expect(notes,).toHaveLength(1,);
+            await hyperVBackend.destroy({ word: 'win-silent', },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'ends with destroy --all only the machines this checkout made',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-own',
+              vcpus: 2,
+            },);
+            const [ownNote] = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
+            expect(ownNote?.state,).toBe('ready',);
+            const ownId = ownNote?.state === 'ready' ? ownNote.machineId : '';
+            const foreignId = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+            const foreignFolder = join(
+              world.root,
+              'windows-win-foreign',
+            );
+            await mkdir(foreignFolder, { recursive: true, },);
+            await writeFile(join(foreignFolder, 'marker.txt',), 'kept',);
+            const vms = await standInVms(world.state,);
+            await writeFile(
+              join(
+                world.state,
+                'x13-win',
+                'hyperv-vms.json',
+              ),
+              JSON.stringify([
+                ...vms,
+                {
+                  computerName: 'mvm-win-foreign',
+                  diskPath: join(foreignFolder, 'disk.vhdx',),
+                  folder: foreignFolder,
+                  id: foreignId,
+                  mac: '00155D000001',
+                  name: 'mvm-win-foreign',
+                  parentPath: '',
+                  state: 'Running',
+                },
+              ],),
+            );
+            await writeFile(
+              hostNotesPath('windows',),
+              JSON.stringify([
+                ownNote,
+                {
+                  attempt: 'attempt-foreign',
+                  backend: 'hyper-v',
+                  checkout: '/another/checkout',
+                  computer: 'other-computer',
+                  createdAt: '2026-12-26T00:00:00.000Z',
+                  folder: foreignFolder,
+                  machineId: foreignId,
+                  name: 'win-foreign',
+                  pid: 1,
+                  state: 'ready',
+                },
+              ],),
+            );
+            await hyperVBackend.destroyAll();
+            const vmsLeft = await standInVms(world.state,);
+            expect(vmsLeft.map(function id(vm,) {
+              return vm.id;
+            },),).toEqual([foreignId,],);
+            expect((await standInVms(world.state,)).some(function own(vm,) {
+              return vm.id === ownId;
+            },),).toBe(false,);
+            const notes = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
+            expect(notes,).toHaveLength(1,);
+            expect(notes[0]?.name,).toBe('win-foreign',);
+            expect(await readFile(join(foreignFolder, 'marker.txt',), 'utf8',),).toBe('kept',);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+  ],
+});
+
+//endregion Against the stand-in host

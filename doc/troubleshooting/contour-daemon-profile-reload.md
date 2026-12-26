@@ -1,5 +1,11 @@
 # Contour 0.9.0 master starts the old shell after a profile edit
 
+Fixed in Contour's `master` by [our pull request][pr],
+merged at 2026-12-26T17:44:51Z.
+A build from before that,
+such as `contour-git` 0.9.0.r7966.76de8fd7a-1,
+still needs the workaround.
+
 ## Symptom
 
 A new window opens Fish even though `main copy` asks for `/bin/bash --login`.
@@ -357,6 +363,16 @@ Replace the readiness reminder in [the troubleshooting skill][skill] with this t
 > including clean CI in a reproduction repository.
 > Start missing checks this turn.
 > Never ask whether to run them.
+
+## Merged upstream at 2026-12-26T17:44:51Z
+
+Yaraslaut approved [the pull request][pr] with "Thanks" and merged it into `master` as `7f66bd906`.
+The merged files have the same Git hashes as ours,
+and every check that ran on the pull request passed.
+[The issue][issue] is still open,
+because the pull request refers to it without closing it.
+No release holds the fix yet:
+the newest is `v0.8.0.9335`.
 
 [skill]: ../../.agents/skills/troubleshooting-doc/SKILL.md#readiness-check-before-anyone-files
 [issue]: https://github.com/contour-terminal/contour/issues/2446

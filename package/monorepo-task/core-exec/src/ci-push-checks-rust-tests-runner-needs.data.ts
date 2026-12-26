@@ -4,10 +4,11 @@
 
  A need is `user-manager`, a lingering systemd user manager for the job's account, `tool:<name>`, a tool the
  repository-tools step installs from `chromapm.lock.json`, `apt:<package>`, an Ubuntu package, `task:<address>`, a
- Pants task the step runs before the crate's tests, `crates:<folder>`, another crate whose locked dependencies the step
- fetches because a task the tests start builds it offline, or `crates-without-lock:<folder>`, a fixture manifest with no
- tracked `Cargo.lock` whose dependencies the step fetches for a test that resolves it offline. A crate is also tested
- again when a tool it names moves in the lock.
+ Pants task the step runs before the crate's tests, `firefox`, Mozilla's Firefox package when `PATH` has none,
+ `crates:<folder>`, another crate whose locked dependencies the step fetches because a task the tests start builds it
+ offline, `crates-without-lock:<folder>`, a fixture manifest with no tracked `Cargo.lock` whose dependencies the step
+ fetches for a test that resolves it offline, or `runs-alone`, that its tests run while no other crate's tests run. A
+ crate is also tested again when a tool it names moves in the lock.
 
  A crate with a window test also needs what `WINDOW_TEST_NEEDS` names, because its test starts the built program in the
  nested compositor.
@@ -38,6 +39,11 @@ const WINDOW_TEST_NEEDS: readonly string[] = [
  Why a crate with a window test needs `WINDOW_TEST_NEEDS`.
  */
 const WINDOW_TEST_REASON = 'its window test starts the built program in the nested compositor';
+
+/**
+ The need that says a crate's tests start Firefox, which the preparing step installs when `PATH` has none.
+ */
+export const FIREFOX_NEED = 'firefox';
 
 /**
  The crates that need something of the runner.
@@ -212,17 +218,23 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:qt6-wayland',
       'apt:speech-dispatcher',
       'apt:zenity',
+      FIREFOX_NEED,
       'task://package/monorepo-task/core-exec:ci.install-orca',
       'tool:electron',
       'tool:slint-viewer',
       'user-namespaces',
     ],
-    reason: 'its tests start the accessibility registry, a private dbus-daemon, speech-dispatcher and Orca inside bubblewrap, load EGL, and host the windows Orca reads: a zenity dialog, a GTK 4 fixture in Python, a QML fixture, a Slint fixture in slint-viewer (which links libinput and libgbm) and an Electron window. The program and its tests need Orca 51 and Ubuntu has 50, so a task builds 51 with meson and the development packages listed; apt:orca stays for what Orca needs at run time',
+    reason: 'its tests start the accessibility registry, a private dbus-daemon, speech-dispatcher, Firefox and Orca inside bubblewrap, load EGL, and host the windows Orca reads: a zenity dialog, a GTK 4 fixture in Python, a QML fixture, a Slint fixture in slint-viewer (which links libinput and libgbm) and an Electron window. The Firefox browser test needs Mozilla\'s Firefox package where PATH has none, because Ubuntu\'s firefox package is the snap and a Namespace container has no snapd. The program and its tests need Orca 51 and Ubuntu has 50, so a task builds 51 with meson and the development packages listed; apt:orca stays for what Orca needs at run time',
   },
   {
     folder: 'package/pnpm-shadow/cli',
     needs: ['apt:strace',],
     reason: 'its disk work test counts one plain pnpm start under strace',
+  },
+  {
+    folder: 'package/podman/lean',
+    needs: ['runs-alone',],
+    reason: 'its cleanup speed test compares one pass against true on processor time, and while other crates ran beside it took 71.05 times the control against a 48.58 bound (run 51974561335)',
   },
   {
     folder: 'package/search-shadow/cli',
