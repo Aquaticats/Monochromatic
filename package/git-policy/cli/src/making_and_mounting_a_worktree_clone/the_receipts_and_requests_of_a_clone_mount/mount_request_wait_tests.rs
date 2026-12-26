@@ -17,19 +17,21 @@
 
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
-    LastObservation,
     MOUNT_REQUEST_POLL_INTERVAL,
     MountRequest,
     PROVISIONAL_MOUNT_REQUEST_DEADLINE,
     ReceiptStanding,
-    StaleReason,
-    TheRequestsLiveness,
-    WaitRefusal,
     reads_taken,
     standing_of,
     wait_for_answer,
     wait_for_recorded_answer_while_alive,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::the_request_a_clone_receipt_answers::StaleReason;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::the_words_of_a_receipt_wait::{
+    LastObservation,
+    WaitRefusal,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::TheRequestsLiveness;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{

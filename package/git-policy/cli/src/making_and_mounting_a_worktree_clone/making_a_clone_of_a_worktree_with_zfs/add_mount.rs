@@ -27,11 +27,13 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::a
     mount_identity_of,
 };
 /// Recovery advice shared with commands that wait for a receipt.
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{
-    A_FEW_SECONDS,
-    LivenessRead,
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::the_words_of_a_receipt_wait::{
     MOUNT_EVENT_JOURNAL,
     NEXT_RETRY_AFTER_A_DEADLINE,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::{
+    A_FEW_SECONDS,
+    LivenessRead,
     TheRequestsLiveness,
     read_the_requests_liveness,
 };

@@ -58,7 +58,7 @@ const GUIDE_DIGITS_PLACEHOLDER: &str = "<the last four decimal digits of cloneGu
 const NONCE_PLACEHOLDER: &str = "<32 lowercase hex digits>";
 
 /// The event handler logs its own decisions independently of the boot unit.
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::MOUNT_EVENT_JOURNAL;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::the_words_of_a_receipt_wait::MOUNT_EVENT_JOURNAL;
 
 /// The boot unit reports startup reconciliation.
 const SWEEP_UNIT: &str = "reconcile-git-worktree-clone-mounts.service";

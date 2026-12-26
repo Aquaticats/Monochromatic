@@ -7,9 +7,7 @@ use super::{
     the_mount_at,
     wait_for_the_mount_with,
 };
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{
-    TheRequestsLiveness,
-};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::TheRequestsLiveness;
 use std::time::{
     Duration,
     Instant,

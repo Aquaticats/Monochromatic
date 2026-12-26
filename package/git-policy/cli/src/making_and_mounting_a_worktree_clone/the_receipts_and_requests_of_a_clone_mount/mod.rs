@@ -204,7 +204,7 @@ pub mod clone_mount_readiness_file;
 pub mod clone_mount_readiness_file_withdraw;
 
 /// Whether the pool's write round or root's pass keeps a wait alive.
-mod whether_the_pool_or_the_root_half_still_works;
+pub(crate) mod whether_the_pool_or_the_root_half_still_works;
 
 /// What a receipt wait last saw and why it ended.
 pub mod the_words_of_a_receipt_wait;

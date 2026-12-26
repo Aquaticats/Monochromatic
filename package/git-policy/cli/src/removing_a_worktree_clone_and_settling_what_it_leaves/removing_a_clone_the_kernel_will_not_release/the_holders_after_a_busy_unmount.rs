@@ -289,7 +289,6 @@ fn the_own_mount_of(point: &PathBuf) -> HeldMount {
 }
 
 /// Controls stay out of the release executable.
-
 #[cfg(test)]
 #[path = "the_holders_after_a_busy_unmount_tests.rs"]
 mod tests;

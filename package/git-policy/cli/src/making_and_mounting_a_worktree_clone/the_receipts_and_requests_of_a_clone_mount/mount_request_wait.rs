@@ -23,43 +23,30 @@
 //! const receipt = waitForAnswer(folder, request, PROVISIONAL_MOUNT_REQUEST_DEADLINE);
 //! ```
 
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::{
-    BlockingJobError,
-    run_blocking_job,
-};
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 use super::the_request_a_clone_receipt_answers::{
     MountRequest,
     ReceiptStanding,
-    StaleReason,
     standing_of,
 };
 use super::unanswered_requests_during_a_wait::RecordedWait;
 use super::the_words_of_a_receipt_wait::{
+    LastObservation,
     TAG,
+    WaitRefusal,
     tell_once_why,
     timeout_report,
 };
-pub(crate) use super::whether_the_pool_or_the_root_half_still_works::{
+use super::whether_the_pool_or_the_root_half_still_works::{
     A_FEW_SECONDS,
-    A_ROUND_IS_LONG,
     LivenessRead,
-    POOL_KSTAT_ROOT,
-    PROC_ROOT,
-    ROOT_HALF_PROGRAM,
     TheRequestsLiveness,
     read_the_requests_liveness,
 };
 use std::time::Duration;
-
-pub(crate) use super::the_words_of_a_receipt_wait::{
-    LastObservation,
-    MOUNT_EVENT_JOURNAL,
-    NEXT_RETRY_AFTER_A_DEADLINE,
-    WaitRefusal,
-};
 
 /// What:
 ///  The bound on one caller's wait for a matching receipt,
@@ -117,36 +104,6 @@ pub async fn wait_for_answer(
         deadline,
         None,
         &TheRequestsLiveness::dead(),
-    )
-    .await;
-}
-
-/// What:
-///  Wait for the receipt that answers `request`,
-///  going on past `deadline` while the request is alive,
-///  which means the pool's write round is still open or root's pass still runs.
-/// Why:
-///  A removal gave up at 30 s while the pool's write rounds ran 18.7,
-///  30.2 and 15.0 s
-///  and root's pass had started at 14:30:43 and got past its start check at 14:31:25
-///  (owner's report of 2026-12-26).
-///  A dead root half with no open round still ends the wait at the deadline with words that say so.
-///
-/// # Errors
-/// The receipts directory or a file could not be used,
-/// the read could not be given to the blocking pool,
-/// or the wait ended with no matching receipt.
-pub(crate) async fn wait_for_answer_while_alive(
-    folder: &ReceiptsFolder,
-    request: &MountRequest,
-    deadline: Duration,
-) -> Result<CloneMountReceipt, WaitRefusal> {
-    return wait_for_recorded_answer_while_alive(
-        folder,
-        request,
-        deadline,
-        None,
-        &TheRequestsLiveness::live(),
     )
     .await;
 }
