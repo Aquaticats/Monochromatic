@@ -256,7 +256,7 @@ export function tasksJobsRun({
   /**
    What the Oxlint job lints: each package folder whose `BUILD` file declares its Oxlint task.
    */
-  const oxlintTasks = [...packageBuildTexts,].filter(function isOxlintPackage([folder, text,]: readonly [
+  const oxlintTasks = [...packageBuildTexts,].filter(function isOxlintPackage([_folder, text,]: readonly [
     string,
     string,
   ],): boolean {
