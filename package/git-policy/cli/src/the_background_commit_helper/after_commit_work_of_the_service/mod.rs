@@ -13,6 +13,8 @@
 //!   and its stop.
 //! - `service_claim_watch_note_within_a_ceiling.rs`:
 //!   the wait a landing gives the note that names its repository to the next service.
+//! - `finished_work_records_that_go_in_time.rs`:
+//!   the sweep that removes finished work records once the longest reader of each kind is gone.
 //! - `failed_work_records_that_say_why_and_go_in_time.rs`:
 //!   the sweep that removes failed records nothing can use any more,
 //!   and the one line for each kind that failed lately that `doctor` prints.
@@ -151,6 +153,9 @@ pub mod service_retry;
 
 /// The wait a landing gives the note that names its repository to the next service.
 pub mod service_claim_watch_note_within_a_ceiling;
+
+/// The sweep that removes finished work records once no reader of their kind needs them.
+pub mod finished_work_records_that_go_in_time;
 
 /// The sweep that removes failed work records nothing can use any more,
 /// and the one line for each kind that failed lately that `doctor` prints.
