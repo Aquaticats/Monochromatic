@@ -14,7 +14,7 @@
  ```
  */
 
-import { packageTestsShardFoldersOf, } from './ci-push-checks-package-tests-shards.ts';
+import { packageTestsShardWorksOf, } from './ci-push-checks-package-tests-shards.ts';
 import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
 import {
   summaryLinesOf,
@@ -95,21 +95,32 @@ async function runPackageTestsStep(): Promise<void> {
     .SHARD
     ?? '', },);
   /**
-   This leg's packages.
+   This leg's work items: each package whole or one part of it.
    */
-  const folders = packageTestsShardFoldersOf({
+  const works = packageTestsShardWorksOf({
     packages: requiredEnvironment('PACKAGES',),
     shard,
   },);
   // The plan starts this job only for packages to test and never more legs than packages, so an empty leg means the list
   // was lost on the way. Passing it would record that nothing is red.
-  if (folders.length === 0) {
+  if (works.length === 0) {
     failWith({
       message: '::error::PACKAGES names no package for this shard, so nothing would be checked; the plan step writes the list',
       status: 1,
     },);
   }
-  say(`Type checking and testing ${String(folders.length,)} package(s): ${folders.join(' ',)}`,);
+  /**
+   The packages this leg touches, each once.
+   */
+  const folders = [...new Set(works.map(function folderOfWork(work,) {
+    return work.folder;
+  },),),];
+  say(`Type checking and testing ${String(folders.length,)} package(s) in ${String(works.length,)} work item(s): ${
+    works.map(function keyOfWork(work,) {
+      return `${work.folder}#${String(work.partIndex,)}/${String(work.partCount,)}`;
+    },)
+      .join(' ',)
+  }`,);
   // Pants hands a task no RUSTUP_TOOLCHAIN, so the locked toolchain a leg installed is made rustup's default, for the
   // crates its packages' tasks build. Cargo's build folder stays in the checkout, where those tasks look for programs.
   if ((process.env
@@ -123,6 +134,7 @@ async function runPackageTestsStep(): Promise<void> {
    */
   const outcomes = await testPackages({
     folders,
+    works,
     cwd: process.cwd(),
     deadline: startDeadlineOf(startedAt,),
   },);

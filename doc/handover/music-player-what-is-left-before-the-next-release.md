@@ -1,6 +1,6 @@
 # Music player: what is left before the next release
 
-State of 2026-12-26 00:00 (UTC-05:00).
+State of 2026-12-26 00:30 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -31,14 +31,20 @@ The fourth is the trial with a million songs on Android:
     Android's media store;
     the phone's own storage gives paths and is not affected):
     the main thread walks the whole list several times per tap to find the song that was loaded.
-    `perf/music-player-android-app-a-song-of-a-numbered-provider-is-found-without-walking-the-list`;
+    `perf/music-player-android-app-a-song-of-a-numbered-provider-is-found-without-walking-the-list`,
+    read,
+    in its whole check;
   - the page of the list is read again about 75 times a second while songs are measured:
-    `perf/music-player-android-app-only-a-measured-song-on-the-page-reads-the-page-again`.
+    `perf/music-player-android-app-only-a-measured-song-on-the-page-reads-the-page-again`,
+    read,
+    in its whole check.
 - Measuring begins a minute after it was asked for,
   and the first minute of a start computes far more than it must:
   for every row the address is built,
   taken apart and looked up again.
-  `perf/music-player-android-app-a-row-is-asked-by-its-place-and-not-by-its-address`.
+  `perf/music-player-android-app-a-row-is-asked-by-its-place-and-not-by-its-address`,
+  read,
+  in its whole check.
   The release does not wait for it (**Written by Claude**).
 
 Mended and on main,
@@ -61,13 +67,26 @@ the session reads its whole difference before it lands.
   `test/music-player-desktop-app-headphones-and-a-usb-stick-in-a-windows-guest`.
   A restarted sound service no longer pauses,
   and sound is back after about a second.
+  The attempt to open the new output at once is taken out (**Written by Claude**):
+  it saved nothing in the guest,
+  and it was the one way on which a pulled headset could go on loud over the speakers.
   Left:
+  that,
+  its test,
   suite and Clippy on Windows and Linux.
-- A headset pulled and plugged in again on Windows,
-  tried in a guest:
-  `test/music-player-desktop-app-a-headset-pulled-and-plugged-in-a-windows-guest`.
+  It takes the record of the headset along
+  (`test/music-player-desktop-app-a-headset-pulled-and-plugged-in-a-windows-guest`:
+  paused in nine of nine pulls,
+  went on at the same place).
 - Windows notifications that are clicked:
   `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`.
+  A click starts the player once more,
+  which brings the running one to the front.
+  Left:
+  the clicks on a covered and a minimized window,
+  a click after the player has quit,
+  and the Pause button of the measuring notification,
+  which Windows did not show.
 - A song that never answers:
   `fix/music-player-desktop-app-a-song-that-never-answers-does-not-hold-the-player`.
   Seen in the Flatpak:
@@ -87,6 +106,11 @@ the session reads its whole difference before it lands.
 - Flatpak,
   the repository of our own at Cloudflare (D181):
   `feat/music-player-the-flatpak-repository-at-cloudflare`.
+  Read;
+  an upload cut right before its last file was taken for finished,
+  and every client would have got a signature error until the next release:
+  the order of the files changes,
+  and the trial cuts after each of them.
   Afterwards the session makes the storage,
   the program in front of it,
   the signing key with its encrypted backup and the secrets of the release environment.
@@ -97,13 +121,19 @@ the session reads its whole difference before it lands.
 - Four README pictures of Android again
   (Search on the opened Fold in light and dark,
   the opened deck on a phone held sideways in light and dark),
-  running since 23:22:
+  second round since 00:14:
   `docs/music-player-android-app-four-readme-pictures-again`.
 
-## Waits for the owner's phone
+## On the owner's phone, running
 
-- Songs measured in a minute while it charges.
-- The time to read the music folder before and after four folders are asked at once.
+The owner is back and allows trials at any time.
+The unit `mp-phone-after-8` installs the state of main of 00:17 and writes down:
+
+- the songs measured in ten minutes while it charges;
+- the time until the music folder is read,
+  after four folders are asked at once.
+  Before:
+  the folder of 4,423 songs was read 8.5 s to 10.8 s after a fresh start.
 
 ## Not before
 
