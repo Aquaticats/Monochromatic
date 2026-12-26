@@ -27,6 +27,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
     hold,
     list,
 };
+
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::{
     answer,
     waiting,
@@ -172,6 +173,7 @@ The branch moves as soon as the lock is gone. {}",
                 &held_batch,
                 short.as_str(),
                 held_batch.locks.as_slice(),
+                refused.behind_earlier,
             )));
             return Ok(vec![
                 Outcome::Held {

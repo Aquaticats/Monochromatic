@@ -42,13 +42,9 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     parse_merge_shape,
 };
 /// The settled outcome a held commit gives when its locks still stand.
-use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 /// The settlement of the worktree's held commits,
 /// and whether it may remove a lock.
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle;
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
 /// The record of a commit held off its branch by a lock.
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
 /// The landed commit's owed index update.
 use crate::what_a_landed_commit_owes_the_index::owed_index_settle_before_a_command::settle_owed_index_updates;
 /// Real Git.
@@ -155,47 +151,4 @@ pub(super) fn open_merge_and_markers_or_forward(
         }
     }
     return Ok(open_merge);
-}
-
-/// What:
-///  The earlier held commit of the branch this merge is made on that still waits for a lock,
-///  after settling every held commit of the worktree in batch order.
-/// Why:
-///  A merge must never read the branch and land before a held commit of that branch,
-///  and settling first lets a held commit whose lock is gone land on the branch the merge then reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function heldCommitWaitingForThisBranch(session, gitDir): Held | undefined {
-///   const branch = symbolicRefHead(session); if (!branch) return undefined;
-///   for (const [earlier, outcome] of all(session.context, gitDir, Clearing.Proved)) {
-///     if (earlier.reference !== branch) continue;
-///     if (outcome.kind === 'waitsForLocks') return { ...earlier, locks: outcome.locks };
-///   }
-///   return undefined;
-/// }
-/// ```
-pub(super) fn held_commit_waiting_for_this_branch(
-    session: &Session,
-    git_dir: &Path,
-) -> Option<Held> {
-    let named: GitOutput = session.run(&["symbolic-ref", "--quiet", "HEAD"]).ok()?;
-    if !named.succeeded() {
-        return None;
-    }
-    let branch: String = String::from_utf8_lossy(named.stdout.as_slice())
-        .trim()
-        .to_owned();
-    let (settled, _damaged) = held_commit_settle::all(&session.context, git_dir, Clearing::Proved);
-    for (earlier, outcome) in settled {
-        if earlier.reference.bytes() != branch.as_bytes() {
-            continue;
-        }
-        if let Settled::WaitsForLocks(locks) = outcome {
-            let mut held = earlier;
-            held.locks = locks;
-            return Some(held);
-        }
-    }
-    return None;
 }

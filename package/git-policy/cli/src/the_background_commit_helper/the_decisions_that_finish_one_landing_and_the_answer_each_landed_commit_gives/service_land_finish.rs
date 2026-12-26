@@ -25,10 +25,11 @@
 //! The record that finishes a batch and the gate a replay is judged by are declared beside this file:
 //! `service_land_finish_after_the_move.rs` and `service_land_finish_replay_gate.rs`.
 
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     list,
 };
+
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::remove_stale;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::landing_commits::service_land_finish_replay_gate::Settled;
@@ -405,7 +406,7 @@ pub fn settle_a_recorded_hold(
         crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one(
             git,
             &held,
-            crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Proved,
+            crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Proved,
         );
     let seq: u64 = intent.seq;
     log(format!(

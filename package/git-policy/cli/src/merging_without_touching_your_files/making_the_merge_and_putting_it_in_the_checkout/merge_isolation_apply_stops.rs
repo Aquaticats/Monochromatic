@@ -60,7 +60,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed
     render_engine_failure_with_hint,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::POLL_PAUSE;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::{
+    POLL_PAUSE,
+    Watch,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -149,12 +152,25 @@ pub(crate) fn a_round_that_met_a_moved_branch(
     detail: &str,
 ) -> Bail {
     let began: std::time::Instant = std::time::Instant::now();
+    let lock: PathBuf = place.git_dir.join("index.lock");
+    let mut watch: Option<Watch> = lock.parent().and_then(Watch::on);
+    let name: &std::ffi::OsStr = lock.file_name().unwrap_or_default();
     let action: Result<MergeRecoveryAction, _> = loop {
-        match settle_failed_merge(place, record, intent, &mut std::io::stderr()) {
-            Ok(MergeRecoveryAction::IndexHeld(_)) if began.elapsed() < MERGE_LOCK_CEILING => {
-                std::thread::sleep(POLL_PAUSE);
+        let settled: Result<MergeRecoveryAction, _> =
+            settle_failed_merge(place, record, intent, &mut std::io::stderr());
+        let remaining: std::time::Duration = MERGE_LOCK_CEILING.saturating_sub(began.elapsed());
+        if !matches!(settled, Ok(MergeRecoveryAction::IndexHeld(_))) || remaining.is_zero() {
+            break settled;
+        }
+        let pause: std::time::Duration = POLL_PAUSE.min(remaining);
+        match watch.as_ref() {
+            Some(active) => {
+                if !active.wait(pause, name) {
+                    drop(watch.take());
+                    watch = lock.parent().and_then(Watch::on);
+                }
             }
-            other => break other,
+            None => std::thread::sleep(pause),
         }
     };
     return match action {

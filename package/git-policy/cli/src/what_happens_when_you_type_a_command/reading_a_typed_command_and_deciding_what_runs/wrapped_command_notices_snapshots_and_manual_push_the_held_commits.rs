@@ -16,6 +16,7 @@
 //! // showHeldCommits(stripped, checks); heldPushLines(gitDir, context, cwd); commitNameOf(context, held)
 //! ```
 
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 /// Import standard error as a stream whose whole lines a thread of its own writes,
 ///  so the command that says one never waits for the reader of it.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
@@ -102,7 +103,7 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
     let (settled, damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &context,
         git_dir.as_path(),
-        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
     );
     if settled.is_empty() && damaged.is_empty() {
         return;
@@ -130,6 +131,7 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
                     held,
                     commit_name_of(&context, held).as_str(),
                     standing.as_slice(),
+                    crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::after_an_earlier(held),
                 ));
             }
             crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Conflicts {
@@ -190,7 +192,7 @@ pub(super) fn show_held_commits<F: RepositoryFacts>(
 /// ```
 pub(crate) fn held_landed_notice_lines(
     context: &GitContext,
-    held: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held,
+    held: &crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held,
     commit: &str,
     the_index_waits: bool,
 ) -> Vec<String> {
@@ -268,7 +270,7 @@ pub(super) fn held_push_lines(
 /// The name Git gives the held commit in this repository as it is now.
 pub(super) fn commit_name_of(
     context: &GitContext,
-    held: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held,
+    held: &crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held,
 ) -> String {
     let objects: std::path::PathBuf = held.common_dir.join("objects");
     return short_name(

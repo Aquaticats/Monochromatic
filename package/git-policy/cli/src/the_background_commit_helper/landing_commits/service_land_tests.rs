@@ -4427,8 +4427,20 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
             std::fs::remove_file(gone.as_path()).expect("the lock goes while the second is tried");
         }),
     );
+    let (settled_ahead, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &world.context.git,
+        first.git_dir.as_path(),
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Proved,
+    );
+    let held_ahead: Option<Vec<PathBuf>> = settled_ahead.into_iter().find_map(|(earlier, outcome)| {
+        if earlier.reference.bytes() != first.reference.bytes() { return None; }
+        if let crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::WaitsForLocks(locks) = outcome {
+            return Some(locks);
+        }
+        return None;
+    });
     let mut outcomes =
-        land_batch(&world.context, 2, std::slice::from_ref(&second)).expect("answered");
+        crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(&world.context, 2, std::slice::from_ref(&second), held_ahead).expect("answered");
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
     if matches!(outcomes.as_slice(), [Outcome::RetryPrepare { .. }]) {
         second = request(&world, "second", file, "first\nsecond\n");
@@ -4438,7 +4450,7 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
     let _settled = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &world.context.git,
         world.repo.join(".git").as_path(),
-        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
     );
     assert!(
         matches!(outcomes.as_slice(), [Outcome::Landed { .. }]),
@@ -4531,11 +4543,16 @@ fn amend_with_files(
 }
 
 /// Settle every held commit of the worktree.
-fn settle_all(world: &World) -> Vec<(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held, crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled)>{
+fn settle_all(
+    world: &World
+) -> Vec<(
+    crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held,
+    crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled,
+)> {
     return crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &world.context.git,
         world.repo.join(".git").as_path(),
-        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Never,
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
     ).0;
 }
 

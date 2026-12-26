@@ -25,10 +25,11 @@
 //! const lock = indexLockOf(held, intent); const waits = finish(git, held, intent, lock);
 //! ```
 
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     forget,
 };
+
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;

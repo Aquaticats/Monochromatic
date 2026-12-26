@@ -36,10 +36,11 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::promote;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     list,
 };
+
 use std::collections::HashMap;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
@@ -47,6 +48,42 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+
+/// The first pause between looks at a held commit's lock where no watch can be set.
+/// Why this number:
+///  it is the inner lock wait's own fallback pace (`POLL_PAUSE`,
+///  `watching_the_lock_folder.rs`),
+///  whose 50 ms follows the measured holds of Git's own short commands in this repository,
+///  15 to 100 ms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELD_LOCK_POLL_FIRST = 50;
+/// ```
+pub(crate) const HELD_LOCK_POLL_FIRST: Duration = Duration::from_millis(50);
+
+/// The longest pause between looks at a waiting held commit while a watch works.
+/// Why this number:
+///  the watch sees every lock removal at once,
+///  so the pause is only for a Git that ended without touching its lock;
+///  thirty seconds keeps such an end noticed while a long-lived held commit costs one look every
+///  thirty seconds and no more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELD_LOCK_POLL_LARGEST_WITH_WATCH = 30000;
+/// ```
+pub(crate) const HELD_LOCK_POLL_LARGEST_WITH_WATCH: Duration = Duration::from_secs(30);
+
+/// The longest pause between looks at a waiting held commit where no watch can be set.
+/// Why this number:
+///  two seconds keeps a release noticed soon while the looks cost little.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH = 2000;
+/// ```
+pub(crate) const HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH: Duration = Duration::from_secs(2);
 
 /// What a held commit's branch and locks looked like at one look.
 /// Why:

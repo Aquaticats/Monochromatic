@@ -94,6 +94,25 @@ pub fn land_batch(
     return land_batch_announcing(context, seq, requests, &IgnoreAnnouncements);
 }
 
+/// `land_batch` with the earlier held commit of this branch that the caller found waiting ahead.
+/// # Errors
+/// As `land_batch`.
+pub(crate) fn land_batch_with_held_ahead(
+    context: &LandContext,
+    seq: u64,
+    requests: &[CommitRequest],
+    held_ahead: Option<Vec<std::path::PathBuf>>,
+) -> Result<Vec<Outcome>, FailureCode> {
+    return land_batch_timed_with_held_ahead(
+        context,
+        seq,
+        requests,
+        &IgnoreAnnouncements,
+        &mut LandTiming::default(),
+        held_ahead,
+    );
+}
+
 /// `land_batch`,
 /// telling the clients of the batch what it waits for when another program holds the index.
 pub fn land_batch_announcing(
@@ -131,6 +150,20 @@ pub fn land_batch_timed(
     requests: &[CommitRequest],
     announce: &dyn Announcer,
     timing: &mut LandTiming,
+) -> Result<Vec<Outcome>, FailureCode> {
+    return land_batch_timed_with_held_ahead(context, seq, requests, announce, timing, None);
+}
+
+/// `land_batch_timed` with the earlier held commit of this branch that the caller found waiting ahead.
+/// # Errors
+/// As `land_batch_timed`.
+pub(crate) fn land_batch_timed_with_held_ahead(
+    context: &LandContext,
+    seq: u64,
+    requests: &[CommitRequest],
+    announce: &dyn Announcer,
+    timing: &mut LandTiming,
+    held_ahead: Option<Vec<std::path::PathBuf>>,
 ) -> Result<Vec<Outcome>, FailureCode> {
     // What this landing remembers ends with the landing before it: the state the service's loop enters once carries the bytes of
     //  the commits it asked Git for, and a replace ref added to one of them between two landings changes what Git answers for that
@@ -185,8 +218,9 @@ pub fn land_batch_timed(
         //  landing cannot read) keeps Git's own write, unchanged.
         side_reference: crate::the_background_commit_helper::landing_commits::side_reference_written_here::the_plan_of(snapshot.as_ref()),
     };
-    let result: Result<Vec<Outcome>, FailureCode> =
-        land_batch_body(landing, seq, requests, announce, timing, &settings);
+    let result: Result<Vec<Outcome>, FailureCode> = land_batch_body(
+        landing, seq, requests, announce, timing, &settings, held_ahead,
+    );
     // A step ended at its ceiling anywhere else in the landing: the clients are told which, and the commit the batch built, when it
     //  built one, is kept on a side ref. No open intent finishes a batch whose branch has not moved, so nothing lands later.
     if result == Err(FailureCode::StepTooSlow) {

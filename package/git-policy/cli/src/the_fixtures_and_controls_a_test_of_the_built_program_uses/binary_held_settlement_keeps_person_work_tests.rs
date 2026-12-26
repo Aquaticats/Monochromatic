@@ -167,7 +167,7 @@ fn command(
 /// The record of the one held commit of a worktree.
 fn held_record_of(
     repo: &Path
-) -> git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held{
+) -> git_policy_cli::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held {
     let (records, damaged) =
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
     assert_eq!(damaged, Vec::<PathBuf>::new(), "every held record reads");

@@ -20,15 +20,16 @@ use super::{
 };
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     Holding,
     hold,
     path_of,
 };
+
 use crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
+use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
 use crate::the_background_commit_helper::landing_commits::service_journal::{
     write_intent,

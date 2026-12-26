@@ -44,7 +44,7 @@ pub(crate) enum WhatStoodInTheCheckout<'a> {
     /// A merge another command left open in this checkout has not concluded.
     AnOpenMerge(&'a AnOpenMerge),
     /// An earlier held commit of this branch still waits for a lock.
-    HeldCommit(&'a crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held),
+    HeldCommit(&'a crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held),
 }
 
 /// What:

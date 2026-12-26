@@ -21,7 +21,7 @@
 //! console.error(heldAnswer(held, commit, waiting)); for (const line of heldNotices(gitDir)) console.error(line);
 //! ```
 
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
 use std::path::PathBuf;
 
@@ -125,32 +125,6 @@ const HELD_COMMIT_LANDS_BY_ITSELF: &str = "this commit is kept and lands by itse
 const HELD_COMMIT_LANDS_AFTER_AN_EARLIER: &str = "this commit is kept and lands after the earlier held commit of this branch, in the order the commits were made, as soon as the lock is gone: the worktree's service moves the branch past that earlier commit first and then this one while it runs, and a command in that worktree settles them the same way otherwise; a conflict with the branch stays held";
 
 /// What:
-///  Whether an earlier held commit of the same branch and worktree still waits for a lock.
-/// Why:
-///  A person who reads the answer of a held commit is told that it lands after the earlier one
-///  only when that earlier held commit really stands in front of it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function afterAnEarlier(held): boolean {
-///   return list(held.gitDir).some((other) => other.seq < held.seq && sameBranch(other, held) && locksNow(other).length > 0);
-/// }
-/// ```
-pub(crate) fn after_an_earlier(held: &Held) -> bool {
-    let (records, _damaged) =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(held.git_dir.as_path());
-    for earlier in records {
-        if earlier.seq < held.seq
-            && earlier.git_dir == held.git_dir
-            && earlier.reference.bytes() == held.reference.bytes()
-            && !crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::locks_now(&earlier).is_empty()
-        {
-            return true;
-        }
-    }
-    return false;
-}
-/// What:
 ///  The words a commit ends with when a lock nothing proves gone kept its branch write from happening,
 ///  on standard error,
 ///  with exit `0`.
@@ -227,8 +201,9 @@ pub fn waiting(
     held: &Held,
     commit: &str,
     standing: &[PathBuf],
+    lands_after_an_earlier: bool,
 ) -> String {
-    let lands: &str = if after_an_earlier(held) {
+    let lands: &str = if lands_after_an_earlier {
         HELD_COMMIT_LANDS_AFTER_AN_EARLIER
     } else {
         HELD_COMMIT_LANDS_BY_ITSELF

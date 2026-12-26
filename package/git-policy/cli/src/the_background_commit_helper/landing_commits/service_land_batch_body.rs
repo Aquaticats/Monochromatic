@@ -39,12 +39,10 @@ use crate::the_background_commit_helper::landing_commits::service_land_attempt_v
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
 use crate::the_background_commit_helper::landing_commits::service_land_settings::Settings;
-use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::the_background_commit_helper::landing_commits::service_land_hold_a_batch::{
     ARefusedBatch,
     hold_the_batch,
 };
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words;
 use std::path::PathBuf;
@@ -74,12 +72,12 @@ pub(crate) fn land_batch_body(
     announce: &dyn Announcer,
     timing: &mut LandTiming,
     settings: &Settings<'_>,
+    held_ahead: Option<Vec<PathBuf>>,
 ) -> Result<Vec<Outcome>, FailureCode> {
     let mut the: TheAttempt<'_> =
         TheAttempt::of(context, seq, requests, announce, timing, settings)?;
     // A control lets a lock go here, while this new batch is about to be tried.
     service_fault::reach("before-a-batch-reads-the-branch");
-    let held_ahead: Option<Vec<PathBuf>> = locks_of_a_held_commit_ahead(&the);
     loop {
         let attempt_began: Instant = Instant::now();
         the.timing.attempts += 1;
@@ -137,43 +135,6 @@ pub(crate) fn land_batch_body(
         }
         return Ok(finish_the_attempt(&mut the, built, held, &refreshed));
     }
-}
-
-/// What:
-///  The locks that keep an earlier held commit of this branch off it,
-///  after settling every held commit of this worktree in batch order.
-/// Why:
-///  A new commit of a branch may never pass an earlier held commit of that branch,
-///  and a held commit whose lock is gone lands now so the new batch reads the branch it left.
-///  A held commit that conflicts or cannot be moved stands in nobody's way,
-///  and only a wait for locks holds the new batch behind it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function locksOfAHeldCommitAhead(the): PathBuf[] | undefined {
-///   const settled = all(the.git, the.first.gitDir, Clearing.Proved);
-///   for (const [earlier, outcome] of settled) {
-///     if (earlier.reference.bytes() !== the.first.reference.bytes()) continue;
-///     if (outcome.kind === 'waitsForLocks') return outcome.locks;
-///   }
-///   return undefined;
-/// }
-/// ```
-fn locks_of_a_held_commit_ahead(the: &TheAttempt<'_>) -> Option<Vec<PathBuf>> {
-    let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
-        &the.git,
-        the.first.git_dir.as_path(),
-        Clearing::Proved,
-    );
-    for (earlier, outcome) in settled {
-        if earlier.reference.bytes() != the.first.reference.bytes() {
-            continue;
-        }
-        if let Settled::WaitsForLocks(locks) = outcome {
-            return Some(locks);
-        }
-    }
-    return None;
 }
 
 /// What:

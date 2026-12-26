@@ -31,14 +31,15 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_out
 use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one;
+use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
-    Clearing,
     HolderIdentity,
     WaitingState,
     holder_alive,
     live_git_holder,
     waiting_state_now,
 };
+
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::{
     Handled,
     RecoveryReport,
@@ -46,6 +47,9 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_lock_watch::HeldWatch;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::{
     Fingerprint,
+    HELD_LOCK_POLL_FIRST,
+    HELD_LOCK_POLL_LARGEST_WITH_WATCH,
+    HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH,
     HeldWait,
     WaitingSeen,
     records_of,
@@ -56,10 +60,11 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     path_of,
 };
+
 use std::collections::{
     HashMap,
     HashSet,
@@ -75,54 +80,6 @@ use std::sync::atomic::{
 };
 use std::time::Duration;
 use tokio::sync::mpsc::UnboundedSender;
-
-/// The first pause between looks at a held commit's lock where no watch can be set.
-/// Why this number:
-///  it is the inner lock wait's own fallback pace (`POLL_PAUSE`,
-///  `watching_the_lock_folder.rs`),
-///  whose 50 ms follows the measured holds of Git's own short commands in this repository,
-///  15 to 100 ms.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const HELD_LOCK_POLL_FIRST = 50;
-/// ```
-pub(crate) const HELD_LOCK_POLL_FIRST: Duration = Duration::from_millis(50);
-
-/// The longest pause between looks at a waiting held commit while a watch works.
-/// Why this number:
-///  the watch sees every lock removal at once,
-///  so the pause is only for a Git that ended without touching its lock;
-///  thirty seconds keeps such an end noticed while a long-lived held commit costs one look every
-///  thirty seconds and no more.
-/// Measured on 2026-12-26 in a guest with about 2,000 sleeping
-///  processes:
-/// one look at the same lock with the same holder starts no program and writes and
-///  syncs nothing;
-/// cost is one ref read,
-/// stat calls on the lock and pid files and one /proc/pid
-///  read of the holder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const HELD_LOCK_POLL_LARGEST_WITH_WATCH = 30000;
-/// ```
-pub(crate) const HELD_LOCK_POLL_LARGEST_WITH_WATCH: Duration = Duration::from_secs(30);
-
-/// The longest pause between looks at a waiting held commit where no watch works.
-/// Why this number:
-///  without a watch the pause is also how a lock removal is noticed;
-///  two seconds keeps that quick while a long-lived held commit costs one look every two seconds
-///  and no more.
-/// Measured on 2026-12-26 in a guest with about 2,000 sleeping processes:
-/// one
-///  look at the same lock with the same holder starts no program and writes and syncs nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH = 2000;
-/// ```
-pub(crate) const HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH: Duration = Duration::from_secs(2);
 
 /// The service's memory of the held commits it looked at.
 pub(crate) struct HeldService {
@@ -141,7 +98,7 @@ pub(crate) struct HeldService {
     skip: HashSet<u64>,
     /// Whether this look follows a pause,
     /// the only look that tries a waiting record again unchanged.
-    pause: bool,
+    pub(crate) pause: bool,
 }
 
 impl HeldService {
@@ -191,20 +148,6 @@ impl HeldService {
             HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH
         };
         self.fallback = self.fallback.saturating_mul(2).min(largest);
-    }
-
-    /// What:
-    ///  Marks the next look as one that follows a pause.
-    /// Why:
-    ///  Only a pause tries a waiting record whose branch and locks are unchanged,
-    ///  for a Git that ended without touching its lock.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// service.pause_due()
-    /// ```
-    pub(crate) fn pause_due(&mut self) {
-        self.pause = true;
     }
 
     /// What:

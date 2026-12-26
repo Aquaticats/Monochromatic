@@ -90,6 +90,12 @@ pub mod the_commit_command;
 /// and the update that pays it.
 pub mod what_a_landed_commit_owes_the_index;
 
+/// The fields a commit kept off its branch is recorded with.
+pub mod the_fields_of_a_commit_kept_off_its_branch;
+
+/// Whether a settlement of a held commit may clear a reference lock it proves stale.
+pub mod whether_a_settlement_may_clear_a_reference_lock;
+
 /// The push the wrapper makes after each commit,
 /// the push you type,
 /// and what happens when someone else pushed first,

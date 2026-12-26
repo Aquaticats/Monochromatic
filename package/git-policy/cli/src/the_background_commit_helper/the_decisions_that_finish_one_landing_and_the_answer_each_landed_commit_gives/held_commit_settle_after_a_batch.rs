@@ -12,10 +12,11 @@
 //! ```
 
 /// The held commit's record and its removal.
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     forget,
 };
+
 /// The branch's value now,
 /// and whether a commit is below it.
 use crate::the_background_commit_helper::landing_commits::held_commit_replay::value_now;

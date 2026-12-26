@@ -39,7 +39,7 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
 };
 
 use crate::the_background_commit_helper::landing_commits::service_captures::CaptureMemory;
-use crate::the_background_commit_helper::landing_commits::service_land::land_batch_timed;
+use crate::the_background_commit_helper::landing_commits::service_land::land_batch_timed_with_held_ahead;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::storage_failure;
 use crate::the_background_commit_helper::landing_commits::service_journal::{
@@ -222,7 +222,17 @@ pub(crate) fn land_group(
     }
     let mut landing: LandTiming = LandTiming::default();
     let landing_began: Instant = Instant::now();
-    let result = land_batch_timed(context, *seq, &requests, &announce, &mut landing);
+    let held_ahead: Option<Vec<std::path::PathBuf>> = requests
+        .first()
+        .and_then(|first| return locks_of_a_held_commit_ahead(context, first));
+    let result = land_batch_timed_with_held_ahead(
+        context,
+        *seq,
+        &requests,
+        &announce,
+        &mut landing,
+        held_ahead,
+    );
     // What: The next commit in this worktree is handed a finished shadow the service renamed out of the pool before it asked.
     // Why:  The rename is the call that waited seconds on this volume, and doing it here — on a thread of its own, after this
     //       landing — takes it off every commit's wait while leaving every check the claim makes with the commit. It runs
@@ -321,3 +331,39 @@ pub(crate) fn land_group(
 #[cfg(test)]
 #[path = "service_server_land_group_tests.rs"]
 mod tests;
+
+/// What:
+///  The locks that keep an earlier held commit of this branch off it,
+///  after settling every held commit of this worktree in batch order.
+/// Why:
+///  A new commit of a branch may never pass an earlier held commit of that branch,
+///  and a held commit whose lock is gone lands now so the new batch reads the branch it left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function locksOfAHeldCommitAhead(context, first): PathBuf[] | undefined {
+///   const settled = all(context.forTheRepository(first.gitDir, first.repository).git, first.gitDir, Clearing.Proved);
+///   for (const [earlier, outcome] of settled) if (outcome.kind === 'waitsForLocks' && earlier.reference === first.reference) return outcome.locks;
+/// }
+/// ```
+fn locks_of_a_held_commit_ahead(
+    context: &LandContext,
+    first: &CommitRequest,
+) -> Option<Vec<std::path::PathBuf>> {
+    let named: LandContext =
+        context.for_the_repository(first.git_dir.as_path(), first.repository.as_path());
+    let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &named.git,
+        first.git_dir.as_path(),
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Proved,
+    );
+    for (earlier, outcome) in settled {
+        if earlier.reference.bytes() != first.reference.bytes() {
+            continue;
+        }
+        if let crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::WaitsForLocks(locks) = outcome {
+            return Some(locks);
+        }
+    }
+    return None;
+}

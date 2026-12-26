@@ -22,10 +22,8 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
     Arrival,
     wait_next,
 };
-use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::{
-    HELD_LOCK_POLL_FIRST,
-    HeldService,
-};
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::HeldService;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::HELD_LOCK_POLL_FIRST;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::HeldWait;
 use std::path::Path;
 use std::sync::Arc;
@@ -178,4 +176,18 @@ fn effective_wait(
         return wait.min(held.fallback_pause);
     }
     return wait;
+}
+
+impl HeldService {
+    /// What:
+    ///  Marks the next look as one that follows a pause.
+    /// Why:
+    ///  Only a pause tries a waiting record whose branch and locks are unchanged,
+    ///  for a Git that ended without touching its lock.
+    ///
+    /// In TS you'd write (pseudocode):
+    ///
+    pub(crate) fn pause_due(&mut self) {
+        self.pause = true;
+    }
 }

@@ -40,6 +40,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_recor
     hex_of_path,
     path_of_hex,
 };
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use std::path::{
     Path,
     PathBuf,
@@ -65,42 +66,6 @@ const RECORD_LIMIT: u64 = 1 << 20;
 
 /// Separates the items of one field.
 const ITEM: &str = "\t";
-
-/// One commit a reference lock keeps off its branch.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Held {
-    /// The batch number in the journal.
-    pub seq: u64,
-    /// The folder of the journal that holds the batch's intent.
-    pub journal: PathBuf,
-    /// The worktree root.
-    pub repository: PathBuf,
-    /// The common Git directory.
-    pub common_dir: PathBuf,
-    /// The worktree's own Git directory,
-    /// which holds this record.
-    pub git_dir: PathBuf,
-    /// The branch,
-    /// by the bytes Git printed for its name.
-    pub reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
-    /// The branch before the batch.
-    pub old: String,
-    /// The branch after the batch.
-    pub new: String,
-    /// The commit each request became,
-    /// in the order of the batch.
-    pub commits: Vec<String>,
-    /// The real index whose entries the batch updates.
-    pub index: PathBuf,
-    /// The message the branch move writes in the reflog,
-    /// byte for byte.
-    pub reflog: Vec<u8>,
-    /// The locks that stood when the branch write did not happen.
-    pub locks: Vec<PathBuf>,
-    /// When the commit was held,
-    /// as ISO 8601.
-    pub created: String,
-}
 
 /// What:
 ///  What a landing knows about a batch it is about to hold behind a reference lock.

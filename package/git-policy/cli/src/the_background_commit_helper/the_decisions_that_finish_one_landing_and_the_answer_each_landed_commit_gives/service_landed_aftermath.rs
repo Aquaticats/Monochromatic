@@ -30,10 +30,11 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 /// A diagnostics line.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// The record of a held commit.
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     self,
-    Held,
 };
+
 /// The words a held commit ends with.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words;
 /// The commit an amend makes when the branch moved under it.
@@ -354,7 +355,7 @@ pub(crate) fn the_held_ending(
         held,
         short.as_str(),
         waiting,
-        held_commit_words::after_an_earlier(held),
+        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::after_an_earlier(held),
     );
     // What: The held commit's words go to the thread that writes standard error.
     // Why:  The exit status already says the result, and a reader that stopped draining must not

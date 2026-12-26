@@ -105,7 +105,6 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 };
 /// What stands in front of the merge before it reads the branch's settings and paths.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_what_stands_in_front_of_the_merge::{
-    held_commit_waiting_for_this_branch,
     merge_shape_or_forward,
     open_merge_and_markers_or_forward,
     settle_owed_update_before_the_round,
@@ -204,7 +203,9 @@ pub(crate) fn attempt_round(
     let at_the_top: GitContext = rooted(&session.context);
     settle_owed_update_before_the_round(&at_the_top, root, git_dir);
 
-    let held_ahead: Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held> = held_commit_waiting_for_this_branch(&session, git_dir);
+    let held_ahead: Option<
+        crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held,
+    > = input.held_ahead.cloned();
     let (shape, reference): (MergeShape, String) =
         merge_shape_or_forward(input, &session, git_dir)?;
     // What: the merge another command left open in this checkout is waited for before this one reads anything.

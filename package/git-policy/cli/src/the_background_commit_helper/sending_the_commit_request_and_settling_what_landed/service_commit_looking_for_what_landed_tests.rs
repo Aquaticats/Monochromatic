@@ -344,7 +344,7 @@ fn the_held_record_of_the_open_batch_of_a_request_is_found() {
         &[held_commit.as_str()],
     );
     write_intent(journal.as_path(), &record).expect("the open record");
-    let held: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held {
+    let held: crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held = crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held {
         seq: 9,
         journal: journal.clone(),
         repository: git_dir.parent().expect("the worktree").to_path_buf(),
