@@ -163,30 +163,35 @@ states no order either.
 ### The smallest safe rule for an unpromised order
 
 **Written by Claude.**
-Today `take_pulled_out` in
-`package/music-player/desktop-app/src/output_cpal.rs:820` consumes a default
-change as `note=1`,
-then at `output_cpal.rs:863-864` sets
-`ready_new_default = true` whenever the old endpoint is still in the active
-list;
-`take_default_ready` (`output_cpal.rs:886`) lets the keeper start
-`Recovery::starting_ready` (`package/sound-engine/core-rust/src/output_keeper.rs:233-238`),
-which opens the new default with no settle wait.
-If Windows ever delivered `OnDefaultDeviceChanged` before the old endpoint
-left the active list,
-the player would treat a pulled headset as a deliberate
-move and play on the other output at once.
-The smallest safe rule:
-a default move is only trusted as a move after the old
-endpoint has stayed in the active list for the settling time
-(`SETTLE_AFTER_LOSS`,
-1 s);
-a move whose old endpoint disappears within that
-time is judged pulled out and pauses.
-That needs a recorded move time in `OutputCpal` and a re-check in the keeper's
-open path,
-more than a few lines,
-so it was written down and not built.
+Round 4 added an immediate first try after a default change:
+`ready_new_default` in `output_cpal.rs`,
+`take_default_ready` in the output trait and the backend,
+`Recovery::starting_ready` in `sound-output-recovery`
+and the matching keeper test.
+Here the time without sound after a default change while playing was
+1.445 s,
+1.463 s and 1.481 s,
+not shorter than the 1.1 s measured on the round-3 binary before it,
+so it saves nothing.
+It is also the one path on which a pulled headset could go on loud over the speakers
+if Windows reported the new default before the old endpoint left the active list.
+It was removed in round 6,
+with its tests.
+
+What holds now is the warning in `take_pulled_out`
+and one re-check after the settling time:
+after a loss the keeper waits `SETTLE_AFTER_LOSS` (1 s),
+and just before it opens another output it asks once more whether the old endpoint is still listed
+(`old_output_gone_check` on the output,
+taken before the lost output is dropped and asked in `OutputKeeper::tend_output` before the attempt starts).
+When the old endpoint is gone the player pauses and plays no sound on another output;
+when the person changed the default and the old endpoint stays listed,
+the new default opens and the music goes on.
+The usual order,
+old endpoint gone first,
+still pauses at once.
+`controller_lost_output_pull_order_tests.rs` tests both orders in one settling time
+and a default the person changed.
 
 ## Destroyed
 

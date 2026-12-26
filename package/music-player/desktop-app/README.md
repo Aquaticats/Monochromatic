@@ -3009,10 +3009,10 @@ A paused player stays paused.
   through Windows' own notification;
   when that notification cannot be registered,
   the player logs one warning and goes on without it.
-  When a default change leaves the old device present and the new default known,
-  the new default is tried at once,
-  without the usual settle wait,
-  and the waits begin only when that try fails.
+  After an output is lost,
+  the player waits a second before it opens another,
+  and just before opening asks once more whether the old device is still listed;
+  a headset pulled in that second pauses instead of playing on another output.
   Tried on Windows in a guest
   ([the record](../../../doc/audit/music-player-desktop-a-sound-output-and-a-stick-that-vanish-in-a-windows-guest-2026-12-25.md)):
   a service restart while playing and while paused and a default change while playing and while paused

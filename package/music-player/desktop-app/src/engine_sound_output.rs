@@ -164,15 +164,16 @@ impl SoundOutput for crate::output::Output {
         return crate::output::Output::take_pulled_out(self);
     }
 
-    /// Whether a moved default left the old device present and the new one ready.
-    fn take_default_ready(&mut self) -> bool {
+    /// Whether the old output's device is gone,
+    /// asked right before the next output opens.
+    fn old_output_gone_check(&self) -> Option<Box<dyn Fn() -> bool + Send>> {
         #[cfg(target_os = "windows")]
         {
-            return crate::output::Output::take_default_ready(self);
+            return crate::output::Output::old_output_gone_check(self);
         }
         #[cfg(not(target_os = "windows"))]
         {
-            return false;
+            return None;
         }
     }
 }

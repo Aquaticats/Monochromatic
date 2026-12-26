@@ -37,27 +37,25 @@ the macro owns it.
 - Clippy from `nightly-2026-12-25` with the crate lints (`clippy::shadow-reuse = "deny"`).
 - `#[windows::core::implement(IMMNotificationClient)]` fails.
 - `#[windows::core::implement(windows::Win32::Media::Audio::IMMNotificationClient)]` fails at the same line.
-- Adding `#[allow(clippy::shadow_reuse)]` on the struct clears the error and the build passes.
+- Adding `#[allow(clippy::shadow_reuse)]` on the struct does not clear it.
+- Adding an inner `#![allow(clippy::shadow_reuse)]` at the top of the module clears it.
 
 ## Verified workarounds
 
-Put the allow on the annotated type,
-not across the module:
+Put an inner allow at the top of the module that holds the annotated type:
 
 ```rust
 // Clippy reads the implement macro's generated bindings at the span of its interface token
 // and reports the same token as shadowed by itself; the macro owns those names.
-#[allow(clippy::shadow_reuse)]
-#[windows::core::implement(windows::Win32::Media::Audio::IMMNotificationClient)]
-struct DefaultChanged {
-    // fields
-}
+#![allow(clippy::shadow_reuse)]
 ```
 
+In `output_cpal_windows.rs` that is the module's own top,
+above the imports.
 Tradeoff:
-the allow covers the whole type's generated code,
+the allow covers every item in that small module,
 not only the macro expansion;
-keep the type small and the comment beside the allow.
+keep the module limited to the Windows reads and the callback.
 
 ## What does not work
 
@@ -67,6 +65,9 @@ keep the type small and the comment beside the allow.
   fails.
 - Removing the trait import:
   the `client: IMMNotificationClient` field types no longer resolve.
+- An outer `#[allow(clippy::shadow_reuse)]` on the struct:
+  Clippy still reports the error,
+  because the generated code it checks is not under that outer attribute.
 
 ## Upstream filing decision
 

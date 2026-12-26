@@ -275,9 +275,6 @@ pub struct Output {
     /// unregisters when the output drops.
     #[cfg(target_os = "windows")]
     _default_watch: Option<windows::DefaultWatch>,
-    /// Whether a default move left the old device present and the new one ready.
-    #[cfg(target_os = "windows")]
-    ready_new_default: bool,
     /// What the error callback noted;
     /// the stream is silent until it is looked into.
     noted: Arc<AtomicU8>,
@@ -453,8 +450,6 @@ impl Output {
             default_changed,
             #[cfg(target_os = "windows")]
             _default_watch: default_watch,
-            #[cfg(target_os = "windows")]
-            ready_new_default: false,
             noted: Arc::new(AtomicU8::new(NOTHING)),
             device,
             stream: None,
@@ -815,13 +810,10 @@ impl Output {
         // Why:      A concrete endpoint stream does not follow the default by itself,
         //           so Windows' own notice ends this stream and opens the new default.
         #[cfg(target_os = "windows")]
-        let mut default_moved = false;
-        #[cfg(target_os = "windows")]
         if self.default_changed.load(Ordering::Acquire) {
             self.default_changed.store(false, Ordering::Release);
             self.lost.store(true, Ordering::Release);
             self.noted.store(ROUTE_ENDED, Ordering::Release);
-            default_moved = true;
         }
         let note = self.noted.load(Ordering::Acquire);
         if note == NOTHING {
@@ -857,12 +849,6 @@ impl Output {
             device_gone && !service_restarted(self.opened_service, windows::audio_service());
         #[cfg(not(target_os = "windows"))]
         let pulled = device_gone;
-        // What:     A default move with the old device still listed leaves the new default known and ready.
-        // Why:      The keeper can try it at once instead of waiting the settle time.
-        #[cfg(target_os = "windows")]
-        if default_moved && !device_gone {
-            self.ready_new_default = true;
-        }
         if pulled {
             self.playing.store(false, Ordering::Release);
         }
@@ -882,15 +868,28 @@ impl Output {
         return Flow::Flowing;
     }
 
-    /// Whether a moved default left the old device present and the new one ready.
-    pub fn take_default_ready(&mut self) -> bool {
+    /// Builds a check that asks again right before the next output opens
+    /// whether this output's device is still listed.
+    /// None on systems that do not need it.
+    pub fn old_output_gone_check(&self) -> Option<Box<dyn Fn() -> bool + Send>> {
         #[cfg(target_os = "windows")]
         {
-            return std::mem::take(&mut self.ready_new_default);
+            let opened_on = self.opened_on.clone()?;
+            let opened_service = self.opened_service;
+            return Some(Box::new(move || {
+                let present = windows::output_ids();
+                let gone = pulled_out(
+                    DEVICE_NOT_AVAILABLE,
+                    false,
+                    Some(opened_on.as_str()),
+                    present.as_deref(),
+                );
+                return gone && !service_restarted(opened_service, windows::audio_service());
+            }));
         }
         #[cfg(not(target_os = "windows"))]
         {
-            return false;
+            return None;
         }
     }
 
@@ -950,9 +949,6 @@ mod windows;
 /// ```
 #[path = "output_cpal_judging.rs"]
 mod judging;
-/// The note code the tests use to mean the device was not available.
-#[cfg(test)]
-use judging::DEVICE_NOT_AVAILABLE;
 /// The Windows judging rules,
 /// re-exported for the Windows helpers and their tests.
 #[cfg(any(target_os = "windows", test))]
@@ -964,6 +960,7 @@ use judging::{
 /// The judging rules that hold on every system,
 /// re-exported for this module.
 use judging::{
+    DEVICE_NOT_AVAILABLE,
     NOTHING,
     ROUTE_ENDED,
     ends_stream,

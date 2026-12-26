@@ -125,18 +125,18 @@ pub trait SoundOutput: Send {
     }
 
     /// What:
-    ///     A method with a body in a `trait` is the answer for every output that gives none of its own.
+    ///     A check that answers whether the device this output played on was pulled out since the loss,
+    ///     run once more right before the next output opens.
     /// Why:
-    ///     `true` once when the system moved the default output and the device that played is still there:
-    ///     the new default is known and ready,
-    ///     so the keeper tries it at once.
+    ///     Windows can report a moved default before it reports the old device gone;
+    ///     asking again after the settling time tells a pulled headset from a move the person chose.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// takeDefaultReady?(): boolean; // false when absent
+    /// oldOutputGoneCheck(): (() => boolean) | undefined; // none when the backend cannot say
     /// ```
-    fn take_default_ready(&mut self) -> bool {
-        return false;
+    fn old_output_gone_check(&self) -> Option<Box<dyn Fn() -> bool + Send>> {
+        return None;
     }
 }
 

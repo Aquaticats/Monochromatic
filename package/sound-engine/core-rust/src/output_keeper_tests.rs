@@ -37,8 +37,6 @@ struct State {
     lost: bool,
     /// Whether the output reports a pulled plug once.
     pulled: bool,
-    /// Whether the output reports a moved default whose new one is ready once.
-    default_ready: bool,
     /// How the stream stands.
     flow: Option<Flow>,
 }
@@ -92,11 +90,6 @@ impl SoundOutput for FakeOutput {
     fn take_pulled_out(&mut self) -> bool {
         let mut state = self.state.lock().expect("state");
         return std::mem::take(&mut state.pulled);
-    }
-
-    fn take_default_ready(&mut self) -> bool {
-        let mut state = self.state.lock().expect("state");
-        return std::mem::take(&mut state.default_ready);
     }
 }
 
@@ -266,7 +259,3 @@ fn an_output_without_an_opener_drops_the_ring_producer() {
     assert_eq!(notices, vec![OutputNotice::RingProducerGone]);
     assert!(keeper.output().is_none());
 }
-
-/// Tests of a moved default whose new output is ready at once.
-#[path = "output_keeper_ready_default_tests.rs"]
-mod ready_default_tests;

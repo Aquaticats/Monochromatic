@@ -64,13 +64,3 @@ fn a_press_does_not_cut_the_settling_short() {
     assert!(recovery.is_settling(start));
     assert!(!recovery.is_due(start));
 }
-
-#[test]
-fn a_ready_default_tries_at_once_and_the_waits_begin_only_after_a_refusal() {
-    let start = Instant::now();
-    let mut recovery = Recovery::starting_ready(start);
-    assert!(recovery.is_due(start), "the ready default is tried at once");
-    recovery.refused(start);
-    assert!(!recovery.is_due(start + FIRST_RETRY_WAIT - Duration::from_nanos(1)));
-    assert!(recovery.is_due(start + FIRST_RETRY_WAIT));
-}
