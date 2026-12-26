@@ -449,6 +449,12 @@
     "file": "binary_zfs_leave_out_pool_guest_tests",
     "why": "The leave-out list route against a real OpenZFS pool in the throwaway guest, so it is test-only and joins the folder of what a test of the built program uses."
   },
+  "native/binary/binary_zfs_add_leave_out_diff_grant_guest_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_add_leave_out_diff_grant_guest_tests",
+    "why": "The real-pool arm proving that doctor's printed descendant diff grant lets a non-root account follow its kept leave-out list, so it is test-only and joins the folder of what a test of the built program uses."
+  },
   "native/binary/binary_held_settlement_keeps_person_work_tests.rs": {
     "crate": "cli",
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",

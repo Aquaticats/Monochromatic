@@ -19,12 +19,14 @@ and whose snapshot starts with the checkout dataset's name.
 It asks the pool only while the time spent asking stays under a quarter of the walk time the list recorded,
 then produces the new list from the kept list and the changes and writes it beside the
 binding record keyed by the origin snapshot.
+Before trusting a list it asks `snapshot_that_stands` again after the last pool question,
+so a snapshot destroyed meanwhile ends in the walk.
 An unreadable,
 foreign,
 other-rules or gone list falls through to the next newest,
 at most three tries.
 A refused `diff` permission walks silently and adds one timing note naming the
-`zfs allow -l -u <account> diff <dataset>` command.
+`zfs allow -d -u <account> diff <the main checkout's dataset>` command.
 The slot's lists are removed with its binding record.
 The doctor reports the missing `diff` permission as a hint carrying the same command.
 Its check name is `diff-permission`.
@@ -71,7 +73,9 @@ and asks the pool for each left-out folder's identity in the add's own origin sn
 After the walk or the kept-list route and its list write,
 and before any folder moves,
 the copied nested worktrees registered inside the source are set aside into the trash;
-they are not in the kept list.
+only their moves are left out of this add,
+while their entries stay in the kept list,
+so a worktree whose registration goes while its folder stays is set aside by the next add.
 The add's own destination is not one of them,
 even on a resumed add whose registration already names the slot.
 The kept list is written before the trash folder is made,
@@ -80,7 +84,10 @@ the same add run again writes the list the full walk gives.
 A kept list entry whose folder is already gone from the clone after that is dropped from the new list and its move,
 so a second add beside an earlier worktree fails no add;
 an entry still present is handled as before.
-The real-pool control compares the new list with a full walk of the second origin snapshot after the same nested worktrees are left out.
+The real-pool control compares the new list with a full walk of the second origin snapshot,
+which includes the registered worktree entries.
+A resumed add keeps the kept list its earlier run wrote before the first move:
+it neither follows the list in its own pruned clone nor writes a shorter one over it.
 
 ## The killed add at its list write
 
@@ -186,8 +193,8 @@ A removed object is in a free range and its earlier snapshot answer names its ol
 An object with the same path and change time in both snapshots is skipped.
 So the pool answers object numbers first and needs one request per object in the ranges,
 two for an in-use object.
-The module checks the number of objects in the ranges before asking about any object:
-at or above the `folders_walked` count of the list it answers walk with no object requests.
+The module asks about objects only while the time spent asking stays under a quarter of the walk time the kept list recorded;
+it sets no bound on the count of objects in the ranges against the list's folder count.
 
 The measured counts in `worktree_leave_out_pool_changes_tests.rs`:
 
@@ -198,9 +205,11 @@ The measured counts in `worktree_leave_out_pool_changes_tests.rs`:
   one diff request with one in-use record and two object requests for that object.
 - A folder made with 100,000 files:
   the in-use ranges name 100,001 objects,
-  so one diff request and its records answer walk with zero object requests.
+  so one diff request and its records,
+  with the asking time past the quarter-of-the-walk budget,
+  answer walk with zero object requests.
 - A folder removed with 100,000 files:
-  free ranges are walked with `ZFS_IOC_NEXT_OBJ` on the earlier snapshot until the count reaches the list's folder count,
+  free ranges are walked with `ZFS_IOC_NEXT_OBJ` on the earlier snapshot until the time budget is spent,
   then walk,
   with no `OBJ_TO_STATS` requests for the removed objects.
 
@@ -208,9 +217,9 @@ The real OpenZFS 2.4.4 guest controls in `binary_zfs_leave_out_pool_guest_tests.
 changed file at 64 pool requests:
 a rewritten meta-dnode block reports its unchanged neighbours in the in-use ranges,
 so each reported neighbour costs its two `ZFS_IOC_OBJ_TO_STATS` requests beside the changed object's two.
-Two snapshots far apart,
+The old object-count threshold chose the walk after one diff request for two snapshots far apart
 whose in-use ranges named 183 objects against 108 folders of the kept list,
-chose the walk after the one diff request and asked no object.
+asking no object.
 A non-bogus free range with no removed object costs one `ZFS_IOC_NEXT_OBJ` request and no `ZFS_IOC_OBJ_TO_STATS`;
 the bogus full-space free record from OpenZFS 2.4 is skipped and costs no request.
 The quirk is in [the troubleshooting note](../../../../doc/troubleshooting/zfs-ioc-diff-free-records-name-holes-and-removed-objects.md).
@@ -370,12 +379,15 @@ the prune rule and a view of the current tree.
 - A removed folder and everything below it drop from the list.
 - A renamed folder drops its old path and its new path is walked whole.
 - A new folder is walked whole.
-- A modified kept folder gets one listing to catch a new `.git` marker.
+- A modified kept folder gets one listing to catch a new `.git` marker,
+  and a rule-named folder at a modified path is left out even when the old object number is reused.
 - A modified left-out folder stays left out unless its object number changed,
   in which case it is walked whole.
 - A folder that became tracked is walked whole,
   and a tracked path is never left out.
-- A changed `.git` or trash path is ignored as the full walk ignores it.
+- A change is dropped only when every path it names is one the walk never reads;
+  a folder moved out of `.git` or the trash is walked at its new path,
+  while one moved into either is not walked there.
 
 It answers `LeaveOutAnswer::Walk` with a reason on any unclear input:
 a list of another snapshot or rules version,
@@ -397,6 +409,8 @@ No extra snapshot and no service job are needed.
 The list adds at most 8 MiB of room,
 and a slot keeps at most three lists to try until its binding record is removed.
 The file name is `{slot}.leave-out-list.{guid}.{txg}`.
+The rules version is tied to the rule names by a fingerprint test in `worktree_copy_prune_tests.rs`,
+so changing a name without bumping the version fails the test.
 
 ## What the wiring calls
 
