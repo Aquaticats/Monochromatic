@@ -262,29 +262,6 @@ pub fn remove_if_unheld(
 }
 
 /// What:
-///  Removes the empty `index.lock` of `index` when nothing proves a program uses it,
-///  recording the holder walk in `holders_walked` for the caller's later look.
-/// Why:
-///  The waiter's look reads the same walk the removal made rather than walking again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function removeIfUnheldRecordingTheWalk(platform, index, holdersWalked): Unheld;
-/// ```
-pub(crate) fn remove_if_unheld_recording_the_walk(
-    platform: &Platform,
-    index: &Path,
-    holders_walked: &std::cell::RefCell<Option<HoldersWalk>>,
-) -> Unheld {
-    return remove_when(
-        platform,
-        index,
-        Walk::Recording(holders_walked),
-        Disuse::NoPidFile,
-    );
-}
-
-/// What:
 ///  Removes the empty `index.lock` of `index` when no living program can still need it:
 ///  no readable process holds it open in every namespace this account can see,
 ///  no record names a live maker,
@@ -520,6 +497,19 @@ fn remove_when(
     };
     // A control reaches a kill between the judgement and the rename.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("unheld-judged");
+    let Ok(after_hook) = std::fs::symlink_metadata(lock.as_path()) else {
+        return Unheld::Changed;
+    };
+    if after_hook.dev() != opened.dev()
+        || after_hook.ino() != opened.ino()
+        || after_hook.len() != opened.len()
+        || after_hook.ctime() != opened.ctime()
+        || after_hook.ctime_nsec() != opened.ctime_nsec()
+        || after_hook.mtime() != opened.mtime()
+        || after_hook.mtime_nsec() != opened.mtime_nsec()
+    {
+        return Unheld::Kept;
+    }
     // The proof is journaled before the removal, so a removal that is then cut short still has its reason on record.
     warn(format!("{}", journal_words(&proof)).as_str());
     match (platform.rename)(lock.as_path(), lock_aside.as_path()) {
