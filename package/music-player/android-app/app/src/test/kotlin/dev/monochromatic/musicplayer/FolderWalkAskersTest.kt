@@ -51,6 +51,9 @@ internal class AskingWalkProvider : ContentProvider() {
     /** Folder id whose query throws, or null. */
     var failOn: String? = null
 
+    /** Answer time in milliseconds for a named folder, zero when not listed. */
+    var delayMsByFolder: Map<String, Long> = emptyMap()
+
     /** Counts down when the hanging folder's query starts. */
     val reachedHang: CountDownLatch = CountDownLatch(1)
 
@@ -59,6 +62,9 @@ internal class AskingWalkProvider : ContentProvider() {
 
     /** Folder ids asked, in order, safe to read from the test and the asker threads. */
     val asked: MutableList<String> = Collections.synchronizedList(mutableListOf<String>())
+
+    /** Folder ids whose queries finished, in answer order. */
+    val answered: MutableList<String> = Collections.synchronizedList(mutableListOf<String>())
 
     /** Releases the hanging folder's query. */
     fun releaseHang() {
@@ -84,6 +90,11 @@ internal class AskingWalkProvider : ContentProvider() {
         if (folderId == failOn) {
             throw IllegalStateException("invented folder failure")
         }
+        /** How long this folder's answer takes. */
+        val delayMs: Long = delayMsByFolder[folderId] ?: 0L
+        if (delayMs > 0L) {
+            Thread.sleep(delayMs)
+        }
         /** Columns of this query in the order the provider must place them. */
         val columns: List<String> = projection?.toList().orEmpty()
         /** Cursor over this folder's rows. */
@@ -91,6 +102,7 @@ internal class AskingWalkProvider : ContentProvider() {
         for (row in answers[folderId].orEmpty()) {
             cursor.addRow(columns.map { column -> row[column] }.toTypedArray())
         }
+        answered.add(folderId)
         return cursor
     }
 
@@ -275,6 +287,48 @@ class FolderWalkAskersTest {
         assertEquals(names.map { name -> "$name/song.flac" }.sorted(), four.tracks.map { track -> track.displayPath })
     }
 
+
+
+    /** Answers that arrive backwards still leave rows and batches in walk order. */
+    @Test(timeout = 60_000L)
+    fun answersArrivingBackwardsKeepRowAndBatchOrder() {
+        /** Four folders of forty songs each, more than one hundred and twenty-eight songs. */
+        val names: List<String> = (1..4).map { number -> "F$number" }
+        /** Answers by folder id. */
+        val answers = HashMap<String, List<Map<String, Any?>>>()
+        answers[ASKERS_ROOT] = names.map { name -> askingFolder("$ASKERS_ROOT/$name") }
+        for (name in names) {
+            /** Folder id of this folder. */
+            val folderId = "$ASKERS_ROOT/$name"
+            answers[folderId] = (1..40).map { song -> askingSong("$folderId/$name-$song.flac") }
+        }
+        provider.answers = answers
+        // Walk order is F4, F3, F2, F1; their answers arrive in the opposite order.
+        provider.delayMsByFolder = mapOf(
+            "$ASKERS_ROOT/F4" to 40L,
+            "$ASKERS_ROOT/F3" to 30L,
+            "$ASKERS_ROOT/F2" to 20L,
+            "$ASKERS_ROOT/F1" to 1L,
+        )
+        /** Batches collected with one asker. */
+        val oneBatches: MutableList<List<String>> = mutableListOf()
+        runBlocking {
+            walk(askers = 1) { batch -> oneBatches.add(batch.map { track -> track.displayPath }) }
+        }
+        provider.answered.clear()
+        /** Batches collected with four askers. */
+        val fourBatches: MutableList<List<String>> = mutableListOf()
+        runBlocking {
+            walk(askers = 4) { batch -> fourBatches.add(batch.map { track -> track.displayPath }) }
+        }
+        val arrival: List<String> = synchronized(provider.answered) { provider.answered.toList() }
+        assertEquals(
+            listOf(ASKERS_ROOT, "$ASKERS_ROOT/F1", "$ASKERS_ROOT/F2", "$ASKERS_ROOT/F3", "$ASKERS_ROOT/F4"),
+            arrival,
+        )
+        assertEquals(oneBatches, fourBatches)
+        assertEquals(160, fourBatches.sumOf { batch -> batch.size })
+    }
 
     /** Several askers still compare the walk with the list held before and keep that list when nothing changed. */
     @Test(timeout = 60_000L)

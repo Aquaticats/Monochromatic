@@ -411,7 +411,7 @@ object SafTreeSource {
         onBatch = onBatch,
         listed = listed,
         startDocumentId = startDocumentId,
-        askers = null,
+        askers = FOLDER_ASKERS,
     )
 
     /**
@@ -424,7 +424,7 @@ object SafTreeSource {
         onBatch: (suspend (List<Track>) -> Unit)? = null,
         listed: List<Track>? = null,
         startDocumentId: String? = null,
-        askers: Int? = null,
+        askers: Int = FOLDER_ASKERS,
     ): FolderWalkResult = withContext(Dispatchers.IO) {
         // What:     `val rootDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri)`
         //           declares a read-only `String` local `rootDocumentId`.
@@ -540,11 +540,9 @@ object SafTreeSource {
             treeUri = treeUri,
             projection = PROJECTION,
             scope = this,
-            fixedAskers = askers,
-            songFileOpen = { SongFilesOnTheDrive.isOpen },
         )
-        /** Whether this walk prefetches folders: the adaptive search does, and a fixed count above one. */
-        val useAhead: Boolean = askers == null || askers > 1
+        /** Whether this walk asks several folders ahead: a fixed count above one does. */
+        val useAhead: Boolean = askers > 1
         try {
             while (pending.isNotEmpty()) {
                 // What:     `currentCoroutineContext().ensureActive()` throws a `CancellationException` when the
@@ -566,7 +564,7 @@ object SafTreeSource {
                 // if (allowed > 1) ahead.fill(pending, visited, allowed);
                 // ```
                 if (useAhead) {
-                    ahead.fill(pending = pending, visited = visited)
+                    ahead.fill(pending = pending, visited = visited, askers = askers)
                 }
                 // What:     `val frame: Frame = pending.removeLast()` declares a read-only `Frame`
                 //           local `frame` and POPS it off the stack. `removeLast()` removes and

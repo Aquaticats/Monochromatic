@@ -166,7 +166,7 @@ class FolderWalkAskMeasurementTest {
         /** Matrix named by the caller; a small default keeps a plain test run short. */
         val spec: String = System.getenv("WALK_MEASURE_CELLS") ?: "400:flat:concurrent:1"
         /** Fixed asker counts besides the old baseline of one. */
-        val askersList: List<Int> = (System.getenv("WALK_MEASURE_ASKERS") ?: "2,4,8")
+        val askersList: List<Int> = (System.getenv("WALK_MEASURE_ASKERS") ?: "4")
             .split(',').filter { it.isNotBlank() }.map { it.toInt() }
         for (cell in cellsFrom(spec)) {
             provider.delayMs = cell.delayMs

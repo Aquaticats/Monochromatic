@@ -479,11 +479,13 @@ the figures ask for no change.
   `rust/src/measuring_reads_take_turns.rs`,
   `rust/src/read_ahead_source.rs::for_measuring`).
 - Desktop asks several folders ahead (`folders_read_ahead.rs`);
-  Android's walk now asks folders ahead too when the provider bears it
-  (`SafTreeSource.kt::query`,
+  Android's walk asks four folders ahead (`SafTreeSource.kt::query`,
   `FolderWalkAhead.kt`,
-  `core/FolderWalkAskerSearch.kt`),
-  at most `MAX_UNANSWERED_CALLS` (8) at once and one at a time while a song file is open.
+  `FOLDER_ASKERS`),
+  fixed by measurement:
+  on 400 folders at 5 ms over a provider serving many calls at once,
+  four askers took 0.258 (0.257 to 0.258) of one asker's time and eight took 0.130,
+  and four bounds the answered cursors held to four.
 - Desktop has no battery rule and its current-track worker runs at normal priority
   (`measure.rs::run_sweep`,
   `peak_swap.rs::spawn_current_track_measurement`).

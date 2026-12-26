@@ -47,7 +47,6 @@ class FolderWalkAskingSpeedTest {
         provider.answers = answersOf(InventedTree(folders = SPEED_FOLDERS, deep = false))
         provider.delayMs = SPEED_DELAY_MS
         provider.service = ProviderService.CONCURRENT
-        SongFilesOnTheDrive.isOpen = false
     }
 
     /** Times one whole walk with [askers] fixed and checks it found every folder's song. */

@@ -5,7 +5,6 @@ package dev.monochromatic.musicplayer
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
-import dev.monochromatic.musicplayer.core.FolderWalkAskerSearch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -14,6 +13,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+
+/**
+ * How many folder queries the walk asks ahead at once.
+ * Measured on 400 folders over a provider answering after 5 ms many calls at once, 3 rounds in turns:
+ * four askers took 0.258 (0.257 to 0.258) of one asker's time and eight took 0.130;
+ * four also bounds answered cursors held to four, half of the eight that Android's binder threads would allow.
+ */
+internal const val FOLDER_ASKERS: Int = 4
 
 /** One pending directory in the depth-first walk: the document to list and the path its children hang under. */
 internal data class Frame(
@@ -38,20 +45,19 @@ internal sealed class FolderQueryOutcome {
     ) : FolderQueryOutcome()
 }
 
-/** One query asked ahead of the walk and whether the walk has taken its answer. */
-private class AskedQuery {
-    /** Job asking this folder's query; assigned before it starts. */
-    lateinit var job: Deferred<FolderQueryOutcome>
-
-    /** Whether the walk has taken the answer, so its cursor already belongs to the walk. */
+/** One folder query asked ahead and the walk's deferred answer; held until the walk takes it or closes. */
+private class AskedAhead(
+    /** Document id of the folder asked. */
+    val documentId: String,
+    /** Job of the query, answering with its cursor or failure. */
+    val job: Deferred<FolderQueryOutcome>,
+) {
+    /** Whether the walk has taken the answer, so its cursor is no longer ours to close. */
     var taken: Boolean = false
-
-    /** Whether the query finished and its answer waits for the walk. */
-    var answered: Boolean = false
 }
 
 /**
- * Queries folders ahead of the walk on the walk's coroutine scope.
+ * Queries folders ahead of the walk on the walk's coroutine scope, at most [FOLDER_ASKERS] at once.
  * The walk still pops and processes every folder in the same order, so its list, batches, folder lock reports,
  * completeness and comparison with the held list stay as they were.
  */
@@ -64,91 +70,39 @@ internal class FolderWalkAhead(
     private val projection: Array<String>,
     /** Coroutine scope the askers run in. */
     private val scope: CoroutineScope,
-    /** Fixed number of askers for a measurement, or null to search for the number. */
-    private val fixedAskers: Int?,
-    /** Whether a song file is open on the drive now. */
-    private val songFileOpen: () -> Boolean,
 ) {
-    /** Search for the asker count, or null when [fixedAskers] is given. */
-    private val search: FolderWalkAskerSearch? =
-        if (fixedAskers == null) FolderWalkAskerSearch.forRatesThatJump(MAX_UNANSWERED_CALLS) else null
+    /** Queries asked ahead and not yet taken by the walk; at most [FOLDER_ASKERS] entries. */
+    private val asked: MutableList<AskedAhead> = mutableListOf()
 
-    /** Guards the counters, window and query map shared by the walk and the asker threads. */
-    private val lock: Any = Any()
-
-    /** Queries in flight or waiting to be taken, keyed by folder document id. */
-    private val asked: MutableMap<String, AskedQuery> = HashMap()
-
-    /** Queries started and not yet answered. */
-    private var inFlight: Int = 0
-
-    /** Answered queries the walk has not taken yet. */
-    private var waitingAnswers: Int = 0
-
-    /** When the running rate window began, in nanoseconds. */
-    private var windowStartNanos: Long = System.nanoTime()
-
-    /** Answers counted in the running window. */
-    private var answersInWindow: Int = 0
-
-    /** Number of folder queries allowed at once now. */
-    fun allowed(): Int = synchronized(lock) { allowedLocked() }
-
-    /** Number the search or fixed setting wants now, under the lock. */
-    private fun wantedLocked(): Int = fixedAskers ?: search!!.allowed()
-
-    /** Number allowed under the lock, with the song-file guard of the desktop walk. */
-    private fun allowedLocked(): Int {
-        /** Number the search or fixed setting wants now. */
-        val wanted: Int = wantedLocked()
-        // While a song file is open on the drive, the desktop walk asks only the folder it waits for when the
-        // search would try more than two; that keeps a trial of four from delaying the song read.
-        if (wanted > 2 && songFileOpen()) {
-            return 1
+    /** Starts queries for pending folders, next to be walked first, while fewer than [askers] are asked. */
+    fun fill(pending: ArrayDeque<Frame>, visited: Set<String>, askers: Int = FOLDER_ASKERS) {
+        if (askers <= 1) {
+            return
         }
-        return wanted
-    }
-
-    /** Starts queries for pending folders, next to be walked first, while askers and buffer have room. */
-    fun fill(pending: ArrayDeque<Frame>, visited: Set<String>) {
-        /** Jobs created under the lock and started after it is released. */
-        val starting: MutableList<Deferred<FolderQueryOutcome>> = mutableListOf()
-        synchronized(lock) {
-            /** Askers still allowed in this turn. */
-            var room: Int = minOf(allowedLocked() - inFlight, allowedLocked() - waitingAnswers)
-            /** Index in the pending deque, starting at the stack top the walk takes next. */
-            var index: Int = pending.size - 1
-            while (index >= 0 && room > 0) {
-                /** Folder frame the walk would take at this place. */
-                val frame: Frame = pending[index]
-                index -= 1
-                if (frame.documentId !in visited && !asked.containsKey(frame.documentId)) {
-                    /** Entry of this folder's query. */
-                    val entry: AskedQuery = AskedQuery()
-                    /** Query of this folder, started after the lock is released. */
-                    val job: Deferred<FolderQueryOutcome> = scope.async(start = CoroutineStart.LAZY) {
-                        askAndNote(documentId = frame.documentId, entry = entry)
-                    }
-                    entry.job = job
-                    asked[frame.documentId] = entry
-                    inFlight += 1
-                    starting.add(job)
-                    room -= 1
+        /** Index in the pending deque, starting at the stack top the walk takes next. */
+        var index: Int = pending.size - 1
+        while (index >= 0 && asked.size < askers) {
+            /** Folder frame the walk would take at this place. */
+            val frame: Frame = pending[index]
+            index -= 1
+            // A folder already listed, or already asked by another frame of a loop, is not asked again.
+            if (frame.documentId !in visited && asked.none { entry -> entry.documentId == frame.documentId }) {
+                /** Query of this folder, run on the walk's scope. */
+                val job: Deferred<FolderQueryOutcome> = scope.async(start = CoroutineStart.DEFAULT) {
+                    ask(documentId = frame.documentId)
                 }
+                asked.add(AskedAhead(documentId = frame.documentId, job = job))
             }
-        }
-        for (job in starting) {
-            job.start()
         }
     }
 
     /** Whether [documentId] has a query already asked. */
-    fun has(documentId: String): Boolean = synchronized(lock) { asked.containsKey(documentId) }
+    fun has(documentId: String): Boolean = asked.any { entry -> entry.documentId == documentId }
 
     /** Waits for the already asked query of [documentId], or null when none was asked. */
     suspend fun take(documentId: String): FolderQueryOutcome? {
         /** The asked query being taken, or null when none was asked. */
-        val query: AskedQuery = synchronized(lock) { asked[documentId] } ?: return null
+        val query: AskedAhead = asked.firstOrNull { entry -> entry.documentId == documentId } ?: return null
         try {
             /** Answer of the query. */
             val answer: FolderQueryOutcome = query.job.await()
@@ -158,59 +112,8 @@ internal class FolderWalkAhead(
             discard(query = query)
             throw cancellation
         } finally {
-            synchronized(lock) {
-                if (asked.remove(documentId) === query && query.answered) {
-                    waitingAnswers -= 1
-                }
-            }
+            asked.remove(query)
         }
-    }
-
-    /** Asks one folder's children query, notes its answer for the rate window, and keeps its cursor or failure. */
-    private suspend fun askAndNote(documentId: String, entry: AskedQuery): FolderQueryOutcome {
-        /** What the provider answered or threw. */
-        val answer: FolderQueryOutcome = ask(documentId = documentId)
-        synchronized(lock) {
-            /** Allowed askers when this answer arrived. */
-            val allowedNow: Int = wantedLocked()
-            /** Whether every asker slot was busy when this answer arrived. */
-            val wasFull: Boolean = inFlight >= allowedNow
-            inFlight -= 1
-            entry.answered = true
-            waitingAnswers += 1
-            if (search != null) {
-                judgeRateLocked(wasFull = wasFull)
-            }
-        }
-        return answer
-    }
-
-    /** Counts one answer and lets the search take the rate when enough came with all askers busy. */
-    private fun judgeRateLocked(wasFull: Boolean) {
-        /** Now in nanoseconds. */
-        val now: Long = System.nanoTime()
-        if (!wasFull) {
-            resetWindowLocked(now = now)
-            return
-        }
-        answersInWindow += 1
-        /** How long the running window has run, in nanoseconds. */
-        val elapsed: Long = now - windowStartNanos
-        /** Answers needed before the rate says anything. */
-        val needed: Int = search!!.allowed() * ANSWERS_FOR_A_RATE
-        if (elapsed < WINDOW_NANOS || answersInWindow < needed) {
-            return
-        }
-        /** Answers per second in this window. */
-        val rate: Double = answersInWindow.toDouble() / (elapsed.toDouble() / 1_000_000_000.0)
-        search.next(rate = rate)
-        resetWindowLocked(now = now)
-    }
-
-    /** Starts a new window at [now]. */
-    private fun resetWindowLocked(now: Long) {
-        windowStartNanos = now
-        answersInWindow = 0
     }
 
     /** Asks one folder's children query and keeps its cursor or failure for the walk. */
@@ -233,7 +136,7 @@ internal class FolderWalkAhead(
     }
 
     /** Drops an asked query and closes its cursor if that already arrived. */
-    private fun discard(query: AskedQuery) {
+    private fun discard(query: AskedAhead) {
         if (query.taken) {
             return
         }
@@ -270,25 +173,11 @@ internal class FolderWalkAhead(
 
     /** Cancels every query still held and closes any cursor the walk will not take. */
     fun close() {
-        /** Entries to discard after the map is cleared. */
-        val entries: List<AskedQuery> = synchronized(lock) {
-            /** Every entry held now. */
-            val held: List<AskedQuery> = asked.values.toList()
-            asked.clear()
-            inFlight = 0
-            waitingAnswers = 0
-            held
-        }
+        /** Entries to discard before the list is cleared. */
+        val entries: List<AskedAhead> = asked.toList()
+        asked.clear()
         for (entry in entries) {
             discard(query = entry)
         }
-    }
-
-    private companion object {
-        /** Rate windows last at least this long. */
-        const val WINDOW_NANOS: Long = 200_000_000L
-
-        /** Answers for each allowed asker a window needs before its rate says anything. */
-        const val ANSWERS_FOR_A_RATE: Int = 2
     }
 }
