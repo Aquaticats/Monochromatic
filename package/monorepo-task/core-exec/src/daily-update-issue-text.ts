@@ -6,6 +6,11 @@
  */
 
 import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
+import {
   GITHUB_CHECK_IDS,
   PUSH_CHECKS_WORKFLOW,
 } from './daily-update-github-checks.ts';
@@ -186,19 +191,22 @@ function isGithubCheckId(text: string,): text is GithubCheckId {
  reportMarkerOf('body\n<!-- toolchain-daily-update package=package/a/b task=rust-lint cause=red-on-github -->');
  ```
  */
-export function reportMarkerOf(body: string,): ReportMarker | undefined {
+export function reportMarkerOf(body: string,): Absence<ReportMarker> {
   /**
    Where the report marker begins.
    */
   const start = body.indexOf(REPORT_MARKER_START,);
-  if (start < 0)
-    return undefined;
+  if (start === (-1))
+    return NOTHING_FOUND;
   /**
    Where that marker ends, when it does.
    */
-  const end = body.indexOf(' -->', start + REPORT_MARKER_START.length,);
-  if (end < 0)
-    return undefined;
+  const end = body.indexOf(
+    ' -->',
+    start + REPORT_MARKER_START.length,
+  );
+  if (end === (-1))
+    return NOTHING_FOUND;
   /**
    The marker's fields after its fixed start.
    */
@@ -211,7 +219,7 @@ export function reportMarkerOf(body: string,): ReportMarker | undefined {
    */
   const taskAt = fields.indexOf(MARKER_TASK_SEPARATOR,);
   if (taskAt <= 0)
-    return undefined;
+    return NOTHING_FOUND;
   /**
    The package folder the marker names.
    */
@@ -228,7 +236,7 @@ export function reportMarkerOf(body: string,): ReportMarker | undefined {
    */
   const causeAt = afterTask.indexOf(MARKER_CAUSE_SEPARATOR,);
   if (causeAt <= 0)
-    return undefined;
+    return NOTHING_FOUND;
   /**
    The check and the cause the marker names.
    */
@@ -244,11 +252,11 @@ export function reportMarkerOf(body: string,): ReportMarker | undefined {
     || hasWhitespace(packageDirectory,)
     || hasWhitespace(check,)
     || (!isGithubCheckId(check,)))
-    return undefined;
-  return {
+    return NOTHING_FOUND;
+  return present({
     package: packageDirectory,
     check,
-  };
+  },);
 }
 
 /**

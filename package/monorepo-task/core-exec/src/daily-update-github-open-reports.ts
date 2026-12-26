@@ -15,8 +15,9 @@ import type { PushCheckRun, } from './daily-update-github-checks.ts';
 import {
   type NewestRecord,
   newestRecordOf,
+  passesPackage,
   type RecordsOfRun,
-} from './daily-update-github-judgment.ts';
+} from './daily-update-github-newest-record.ts';
 import {
   askGh,
   failureReason,
@@ -52,7 +53,7 @@ export type PassingReport = {
 
  @param check - the check the marker names
 
- @param packageDirectory - the package the marker names
+ @param package - the package the marker names
 
  @param run - the run whose record passes it
 
@@ -119,11 +120,15 @@ async function passingReports({
   /* oxlint-disable eslint/no-await-in-loop -- one check at a time, and the reads are cached per check. */
   for (const report of open.reports) {
     /**
+     What the issue's own marker names.
+     */
+    const markerRead = reportMarkerOf(report.body,);
+    if (!markerRead.present)
+      continue;
+    /**
      The package and check the issue's own marker names.
      */
-    const marker = reportMarkerOf(report.body,);
-    if (marker === undefined)
-      continue;
+    const marker = markerRead.value;
     if (!newest.has(marker.check,)) {
       /**
        The newest record of the marker's check.
@@ -143,7 +148,15 @@ async function passingReports({
      The newest record of the marker's check.
      */
     const record = newest.get(marker.check,);
-    if ((record?.kind === 'record') && (!record.record.red.includes(marker.package,))) {
+    if (record === undefined)
+      continue;
+    if (
+      (record.kind === 'record')
+      && passesPackage({
+        newest: record,
+        package: marker.package,
+      },)
+    ) {
       passing.push({
         number: report.number,
         marker,
@@ -210,20 +223,28 @@ export async function closePassingReports({
   /* oxlint-disable eslint/no-await-in-loop -- one issue at a time. */
   for (const one of passing) {
     /**
+     The issue number, marker and passing run this report carries.
+     */
+    const {
+      marker,
+      number,
+      run,
+    } = one;
+    /**
      The comment call.
      */
     const comment = {
       args: [
         'issue',
         'comment',
-        String(one.number,),
+        String(number,),
         '--body-file',
         '-',
       ],
       stdin: passingComment({
-        check: one.marker.check,
-        package: one.marker.package,
-        run: one.run,
+        check: marker.check,
+        package: marker.package,
+        run,
       },),
     };
     /**
@@ -234,7 +255,7 @@ export async function closePassingReports({
       request: comment,
     },);
     if (commented.exitCode !== 0) {
-      problems.push(`The passing report #${String(one.number,)} could not be commented on: ${failureReason({
+      problems.push(`The passing report #${String(number,)} could not be commented on: ${failureReason({
         request: comment,
         answer: commented,
       },)}`,);
@@ -247,7 +268,7 @@ export async function closePassingReports({
       args: [
         'issue',
         'close',
-        String(one.number,),
+        String(number,),
       ],
       stdin: '',
     };
@@ -259,14 +280,14 @@ export async function closePassingReports({
       request: close,
     },);
     if (didClose.exitCode !== 0) {
-      problems.push(`The passing report #${String(one.number,)} could not be closed: ${failureReason({
+      problems.push(`The passing report #${String(number,)} could not be closed: ${failureReason({
         request: close,
         answer: didClose,
       },)}`,);
       continue;
     }
-    closed.push(one.number,);
-    effects.log(`closed report #${String(one.number,)} for ${one.marker.package} (${one.marker.check}): run ${String(one.run.id,)} passes it`,);
+    closed.push(number,);
+    effects.log(`closed report #${String(number,)} for ${marker.package} (${marker.check}): run ${String(run.id,)} passes it`,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return closed;

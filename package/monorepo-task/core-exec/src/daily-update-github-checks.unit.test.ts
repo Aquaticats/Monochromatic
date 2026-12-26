@@ -353,8 +353,11 @@ await describe({
         expect(createdBodies(world.ghCalls,),).toEqual([],);
         expect(world.ghCalls
           .filter(call => ['close', 'comment', 'create',].includes(call.args[1] ?? '',)),).toEqual([],);
-        expect(world.logs
-          .join('\n',),).toContain(
+        /**
+         The night's journal lines, joined.
+         */
+        const journal = world.logs.join('\n',);
+        expect(journal,).toContain(
           `package ${BROKEN} (rust-lint) was found red in run 2 at ${UPDATED} and passed in newer run 1 at ${LATER}, so no issue is opened.`,
         );
         expect(result.checks.newlyRed,).toEqual([],);

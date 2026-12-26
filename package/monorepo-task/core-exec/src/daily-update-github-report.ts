@@ -26,8 +26,8 @@ import {
   type Broken,
   judgeWaiting,
   type Judged,
-  type RecordsOfRun,
 } from './daily-update-github-judgment.ts';
+import type { RecordsOfRun, } from './daily-update-github-newest-record.ts';
 import {
   closePassingReports,
   openAfterClosing,
@@ -242,6 +242,48 @@ async function publishOrKeep({
 }
 
 /**
+ Reads the push runs when a waiting entry or an open report needs them, keeping what was waiting when the list fails.
+
+ @param checkEffects - the outside world of the report
+
+ @param needed - whether a waiting entry or an open report needs the runs
+
+ @param problems - where a listing failure is told to the owner
+
+ @returns the runs and whether the listing was read
+
+ @example
+ ```ts
+ const { runs, listed, } = await pushRunsForNight({ checkEffects, needed: false, problems: [], },);
+ ```
+ */
+async function pushRunsForNight({
+  checkEffects,
+  needed,
+  problems,
+}: {
+  readonly checkEffects: CheckEffects;
+  readonly needed: boolean;
+  readonly problems: string[];
+},): Promise<{
+  readonly runs: readonly PushCheckRun[];
+  readonly listed: boolean
+}> {
+  if (!needed)
+    return { runs: [], listed: true, };
+  try {
+    return {
+      runs: await listPushRuns({ checkEffects, },),
+      listed: true,
+    };
+  }
+  catch (error) {
+    problems.push(`GitHub's push runs could not be listed, so their results are read by the next run: ${String(error,)}`,);
+    return { runs: [], listed: false, };
+  }
+}
+
+/**
  Reads GitHub's results of the update's earlier commits and publishes an issue for each package that turned red on them,
  then records this run's commits for a later one.
 
@@ -294,28 +336,27 @@ export async function reportGithubChecks({
    */
   const waiting = state.kind === 'present' ? state.waiting : [];
   /**
+   The open reports as listed.
+   */
+  const listedReports = open.reports;
+  /**
    Whether an open report names a package and check to close.
    */
-  const hasReportsToClose = open.reports.some(function isReport(report,) {
-    return reportMarkerOf(report.body,) !== undefined;
+  const hasReportsToClose = listedReports.some(function isReport(report,) {
+    /**
+     The marker the report body carries, if any.
+     */
+    const marker = reportMarkerOf(report.body,);
+    return marker.present;
   },);
   /**
    The push runs, newest first, empty when no waiting entry or report needs them.
    */
-  let runs: readonly PushCheckRun[] = [];
-  /**
-   Whether the push runs were read.
-   */
-  let listed = true;
-  if ((waiting.length > 0) || hasReportsToClose) {
-    try {
-      runs = await listPushRuns({ checkEffects, },);
-    }
-    catch (error) {
-      listed = false;
-      problems.push(`GitHub's push runs could not be listed, so their results are read by the next run: ${String(error,)}`,);
-    }
-  }
+  const { runs, listed, } = await pushRunsForNight({
+    checkEffects,
+    needed: (waiting.length > 0) || hasReportsToClose,
+    problems,
+  },);
   /**
    Reads one run's records at most once.
    */
@@ -374,23 +415,27 @@ export async function reportGithubChecks({
     },);
   },),);
   /**
+   The issues to publish.
+   */
+  const flatIssues = issues.flat();
+  /**
    The open reports still open after the closing step.
    */
   const openReports: OpenReportsRead = {
     reports: openAfterClosing({
-      reports: open.reports,
+      reports: listedReports,
       closed,
     },),
     problem: open.problem,
   };
-  if ((open.problem !== '') && (issues.flat().length === 0))
+  if ((open.problem !== '') && (flatIssues.length === 0))
     problems.push(`The open issues of the daily update could not be listed, so none was closed: ${open.problem}`,);
   /**
    What came of publishing them.
    */
   const outcomes = await publishOrKeep({
     checkEffects,
-    issues: issues.flat(),
+    issues: flatIssues,
     openReports,
   },);
   /**
@@ -417,7 +462,16 @@ export async function reportGithubChecks({
   },);
   for (const one of judged) {
     for (const passed of one.passedLater) {
-      effects.log(`package ${passed.package} (${passed.check}) was found red in run ${String(passed.foundRun.id,)} at ${passed.foundRun.headSha} and passed in newer run ${String(passed.passedRun.id,)} at ${passed.passedRun.headSha}, so no issue is opened.`,);
+      /**
+       The package, check and runs the journal line names.
+       */
+      const {
+        check,
+        foundRun,
+        package: packageDirectory,
+        passedRun,
+      } = passed;
+      effects.log(`package ${packageDirectory} (${check}) was found red in run ${String(foundRun.id,)} at ${foundRun.headSha} and passed in newer run ${String(passedRun.id,)} at ${passedRun.headSha}, so no issue is opened.`,);
     }
   }
   for (const outcome of outcomes) {
