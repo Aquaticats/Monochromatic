@@ -91,6 +91,11 @@ const SETTLED_PATIENCE: Duration = Duration::from_secs(20);
 /// so the held state is reached in seconds.
 const LOCK_CEILING_MILLIS: &str = "1500";
 
+/// How much older a dead lock stands than any process started after it in these controls:
+/// above the look at living Gits' twenty-millisecond start resolution,
+/// so a wrapper started for the request is never read as a Git that may have made the lock.
+const LOCK_OLDER_THAN_A_NEW_PROCESS_MS: f64 = 100.0;
+
 /// What:
 ///  Runs one wrapped command in `repo` against the service at `runtime`,
 ///  under the bound the wrapper's own command line states.
@@ -222,7 +227,7 @@ fn start_service(
         command.env(variable, value);
     }
     let child: Child = spawn_owned(&mut command).expect("the service starts");
-    let mut service: FixtureService =
+    let service: FixtureService =
         crate::support_fixture_services_of_the_worktrees::start_fixture_service_in(runtime.clone());
     let key: PathBuf = std::fs::canonicalize(git_dir.as_path()).unwrap_or(git_dir);
     service
@@ -257,9 +262,21 @@ fn start_service(
 fn write_dead_lock(repo: &Path) -> (PathBuf, u64) {
     let lock: PathBuf = repo.join(".git/index.lock");
     std::fs::write(&lock, b"").expect("the empty lock");
-    let inode: u64 = std::fs::symlink_metadata(&lock)
-        .expect("the lock's metadata")
-        .ino();
+    let metadata: std::fs::Metadata =
+        std::fs::symlink_metadata(&lock).expect("the lock's metadata");
+    let inode: u64 = metadata.ino();
+    let created_ms: f64 = (metadata.ctime() * 1000 + metadata.ctime_nsec() / 1_000_000) as f64;
+    wait_for_event(
+        "the lock stands older than any process a request starts after it",
+        PATIENCE,
+        &|| return now_ms() - created_ms > LOCK_OLDER_THAN_A_NEW_PROCESS_MS,
+        &|| {
+            return format!(
+                "the lock was made at {created_ms} ms and now is {} ms",
+                now_ms()
+            );
+        },
+    );
     return (lock, inode);
 }
 
@@ -432,8 +449,8 @@ fn start_stand_in_git(
                 ProcessStart::Running {
                     started_at_ms,
                     resolution_ms,
-                } => return now_ms() - started_at_ms > (resolution_ms as f64) + 5.0,
-                ProcessStart::Missing | ProcessStart::Unknown(_) => return false,
+                } => now_ms() - started_at_ms > (resolution_ms as f64) + 5.0,
+                ProcessStart::Missing | ProcessStart::Unknown(_) => false,
             };
         },
         &|| return format!("start: {:?}", resolve_process_start(i64::from(pid))),
