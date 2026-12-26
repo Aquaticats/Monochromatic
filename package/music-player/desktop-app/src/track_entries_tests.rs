@@ -11,13 +11,13 @@
 // What:     `use super::*;` imports everything from the parent module into the test scope.
 // Why:      Tests need the entry types, `track_title_for`, and `track_list_entries`.
 use super::*;
+use crate::template_model::DEFAULT_TRACK_TEMPLATE;
+use crate::track_supporting_line::supporting_line_from_template;
 use search_core::folder_index::{
     UNFILED_FOLDER_NAME,
     folder_index,
 };
-use crate::template_model::DEFAULT_TRACK_TEMPLATE;
 use search_core::track::Track;
-use crate::track_supporting_line::supporting_line_from_template;
 
 // What:     `fn track(display_path: &str) -> Track` test helper: builds a fixture track whose URI is
 //           derived from its display path.

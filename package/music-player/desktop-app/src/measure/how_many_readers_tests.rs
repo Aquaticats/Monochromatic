@@ -4,7 +4,11 @@
 use super::ReaderCount;
 
 /// Runs the search for `windows` windows and returns the readers allowed in each.
-fn search(most: usize, windows: usize, rate: impl Fn(usize) -> f64) -> Vec<usize> {
+fn search(
+    most: usize,
+    windows: usize,
+    rate: impl Fn(usize) -> f64,
+) -> Vec<usize> {
     let mut count = ReaderCount::new(most);
     let mut allowed: Vec<usize> = vec![count.allowed()];
     for _window in 0..windows {
@@ -15,16 +19,29 @@ fn search(most: usize, windows: usize, rate: impl Fn(usize) -> f64) -> Vec<usize
 }
 
 /// Windows of the last hundred in which each number of readers was allowed.
-fn share(allowed: &[usize], readers: usize) -> usize {
-    return allowed.iter().rev().take(100).filter(|now| return **now == readers).count();
+fn share(
+    allowed: &[usize],
+    readers: usize,
+) -> usize {
+    return allowed
+        .iter()
+        .rev()
+        .take(100)
+        .filter(|now| return **now == readers)
+        .count();
 }
 
 #[test]
 fn a_storage_that_loses_with_a_second_reader_keeps_one() {
     // One head: a second reader makes it seek.
-    let allowed = search(28, 300, |readers| return if readers == 1 { 150.0 } else { 60.0 });
+    let allowed = search(28, 300, |readers| {
+        return if readers == 1 { 150.0 } else { 60.0 };
+    });
     assert!(share(&allowed, 1) >= 85, "{allowed:?}");
-    assert!(allowed.iter().all(|readers| return *readers <= 2), "{allowed:?}");
+    assert!(
+        allowed.iter().all(|readers| return *readers <= 2),
+        "{allowed:?}"
+    );
 }
 
 #[test]
@@ -32,7 +49,10 @@ fn a_storage_that_answers_one_request_at_a_time_keeps_one() {
     // As fast with any number: more are not needed.
     let allowed = search(28, 300, |_readers| return 30.0);
     assert!(share(&allowed, 1) >= 85, "{allowed:?}");
-    assert!(allowed.iter().all(|readers| return *readers <= 2), "{allowed:?}");
+    assert!(
+        allowed.iter().all(|readers| return *readers <= 2),
+        "{allowed:?}"
+    );
 }
 
 #[test]
@@ -69,7 +89,11 @@ fn readers_are_taken_away_when_the_rate_falls() {
 /// the windows of a walk on a busy machine,
 /// each with few answers.
 /// Feeds one rate per window and returns the readers allowed in each window.
-fn fed(count: &mut ReaderCount, windows: usize, rate: impl Fn(usize) -> f64) -> Vec<usize> {
+fn fed(
+    count: &mut ReaderCount,
+    windows: usize,
+    rate: impl Fn(usize) -> f64,
+) -> Vec<usize> {
     let mut allowed: Vec<usize> = Vec::new();
     for _window in 0..windows {
         let now: usize = count.allowed();
@@ -90,7 +114,11 @@ fn after_a_lucky_first_window() -> ReaderCount {
     let mut count = ReaderCount::for_rates_that_jump(32);
     count.next(9.0);
     count.next(10.0);
-    assert_eq!(count.allowed(), 4, "the trial of two did not pay, so four are tried");
+    assert_eq!(
+        count.allowed(),
+        4,
+        "the trial of two did not pay, so four are tried"
+    );
     return count;
 }
 
@@ -133,7 +161,11 @@ fn where_rates_jump_a_hard_disk_that_gains_nothing_at_four_ends_on_one() {
     count.next(hard_disk_rate(2));
     assert_eq!(count.allowed(), 4, "two brought nothing, so four are tried");
     count.next(hard_disk_rate(4));
-    assert_eq!(count.allowed(), 1, "four brought nothing either, so it returns to one");
+    assert_eq!(
+        count.allowed(),
+        1,
+        "four brought nothing either, so it returns to one"
+    );
     count.next(hard_disk_rate(1));
     assert_eq!(count.allowed(), 1);
 }
@@ -169,7 +201,11 @@ fn where_rates_jump_one_lucky_window_does_not_set_the_rate_to_beat() {
     count.next(only_waits(1));
     assert_eq!(count.allowed(), 2, "the next trial begins");
     count.next(only_waits(2));
-    assert_eq!(count.allowed(), 4, "two paid off against the usual rate of one");
+    assert_eq!(
+        count.allowed(),
+        4,
+        "two paid off against the usual rate of one"
+    );
 }
 
 #[test]
@@ -193,7 +229,12 @@ fn where_rates_jump_readers_that_bring_nothing_are_still_taken_away() {
 #[test]
 fn where_rates_jump_a_storage_that_loses_with_a_second_reader_keeps_one() {
     let mut count = ReaderCount::for_rates_that_jump(32);
-    let allowed = fed(&mut count, 300, |readers| return if readers == 1 { 150.0 } else { 60.0 });
+    let allowed = fed(&mut count, 300, |readers| {
+        return if readers == 1 { 150.0 } else { 60.0 };
+    });
     assert!(share(&allowed, 1) >= 85, "{allowed:?}");
-    assert!(allowed.iter().all(|readers| return *readers <= 2), "{allowed:?}");
+    assert!(
+        allowed.iter().all(|readers| return *readers <= 2),
+        "{allowed:?}"
+    );
 }

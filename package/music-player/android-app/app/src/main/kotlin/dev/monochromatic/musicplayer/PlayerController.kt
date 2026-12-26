@@ -1198,22 +1198,34 @@ class PlayerController(private val engine: AudioEngine) {
         // ```
         /** Name the loaded track goes by now, or null when none is loaded or nothing names it. */
         val loadedName: String? = loadedUri?.let { uri -> trackAt(indexOfUri(uri))?.displayPath } ?: detachedDisplayPath
+        /** Whether this install ends a load whose kept list was still arriving. */
+        val loading: Boolean = isLoading
         // Before the list, so the owner knows this is the whole list and not a part still arriving.
         isLoading = false
         installParts(built)
         // What:     `pendingSavedSelection = null` drops a saved track that waited for an earlier folder's walk.
-        // Why:      opening another library clears the selection, and no later walk restores the old folder's track.
+        // Why:      opening another library clears the selection, and no later walk restores the old folder's track;
+        //           a place that arrived while the kept list was still arriving waits for this list.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.pendingSavedSelection = null;
+        // if (!loading) this.pendingSavedSelection = null;
         // ```
-        pendingSavedSelection = null
+        if (!loading) {
+            pendingSavedSelection = null
+        }
         queue.clearSelection()
         if (feedSearch) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
         }
         keepLoadedTrack(loadedName)
+        /** Whether playback or a chosen row already names a track after this swap. */
+        val newerChoiceExists: Boolean = loadedUri != null || currentUri() != null
+        if (newerChoiceExists) {
+            pendingSavedSelection = null
+        } else {
+            restorePendingSavedSelection()
+        }
         refresh(followCurrent = true)
     }
 
@@ -1505,17 +1517,19 @@ class PlayerController(private val engine: AudioEngine) {
             if (session.positionSecs > 0.0) {
                 engine.seekTo(session.positionSecs)
             }
-        } else {
-            // What:     `pendingSavedSelection = if (session.selected != null) session else null` remembers a saved
-            //           track the loaded library does not list, and clears the wait when the session selected none.
+        } else if (session.selected != null) {
+            // What:     `pendingSavedSelection = session` remembers a saved track the loaded library does not list.
             // Why:      the media index can lack a track the folder walk still finds, so the saved selection must wait
             //           for that walk instead of being forgotten.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.pendingSavedSelection = session.selected === null ? null : session;
+            // this.pendingSavedSelection = session;
             // ```
-            pendingSavedSelection = if (session.selected != null) session else null
+            pendingSavedSelection = session
+            queue.clearSelection()
+        } else if (!restorePendingSavedSelection()) {
+            // A place that arrived before the kept list restores now when this list holds its track.
             queue.clearSelection()
         }
         refresh(followCurrent = true)

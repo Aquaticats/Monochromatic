@@ -30,7 +30,10 @@ use std::sync::Arc;
 /// `&[..]` borrows the array;
 /// the search halves it,
 /// so it costs a few steps.
-fn runs_starting_by(runs: &[(Range<usize>, usize)], at: usize) -> usize {
+fn runs_starting_by(
+    runs: &[(Range<usize>, usize)],
+    at: usize,
+) -> usize {
     // What: `low` and `high` close in on the first stretch that begins after `at`.
     // Why:  the stretches are sorted by the places before them.
     //
@@ -85,13 +88,19 @@ impl Scope {
         // ```ts
         // return { runs: [[{ start: 0, end: len }, 0]], len };
         // ```
-        return Scope { runs: Arc::new(vec![(0..len, 0)]), len };
+        return Scope {
+            runs: Arc::new(vec![(0..len, 0)]),
+            len,
+        };
     }
 
     /// The positions given one by one,
     /// in the order given;
     /// neighbours that follow each other join into one stretch.
-    pub(crate) fn within(positions: impl IntoIterator<Item = usize>, count: usize) -> Scope {
+    pub(crate) fn within(
+        positions: impl IntoIterator<Item = usize>,
+        count: usize,
+    ) -> Scope {
         // What: `impl IntoIterator<Item = usize>` accepts anything a `for` loop can walk that yields numbers.
         // Why:  callers hand over a `Vec` or one position after another without building a second array.
         //
@@ -121,7 +130,10 @@ impl Scope {
 
     /// The position at place `at` of the scope;
     /// `at` must be below `len`.
-    pub(crate) fn at(&self, at: usize) -> usize {
+    pub(crate) fn at(
+        &self,
+        at: usize,
+    ) -> usize {
         // What: `partition_point` is a binary search for the first element for which the test turns false;
         //       `|run| run.1 <= at` is an arrow function, and `.1` is the second part of the pair.
         // Why:  find the stretch that holds place `at`.
@@ -158,7 +170,10 @@ impl Scope {
 
     /// The place of `position` in the scope,
     /// or `None` when the scope does not hold it.
-    pub(crate) fn place_of(&self, position: usize) -> Option<usize> {
+    pub(crate) fn place_of(
+        &self,
+        position: usize,
+    ) -> Option<usize> {
         // What: `self.runs.iter()` walks the stretches by reference. A list in walk order has one stretch for a page.
         // Why:  the number of stretches, not of tracks, is what this costs.
         //
@@ -182,7 +197,10 @@ impl Scope {
     }
 
     /// Whether two scopes hold the same positions in the same order.
-    pub(crate) fn same_as(&self, other: &Scope) -> bool {
+    pub(crate) fn same_as(
+        &self,
+        other: &Scope,
+    ) -> bool {
         // What: `==` on two arrays compares them element by element. Why: equal stretches are equal scopes,
         //       because neighbours are always joined.
         //
@@ -207,7 +225,10 @@ pub(super) struct Builder {
 /// Filling a builder.
 impl Builder {
     /// Add one position after the ones already there.
-    pub(super) fn push(&mut self, position: usize) {
+    pub(super) fn push(
+        &mut self,
+        position: usize,
+    ) {
         // What: `if let Some(x) = ...` runs only when there is a last stretch; `last_mut` lends it for changing.
         // Why:  a position that follows on lengthens it.
         //
@@ -228,6 +249,9 @@ impl Builder {
 
     /// The finished scope.
     pub(super) fn finish(self) -> Scope {
-        return Scope { runs: Arc::new(self.runs), len: self.len };
+        return Scope {
+            runs: Arc::new(self.runs),
+            len: self.len,
+        };
     }
 }

@@ -23,9 +23,15 @@ use block2::RcBlock;
 /// The workspace,
 /// which knows the setting,
 /// and the name of its notification.
-use objc2_app_kit::{NSWorkspace, NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification};
+use objc2_app_kit::{
+    NSWorkspace,
+    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
+};
 /// The notification and the center that hands it out.
-use objc2_foundation::{NSNotification, NSNotificationCenter};
+use objc2_foundation::{
+    NSNotification,
+    NSNotificationCenter,
+};
 
 /// Nothing is kept here:
 /// the notification center holds the block until the program ends.

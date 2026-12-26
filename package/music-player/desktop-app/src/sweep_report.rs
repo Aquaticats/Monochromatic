@@ -29,15 +29,20 @@ use crate::peakcache::CacheHandle;
 use crate::sweep_gate::SweepGate;
 /// Imports the measure that a report carries.
 use crate::track_measure::TrackMeasure;
+/// Imports the map of one value for each track and its helpers.
+use crate::values_of_tracks::{
+    KeptInLittle,
+    ValuesOfTracks,
+    halves_of,
+    number_of,
+};
 /// Import the decision type the measured callback carries.
 use truepeak_core::Decision;
-/// Import the level type a known fact carries.
-use truepeak_core::facts_of_a_library::Level;
 /// Imports the kind of a level,
 /// which the smaller form keeps.
 use truepeak_core::DecisionKind;
-/// Imports the map of one value for each track and its helpers.
-use crate::values_of_tracks::{KeptInLittle, ValuesOfTracks, halves_of, number_of};
+/// Import the level type a known fact carries.
+use truepeak_core::facts_of_a_library::Level;
 
 /// One track's length and level as the library's own file holds them.
 /// Why:
@@ -119,9 +124,16 @@ impl KeptInLittle for KnownFact {
         // `if let` runs only when there is a level.
         let mut level: Option<Level> = None;
         if let Some(kind) = packed.kind {
-            level = Some(Level { gain: packed.gain, measured_peak: packed.measured_peak, kind });
+            level = Some(Level {
+                gain: packed.gain,
+                measured_peak: packed.measured_peak,
+                kind,
+            });
         }
-        return KnownFact { duration_secs, level };
+        return KnownFact {
+            duration_secs,
+            level,
+        };
     }
 }
 

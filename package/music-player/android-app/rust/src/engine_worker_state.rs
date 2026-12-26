@@ -57,22 +57,20 @@ use std::time::Instant;
 /// ```
 use crate::decode::Source;
 /// What:
-///      `use ringbuf::HeapProd;`.
-///  The WRITE end of a heap-allocated ring buffer (a fixed-size circular queue).
-///  Its sibling `HeapCons<T>` is the READ end.
-///  The worker holds the `HeapProd<f32>`;
-///      the output's callback holds the other half.
-///  Both halves can live on different threads
-///           (single-producer,
-///  single-consumer).
+///      `use monochromatic_sound_engine::RingProducer;`.
+///  The ring's write end with its format,
+///  carryover samples,
+///  play gate and staged next song,
+///  from the shared sound engine crate.
 /// Why:
-///       A lock-free hand-off of `f32` audio samples from the decode thread to the realtime audio thread.
+///      Both players write samples into their ring through this one part
+///      instead of keeping a copy of its carryover and push logic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // a fixed-size lock-free Float32Array queue split into a writer and a reader
+/// import { RingProducer } from "monochromatic-sound-engine";
 /// ```
-use ringbuf::HeapProd;
+use monochromatic_sound_engine::RingProducer;
 
 /// What:
 ///     `use sound_output_recovery::RingHome;`.
@@ -127,37 +125,24 @@ use super::engine_worker_lost_output::Recovery;
 ///  The current AAudio stream,
 ///  owned,
 ///  or `None`.
-///           - `prod: Option<HeapProd<f32>>`.
-///  The ring's WRITE end,
-///  owned,
-///  or `None`.
-///           - `pending: Vec<f32>`.
-///  A growable,
-///  heap-allocated,
-///  OWNED array of `f32` samples.
-///  Siblings:
-///  `&[f32]` (a borrowed view) and `[f32; N]` (a fixed-size stack array);
-///  we use `Vec` because the length varies per chunk and we own it.
-///           - `pending_pos: usize`.
-///  A read cursor (an index) into `pending`.
+///           - `producer: RingProducer`.
+///  The ring's write end and carryover samples,
+///  from the shared sound engine crate.
+///  The decode pump asks it to push.
 /// Why:
 ///       Keeping one struct lets the worker carry the decoder,
 ///  output stream,
 ///  ring producer,
-///  and the leftover-samples carryover across loop iterations.
+///  and its carryover across loop iterations.
 ///  `Box`
 ///           (not `Rc`/`Arc`) because only this thread ever touches the source.
-///  `Vec`
-///           (not `&[f32]`) because the carryover must outlive the decode call that produced it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class WorkerState {
 ///   source: Source | null = null;
 ///   stream: AudioStream | null = null;
-///   prod: RingProducer | null = null;
-///   pending: number[] = [];
-///   pendingPos = 0;
+///   producer: RingProducer = new RingProducer();
 /// }
 /// ```
 pub(super) struct WorkerState<O: AudioOutput> {
@@ -207,52 +192,20 @@ pub(super) struct WorkerState<O: AudioOutput> {
     /// ```
     pub(super) stream: Option<O::Stream>,
     /// What:
-    ///      `prod: Option<HeapProd<f32>>`.
-    ///  The ring buffer's WRITE end for `f32` samples,
-    ///  owned,
-    ///  or `None`.
-    ///  The decode pump pushes into this.
+    ///      `producer: RingProducer`.
+    ///  The shared ring producer owns the write end,
+    ///  the loaded format and the carryover samples a full ring did not take.
+    ///  The decode pump pushes through it.
     /// Why:
-    ///       Recreated per track alongside the stream;
-    ///  `Option` models the "no ring
-    ///           yet" state.
+    ///       One value stands in place of the separate write end,
+    ///      pending samples and cursor;
+    ///  `RingProducer` models the "no ring yet" state itself.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// prod: RingProducer | null;
+    /// producer: RingProducer;
     /// ```
-    pub(super) prod: Option<HeapProd<f32>>,
-    /// What:
-    ///      `pending: Vec<f32>`.
-    ///  An OWNED,
-    ///  growable array of leftover decoded samples
-    ///           that a full ring could not accept yet (backpressure carryover).
-    ///  `Vec<f32>`
-    ///           (not `&[f32]` borrowed,
-    ///  not `[f32; N]` fixed-size) because the length varies and the worker owns these bytes until they are pushed.
-    /// Why:
-    ///       When the ring is full mid-chunk,
-    ///  we stash the unpushed tail here and retry next pump instead of dropping or re-decoding audio.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// pending: number[];
-    /// ```
-    pub(super) pending: Vec<f32>,
-    /// What:
-    ///      `pending_pos: usize`.
-    ///  A read cursor (index) into `pending`:
-    ///  how many of its samples have already been pushed into the ring.
-    ///  `usize` because it is an array index (siblings `u32`/`u64`/`i32`;
-    ///  std indexing wants `usize`).
-    /// Why:
-    ///       Lets us resume pushing the carryover from where we left off without reallocating or shifting the `Vec`.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// pendingPos: number;
-    /// ```
-    pub(super) pending_pos: usize,
+    pub(super) producer: RingProducer,
     /// What:
     ///      `loads_handled: u64`.
     ///  How many `Command::Load` requests the worker has started handling,
@@ -308,26 +261,22 @@ impl<O: AudioOutput> WorkerState<O> {
     /// static create(): WorkerState { return new WorkerState(); }
     /// ```
     pub(super) fn new(output: O) -> WorkerState<O> {
-        // What:     `WorkerState { source: None, stream: None, prod: None, pending: Vec::new(), pending_pos: 0 }`.
+        // What:     `WorkerState { source: None, stream: None, producer: RingProducer::new() }`.
         //           Construct the struct. `None` is the empty case of `Option` for the
-        //           three owning slots. `Vec::new()` is an associated function (reached
-        //           with `::`) that makes an empty, zero-capacity growable array.
-        //           `pending_pos: 0` starts the cursor at the front. There is no trailing
-        //           `;`, so this struct literal is the function's TAIL EXPRESSION and
-        //           therefore its return value.
+        //           two owning slots. `RingProducer::new()` starts with no ring, no track and
+        //           no carryover. There is no trailing `;`, so this struct literal is the
+        //           function's TAIL EXPRESSION and therefore its return value.
         // Why:      Hand back a worker state with nothing loaded and an empty carryover.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { source: null, stream: null, prod: null, pending: [], pendingPos: 0 };
+        // return { source: null, stream: null, producer: new RingProducer() };
         // ```
         return WorkerState {
             output,
             source: None,
             stream: None,
-            prod: None,
-            pending: Vec::new(),
-            pending_pos: 0,
+            producer: RingProducer::new(),
             loads_handled: 0,
             ring_home: None,
             lost: None,

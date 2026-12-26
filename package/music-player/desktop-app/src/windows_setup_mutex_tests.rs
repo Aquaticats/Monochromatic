@@ -56,13 +56,7 @@ fn open_the_named_mutex() -> windows::core::Result<HANDLE> {
     // ```ts
     // return unsafeOpenMutexW(MUTEX_ALL_ACCESS, false, wide.ptr);
     // ```
-    return unsafe {
-        OpenMutexW(
-            MUTEX_ALL_ACCESS,
-            false,
-            PCWSTR(wide.as_ptr()),
-        )
-    };
+    return unsafe { OpenMutexW(MUTEX_ALL_ACCESS, false, PCWSTR(wide.as_ptr())) };
 }
 
 // What:     `#[test]` marks a function the test runner calls.

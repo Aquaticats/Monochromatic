@@ -21,6 +21,7 @@ import {
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import type { ChangedPaths, } from './ci-push-checks-types.ts';
+import { pathsForWorkflowJobOf, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import {
   pathsForSharedInputsOf,
   type RootBuildImpact,
@@ -173,6 +174,9 @@ export function allClosurePackages({ cargoFolders, }: {
  @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
    a shared input
 
+ @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read,
+   which leaves that file a shared input
+
  @returns every Rust package, or the selected package folders ordered
 
  @example
@@ -187,6 +191,7 @@ export function selectClosurePackages({
   redPackages,
   rootBuild,
   jobFiles,
+  workflowJobChanged,
   toolLockChanged,
 }: {
   readonly changed: ChangedPaths;
@@ -195,6 +200,7 @@ export function selectClosurePackages({
   readonly redPackages: readonly string[];
   readonly rootBuild?: RootBuildImpact;
   readonly jobFiles?: readonly string[];
+  readonly workflowJobChanged?: boolean;
   readonly toolLockChanged?: boolean;
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
@@ -214,9 +220,12 @@ export function selectClosurePackages({
     patterns: CLOSURE_SHARED_READ_PATTERNS,
     ...(jobFiles === undefined ? {} : { jobFiles, }),
   },);
-  if (pathsForSharedInputsOf({
-    paths,
-    rootBuildWasRead: rootBuild !== undefined,
+  if (pathsForWorkflowJobOf({
+    paths: pathsForSharedInputsOf({
+      paths,
+      rootBuildWasRead: rootBuild !== undefined,
+    },),
+    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
   },)
     .some(function isShared(path: string,): boolean {
       return isAmongSharedPaths({
