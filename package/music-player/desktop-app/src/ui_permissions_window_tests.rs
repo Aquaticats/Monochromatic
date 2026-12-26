@@ -425,7 +425,7 @@ impl SystemSettings for PlayedSystem {
 /// Waits for the next thing done to the played system.
 fn next(done: &std::sync::mpsc::Receiver<&'static str>) -> &'static str {
     return done
-        .recv_timeout(std::time::Duration::from_secs(5))
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("something was done");
 }
 

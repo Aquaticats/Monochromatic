@@ -85,6 +85,18 @@ use std::collections::BTreeSet;
 /// import { readFileSync } from 'node:fs';
 /// ```
 use std::fs;
+/// Import the borrowed path type for the checkout root.
+/// What:
+///     `std::path::Path` is a borrowed file system path;
+///     its sibling `PathBuf` owns one.
+/// Why:
+///     The settings loader receives the checkout root from the caller instead of assuming the current folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: string paths.
+/// ```
+use std::path::Path;
 
 /// Import the Markdown path check from the tracked-file module.
 /// What:
@@ -105,7 +117,7 @@ use crate::tracked_files::is_markdown_path;
 ///     which would fail when the checkout moves.
 /// Why:
 ///     Every error message names this file,
-///     and the program reads it from the repository root it runs in.
+///     and the program reads it at the checkout root found from any starting folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,19 +275,22 @@ pub(crate) struct Settings {
 
 /// What:
 ///     Reads,
-///     compiles and returns the settings file at the repository root.
+///     compiles and returns the settings file at the checkout root.
 /// Why:
-///     Every command starts with one settings check that names the file and what to do on any failure.
+///     Every command starts with one settings check that names the file and what to do on any failure,
+///     and the root path lets that check work from any folder inside the checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function loadSettings(): Settings // throws a message naming the file and the fix
+/// function loadSettings(root: string): Settings // throws a message naming the file and the fix
 /// ```
-pub(crate) fn load() -> Result<Settings, String> {
-    // `read_to_string` reads the settings file relative to the repository root the program runs in.
-    let text: String = fs::read_to_string(SETTINGS_FILE).map_err(|error| {
+pub(crate) fn load(root: &Path) -> Result<Settings, String> {
+    // `root.join` builds the settings file path at the checkout root instead of the current folder.
+    let settings_path = root.join(SETTINGS_FILE);
+    // `read_to_string` reads the settings file at that root path.
+    let text: String = fs::read_to_string(&settings_path).map_err(|error| {
         return format!(
-            "{SETTINGS_FILE}: cannot read the settings file: {error}; run duplicate-prose from the repository root and create {SETTINGS_FILE} with excludedPatterns and neverComparedPairs, then run duplicate-prose again"
+            "{SETTINGS_FILE}: cannot read the settings file: {error}; create {SETTINGS_FILE} with excludedPatterns and neverComparedPairs at the repository root and check that it is readable, then run duplicate-prose again"
         );
     })?;
     return from_text(text.as_str());

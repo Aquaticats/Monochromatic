@@ -45,6 +45,33 @@ use windows::Win32::Foundation::{
     PROPERTYKEY,
     RPC_E_CHANGED_MODE,
 };
+/// What:
+///     `use windows::Win32::Media::Audio::{...};` imports the COM audio endpoint interface:
+///     `IMMDevice` is one endpoint whose `GetId` returns its id;
+///     `IMMDeviceEnumerator` lists endpoints and reads the current default;
+///     `MMDeviceEnumerator` is the class id of the standard enumerator;
+///     `IMMNotificationClient` and `IMMNotificationClient_Impl` are the COM callback
+///     interface and the trait the `implement` macro generates for it;
+///     `EDataFlow` and `ERole` type the callback's flow and role arguments;
+///     `eRender` and `eConsole` are the playback flow and console role constants;
+///     `DEVICE_STATE_ACTIVE` selects only active endpoints.
+/// Why:
+///     The player opens the concrete default render endpoint by id and lists active output
+///     ids,
+///     and it implements the notification callback that sees the default move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///     IMMDevice,
+///     IMMDeviceEnumerator,
+///     IMMNotificationClient,
+///     MMDeviceEnumerator,
+///     eRender,
+///     eConsole,
+///     DEVICE_STATE_ACTIVE,
+/// } from "windows-media-audio";
+/// ```
 use windows::Win32::Media::Audio::{
     DEVICE_STATE_ACTIVE,
     EDataFlow,
@@ -57,6 +84,29 @@ use windows::Win32::Media::Audio::{
     eConsole,
     eRender,
 };
+/// What:
+///     `use windows::Win32::System::Com::{...};` imports the COM bootstrap calls:
+///     `CoInitializeEx` puts the calling thread into an apartment and `CoUninitialize` leaves it;
+///     `COINIT_APARTMENTTHREADED` is the single-threaded apartment mode;
+///     `CoCreateInstance` builds a COM object by class id and `CLSCTX_ALL` accepts any server;
+///     `CoTaskMemFree` frees a string Windows allocated.
+/// Why:
+///     Reading the default endpoint,
+///     enumerating endpoints and building the notification client
+///     each run inside `with_com`,
+///     and `endpoint_id` frees the id that Windows returned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///     CoCreateInstance,
+///     CoInitializeEx,
+///     CoUninitialize,
+///     CoTaskMemFree,
+///     CLSCTX_ALL,
+///     COINIT_APARTMENTTHREADED,
+/// } from "windows-com";
+/// ```
 use windows::Win32::System::Com::{
     CLSCTX_ALL,
     COINIT_APARTMENTTHREADED,
@@ -65,6 +115,36 @@ use windows::Win32::System::Com::{
     CoTaskMemFree,
     CoUninitialize,
 };
+/// What:
+///     `use windows::Win32::System::Services::{...};` imports the service manager calls:
+///     `OpenSCManagerW` opens the service control manager,
+///     `OpenServiceW` opens the named
+///     service,
+///     `QueryServiceStatusEx` reads its state and pid,
+///     and `CloseServiceHandle` closes
+///     either handle;
+///     `SC_MANAGER_CONNECT` and `SERVICE_QUERY_STATUS` name the access needed;
+///     `SC_STATUS_PROCESS_INFO` selects the status struct that includes the pid;
+///     `SERVICE_STATUS_PROCESS` is that struct and `SERVICE_RUNNING` is the running state.
+/// Why:
+///     `audio_service` reads whether the Windows Audio service runs and its process id,
+///     so a
+///     restarted service is told from the same one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///     OpenSCManagerW,
+///     OpenServiceW,
+///     QueryServiceStatusEx,
+///     CloseServiceHandle,
+///     SC_MANAGER_CONNECT,
+///     SERVICE_QUERY_STATUS,
+///     SC_STATUS_PROCESS_INFO,
+///     SERVICE_RUNNING,
+///     SERVICE_STATUS_PROCESS,
+/// } from "windows-services";
+/// ```
 use windows::Win32::System::Services::{
     CloseServiceHandle,
     OpenSCManagerW,
@@ -76,6 +156,19 @@ use windows::Win32::System::Services::{
     SERVICE_RUNNING,
     SERVICE_STATUS_PROCESS,
 };
+/// What:
+///     `PCWSTR` is a pointer to null-terminated UTF-16 text,
+///     and `w!` is the macro that turns a
+///     literal into that UTF-16 text at compile time.
+/// Why:
+///     `OnDefaultDeviceChanged` takes the device id as `PCWSTR`,
+///     and `audio_service` passes the
+///     service name `w!("Audiosrv")` to `OpenServiceW`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // PCWSTR is a wide-string pointer; w!("Audiosrv") is a compile-time wide literal
+/// ```
 use windows::core::{
     PCWSTR,
     w,

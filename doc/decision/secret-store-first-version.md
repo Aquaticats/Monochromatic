@@ -280,7 +280,9 @@ Claude chose the details:
   so ticking adds the line and taking the tick away removes it.
 - It runs as the person after the administrator's part is done,
   because the files are theirs.
-- Only at the first installation the usual shell is ticked in advance.
+- Every shell is ticked in advance,
+  as the owner asked after seeing it with only the usual one.
+  One that somebody turned down is remembered and not suggested again.
 - It is one small file of our own.
   No library for it is in use in this repository,
   and each one would bring others into a program that handles secrets.
@@ -298,6 +300,14 @@ So these are caught now:
   because the shell keeps the line in its history.
 - `secret init fish` typed by hand says where its line belongs.
 - `secret set` and `secret rules` say when the other half is still missing.
+- `secret show` and `secret remove` notice a name that does not exist before `sudo` asks.
+
+The owner also said about the question of `sudo`
+that it "should always be explained JIT before it shows".
+So `secret` says in one sentence what is about to be allowed,
+right before every question.
+The part of the program that starts `sudo` cannot be used without that sentence.
+`sudo` neither uses a remembered answer nor remembers this one.
 
 ### Left for later
 
@@ -320,3 +330,59 @@ So these are caught now:
 - A program misusing a key while it runs on the computer.
 - A declared program that can be made to print its key.
 - Whoever is administrator on the computer.
+
+## Several master keys
+
+On 2026-12-26 the owner rejected the single master key:
+"We should be able to have multiple master keys.
+Some master keys only control keys that can be easily rotated and are not meant to be backed up
+(and preferably resist against being backed up).
+Others are different."
+They added:
+"By default we have and auto-setup 2 master keys."
+
+Asked for the rest,
+the owner chose:
+
+- `secret set` asks one plain question for a new name:
+  whether the secret could simply be got again if this computer were gone.
+- The other master keys differ only in that a copy of them is kept elsewhere.
+  Programs get their secrets as the rules say,
+  also without a person.
+
+**Written by Claude**,
+not seen by the owner in detail:
+
+- The two are called `this-computer` and `with-a-copy`.
+- `this-computer` is encrypted with `systemd-creds`,
+  bound to the security chip (TPM) where there is one,
+  and always to the key that systemd keeps outside of the home folder.
+- A master key that can no longer be opened is set aside and not deleted.
+  It works again when the setting that closed it is changed back.
+- The file name of a secret says which master key it is locked with,
+  such as `GH_TOKEN.with-a-copy.age`.
+- A secret stays with its master key until it is removed.
+
+### BIOS updates and Secure Boot
+
+[AMD says](https://www.amd.com/en/resources/support-articles/faqs/PA-420.html)
+that updates of its firmware may clear the chip.
+The owner asked to "show what users should do for a BIOS update in appropriate places,
+both in-app and in README",
+and chose one command before the update.
+`secret before-bios-update` takes the chip out of the lock,
+and after the next start of the computer the key is locked to it again without a command.
+Until then a backup of the whole disk could open these secrets.
+
+Claude had planned to leave the state of Secure Boot out of the lock,
+as systemd does by default now.
+The owner rejected that:
+"Do not disable secure-boot + TPM by default - that could be considered very,
+very,
+very bad."
+So the key is bound to the chip and to the state of Secure Boot (PCR 7).
+Updates of the lists of Secure Boot,
+which `fwupd` installs,
+change that state as well and need the same command first.
+
+This is being built and is in no installed version yet.

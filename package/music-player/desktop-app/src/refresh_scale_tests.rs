@@ -208,7 +208,7 @@ impl Scale {
         path: &PathBuf,
         started: Instant,
     ) -> Duration {
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while Instant::now() < deadline {
             self.pump();
             let seen = self.updates.lock().expect("the sink is not poisoned").iter().any(|update| {
@@ -228,7 +228,7 @@ impl Scale {
     /// the next run starts a fresh sweep,
     /// so the previous one must have ended.
     fn wait_idle(&mut self) {
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while Instant::now() < deadline {
             self.pump();
             if self.controller.refresh.is_idle() {

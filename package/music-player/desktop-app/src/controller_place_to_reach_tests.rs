@@ -37,7 +37,7 @@ fn until_the_song_is_waited_for(
     engine: &Engine,
     hung: &HungFileRead,
 ) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     // `Some(false)` says that the wait is an opening and not a seek.
     while hung.arrivals() == 0 || engine.wait_kind_in_a_test() != Some(false) {
         assert!(Instant::now() < deadline, "the saved song was not opened");

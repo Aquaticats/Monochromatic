@@ -94,7 +94,7 @@ RUN apk add --no-cache \
 #   no-audio   no sound server, no ALSA device: the app must start and tell the person (never crash)
 #   alsa       an ALSA PCM that discards audio: the ALSA fallback must open it
 #   pipewire   a real PipeWire daemon with a null sink: the app must play into it
-# Each scenario asserts the app drew its first screen (the "queue projected" log line), logged no panic, and
+# Each scenario asserts the app drew its first screen (the log line of a list put into the window), logged no panic, and
 # produced a screenshot that is not blank. A scenario failure prints its log and exits non-zero.
 RUN printf '%s\n' \
       '#!/bin/sh' \
@@ -149,7 +149,8 @@ RUN printf '%s\n' \
       '  echo "== scenario $name"' \
       '  "$nws" --headless --gpu software --size 1280x720 --socket "$socket" -- "$app" "$@" "$opened" > "$log" 2>&1 &' \
       '  nws_pid=$!' \
-      '  wait_for "queue projected" "$log" 90 || { cat "$log"; fail "$name: the app never drew its first screen"; }' \
+      '  # A folder comes as one list; the songs around an opened file come in batches, and the list is then reconciled.' \
+      '  wait_for "queue projected|the library list was reconciled in the window" "$log" 90 || { cat "$log"; fail "$name: the app never drew its first screen"; }' \
       '  wait_for "$expected" "$log" 30 || { cat "$log"; fail "$name: expected the log line: $expected"; }' \
       '  sleep 2' \
       '  if grep -q "panicked at" "$log"; then' \
@@ -194,19 +195,9 @@ RUN printf '%s\n' \
       '# The pipewire scenario names a playable file. Started with the folder, Play begins at the first row and stays in' \
       '# that page of the list, and the first fixture by name, nosound.opus, is a file with no sound at all, alone on' \
       '# its page: the app tells the person that it cannot play it and opens no sound output.' \
-      '# The links are written down twice a second from before the start on: the fixtures play for about five seconds,' \
-      '# and a player that has nothing left to play lets its stream rest, so a look afterwards finds no link.' \
-      '(' \
-      '  looks=0' \
-      '  while [ "$looks" -lt 240 ]; do' \
-      '    pw-link --links >> "$out/pw-links.txt" 2>/dev/null || true' \
-      '    looks=$((looks + 1))' \
-      '    sleep 0.5' \
-      '  done' \
-      ') &' \
-      'links_pid=$!' \
       'scenario pipewire "audio output (buffer sizes|underran in the last second)" "$fixtures/seek.flac" --start-playing' \
-      'kill "$links_pid" 2>/dev/null || true' \
+      'sleep 2' \
+      'pw-link --links > "$out/pw-links.txt"' \
       'grep -q "music-player" "$out/pw-links.txt" || { cat "$out/pw-links.txt"; fail "pipewire: the app has no PipeWire stream"; }' \
       'grep -q "nullsink:playback_" "$out/pw-links.txt" || { cat "$out/pw-links.txt"; fail "pipewire: the app stream is not linked to the null sink"; }' \
       'echo "scenario pipewire: the app stream is linked to the null sink"' \

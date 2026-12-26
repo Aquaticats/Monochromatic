@@ -6452,3 +6452,41 @@ the two jobs come with the release after 0.2.0,
 which does not wait for them.
 A test that is not about time and still needs another thread to be quick is a faulty test and is mended,
 wherever it runs.
+
+### D185. Alphas come out without being asked about (2026-12-26T04:22:00-05:00)
+
+The owner:
+"I'm granting you standing authorization to release alphas."
+And a moment later,
+on hearing that the player's release workflow refuses them:
+"Music player should have set up alpha releases too.
+So fix the workflow."
+
+An alpha is a version that ends in `-alpha.N`,
+as for the crates of this repository.
+The owner's standing rule for them is of 2026-11-11:
+"make the release pipeline avoid running any extra work for alphas",
+and before it "Alphas don't even have to resolve all flakes"
+([what an alpha release leaves out](../../crate-release/cli/README.md#what-an-alpha-release-leaves-out)).
+
+A version without that ending is not covered:
+the owner is told before it starts,
+as for 0.2.0.
+
+**Written by Claude,**
+none of it said by the owner:
+
+- The authorization is read as the music player and the packages taken out of it.
+  Other crates have their own sessions.
+- The workflow learns them at once and not after 0.2.0.
+  0.2.0 is not out yet,
+  so the first alpha may be one of 0.2.0 itself:
+  whichever is ready first comes out first.
+- An alpha of the player builds and signs every file,
+  and waits for no push check,
+  no test suite and no speed comparison.
+- An alpha does not go into the Flatpak repository,
+  so nobody who installed the player from there gets one by an update.
+  It stands on GitHub beside its other files.
+- Android updates an app only to a higher number,
+  so the number that is made from the version gets room for the alphas.

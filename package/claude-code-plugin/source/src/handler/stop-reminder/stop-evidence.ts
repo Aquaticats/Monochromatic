@@ -14,7 +14,10 @@ import {
 } from './continuation-depth.ts';
 import { workedSinceLastForcedContinuation, } from './continuation-progress.ts';
 import { taskListState, } from './continuation-tasks.ts';
-import { hasLivePeerSessionEvidence, } from './live-peer-session-evidence.ts';
+import {
+  type LivePeers,
+  readLivePeers,
+} from './live-peer-session-evidence.ts';
 import { hasOpenQuestionTool, } from './open-question.ts';
 import { hasQueuedTaskNotification, } from './queued-notification.ts';
 import { hasQuestionClosedUnanswered, } from './question-closed-unanswered.ts';
@@ -30,7 +33,7 @@ import type {
 type StopEvidence = TurnFacts & {
   readonly host: StopHost;
   readonly notificationQueued: boolean;
-  readonly livePeerEvidence: boolean;
+  readonly livePeers: LivePeers;
   readonly transcriptLines: readonly string[];
   readonly truncated: boolean;
 };
@@ -68,7 +71,10 @@ export async function readStopEvidence({
       ...facts,
       host: 'Codex',
       notificationQueued: false,
-      livePeerEvidence: false,
+      livePeers: {
+        live: false,
+        names: [],
+      },
       transcriptLines: [],
       truncated: false,
     };
@@ -98,7 +104,7 @@ export async function readStopEvidence({
     retryEvidence,
     truncated: transcript.truncated,
     notificationQueued: hasQueuedTaskNotification(transcript.lines,),
-    livePeerEvidence: hasLivePeerSessionEvidence(transcript.lines,),
+    livePeers: readLivePeers(transcript.lines,),
     questionOpen: hasOpenQuestionTool({
       transcriptLines: transcript.lines,
       backgroundTasks: event.background_tasks ?? [],
