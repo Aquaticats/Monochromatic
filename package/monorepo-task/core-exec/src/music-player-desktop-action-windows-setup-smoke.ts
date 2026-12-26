@@ -22,15 +22,7 @@ import {
 
 import { pathExists, } from './chromapm-lock-fetch.ts';
 import {
-  CAPABILITIES_KEY,
-  DROP_TARGET_CLSID_KEY,
-  DROP_TARGET_KEY,
-  OPEN_WITH_PROGIDS_KEY,
-  PROGID_KEY,
-  REGISTERED_APPLICATION_NAME,
-  REGISTERED_APPLICATIONS_KEY,
-  registryHas,
-  SONG_PROGID,
+  registrationEntriesThat,
   waitForTheUninstallerToRemove,
 } from './music-player-desktop-action-windows-setup-checks.ts';
 import {
@@ -197,52 +189,12 @@ export async function smokeTestWindowsSetup(
     },);
   }
   /**
-   Whether the program id key was registered.
+   What the setup should have registered and did not.
    */
-  const progIdPresent = await registryHas({
-    key: PROGID_KEY,
-  },);
-  /**
-   Whether the Default apps capabilities key was registered.
-   */
-  const capabilitiesPresent = await registryHas({
-    key: CAPABILITIES_KEY,
-    valueName: 'ApplicationName',
-  },);
-  /**
-   Whether the application appears in RegisteredApplications.
-   */
-  const registeredPresent = await registryHas({
-    key: REGISTERED_APPLICATIONS_KEY,
-    valueName: REGISTERED_APPLICATION_NAME,
-  },);
-  /**
-   Whether the FLAC file type offers the player under Open with.
-   */
-  const flacPresent = await registryHas({
-    key: OPEN_WITH_PROGIDS_KEY,
-    valueName: SONG_PROGID,
-  },);
-  /**
-   Whether the COM drop target class was registered.
-   */
-  const dropTargetClassPresent = await registryHas({
-    key: DROP_TARGET_CLSID_KEY,
-  },);
-  /**
-   Whether the open verb names the drop target class.
-   */
-  const dropTargetVerbPresent = await registryHas({
-    key: DROP_TARGET_KEY,
-    valueName: 'CLSID',
-  },);
-  if (!(progIdPresent && capabilitiesPresent
-    && registeredPresent
-    && flacPresent
-    && dropTargetClassPresent
-    && dropTargetVerbPresent)) {
+  const missing = await registrationEntriesThat({ arePresent: false, },);
+  if (missing.length > 0) {
     failWith({
-      message: `::error::The setup left the Windows registration incomplete: ProgID=${String(progIdPresent,)}, Capabilities=${String(capabilitiesPresent,)}, RegisteredApplications=${String(registeredPresent,)}, .flac OpenWithProgids=${String(flacPresent,)}, drop target class=${String(dropTargetClassPresent,)}, drop target verb=${String(dropTargetVerbPresent,)}.`,
+      message: `::error::The setup left the Windows registration incomplete. Missing: ${missing.join(', ',)}. The setup log is at ${log}.`,
       status: 1,
     },);
   }
@@ -362,51 +314,13 @@ export async function smokeTestWindowsSetup(
       status: 1,
     },);
   }
-  if (await registryHas({ key: PROGID_KEY, })) {
+  /**
+   What the uninstaller should have taken away and did not.
+   */
+  const present = await registrationEntriesThat({ arePresent: true, },);
+  if (present.length > 0) {
     failWith({
-      message: '::error::The uninstaller left the program id registry key.',
-      status: 1,
-    },);
-  }
-  if (await registryHas({
-    key: CAPABILITIES_KEY,
-    valueName: 'ApplicationName',
-  })) {
-    failWith({
-      message: '::error::The uninstaller left the Default apps capabilities key.',
-      status: 1,
-    },);
-  }
-  if (await registryHas({
-    key: REGISTERED_APPLICATIONS_KEY,
-    valueName: REGISTERED_APPLICATION_NAME,
-  })) {
-    failWith({
-      message: '::error::The uninstaller left the RegisteredApplications value.',
-      status: 1,
-    },);
-  }
-  if (await registryHas({
-    key: OPEN_WITH_PROGIDS_KEY,
-    valueName: SONG_PROGID,
-  },)) {
-    failWith({
-      message: '::error::The uninstaller left the .flac OpenWithProgids value.',
-      status: 1,
-    },);
-  }
-  if (await registryHas({ key: DROP_TARGET_CLSID_KEY, })) {
-    failWith({
-      message: '::error::The uninstaller left the drop target class registry key.',
-      status: 1,
-    },);
-  }
-  if (await registryHas({
-    key: DROP_TARGET_KEY,
-    valueName: 'CLSID',
-  },)) {
-    failWith({
-      message: '::error::The uninstaller left the drop target verb CLSID value.',
+      message: `::error::The uninstaller left parts of the Windows registration: ${present.join(', ',)}.`,
       status: 1,
     },);
   }
