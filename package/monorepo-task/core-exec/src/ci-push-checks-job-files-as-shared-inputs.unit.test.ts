@@ -655,6 +655,7 @@ await describe({
                 /**
                  What a change to the judging program selects.
                  */
+                // oxlint-disable-next-line eslint/no-await-in-loop -- one suite case at a time
                 const selected = await selectTestedPackages({
                   changed: rangeOf({ paths: [program,], },),
                   redPackages: [],
@@ -681,6 +682,7 @@ await describe({
                 expect(selected.packages.length,).toBeLessThan(INPUTS.browserSuites.tested.size,);
                 expect(selected.note,).toContain(program,);
                 expect(selected.note,).toContain('browser tests',);
+                // oxlint-disable-next-line eslint/no-await-in-loop -- one suite case at a time
                 expect((await selectTestedPackages({
                   changed: rangeOf({ paths: [readOut,], },),
                   redPackages: [],
@@ -704,6 +706,7 @@ await describe({
               /**
                What a change to the judging program selects.
                */
+              // oxlint-disable-next-line eslint/no-await-in-loop -- one package case at a time
               const selected = await selectTestedPackages({
                 changed: rangeOf({ paths: [program,], },),
                 redPackages: [],
