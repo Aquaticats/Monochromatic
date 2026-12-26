@@ -312,39 +312,33 @@ pub(crate) fn is_partial_mount(
 }
 
 /// What:
-/// `pub(crate) fn has_uncounted_mount_below(place, mounts) -> io::Result<bool>` answers whether any mount below the
-/// place (a bind mount of a subfolder or a whole mount) lies on a file system that is not already one of the countable
-/// whole file systems at or below the place.
+/// `fn counted_devices_below(place, mounts) -> io::Result<HashSet<u64>>` answers the devices whose used bytes already
+/// cover the place:
+/// the place's own device and every countable whole file system mounted strictly below it.
 /// Why:
-/// A root operand is answered from the used bytes of each countable whole file system under it,
-/// so a mount whose own file system is already counted adds no bytes the answer misses;
-/// a mount from a shared-storage or unknown file system or a bind mount from outside that set would hide its entries
-/// from the answer,
-/// and the caller leaves the whole question to the real `du` when this is true.
+/// A mount on one of those devices adds no storage the root answer misses;
+/// one on another device is a foreign mount whose tree must be walked or skipped by `-x`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function hasUncountedMountBelow(place: Place, mounts: MountEntry[]): boolean {
+/// function countedDevicesBelow(place: Place, mounts: MountEntry[]): Set<number> {
 ///   const counted = new Set<number>([place.device]);
 ///   for (const entry of mounts) {
 ///     if (!entry.wholeFilesystem || !filesystemCountsItsOwnTree(entry.filesystemType)) continue;
-///     const path = realpath(entry.path);
+///     const path = realpathSync(entry.path);
 ///     if (path !== place.canonical && path.startsWith(place.canonical + '/')) counted.add(statSync(path).dev);
 ///   }
-///   return mounts.some((entry) => {
-///     const path = realpath(entry.path);
-///     return path !== place.canonical && path.startsWith(place.canonical + '/') && !counted.has(statSync(path).dev);
-///   });
+///   return counted;
 /// }
 /// ```
-pub(crate) fn has_uncounted_mount_below(
+fn counted_devices_below(
     place: &Place,
     mounts: &[MountEntry],
-) -> io::Result<bool> {
+) -> io::Result<HashSet<u64>> {
     // What:     `counted_devices` holds the devices of the place and every countable whole file system mounted below
     //           it.
     // Why:      A mount on one of those file systems is already counted by that file system's used bytes, while one
-    //           from another file system or a shared-storage type would be missed without a walk.
+    //           from another file system or a shared-storage type must be walked.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -370,7 +364,38 @@ pub(crate) fn has_uncounted_mount_below(
             counted_devices.insert(metadata.dev());
         }
     }
+    return Ok(counted_devices);
+}
 
+/// What:
+/// `pub(crate) fn foreign_mount_points(place, mounts, one_file_system) -> io::Result<Vec<PathBuf>>` answers the top-level
+/// mounts strictly below the place whose device is not already counted there.
+/// Why:
+/// A root answer counts its own and countable nested file systems from `statvfs` and walks only these foreign mounts;
+/// `-x` asks for nothing below the operand on another device,
+/// so the list is empty then;
+/// only top-level foreign mounts are named because walking one already reaches any foreign mount nested inside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function foreignMountPoints(place: Place, mounts: MountEntry[], oneFileSystem: boolean): string[] {
+///   if (oneFileSystem) return [];
+///   const counted = countedDevicesBelow(place, mounts);
+///   const candidate = mounts.filter(...).map(realpath);
+///   return topLevel(candidate);
+/// }
+/// ```
+pub(crate) fn foreign_mount_points(
+    place: &Place,
+    mounts: &[MountEntry],
+    one_file_system: bool,
+) -> io::Result<Vec<PathBuf>> {
+    if one_file_system {
+        return Ok(Vec::new());
+    }
+    let counted_devices: HashSet<u64> = counted_devices_below(place, mounts)?;
+    let mut seen: HashSet<PathBuf> = HashSet::new();
+    let mut candidate: Vec<PathBuf> = Vec::new();
     for entry in mounts {
         let canonical_mount: PathBuf = match fs::canonicalize(&entry.path) {
             Ok(value) => value,
@@ -381,14 +406,58 @@ pub(crate) fn has_uncounted_mount_below(
         }
         let metadata: fs::Metadata = match fs::metadata(&canonical_mount) {
             Ok(value) => value,
-            Err(_) => return Ok(true),
+            Err(_) => {
+                if seen.insert(canonical_mount.clone()) {
+                    candidate.push(canonical_mount);
+                }
+                continue;
+            }
         };
         if counted_devices.contains(&metadata.dev()) {
             continue;
         }
-        return Ok(true);
+        if seen.insert(canonical_mount.clone()) {
+            candidate.push(canonical_mount);
+        }
     }
-    return Ok(false);
+    candidate.sort_by_key(|path| return path.components().count());
+    let mut chosen: HashSet<PathBuf> = HashSet::new();
+    let mut top_level: Vec<PathBuf> = Vec::new();
+    for path in candidate {
+        let mut covered: bool = false;
+        for ancestor in path.ancestors().skip(1) {
+            if chosen.contains(ancestor) {
+                covered = true;
+                break;
+            }
+        }
+        if covered {
+            continue;
+        }
+        chosen.insert(path.clone());
+        top_level.push(path);
+    }
+    return Ok(top_level);
+}
+
+/// What:
+/// `pub(crate) fn has_uncounted_mount_below(place, mounts) -> io::Result<bool>` answers whether any mount below the
+/// place lies on a file system that is not already one of the countable whole file systems at or below the place.
+/// Why:
+/// The written-mount controls check the uncounted-mount rule without mounting anything;
+/// the root answer uses the same foreign list to decide which mounts to walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function hasUncountedMountBelow(place: Place, mounts: MountEntry[]): boolean {
+///   return foreignMountPoints(place, mounts, false).length > 0;
+/// }
+/// ```
+pub(crate) fn has_uncounted_mount_below(
+    place: &Place,
+    mounts: &[MountEntry],
+) -> io::Result<bool> {
+    return Ok(!foreign_mount_points(place, mounts, false)?.is_empty());
 }
 
 /// What:

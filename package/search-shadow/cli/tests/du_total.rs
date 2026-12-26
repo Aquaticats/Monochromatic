@@ -195,6 +195,64 @@ fn a_container_root_with_an_overlay_and_host_file_mounts_is_left_to_the_real_du(
     );
 }
 
+/// A root with a foreign mount below it is still answered,
+/// and under `-x` that mount does not stop the answer either.
+#[test]
+fn a_root_with_a_foreign_mount_below_still_answers() {
+    let mount_list: &str = concat!(
+        "36 1 0:32 / / rw - zfs zpool/root rw\n",
+        "38 36 0:33 / /dev/shm rw - overlay overlay rw\n"
+    );
+    assert!(
+        !search_shadow::du_total::shortcut_leaves_operand_to_real_du(
+            std::path::Path::new("/"),
+            mount_list,
+            false,
+        ),
+        "a root with a foreign mount below it must still answer"
+    );
+    assert!(
+        !search_shadow::du_total::shortcut_leaves_operand_to_real_du(
+            std::path::Path::new("/"),
+            mount_list,
+            true,
+        ),
+        "under -x a foreign mount below the root must not stop the answer"
+    );
+}
+
+/// One root operand and one plain folder operand are both answered by the shadow;
+/// the stand-in real `du` must not run.
+#[test]
+fn a_root_and_a_plain_operand_are_both_answered_without_the_real_du() {
+    let world: World = make_world();
+    let folder: PathBuf = world.scratch.path().join("plain");
+    fs::create_dir(&folder).expect("make the plain folder");
+    fs::write(folder.join("file.txt"), "some content\n").expect("write a file");
+
+    let output: Output = run(&world, &["-s", "-B1", "/dev/shm", "plain"], true);
+    let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
+    assert!(
+        !stdout.contains("WALKED"),
+        "the real du must not run when one operand holds a root and another is plain: {stdout}"
+    );
+    assert!(
+        stdout.ends_with("\tplain\n"),
+        "the plain operand must have its own answer line: {stdout:?}"
+    );
+    assert!(
+        stdout.contains("\t/dev/shm\n"),
+        "the root operand must have its own answer line: {stdout:?}"
+    );
+    assert!(
+        stderr.contains("came from the file system"),
+        "the root's answer must still say it came from the file system: {stderr}"
+    );
+}
+
 /// An option the shortcut does not reproduce leaves the real `du` to run.
 #[test]
 fn an_unsupported_option_reaches_the_real_du() {

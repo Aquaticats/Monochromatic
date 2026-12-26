@@ -23,6 +23,11 @@
 /// so a mount point whose label is not valid UTF-8 is kept exactly.
 use std::os::unix::ffi::OsStringExt;
 
+/// Imports `HashMap`,
+/// the unordered map type whose sibling `BTreeMap` keeps order (not needed here);
+/// it maps each mount point path to its position so a repeated path replaces its entry in one pass.
+use std::collections::HashMap;
+
 /// Imports the file-system module for reading the mount list.
 use std::fs;
 
@@ -212,6 +217,15 @@ pub(crate) fn decode_mount_path(field: &str) -> PathBuf {
 /// ```
 pub(crate) fn parse_mount_points(text: &str) -> Vec<MountEntry> {
     let mut mount_points: Vec<MountEntry> = Vec::new();
+    // What:     `positions` maps each decoded mount path to the index of its entry in `mount_points`.
+    // Why:      A repeated path replaces its entry by one map lookup instead of scanning every earlier line,
+    //           so the parser makes one linear pass over the mount list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const positions = new Map<string, number>();
+    // ```
+    let mut positions: HashMap<PathBuf, usize> = HashMap::new();
     for line in text.lines() {
         // What:     Split on single spaces, because the kernel escapes every space inside a path as `\040`.
         // Why:      Taking the fifth field then cannot be shifted by a folder name with a space.
@@ -258,21 +272,18 @@ pub(crate) fn parse_mount_points(text: &str) -> Vec<MountEntry> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const existing = mountPoints.findIndex((e) => e.path === entry.path);
-        // if (existing >= 0) mountPoints.splice(existing, 1);
-        // mountPoints.push(entry);
+        // const position = positions.get(entry.path);
+        // if (position === undefined) { positions.set(entry.path, mountPoints.length); mountPoints.push(entry); }
+        // else mountPoints[position] = entry;
         // ```
-        let mut existing_index: Option<usize> = None;
-        for (position, existing) in mount_points.iter().enumerate() {
-            if existing.path == entry.path {
-                existing_index = Some(position);
-                break;
-            }
+        let existing_position: Option<usize> = positions.get(&entry.path).copied();
+        if let Some(position) = existing_position {
+            mount_points[position] = entry;
+        } else {
+            let position: usize = mount_points.len();
+            positions.insert(entry.path.clone(), position);
+            mount_points.push(entry);
         }
-        if let Some(index) = existing_index {
-            mount_points.remove(index);
-        }
-        mount_points.push(entry);
     }
     return mount_points;
 }

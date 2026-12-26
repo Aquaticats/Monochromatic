@@ -28,6 +28,7 @@ use std::path::{
 /// Imports the functions under test.
 use super::{
     countable_whole_mount_paths,
+    foreign_mount_points,
     has_uncounted_mount_below,
     is_filesystem_root,
     is_partial_mount,
@@ -317,4 +318,20 @@ fn a_nested_overlay_is_uncounted_while_a_nested_tmpfs_is_counted() {
     );
     let tmpfs_whole_mounts = countable_whole_mount_paths(&tmpfs_mounts);
     assert!(tmpfs_whole_mounts.contains(&PathBuf::from("/dev/shm")));
+}
+
+/// A root's foreign-mount list names an overlay below it and is empty under `-x`.
+#[test]
+fn foreign_mount_points_drops_every_nested_mount_under_x() {
+    let root_place = place_of(Path::new("/")).expect("read /");
+    let mounts: Vec<MountEntry> = parse_mount_points(concat!(
+        "36 1 0:32 / / rw - zfs zpool/root rw\n",
+        "38 36 0:33 / /dev/shm rw - overlay overlay rw\n"
+    ));
+    let walked: Vec<PathBuf> =
+        foreign_mount_points(&root_place, &mounts, false).expect("read the foreign mounts");
+    assert_eq!(walked, vec![PathBuf::from("/dev/shm")]);
+    let skipped: Vec<PathBuf> =
+        foreign_mount_points(&root_place, &mounts, true).expect("read the foreign mounts under -x");
+    assert!(skipped.is_empty());
 }
