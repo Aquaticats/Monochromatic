@@ -30,10 +30,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
 use std::collections::HashMap;
 use std::os::unix::ffi::OsStrExt;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What a held commit's branch and locks looked like at one look.
 /// Why:
