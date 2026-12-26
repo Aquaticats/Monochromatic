@@ -151,7 +151,7 @@ const RECORD_APPEARS_POLL_INTERVAL_MS = 10;
 /**
  Eval id hand-written into async script placeholder fixtures.
  */
-const FIXTURE_EVAL_ID = 4242;
+const FIXTURE_EVAL_ID = 42_424;
 
 /**
  Script text hand-written to name the advisor tool.

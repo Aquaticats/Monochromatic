@@ -426,10 +426,14 @@ function createTranscriptRecordReader({
         advisorToolName,
         requireCallStarted,
       },);
-      if (scan.candidates.length > 0) {
+      /**
+       Candidates found in this window.
+       */
+      const { candidates, } = scan;
+      if (candidates.length > 0) {
         return {
           kind: 'present',
-          candidates: scan.candidates,
+          candidates,
           coveredWholeFile: tail.coveredWholeFile,
           reachedSearchLimit: false,
           searchedBytes: tail.windowBytes,

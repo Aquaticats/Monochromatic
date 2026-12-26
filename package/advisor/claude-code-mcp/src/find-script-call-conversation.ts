@@ -78,13 +78,21 @@ function scriptContainsQuestion({
 },): boolean {
   if (code.includes(question,)) return true;
   /**
+   JSON encoded question text.
+   */
+  const jsonText = JSON.stringify(question,);
+  /**
    JSON string content without its surrounding quotes.
    */
-  const jsonContent = JSON.stringify(question,).slice(
+  const jsonContent = jsonText.slice(
     1,
     -1,
   );
-  return jsonContent.length > 0 && code.includes(jsonContent,);
+  /**
+   Whether escaped content exists.
+   */
+  const hasJsonContent = jsonContent.length > 0;
+  return hasJsonContent && code.includes(jsonContent,);
 }
 
 /**
@@ -199,17 +207,23 @@ async function findScriptCallingConversation({
      Candidates still possible after applying the focus question when it helps.
      */
     let possible = [...outcome.candidates,];
-    if ((question !== undefined) && (question.trim().length > 0)) {
+    if (question !== undefined) {
       /**
-       Candidates whose script text contains the focus question.
+       Focus question with outer whitespace removed.
        */
-      const matching = possible.filter(function containsQuestion(candidate,) {
-        return scriptContainsQuestion({
-          code: candidate.scriptCode,
-          question,
+      const trimmedQuestion = question.trim();
+      if (trimmedQuestion.length > 0) {
+        /**
+         Candidates whose script text contains the focus question.
+         */
+        const matching = possible.filter(function containsQuestion(candidate,) {
+          return scriptContainsQuestion({
+            code: candidate.scriptCode,
+            question,
+          },);
         },);
-      },);
-      if (matching.length > 0) possible = matching;
+        if (matching.length > 0) possible = matching;
+      }
     }
     if (possible.length === 1) {
       /**

@@ -86,7 +86,7 @@ type ScriptCandidateSearchOutcome =
     /**
      Files whose earlier bytes were not read because the tail search bound was reached.
      */
-    readonly boundNotes: readonly SearchBoundNote[];
+      readonly boundNotes: readonly SearchBoundNote[];
     }>;
 
 //endregion Types

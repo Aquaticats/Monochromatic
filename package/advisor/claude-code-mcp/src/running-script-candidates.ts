@@ -80,7 +80,9 @@ type ScriptCandidateScan = Readonly<{
  timestampMsOf({ value: '2026-12-25T00:00:00.000Z' });
  ```
  */
-function timestampMsOf({ value, }: {
+function timestampMsOf({
+  value,
+}: {
   readonly value: unknown;
 },): number | typeof NO_TIMESTAMP {
   if ((typeof value) !== 'string') return NO_TIMESTAMP;
@@ -105,7 +107,10 @@ function timestampMsOf({ value, }: {
  containsStandaloneInteger({ text: 'id 42 done', digits: '42' }); // true
  ```
  */
-function containsStandaloneInteger({ text, digits, }: {
+function containsStandaloneInteger({
+  text,
+  digits,
+}: {
   readonly text: string;
   readonly digits: string;
 },): boolean {
@@ -119,8 +124,11 @@ function containsStandaloneInteger({ text, digits, }: {
     /**
      Index of the next occurrence.
      */
-    const index = text.indexOf(digits, from,);
-    if (index < 0) return false;
+    const index = text.indexOf(
+      digits,
+      from,
+    );
+    if (index === -1) return false;
     /**
      Character immediately before the match, when any.
      */
@@ -130,11 +138,14 @@ function containsStandaloneInteger({ text, digits, }: {
      */
     const after = text.charAt(index + digits.length,);
     /**
-     Whether both neighbours are non-digits.
+     Whether the character before the match is not a digit.
      */
-    const boundedBefore = (before === '') || !((before >= '0') && (before <= '9'));
-    const boundedAfter = (after === '') || !((after >= '0') && (after <= '9'));
-    if (boundedBefore && boundedAfter) return true;
+    const beforeNotDigit = (before === '') || (before < '0') || (before > '9');
+    /**
+     Whether the character after the match is not a digit.
+     */
+    const afterNotDigit = (after === '') || (after < '0') || (after > '9');
+    if (beforeNotDigit && afterNotDigit) return true;
     from = index + 1;
   }
 }
@@ -153,7 +164,10 @@ function containsStandaloneInteger({ text, digits, }: {
  recordDeliversEvalId({ record, digits: '42' });
  ```
  */
-function recordDeliversEvalId({ record, digits, }: {
+function recordDeliversEvalId({
+  record,
+  digits,
+}: {
   readonly record: KnownSessionRecord;
   readonly digits: string;
 },): boolean {
@@ -168,19 +182,40 @@ function recordDeliversEvalId({ record, digits, }: {
    Result content string from the top-level payload.
    */
   const { content, } = toolUseResult;
-  if ((typeof content) === 'string' && containsStandaloneInteger({ text: content, digits, },)) {
-    return true;
+  if ((typeof content) === 'string') {
+    /**
+     Whether the content delivers the eval id.
+     */
+    const delivered = containsStandaloneInteger({
+      text: content,
+      digits,
+    },);
+    if (delivered) return true;
   }
+  /**
+   User message object.
+   */
+  const message = record.message;
   /**
    Message content blocks.
    */
-  const blocks = record.message?.content;
+  const blocks = message?.content;
   if (!Array.isArray(blocks,)) return false;
   for (const block of blocks) {
-    if (isRecord(block,)
-      && ((typeof block.content) === 'string')
-      && containsStandaloneInteger({ text: block.content, digits, },)) {
-      return true;
+    if (!isRecord(block,)) continue;
+    /**
+     Block content string.
+     */
+    const blockContent = block.content;
+    if ((typeof blockContent) === 'string') {
+      /**
+       Whether the block content delivers the eval id.
+       */
+      const delivered = containsStandaloneInteger({
+        text: blockContent,
+        digits,
+      },);
+      if (delivered) return true;
     }
   }
   return false;
@@ -234,6 +269,9 @@ function runningScriptCandidatesOfRecords({
   const callStarted = new Map<string, number | typeof NO_TIMESTAMP>();
   for (const record of records) {
     if (record.type === 'call-started') {
+      /**
+       Tool-call id field of this call-started record.
+       */
       const { toolUseId, } = record;
       if (((typeof toolUseId) === 'string') && (toolUseId.length > 0)) {
         callStarted.set(
@@ -245,27 +283,40 @@ function runningScriptCandidatesOfRecords({
     }
     if (record.type !== 'assistant') continue;
     /**
+     Assistant message body.
+     */
+    const message = record.message;
+    /**
      Assistant message content blocks.
      */
-    const content = record
-      .message
-      ?.content;
+    const content = message?.content;
     if (!Array.isArray(content,)) continue;
     for (const block of content) {
       if (!isRecord(block,)) continue;
-      if ((block.type !== 'tool_use') || (block.name !== 'REPL') || ((typeof block.id) !== 'string')) continue;
+      /**
+       Block type and name fields.
+       */
+      const {
+        type: blockType,
+        name: blockName,
+        id: blockId,
+      } = block;
+      if (blockType !== 'tool_use') continue;
+      if (blockName !== 'REPL') continue;
+      if ((typeof blockId) !== 'string') continue;
       /**
        Tool input object carrying the script text.
        */
-      const input = block.input;
+      const { input, } = block;
       if (!isRecord(input,)) continue;
       /**
        Script text of this REPL tool call.
        */
       const { code, } = input;
-      if (((typeof code) !== 'string') || (!code.includes(advisorToolName,))) continue;
+      if ((typeof code) !== 'string') continue;
+      if (!code.includes(advisorToolName,)) continue;
       scripts.set(
-        block.id,
+        blockId,
         {
           record,
           code,
@@ -290,16 +341,26 @@ function runningScriptCandidatesOfRecords({
     const record = records[index];
     if (record?.type !== 'user') continue;
     /**
+     User message body.
+     */
+    const message = record.message;
+    /**
      User message content blocks.
      */
-    const blocks = record
-      .message
-      ?.content;
+    const blocks = message?.content;
     if (!Array.isArray(blocks,)) continue;
     for (const block of blocks) {
       if (!isRecord(block,)) continue;
-      if ((block.type !== 'tool_result') || ((typeof block.tool_use_id) !== 'string')) continue;
-      if (!scripts.has(block.tool_use_id,)) continue;
+      /**
+       Block type and tool result id.
+       */
+      const {
+        type: blockType,
+        tool_use_id: toolUseId,
+      } = block;
+      if (blockType !== 'tool_result') continue;
+      if ((typeof toolUseId) !== 'string') continue;
+      if (!scripts.has(toolUseId,)) continue;
       /**
        Top-level tool result payload, when it is an object.
        */
@@ -313,9 +374,9 @@ function runningScriptCandidatesOfRecords({
       /**
        Eval id of an async placeholder result.
        */
-      const evalId = toolUseResult.evalId;
+      const { evalId, } = toolUseResult;
       results.set(
-        block.tool_use_id,
+        toolUseId,
         {
           index,
           placeholder,
@@ -345,9 +406,18 @@ function runningScriptCandidatesOfRecords({
            Later record checked for eval id delivery.
            */
           const later = records[index];
-          if ((later !== undefined) && recordDeliversEvalId({ record: later, digits: result.evalIdDigits, },)) {
-            finished = true;
-            break;
+          if (later !== undefined) {
+            /**
+             Whether this later record delivers the eval id.
+             */
+            const delivered = recordDeliversEvalId({
+              record: later,
+              digits: result.evalIdDigits,
+            },);
+            if (delivered) {
+              finished = true;
+              break;
+            }
           }
         }
       }
