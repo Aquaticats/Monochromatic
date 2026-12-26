@@ -15,7 +15,9 @@ fn start_git_sleeper(
     root: &Path,
     repo: &Path,
 ) -> Child {
-    let program: PathBuf = root.join("git-sleeper");
+    let folder: PathBuf = root.join("stand-in-git");
+    std::fs::create_dir_all(folder.as_path()).expect("the stand-in's folder");
+    let program: PathBuf = folder.join("git");
     std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
     let child: Child = Command::new(program.as_path())
         .arg("300")
