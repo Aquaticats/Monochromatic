@@ -21,6 +21,11 @@
 /// import { settleOne } from './unfinished_add_recovery';
 /// ```
 use super::unfinished_add_recovery::settle_one;
+/// Import the sweep of cut-off add records that left nothing behind.
+use super::sweeping_the_cut_off_adds_with_nothing_left::{
+    LivePoolLook,
+    sweep_cut_off_adds_with_nothing_left,
+};
 /// Import one unfinished add and the scan for them.
 /// What:
 ///  `Meeting` is one add a command meets,
@@ -199,6 +204,9 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
     real_git: &Path,
 ) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
+    // Cut-off add records with no clone, snapshot, registration, mount or folder go without a pass claim.
+    let pool: LivePoolLook = LivePoolLook::open();
+    lines.extend(sweep_cut_off_adds_with_nothing_left(common_dir, &pool));
     // `std::slice::from_ref` views one value as a list of one.
     let meetings = match meetings_for(
         std::slice::from_ref(&common_dir.to_path_buf()),
@@ -228,10 +236,11 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
         match take_claim(pass_folder.as_path(), OsStr::new(UNFINISHED_ADD_PASS_CLAIM)) {
             Ok(ClaimOutcome::Held(claim)) => claim,
             Ok(ClaimOutcome::Busy(owner)) => {
-                return vec![format!(
+                lines.push(format!(
                     "process {} is trying the unfinished adds, so this pass does not",
                     owner.pid
-                )];
+                ));
+                return lines;
             }
             Err(error) => {
                 lines.push(format!("the unfinished adds were not tried ({error:?})"));

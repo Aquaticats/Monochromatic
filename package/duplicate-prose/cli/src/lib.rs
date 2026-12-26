@@ -142,6 +142,12 @@ mod voyage_api;
 /// Why:
 ///     Both commands share the same key and endpoint messages.
 mod voyage_connection;
+/// Declare the module that holds the price of each Voyage model.
+/// What:
+///     `mod voyage_prices;` links `src/voyage_prices.rs` into this crate as a private module.
+/// Why:
+///     Embedding and reranking write down their costs from one price table.
+mod voyage_prices;
 /// Declare the module that holds shared Voyage refusal and retry helpers.
 /// What:
 ///     `mod voyage_refusals;` links `src/voyage_refusals.rs` into this crate as a private module.
@@ -186,6 +192,7 @@ pub use passages::{
 ///     Integration tests derive their expected request bodies and keys from these names.
 pub use rerank_api::{
     MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_QUERY_TOKENS,
     MAX_RERANK_TOKENS_PER_REQUEST,
     RERANK_INSTRUCTED_MODEL,
     RERANK_INSTRUCTION,
@@ -239,6 +246,7 @@ pub use vector_store::{
 ///     The API key variable,
 /// endpoint override variable,
 /// first retry wait,
+/// most attempts,
 /// model name and vector width are public constants.
 /// Why:
 ///     Integration tests use the exact variable names and wait value rather than repeating literals.
@@ -246,6 +254,7 @@ pub use voyage_api::{
     VOYAGE_API_KEY_ENV,
     VOYAGE_ENDPOINT_ENV,
     VOYAGE_FIRST_RETRY_WAIT,
+    VOYAGE_MAX_ATTEMPTS,
     VOYAGE_MODEL,
     VOYAGE_VECTOR_WIDTH,
     price_for,

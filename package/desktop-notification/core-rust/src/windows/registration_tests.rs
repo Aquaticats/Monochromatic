@@ -9,7 +9,10 @@
 /// ```ts
 /// import { keyPath } from './registration';
 /// ```
-use super::key_path;
+use super::{
+    clear_history,
+    key_path,
+};
 
 /// What:
 ///     `#[test]` marks a function the test runner calls;
@@ -35,4 +38,10 @@ fn an_empty_id_or_one_with_a_backslash_names_no_key() {
     assert!(key_path("").is_err());
     assert!(key_path("Company\\Product").is_err());
     assert!(key_path("Company.Product").is_ok());
+}
+
+#[test]
+fn clear_history_refuses_an_empty_id_or_one_with_a_backslash() {
+    assert!(clear_history("").is_err());
+    assert!(clear_history("Company\\Product").is_err());
 }

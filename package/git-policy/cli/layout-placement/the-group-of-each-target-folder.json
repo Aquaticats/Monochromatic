@@ -58,6 +58,8 @@
         "the_failure_and_the_item_names_of_ignored_file_copies",
         "the_fields_of_a_record_with_a_path_as_hexadecimal_bytes",
         "the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run",
+        "the_identity_of_a_file_on_disk",
+        "the_largest_fixed_file_the_wrapper_accepts",
         "the_one_read_every_test_only_switch_of_the_program_goes_through",
         "the_proof_that_says_which_process_holds_a_lock",
         "the_record_limits_and_printed_words_of_a_judged_lock",
@@ -472,6 +474,13 @@
       "purpose": "Checks the source text of this program's files, and of the packages beside it, for shapes the project forbids, such as a test that waits with no bound.",
       "children": [
         "checking_the_source_tree_against_the_rules"
+      ]
+    },
+    "what_a_landed_commit_owes_the_index": {
+      "kind": "entry",
+      "purpose": "Keeps what a landed commit still owes the Git index and worktree, and the repair that pays it before a later command reads the checkout.",
+      "children": [
+        "what_a_landed_commit_owes_the_index"
       ]
     }
   },
@@ -2016,6 +2025,20 @@
       "why": "It splits from cli/starting_git_and_describing_a_run, standing below it, because repo_read/git_system_config_asking.rs uses process/captured_child_run_to_its_end.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: The two files share no job, one building the command-line options that switch every hook and the wrapper's file-watching monitor off and the other holding the request, reply and failure values a real-Git run is described with, and they stand in a folder of their own only because both are named from almost every level of the crate: 573 use records from 318 files in 38 folders name six of the declarations of the transaction types, and 26 use records from 22 files in 14 folders name five of the declarations of hooks_off, so moving the least-named item of either file (HOOK_EVENTS, named once, or ABANDONED_CHILD, named twice) leaves the other names standing and no move of one item ends the need.",
       "what_it_holds": "Holds the arguments that switch every hook off for a start of real Git and the file-watching monitor off for the wrapper's own starts, which owner a start runs for, and the request, reply and failure one such start is described with."
     },
+    "cli/the_identity_of_a_file_on_disk": {
+      "crate": "cli",
+      "folder": "the_identity_of_a_file_on_disk",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It holds the one reading of the identity an unchanged file keeps on disk, which the owed-index settlement uses before it replaces a file.",
+      "what_it_holds": "Reads from a file's metadata the device, inode, times, size, mode and owner that identify it, so a replacement writes only while the file still has the identity a check recorded."
+    },
+    "cli/the_largest_fixed_file_the_wrapper_accepts": {
+      "crate": "cli",
+      "folder": "the_largest_fixed_file_the_wrapper_accepts",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "It holds the one byte bound that the lint fix and the plain file readers share, so a file bigger than the bound is refused or never read whole.",
+      "what_it_holds": "Holds the largest fixed file one lint fix may return, which the markdown fix and the plain file reads bound themselves by."
+    },
     "cli/the_merge_command_line_its_values_and_the_record_of_a_persons_work": {
       "crate": "cli",
       "folder": "the_merge_command_line_its_values_and_the_record_of_a_persons_work",
@@ -2176,6 +2199,13 @@
       "stands_under": "running_the_real_git_program",
       "why": "It splits from cli/starting_git_and_describing_a_run, standing above it, because candidate/blob_batch.rs uses transaction/transaction_git_request_and_reply_types.rs; its shelf is running_the_real_git_program.",
       "what_it_holds": "Holds what one command hands back when it runs: the exit status and the bytes of each stream of a command that only finishes, how a run the wrapper handed to Git ended, the facts a forward that stays alive around Git carries, and how that forward ended."
+    },
+    "cli/what_a_landed_commit_owes_the_index": {
+      "crate": "cli",
+      "folder": "what_a_landed_commit_owes_the_index",
+      "stands_under": "what_a_landed_commit_owes_the_index",
+      "why": "It holds the owed-index record and reset files that the landing helper and the commit preparation both read, so both name one folder and no pair of folders uses each other.",
+      "what_it_holds": "Keeps what a landed commit still owes the Git index and worktree, reads the entries of a tree or an index it must change, asks Git to reset those paths, and settles that work before a later command reads the checkout."
     },
     "cli/what_a_wait_for_the_index_lock_found_and_where_its_time_went": {
       "crate": "cli",

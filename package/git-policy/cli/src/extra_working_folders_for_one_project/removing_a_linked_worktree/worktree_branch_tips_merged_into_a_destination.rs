@@ -87,6 +87,56 @@ pub(crate) fn branches_merged_into(
 }
 
 /// What:
+///  The branches that contain `commit`,
+///  each with the commit it points at.
+/// Why:
+///  A branch that was built on a commit and went on past it is no branch merged into `commit`,
+///  so a question about another branch's history passed through needs this list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const containing = branchesThatContain(context, commit); // throws the reason
+/// ```
+pub(crate) fn branches_that_contain(
+    context: &GitContext,
+    cwd: &Path,
+    commit: &str,
+) -> Result<Vec<Landing>, String> {
+    let arguments: Vec<OsString> = [
+        "for-each-ref",
+        "--contains",
+        commit,
+        "--format=%(refname)%09%(objectname)",
+        "refs/heads",
+    ]
+    .map(OsString::from)
+    .to_vec();
+    let output: GitOutput = match run_git(context, &GitRequest::new(cwd, arguments.as_slice())) {
+        Ok(finished) => finished,
+        Err(error) => {
+            return Err(format!(
+                "Git cannot list the branches that contain {commit} ({error})"
+            ));
+        }
+    };
+    if output.code != Some(0) {
+        return Err(format!(
+            "Git cannot list the branches that contain {commit}: {}",
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ));
+    }
+    let mut found: Vec<Landing> = Vec::new();
+    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
+        let (reference, tip) = line.split_once('\t').unwrap_or((line, ""));
+        found.push(Landing {
+            reference: reference.to_owned(),
+            tip: tip.to_owned(),
+        });
+    }
+    return Ok(found);
+}
+
+/// What:
 ///  One landed worktree a sweep kept,
 ///  with the facts a later sweep revalidates before it examines the worktree again.
 /// Why:
@@ -116,6 +166,10 @@ pub(crate) struct RememberedKept {
     pub(crate) destination: String,
     /// The commit the branch held when the merge landed it.
     pub(crate) tip: String,
+    /// The commit the destination branch held when the work landed,
+    /// when the record names it;
+    /// an earlier release's record names none.
+    pub(crate) landed_commit: Option<String>,
     /// The worktree the ignored files were compared with,
     /// or nothing for a repository whose merge ran in a bare directory.
     pub(crate) source_root: Option<PathBuf>,

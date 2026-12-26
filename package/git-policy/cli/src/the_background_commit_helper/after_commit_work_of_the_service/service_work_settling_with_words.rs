@@ -171,25 +171,6 @@ pub(crate) async fn settle_with_the_words(
             );
             return Some(held);
         }
-        // What: the work was not this service's to do, so the claim is set aside, still held.
-        // Why:  the drain puts every such record back at the end of its round with its tries untouched;
-        //       put back now, the same round would take it again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // held.setAside(item, reason);
-        // ```
-        Verdict::LeftForAServiceThatSees(reason) => {
-            warn(
-                format!(
-                    "the {kind} {} stays queued for a commit service that can see every program, because this one {reason}",
-                    item.id
-                )
-                .as_str(),
-            );
-            held.set_aside(item, reason);
-            return Some(held);
-        }
         Verdict::Skipped(reason) => {
             match kind {
                 "trash" => log(format!(
@@ -276,13 +257,6 @@ fn forget_the_reason(
 ) {
     if kind == "landed sweep" {
         crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::forget_sweep_record(
-            item.item.git_dir.as_path(),
-            item.item.id().as_str(),
-        );
-    }
-    // A settled removal waits for no other service, so neither does what the person was to hear of it.
-    if kind == "subvolume delete" || kind == "landed sweep" {
-        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_waiting_removal_notices::forget_waiting_removal(
             item.item.git_dir.as_path(),
             item.item.id().as_str(),
         );
