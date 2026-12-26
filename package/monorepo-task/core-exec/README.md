@@ -4674,6 +4674,19 @@ so the plan job reads them with `steps.plan.outputs.<name>` and every other job 
   in words a person reads,
   saying why.
 
+When a check that decides package by package selects every package,
+its reason line names the changed files of that check's shared inputs that made it do so,
+the first three by path and how many more there are,
+so a range of many changed files still gives one readable line
+(`src/ci-push-checks-reason-lists.ts`).
+For a file the check reads by its content,
+the line says what changed there as far as the check reads it:
+the row of `chromapm.lock.json`,
+the changed section or root dependency row of `pnpm-lock.yaml`,
+the catalog entry of `pnpm-workspace.yaml`,
+the root entry of `sandbox-deps.json`,
+or the changed target of the root `BUILD`.
+
 A reason line and every other value hold no newline,
 so the step appends plain lines rather than a heredoc.
 

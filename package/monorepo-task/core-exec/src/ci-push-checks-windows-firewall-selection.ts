@@ -281,7 +281,7 @@ export async function selectWindowsFirewallCrates({
   if (jobChange.present) return {
     all: true,
     packages: [],
-    reason: `${jobChange.value}, so it tests every package`,
+    reason: `${jobChange.value}, so it tests every crate`,
   };
   /**
    Whether the workflow changed the job's own part.
@@ -295,7 +295,7 @@ export async function selectWindowsFirewallCrates({
   if (workflowChange.workflowJobChanged === true) return {
     all: true,
     packages: [],
-    reason: `${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own part, so it tests every package`,
+    reason: `shared input ${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own part, so it tests every crate`,
   };
   /**
    Each crate that reads a changed file, itself or through what it depends on, and an empty string for the others.

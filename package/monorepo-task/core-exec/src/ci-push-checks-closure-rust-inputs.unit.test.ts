@@ -386,6 +386,7 @@ await describe({
             },),).toStrictEqual({
               all: true,
               packages: ['package/a/core', 'package/b/core', 'package/c/core',],
+              reason: `shared input ${jobProgram} changed, so it checks every Rust package`,
             },);
           },
         },),
@@ -462,6 +463,7 @@ await describe({
             expect(selectionOfPath({ path: 'package/monorepo-task/core-exec/README.md', },),).toStrictEqual({
               all: true,
               packages: ['package/a/core', 'package/b/core', 'package/c/core',],
+              reason: 'shared input package/monorepo-task/core-exec/README.md changed, so it checks every Rust package',
             },);
           },
         },),
@@ -476,7 +478,7 @@ await describe({
             },);
             expect(rustChanged?.run,).toBe(true,);
             expect(rustChanged?.packages,).toBe('package/a/core package/b/core package/c/core',);
-            expect(rustChanged?.reason,).toContain('the tool lock changed',);
+            expect(rustChanged?.reason,).toContain('chromapm.lock.json changed the row(s) rust',);
             const linterChanged = await closureDecisionAfter({
               paths: ['chromapm.lock.json',],
               lockBefore: before,
