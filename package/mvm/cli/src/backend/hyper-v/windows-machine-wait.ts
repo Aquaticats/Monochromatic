@@ -9,8 +9,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-const l = tagged({ tag: 'mvm', },);
-
 import { runHostPowerShell, } from './operations.ts';
 import { HYPERV_WINDOWS_DIRECT_MILLISECONDS, } from './windows-base-making.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
@@ -23,6 +21,11 @@ import { windowsGuestHostScript, } from './windows-machine-scripts.ts';
 import { windowsMachineDirectScript, } from './windows-machine-guest-scripts.ts';
 import { parseWindowsDirectLook, } from './windows-direct-look.ts';
 import { keepStallPicture, } from './windows-stall-picture.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Constants
 
@@ -221,11 +224,11 @@ export async function waitForWindowsMachineDirect({
   /**
    Kept local picture path, empty when none could be kept.
    */
-  let keptPicture = '';
-  if (pictureState.picturePath !== '') {
+  const keptPicture = await (async function keepPicture(): Promise<string> {
+    if (pictureState.picturePath === '')
+      return '';
     try {
-      // oxlint-disable-next-line no-await-in-loop -- picture is kept once before the error
-      keptPicture = await keepStallPicture({
+      return await keepStallPicture({
         alias,
         hostPath: pictureState.picturePath,
         label: 'windows-machine-stall',
@@ -238,8 +241,9 @@ export async function waitForWindowsMachineDirect({
         l,
       },)
         .debug(`keeping the machine's thumbnail failed: ${caughtValueText(error,)}`,);
+      return '';
     }
-  }
+  })();
   /**
    What was waited for, named in the sentence.
    */

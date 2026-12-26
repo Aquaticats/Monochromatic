@@ -172,7 +172,7 @@ export async function waitWindowsBaseInstall({
   /**
    Moment the stall was reported last, so one stall is named once.
    */
-  let stallReported = false;
+  const stall: { reported: boolean; } = { reported: false, };
   while (Date.now() - startedAt < WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS) {
     /**
      What one PowerShell Direct look answered.
@@ -203,8 +203,8 @@ export async function waitWindowsBaseInstall({
       onLine(`emptied the discs and set the boot order to ${lines.discsReleased} on host ${alias} once the install disk passed ${String(WINDOWS_DISC_RELEASE_BYTES,)} bytes`,);
     if (lines.discsFailed === true)
       onLine(`could not empty the discs or change the boot order on host ${alias}: the install disk passed ${String(WINDOWS_DISC_RELEASE_BYTES,)} bytes`,);
-    if ((lines.stallSeconds !== undefined) && (!stallReported)) {
-      stallReported = true;
+    if ((lines.stallSeconds !== undefined) && (!stall.reported)) {
+      stall.reported = true;
       /**
        Kept copy of the stall picture, empty when it could not be brought over.
        */

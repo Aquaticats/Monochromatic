@@ -1193,6 +1193,9 @@ async function readHyperVVms(alias: string,): Promise<StandInHyperVVM[]> {
     ),);
     if (!Array.isArray(parsed,))
       return [];
+    /**
+     Machine records collected.
+     */
     const vms: StandInHyperVVM[] = [];
     for (const value of parsed) {
       if (!isJsonValue(value,))
@@ -1265,19 +1268,20 @@ function standInGuestFile(guestPath: string,): string {
   /**
    Path with separators normalized and the drive colon removed.
    */
-  const clean = guestPath.replaceAll(
+  const normalized = guestPath.replaceAll(
     '\\',
     '/',
   )
     .replaceAll(
       ':',
       '',
-    )
-    // oxlint-disable-next-line no-restricted-syntax/no-regex -- stand-in leading slash strip of a made-up guest path
-    .replace(
-      /^\/+/,
-      '',
     );
+  const clean = (function withoutLeadingSlashes(): string {
+    let start = 0;
+    while ((start < normalized.length) && (normalized.charAt(start,) === '/'))
+      start += 1;
+    return normalized.slice(start,);
+  })();
   return join(
     state,
     alias,
@@ -1303,18 +1307,34 @@ function emulateWindowsCommandBody(body: string,): {
    Lowercased words of the body.
    */
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- splitting a short PowerShell body on whitespace
-  const words = body.split(/\s+/u,)
-    .filter(Boolean,);
-  /**
-   Exit status the body names.
-   */
-  const exitAt = words.findIndex(function exitWord(word,) {
-    return word === 'exit';
-  },);
   /**
    Status answered.
    */
-  const status = (exitAt === (-1)) ? 0 : Number(words[exitAt + 1] ?? '0',);
+  const status = (function exitStatus(): number {
+    let at = body.indexOf('exit ', 0,);
+    while (at !== (-1)) {
+      let cursor = at + 5;
+      while ((cursor < body.length) && (body.charAt(cursor,) === ' '))
+        cursor += 1;
+      let sign = 1;
+      if (body.charAt(cursor,) === '-') {
+        sign = -1;
+        cursor += 1;
+      }
+      /**
+       Digits read after exit.
+       */
+      const digits: string[] = [];
+      while ((cursor < body.length) && '0123456789'.includes(body.charAt(cursor),)) {
+        digits.push(body.charAt(cursor,),);
+        cursor += 1;
+      }
+      if (digits.length > 0)
+        return sign * Number(digits.join('',),);
+      at = body.indexOf('exit ', at + 5,);
+    }
+    return 0;
+  })();
   /**
    Streams collected.
    */
@@ -1329,6 +1349,9 @@ function emulateWindowsCommandBody(body: string,): {
    cmd /c argument the body names.
    */
   const cmdMarker = "'/c' ";
+  /**
+   Position of the cmd switch marker.
+   */
   const cmdAt = body.indexOf(cmdMarker,);
   if (cmdAt !== (-1)) {
     /**
@@ -2037,10 +2060,19 @@ async function runPowerShellScript({
          Attempt identifier.
          */
         const attempt = (function attemptOf(): string {
+          /**
+           Marker before the quoted attempt identifier.
+           */
           const marker = 'Write-Output ("STATE " + ';
+          /**
+           Position of that marker in the line.
+           */
           const markerAt = line.indexOf(marker,);
           if (markerAt === (-1))
             return '';
+          /**
+           Opening quote of the attempt identifier.
+           */
           const open = line.indexOf("'", markerAt + marker.length,);
           if (open === (-1))
             return '';
@@ -2200,8 +2232,11 @@ async function runPowerShellScript({
      What the host still holds.
      */
     const left: string[] = [];
-    for (const entry of matched)
-      left.push(`machine ${entry.id}`,);
+    const remaining = await readHyperVVms(alias,);
+    for (const entry of remaining) {
+      if (matched.some(function same(one,) { return one.id === entry.id; },))
+        left.push(`machine ${entry.id}`,);
+    }
     if (await pathStands(folder,))
       left.push(`folder ${folder}`,);
     return {

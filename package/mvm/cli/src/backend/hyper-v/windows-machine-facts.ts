@@ -66,14 +66,21 @@ export function windowsMachineComputerName(name: string,): string {
   /**
    Readable part of the name, lowered and stripped to characters Windows takes.
    */
-  const readable = name.toLowerCase()
+  const lowered = name.toLowerCase()
     .split('',)
     .map(function keep(character,) {
       return NAME_ALPHABET.includes(character,) ? character : '-';
     },)
-    .join('',)
-    // oxlint-disable-next-line no-restricted-syntax/no-regex -- anchored strip of leading and trailing hyphens on one machine name
-    .replace(/^-+|-+$/g, '');
+    .join('',);
+  const readable = (function strippedOuterHyphens(): string {
+    let start = 0;
+    while ((start < lowered.length) && (lowered.charAt(start,) === '-'))
+      start += 1;
+    let end = lowered.length;
+    while ((end > start) && (lowered.charAt(end - 1,) === '-'))
+      end -= 1;
+    return lowered.slice(start, end,);
+  })();
   /**
    Plain name when it fits.
    */

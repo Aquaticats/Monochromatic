@@ -51,6 +51,9 @@ import { waitForWindowsMachineDirect, } from './windows-machine-wait.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
+/**
+ Milliseconds in one second.
+ */
 const MILLISECONDS_PER_SECOND = 1_000;
 
 

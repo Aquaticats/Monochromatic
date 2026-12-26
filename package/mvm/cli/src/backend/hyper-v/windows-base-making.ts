@@ -184,7 +184,7 @@ export async function makeWindowsBase({
   /**
    Answer ISO bytes carrying the answer file with the base's password.
    */
-  const answerIso = await (await import('./windows-base-answer.ts',)).windowsBaseAnswerIso({
+  const answerIso = (await import('./windows-base-answer.ts',)).windowsBaseAnswerIso({
     hostname: WINDOWS_BASE_COMPUTER_NAME,
     password,
   },);
