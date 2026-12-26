@@ -965,7 +965,7 @@ fn away_and_back(rig: &Rig) {
 /// ```
 fn restored_place(
     rig: &mut Rig,
-    wanted: &Path,
+    wanted: &PathBuf,
 ) -> (bool, f64) {
     let deadline = Instant::now() + PATIENCE;
     loop {
@@ -1002,7 +1002,7 @@ fn restored_place(
 /// ```
 fn assert_the_place_is_kept(
     rig: &mut Rig,
-    wanted: &Path,
+    wanted: &PathBuf,
 ) {
     let (playing, place) = restored_place(rig, wanted);
     assert!(!playing, "the folder opens paused at its saved track");
