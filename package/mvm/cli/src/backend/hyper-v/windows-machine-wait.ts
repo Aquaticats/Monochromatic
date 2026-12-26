@@ -219,9 +219,16 @@ export async function waitForWindowsMachineDirect({
     const wantedName = computerName
       ?.toLowerCase();
     if (look.kind === 'ready') {
-      const answeredName = look.computer.toLowerCase();
+      /**
+       Name Windows answered with, lowered the same way as the wanted one.
+       */
+      const { computer } = look;
+      /**
+       Answered name, lowered for the case-insensitive comparison.
+       */
+      const answeredName = computer.toLowerCase();
       if ((wantedName === undefined) || (answeredName === wantedName)) {
-        return look.computer;
+        return computer;
       }
     }
     if (answer.status !== 0) {
