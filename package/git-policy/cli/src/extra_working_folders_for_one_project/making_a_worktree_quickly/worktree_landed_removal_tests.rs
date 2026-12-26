@@ -6744,13 +6744,116 @@ fn a_chain_of_three_branches_loses_the_newest_worktree_when_the_middle_one_lands
         before.as_str(),
         &registered_before,
     );
+    assert!(
+        sweep.kept.is_empty() && sweep.unproven.is_empty(),
+        "the newest branch landed on the middle one: {sweep:?}"
+    );
     assert_eq!(
-        sweep.handed_over.len(),
+        sweep.removed.len() + sweep.handed_over.len(),
         1,
         "the newest branch landed on the middle one: {sweep:?}"
     );
-    assert_eq!(sweep.handed_over[0].worktree, c_path);
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(sweep.handed_over[0].worktree, c_path);
+        let landed: Landed = Landed {
+            root: root.clone(),
+            main: main.clone(),
+            common: common.clone(),
+            worktree: c_path.clone(),
+        };
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
+    if !sweep.removed.is_empty() {
+        assert_eq!(sweep.removed[0].worktree, c_path);
+    }
+    assert!(!c_path.exists(), "the newest worktree is gone");
     remove(root.as_path());
+}
+
+/// What:
+///  A sweep waits for the turn of the worktree it would remove.
+/// Why:
+///  The sweep's item names the main checkout,
+///  while a filling of the candidate worktree holds that worktree's turn;
+///  taking the candidate's turn in the sweep keeps a removal from running beside a write into its build folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const turn = await holdTheWorktreesTurn(c); const sweep = thread(sweepLandedWorktrees); expect(notDoneYet); turn.release(); expect(done);
+/// ```
+#[test]
+fn a_sweep_waits_for_the_turn_of_the_worktree_it_removes() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let landed: Landed = a_repository_with_a_worktree("landed-sweep-waits-for-turn");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let before: String = head_of(landed.main.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    git(landed.main.as_path(), &["merge", "--quiet", "feature"]);
+    let after: String = head_of(landed.main.as_path());
+    let root: PathBuf = landed.root.clone();
+    let main: PathBuf = landed.main.clone();
+    let common: PathBuf = landed.common.clone();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .expect("a runtime to hold the turn");
+    let turn = runtime.block_on(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::worktree_turn::hold_the_worktrees_turn(
+            landed.worktree.as_path(),
+        ),
+    );
+    let (started_tx, started_rx) = std::sync::mpsc::channel();
+    let (done_tx, done_rx) = std::sync::mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        let context = git_context();
+        let table: PathBuf = an_empty_process_table(root.as_path());
+        let place: LandedPlace<'_> = LandedPlace {
+            context: &context,
+            cwd: main.as_path(),
+            common_dir: common.as_path(),
+            current_root: Some(main.as_path()),
+            proc_root: table.as_path(),
+            registered_before: &registered_before,
+            git_dir: common.as_path(),
+            told: &no_service_answers,
+        };
+        started_tx.send(()).expect("the sweep thread starts");
+        let sweep: LandedSweep =
+            sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
+        done_tx.send(sweep).expect("the sweep thread finishes");
+    });
+    started_rx
+        .recv_timeout(std::time::Duration::from_secs(10))
+        .expect("the sweep thread began");
+    assert!(
+        done_rx
+            .recv_timeout(std::time::Duration::from_millis(250))
+            .is_err(),
+        "the sweep did not remove the worktree while its turn was held"
+    );
+    drop(turn);
+    let sweep: LandedSweep = done_rx
+        .recv_timeout(std::time::Duration::from_secs(10))
+        .expect("the sweep ends once the turn is free");
+    worker.join().expect("the sweep thread ends");
+    assert_eq!(
+        sweep.removed.len() + sweep.handed_over.len(),
+        1,
+        "the landed worktree is removed or handed over: {sweep:?}"
+    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
+    assert!(!landed.worktree.exists(), "the worktree is gone");
+    remove(landed.root.as_path());
 }
 
 /// Controls that a service in a user namespace of its own removes and keeps by evidence alone.
