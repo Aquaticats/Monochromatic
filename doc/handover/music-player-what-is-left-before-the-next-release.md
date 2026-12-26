@@ -10,18 +10,11 @@ the steps in [the release runbook](../runbook/release-the-music-player.md).
 
 ## Release 0.2.0 is running
 
-Run [51948335447](https://github.com/Aquaticats/Monochromatic/actions/runs/51948335447),
-started from main at 07:33 on 2026-12-26 (**Written by Claude**).
-Before it publishes,
-one look can still stop it with `gh run cancel`:
-pictures of the Mac window,
-which is built with a newer Apple SDK now.
-
+Run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237),
+started from main at 08:05 on 2026-12-26 (**Written by Claude**).
 The runs before it published nothing;
 what stopped them is in [the release runbook](../runbook/release-the-music-player.md),
 "Failure modes a previous run met".
-The Mac file comes from a Namespace machine
-([D186](../../package/music-player/design/decisions.md)).
 
 When the run has ended:
 
@@ -59,20 +52,23 @@ so they come with 0.2.0:
   no alpha has tried it yet.
 
 Still being worked on,
-each on its own branch:
+each on its own branch,
+for the release after 0.2.0:
 
-- The release times the new version against the last one,
-  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
-- Windows refuses a first ejection while songs are measured,
-  because a look at a file's size and date was not counted as open:
-  the mend is written,
-  its proof is being made,
+- Windows refuses a first ejection while songs are measured:
+  the mend is proven (10 of 10 against 4 of 10),
+  a gap beside it is being closed,
   `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
-- How the Mac window looks and works when built with the newer Apple SDK,
-  `ci/music-player-the-mac-window-built-with-the-newer-apple-sdk`.
-- How long the long release builds take on bigger Namespace machines,
-  a proposal for the owner,
-  `ci/music-player-the-long-release-builds-on-bigger-namespace-machines`.
+- macOS asks for the keychain password at the first start after an update,
+  because every release has another signature,
+  `fix/music-player-desktop-app-an-update-on-the-mac-asks-for-no-keychain-password`.
+- The player's Windows and Mac tests for a branch,
+  so that no test meets Windows first in a release,
+  `ci/music-player-its-windows-and-mac-tests-run-for-a-branch-on-namespace`.
+- The release times the new version against the last one,
+  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`:
+  it lands once 0.2.0 is published,
+  so that 0.2.0 is what it compares with.
 
 ## On the owner's phone
 
