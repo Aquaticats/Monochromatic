@@ -147,7 +147,10 @@ fn scan_with_the_handlers_own_holders(
         }
         if mount_points.is_empty()
             && let Ok(table) =
-                std::fs::read_to_string(records_root.join("self").join("mountinfo").as_path())
+                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
+                    records_root.join("self").join("mountinfo").as_path(),
+                    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
+                )
         {
             for line in table.lines() {
                 let fields: Vec<&str> = line.split(' ').collect();

@@ -143,7 +143,7 @@ pub fn wait_for_the_mount(
     let started: Instant = Instant::now();
     let liveness: TheRequestsLiveness<'static> = TheRequestsLiveness::live();
     let mut told_why: bool = false;
-    let mut last: String = String::from("the slot could not be examined");
+    let mut last: String;
     loop {
         match one_look(slot, clone) {
             Ok(Some(mount)) => {
@@ -157,22 +157,22 @@ pub fn wait_for_the_mount(
         }
         let elapsed = started.elapsed();
         still_waiting(elapsed);
-        if elapsed >= A_FEW_SECONDS && !told_why {
-            if let LivenessRead::Alive {
+        if elapsed >= A_FEW_SECONDS
+            && !told_why
+            && let LivenessRead::Alive {
                 why,
             } = read_the_requests_liveness(&liveness)
-            {
-                told_why = true;
-                warn(
-                    "worktreeAddMountWait",
-                    format!(
-                        "the add's wait for the mount at {} goes on after {} s: {why}; it ends when the clone is mounted or the pool's round and root's pass are over",
-                        slot.display(),
-                        elapsed.as_secs()
-                    )
-                    .as_str(),
-                );
-            }
+        {
+            told_why = true;
+            warn(
+                "worktreeAddMountWait",
+                format!(
+                    "the add's wait for the mount at {} goes on after {} s: {why}; it ends when the clone is mounted or the pool's round and root's pass are over",
+                    slot.display(),
+                    elapsed.as_secs()
+                )
+                .as_str(),
+            );
         }
         let pause: Duration = if elapsed < bound {
             POLL_INTERVAL.min(bound.saturating_sub(elapsed))

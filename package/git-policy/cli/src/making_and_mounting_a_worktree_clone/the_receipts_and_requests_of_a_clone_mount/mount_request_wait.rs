@@ -43,6 +43,11 @@ use super::the_request_a_clone_receipt_answers::{
 };
 use super::unanswered_requests_during_a_wait::RecordedWait;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+    read_plain_text_at,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -83,7 +88,7 @@ pub const PROVISIONAL_MOUNT_REQUEST_DEADLINE: Duration = Duration::from_millis(3
 /// ```ts
 /// const A_ROUND_IS_LONG = 500n;
 /// ```
-pub const A_ROUND_IS_LONG: Duration = Duration::from_millis(500);
+pub(crate) const A_ROUND_IS_LONG: Duration = Duration::from_millis(500);
 
 /// What:
 ///  How long a wait runs before it tells the person once why it is still waiting.
@@ -95,20 +100,20 @@ pub const A_ROUND_IS_LONG: Duration = Duration::from_millis(500);
 /// ```ts
 /// const A_FEW_SECONDS = 5000n;
 /// ```
-pub const A_FEW_SECONDS: Duration = Duration::from_secs(5);
+pub(crate) const A_FEW_SECONDS: Duration = Duration::from_secs(5);
 
 /// The folder the pool keeps its kstat files under.
-pub const POOL_KSTAT_ROOT: &str = "/proc/spl/kstat/zfs";
+pub(crate) const POOL_KSTAT_ROOT: &str = "/proc/spl/kstat/zfs";
 
 /// The tree this process reads mount namespaces and uptime from.
-pub const PROC_ROOT: &str = "/proc";
+pub(crate) const PROC_ROOT: &str = "/proc";
 
 /// The program root's installed copy runs at.
 /// Why:
 ///  Copied from `attaching_a_zfs_clone_folder`'s `ROOT_COPY_PATH`,
 ///  which the root modes and the add name,
 ///  so a root pass that is running is recognised by the program it runs.
-pub const ROOT_HALF_PROGRAM: &str =
+pub(crate) const ROOT_HALF_PROGRAM: &str =
     "/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets";
 
 /// What:
@@ -121,13 +126,13 @@ pub const ROOT_HALF_PROGRAM: &str =
 /// ```ts
 /// type Liveness = { kstatRoot: string; procRoot: string; rootHalfProgram: string };
 /// ```
-pub struct TheRequestsLiveness<'a> {
+pub(crate) struct TheRequestsLiveness<'a> {
     /// The folder holding each pool's `txgs` file.
-    pub kstat_root: &'a Path,
+    pub(crate) kstat_root: &'a Path,
     /// The process tree and `uptime` file.
-    pub proc_root: &'a Path,
+    pub(crate) proc_root: &'a Path,
     /// The program root's installed copy runs at.
-    pub root_half_program: &'a str,
+    pub(crate) root_half_program: &'a str,
 }
 
 impl TheRequestsLiveness<'static> {
@@ -136,7 +141,7 @@ impl TheRequestsLiveness<'static> {
     ///  this machine's `/proc` and kstat folder.
     /// Why:
     ///  Reading the pool's write round needs no privilege.
-    pub fn live() -> TheRequestsLiveness<'static> {
+    pub(crate) fn live() -> TheRequestsLiveness<'static> {
         return TheRequestsLiveness {
             kstat_root: Path::new(POOL_KSTAT_ROOT),
             proc_root: Path::new(PROC_ROOT),
@@ -149,7 +154,7 @@ impl TheRequestsLiveness<'static> {
     ///  so a bounded wait keeps its exact deadline.
     /// Why:
     ///  Controls of the old deadline need a wait that does not read the host they run on.
-    pub fn dead() -> TheRequestsLiveness<'static> {
+    pub(crate) fn dead() -> TheRequestsLiveness<'static> {
         return TheRequestsLiveness {
             kstat_root: Path::new("/nonexistent-kstat-root"),
             proc_root: Path::new("/nonexistent-proc-root"),
@@ -168,7 +173,7 @@ impl TheRequestsLiveness<'static> {
 /// ```ts
 /// type LivenessRead = { alive: true; why: string } | { alive: false; why: string };
 /// ```
-pub enum LivenessRead {
+pub(crate) enum LivenessRead {
     /// The pool's round is still open or root's pass still runs.
     Alive {
         /// The reason a person reads.
@@ -212,7 +217,7 @@ fn read_the_open_round(
     proc_root: &Path,
 ) -> RoundRead {
     let uptime_path: PathBuf = proc_root.join("uptime");
-    let uptime_text: String = match std::fs::read_to_string(uptime_path.as_path()) {
+    let uptime_text: String = match read_plain_text_at(uptime_path.as_path(), SMALL_FILE_LIMIT) {
         Ok(text) => text,
         Err(error) => {
             return RoundRead::Unread(format!(
@@ -243,7 +248,7 @@ fn read_the_open_round(
             continue;
         };
         let txgs_path: PathBuf = entry.path().join("txgs");
-        let text: String = match std::fs::read_to_string(txgs_path.as_path()) {
+        let text: String = match read_plain_text_at(txgs_path.as_path(), SMALL_FILE_LIMIT) {
             Ok(text) => text,
             Err(error) => {
                 unread = Some(format!(
@@ -318,7 +323,7 @@ fn the_root_half_runs(
             continue;
         }
         let cmdline: PathBuf = entry.path().join("cmdline");
-        let Ok(bytes) = std::fs::read(cmdline.as_path()) else {
+        let Ok(bytes) = read_plain_file(cmdline.as_path(), SMALL_FILE_LIMIT) else {
             continue;
         };
         let first: &[u8] = bytes
@@ -347,7 +352,7 @@ fn the_root_half_runs(
 /// ```ts
 /// const read = readTheRequestsLiveness(liveness);
 /// ```
-pub fn read_the_requests_liveness(liveness: &TheRequestsLiveness<'_>) -> LivenessRead {
+pub(crate) fn read_the_requests_liveness(liveness: &TheRequestsLiveness<'_>) -> LivenessRead {
     let round: RoundRead = read_the_open_round(liveness.kstat_root, liveness.proc_root);
     let root_half = the_root_half_runs(liveness.proc_root, liveness.root_half_program);
     let pool_writing: Option<Duration> = match &round {
@@ -578,7 +583,7 @@ pub async fn wait_for_answer(
 /// The receipts directory or a file could not be used,
 /// the read could not be given to the blocking pool,
 /// or the wait ended with no matching receipt.
-pub async fn wait_for_answer_while_alive(
+pub(crate) async fn wait_for_answer_while_alive(
     folder: &ReceiptsFolder,
     request: &MountRequest,
     deadline: Duration,
@@ -696,9 +701,9 @@ async fn wait_for_bounded_answer(
         // inside the read future that a deadline sleep can drop.
         let elapsed: Duration = started.elapsed();
         let recorded: Option<RecordedWait> = pending.take();
-        let updated = run_blocking_job(move || {
-            let mut pending: Option<RecordedWait> = recorded;
-            if let Some(mut filed) = pending.take() {
+        let kept = run_blocking_job(move || {
+            let mut held: Option<RecordedWait> = recorded;
+            if let Some(mut filed) = held.take() {
                 match &answer {
                     Ok(Some(ReceiptStanding::Answer(_))) => filed.answered(),
                     Ok(_)
@@ -706,16 +711,16 @@ async fn wait_for_bounded_answer(
                         ..
                     }) => {
                         filed.still_waiting(elapsed);
-                        pending = Some(filed);
+                        held = Some(filed);
                     }
                     Err(_) => {}
                 }
             }
-            return (answer, pending);
+            return (answer, held);
         })
         .await;
-        let (answer, pending_after) = match updated {
-            Ok(updated) => updated,
+        let (read_outcome, pending_after) = match kept {
+            Ok(outcome) => outcome,
             Err(refusal) => {
                 return Err(WaitRefusal::Unread {
                     refusal,
@@ -723,9 +728,9 @@ async fn wait_for_bounded_answer(
             }
         };
         pending = pending_after;
-        match answer {
+        match read_outcome {
             Ok(Some(standing)) => match standing {
-                ReceiptStanding::Answer(answer) => return Ok(answer),
+                ReceiptStanding::Answer(found) => return Ok(found),
                 ReceiptStanding::Stale(reason) => {
                     crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                         TAG,

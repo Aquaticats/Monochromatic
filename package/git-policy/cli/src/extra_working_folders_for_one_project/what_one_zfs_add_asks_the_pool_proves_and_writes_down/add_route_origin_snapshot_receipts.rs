@@ -144,15 +144,6 @@ pub(super) fn fresh_answer(
     };
 }
 
-/// Read the receipt for this add's request.
-pub(super) fn look_at_the_receipt(
-    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
-    nonce: &str,
-    operation: MountOperation,
-) -> ReceiptLook {
-    return look_at_the_receipt_in(&origin_snapshot_receipts(), clone_guid, nonce, operation);
-}
-
 /// Read the receipt from the folder a caller names.
 pub(super) fn look_at_the_receipt_in(
     folder: &ReceiptsFolder,
