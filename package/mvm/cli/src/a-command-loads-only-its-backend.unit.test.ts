@@ -264,6 +264,7 @@ await describe({
             for (const modulePath of MODULES_NO_HELP_ANSWER_LOADS) {
               expect(result.stderr,).not.toContain(modulePath,);
             }
+            expect(result.stderr,).not.toContain('/@sindresorhus/is/',);
           },
         },);
       },),
