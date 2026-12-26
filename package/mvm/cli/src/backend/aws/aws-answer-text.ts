@@ -335,6 +335,7 @@ export function parseXmlRoot({
   readonly xml: string;
 },): ParsedXmlElement {
   try {
+    // oxlint-disable-next-line typescript/no-deprecated -- fast-xml-parser deprecates XMLValidator in favor of a separate package this task does not add; the validator still checks what its parser accepts
     if (XMLValidator.validate(xml,) !== true) {
       throw notXml(what,);
     }
