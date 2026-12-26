@@ -397,7 +397,6 @@ fn a_file_of_an_older_folder_copied_into_a_clone_and_touched_is_named() {
 /// const recordWrittenNow = (root) => { writeFileSync(join(root, 'record'), ''); return mtimeInParts(join(root, 'record')); };
 /// ```
 fn record_written_now(root: &Path) -> (i64, u32) {
-    use std::os::unix::fs::MetadataExt as _;
     let record: PathBuf = root.join("record-the-add-writes");
     write(
         record.as_path(),
