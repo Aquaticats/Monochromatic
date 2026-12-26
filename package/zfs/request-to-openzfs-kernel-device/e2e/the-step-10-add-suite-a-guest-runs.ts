@@ -255,6 +255,19 @@ export async function step10OriginSnapshot({
       guestCapture,
     },);
   }
+  await guest({
+    options,
+    script: worktreeAddModuleStep({ options, },)
+      .join('\n',),
+    log: 'step10-origin-snapshot-module.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },);
+  if (options.addTestsBuildDir === undefined) {
+    host(wrapperTestsBuild({
+      chosen: options,
+      suite: 'add',
+    },),);
+  }
   /**
    Where this run's add tests enter, which environment they read and which runner starts them.
    */
