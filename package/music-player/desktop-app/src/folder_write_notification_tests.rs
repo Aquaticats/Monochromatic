@@ -197,7 +197,7 @@ fn a_failed_post_logs_one_line_without_the_folder_name_and_shows_nothing() {
             }),
         ),
         open_help: Arc::new(|_url: &str| {}),
-        ledger: crate::folder_write_notification_logic::Ledger::new(),
+        ledger: Some(crate::folder_write_notification_logic::Ledger::new()),
     };
     let records = crate::logging::log_capture::capture_records(None, || {
         worker.handle(&place, &full);

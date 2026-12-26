@@ -144,6 +144,21 @@ jobs:
             fn SecKeychainSetUserInteractionAllowed(state: u8) -> OsStatus;
             fn SecKeychainGetUserInteractionAllowed(state: *mut u8) -> OsStatus;
         }
+        fn k_true() -> CfTypeRef { unsafe { kCFBooleanTrue } }
+        fn k_class() -> CfTypeRef { unsafe { kSecClass } }
+        fn k_class_generic() -> CfTypeRef { unsafe { kSecClassGenericPassword } }
+        fn k_service() -> CfTypeRef { unsafe { kSecAttrService } }
+        fn k_account() -> CfTypeRef { unsafe { kSecAttrAccount } }
+        fn k_accessible() -> CfTypeRef { unsafe { kSecAttrAccessible } }
+        fn k_accessible_this_device() -> CfTypeRef { unsafe { kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly } }
+        fn k_value_data() -> CfTypeRef { unsafe { kSecValueData } }
+        fn k_return_data() -> CfTypeRef { unsafe { kSecReturnData } }
+        fn k_match_limit() -> CfTypeRef { unsafe { kSecMatchLimit } }
+        fn k_match_limit_one() -> CfTypeRef { unsafe { kSecMatchLimitOne } }
+        fn k_auth_ui() -> CfTypeRef { unsafe { kSecUseAuthenticationUI } }
+        fn k_auth_ui_fail() -> CfTypeRef { unsafe { kSecUseAuthenticationUIFail } }
+        fn cb_keys() -> *const c_void { unsafe { &raw const kCFTypeDictionaryKeyCallBacks } }
+        fn cb_values() -> *const c_void { unsafe { &raw const kCFTypeDictionaryValueCallBacks } }
         struct Owned(CfTypeRef);
         impl Drop for Owned { fn drop(&mut self) { if !self.0.is_null() { unsafe { CFRelease(self.0); } } } }
         fn cf_string(text: &str) -> Option<Owned> {
@@ -157,28 +172,28 @@ jobs:
         fn cf_dict(pairs: &[(CfTypeRef, CfTypeRef)]) -> Option<Owned> {
             let keys: Vec<CfTypeRef> = pairs.iter().map(|p| p.0).collect();
             let vals: Vec<CfTypeRef> = pairs.iter().map(|p| p.1).collect();
-            let p = unsafe { CFDictionaryCreate(ptr::null(), keys.as_ptr(), vals.as_ptr(), pairs.len() as CfIndex, &raw const kCFTypeDictionaryKeyCallBacks, &raw const kCFTypeDictionaryValueCallBacks) };
+            let p = unsafe { CFDictionaryCreate(ptr::null(), keys.as_ptr(), vals.as_ptr(), pairs.len() as CfIndex, cb_keys(), cb_values()) };
             if p.is_null() { None } else { Some(Owned(p)) }
         }
         fn main() {
             let args: Vec<String> = std::env::args().collect();
             let mode = args.get(1).map(String::as_str).unwrap_or("");
-            let service = args.get(2).cloned().unwrap_or_else(|| "dev.monochromatic.music-player.probe".to_string());
-            let account = args.get(3).cloned().unwrap_or_else(|| "probe-account".to_string());
+            let service_arg = args.get(2).cloned().unwrap_or_else(|| "dev.monochromatic.music-player.probe".to_string());
+            let account_arg = args.get(3).cloned().unwrap_or_else(|| "probe-account".to_string());
             eprintln!("probe tag={TAG} mode={mode}");
-            let Some(service) = cf_string(&service) else { std::process::exit(2) };
-            let Some(account) = cf_string(&account) else { std::process::exit(2) };
+            let Some(service) = cf_string(&service_arg) else { std::process::exit(2) };
+            let Some(account) = cf_string(&account_arg) else { std::process::exit(2) };
             match mode {
                 "make" => {
                     let secret = [0x5A_u8; 32];
                     let Some(data) = cf_data(&secret) else { std::process::exit(2) };
-                    let Some(attrs) = (unsafe { cf_dict(&[
-                        (kSecClass, kSecClassGenericPassword),
-                        (kSecAttrService, service.0),
-                        (kSecAttrAccount, account.0),
-                        (kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly),
-                        (kSecValueData, data.0),
-                    ]) }) else { std::process::exit(2) };
+                    let Some(attrs) = cf_dict(&[
+                        (k_class(), k_class_generic()),
+                        (k_service(), service.0),
+                        (k_account(), account.0),
+                        (k_accessible(), k_accessible_this_device()),
+                        (k_value_data(), data.0),
+                    ]) else { std::process::exit(2) };
                     let status = unsafe { SecItemAdd(attrs.0, ptr::null_mut()) };
                     println!("add status={status}");
                 }
@@ -192,16 +207,16 @@ jobs:
                         eprintln!("quiet get={get} set={set} previous={previous}");
                     }
                     let mut pairs: Vec<(CfTypeRef, CfTypeRef)> = vec![
-                        (kSecClass, kSecClassGenericPassword),
-                        (kSecAttrService, service.0),
-                        (kSecAttrAccount, account.0),
-                        (kSecReturnData, kCFBooleanTrue),
-                        (kSecMatchLimit, kSecMatchLimitOne),
+                        (k_class(), k_class_generic()),
+                        (k_service(), service.0),
+                        (k_account(), account.0),
+                        (k_return_data(), k_true()),
+                        (k_match_limit(), k_match_limit_one()),
                     ];
                     if with_uifail {
-                        pairs.push((kSecUseAuthenticationUI, kSecUseAuthenticationUIFail));
+                        pairs.push((k_auth_ui(), k_auth_ui_fail()));
                     }
-                    let Some(query) = (unsafe { cf_dict(&pairs) }) else { std::process::exit(2) };
+                    let Some(query) = cf_dict(&pairs) else { std::process::exit(2) };
                     let mut result: CfTypeRef = ptr::null();
                     let status = unsafe { SecItemCopyMatching(query.0, &raw mut result) };
                     let owned = Owned(result);
@@ -210,7 +225,7 @@ jobs:
                         eprintln!("restore status={restore}");
                     }
                     let len = if owned.0.is_null() { -1 } else { unsafe { CFDataGetLength(owned.0) } };
-                    let _ = unsafe { CFDataGetBytePtr(owned.0) };
+                    let _ = if owned.0.is_null() { ptr::null() } else { unsafe { CFDataGetBytePtr(owned.0) } };
                     println!("read mode={mode} status={status} len={len}");
                 }
                 "delete" | "delete-quiet" => {
@@ -220,30 +235,45 @@ jobs:
                         unsafe { SecKeychainGetUserInteractionAllowed(&raw mut previous); }
                         unsafe { SecKeychainSetUserInteractionAllowed(0); }
                     }
-                    let Some(query) = (unsafe { cf_dict(&[
-                        (kSecClass, kSecClassGenericPassword),
-                        (kSecAttrService, service.0),
-                        (kSecAttrAccount, account.0),
-                    ]) }) else { std::process::exit(2) };
+                    let Some(query) = cf_dict(&[
+                        (k_class(), k_class_generic()),
+                        (k_service(), service.0),
+                        (k_account(), account.0),
+                    ]) else { std::process::exit(2) };
                     let status = unsafe { SecItemDelete(query.0) };
                     if quiet { unsafe { SecKeychainSetUserInteractionAllowed(previous); } }
                     println!("delete mode={mode} status={status}");
                 }
-                "update-quiet" => {
+                "update-quiet" | "update-quiet-then-delete-add" => {
                     let secret = [0x77_u8; 32];
                     let Some(data) = cf_data(&secret) else { std::process::exit(2) };
                     let mut previous: u8 = 1;
                     unsafe { SecKeychainGetUserInteractionAllowed(&raw mut previous); }
                     unsafe { SecKeychainSetUserInteractionAllowed(0); }
-                    let Some(query) = (unsafe { cf_dict(&[
-                        (kSecClass, kSecClassGenericPassword),
-                        (kSecAttrService, service.0),
-                        (kSecAttrAccount, account.0),
-                    ]) }) else { std::process::exit(2) };
-                    let Some(update) = (unsafe { cf_dict(&[(kSecValueData, data.0)]) }) else { std::process::exit(2) };
+                    let Some(query) = cf_dict(&[
+                        (k_class(), k_class_generic()),
+                        (k_service(), service.0),
+                        (k_account(), account.0),
+                    ]) else { std::process::exit(2) };
+                    let Some(update) = cf_dict(&[(k_value_data(), data.0)]) else { std::process::exit(2) };
                     let status = unsafe { SecItemUpdate(query.0, update.0) };
-                    unsafe { SecKeychainSetUserInteractionAllowed(previous); }
                     println!("update status={status}");
+                    if mode == "update-quiet-then-delete-add" && status != 0 {
+                        let delete = unsafe { SecItemDelete(query.0) };
+                        println!("delete status={delete}");
+                        let attrs = cf_dict(&[
+                            (k_class(), k_class_generic()),
+                            (k_service(), service.0),
+                            (k_account(), account.0),
+                            (k_accessible(), k_accessible_this_device()),
+                            (k_value_data(), data.0),
+                        ]);
+                        if let Some(attrs) = attrs {
+                            let add = unsafe { SecItemAdd(attrs.0, ptr::null_mut()) };
+                            println!("add status={add}");
+                        }
+                    }
+                    unsafe { SecKeychainSetUserInteractionAllowed(previous); }
                 }
                 _ => { std::process::exit(2); }
             }
@@ -261,13 +291,16 @@ jobs:
           PROBE_ACCOUNT="probe-account"
           "$OUT/probe_a" make "$PROBE_SERVICE" "$PROBE_ACCOUNT" > "$OUT/probe_make.out" 2> "$OUT/probe_make.err"
           say "probe make exit=$? out=$(cat "$OUT/probe_make.out") err=$(cat "$OUT/probe_make.err")"
-          run_probe_read() {
-            local label="$1" bin="$2" mode="$3"
+          run_probe() {
+            local label="$1"; shift
             local out="$OUT/probe_${label}.out" err="$OUT/probe_${label}.err" statusfile="$OUT/probe_${label}.status"
-            "$bin" "$mode" "$PROBE_SERVICE" "$PROBE_ACCOUNT" > "$out" 2> "$err" &
+            "$@" > "$out" 2> "$err" &
             local pid=$!
-            local prompt=0 elapsed=0 front
-            while kill -0 "$pid" 2>/dev/null && [ "$elapsed" -lt 25 ]; do
+            local prompt=0 start now elapsed front
+            start=$(date +%s)
+            while kill -0 "$pid" 2>/dev/null; do
+              now=$(date +%s); elapsed=$((now - start))
+              if [ "$elapsed" -ge 20 ]; then break; fi
               front=$("$GUI" frontmost 2>/dev/null)
               if echo "$front" | grep -q SecurityAgent; then
                 prompt=$((prompt + 1))
@@ -277,51 +310,23 @@ jobs:
                 sleep 0.5
               fi
               sleep 0.2
-              elapsed=$((elapsed + 1))
             done
             if kill -0 "$pid" 2>/dev/null; then
               kill -KILL "$pid" 2>/dev/null
               wait "$pid" 2>/dev/null
-              echo "killed-after-prompt" > "$statusfile"
+              echo "killed-after-${prompt}-prompts" > "$statusfile"
             else
               wait "$pid"
               echo "$?" > "$statusfile"
             fi
-            say "probe $label exit=$(cat "$statusfile") prompts=$prompt out=$(cat "$out" 2>/dev/null) err=$(cat "$err" 2>/dev/null | tr '\n' ';')"
+            say "probe $label exit=$(cat "$statusfile") prompts=$prompt out=$(cat "$out" 2>/dev/null | tr '\n' ';') err=$(cat "$err" 2>/dev/null | tr '\n' ';')"
           }
-          run_probe_read "b_uifail" "$OUT/probe_b" "read-uifail"
-          run_probe_read "b_legacyoff" "$OUT/probe_b" "read-legacyoff"
-          run_probe_read "b_legacyoff_only" "$OUT/probe_b" "read-legacyoff-only"
-          "$OUT/probe_b" update-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT" > "$OUT/probe_update.out" 2> "$OUT/probe_update.err" &
-          upid=$!; elapsed=0
-          while kill -0 "$upid" 2>/dev/null && [ "$elapsed" -lt 25 ]; do
-            front=$("$GUI" frontmost 2>/dev/null)
-            if echo "$front" | grep -q SecurityAgent; then
-              screencapture -x "$OUT/probe_update_prompt.png" 2>/dev/null
-              say "probe update PROMPT $front"
-              "$GUI" escape >/dev/null 2>&1
-              sleep 0.5
-            fi
-            sleep 0.2; elapsed=$((elapsed + 1))
-          done
-          if kill -0 "$upid" 2>/dev/null; then kill -KILL "$upid" 2>/dev/null; fi
-          wait "$upid" 2>/dev/null
-          say "probe update out=$(cat "$OUT/probe_update.out" 2>/dev/null) err=$(cat "$OUT/probe_update.err" 2>/dev/null | tr '\n' ';')"
-          "$OUT/probe_b" delete-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT" > "$OUT/probe_delete.out" 2> "$OUT/probe_delete.err" &
-          dpid=$!; elapsed=0
-          while kill -0 "$dpid" 2>/dev/null && [ "$elapsed" -lt 25 ]; do
-            front=$("$GUI" frontmost 2>/dev/null)
-            if echo "$front" | grep -q SecurityAgent; then
-              screencapture -x "$OUT/probe_delete_prompt.png" 2>/dev/null
-              say "probe delete PROMPT $front"
-              "$GUI" escape >/dev/null 2>&1
-              sleep 0.5
-            fi
-            sleep 0.2; elapsed=$((elapsed + 1))
-          done
-          if kill -0 "$dpid" 2>/dev/null; then kill -KILL "$dpid" 2>/dev/null; fi
-          wait "$dpid" 2>/dev/null
-          say "probe delete out=$(cat "$OUT/probe_delete.out" 2>/dev/null) err=$(cat "$OUT/probe_delete.err" 2>/dev/null | tr '\n' ';')"
+          run_probe "b_uifail" "$OUT/probe_b" read-uifail "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_legacyoff" "$OUT/probe_b" read-legacyoff "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_legacyoff_only" "$OUT/probe_b" read-legacyoff-only "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_update" "$OUT/probe_b" update-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_update_delete_add" "$OUT/probe_b" update-quiet-then-delete-add "$PROBE_SERVICE" "$PROBE_ACCOUNT"
+          run_probe "b_delete" "$OUT/probe_b" delete-quiet "$PROBE_SERVICE" "$PROBE_ACCOUNT"
         else
           say "probe did not build: $(cat "$OUT/probe_a.err" "$OUT/probe_b.err" 2>/dev/null | tail -20)"
         fi
@@ -343,16 +348,36 @@ jobs:
         APP_DIR="$GITHUB_WORKSPACE/package/music-player/desktop-app"
         (cd "$APP_DIR" && RUSTUP_TOOLCHAIN=nightly-2026-12-26 MACOSX_DEPLOYMENT_TARGET=11.0 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked) > "$OUT/branch_build.out" 2> "$OUT/branch_build.err"
         say "branch build exit=$? err_tail=$(tail -20 "$OUT/branch_build.err" 2>/dev/null | tr '\n' ';')"
+        assemble_app() {
+          local source_dir="$1" target_app="$2"
+          mkdir -p "$target_app/Contents/MacOS" "$target_app/Contents/Resources"
+          cp "$source_dir/target/release/music-player" "$target_app/Contents/MacOS/music-player"
+          chmod 755 "$target_app/Contents/MacOS/music-player"
+          cp "$source_dir/asset/music-player.icns" "$target_app/Contents/Resources/music-player.icns"
+          sed -e 's/__MP_VERSION__/0.2.0/g' -e 's/__MP_BUILD_VERSION__/0.2.0/g' "$source_dir/macos/Info.plist" > "$target_app/Contents/Info.plist"
+          codesign --force --deep --sign - "$target_app" > "$OUT/codesign_$(basename "$target_app").out" 2> "$OUT/codesign_$(basename "$target_app").err"
+          codesign -dv "$target_app" > "$OUT/codesign_$(basename "$target_app").txt" 2>&1
+          say "$(basename "$target_app") assembled: $(ls -l "$target_app/Contents/MacOS/music-player" 2>&1)"
+        }
+        NEW_APP="$OUT/New Music Player.app"
         if [ -x "$APP_DIR/target/release/music-player" ]; then
           NEW_APP="$OUT/New Music Player.app"
-          mkdir -p "$NEW_APP/Contents/MacOS" "$NEW_APP/Contents/Resources"
-          cp "$APP_DIR/target/release/music-player" "$NEW_APP/Contents/MacOS/music-player"
-          chmod 755 "$NEW_APP/Contents/MacOS/music-player"
-          cp "$APP_DIR/asset/music-player.icns" "$NEW_APP/Contents/Resources/music-player.icns"
-          sed -e 's/__MP_VERSION__/0.2.0/g' -e 's/__MP_BUILD_VERSION__/0.2.0/g' "$APP_DIR/macos/Info.plist" > "$NEW_APP/Contents/Info.plist"
-          codesign --force --deep --sign - "$NEW_APP" > "$OUT/new_codesign.out" 2> "$OUT/new_codesign.err"
-          codesign -dv "$NEW_APP" > "$OUT/new_codesign_dv.txt" 2>&1
-          say "new app assembled: $(ls -l "$NEW_APP/Contents/MacOS/music-player" 2>&1)"
+          assemble_app "$APP_DIR" "$NEW_APP"
+        fi
+        section "build red branch app (before the mend)"
+        RED_SRC="$OUT/red-src"
+        git -C "$GITHUB_WORKSPACE" fetch --depth 1 origin 7da3e0d16ecb992dd0a1e04be46e4d56c8388484 > "$OUT/red_fetch.out" 2> "$OUT/red_fetch.err"
+        git -C "$GITHUB_WORKSPACE" worktree add --detach "$RED_SRC" 7da3e0d16ecb992dd0a1e04be46e4d56c8388484 > "$OUT/red_worktree.out" 2> "$OUT/red_worktree.err"
+        RED_APP_DIR="$RED_SRC/package/music-player/desktop-app"
+        RED_APP="$OUT/Red Music Player.app"
+        if [ -d "$RED_APP_DIR" ]; then
+          (cd "$RED_APP_DIR" && RUSTUP_TOOLCHAIN=nightly-2026-12-26 MACOSX_DEPLOYMENT_TARGET=11.0 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked) > "$OUT/red_build.out" 2> "$OUT/red_build.err"
+          say "red build exit=$? err_tail=$(tail -20 "$OUT/red_build.err" 2>/dev/null | tr '\n' ';')"
+          if [ -x "$RED_APP_DIR/target/release/music-player" ]; then
+            assemble_app "$RED_APP_DIR" "$RED_APP"
+          fi
+        else
+          say "red worktree missing: $(cat "$OUT/red_worktree.err" 2>/dev/null | tail -5)"
         fi
 
         player_pid_for() {
@@ -409,27 +434,10 @@ jobs:
           fi
           quit_app "$app"
         }
-        reset_config_and_item() {
+        reset_config() {
           local label="$1"
           rm -rf -- "/Users/runner/Library/Application Support/dev.monochromatic.musicplayer" "/Users/runner/Library/Application Support/dev.monochromatic.music-player"
-          if [ -x "$OUT/probe_b" ]; then
-            "$OUT/probe_b" delete-quiet "dev.monochromatic.music-player" "peak-cache-secret-v1" > "$OUT/${label}_delete_item.out" 2> "$OUT/${label}_delete_item.err" &
-            local dpid=$!
-            local elapsed=0 front
-            while kill -0 "$dpid" 2>/dev/null && [ "$elapsed" -lt 25 ]; do
-              front=$("$GUI" frontmost 2>/dev/null)
-              if echo "$front" | grep -q SecurityAgent; then
-                screencapture -x "$OUT/${label}_delete_item_prompt.png" 2>/dev/null
-                say "$label delete item PROMPT $front"
-                "$GUI" escape >/dev/null 2>&1
-                sleep 0.5
-              fi
-              sleep 0.2; elapsed=$((elapsed + 1))
-            done
-            if kill -0 "$dpid" 2>/dev/null; then kill -KILL "$dpid" 2>/dev/null; fi
-            wait "$dpid" 2>/dev/null
-            say "$label item delete out=$(cat "$OUT/${label}_delete_item.out" 2>/dev/null) err=$(cat "$OUT/${label}_delete_item.err" 2>/dev/null | tr '\n' ';')"
-          fi
+          say "$label config reset"
         }
         make_songs() {
           local folder="$1"
@@ -450,8 +458,8 @@ jobs:
           done
         }
 
-        if [ ! -x "$NEW_APP/Contents/MacOS/music-player" ]; then
-          say "branch app did not build; skipping app scenarios"
+        if [ ! -x "$NEW_APP/Contents/MacOS/music-player" ] || [ ! -x "$RED_APP/Contents/MacOS/music-player" ]; then
+          say "branch or red app did not build; skipping app scenarios"
           say done
           exit 0
         fi
@@ -462,24 +470,31 @@ jobs:
         make_songs "$U"
         chmod -R a-w "$U"
 
-        section "W: old 0.1.21 first"
-        reset_config_and_item "w0"
-        run_launch_watch "w_old_first" "$OUT/Old Music Player.app" 12 yes "$W"
-        section "W: branch fills the folder cache"
-        reset_config_and_item "w1"
-        run_launch_watch "w_branch_fill" "$NEW_APP" 12 yes "$W"
-        say "W cache files: $(find "$W/.monochromatic-music-player" -maxdepth 2 -type f 2>/dev/null | tr '\n' ' ')"
+        section "W: old 0.1.21 first, then red branch, then green branch on the writable folder"
+        reset_config "w0"
+        run_launch_watch "w_old" "$OUT/Old Music Player.app" 12 yes "$W"
+        run_launch_watch "w_red" "$RED_APP" 12 yes "$W"
+        say "W cache files after red: $(find "$W/.monochromatic-music-player" -maxdepth 2 -type f 2>/dev/null | tr '\n' ' ')"
+        run_launch_watch "w_green_first" "$NEW_APP" 12 yes "$W"
+        say "W cache files after green: $(find "$W/.monochromatic-music-player" -maxdepth 2 -type f 2>/dev/null | tr '\n' ' ')"
+        run_launch_watch "w_green_cached" "$NEW_APP" 12 yes "$W"
 
-        section "W: old 0.1.21 makes the item again, then branch starts on W"
-        reset_config_and_item "w2"
-        run_launch_watch "w_old_again" "$OUT/Old Music Player.app" 12 yes "$W"
-        run_launch_watch "w_branch_start" "$NEW_APP" 15 no ""
-
-        section "U: old 0.1.21 first, then branch starts on the unwritable folder"
-        reset_config_and_item "u0"
-        run_launch_watch "u_old_first" "$OUT/Old Music Player.app" 12 yes "$U"
-        run_launch_watch "u_branch_start" "$NEW_APP" 15 no ""
+        section "U: old 0.1.21 first, then red branch, then green branch on the unwritable folder"
+        reset_config "u0"
+        run_launch_watch "u_old_red" "$OUT/Old Music Player.app" 12 yes "$U"
+        run_launch_watch "u_red" "$RED_APP" 15 yes "$U"
+        reset_config "u1"
+        run_launch_watch "u_old_green" "$OUT/Old Music Player.app" 12 yes "$U"
+        run_launch_watch "u_green" "$NEW_APP" 15 yes "$U"
         say "U cache files: $(find "$U/.monochromatic-music-player" -maxdepth 2 2>/dev/null | tr '\n' ' ')"
+
+        section "Mac tests"
+        (cd "$APP_DIR" && RUSTUP_TOOLCHAIN=nightly-2026-12-26 MACOSX_DEPLOYMENT_TARGET=11.0 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo test --locked --lib -- quiet_keychain_turns_user_interaction_off_and_restores_it) > "$OUT/mac_test_quiet.out" 2> "$OUT/mac_test_quiet.err"
+        say "mac test quiet exit=$? tail=$(tail -8 "$OUT/mac_test_quiet.out" 2>/dev/null | tr '\n' ';') err_tail=$(tail -4 "$OUT/mac_test_quiet.err" 2>/dev/null | tr '\n' ';')"
+        (cd "$APP_DIR" && RUSTUP_TOOLCHAIN=nightly-2026-12-26 MACOSX_DEPLOYMENT_TARGET=11.0 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo test --locked --lib -- an_old_sealed_name_in_a_writable_folder_asks_no_keychain) > "$OUT/mac_test_sealed.out" 2> "$OUT/mac_test_sealed.err"
+        say "mac test sealed exit=$? tail=$(tail -8 "$OUT/mac_test_sealed.out" 2>/dev/null | tr '\n' ';') err_tail=$(tail -4 "$OUT/mac_test_sealed.err" 2>/dev/null | tr '\n' ';')"
+        (cd "$APP_DIR" && RUSTUP_TOOLCHAIN=nightly-2026-12-26 MACOSX_DEPLOYMENT_TARGET=11.0 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo test --locked --lib -- the_window_holds_waiting_from_two_seconds_asks_nothing_until_unlock) > "$OUT/mac_test_notice.out" 2> "$OUT/mac_test_notice.err"
+        say "mac test notice exit=$? tail=$(tail -8 "$OUT/mac_test_notice.out" 2>/dev/null | tr '\n' ';') err_tail=$(tail -4 "$OUT/mac_test_notice.err" 2>/dev/null | tr '\n' ';')"
 
         say done
         exit 0

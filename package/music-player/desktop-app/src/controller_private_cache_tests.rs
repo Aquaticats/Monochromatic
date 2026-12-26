@@ -891,6 +891,46 @@ fn a_folder_that_takes_a_write_again_sleeps_at_the_next_opening() {
     assert!(third.controller.peaks.is_asleep(), "it sleeps again");
 }
 
+#[test]
+fn an_old_sealed_name_in_a_writable_folder_asks_no_keychain() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-old-seal-writable");
+    let mut first: Run = rig.launch();
+    first.open(rig.library(), 2);
+    first.measured();
+    first.pick_second();
+    first.until("the stored place", |_| {
+        return crate::session::Session::load().source_root.is_some();
+    });
+    first.controller.save_session();
+    first.controller.peaks.flush();
+    end(first);
+    let mut stale: crate::session::Session = crate::session::Session::load();
+    assert_eq!(stale.source_root.as_deref(), Some(rig.library().as_path()));
+    stale.selected_sealed = Some("00ff".to_string());
+    stale.position_written_at_nanos = Some(u64::MAX);
+    stale.position_secs = 0.0;
+    stale.save().expect("the old session is saved");
+    rig.asks.store(0, Ordering::SeqCst);
+    let mut second: Run = rig.launch();
+    second.restore();
+    second.until("the restored list and its look", |state| {
+        return state.queue.current_index() == Some(1)
+            && state.music_folder_start.integrated_looks > 0;
+    });
+    assert_eq!(
+        second.controller.queue.current_path(),
+        Some(&rig.library().join("B/b.flac")),
+        "the folder's place is restored"
+    );
+    assert_eq!(
+        rig.asks.load(Ordering::SeqCst),
+        0,
+        "a start whose folder holds its levels asks no keychain"
+    );
+    assert!(second.controller.peaks.is_asleep());
+}
+
 /// What:
 ///     `measure_a_large_library` opens a library of many empty files,
 ///     quits and restarts,

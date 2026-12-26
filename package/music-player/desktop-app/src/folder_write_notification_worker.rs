@@ -162,8 +162,9 @@ pub(crate) struct Worker {
     pub(crate) line: Poster,
     /// Opens the release help page when the Learn more action is pressed.
     pub(crate) open_help: Arc<dyn Fn(&str) + Send + Sync + 'static>,
-    /// Which folder and situation was already attempted or delivered.
-    pub(crate) ledger: Ledger,
+    /// Which folder and situation was already attempted or delivered;
+    /// read from the keystore and disk only when a message needs it.
+    pub(crate) ledger: Option<Ledger>,
 }
 
 /// Methods of `Worker`.
@@ -195,7 +196,7 @@ impl Worker {
         return Worker {
             line,
             open_help: config.open_help,
-            ledger: Ledger::new(),
+            ledger: None,
         };
     }
 
@@ -213,14 +214,6 @@ impl Worker {
         receiver: &Receiver<Input>,
     ) {
         tracing::debug!("folder write notifier thread running");
-        // What:     `Ledger::restore` loads the delivered gallery of folder hashes from disk.
-        // Why:      a restart keeps quiet about the folder and situation already announced.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // self.ledger = Ledger.restore();
-        // ```
-        self.ledger = Ledger::restore();
         // What:     The loop reads reports until Stop or a closed channel.
         // Why:      reports are handled in the order the app posted them.
         //
@@ -257,7 +250,11 @@ impl Worker {
                 // ```
                 Ok(Input::Forget {
                     folder,
-                }) => self.ledger.forget(&folder),
+                }) => {
+                    if let Some(ledger) = self.ledger.as_mut() {
+                        ledger.forget(&folder);
+                    }
+                }
                 // What:     `Ok(Input::Stop)` ends the thread cleanly.
                 // Why:      shutdown asked the thread to stop after its queued work.
                 //
@@ -288,7 +285,15 @@ impl Worker {
         // ```ts
         // const batch = self.ledger.prepare(folder, notice); if (!batch) return;
         // ```
-        let Some(batch) = self.ledger.prepare(folder, notice) else {
+        if self.ledger.is_none() {
+            self.ledger = Some(Ledger::restore());
+        }
+        let Some(batch) = self
+            .ledger
+            .as_mut()
+            .expect("the ledger was just restored")
+            .prepare(folder, notice)
+        else {
             return;
         };
         // What:     `match self.deliver(&batch)` commits only after success and warns only after failure.
@@ -306,7 +311,11 @@ impl Worker {
             // ```ts
             // case "ok": self.ledger.delivered(batch); break;
             // ```
-            Ok(()) => self.ledger.delivered(batch),
+            Ok(()) => {
+                if let Some(ledger) = self.ledger.as_mut() {
+                    ledger.delivered(batch);
+                }
+            }
             // What:     `Err(error)` logs the one warning and leaves the window untouched.
             // Why:      a folder that cannot be written still has the Settings line as its sign.
             //

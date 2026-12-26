@@ -428,23 +428,23 @@ fn step(
 }
 
 /// What:
-/// `apply` projects a changed decision and starts the one automatic system ask under test's control.
+/// `apply` projects a changed decision and never starts a system ask by itself.
 /// Why:
 /// the event,
-/// refresh and tick paths share this one response to a decision.
+/// refresh and tick paths share this one response to a decision;
+/// only the notice's Unlock button asks the system for a dialog.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const apply = (window: &AppWindow, old: Decision, next: Decision, mayAsk: boolean): void => {
+/// const apply = (window: &AppWindow, old: Decision, next: Decision): void => {
 ///   if (old !== next) project(window);
-///   if (mayAsk) startPrompt(window);
 /// };
 /// ```
 fn apply(
     window: &AppWindow,
     old: truepeak_core::KeystoreNoticeDecision,
     next: truepeak_core::KeystoreNoticeDecision,
-    may_ask: bool,
+    _may_ask: bool,
 ) {
     if old != next {
         project(window);
@@ -456,9 +456,6 @@ fn apply(
         notice.ui.store_open() || !notice.ui.levels_need_keyring()
     };
     crate::ui_system_notices::keystore_decision(window, old, next, holds_nothing_back);
-    if may_ask {
-        start_prompt(window);
-    }
 }
 
 /// What:

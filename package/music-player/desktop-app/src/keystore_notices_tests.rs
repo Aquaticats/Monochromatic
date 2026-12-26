@@ -409,7 +409,7 @@ fn notice_wording_uses_the_platform_keystore_word_and_the_design_sentences() {
 }
 
 #[test]
-fn the_window_holds_waiting_from_two_seconds_asks_once_and_unlock_asks_again() {
+fn the_window_holds_waiting_from_two_seconds_asks_nothing_until_unlock() {
     let (app, _host) = fresh_window_at(443.0, 900.0);
     crate::keystore_notices::set_prompt_record_only();
     crate::keystore_notices::set_test_clock(Duration::ZERO);
@@ -435,8 +435,8 @@ fn the_window_holds_waiting_from_two_seconds_asks_once_and_unlock_asks_again() {
     crate::keystore_notices::refresh_at(&app, Duration::ZERO);
     assert_eq!(
         crate::keystore_notices::prompt_requests(),
-        1,
-        "the decider's permission asks the system prompt once"
+        0,
+        "a start asks the system prompt for nothing"
     );
     crate::keystore_notices::refresh_at(&app, Duration::from_millis(1_999));
     assert!(
@@ -452,8 +452,8 @@ fn the_window_holds_waiting_from_two_seconds_asks_once_and_unlock_asks_again() {
     );
     assert_eq!(
         crate::keystore_notices::prompt_requests(),
-        1,
-        "later ticks do not ask the system prompt again"
+        0,
+        "later ticks still ask the system prompt for nothing"
     );
     crate::keystore_notices::observe_event_at(
         &app,
@@ -469,13 +469,13 @@ fn the_window_holds_waiting_from_two_seconds_asks_once_and_unlock_asks_again() {
     crate::keystore_notices::refresh_at(&app, Duration::from_secs(5));
     assert_eq!(
         crate::keystore_notices::prompt_requests(),
-        1,
-        "a dismissed prompt forbids another automatic ask this launch"
+        0,
+        "no tick asks the system prompt by itself"
     );
     crate::keystore_notices::unlock_pressed(&app);
     assert_eq!(
         crate::keystore_notices::prompt_requests(),
-        2,
+        1,
         "the Unlock button asks the system prompt once when pressed"
     );
     crate::keystore_notices::observe_event_at(

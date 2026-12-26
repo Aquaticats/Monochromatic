@@ -6,6 +6,11 @@ use super::KeystorePromptResult;
 use std::ffi::c_void;
 /// Import null pointer construction for CoreFoundation calls.
 use std::ptr;
+/// Import the process-wide lock that turns legacy keychain user interaction off for one call.
+use std::sync::{
+    Mutex,
+    MutexGuard,
+};
 /// Import the normalized keystore answer from `truepeak-core`.
 use truepeak_core::KeystoreAnswer;
 
@@ -38,6 +43,9 @@ const ERR_SEC_ITEM_NOT_FOUND: OsStatus = -25300;
 const ERR_SEC_INTERACTION_NOT_ALLOWED: OsStatus = -25308;
 /// Security.framework user-cancelled status.
 const ERR_SEC_USER_CANCELED: OsStatus = -128;
+
+/// Serializes calls that change the process-wide legacy keychain interaction flag.
+static INTERACTION_LOCK: Mutex<()> = Mutex::new(());
 
 /// Service name stored in the Keychain item.
 const SERVICE_NAME: &str = "dev.monochromatic.music-player";
@@ -127,6 +135,12 @@ unsafe extern "C" {
         query: CfDictionaryRef,
         attributes_to_update: CfDictionaryRef,
     ) -> OsStatus;
+    /// Delete one Keychain item matching a query.
+    fn SecItemDelete(query: CfDictionaryRef) -> OsStatus;
+    /// Read whether legacy keychain calls may show dialogs.
+    fn SecKeychainGetUserInteractionAllowed(state: *mut u8) -> OsStatus;
+    /// Turn legacy keychain dialogs on or off.
+    fn SecKeychainSetUserInteractionAllowed(state: u8) -> OsStatus;
 }
 
 /// RAII wrapper releasing non-null CoreFoundation objects on drop.
@@ -197,6 +211,66 @@ fn cf_dict(pairs: &[(CfTypeRef, CfTypeRef)]) -> Option<CfOwned> {
     return Some(CfOwned(ptr));
 }
 
+/// Serializes calls that touch the process-wide legacy keychain interaction flag.
+fn lock_keychain_calls() -> MutexGuard<'static, ()> {
+    return INTERACTION_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+}
+
+/// Holds legacy keychain user interaction off until dropped,
+/// then puts back what it was before.
+struct QuietInteraction {
+    /// Whether interaction was allowed before this guard turned it off.
+    previous: bool,
+    /// The lock held while the flag is changed and the call runs.
+    _lock: MutexGuard<'static, ()>,
+}
+
+/// Restore the previous user-interaction setting.
+impl Drop for QuietInteraction {
+    /// Put the process-wide setting back when the quiet call ends.
+    fn drop(&mut self) {
+        let status = unsafe { SecKeychainSetUserInteractionAllowed(u8::from(self.previous)) };
+        if status != ERR_SEC_SUCCESS {
+            tracing::debug!(status, "macOS Keychain user-interaction restore failed");
+        }
+    }
+}
+
+/// Turn legacy keychain dialogs off for one call;
+/// the legacy file-based keychain ignores kSecUseAuthenticationUIFail for an ACL prompt,
+/// and only this switch stops it.
+fn enter_quiet_interaction() -> Option<QuietInteraction> {
+    let lock = lock_keychain_calls();
+    let mut previous: u8 = 1;
+    let get = unsafe { SecKeychainGetUserInteractionAllowed(&raw mut previous) };
+    if get != ERR_SEC_SUCCESS {
+        tracing::debug!(status = get, "macOS Keychain could not read user interaction");
+        return None;
+    }
+    let set = unsafe { SecKeychainSetUserInteractionAllowed(0) };
+    if set != ERR_SEC_SUCCESS {
+        tracing::debug!(status = set, "macOS Keychain could not disable user interaction");
+        return None;
+    }
+    return Some(QuietInteraction {
+        previous: previous != 0,
+        _lock: lock,
+    });
+}
+
+/// Return whether the process-wide keychain user-interaction setting is on.
+#[cfg(test)]
+fn user_interaction_allowed() -> Option<bool> {
+    let mut state: u8 = 0;
+    let status = unsafe { SecKeychainGetUserInteractionAllowed(&raw mut state) };
+    if status != ERR_SEC_SUCCESS {
+        return None;
+    }
+    return Some(state != 0);
+}
+
 /// Read the macOS Keychain item,
 /// either refusing authentication UI or allowing it.
 /// What:
@@ -207,6 +281,20 @@ fn cf_dict(pairs: &[(CfTypeRef, CfTypeRef)]) -> Option<CfOwned> {
 ///     while step 3 of the design needs one prompt only after waiting rows exist.
 ///
 fn read_keychain(allow_ui: bool) -> KeystoreAnswer {
+    tracing::debug!(allow_ui, "macOS Keychain read requested");
+    let _exclusive = if allow_ui {
+        Some(lock_keychain_calls())
+    } else {
+        None
+    };
+    let _quiet = if allow_ui {
+        None
+    } else {
+        let Some(quiet) = enter_quiet_interaction() else {
+            return KeystoreAnswer::Unreachable;
+        };
+        Some(quiet)
+    };
     let Some(service) = cf_string(SERVICE_NAME) else {
         return KeystoreAnswer::Unreachable;
     };
@@ -260,6 +348,10 @@ fn read_keychain(allow_ui: bool) -> KeystoreAnswer {
             return KeystoreAnswer::Opened(key);
         }
         ERR_SEC_ITEM_NOT_FOUND => return KeystoreAnswer::Lost,
+        ERR_SEC_AUTH_FAILED if !allow_ui => {
+            tracing::debug!(status, "macOS Keychain item refused this signature");
+            return KeystoreAnswer::Lost;
+        }
         ERR_SEC_USER_CANCELED | ERR_SEC_INTERACTION_NOT_ALLOWED | ERR_SEC_AUTH_FAILED => {
             return KeystoreAnswer::NeedsYou;
         }
@@ -287,6 +379,10 @@ pub(super) fn prompt_unlock() -> KeystorePromptResult {
 /// Store the secret in the macOS Keychain,
 /// adding a new item or updating an existing one.
 pub(super) fn seal(secret: [u8; 32]) -> bool {
+    tracing::debug!("macOS Keychain seal requested");
+    let Some(_quiet) = enter_quiet_interaction() else {
+        return false;
+    };
     let Some(service) = cf_string(SERVICE_NAME) else {
         return false;
     };
@@ -330,9 +426,29 @@ pub(super) fn seal(secret: [u8; 32]) -> bool {
                 return true;
             }
             tracing::debug!(status = upd_status, "macOS Keychain SecItemUpdate failed");
+            // An item made by another ad-hoc signature cannot be updated without its prompt;
+            // deleting it and adding this signature's own item asks nothing and replaces it.
+            let delete_status = unsafe { SecItemDelete(query.0) };
+            if delete_status == ERR_SEC_SUCCESS || delete_status == ERR_SEC_ITEM_NOT_FOUND {
+                let add_status = unsafe { SecItemAdd(add_attrs.0, ptr::null_mut()) };
+                if add_status == ERR_SEC_SUCCESS {
+                    return true;
+                }
+                tracing::debug!(
+                    status = add_status,
+                    "macOS Keychain SecItemAdd after delete failed"
+                );
+            } else {
+                tracing::debug!(status = delete_status, "macOS Keychain SecItemDelete failed");
+            }
         }
         return false;
     }
     tracing::debug!(status, "macOS Keychain SecItemAdd failed");
     return false;
 }
+
+/// Sidecar tests for the macOS Keychain adapter.
+#[cfg(all(test, target_os = "macos"))]
+#[path = "macos_keychain_tests.rs"]
+mod tests;
