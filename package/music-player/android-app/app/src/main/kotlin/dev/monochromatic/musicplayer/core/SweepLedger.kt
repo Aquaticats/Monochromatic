@@ -122,23 +122,25 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         retryFailed: Boolean,
         unreached: (String) -> Boolean = { false },
         passedBy: (String) -> Boolean = { false },
+        passedAt: ((Int) -> Boolean)? = null,
     ): SweepPlan {
         /** Tracks the analysis never saw, or saw with another signature. */
         val fresh = Places()
         /** Tracks that failed before with the same signature. */
         val earlierFailures = Places()
-        for (at in uris.indices.asSequence().filterNot { place -> passedBy(uris[place]) }) {
-            /** The track. */
-            val uri: String = uris[at]
-            /** Key of this track with its current signature. */
-            val key: Long = keyOf(uri, signatureAt(at))
-            if (swept.binarySearch(key) >= 0) {
-                continue
-            }
-            if (failed.binarySearch(key) >= 0) {
-                earlierFailures.add(at)
-            } else {
-                fresh.add(at)
+        for (at in uris.indices) {
+            if (!(passedAt?.invoke(at) ?: passedBy(uris[at]))) {
+                /** The track. */
+                val uri: String = uris[at]
+                /** Key of this track with its current signature. */
+                val key: Long = keyOf(uri, signatureAt(at))
+                if (swept.binarySearch(key) < 0) {
+                    if (failed.binarySearch(key) >= 0) {
+                        earlierFailures.add(at)
+                    } else {
+                        fresh.add(at)
+                    }
+                }
             }
         }
         /** Whether the failures are tried again in this sweep. */

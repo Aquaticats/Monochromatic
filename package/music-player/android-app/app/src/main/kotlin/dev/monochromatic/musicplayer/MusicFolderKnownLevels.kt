@@ -431,6 +431,10 @@ internal class MusicFolderKnownLevels(
          * they are only told of here.
          */
         inRows: Boolean = false,
+        /** Where each address level stands in [placedIn], for rows the opening matched in that list. */
+        placed: Map<String, Int>? = null,
+        /** The list [placed]'s positions belong to. */
+        placedIn: PackedTracks? = null,
     ) {
         if (failed) {
             ended(opened)
@@ -464,7 +468,7 @@ internal class MusicFolderKnownLevels(
                 // for (const [uri, track] of part) this.hold(uri, track);
                 // ```
                 for ((uri, track) in part) {
-                    hold(uri, track)
+                    hold(uri, track, placed?.get(uri) ?: -1, placedIn)
                     if (track.gain != null) {
                         local.remove(uri)
                     }
@@ -650,11 +654,15 @@ internal class MusicFolderKnownLevels(
      * Keeps what the file holds about [uri]: in the columns of the app's list when it holds the track, else in
      * [reported]. An empty [track] says nothing is known. Called with [lock] held.
      */
-    private fun hold(uri: String, track: KnownTrack) {
+    private fun hold(uri: String, track: KnownTrack, placedAt: Int = -1, placedIn: PackedTracks? = null) {
         /** The app's list, when there is one. */
         val levels: LevelsOfPackedList? = current
         /** Where it holds the track, or -1. */
-        val position: Int = levels?.positionOf(uri) ?: -1
+        val position: Int = if (placedAt >= 0 && placedIn != null && levels?.list === placedIn) {
+            placedAt
+        } else {
+            levels?.positionOf(uri) ?: -1
+        }
         /** The list still being carried over, when there is one. */
         val older: LevelsOfPackedList? = former
         // What:     `older != null` narrows the type, so its members are reached without `?.`.
@@ -667,7 +675,11 @@ internal class MusicFolderKnownLevels(
         // ```
         if (older != null) {
             /** Where the older list holds the track, or -1. */
-            val before: Int = older.positionOf(uri)
+            val before: Int = if (placedAt >= 0 && placedIn != null && older.list === placedIn) {
+                placedAt
+            } else {
+                older.positionOf(uri)
+            }
             if (before >= 0) {
                 older.list.setKnown(before, null)
             }
@@ -908,6 +920,40 @@ internal class MusicFolderKnownLevels(
     fun measuredWhole(uri: String): Boolean {
         /** Facts of the track, when there are any. */
         val track: KnownTrack = trackOf(uri) ?: return false
+        return track.gain != null && track.kind != ESTIMATE_KIND
+    }
+
+    /**
+     * Whether the row at [row] of the list whose columns hold levels needs no whole measurement. No address is made
+     * while no level waits outside those columns.
+     */
+    fun measuredWhole(row: Int): Boolean = synchronized(lock) { measuredWholeRowLocked(row) }
+
+    /**
+     * Whether [list]'s row at [row] needs no whole measurement, asking by its address when [list] is not the columns'.
+     */
+    fun measuredWhole(list: PackedTracks, row: Int): Boolean = synchronized(lock) {
+        if (current?.list === list) {
+            return measuredWholeRowLocked(row)
+        }
+        /** Facts of the track, when there are any. */
+        val track: KnownTrack = trackLocked(list.uriAt(row)) ?: return false
+        track.gain != null && track.kind != ESTIMATE_KIND
+    }
+
+    /** Whether the row at [row] of [current] needs no whole measurement; called with [lock] held. */
+    private fun measuredWholeRowLocked(row: Int): Boolean {
+        /** The list whose columns hold levels, or null. */
+        val levels: LevelsOfPackedList = current ?: return false
+        if (row < 0 || row >= levels.list.size) {
+            return false
+        }
+        /** Facts of the row, from the columns or a map that may override them. */
+        val track: KnownTrack = if (local.isEmpty() && reported.isEmpty() && former == null) {
+            levels.list.knownAt(row)
+        } else {
+            trackLocked(levels.list.uriAt(row))
+        } ?: return false
         return track.gain != null && track.kind != ESTIMATE_KIND
     }
 

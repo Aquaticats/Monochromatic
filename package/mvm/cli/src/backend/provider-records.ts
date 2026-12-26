@@ -257,7 +257,7 @@ export function createProviderRecordStore({
       }
       catch (error: unknown) {
         if (Error.isError(error,) && ('code' in error)
-          && (error.code === 'ENOENT'))
+          && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR')))
           return [];
         throw error;
       }

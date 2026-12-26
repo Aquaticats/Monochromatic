@@ -71,6 +71,8 @@ export function isGcloudHttpsRead(args: readonly string[],): boolean {
     return true;
   if ((resource === 'regions') && (verb === 'describe'))
     return true;
+  if ((resource === 'routers') && (verb === 'list'))
+    return true;
   return false;
 }
 

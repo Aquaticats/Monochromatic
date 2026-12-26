@@ -778,6 +778,10 @@ function newWordsOf(args: readonly string[],): NewWords {
         index += 2;
         continue;
       }
+      if (word === '--metadata') {
+        index += 2;
+        continue;
+      }
       name = word;
       index += 1;
     }

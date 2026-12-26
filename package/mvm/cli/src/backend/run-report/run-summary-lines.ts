@@ -26,6 +26,13 @@ export const LARGER_SIZE_AVERAGE_SHARE = 0.8;
 export const SMALLER_SIZE_HIGHEST_SHARE = 0.5;
 
 /**
+ Seconds after the command is named on the summary line when its wrapper
+ spent at least this long finishing: the measured sync and wrapper span after
+ a command was 0.02 to 0.63 s in three prepared-template runs on 2026-12-26.
+ */
+export const AFTER_COMMAND_NOTABLE_SECONDS = 1;
+
+/**
  Decimals the summary prints seconds with.
  */
 const SECOND_DECIMALS = 2;
@@ -289,6 +296,18 @@ export function buildRunSummaryLine({
         value: longestSetupPart.seconds,
       },)
     } s`;
+  /**
+   Clause naming a notable span after the command ended, such as a slow sync.
+   */
+  const afterCommandClause = ((usage.afterCommandSeconds === undefined)
+    || (usage.afterCommandSeconds < AFTER_COMMAND_NOTABLE_SECONDS))
+    ? ''
+    : `; after command ${
+      fixed({
+        decimals: SECOND_DECIMALS,
+        value: usage.afterCommandSeconds,
+      },)
+    } s`;
   return `mvm: ran on ${provider}: ${kind}${
     (sizeWords === '') ? '' : `, ${sizeWords}`
   }; setup ${fixed({
@@ -299,7 +318,7 @@ export function buildRunSummaryLine({
       decimals: SECOND_DECIMALS,
       value: usage.commandSeconds,
     },)
-  } s; cost ${
+  } s${afterCommandClause}; cost ${
     (cost === undefined) ? 'unknown' : formatCost(cost,)
   }; processors average ${
     fixed({
