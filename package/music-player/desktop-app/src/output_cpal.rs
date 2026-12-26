@@ -76,12 +76,6 @@ use std::sync::atomic::{
 /// // both closures capture the same `playing` variable
 /// ```
 use std::sync::Arc;
-/// The clock and duration for checking the default device now and then on Windows.
-#[cfg(target_os = "windows")]
-use std::time::{
-    Duration,
-    Instant,
-};
 
 /// What:
 ///      `use std::thread::Thread;`.
@@ -295,16 +289,18 @@ fn pulled_out(
     note: u8,
     names_outlive_devices: bool,
     opened_on: Option<&str>,
-    present: Option<&[String]>,
+    present: &[String],
 ) -> bool {
     if names_outlive_devices {
         return note == DEVICE_NOT_AVAILABLE;
     }
     // What:     `is_some_and` asks only when there is a name; `.iter().any(...)` is TS's `.some(...)`.
-    // Why:      An unreadable device list is unknown, not empty, so it proves nothing and pauses nothing.
-    let Some(present) = present else {
-        return false;
-    };
+    // Why:      An unknown name proves nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return openedOn !== undefined && !present.includes(openedOn);
+    // ```
     return opened_on.is_some_and(|old| return !present.iter().any(|name| return name == old));
 }
 
@@ -320,125 +316,8 @@ fn pulled_out(
 /// ```ts
 /// function defaultOutputName(): string | undefined
 /// ```
-/// What Windows names the default output now and what it is called;
-/// read fresh from WASAPI because cpal caches the endpoint enumerator.
-#[cfg(target_os = "windows")]
-fn windows_default_output() -> Option<(String, String)> {
-    use windows::Win32::Media::Audio::{
-        IMMDeviceEnumerator,
-        MMDeviceEnumerator,
-        eConsole,
-        eRender,
-    };
-    use windows::Win32::System::Com::{
-        CLSCTX_ALL,
-        COINIT_MULTITHREADED,
-        CoCreateInstance,
-        CoInitializeEx,
-    };
-    unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
-        let id = device.GetId().ok()?.to_string();
-        let name = windows_device_friendly_name(&device)?;
-        return Some((id, name));
-    }
-}
-
-/// The friendly name of one Windows endpoint;
-/// none when its property store cannot be read.
-#[cfg(target_os = "windows")]
-fn windows_device_friendly_name(device: &windows::Win32::Media::Audio::IMMDevice) -> Option<String> {
-    use windows::Win32::Devices::Properties::DEVPKEY_Device_FriendlyName;
-    use windows::Win32::System::Com::{
-        STGM_READ,
-        StructuredStorage::PropVariantToStringAlloc,
-    };
-    unsafe {
-        let store = device.OpenPropertyStore(STGM_READ).ok()?;
-        let value = store.GetValue(&DEVPKEY_Device_FriendlyName).ok()?;
-        return Some(PropVariantToStringAlloc(&value).ok()?.to_string());
-    }
-}
-
-/// What Windows lists as playing now,
-/// by friendly name;
-/// none when the endpoint list cannot be read at all.
-#[cfg(target_os = "windows")]
-fn windows_output_names() -> Option<Vec<String>> {
-    use windows::Win32::Media::Audio::{
-        DEVICE_STATE_ACTIVE,
-        IMMDeviceEnumerator,
-        MMDeviceEnumerator,
-        eRender,
-    };
-    use windows::Win32::System::Com::{
-        CLSCTX_ALL,
-        COINIT_MULTITHREADED,
-        CoCreateInstance,
-        CoInitializeEx,
-    };
-    unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let collection = enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE).ok()?;
-        let count = collection.GetCount().ok()?;
-        let mut names = Vec::with_capacity(count as usize);
-        for index in 0..count {
-            let Ok(device) = collection.Item(index) else {
-                continue;
-            };
-            if let Some(name) = windows_device_friendly_name(&device) {
-                names.push(name);
-            }
-        }
-        return Some(names);
-    }
-}
-
-/// What the system calls its default output now.
 fn default_output_name() -> Option<String> {
-    #[cfg(target_os = "windows")]
-    {
-        return windows_default_output().map(|(_, name)| return name);
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        return Some(cpal::default_host().default_output_device()?.id().ok()?.to_string());
-    }
-}
-
-/// The default output opened as its own concrete endpoint on Windows,
-/// not cpal's virtual default stand-in whose activation fails after endpoint notifications.
-fn default_output_device(host: &cpal::Host) -> Option<cpal::Device> {
-    #[cfg(target_os = "windows")]
-    {
-        let wanted = windows_default_output()?.1;
-        let devices = cpal::default_host().output_devices().ok()?;
-        for device in devices {
-            if device.id().ok().is_some_and(|id| return id.to_string() == wanted) {
-                return Some(device);
-            }
-        }
-        return None;
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        return host.default_output_device();
-    }
-}
-
-/// Whether the default output moved away from the one that was opened.
-#[cfg(any(target_os = "windows", test))]
-fn default_moved_from(
-    opened_on: Option<&str>,
-    now_default: Option<&str>,
-) -> bool {
-    return match (opened_on, now_default) {
-        (Some(old), Some(now)) => old != now,
-        _ => false,
-    };
+    return Some(cpal::default_host().default_output_device()?.id().ok()?.to_string());
 }
 
 /// What:
@@ -472,9 +351,6 @@ pub struct Output {
     /// What the stream was opened on,
     /// by its lasting name.
     opened_on: Option<String>,
-    /// When the default output was last checked on Windows.
-    #[cfg(target_os = "windows")]
-    last_default_check: std::cell::Cell<Option<Instant>>,
     /// What the error callback noted;
     /// the stream is silent until it is looked into.
     noted: Arc<AtomicU8>,
@@ -593,7 +469,8 @@ impl Output {
         // const device = host.defaultOutputDevice();
         // if (!device) throw new PlayerError("audio: no default output device");
         // ```
-        let device = default_output_device(&host)
+        let device = host
+            .default_output_device()
             .ok_or_else(|| return PlayerError::Audio("no default output device".to_string()))?;
 
         // What:     `let playing = Arc::new(AtomicBool::new(false));`. Build the shared
@@ -621,8 +498,6 @@ impl Output {
         // ```
         return Ok(Output {
             opened_on: None,
-            #[cfg(target_os = "windows")]
-            last_default_check: std::cell::Cell::new(None),
             noted: Arc::new(AtomicU8::new(NOTHING)),
             device,
             stream: None,
@@ -964,44 +839,23 @@ impl Output {
     /// Whether the output was just found to be pulled out;
     /// the stream stays silent from then on.
     pub fn take_pulled_out(&mut self) -> bool {
-        #[cfg(target_os = "windows")]
-        {
-            let now = Instant::now();
-            let due = match self.last_default_check.get() {
-                Some(last) => now.duration_since(last) >= Duration::from_millis(500),
-                None => true,
-            };
-            if due {
-                self.last_default_check.set(Some(now));
-                if default_moved_from(self.opened_on.as_deref(), default_output_name().as_deref()) {
-                    self.lost.store(true, Ordering::Release);
-                    self.noted.store(ROUTE_ENDED, Ordering::Release);
-                }
-            }
-        }
         let note = self.noted.load(Ordering::Acquire);
         if note == NOTHING {
             return false;
         }
-        // What:     the active output endpoints, read fresh on Windows; an error is unknown, not an empty list.
+        // What:     `output_devices()` lists what can play now; `.filter_map(...)` keeps the names that can be read,
+        //           `.collect()` gathers them into a list. `.map(...).unwrap_or_default()` gives an empty list on error.
         // Why:      The old device is looked for among them.
-        #[cfg(target_os = "windows")]
-        let present: Option<Vec<String>> = windows_output_names();
-        #[cfg(not(target_os = "windows"))]
-        let present: Option<Vec<String>> = cpal::default_host()
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const present = host.outputDevices().flatMap((device) => device.id() ?? []);
+        // ```
+        let present: Vec<String> = cpal::default_host()
             .output_devices()
-            .ok()
-            .map(|devices| return devices.filter_map(|device| return Some(device.id().ok()?.to_string())).collect());
-        let mut pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), present.as_deref());
-        // What:     after a Windows Audio service restart an endpoint can be missing for a moment,
-        //           while a physically pulled output stays missing; so look again before pausing.
-        // Why:      A service restart must not pause playback as if the headphones were pulled out.
-        #[cfg(target_os = "windows")]
-        if pulled && note == DEVICE_NOT_AVAILABLE {
-            std::thread::sleep(std::time::Duration::from_millis(1500));
-            let again = windows_output_names();
-            pulled = pulled_out(note, false, self.opened_on.as_deref(), again.as_deref());
-        }
+            .map(|devices| return devices.filter_map(|device| return Some(device.id().ok()?.to_string())).collect())
+            .unwrap_or_default();
+        let pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), &present);
         if pulled {
             self.playing.store(false, Ordering::Release);
         } else {
