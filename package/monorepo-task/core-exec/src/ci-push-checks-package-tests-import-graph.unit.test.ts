@@ -16,9 +16,10 @@ import {
   importersClosureOf,
   importGraphOf,
   importGraphOfCommit,
-  workspacePackagesOf,
+
   type ImportGraph,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import { workspacePackagesOf, } from './ci-push-checks-package-tests-import-paths.ts';
 
 /**
  The manifest of package `a`: a built root export, a `/ts` export with its subpaths, and a private `#` import.

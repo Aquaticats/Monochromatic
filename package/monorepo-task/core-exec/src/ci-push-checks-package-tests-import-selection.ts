@@ -13,7 +13,7 @@ import {
   importersClosureOf,
   type ImportGraph,
 } from './ci-push-checks-package-tests-import-graph.ts';
-import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-resolution.ts';
+import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-paths.ts';
 import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import {

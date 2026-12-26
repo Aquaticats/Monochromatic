@@ -15,13 +15,13 @@ import { importSpecifiersOf, } from './ci-push-checks-oxlint-import-specifiers.t
 import type { ManifestFile, } from './ci-push-checks-manifests.ts';
 import {
   builtSourceOf,
-  importResolutionOf,
   isCodeFilePath,
   isParsedTypeScriptPath,
   workspaceFolderOf,
   workspacePackagesOf,
   type WorkspacePackageIndex,
-} from './ci-push-checks-package-tests-import-resolution.ts';
+} from './ci-push-checks-package-tests-import-paths.ts';
+import { importResolutionOf, } from './ci-push-checks-package-tests-import-resolution.ts';
 import { tokenizeSource, } from './import-specifier-tokenizer.ts';
 
 //region Constants
