@@ -64,6 +64,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
 
+# One connection to GitHub can crawl through the whole download of the repository: in run 51904811099 one Rust test
+# machine took 674 seconds for the 228 MB that nine others had in at most 39, about 6 MB each second. Git ends a transfer
+# that stays under this many bytes each second for this many seconds, and the checkout action then starts it again, three
+# times at most.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000000000000'
+  GIT_HTTP_LOW_SPEED_TIME: '2'
+
 jobs:
   plan:
     name: plan the push checks
