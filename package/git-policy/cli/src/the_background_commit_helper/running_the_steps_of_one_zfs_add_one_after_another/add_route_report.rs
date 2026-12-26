@@ -19,7 +19,6 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin,
     end_step,
-    has_note,
     note,
     remove_note,
     set_no_clone_reason,
@@ -102,10 +101,12 @@ where
     begin(common.to_path_buf(), quiet);
     note("route", "zfs");
     note("cloneMade", "no");
-    note("whyNoClone", "the ZFS clone route stopped before its clone was made");
+    note(
+        "whyNoClone",
+        "the ZFS clone route stopped before its clone was made",
+    );
     return match attempt.attempt() {
         Ok(Answered::Served(lines)) => {
-            let _had_why: bool = has_note("whyNoClone");
             note("cloneMade", "yes");
             remove_note("whyNoClone");
             finish_attempt(Some(0));
@@ -127,8 +128,11 @@ where
             } else {
                 note(
                     "whyNoClone",
-                    format!("the ZFS clone route failed before making a clone: {}", failure.message)
-                        .as_str(),
+                    format!(
+                        "the ZFS clone route failed before making a clone: {}",
+                        failure.message
+                    )
+                    .as_str(),
                 );
             }
             finish_attempt(Some(failure.code));

@@ -263,18 +263,6 @@ pub fn remove_note(key: &str) {
     ACTIVE.set(recording);
 }
 
-/// Whether a fact was noted;
-/// false outside a recording.
-pub fn has_note(key: &str) -> bool {
-    let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
-    let found: bool = match recording.as_mut() {
-        Some((_began, recorder)) => recorder.has_note(key),
-        None => false,
-    };
-    ACTIVE.set(recording);
-    return found;
-}
-
 /// The value of a fact noted earlier;
 /// nothing outside a recording.
 pub fn note_value(key: &str) -> Option<String> {

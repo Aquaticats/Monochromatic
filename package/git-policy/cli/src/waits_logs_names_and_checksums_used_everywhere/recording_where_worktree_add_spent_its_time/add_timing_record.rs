@@ -236,15 +236,6 @@ impl Recorder {
         self.notes.retain(|known| return known.0 != key);
     }
 
-
-    /// Whether a fact was noted.
-    pub fn has_note(
-        &self,
-        key: &str,
-    ) -> bool {
-        return self.notes.iter().any(|known| return known.0 == key);
-    }
-
     /// The value of a fact noted earlier.
     pub fn note_value(
         &self,

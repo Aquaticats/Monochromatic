@@ -139,7 +139,9 @@ pub fn run_a_zfs_add(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> Option<ForwardedRun> {
-    let (common_dir, linked_root): (&std::path::PathBuf, Option<&std::path::PathBuf>) = match &facts.identity {
+    let (common_dir, linked_root): (&std::path::PathBuf, Option<&std::path::PathBuf>) = match &facts
+        .identity
+    {
         WorktreeIdentity::MainWorktree {
             common_dir,
             ..
@@ -158,20 +160,20 @@ pub fn run_a_zfs_add(
     };
     let destination: &std::path::Path = facts.destination.as_deref()?;
     let plan: &crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan = facts.add_plan.as_ref()?;
-    let route: RouteFacts = match the_routes_add_answered(&facts.identity, destination, &LiveMountedDatasets)
-    {
-        Ok(RouteGate::NotThisRoute(reason)) => {
-            set_no_clone_reason(reason);
-            return None;
-        }
-        Ok(RouteGate::Served(found)) => found,
-        Err(reason) => {
-            return Some(ForwardedRun::Failed {
-                stderr: format!("monochromatic-git-policy-cli: {reason}\n"),
-                code: REFUSED_EXIT_CODE,
-            });
-        }
-    };
+    let route: RouteFacts =
+        match the_routes_add_answered(&facts.identity, destination, &LiveMountedDatasets) {
+            Ok(RouteGate::NotThisRoute(reason)) => {
+                set_no_clone_reason(reason);
+                return None;
+            }
+            Ok(RouteGate::Served(found)) => found,
+            Err(reason) => {
+                return Some(ForwardedRun::Failed {
+                    stderr: format!("monochromatic-git-policy-cli: {reason}\n"),
+                    code: REFUSED_EXIT_CODE,
+                });
+            }
+        };
     // The account companion runs in this add's own process, after the gate above and before the claim,
     // so a refusal leaves no managed object (`doc/decision/cli-git-zfs-start-probe.md`, Q-a and Q6).
     // Its runtime folder is read here, once, and handed to the check as an input: a variable that names no folder,
@@ -212,9 +214,8 @@ pub fn run_a_zfs_add(
                 .iter()
                 .map(|root| String::from_utf8_lossy(root.as_slice()).into_owned())
                 .collect();
-            let decline: Decline = Decline::a_linked_worktree_with_ignored_entries_of_its_own(
-                shown.join(", "),
-            );
+            let decline: Decline =
+                Decline::a_linked_worktree_with_ignored_entries_of_its_own(shown.join(", "));
             return report_zfs_attempt(
                 common_dir,
                 facts.quiet,

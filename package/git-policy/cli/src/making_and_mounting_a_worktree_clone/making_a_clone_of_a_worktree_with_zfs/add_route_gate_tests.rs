@@ -121,12 +121,8 @@ fn a_linked_source_takes_the_main_checkout_and_a_destination_elsewhere_is_no_rou
         "Monochromatic/.claude/worktrees/topic/.claude/worktrees/another",
     ));
     assert_eq!(
-        decide_the_routes_add(
-            &linked,
-            inside_linked.as_path(),
-            &the_designs_checkout()
-        )
-        .expect("nothing refuses"),
+        decide_the_routes_add(&linked, inside_linked.as_path(), &the_designs_checkout())
+            .expect("nothing refuses"),
         None,
         "a destination inside the linked worktree is not the main checkout's slot"
     );

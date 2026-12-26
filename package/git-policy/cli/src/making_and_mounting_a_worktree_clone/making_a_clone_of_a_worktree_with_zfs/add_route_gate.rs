@@ -226,8 +226,8 @@ pub fn ignored_roots_only_in_the_linked_worktree(
     linked_root: &Path,
     main_root: &Path,
 ) -> Result<Vec<Vec<u8>>, String> {
-    let linked: Vec<Vec<u8>> = read_ignored_roots(context, linked_root, &[])
-        .map_err(|error| error.0)?;
+    let linked: Vec<Vec<u8>> =
+        read_ignored_roots(context, linked_root, &[]).map_err(|error| error.0)?;
     let mut missing: Vec<Vec<u8>> = Vec::new();
     for root in linked {
         let at_main = filesystem_path(main_root, root.as_slice()).map_err(|error| error.0)?;
