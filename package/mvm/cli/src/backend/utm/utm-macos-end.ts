@@ -431,6 +431,9 @@ export async function endMacosMachine({
 export async function askUtmAndMacosMachineStates({
   alias,
   notes,
+}: {
+  readonly alias: string;
+  readonly notes: readonly HostNote[];
 },): Promise<readonly HostMachineStateAnswer[]> {
   /**
    Whether a note names a macOS machine.
