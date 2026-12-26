@@ -2,8 +2,8 @@
  Sharding for the closure rule check: how many matrix jobs a run starts from the measured package times, and the
  matrix the workflow expands.
 
- The packages of one shard build into one Cargo target folder, so a dependency that two of them build with the same
- version and features is compiled once in the shard. The packages of one folder below `package/`, such as the crates of
+ The packages of one shard run in a bounded pool, families beside each other and the packages of one family one after
+ another in a Cargo target folder of the family's own. The packages of one folder below `package/`, such as the crates of
  `package/git-policy`, depend on much the same, so they stay together: split over shards, each shard compiles those
  dependencies again.
  Each such family has the sum of its measured package times {@link closurePackageMillisecondsOf} reads, and the families
@@ -112,6 +112,29 @@ function millisecondsOfClosureFolder(folder: string,): number {
 }
 
 /**
+ The family a Rust package folder belongs to: the folder below `package/` that holds it.
+
+ @param folder - the package folder
+
+ @returns the family, such as `package/git-policy`
+
+ @example
+ ```ts
+ closureFamilyOf('package/git-policy/cli'); // 'package/git-policy'
+ ```
+ */
+export function closureFamilyOf(folder: string,): string {
+  /**
+   The folder's first two segments, such as `package` and `git-policy`.
+   */
+  const segments = folder.split(
+    '/',
+    2,
+  );
+  return segments.join('/',);
+}
+
+/**
  The selected package folders, grouped by the folder below `package/` that holds them.
 
  @param packages - the plan's package list
@@ -127,16 +150,7 @@ function millisecondsOfClosureFolder(folder: string,): number {
 function familiesOf({ packages, }: { readonly packages: string; },): ReadonlyMap<string, readonly string[]> {
   return Map.groupBy(
     selectedFoldersOf({ packages, },),
-    function familyOf(folder: string,): string {
-      /**
-       The folder's first two segments, such as `package` and `git-policy`.
-       */
-      const segments = folder.split(
-        '/',
-        2,
-      );
-      return segments.join('/',);
-    },
+    closureFamilyOf,
   );
 }
 

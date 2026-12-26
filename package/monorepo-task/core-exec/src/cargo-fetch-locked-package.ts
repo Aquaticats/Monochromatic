@@ -36,6 +36,7 @@ export type CargoProgramRunner = (request: {
   readonly file: string;
   readonly args: readonly string[];
   readonly cwd: string;
+  readonly environment?: Readonly<Record<string, string>>;
 }) => Promise<CargoProgramAnswer>;
 
 //endregion What runs a program
@@ -67,10 +68,12 @@ export function fetchLockedPackage({
   folder,
   cwd,
   run,
+  environment,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly run: CargoProgramRunner;
+  readonly environment?: Readonly<Record<string, string>>;
 },): Promise<CargoProgramAnswer> {
   return run({
     file: CARGO_PROGRAM,
@@ -81,6 +84,7 @@ export function fetchLockedPackage({
       `${folder}/Cargo.toml`,
     ],
     cwd,
+    ...(environment === undefined ? {} : { environment, }),
   },);
 }
 

@@ -44,14 +44,19 @@ export {
 export {
   CLOSURE_MEASURED_SETUP_MILLISECONDS,
   CLOSURE_SHARD_TARGET_MILLISECONDS,
+  closureFamilyOf,
   closurePackageMillisecondsOf,
   closureShardCountOf,
   closureShardFoldersOf,
   closureShardMatrixOf,
 } from './ci-push-checks-closure-shards.ts';
 export {
+  closureBuildEnvironmentOf,
+  closureFamilyTargetFolderOf,
+  removeClosureBuildFolderOf,
+} from './ci-push-checks-closure-build-folder.ts';
+export {
   CLOSURE_RULE_CODE,
-  closureChangedPackages,
   closureRunJudgementOf,
   closureRunProblemOf,
   type ClosureCheckPrinter,
@@ -59,6 +64,7 @@ export {
   type ClosureProgramRunner,
   type ClosureRunJudgement,
 } from './ci-push-checks-closure-packages.ts';
+export { closureChangedPackages, } from './ci-push-checks-closure-package-pool.ts';
 export {
   systemLibrariesFor,
 } from './ci-push-checks-system-libraries.ts';

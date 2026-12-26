@@ -1087,8 +1087,9 @@ jobs:
 # (ci-push-checks-where-the-rust-jobs-run.ts).
     runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-closure-rust"]') }}
     timeout-minutes: 90
-# The packages of one leg build into one Cargo target folder (ci-push-checks-closure-build-folder.ts), so the plan keeps
-# the packages of one folder below package/ in one leg and sizes the legs from each package's measured time
+# Each family of packages below one folder of package/ builds into a target folder of its own
+# (ci-push-checks-closure-build-folder.ts) and its packages run one after another there, while families run beside each
+# other. The plan keeps a family in one leg and sizes the legs from each package's measured time
 # (ci-push-checks-closure-package-times.ts); a selection of one shard stays one shard.
     strategy:
       fail-fast: false
@@ -1142,6 +1143,7 @@ jobs:
         env:
           PACKAGES: ${{ needs.plan.outputs.check-closure-rust-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          START_LIMIT_MINUTES: '65'
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts
 # The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
 # passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
