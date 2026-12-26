@@ -4,6 +4,7 @@
 
 use std::sync::{
     Arc,
+    Mutex,
     atomic::{
         AtomicBool,
         AtomicUsize,
@@ -15,6 +16,10 @@ use std::time::{
     Instant,
 };
 
+use crate::output::{
+    OpenSoundOutput,
+    OutputError,
+};
 use crate::output_keeper::OutputKeeper;
 use crate::output_notice::{
     OutputNotice,
@@ -22,23 +27,31 @@ use crate::output_notice::{
 };
 
 use super::{
-    fake_output,
-    opening_fake,
+    FakeOutput,
+    State,
     turn_until,
 };
 
 #[test]
 fn a_ready_default_is_tried_at_once_and_waits_begin_when_it_fails() {
-    let (output, state) = fake_output();
-    let mut keeper = OutputKeeper::new(Some(output));
+    let state = Arc::new(Mutex::new(State::default()));
+    let opened_state = Arc::clone(&state);
     let calls = Arc::new(AtomicUsize::new(0));
+    let opened_calls = Arc::clone(&calls);
     let refuse = Arc::new(AtomicBool::new(false));
+    let opened_refuse = Arc::clone(&refuse);
+    let open: OpenSoundOutput = Arc::new(move |_worker| {
+        opened_calls.fetch_add(1, Ordering::AcqRel);
+        if opened_refuse.load(Ordering::Acquire) {
+            return Err(OutputError::new("no device".to_string()));
+        }
+        return Ok(Box::new(FakeOutput {
+            state: Arc::clone(&opened_state),
+        }));
+    });
+    let mut keeper = OutputKeeper::new(None);
     let now = Instant::now();
-    keeper.start_finding(
-        opening_fake(Arc::clone(&calls), Arc::clone(&refuse)),
-        std::thread::current(),
-        now,
-    );
+    keeper.start_finding(open, std::thread::current(), now);
     let first = turn_until(&mut keeper, now, true, PausedOutput::KeepTrying, |seen| {
         return seen
             .iter()
