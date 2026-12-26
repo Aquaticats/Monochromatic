@@ -451,7 +451,7 @@ export function withInspectionOutcomes({
     /**
      The inspection tasks that failed.
      */
-    const redTasks = inspection.redTasks;
+    const { redTasks, } = inspection;
     /**
      Whether the crate's tests and all its inspections passed.
      */
