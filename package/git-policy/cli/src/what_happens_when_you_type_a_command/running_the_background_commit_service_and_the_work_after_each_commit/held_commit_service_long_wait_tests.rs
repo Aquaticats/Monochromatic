@@ -7,6 +7,7 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::Job;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_tasks::HeldTasks;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
@@ -43,14 +44,14 @@ fn start_git_sleeper(
     let mut attempt: usize = 0;
     let child: Child = loop {
         attempt += 1;
-        match Command::new(program.as_path())
+        let mut command: Command = Command::new(program.as_path());
+        command
             .arg("300")
             .current_dir(repo)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-        {
+            .stderr(Stdio::null());
+        match spawn_owned(&mut command) {
             Ok(started) => break started,
             Err(error)
                 if attempt < 20 && error.kind() == std::io::ErrorKind::ExecutableFileBusy =>

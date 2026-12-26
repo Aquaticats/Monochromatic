@@ -183,7 +183,8 @@ fn file_identity(path: &Path) -> Option<FileIdentity> {
 fn start_ticks_of(pid: i64) -> Option<i64> {
     #[cfg(target_os = "linux")]
     {
-        let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        let path: PathBuf = PathBuf::from(format!("/proc/{pid}/stat"));
+        let stat: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(path.as_path(), 4096).ok()?;
         let (state, ticks) = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::parse_linux_stat(stat.as_str())?;
         if state == "Z" {
             return None;

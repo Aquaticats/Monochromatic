@@ -897,6 +897,18 @@ fn the_line_about_a_held_commit_names_only_the_locks_that_stand_now() {
 fn a_write_that_lost_the_branch_race_is_tried_again() {
     let (root, repo, context) = repository("held-settle-lost-race");
     let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
+    let base: String = held.old.clone();
+    std::fs::write(repo.join(OTHER), b"the other edit\n").expect("the other edit");
+    git(repo.as_path(), &["add", "--", OTHER]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message", OTHER_SUBJECT],
+    );
+    let other_commit: String = head_of(repo.as_path());
+    git(
+        repo.as_path(),
+        &["update-ref", "--no-deref", "refs/heads/main", base.as_str()],
+    );
     let inside: PathBuf = repo.clone();
     let ran: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::new(std::cell::Cell::new(false));
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
@@ -905,12 +917,7 @@ fn a_write_that_lost_the_branch_race_is_tried_again() {
             if ran.replace(true) {
                 return;
             }
-            std::fs::write(inside.join(OTHER), b"the other edit\n").expect("the other edit");
-            git(inside.as_path(), &["add", "--", OTHER]);
-            git(
-                inside.as_path(),
-                &["commit", "--quiet", "--message", OTHER_SUBJECT],
-            );
+            git(inside.as_path(), &["update-ref", "--no-deref", "refs/heads/main", other_commit.as_str(), base.as_str()]);
         }),
     );
     let settled: Settled = one(&context, &held, Clearing::Never);
