@@ -34,6 +34,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::CaptureInput;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::capture_the_source;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::publish_capture;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::the_publication_ran;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::read_capture;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::InventoryKind;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -64,7 +65,14 @@ pub fn step_snapshot(
     // What: an add whose exchange already happened refuses when its capture is gone.
     // Why:  the clone may hold work a person wrote, and the new order's fallback would destroy it;
     //  this is the base release's refusal, before any mount request or destroy.
-    if !capture_stands && snapshot_stands && record.phase.order() >= Phase::Mounted.order() {
+    let publication_ran: bool = match record.registration_path() {
+        Some(admin) => the_publication_ran(admin.as_path()),
+        None => false,
+    };
+    if !capture_stands
+        && snapshot_stands
+        && (record.phase.order() >= Phase::Mounted.order() || publication_ran)
+    {
         return Err(StepRefusal::refused(format!(
             "the snapshot {} stands and the frozen capture that proves it is gone, so nothing can compare the clone with the source; Ways forward: inspect the snapshot, remove it and the records, then run the add again",
             record.origin_snapshot

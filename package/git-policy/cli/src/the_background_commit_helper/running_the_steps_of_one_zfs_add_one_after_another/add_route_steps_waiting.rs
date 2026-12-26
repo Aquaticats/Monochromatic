@@ -15,6 +15,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
+use super::add_proof_keep_tree_after_a_late_write::refuse_if_written_after_the_comparison;
 use super::add_proof_tree::record_the_origin_mount;
 use super::unfinished_add_finish::fill_is_ready_to_exchange;
 use super::unfinished_add_rollback_tree::keep_the_adds_tree;
@@ -86,13 +87,20 @@ pub(super) fn resume_the_mount(
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
     if !fill_is_ready_to_exchange(record) {
-        let _writes = keep_the_adds_tree(
+        let writes = keep_the_adds_tree(
             steps.route.common_dir.as_path(),
             steps.home_path,
             steps.route.slot.as_str(),
             record,
             steps.route.destination.as_path(),
             steps.device,
+        )
+        .map_err(StepRefusal::refused)?;
+        refuse_if_written_after_the_comparison(
+            writes,
+            steps.route.slot.as_str(),
+            steps.route.destination.as_path(),
+            record,
         )
         .map_err(StepRefusal::refused)?;
     }

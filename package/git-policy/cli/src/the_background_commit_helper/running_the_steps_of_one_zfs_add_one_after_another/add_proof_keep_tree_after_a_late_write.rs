@@ -141,3 +141,40 @@ pub(crate) fn keep_the_tree_if_written_after_the_comparison(
         why.as_str(),
     ));
 }
+
+/// What:
+///  Ask a write watch before a fill writes,
+///  and refuse with the kept-tree sentence on a change or a read error.
+/// Why:
+///  A person saving a file while the comparison ran must not be overwritten by the fill.
+///
+/// # Errors
+/// The watch saw a change or cannot be read;
+/// either way the answer is the kept-tree sentence.
+///
+/// In TS you'd write (pseudocode):
+///
+pub(crate) fn refuse_if_written_after_the_comparison(
+    watch: Option<WritesAfterTheComparison>,
+    slot: &str,
+    slot_path: &Path,
+    record: &BindingRecord,
+) -> Result<(), String> {
+    let Some(armed) = watch else {
+        return Ok(());
+    };
+    let why: String = match armed.what_changed_since_it_was_armed() {
+        Ok(None) => return Ok(()),
+        Ok(Some(change)) => change.why,
+        Err(reason) => {
+            format!("the write watch could not be read after the comparison ({reason})")
+        }
+    };
+    return Err(the_tree_is_kept_line(
+        slot,
+        slot_path,
+        record.clone_dataset.as_str(),
+        record.origin_snapshot.as_str(),
+        why.as_str(),
+    ));
+}

@@ -409,7 +409,8 @@ pub(crate) fn resume_a_proof_settle(
                     FallbackEnd::Filled(trash) => Ok(ResumedSettle::Filled(trash)),
                 }
             }
-            SettleNext::Fill => match resume_the_kept_clone(steps, record)? {
+            SettleNext::Fill => match resume_the_kept_clone(steps, record, marker.tree.as_deref())?
+            {
                 KeptCloneFill::Filled(trash) => Ok(ResumedSettle::Filled(*trash)),
                 KeptCloneFill::AlreadyFilled => Ok(ResumedSettle::Nothing),
             },
