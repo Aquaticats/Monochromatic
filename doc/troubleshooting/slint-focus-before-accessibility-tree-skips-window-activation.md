@@ -21,8 +21,7 @@ which is not known yet.
 In them Orca spoke neither the title nor the focused button,
 where the probe of this page speaks the button.
 
-A probe that gives Slint keyboard focus on its initial configure reproduces
-the missing activation directly:
+A probe that gives Slint keyboard focus on its initial configure reproduces the missing activation directly:
 
 ```text
 FAIL [  31.487s] monochromatic-nested-wayland-session::orca_screen_reader_slint a_real_orca_speaks_a_slint_picker_and_its_focus_moves
@@ -32,16 +31,14 @@ Firefox%20button
 ```
 
 In that probe Orca spoke the focused button but no title,
-and its debug log had
-`object:state-changed:focused for [button: 'Firefox']` at `19:28:34.921383`
+and its debug log had `object:state-changed:focused for [button: 'Firefox']` at `19:28:34.921383`
 without any `window:activate` event for `Browser Selector`.
 
 ## Root cause
 
 Slint maps a winit `Focused(true)` event to AccessKit's host-focus flag
 before AccessKit has built the initial tree.
-The code path is in Slint 1.19.1 commit
-`5d235f5fbf237c74d18c1c6af4dd1821fe46acd0`:
+The code path is in Slint 1.19.1 commit `5d235f5fbf237c74d18c1c6af4dd1821fe46acd0`:
 
 - [`internal/backends/winit/winitwindowadapter.rs` lines 1486 to 1490](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/winitwindowadapter.rs#L1486-L1490)
   feeds every window event to AccessKit before dispatching it to Slint:
@@ -55,15 +52,13 @@ The code path is in Slint 1.19.1 commit
 
 - [`internal/backends/winit/winitwindowadapter.rs` lines 1539 to 1543](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/winit/winitwindowadapter.rs#L1539-L1543)
   turns a focused event into `activation_changed(have_focus)`.
-- In AccessKit `winit` 0.34.2 at commit
-  `f3026222559c7f5f46d8f25cb7404de68eb149f0`,
+- In AccessKit `winit` 0.34.2 at commit `f3026222559c7f5f46d8f25cb7404de68eb149f0`,
   [`adapters/winit/src/platform_impl/unix.rs` lines 71 to 73](https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/winit/src/platform_impl/unix.rs#L71-L73)
   forwards that to `update_window_focus_state`.
 
 - In AccessKit `unix` 0.24.1 at the same commit,
   [`adapters/unix/src/adapter.rs` lines 196 to 216](https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/unix/src/adapter.rs#L196-L216)
-  keeps `is_window_focused` in the pending adapter state when the initial tree
-  has not been requested yet:
+  keeps `is_window_focused` in the pending adapter state when the initial tree has not been requested yet:
 
 ```rust
             AdapterState::Pending {
@@ -99,18 +94,14 @@ The code path is in Slint 1.19.1 commit
 ```
 
 That is [`adapters/atspi-common/src/adapter.rs` lines 437 to 440](https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/atspi-common/src/adapter.rs#L437-L440).
-`window_activated` is emitted only from `focus_moved` when the focused node
-changes from `None` to `Some`
+`window_activated` is emitted only from `focus_moved` when the focused node changes from `None` to `Some`
 ([`adapters/atspi-common/src/adapter.rs` lines 324 to 343](https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/adapters/atspi-common/src/adapter.rs#L324-L343)).
 Because the initial tree is already host-focused,
-no `None` to `Some` transition
-happens,
+no `None` to `Some` transition happens,
 so no `org.a11y.atspi.Event.Window.Activate` signal is sent.
 
-Orca 51.2 announces a window title from `window:activate` and its active-state
-handler;
-its focused handler only sets the locus of focus and announces the
-focused control
+Orca 51.2 announces a window title from `window:activate` and its active-state handler;
+its focused handler only sets the locus of focus and announces the focused control
 ([`src/orca/scripts/default.py` lines 729 to 755](https://github.com/GNOME/orca/blob/41ae4a5434841b5495bb695e2472029c8c2d19a5/src/orca/scripts/default.py#L729-L755)).
 The session log and Orca debug log in the passing run show the intended order:
 `window:activate for [frame: 'Browser Selector']` at `19:06:58.559978`,
@@ -120,18 +111,14 @@ then Orca's title speech.
 The earlier reading that Orca was not listening yet was checked and rejected.
 The session's readiness monitor waits for Orca's `RegisterEvent` and matching
 `GetRegisteredEvents` on the same accessibility-bus connection;
-in the passing
-run the Orca debug log says `ORCA: Starting Atspi main event loop` at
-`19:06:57.801396`,
+in the passing run the Orca debug log says `ORCA: Starting Atspi main event loop` at `19:06:57.801396`,
 the session logs `Orca is ready` at `19:06:57.824943`,
 spawns `slint-viewer` at `19:06:57.826147`,
-and receives
-`window:activate` at `19:06:58.559978`.
+and receives `window:activate` at `19:06:58.559978`.
 
 The Slint client can publish its accessibility tree later than the session's
 one-second `WINDOW_READINESS_BOUND` fallback,
-especially when its font
-discovery and startup compete with other crate tests
+especially when its font discovery and startup compete with other crate tests
 (see [`slint-cold-start-waits-for-system-font-discovery.md`](slint-cold-start-waits-for-system-font-discovery.md)).
 When that happens the fallback gives keyboard focus before the tree exists,
 and the ordering above loses the window activation.
@@ -141,8 +128,7 @@ and the ordering above loses the window activation.
 Versions measured on 2026-12-26 in the CachyOS test image:
 Slint `1.19.1` (`slint-viewer` from the release archive),
 AccessKit `accesskit_winit` 0.34.2,
-`accesskit_unix` 0.24.1 and
-`accesskit_atspi_common` 0.21.1,
+`accesskit_unix` 0.24.1 and `accesskit_atspi_common` 0.21.1,
 Orca `51.2` (rev `41ae4a543`) and at-spi2-core `2.62.2`.
 
 Harness:
@@ -163,12 +149,10 @@ monochromatic-nested-wayland-session --headless --gpu software --screen-reader o
 Failing catalog:
 
 - With first focus given on the initial configure,
-  the test fails in 31.487 s
-  with transcript `Screen%20reader%20on.` and `Firefox%20button`,
+  the test fails in 31.487 s with transcript `Screen%20reader%20on.` and `Firefox%20button`,
   no title.
   The Orca debug log at `19:28:34` has `object:children-changed:add` for the
-  Slint frame and `object:state-changed:focused` for `Firefox` but no
-  `window:activate`;
+  Slint frame and `object:state-changed:focused` for `Firefox` but no `window:activate`;
   the accessed app root causes `speech` to answer `ok 0`.
   Evidence:
   `diag-early-focus.log` in the worktree scratch record.
@@ -181,21 +165,16 @@ Working catalog:
 
 - Readiness-gated first focus with the existing one-second fallback passed
   10 of 10 runs on a one-CPU container (5.45 s to 7.65 s each;
-  output lines
-  `RUN_STATUS=1=0` through `RUN_STATUS=10=0` in `diag-run-1cpu-10.log`).
-- A 16-processor package suite run before the late-recovery change passed
-  446 tests with 1 skipped in 76.418 s.
-- The new unit test
-  `a_toplevel_that_appears_after_the_fallback_focus_requests_activation_again`
+  output lines `RUN_STATUS=1=0` through `RUN_STATUS=10=0` in `diag-run-1cpu-10.log`).
+- A 16-processor package suite run before the late-recovery change passed 446 tests with 1 skipped in 76.418 s.
+- The new unit test `a_toplevel_that_appears_after_the_fallback_focus_requests_activation_again`
   in `package/nested-wayland-session/cli/src/toplevel_accessibility_readiness_tests.rs`
   delays the fake dialog accessible object past the fallback,
   then checks
   that `late_activation_is_due` becomes true only after the object appears.
-  All 5 readiness tests passed in 0.488 s with
-  `UNIT_STATUS=0 SLINT_STATUS=0`.
+  All 5 readiness tests passed in 0.488 s with `UNIT_STATUS=0 SLINT_STATUS=0`.
 - After the late-recovery change,
-  10 consecutive runs in a 2-CPU container
-  passed in 7.093 s,
+  10 consecutive runs in a 2-CPU container passed in 7.093 s,
   5.019 s,
   5.043 s,
   5.033 s,
@@ -205,8 +184,7 @@ Working catalog:
   5.051 s,
   5.039 s and 5.052 s,
   with `RUN_STATUS=1=0` through `RUN_STATUS=10=0`.
-- `cargo clippy --release -- -D warnings` in the release container ended with
-  `CLIPPY_STATUS=0` and
+- `cargo clippy --release -- -D warnings` in the release container ended with `CLIPPY_STATUS=0` and
   `Finished release profile [optimized] target(s) in 41.66s`.
 
 ## Verified workarounds
@@ -214,8 +192,7 @@ Working catalog:
 ### Keep probing after the fallback and re-give focus when the toplevel appears
 
 `package/nested-wayland-session/cli/src/focus.rs` keeps the existing
-`schedule_mapped_focus` readiness wait and one-second `WINDOW_READINESS_BOUND`
-fallback,
+`schedule_mapped_focus` readiness wait and one-second `WINDOW_READINESS_BOUND` fallback,
 then retains the probe for up to `LATE_ACCESSIBILITY_RECOVERY_BOUND`
 (ten seconds) after the fallback:
 `on_initial_focus_timer` marks `focused_before_ready`,
@@ -231,8 +208,7 @@ Tradeoffs:
 the late recovery window polls the private accessibility bus for up to ten
 seconds for an app that never exposes a matching named toplevel,
 and re-giving focus sends one leave and enter pair,
-so a client can observe
-`focus-gained` or `WindowActiveChanged` twice.
+so a client can observe `focus-gained` or `WindowActiveChanged` twice.
 A window that loses focus to another window during recovery is not refocused.
 An unregistered app still gets first keyboard focus at the one-second fallback,
 so keyboard input is not blocked.
@@ -253,17 +229,14 @@ races documented in their own troubleshooting files.
 
 ## What does not work
 
-- Giving first focus at the initial configure or before the accessible tree
-  exists:
+- Giving first focus at the initial configure or before the accessible tree exists:
   reproduced the missing title and the red test above.
 - Relying on the one-second readiness fallback alone with no late probe:
   on a loaded host the tree can appear after the fallback,
-  which is the
-  ordering documented here.
+  which is the ordering documented here.
 - Waiting only for Orca's listener registration or for its event loop:
   the session already does that before spawning the hosted client;
-  the missing
-  event is lost inside Slint/AccessKit,
+  the missing event is lost inside Slint/AccessKit,
   not during Orca startup.
 - Raising the test's 30 s speech deadline or retrying the whole test:
   neither was done.
@@ -281,20 +254,16 @@ The six-constraint check:
    No.
    Slint and AccessKit preserve the winit host-focus flag in the initial tree
    and emit a focused state for the focused node;
-   `WindowEvent::Activated`
-   is defined for a host-focus transition after the tree exists.
+   `WindowEvent::Activated` is defined for a host-focus transition after the tree exists.
    The session's fallback gave focus before the tree was published,
-   so the
-   ordering at our boundary produced the loss.
+   so the ordering at our boundary produced the loss.
 2. **Can upstream fix it?**
    Not applicable while constraint 1 fails;
    upstream could choose to synthesize an activation on a focused initial tree,
    but that would change the API contract for every client.
 3. **Are they supporting this use case?**
-   Slint supports AT-SPI through AccessKit and Orca supports Slint windows
-   once a `window:activate` event arrives;
-   the supported path is keeping
-   focus ordering at the compositor boundary.
+   Slint supports AT-SPI through AccessKit and Orca supports Slint windows once a `window:activate` event arrives;
+   the supported path is keeping focus ordering at the compositor boundary.
 4. **Would the repo welcome our contribution?**
    Not checked,
    because no filing is proposed.
