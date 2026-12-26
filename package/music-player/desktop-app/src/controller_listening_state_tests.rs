@@ -228,7 +228,7 @@ fn pause_stop_track_change_lost_front_and_quit_write_only_when_the_place_changed
     wait_until(&mut controller, |c| return c.source.is_some(), "track selected");
     controller.handle_command(Command::SetPageScope((0..3).collect()));
     controller.handle_command(Command::Play);
-    assert!(controller.playing);
+    assert!(controller.audio.is_playing());
     controller.handle_command(Command::Pause);
     wait_writes(&mut controller, &writes, 1, "pause write");
     assert_eq!(writes.load(Ordering::SeqCst), 1, "pause wrote once");
@@ -878,7 +878,7 @@ fn session_fallback_loads_without_the_keystore_when_the_music_folder_holds_the_t
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |c| return c.queue.current_path() == Some(&root.join("a.flac")), "music folder track without keystore");
-    assert!(!controller.playing);
+    assert!(!controller.audio.is_playing());
 }
 
 /// The order that leaves a restart without its track:
@@ -907,7 +907,7 @@ fn a_saved_track_the_kept_list_does_not_hold_yet_is_chosen_once_the_walk_finds_i
     assert_eq!(controller.queue.tracks().len(), 2);
     assert_eq!(controller.queue.current_path(), Some(&root.join("b.wav")), "the saved track is chosen");
     assert!((controller.audible_secs() - 12.0).abs() < 0.01, "at its place: {}", controller.audible_secs());
-    assert!(!controller.playing);
+    assert!(!controller.audio.is_playing());
 }
 
 /// The same order when the person opens the folder rather than the player restoring it.

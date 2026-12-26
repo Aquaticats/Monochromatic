@@ -4,10 +4,15 @@
  @module
  */
 
+import { scriptOfTheMvmCommand, } from '../background-process.ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import {
+  GCLOUD_COMMAND_ENV,
+  gcloudCommand,
+} from './config.ts';
+import { IAP_TUNNEL_PORT, } from './iap-tunnel-protocol.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
-import { gcloudCommand, } from './config.ts';
 import { gcloudOpenSshOptionTokens, } from './ssh-arguments.ts';
 import {
   gcloudKnownHostsPath,
@@ -86,31 +91,54 @@ export function keptOptions(socket: string,): readonly string[] {
 
  @returns OpenSSH option tokens
  */
-function tunnelOptions({
+async function tunnelOptions({
   target,
   name,
 }: {
   readonly target: GcloudTarget;
   readonly name: string;
-},): readonly string[] {
+},): Promise<readonly string[]> {
   /**
-   The tunnel's command, each word quoted for the shell OpenSSH runs it with.
+   Whether this run stands in for gcloud through MVM_GCLOUD_COMMAND, where the
+   stand-in tunnel is the only tunnel a test has.
+   */
+  const gcloudIsStandIn = ((process.env[GCLOUD_COMMAND_ENV] ?? '') !== '');
+  /**
+   The tunnel's command: mvm's own WebSocket tunnel, which falls back to gcloud
+   on one line when it cannot open, or gcloud itself when a stand-in `gcloud`
+   is named, each word quoted for the shell OpenSSH runs it with.
+   */
+  const script = await scriptOfTheMvmCommand();
+  /**
+   Command line OpenSSH runs as its ProxyCommand.
    */
   const quoted = shellLineFromWords({
     osFamily: 'linux',
-    words: [
-      ...gcloudCommand(),
-      'compute',
-      'start-iap-tunnel',
-      `${VM_PREFIX}${name}`,
-      '22',
-      '--listen-on-stdin',
-      `--zone=${target.machine
-        .zone}`,
-      ...target.project
-        .projectArgs,
-      '--verbosity=warning',
-    ],
+    words: gcloudIsStandIn || (script === '')
+      ? [
+        ...gcloudCommand(),
+        'compute',
+        'start-iap-tunnel',
+        `${VM_PREFIX}${name}`,
+        String(IAP_TUNNEL_PORT,),
+        '--listen-on-stdin',
+        `--zone=${target.machine
+          .zone}`,
+        ...target.project
+          .projectArgs,
+        '--verbosity=warning',
+      ]
+      : [
+        process.execPath,
+        script,
+        '--internal-iap-tunnel',
+        target.project
+          .id,
+        target.machine
+          .zone,
+        `${VM_PREFIX}${name}`,
+        String(IAP_TUNNEL_PORT,),
+      ],
   },);
   /**
    The command with each `%` doubled, so OpenSSH expands nothing in it.
@@ -146,13 +174,13 @@ function tunnelOptions({
  const way = directWay({ target, name: 'dev-01' });
  ```
  */
-export function directWay({
+export async function directWay({
   target,
   name,
 }: {
   readonly target: GcloudTarget;
   readonly name: string;
-},): GcloudSshWay | typeof NO_DIRECT_WAY {
+},): Promise<GcloudSshWay | typeof NO_DIRECT_WAY> {
   /**
    Machine read from the listing.
    */
@@ -177,7 +205,7 @@ export function directWay({
    How the bytes reach the machine.
    */
   const routeOptions = (target.route === 'iap-nat')
-    ? tunnelOptions({
+    ? await tunnelOptions({
       name,
       target,
     },)

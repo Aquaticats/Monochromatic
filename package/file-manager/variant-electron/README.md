@@ -30,6 +30,9 @@ The full derivation and the behavioral differences against the original are reco
    and the tidy tree layout
   (`src/strip.ts`,
    a TypeScript port of the original's `model.rs`) guarantees the flow margins between them are never negative.
+- A directory pane builds its first 200 rows before the first render pass
+  and appends the remaining rows in later turns of 500,
+  so a folder with many entries does not hold the first picture for every row.
 
 ## Interaction model
 
@@ -77,9 +80,21 @@ is captured for visual comparison against the GTK original's `Y6L` lane overlays
 
 ## Speed
 
-The first window takes the time of the smallest Electron window:
-1.04 times on GitHub's runner on 2026-12-25 (373.3 ms against 360.5 ms).
-`test.wayland` fails when it takes more than 1.35 times.
+The window is ready when it shows the root folder it was asked for and answers its first input,
+the pane strip showing the entered folder.
+`test.wayland` times its processor time against an empty Electron window in the same compositor,
+in turns,
+through `expectFirstUseWithinTimesOfAnEmptyWindow` of `@monochromatic-dev/electron-infra-core`.
+Processor time is the scheduler count of every live thread of every process in the app's process group,
+so the clock's waiting on a loaded runner does not stretch it.
+Five runs on unchanged code on Google Cloud c3-highcpu-4 (4 vCPUs,
+8 GiB) in asia-south2-a on 2026-12-26
+took 1.21,
+1.20,
+1.21,
+1.18 and 1.20 times the empty window,
+with rounds from 1.13 to 1.26 times and fastest turns from 435.7 to 462.5 ms against 368.5 to 380.8 ms.
+`test.wayland` fails when the app takes more than 1.815 times.
 
 ## Environment variables
 

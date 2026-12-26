@@ -47,7 +47,7 @@ search-core = { path = "../../search-core", features = ["uniffi"], version = "=0
 # calls and cached class lookup. Must stay the same UniFFI release as the build-time generator.
 uniffi-bindgen-kotlin-jni-runtime = { workspace = true }
 
-# Shared true-peak core: the Catmull-Rom meter and whole-buffer helper (src/truepeak.rs),
+# Shared true-peak core: the true-peak meter and its whole-buffer helper (src/truepeak.rs),
 # plus, behind the `service` feature, the persistent encrypted peak cache, the
 # policy resolvers (`resolve_decision`, `resolve_full_scan`), and the decision types that
 # src/service.rs (the native true-peak service handle) drives. A path dependency (not a

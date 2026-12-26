@@ -318,7 +318,7 @@ impl Controller {
         // ```ts
         // const wasPlaying: boolean = this.playing;
         // ```
-        let was_playing: bool = self.playing;
+        let was_playing: bool = self.audio.is_playing();
         // What:     `let position: f64 = self.audible_secs();` reads the audible playback position in seconds into a
         //           local `f64`. `audible_secs` takes `&self`, so it only reads the controller.
         // Why:      The position the listener hears now is where the new file must continue.

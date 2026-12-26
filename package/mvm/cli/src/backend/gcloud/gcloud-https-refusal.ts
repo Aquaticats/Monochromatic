@@ -73,7 +73,10 @@ function providerWords({
         if ((reason !== '') && (message !== '')
           && (!lines.includes(message,)))
           lines.push(`${reason}: ${message}`,);
-        else if ((reason !== '') && (lines.length === 0))
+        else if ((reason !== '')
+          && (!lines.some(function namesReason(line,) {
+            return line.includes(reason,);
+          },)))
           lines.push(reason,);
       }
       if (((typeof error.status) === 'string') && (error.status === 'UNAUTHENTICATED'))

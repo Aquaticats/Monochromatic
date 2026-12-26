@@ -94,7 +94,10 @@ fn run_sweep(directory: &Path) -> Value {
         .expect("run the bench binary");
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert!(output.status.success(), "the run failed: {stdout}\n{stderr}");
+    assert!(
+        output.status.success(),
+        "the run failed: {stdout}\n{stderr}"
+    );
     let dump = fs::read_to_string(work.join("out/long_features.jsonl"))
         .expect("the dump exists under out/");
     return Value::Array(
