@@ -700,9 +700,9 @@ fn hear(
     let Heard::Pressed(arguments) = heard else {
         return;
     };
-    // A click on the body reports no key: it presses no button and is told to the app as a click.
+    // A click on the body reports no key: it presses no button. The body opens the toast click scheme,
+    // which is a later start of the program, so nothing is told to the running player.
     let Some(key) = pressed_key(arguments) else {
-        crate::what_every_system_shares::body_clicks::clicked();
         return;
     };
     // `.iter().any(...)` is TypeScript's `.some(...)`.

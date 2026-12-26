@@ -62,6 +62,8 @@ Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "{#AppExeName}"; Flags: igno
 Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 
 [Registry]
+Root: HKCU; Subkey: "Software\Classes\monochromatic-music-player"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\monochromatic-music-player\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExeName}"""; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\Monochromatic.MusicPlayer.Song"; ValueType: string; ValueData: "Song"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\Monochromatic.MusicPlayer.Song\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExeName},0"
 Root: HKCU; Subkey: "Software\Classes\Monochromatic.MusicPlayer.Song\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#AppName}"

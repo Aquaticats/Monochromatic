@@ -918,7 +918,9 @@ fn main() -> Result<()> {
     // const engine = Engine.spawn(update => postToUiThread(() => applyUpdate(app, update)));
     // ```
     // A click on a notification itself brings the window forward. Said before the first notification is posted,
-    // because only then can it be clicked on Linux. It arrives on a thread of the crate's.
+    // because only then can it be clicked on Linux. It arrives on a thread of the crate's. On Windows the body
+    // launches the toast click scheme instead, which is a plain later start.
+    #[cfg(not(windows))]
     ui_window_focus::wire_notification_clicks(&app);
     let analysis_notifier = start_analysis_notifier();
     // The row for notifications on the Permissions page (macOS and Windows). Once the permission changes, a given-up

@@ -137,4 +137,16 @@ fn register_this_player() {
             tracing::warn!(error = %error, "the player could not register for Windows notifications")
         }
     }
+    // A click on a toast's body opens a scheme of our own, which starts this program again without
+    // songs. Any page or program can call a scheme, so the address is constant and nothing in it is
+    // read: it only brings the player to the front.
+    match std::env::current_exe() {
+        Ok(executable) => match monochromatic_desktop_notification::windows::register_toast_body_scheme(&executable) {
+            Ok(wrote) => tracing::info!(wrote, "the toast click scheme is registered"),
+            Err(error) => {
+                tracing::warn!(error = %error, "the toast click scheme could not be registered")
+            }
+        },
+        Err(error) => tracing::warn!(error = %error, "the player's own path could not be read for the toast click scheme"),
+    }
 }

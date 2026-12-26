@@ -447,6 +447,9 @@ pub(crate) fn wire_front(
 /// Makes a click on a notification itself bring this window to the front.
 /// Call it before the first notification is posted,
 /// because only then can one be clicked on Linux.
+/// Windows launches the toast click scheme instead,
+/// so no handler is needed there.
+#[cfg(not(windows))]
 pub(crate) fn wire_notification_clicks(app: &AppWindow) {
     let clicked = app.as_weak();
     // The click arrives on a thread of the crate's; `let _` ignores a closed event loop.

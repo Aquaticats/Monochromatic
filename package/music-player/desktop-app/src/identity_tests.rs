@@ -218,4 +218,12 @@ fn windows_setup_script_registers_the_drop_target_class() {
         script.contains("ValueName: \"MultiSelectModel\"; ValueData: \"Player\""),
         "windows/music-player.iss must set MultiSelectModel=Player on the open verb"
     );
+    assert!(
+        script.contains("Subkey: \"Software\\Classes\\monochromatic-music-player\"; ValueType: string; ValueName: \"URL Protocol\"; ValueData: \"\""),
+        "windows/music-player.iss must register the toast click scheme with URL Protocol"
+    );
+    assert!(
+        script.contains("Subkey: \"Software\\Classes\\monochromatic-music-player\\shell\\open\\command\"; ValueType: string; ValueData: \"\"\"{app}\\{#AppExeName}\"\"\"""),
+        "windows/music-player.iss must register the toast click command with the player alone"
+    );
 }

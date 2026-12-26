@@ -259,6 +259,17 @@ use crate::what_every_system_shares::notification_error::NotificationError;
 use crate::windows::toast_errors::explain;
 
 /// What:
+///     `TOAST_BODY_SCHEME` is the URI scheme every toast's body launches.
+/// Why:
+///     The scheme key and the toast XML must name the same scheme.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TOAST_BODY_SCHEME } from './toast_xml';
+/// ```
+use crate::windows::toast_xml::TOAST_BODY_SCHEME;
+
+/// What:
 ///     The key under which Windows looks up app ids,
 ///     inside the current person's part of the registry.
 ///     `const` is a value fixed when the program is built;
@@ -578,6 +589,140 @@ pub fn register(identity: &AppIdentity) -> Result<bool, NotificationError> {
     }
     // `.map(|()| true)` swaps the empty success for "it wrote".
     return written.map(|()| return true);
+}
+
+/// The value name Windows requires on a URI scheme's key.
+const URL_PROTOCOL: &str = "URL Protocol";
+
+/// The default value name of a registry key.
+const DEFAULT_VALUE: &str = "";
+
+/// What:
+///     `toast_body_command` is the command of the toast click scheme:
+///     the quoted path of the player and nothing else,
+///     with no `%1` and so no argument taken from the address.
+/// Why:
+///     Any page or program can call the scheme,
+///     so the address is a constant and nothing in it is used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const toastBodyCommand = (executable: string): string => `"${executable}"`;
+/// ```
+fn toast_body_command(executable: &std::path::Path) -> std::ffi::OsString {
+    let mut command = std::ffi::OsString::from("\"");
+    command.push(executable);
+    command.push("\"");
+    return command;
+}
+
+/// Delete `path` when it is there;
+/// a missing key is already what was wanted.
+fn delete_key_if_there(path: &HSTRING) -> Result<(), NotificationError> {
+    let deleted = unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, path) };
+    if deleted == ERROR_FILE_NOT_FOUND {
+        return Ok(());
+    }
+    return deleted.ok().map_err(explain);
+}
+
+/// What:
+///     `register_toast_body_scheme` writes the toast click scheme for the current person:
+///     `URL Protocol` on the scheme key,
+///     and under `shell\open\command` the player's quoted path alone.
+///     It writes only when an entry is missing or different,
+///     and answers whether it wrote.
+/// Why:
+///     A click on a toast's body launches the scheme,
+///     which is a later start of the player with the right to take the foreground.
+///     The installer writes the same entries and its uninstaller removes them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function registerToastBodyScheme(executable: string): boolean // throws
+/// ```
+///
+/// # Errors
+/// An empty executable path,
+/// or a registry call Windows refuses.
+pub fn register_toast_body_scheme(executable: &std::path::Path) -> Result<bool, NotificationError> {
+    if executable.as_os_str().is_empty() {
+        return Err(NotificationError::Other("the player's path is empty".to_string()));
+    }
+    let scheme_path = HSTRING::from(format!("Software\\Classes\\{TOAST_BODY_SCHEME}"));
+    let command_path = HSTRING::from(format!(
+        "Software\\Classes\\{TOAST_BODY_SCHEME}\\shell\\open\\command"
+    ));
+    let empty = std::ffi::OsStr::new("");
+    let command = toast_body_command(executable);
+    if stored_text(&scheme_path, URL_PROTOCOL) == Some(registry_bytes(empty))
+        && stored_text(&command_path, DEFAULT_VALUE) == Some(registry_bytes(command.as_os_str()))
+    {
+        return Ok(false);
+    }
+    let mut key = HKEY::default();
+    let opened = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            &scheme_path,
+            None,
+            None,
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            None,
+            &mut key,
+            None,
+        )
+    };
+    opened.ok().map_err(explain)?;
+    let protocol_set = set_text(key, URL_PROTOCOL, empty);
+    let _ = unsafe { RegCloseKey(key) };
+    protocol_set?;
+    let mut command_key = HKEY::default();
+    let opened = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            &command_path,
+            None,
+            None,
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            None,
+            &mut command_key,
+            None,
+        )
+    };
+    opened.ok().map_err(explain)?;
+    let command_set = set_text(command_key, DEFAULT_VALUE, command.as_os_str());
+    let _ = unsafe { RegCloseKey(command_key) };
+    command_set?;
+    return Ok(true);
+}
+
+/// What:
+///     `unregister_toast_body_scheme` deletes the toast click scheme's keys,
+///     innermost first.
+///     A scheme that is not there is left as it is.
+/// Why:
+///     The undoing of `register_toast_body_scheme`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unregisterToastBodyScheme(): void // throws
+/// ```
+///
+/// # Errors
+/// As `register`.
+pub fn unregister_toast_body_scheme() -> Result<(), NotificationError> {
+    for path in [
+        format!("Software\\Classes\\{TOAST_BODY_SCHEME}\\shell\\open\\command"),
+        format!("Software\\Classes\\{TOAST_BODY_SCHEME}\\shell\\open"),
+        format!("Software\\Classes\\{TOAST_BODY_SCHEME}\\shell"),
+        format!("Software\\Classes\\{TOAST_BODY_SCHEME}"),
+    ] {
+        delete_key_if_there(&HSTRING::from(path))?;
+    }
+    return Ok(());
 }
 
 /// What:

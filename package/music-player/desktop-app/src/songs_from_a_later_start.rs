@@ -321,6 +321,20 @@ pub(crate) fn parse_with_console_colors(colors: ConsoleColors) -> ParsedStart {
             embedding: true,
         };
     }
+    // What:     Collect this start's arguments once, without the program name.
+    // Why:      A toast click address is a constant and nothing in it is used, so such a start opens no songs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const args = process.argv.slice(1);
+    // ```
+    let arguments: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    if let Some(cli) = toast_click_cli(&arguments) {
+        return ParsedStart {
+            cli,
+            embedding: false,
+        };
+    }
     // What:     `cli` is the parsed command line with clap's color choice.
     // Why:      Command-line starts leave everything about them unchanged.
     //
@@ -381,6 +395,37 @@ pub(crate) fn finish_start(parsed: ParsedStart) -> Start {
     // return startWithCli(parsed.cli);
     // ```
     return start_with_cli(parsed.cli);
+}
+
+/// What:
+///     `toast_click_cli` answers an empty command line when any argument names the toast body click scheme,
+///     whatever words follow it,
+///     and `None` for every other start.
+/// Why:
+///     Any page or program can call a scheme:
+///     the address is a constant and nothing in it is used,
+///     so a start that names the scheme may do no more than bring the player to the front,
+///     opening no songs and playing nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const toastClickCli = (args: string[]): Cli | undefined =>
+///   args.some(n => n.split(':')[0].toLowerCase() === 'monochromatic-music-player')
+///     ? { startPlaying: false, licenses: false, paths: [] }
+///     : undefined;
+/// ```
+#[cfg(windows)]
+pub(crate) fn toast_click_cli(arguments: &[std::ffi::OsString]) -> Option<Cli> {
+    let clicked = arguments.iter().any(|argument| {
+        argument
+            .to_str()
+            .is_some_and(monochromatic_desktop_notification::windows::names_toast_body_scheme)
+    });
+    return clicked.then(|| Cli {
+        start_playing: false,
+        licenses: false,
+        paths: Vec::new(),
+    });
 }
 
 /// What:

@@ -57,6 +57,21 @@ use super::pressed_key;
 use super::progress_xml;
 
 /// What:
+///     `names_toast_body_scheme` recognizes the toast click scheme in an argument.
+/// Why:
+///     Extra words after the scheme are ignored with the address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { namesToastBodyScheme } from './toast_xml';
+/// ```
+use super::names_toast_body_scheme;
+use super::{
+    TOAST_BODY_ADDRESS,
+    TOAST_BODY_SCHEME,
+};
+
+/// What:
 ///     `AfterPress` says whether a press leaves the notification up.
 /// Why:
 ///     A notice needs one.
@@ -271,4 +286,52 @@ fn only_a_button_reports_a_key() {
     assert_eq!(pressed_key("button:pause"), Some("pause"));
     assert_eq!(pressed_key("body"), None);
     assert_eq!(pressed_key(""), None);
+}
+
+#[test]
+fn every_body_opens_the_one_protocol_address_and_buttons_stay_background() {
+    let mut with_button = notice("title", "body");
+    with_button.buttons = vec![Button {
+        key: "learn".to_string(),
+        label: "Learn more".to_string(),
+    }];
+    let plain = notice_xml(&with_button, true, None);
+    assert_eq!(
+        plain
+            .matches(&format!(
+                "<toast launch=\"{TOAST_BODY_ADDRESS}\" activationType=\"protocol\">"
+            ))
+            .count(),
+        1,
+        "{plain}"
+    );
+    assert!(plain.contains("activationType=\"background\""), "{plain}");
+    let progress = progress_xml("title", Some(("pause", "Pause")));
+    assert_eq!(
+        progress
+            .matches(&format!(
+                "<toast launch=\"{TOAST_BODY_ADDRESS}\" activationType=\"protocol\">"
+            ))
+            .count(),
+        1,
+        "{progress}"
+    );
+    assert!(
+        progress.contains("activationType=\"background\""),
+        "{progress}"
+    );
+}
+
+#[test]
+fn the_scheme_is_recognized_with_any_words_after_it() {
+    assert!(names_toast_body_scheme(TOAST_BODY_ADDRESS));
+    assert!(names_toast_body_scheme(&format!(
+        "{TOAST_BODY_SCHEME}:anything at all"
+    )));
+    assert!(names_toast_body_scheme(&format!(
+        "  \"{}\"",
+        TOAST_BODY_SCHEME.to_uppercase()
+    )));
+    assert!(!names_toast_body_scheme("C:\\music\\song.flac"));
+    assert!(!names_toast_body_scheme("--start-playing"));
 }

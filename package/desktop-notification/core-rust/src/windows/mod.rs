@@ -81,7 +81,15 @@ pub use progress::{
 /// ```
 pub use registration::{
     register,
+    register_toast_body_scheme,
     unregister,
+    unregister_toast_body_scheme,
+};
+/// Offers the toast click scheme's name and the test that recognizes it.
+pub use toast_xml::{
+    TOAST_BODY_ADDRESS,
+    TOAST_BODY_SCHEME,
+    names_toast_body_scheme,
 };
 
 /// What:

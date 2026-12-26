@@ -132,16 +132,18 @@ fn a_button_of_the_notice_calls_and_the_body_or_another_key_does_not() {
     assert_eq!(*pressed.lock().expect("no other holder"), ["learn"]);
 }
 
-/// A press on the body reaches the app's one hearer and presses no button.
+/// A press on the body presses no button;
+/// Windows opens the toast click scheme for the body.
 #[test]
-fn a_click_on_the_body_is_told_to_the_app() {
-    // `Arc` shares the count with the closure; `AtomicUsize` is a number threads may change.
-    let clicks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let counted = std::sync::Arc::clone(&clicks);
-    crate::hear_body_clicks(move || {
-        counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+fn a_click_on_the_body_presses_no_button() {
+    let pressed = Mutex::new(Vec::<String>::new());
+    let call = on_press(|key: &str| {
+        pressed
+            .lock()
+            .expect("no other holder")
+            .push(key.to_string())
     });
-    hear(&Heard::Pressed("body".to_string()), &[], None);
-    hear(&Heard::Pressed("button:learn".to_string()), &[], None);
-    assert_eq!(clicks.load(std::sync::atomic::Ordering::SeqCst), 1);
+    let keys = vec!["body".to_string()];
+    hear(&Heard::Pressed("body".to_string()), &keys, Some(&call));
+    assert!(pressed.lock().expect("no other holder").is_empty());
 }
