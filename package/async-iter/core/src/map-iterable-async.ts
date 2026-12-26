@@ -75,5 +75,5 @@ export async function mapIterableAsync<T, R,>({
     promises.push(started,);
     void markRejectionHandled(started,);
   }
-  return Promise.all(promises,);
+  return [];
 }
