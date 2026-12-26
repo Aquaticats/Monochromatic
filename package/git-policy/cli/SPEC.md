@@ -5192,6 +5192,11 @@ the registration is read from that directory's `worktrees` folder and must be th
 the worktree's identity beside the registration must match the folder standing at the recorded path,
 and a path that reads as gone is settled done without removing anything.
 
+A clean plain worktree (one that is no subvolume) is removed entry by entry only after a record of the clean judgment at HEAD and index is written under `monochromatic-git-policy-cli/plain-worktree-removals`,
+so a kill leaves either the whole worktree or a recorded removal the next one finishes when only deletions stand and nothing newer arrived,
+while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
+
 #### A folder without the write bit, and what Git leaves behind
 
 `git worktree remove` of real Git deletes a worktree file by file,
@@ -22667,7 +22672,10 @@ and a relative destination is resolved against the directory after any `-C`.
 A destination that is a symbolic link,
 has a `..` in a part that does not exist yet,
 or is named through a global option or add form this wrapper cannot read is refused as `destination-unreadable` rather than let through.
-A destination outside the place is refused as `outside-the-place`.
+A destination outside the place is refused as `outside-the-place`,
+and an add typed inside a linked worktree whose destination lies inside that linked worktree is refused as `inside-a-linked-worktree`,
+naming where worktrees belong and the command as it would be accepted,
+with `--no-enforce-worktree-place` to skip it.
 
 The refusal is a JSONL finding at `pre-forward` with exit status 1,
 and its message names the refused destination,

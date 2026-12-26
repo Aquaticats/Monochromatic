@@ -285,6 +285,14 @@
 //!   the snapshots ahead of an add cleared out of the registration,
 //!   the registration emptied through the descriptors the removal holds,
 //!   and the words for what still stands when it cannot go.
+//! - `worktree_removal_of_a_plain_worktree.rs`:
+//!   the clean plain worktree removal record written before the first deletion,
+//!   the removal that deletes its entries and finishes its registration,
+//!   and the read and write of that record.
+//! - `worktree_removal_of_a_plain_worktree_resume.rs`:
+//!   the resume of a recorded plain removal and the finish of its registration when the folder is gone.
+//! - `worktree_removal_of_a_plain_worktree_old.rs`:
+//!   the words for an older half-removed plain worktree and the question that finds it.
 //! - `worktree_removal_cut_off_add_folder.rs`:
 //!   the removal of the folder of a worktree whose add was cut off before its index,
 //!   file by file through the descriptors the removal holds.
@@ -697,6 +705,9 @@ pub mod worktree_removal_goes_around_a_foreign_volume;
 /// so a command killed in that pass leaves a state the same command finishes.
 pub mod worktree_removal_around_begun;
 
+pub mod worktree_removal_of_a_plain_worktree;
+pub mod worktree_removal_of_a_plain_worktree_old;
+pub mod worktree_removal_of_a_plain_worktree_resume;
 /// Whether everything Git reports about a worktree is an entry missing from it,
 /// which is the state a removal that was killed in the middle leaves.
 pub mod worktree_removal_only_deletions;
