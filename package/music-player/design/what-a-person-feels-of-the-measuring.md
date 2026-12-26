@@ -483,9 +483,10 @@ the figures ask for no change.
   `FolderWalkAhead.kt`,
   `FOLDER_ASKERS`),
   fixed by measurement:
-  on 400 folders at 5 ms over a provider serving many calls at once,
-  four askers took 0.258 (0.257 to 0.258) of one asker's time and eight took 0.130,
-  and four bounds the answered cursors held to four.
+  on 400 folders at 30 ms over a provider serving many calls at once,
+  four askers took 0.255 (0.249 to 0.256) of one asker's time,
+  and on 10,000 flat folders at 1 ms 0.264 (0.263 to 0.267);
+  four bounds the answered cursors held to four.
 - Desktop has no battery rule and its current-track worker runs at normal priority
   (`measure.rs::run_sweep`,
   `peak_swap.rs::spawn_current_track_measurement`).
