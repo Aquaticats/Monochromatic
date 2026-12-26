@@ -25,7 +25,6 @@ use super::add_proof_writes_after_the_comparison::{
     WritesAfterTheComparison,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::Steps;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use std::path::Path;
 
@@ -141,36 +140,4 @@ pub(crate) fn keep_the_tree_if_written_after_the_comparison(
         record.origin_snapshot.as_str(),
         why.as_str(),
     ));
-}
-
-/// What:
-///  The late check over one route's steps and binding record,
-///  mounting the clone again at the route's own slot.
-/// Why:
-///  The retry settle and the fallback make the same check from their steps,
-///  and one named call keeps both within the file line limit and names the mount once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function keepTheTreeIfWrittenAfterTheComparisonAtSlot(watch, steps, record): void;
-/// ```
-pub(crate) fn keep_the_tree_if_written_after_the_comparison_at_slot(
-    watch: Option<WritesAfterTheComparison>,
-    steps: &Steps<'_>,
-    record: &BindingRecord,
-) -> Result<(), String> {
-    let remount: MountTheCloneAtItsSlot<'_> = MountTheCloneAtItsSlot {
-        device: steps.device,
-        record,
-        slot: steps.route.slot.as_str(),
-        slot_path: steps.route.destination.as_path(),
-    };
-    return keep_the_tree_if_written_after_the_comparison(
-        watch,
-        steps.route.slot.as_str(),
-        steps.route.destination.as_path(),
-        record,
-        steps.home_path,
-        &remount,
-    );
 }

@@ -13,7 +13,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! if (handOverASecondCloneThatWillNotGo(device, record)) finishWithGitsOwnCheckout();
+//! if (handOverASecondCloneThatWillNotGo(device, record, unanswered)) finishWithGitsOwnCheckout();
 //! const lines = settleLeftOverComparisonClones(commonDir);
 //! ```
 
@@ -41,6 +41,41 @@ use super::add_proof_compare_clone_cleanup::clean_up_compare_clone;
 /// import { compareCloneName } from './add_proof_compare_clone_record';
 /// ```
 use super::add_proof_compare_clone_record::compare_clone_name;
+/// Import the reader of the second clone's record.
+/// What:
+///  `read_compare_clone` answers what the record says about the second clone,
+/// its dataset's name among it.
+/// Why:
+///  The pool is asked for that dataset's GUID,
+/// the number the handler's requests are filed under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readCompareClone } from './add_proof_compare_clone_record';
+/// ```
+use super::add_proof_compare_clone_record::read_compare_clone;
+/// Import the number that names one dataset.
+/// What:
+///  `DatasetGuid` wraps the 64-bit number the pool gives a dataset for its whole life.
+/// Why:
+///  A later clone may take the same name and never the same GUID.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DatasetGuid } from './dataset_guid';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+/// Import the folder of requests the handler has not answered.
+/// What:
+///  `UnansweredRequests` reads the entries a wait files before it asks the root handler for something.
+/// Why:
+///  An entry that still stands says the handler has not answered it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UnansweredRequests } from './unanswered_requests_folder';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_folder::UnansweredRequests;
 /// The folder that holds what is left,
 /// named beside the other names the record folder holds.
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::LEFT_OVER_FOLDER;
@@ -159,6 +194,113 @@ fn move_into(
 }
 
 /// What:
+///  What an add does with a second clone that stayed only because the root handler has not answered.
+///  An `enum` is a closed set of named choices,
+///  like a union of two string literals.
+/// Why:
+///  Handing the clone over ends in Git's own checkout,
+///  which is the right answer for one caller and the wrong one for the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AnUnansweredHandler = 'ends-the-add' | 'leaves-the-clone-to-the-service';
+/// ```
+#[derive(Clone, Copy)]
+pub(crate) enum AnUnansweredHandler {
+    /// End the add with everything kept:
+    /// only the clone's removal stands between it and a ZFS worktree.
+    EndsTheAdd,
+    /// The add already finishes with Git's own checkout for another reason,
+    /// so the service gets the clone.
+    LeavesTheCloneToTheService,
+}
+
+/// What:
+///  The two questions this file asks the pool about a second clone.
+///  A `trait` is an interface.
+/// Why:
+///  A control answers them without a pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheSecondCloneOnThePool { remove(...): void; guid(home: string, slot: string): Guid | undefined }
+/// ```
+pub(crate) trait TheSecondCloneOnThePool {
+    /// Unmount and destroy the second clone,
+    /// or say why it stays.
+    fn remove(
+        &self,
+        common_dir: &Path,
+        home: &Path,
+        slot: &str,
+        worktrees_parent: &Path,
+    ) -> Result<(), String>;
+
+    /// The GUID of the second clone,
+    /// or nothing when the record or the pool cannot say.
+    fn guid(
+        &self,
+        home: &Path,
+        slot: &str,
+    ) -> Option<DatasetGuid>;
+}
+
+/// What:
+///  The real pool's answers,
+///  for the clone one add's record names.
+///  `'a` says the two borrowed values live at least as long as this one.
+/// Why:
+///  The release hands this to the hand-over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheLiveSecondClone implements TheSecondCloneOnThePool { constructor(device, record) {} }
+/// ```
+struct TheLiveSecondClone<'a> {
+    device: &'a OpenedDevice,
+    record: &'a BindingRecord,
+}
+
+impl TheSecondCloneOnThePool for TheLiveSecondClone<'_> {
+    fn remove(
+        &self,
+        common_dir: &Path,
+        home: &Path,
+        slot: &str,
+        worktrees_parent: &Path,
+    ) -> Result<(), String> {
+        return clean_up_compare_clone(
+            common_dir,
+            home,
+            slot,
+            self.record,
+            worktrees_parent,
+            self.device,
+        );
+    }
+
+    fn guid(
+        &self,
+        home: &Path,
+        slot: &str,
+    ) -> Option<DatasetGuid> {
+        // What:     `.ok()??` drops the error of a `Result` and leaves at once with "nothing" when there is no value,
+        //           first for the failed read and then for the missing record.
+        // Why:      without a name there is no GUID to look requests up by.
+        let pending = read_compare_clone(
+            home,
+            slot,
+            &self.record.nonce,
+            self.record.clone_dataset.as_str(),
+            self.record.origin_snapshot.as_str(),
+        )
+        .ok()??;
+        let identity = self.device.identity_of(pending.clone.as_str()).ok()?;
+        return Some(identity.guid);
+    }
+}
+
+/// What:
 ///  Try once more to remove a second clone this add's comparison left,
 ///  and hand it to the service when it still will not go.
 ///  Answers whether it was handed over,
@@ -167,16 +309,43 @@ fn move_into(
 ///  A comparison that found nothing does not end the add.
 ///
 /// # Errors
-/// The record names no slot,
-/// or what is left cannot be kept for the service.
+/// What is left cannot be kept for the service,
+/// or the root handler has not answered and the caller said that ends the add.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handOverASecondCloneThatWillNotGo(device, record): boolean
+/// function handOverASecondCloneThatWillNotGo(device, record, unanswered): boolean
 /// ```
 pub(crate) fn hand_over_a_second_clone_that_will_not_go(
     device: &OpenedDevice,
     record: &BindingRecord,
+    unanswered: AnUnansweredHandler,
+) -> Result<bool, String> {
+    return hand_over_with(
+        record,
+        unanswered,
+        &TheLiveSecondClone {
+            device,
+            record,
+        },
+    );
+}
+
+/// What:
+///  The hand-over with the pool's answers given by the caller.
+///  `<P: ...>` is a type parameter:
+///  any type that implements the interface.
+/// Why:
+///  A control runs the whole decision without a pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handOverWith<P extends TheSecondCloneOnThePool>(record, unanswered, pool: P): boolean
+/// ```
+fn hand_over_with<P: TheSecondCloneOnThePool>(
+    record: &BindingRecord,
+    unanswered: AnUnansweredHandler,
+    pool: &P,
 ) -> Result<bool, String> {
     let (Some(common_dir), Some(slot_path), Some(slot)) = (
         record.repository_path(),
@@ -192,22 +361,79 @@ pub(crate) fn hand_over_a_second_clone_that_will_not_go(
     let Some(worktrees_parent) = slot_path.parent() else {
         return Ok(false);
     };
-    let Err(reason) = clean_up_compare_clone(
+    // The GUID is read before the removal, which may destroy the clone and then fail at a later step.
+    let guid: Option<DatasetGuid> = pool.guid(home.as_path(), slot.as_str());
+    let Err(reason) = pool.remove(
         common_dir.as_path(),
         home.as_path(),
         slot.as_str(),
-        record,
         worktrees_parent,
-        device,
     ) else {
         return Ok(false);
     };
+    // What:     `matches!(value, Pattern)` is true when the value is that choice.
+    //           The `?` passes the refusal on to the caller.
+    // Why:      an add that would leave the ZFS route only because the handler is late ends here.
+    if matches!(unanswered, AnUnansweredHandler::EndsTheAdd) {
+        refuse_while_the_handler_has_not_answered(
+            common_dir.as_path(),
+            slot.as_str(),
+            reason.as_str(),
+            guid,
+        )?;
+    }
     keep_for_the_service(home.as_path(), slot.as_str(), record.nonce.as_str())?;
     say(format!(
         "the second copy made to compare `{slot}` could not be removed ({reason}), so the commit service removes it later and this worktree is finished by Git's own checkout"
     )
     .as_str());
     return Ok(true);
+}
+
+/// What:
+///  Refuse while a request about the second clone is still filed.
+///  `Result<(), String>` is "nothing" on success and a sentence on refusal,
+///  where TS would `throw`.
+///  `Option<DatasetGuid>` is a GUID or nothing.
+/// Why:
+///  A filed request means the root handler has not answered:
+///  it is late,
+///  or it is not running,
+///  and neither says the clone will not go.
+///  Git's own checkout is for a clone that will not go,
+///  so the add ends with everything kept,
+///  and its next run goes on as a ZFS clone.
+///  On 2026-12-25 a computer whose programs waited for the disk 80% of the time made helpers answer late (issue 7309).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refuseWhileTheHandlerHasNotAnswered(commonDir, slot, reason, guid?: Guid): void
+/// ```
+fn refuse_while_the_handler_has_not_answered(
+    common_dir: &Path,
+    slot: &str,
+    reason: &str,
+    guid: Option<DatasetGuid>,
+) -> Result<(), String> {
+    // no GUID, so no request can be looked up, and the clone is handed over as before
+    let Some(second_clone) = guid else {
+        return Ok(());
+    };
+    // What:     `for (_name, entry) in ..` walks the list; each element is a pair of its file's name and its text,
+    //           and `_name` says the first half is not read.
+    // Why:      one entry about this clone is enough.
+    let mut filed: bool = false;
+    for (_name, entry) in UnansweredRequests::in_the_common_dir(common_dir).the_entries() {
+        if entry.guid == second_clone {
+            filed = true;
+        }
+    }
+    if !filed {
+        return Ok(());
+    }
+    return Err(format!(
+        "the root handler has not answered the request to unmount the second copy made to compare `{slot}` ({reason}). The copy may still be removed a moment later, so the worktree was not finished by Git's own checkout: the second copy, the snapshot and the add's records are kept. Check that the root handler's service `reconcile-git-worktree-clone-mounts.service` runs, then run the add again at `{slot}`, which goes on as a ZFS clone."
+    ));
 }
 
 /// Remove what one kept folder names:
@@ -304,3 +530,8 @@ pub(crate) fn settle_left_over_comparison_clones(common_dir: &Path) -> Vec<Strin
     }
     return lines;
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_proof_left_over_comparison_clone_tests.rs"]
+mod tests;

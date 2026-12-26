@@ -19,6 +19,17 @@
 //! ```
 
 use super::add_proof_kept_path::remove_kept_path;
+/// Import the question whether a removal asked this thread to let go.
+/// What:
+///  `give_way_if_asked` answers a refusal when it did.
+/// Why:
+///  A removal a person typed wins over a try to settle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { giveWayIfAsked } from './unfinished_add_attempt_record';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
 use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_proof_objects::TheProofPlace;
@@ -26,11 +37,12 @@ use super::add_proof_untouched_clone::{
     AsItWasMade,
     unmount_a_clone_nobody_wrote_into,
 };
+use super::add_proof_shown_untouched::EveryEntry;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
-    cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
+use super::add_proof_mount_request_back::cancel_a_pending_mount;
 use super::add_proof_keep_tree_after_a_late_write::{
     MountTheCloneAtItsSlot,
     keep_the_tree_if_written_after_the_comparison,
@@ -156,17 +168,21 @@ pub(super) fn roll_back_the_unfinished_add(
             destination: slot_path.as_path(),
             device: &device,
         };
-        let (made, _lines) = match unmount_a_clone_nobody_wrote_into(place, &record) {
-            Ok(made) => made,
-            Err(refusal) => return Err(refusal.message),
-        };
+        // The rollback's tree proof reads every entry anyway when it is needed, so the walk may answer first.
+        let (made, _lines) =
+            match unmount_a_clone_nobody_wrote_into(place, &record, EveryEntry::MayBeRead, None) {
+                Ok(made) => made,
+                Err(refusal) => return Err(refusal.message),
+            };
         match made {
-            AsItWasMade::Untouched => {
+            AsItWasMade::Untouched {
+                ..
+            } => {
                 tree_proved = true;
                 late_checked = true;
             }
             AsItWasMade::ProveIt => {}
-            AsItWasMade::HeldByAnotherNamespace => {
+            AsItWasMade::Held => {
                 return Err(held_by_another_namespace(&record));
             }
         }
@@ -183,6 +199,8 @@ pub(super) fn roll_back_the_unfinished_add(
             )?;
             tree_proved = true;
         }
+        // `?` returns before anything is unmounted or destroyed when a removal asked this try to let go.
+        give_way_if_asked()?;
         if live_clone.is_some() {
             cancel_a_pending_mount(&device, record.clone_dataset.as_str())?;
         }
@@ -191,12 +209,17 @@ pub(super) fn roll_back_the_unfinished_add(
             found.is_some()
         };
         if mounted {
-            let (answer, _lines) =
-                match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device) {
-                    Ok(answer) => answer,
-                    Err(refusal) => return Err(refusal.message),
-                };
-            if answer == AddedCloneUnmount::HeldByAnotherNamespace {
+            let (answer, _lines) = match unmount_a_recorded_clone(
+                common_dir,
+                slot_path.as_path(),
+                &record,
+                &device,
+                None,
+            ) {
+                Ok(answer) => answer,
+                Err(refusal) => return Err(refusal.message),
+            };
+            if answer == AddedCloneUnmount::Held {
                 return Err(held_by_another_namespace(&record));
             }
         }
@@ -217,6 +240,8 @@ pub(super) fn roll_back_the_unfinished_add(
             )?;
             late_checked = true;
         }
+        // The last place a try may let go: after the destroy it finishes.
+        give_way_if_asked()?;
         match device.destroy_the_clone_with_or_without_recorded_identity(
             record.clone_dataset.as_str(),
             recorded_pair,

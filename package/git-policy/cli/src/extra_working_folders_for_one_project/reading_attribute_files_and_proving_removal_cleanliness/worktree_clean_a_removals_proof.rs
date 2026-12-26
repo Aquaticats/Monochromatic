@@ -80,6 +80,14 @@
 //! checkCleanForARemovalByContent(context, { root, gitDir, commonDir }); // the same, settling by content
 //! ```
 
+// What: A function of the object reader's file that says why a database did not open.
+// Why:  A refusal names the reason that applies, such as a shallow history, instead of a general sentence.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { whyNoObjectDatabase } from './why-the-object-reader-stands-down';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::why_the_object_reader_stands_down::why_no_object_database;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::the_repository_moved_its_refs_or_objects;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::FlatEntry;
@@ -487,9 +495,11 @@ fn the_proof_where_the_store_is_reftable(
     environment: &ConversionEnvironment,
 ) -> Result<(), CleanRefusal> {
     if the_object_names_are_moved(places.common_dir) {
-        return Err(CleanRefusal::unreadable(
-            "the repository replaces or grafts the objects of HEAD, so no tree of it is proven here",
-        ));
+        // `why_no_object_database` names the file that applies: `shallow`, grafts or replaced objects.
+        return Err(CleanRefusal::unreadable(format!(
+            "{}; no tree of HEAD is proven here",
+            why_no_object_database(places.common_dir)
+        )));
     }
     let index = read_the_index(places.git_dir, places.common_dir)?;
     let no_commit: [FlatEntry; 0] = [];

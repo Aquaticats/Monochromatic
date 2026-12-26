@@ -197,6 +197,14 @@ pub async fn work_loop_awaiting(
     //       service with nothing to do still ends at its idle bound.
     let mut look_at: Instant = Instant::now() + LOOK_AGAIN_AFTER;
     loop {
+        // What: The service's log moves aside when it has grown past its bound, once per round.
+        // Why:  the service comes by here anyway, and no thread of its own writes the log.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // rotateTheLogWhenFull();
+        // ```
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::rotate_the_log_when_full();
         let now: Instant = Instant::now();
         let until_look: Duration = look_at.saturating_duration_since(now);
         let until_a_wake: Option<Duration> = match retries.next_wait(now) {

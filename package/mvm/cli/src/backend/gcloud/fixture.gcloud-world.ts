@@ -409,13 +409,21 @@ export async function readGcloudWorld({ state, }: { readonly state: string; },):
  */
 export async function gcloudCalls({ state, }: { readonly state: string; },): Promise<readonly (readonly string[])[]> {
   try {
-    return (await readFile(
+    /**
+     The log as it stands, whose last line a stand-in may still be writing.
+     */
+    const written = await readFile(
       join(
         state,
         'calls.jsonl',
       ),
       'utf8',
-    )).split('\n',)
+    );
+    return written.slice(
+      0,
+      written.lastIndexOf('\n',) + 1,
+    )
+      .split('\n',)
       .filter(function notEmpty(line,) {
         return line !== '';
       },)

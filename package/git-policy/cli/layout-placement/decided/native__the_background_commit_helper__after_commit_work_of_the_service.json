@@ -4,5 +4,23 @@
     "folder": "after_commit_work_of_the_service",
     "file": "service_sweeping_lock_holder_records_beside_it",
     "why": "It is work a serving service does beside the commands, which no person waits for."
+  },
+  "native/the_background_commit_helper/after_commit_work_of_the_service/failed_work_records_that_say_why_and_go_in_time.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "failed_work_records_that_say_why_and_go_in_time",
+    "why": "It removes a failed work record nothing can use any more and gives doctor one line for each kind that failed lately."
+  },
+  "native/the_background_commit_helper/after_commit_work_of_the_service/service_work_looks_beside_the_drain.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "service_work_looks_beside_the_drain",
+    "why": "It starts the two long looks on their own threads beside the repository's other work and keeps the service alive while each runs."
+  },
+  "native/the_background_commit_helper/after_commit_work_of_the_service/service_work_looks_beside_the_drain_tests.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "service_work_looks_beside_the_drain_tests",
+    "why": "It holds the controls of the two looks beside the repository's other work, so it stands beside them."
   }
 }

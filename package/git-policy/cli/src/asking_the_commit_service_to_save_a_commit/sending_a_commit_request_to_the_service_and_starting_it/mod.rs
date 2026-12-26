@@ -25,6 +25,9 @@
 //!   the one command that starts a worktree's service,
 //!   the marker the others wait behind,
 //!   and the greeting that says the service is there.
+//! - `service_client_what_a_silent_service_is_doing.rs`:
+//!   what the process of a service that sends nothing is doing,
+//!   which tells one that is slow from one that cannot answer.
 //! - `service_client_reach_service_the_waits_own_steps.rs`:
 //!   the wait for a service that speaks this release:
 //!   the start it asks the manager for,
@@ -194,6 +197,10 @@ pub mod service_client_why_withdrawn;
 
 /// The settings of one client run and the watch on the service manager's answer.
 pub mod service_client_settings_and_watches;
+
+/// What the process of a service that sends nothing is doing,
+/// which tells one that is slow from one that cannot answer.
+pub(crate) mod service_client_what_a_silent_service_is_doing;
 
 /// The wait for a service that speaks this release:
 /// the start it asks the manager for,

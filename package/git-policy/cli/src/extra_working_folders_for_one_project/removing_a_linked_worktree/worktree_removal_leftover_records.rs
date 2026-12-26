@@ -442,7 +442,7 @@ pub(crate) fn standing_of_leftover(
     // ```ts
     // if (leftoverIdentity(target) !== item.oid) return 'not-this-folder';
     // ```
-    if crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::leftover_identity(target.as_path()).as_deref() != Some(item.oid.as_str()) {
+    if !crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::leftover_identity_matches(item.oid.as_str(), target.as_path()) {
         return LeftoverStanding::NotThisFolder;
     }
     // What: whether a `.git` entry stands at the folder's top.

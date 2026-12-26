@@ -39,7 +39,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 /// The commit an amend makes when the branch moved under it.
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::AmendedCommit;
 /// What the branch shows once the service went silent.
-use crate::the_background_commit_helper::landing_commits::service_branch_shows::the_silent_service_after_a_prepare;
+use crate::the_background_commit_helper::landing_commits::service_branch_shows::{
+    the_silent_service_after_a_prepare,
+    the_silent_service_with_no_commit_to_look_for,
+};
 /// How to reach the service.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig;
 /// The result and the after-commit work.
@@ -76,6 +79,19 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
 /// The words of a failure.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
+/// What:
+///  What a read of the branch after a lost answer came to:
+///  the commit is there,
+///  is not there,
+///  or could not be told.
+/// Why:
+///  A closed connection keeps its own words only where the branch could not be told.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WhatTheBranchShows } from './service_messages_the_failures_a_person_can_meet';
+/// ```
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;
 /// The prepared commit and what it came to.
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::{
     NativeInputs,
@@ -261,13 +277,39 @@ pub(crate) fn after_a_silent_or_failed_service(
         });
     }
     let worded: Option<ClientFailure> = match failure {
-        // The one silence that could not state a fact reads the branch once and states what it shows.
-        ClientFailure::ServiceSilent => the_silent_service_after_a_prepare(
-            placed.invocation.context,
-            placed.invocation.cwd,
-            &placed.ready.reference,
-            placed.commit,
-        ),
+        // What: Both lost answers read the branch: the commit this command prepared where it prepared one, and where the
+        //       service makes the commit itself, whether the branch still ends where it did. `matches!` answers whether the
+        //       failure is the closed connection, and `if` on a match arm accepts that arm only when it is true.
+        // Why:  The command says by itself whether the commit landed. A closed connection the branch cannot settle keeps its
+        //       own words, which claim nothing about a silence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = commit ? afterAPrepare(commit) : withNoCommit(base);
+        // const worded = read?.shows === 'unread' && failure === 'mayNotHaveLanded' ? failure : read;
+        // ```
+        ClientFailure::ServiceSilent | ClientFailure::MayNotHaveLanded => {
+            let read: Option<ClientFailure> = match placed.commit {
+                Some(_) => the_silent_service_after_a_prepare(
+                    placed.invocation.context,
+                    placed.invocation.cwd,
+                    &placed.ready.reference,
+                    placed.commit,
+                ),
+                None => the_silent_service_with_no_commit_to_look_for(
+                    placed.invocation.context,
+                    placed.invocation.cwd,
+                    &placed.ready.reference,
+                    placed.ready.base.as_str(),
+                ),
+            };
+            match read {
+                Some(ClientFailure::ServiceSilentAfterPreparing {
+                    shows: WhatTheBranchShows::Unread,
+                }) if matches!(failure, ClientFailure::MayNotHaveLanded) => Some(failure),
+                settled => settled,
+            }
+        }
         other => Some(other),
     };
     let Some(reported) = worded else {

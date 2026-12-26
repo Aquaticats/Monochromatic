@@ -138,11 +138,17 @@ impl super::add_capture_tree::PathWalk for ProofWalk<'_> {
         entry: &Self::Item,
         path: &Path,
         found: &FoundFacts,
-        parent: &std::fs::File,
+        parent: Option<&std::fs::File>,
         name: &OsStr,
     ) -> Result<(), String> {
         compare_entry(entry, path, found)?;
-        return compare_digest(self.capture, entry, found, parent, name, path);
+        // A folder is missing only above an absent path, which the comparison above has just matched
+        // with the capture, and an absent path has no bytes to compare.
+        // `let ... else` takes the open folder out, and the `else` part runs when there is none.
+        let Some(folder) = parent else {
+            return Ok(());
+        };
+        return compare_digest(self.capture, entry, found, folder, name, path);
     }
 }
 

@@ -106,6 +106,9 @@
 //!   one finding about the command,
 //!   and the answer of a repository fact that could not be read,
 //!   which every check of this folder ends with.
+//! - `policy_shallow_fetch.rs`:
+//!   the shallow-fetch policy:
+//!   a fetch or pull that would cut the history every linked worktree shares is refused.
 //! - `policy_forced_push_messages.rs`:
 //!   the sentences of the forced-push refusal and its unchecked notice.
 //! - `policy_forced_push.rs`:
@@ -220,6 +223,10 @@ pub(crate) mod policy_forced_push_messages;
 /// The optional forced-push policy:
 ///  a push that forces `main` is refused.
 pub(crate) mod policy_forced_push;
+
+/// The shallow-fetch policy:
+///  a fetch or pull that would make a repository with linked worktrees shallow is refused.
+pub(crate) mod policy_shallow_fetch;
 
 /// The branch-worktree-only check.
 pub mod policy_branch_worktree;

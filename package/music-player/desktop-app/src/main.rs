@@ -831,6 +831,16 @@ fn main() -> Result<()> {
             songs_from_a_later_start::AtStart::Holding(holder) => Some(holder),
             songs_from_a_later_start::AtStart::Alone => None,
         };
+    // What:     On Windows the owner queued this start's own paths in its pipe gather,
+    //           so the first delivered batch already combines them with later starts.
+    // Why:      Twenty Explorer starts must become one opened list, not one visit plus nineteen.
+    //           Other systems hand their own paths to the startup path below as before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownPathsAreGathered = holder !== null && cli.paths.length > 0; // Windows only
+    // ```
+    let own_paths_are_gathered = cfg!(windows) && holder.is_some() && !cli.paths.is_empty();
 
     // What:     Install Slint's winit backend explicitly, with a window-attributes
     //           hook that stamps the Wayland app id. This `{ ... }` is a BARE BLOCK
@@ -1237,21 +1247,30 @@ fn main() -> Result<()> {
     // if (cli.paths.length > 0) { ... } else { ... }
     // ```
     if !cli.paths.is_empty() {
-        // What:     `Session::load()` reads the saved session, defaults if none.
-        // Why:      The saved mode holds for a visit too; a quit saves what the player then has.
-        //           The `Auto-play on select` setting decides whether the selected song plays.
+        // What:     `if !own_paths_are_gathered` sends the direct open only where the holder did not queue it.
+        // Why:      On Windows the holder's one gathered batch carries these paths together with later starts.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const session = Session.load();
+        // if (!ownPathsAreGathered) { ... }
         // ```
-        let session = Session::load();
-        engine.send(Command::OpenNamed {
-            paths: cli.paths,
-            start_playing: cli.start_playing,
-            auto_play: session.auto_play_on_select,
-            playback_mode: session.playback_mode,
-        });
+        if !own_paths_are_gathered {
+            // What:     `Session::load()` reads the saved session, defaults if none.
+            // Why:      The saved mode holds for a visit too; a quit saves what the player then has.
+            //           The `Auto-play on select` setting decides whether the selected song plays.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const session = Session.load();
+            // ```
+            let session = Session::load();
+            engine.send(Command::OpenNamed {
+                paths: cli.paths,
+                start_playing: cli.start_playing,
+                auto_play: session.auto_play_on_select,
+                playback_mode: session.playback_mode,
+            });
+        }
     } else {
         // What:     `Session::load()` reads the saved session, defaults if none.
         // Why:      It lies in the app's own folder, not on the music's drive.

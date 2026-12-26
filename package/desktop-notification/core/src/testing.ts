@@ -6,4 +6,9 @@
  @module
  */
 
-export { throwUnlessShown, } from './answer.ts';
+export {
+  numberOfShown,
+  throwUnlessShown,
+  throwUnlessWithdrawn,
+} from './answer.ts';
+export { requestText, } from './request-text.ts';

@@ -10,5 +10,11 @@
     "folder": "the_record_and_the_lock_the_zfs_clone_route_keeps",
     "file": "whether_the_recorded_worktree_is_gone",
     "why": "It answers from a binding record whether its worktree is gone, which the settle and doctor both ask."
+  },
+  "native/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/given_up_clone_records.rs": {
+    "crate": "cli",
+    "folder": "the_record_and_the_lock_the_zfs_clone_route_keeps",
+    "file": "given_up_clone_records",
+    "why": "It names where the records of a clone an add gave up are kept, which the add writes and the commit service, the notices and a later add read."
   }
 }

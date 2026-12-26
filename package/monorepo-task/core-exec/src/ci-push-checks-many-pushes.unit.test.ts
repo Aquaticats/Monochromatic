@@ -101,8 +101,8 @@ function recordAtBase(id: string,): RecordState {
 }
 
 /**
- Every job's answer for the newest run: the quick job passed, each other job whose plan selected a check passed with that
- check's outcome, and every other job saw nothing to do.
+ Every job's answer for the newest run: the plan and quick jobs passed, each other job whose plan selected a check passed
+ with that check's outcome, and every other job saw nothing to do.
 
  @param decisions - the newest run's plan answers
 
@@ -125,7 +125,7 @@ function jobAnswersFor({ decisions, }: { readonly decisions: readonly CheckDecis
     const check = CHECK_CATALOGUE.find(function isCheck(candidate,): boolean {
       return candidate.id === decision.id;
     },);
-    if ((check === undefined) || (!decision.run) || (check.job === 'quick')) continue;
+    if ((check === undefined) || (!decision.run)) continue;
     /**
      The outcomes already gathered for this check's job.
      */
@@ -134,13 +134,20 @@ function jobAnswersFor({ decisions, }: { readonly decisions: readonly CheckDecis
     outcomesByJob.set(check.job, outcomes,);
   }
   /**
-   The quick job's own answer, whose checks report through the plan and whose own result is the one part of it no check
-   outcome carries.
+   The plan job's own answer, which writes the plan's outputs and runs no check.
+   */
+  const plan: JobAnswer = {
+    job: 'plan',
+    result: 'success',
+    outputs: {},
+  };
+  /**
+   The quick job's own answer, whose outputs hold its checks' outcomes.
    */
   const quick: JobAnswer = {
     job: 'quick',
     result: 'success',
-    outputs: {},
+    outputs: outcomesByJob.get('quick',) ?? {},
   };
   /**
    Every other job's answer, in sorted job id order.
@@ -164,7 +171,7 @@ function jobAnswersFor({ decisions, }: { readonly decisions: readonly CheckDecis
         outputs: outcomes,
       };
     },);
-  return [quick, ...other,];
+  return [plan, quick, ...other,];
 }
 
 //endregion The fixture: sixty pushes, one carried pass at the base
@@ -213,8 +220,7 @@ await describe({
             expect(planned.length,).toBeGreaterThan(0,);
             for (const decision of planned) expect(decision.start,).toBe(BASE,);
             /**
-             The newest run's plan lines, with each planned quick check's own step outcome as the quick job would write
-             it.
+             The newest run's plan lines, which the plan job's outputs hold.
              */
             const planLines = [...outputLinesOf({
               event: 'push',
@@ -222,15 +228,6 @@ await describe({
               decisions,
               recordsDetail: '1 run(s) read',
             },),];
-            for (const decision of planned) {
-              /**
-               The check this decision is for.
-               */
-              const check = CHECK_CATALOGUE.find(function isCheck(candidate,): boolean {
-                return candidate.id === decision.id;
-              },);
-              if (check?.job === 'quick') planLines.push(`${check.id}-outcome=success`,);
-            }
             /**
              The plan's lines as the quick job's outputs hold them.
              */
@@ -281,12 +278,16 @@ await describe({
               outputs: {},
             };
             /**
-             The run's answer for a cancelled quick job, which wrote no plan and gets no green status.
+             The run's answer for a cancelled quick job beside the plan job that wrote the plan.
              */
             const cancelled = verdictOf({
               input: {
                 plan: {},
-                jobs: [cancelledQuick, ...skipped,],
+                jobs: [{
+                  job: 'plan',
+                  result: 'success',
+                  outputs: {},
+                }, cancelledQuick, ...skipped,],
               },
             },);
             expect(cancelled.passed,).toBe(false,);

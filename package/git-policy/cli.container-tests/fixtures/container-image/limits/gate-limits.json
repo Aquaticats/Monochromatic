@@ -8,7 +8,7 @@
   "normalization": "gateContainerBounds calls runLimitArguments with CONTAINER_LIMIT_DISK_WEIGHT=off; raised absent is serialized as null.",
   "constants": {
     "gateContainerCpus": 4,
-    "gateBuildMemory": "8g",
+    "gateBuildMemory": "14g",
     "gateClippyMemory": "8g",
     "gateSuiteMemory": "4g",
     "processesPerTestThread": 256,
@@ -67,7 +67,7 @@
           "pidsLimit": 1024
         },
         "buildLimits": {
-          "memory": "8g",
+          "memory": "14g",
           "cpus": 4,
           "pidsLimit": 1024
         },
@@ -96,7 +96,7 @@
           "pidsLimit": 2048
         },
         "buildLimits": {
-          "memory": "8g",
+          "memory": "14g",
           "cpus": 4,
           "pidsLimit": 2048
         },
@@ -125,7 +125,7 @@
           "pidsLimit": 512
         },
         "buildLimits": {
-          "memory": "8g",
+          "memory": "14g",
           "cpus": 2,
           "pidsLimit": 512
         },
@@ -216,7 +216,7 @@
           "pidsLimit": 256
         },
         "buildLimits": {
-          "memory": "8g",
+          "memory": "14g",
           "cpus": 0.5,
           "pidsLimit": 256
         },
@@ -260,12 +260,12 @@
           "pidsLimit": 1024
         },
         "buildLimits": {
-          "memory": "8g",
+          "memory": "14g",
           "cpus": 4,
           "pidsLimit": 1024
         }
       },
-      "output": "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three."
+      "output": "The image build is bounded at 14g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three."
     }
   ],
   "gateContainerBounds": {

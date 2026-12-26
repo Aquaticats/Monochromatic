@@ -449,6 +449,11 @@ Amended 2026-12-06T13:11Z by the second gate read under "The second gate read".
   and a heavy job still starts because its `if` holds `!cancelled()`
   (`package/monorepo-task/core-exec/README.md`,
   "What a red check shows").
+  Note 2026-12-25T16:28:00-05:00:
+  the plan has a job of its own now,
+  which the quick job and the heavy jobs wait for,
+  so a heavy job starts while the quick checks still run
+  (in `main`'s run 51828763379 the quick job took about five minutes and the plan needs about two of them).
 - Heavy jobs start only when the quick job says so,
   each under `if:` that does not depend on the quick checks' results:
   one Linux job that loops over the selected build and unit tasks of the fast subsets
