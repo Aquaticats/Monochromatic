@@ -332,9 +332,6 @@ pub(super) fn recover_before_read_only<F: RepositoryFacts>(
     let Some(Ok(location)) = checks.facts.asked_location() else {
         return None;
     };
-    // Held commits of the worktree land before a saved merge is made again, so an inspection command settles an earlier
-    //  held commit of the branch before it reads or finishes the saved merge.
-    show_held_commits(stripped, checks);
     match recover_for_command_for_word(
         &checks.facts.transaction_context(),
         &location.identity,
