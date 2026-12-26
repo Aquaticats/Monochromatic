@@ -218,9 +218,10 @@ export async function waitForWindowsMachineDirect({
      */
     const wantedName = computerName
       ?.toLowerCase();
-    if ((look.kind === 'ready') && ((wantedName === undefined) || (look.computer
-      .toLowerCase() === wantedName))) {
-      return look.computer;
+    if (look.kind === 'ready') {
+      if ((wantedName === undefined) || (look.computer.toLowerCase() === wantedName)) {
+        return look.computer;
+      }
     }
     if (answer.status !== 0) {
       tagged({
