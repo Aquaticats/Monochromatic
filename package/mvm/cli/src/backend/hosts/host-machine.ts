@@ -132,8 +132,11 @@ export type HostEndOutcome = HostEndOutcomeGone | HostEndOutcomeLeft;
 
 /**
  Ends what a note's identity names on the host. The note carries the attempt
- identifier written into the machine's notes field or folder name and, once
- ready, the machine's own identifier, so nothing is ever ended by its name alone.
+ identifier, the folder mvm chose for the attempt, the maker's process on the
+ host, and once ready the machine's own identifier, so nothing is ever ended by
+ its name alone. Ending the SSH connection does not end the maker, so the
+ backend must first end that process on the host or wait until it is gone, and
+ only then look; one look that finds nothing is no proof.
 
  @param args - host alias, operating system and note whose identity is ended
 
@@ -217,14 +220,18 @@ export type HostAskMachineStates = (args: {
 export async function beginHostMachine({
   backend,
   endMachine,
+  folder,
   host,
   maker,
+  makerPid,
   memoryGiB = DEFAULT_FLOOR_MEMORY_GIB,
   name,
 }: {
   readonly backend: HostBackendKind;
   readonly host?: string;
   readonly name: string;
+  readonly folder: string;
+  readonly makerPid: number;
   readonly memoryGiB?: number;
   readonly maker: (place: HostMachinePlace,) => Promise<HostMadeMachine>;
   readonly endMachine: HostEndMachine;
@@ -324,6 +331,8 @@ export async function beginHostMachine({
       const note = await writeHostNoteBeforeMachine({
         alias: entry.alias,
         backend,
+        folder,
+        makerPid,
         name,
         os,
       },);

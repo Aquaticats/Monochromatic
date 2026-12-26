@@ -40,6 +40,17 @@ export type HostNoteBase = {
    */
   readonly attempt: string;
   /**
+   Folder mvm chose on the host for this attempt. A machine whose files lie in
+   this folder is what the note names from the first moment, under Hyper-V too,
+   since New-VM has no notes parameter.
+   */
+  readonly folder: string;
+  /**
+   Process on the host that makes the machine. Ending the SSH connection does
+   not end it, so clean-up ends it or waits until it is gone before looking.
+   */
+  readonly makerPid: number;
+  /**
    Host backend that is making the machine.
    */
   readonly backend: string;
@@ -96,6 +107,11 @@ function isHostNote(value: unknown,): value is HostNote {
   if ((!('name' in value)) || ((typeof value.name) !== 'string'))
     return false;
   if ((!('attempt' in value)) || ((typeof value.attempt) !== 'string'))
+    return false;
+  if ((!('folder' in value)) || ((typeof value.folder) !== 'string')
+    || (value.folder === ''))
+    return false;
+  if ((!('makerPid' in value)) || ((typeof value.makerPid) !== 'number'))
     return false;
   if ((!('backend' in value)) || ((typeof value.backend) !== 'string'))
     return false;
@@ -270,12 +286,16 @@ export async function writeHostNoteBeforeMachine({
   alias,
   os,
   backend,
+  folder,
+  makerPid,
   name,
   notes,
 }: {
   readonly alias: string;
   readonly os: HostOs;
   readonly backend: string;
+  readonly folder: string;
+  readonly makerPid: number;
   readonly name: string;
   readonly notes?: readonly HostNote[];
 },): Promise<HostNoteMaking> {
@@ -295,6 +315,8 @@ export async function writeHostNoteBeforeMachine({
     computer: await computerMark(),
     createdAt: new Date()
       .toISOString(),
+    folder,
+    makerPid,
     name,
     pid: process.pid,
     state: 'making',
