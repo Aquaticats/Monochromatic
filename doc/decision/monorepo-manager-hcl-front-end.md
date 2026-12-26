@@ -76,7 +76,11 @@ which dissolved the diagnostic-renderer question.
    which limits the language server on a file in mid-edit.
 - Uncacheable evaluations re-run every time,
    so a configuration that calls these functions loses caching for that evaluation until the call is removed.
-- The two `hcl-edit` defects and the `hcl-rs` divergences are tracked for the user to file upstream.
+- Of the two patches only the one for heredocs is still needed.
+   `hcl-edit` 0.10.1 fixes [the comments beside operators](../troubleshooting/hcl-edit-binary-operator-decor.md);
+   [the heredoc fix](../troubleshooting/hcl-edit-heredoc-dedent.md) is merged and waits for release 0.10.2
+   (checked on 2026-12-25).
+- The `hcl-rs` divergences still exist in 0.20.2 and are tracked for the user to file upstream.
 
 ## Rejected
 
