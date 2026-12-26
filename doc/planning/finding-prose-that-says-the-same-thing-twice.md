@@ -184,40 +184,55 @@ decided while starting the build:
 
 Measured on 2026-12-26 with 104969 vectors
 (the real ones of the test,
-repeated).
-Whole vectors stay in a file,
-and their first 256 numbers are in memory that all threads share.
-The forty nearest by those numbers held 98 percent of the true five nearest,
-which the whole vectors then pick out.
-Rust and TypeScript took turns,
-three rounds each.
-The times are scaled up from a few passages for each thread,
-and leave out the first round,
-in which the file was not yet in memory.
+repeated)
+and four threads,
+on a computer that was busy with other work.
+The times are scaled up from a few passages for each thread.
 
 - Rust,
-  four threads:
-  105 MB at the peak,
-  1.5 minutes.
+  every number of a vector kept as one byte,
+  all of it in memory:
+  108 to 109 MB at the peak,
+  1.6 to 2.3 minutes when built for this processor
+  and 3.1 to 3.6 minutes when built for any x86-64 processor.
+  It finds 99.5 percent of the true five nearest.
 - Rust,
-  twelve threads:
-  105 MB,
-  1.0 to 1.1 minutes.
+  the first 256 numbers in memory and whole vectors read from disk:
+  105 to 112 MB,
+  1.5 to 15.5 minutes.
+  The search itself takes under three of them;
+  the rest is reading,
+  which depends on how busy the disk is.
 - TypeScript,
-  four threads:
-  248 to 250 MB,
-  6.9 to 7.4 minutes.
-- TypeScript,
-  twelve threads:
-  396 to 398 MB,
-  3.2 to 3.5 minutes.
-
-With every vector whole in memory,
-TypeScript with twelve threads needed 803 MB.
+  in the same way:
+  247 to 250 MB,
+  6.9 to 14.7 minutes.
 
 **Written by Claude**:
-the tool keeps whole vectors in a binary file and uses four threads unless told otherwise.
+the tool keeps one byte for each number and never reads a vector from disk during the search.
+It uses four threads unless told otherwise.
 A test holds the peak memory at full size.
+
+### File format
+
+The owner asked for a standard format for the vectors.
+
+**Written by Claude**:
+everything that was paid for (vectors,
+reranker scores and the cost of each request) is kept in one SQLite file,
+as slopo does.
+A vector is a blob with one signed byte for each number,
+which is how [sqlite-vec](https://alexgarcia.xyz/sqlite-vec/api-reference.html) reads `int8` vectors,
+so common tools can open and search the file.
+
+- SQLite grows by a few passages at a time,
+  finds a vector by the hash of its text,
+  and survives a run that is cut off.
+  Reading whole vectors through it took 5 to 7 MB more memory than a plain file.
+- [safetensors](https://github.com/huggingface/safetensors) is a header followed by one block of numbers without gaps.
+  It suits a finished set of vectors:
+  adding one changes the header,
+  and it has nowhere to look up a text.
 
 ## Open
 
