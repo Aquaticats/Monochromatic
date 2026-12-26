@@ -266,6 +266,22 @@ async function worldOf(options: {
 }
 
 /**
+ File name at the end of a path, under either separator.
+
+ @param path - path to take the last part of
+
+ @returns last path part
+ */
+function fileNameOf(path: string,): string {
+  return path.slice(
+    Math.max(
+      path.lastIndexOf('/',),
+      path.lastIndexOf('\\',),
+    ) + 1,
+  );
+}
+
+/**
  Writes a stand-in file holding a stand-in evaluation ISO, and answers its path.
 
  @returns ISO path inside the scratch folder
@@ -535,7 +551,7 @@ await describe({
             const entries = await readdir(baseFolder,);
             expect(entries.filter(function disk(name,) {
               return name.endsWith('.vhdx',);
-            },),).toEqual([first.slice(first.lastIndexOf('\\',) + 1,),],);
+            },),).toEqual([fileNameOf(first,),],);
             expect(entries,).toContain('windows-server-2025-eval.iso',);
             expect(entries,).not.toContain('making.json',);
             const record = JSON.parse(await readFile(`${first}.json`, 'utf8',),) as { sha256: string; size: number; madeAt: string; };
@@ -595,7 +611,7 @@ await describe({
             const disks = entries.filter(function disk(name,) {
               return name.endsWith('.vhdx',);
             },);
-            expect(disks,).toEqual([second.slice(second.lastIndexOf('\\',) + 1,),],);
+            expect(disks,).toEqual([fileNameOf(second,),],);
             expect(entries,).toContain('windows-server-2025-eval.iso',);
       },
     );
