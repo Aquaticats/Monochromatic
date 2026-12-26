@@ -2766,8 +2766,7 @@ the kept base has neither hv_sock nor the integration services' file copy.
   `lsmod` listed `hv_utils` and `hv_vmbus` but no `hv_sock`,
   `command -v hvc` found nothing,
   `command -v hv_fcopy_daemon` found nothing,
-  and `/dev/vsock` did not exist;
-  its destroy took 3.7 s.
+  and `/dev/vsock` did not exist.
 - `create win-screen-no-net-fd --image windows`:
   47.5 s from the existing base;
   `destroy win-screen-no-net-fd` right after its create returned:
