@@ -9,21 +9,6 @@ use std::sync::mpsc::{
     TryRecvError,
 };
 
-/// Imports the engine-to-window message enum these methods emit.
-use crate::command::Update;
-/// Imports the controller state struct these methods extend.
-use crate::controller::Controller;
-/// Imports the shared keystore notice event type the late answer reports.
-/// What:
-///     `KeystoreNoticeEvent` is `truepeak_core`'s description of one notice fact.
-/// Why:
-///     the late keystore answer emits `FirstAlbumListed` after the answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { KeystoreNoticeEvent } from "truepeak-core";
-/// ```
-use truepeak_core::KeystoreNoticeEvent;
 /// Imports the restore worker event type the late answer belongs to.
 /// What:
 ///     `RestoreEvent` is one message a restore worker sends to the controller.
@@ -35,6 +20,10 @@ use truepeak_core::KeystoreNoticeEvent;
 /// import type { RestoreEvent } from "./controller_restore";
 /// ```
 use super::RestoreEvent;
+/// Imports the engine-to-window message enum these methods emit.
+use crate::command::Update;
+/// Imports the controller state struct these methods extend.
+use crate::controller::Controller;
 /// What:
 ///     `PreparedList` is a list with its pages,
 ///     made on the restore walk's thread.
@@ -47,6 +36,17 @@ use super::RestoreEvent;
 /// import { PreparedList } from './prepared_track_list';
 /// ```
 use crate::prepared_track_list::PreparedList;
+/// Imports the shared keystore notice event type the late answer reports.
+/// What:
+///     `KeystoreNoticeEvent` is `truepeak_core`'s description of one notice fact.
+/// Why:
+///     the late keystore answer emits `FirstAlbumListed` after the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeystoreNoticeEvent } from "truepeak-core";
+/// ```
+use truepeak_core::KeystoreNoticeEvent;
 
 /// Applying selection and loading on a full queue.
 #[path = "controller_restore_finish_full_queue.rs"]
@@ -163,7 +163,8 @@ impl Controller {
                 // ```ts
                 // const saved = run.selectedForRestore ?? run.selectedPlain;
                 // ```
-                let saved: Option<PathBuf> = match (&run.selected_for_restore, &run.selected_plain) {
+                let saved: Option<PathBuf> = match (&run.selected_for_restore, &run.selected_plain)
+                {
                     (Some(path), _) | (None, Some(path)) => Some(path.clone()),
                     (None, None) => None,
                 };
@@ -178,8 +179,10 @@ impl Controller {
                     crate::walk_order::sort_in_walk_order(&root, &mut tracks);
                     // This thread feeds the sound, so the names are left to whoever reads them, and the list this one
                     // takes the place of is freed elsewhere.
-                    let unfinished: PreparedList =
-                        std::mem::replace(&mut list, PreparedList::prepare_unnamed(tracks, Some(&root)));
+                    let unfinished: PreparedList = std::mem::replace(
+                        &mut list,
+                        PreparedList::prepare_unnamed(tracks, Some(&root)),
+                    );
                     crate::prepared_track_list::free_elsewhere(unfinished);
                 }
             }
@@ -215,13 +218,16 @@ impl Controller {
                     Some(root) => root.clone(),
                     None => PathBuf::new(),
                 };
-                let found: Option<usize> = match current.as_ref().or(run.selected_for_restore.as_ref()) {
-                    Some(path) => match crate::walk_order::locate(self.queue.tracks(), &root, path) {
-                        Ok(index) => Some(index),
-                        Err(_) => self.queue.position_of_path(path),
-                    },
-                    None => None,
-                };
+                let found: Option<usize> =
+                    match current.as_ref().or(run.selected_for_restore.as_ref()) {
+                        Some(path) => {
+                            match crate::walk_order::locate(self.queue.tracks(), &root, path) {
+                                Ok(index) => Some(index),
+                                Err(_) => self.queue.position_of_path(path),
+                            }
+                        }
+                        None => None,
+                    };
                 match found {
                     Some(index) => {
                         self.queue.restore_index_preserving_page(index);
@@ -242,9 +248,7 @@ impl Controller {
         let opening: bool = run.selected_plain.is_none();
         self.finish_restore_from_full_queue(run.position, run.selected_plain);
         // A saved place by hash is chosen from the walked list before the keystore is asked for a sealed name.
-        if opening
-            && let Some(root) = self.source_root.clone()
-        {
+        if opening && let Some(root) = self.source_root.clone() {
             self.choose_the_place_that_awaited_the_walk(&root, true);
         }
         // A sealed track is selected when the cache has opened its name.
@@ -323,7 +327,11 @@ impl Controller {
     /// emits `LastTrackStayedSealed` once.
     /// Why:
     ///     the first album listing waits for the keystore answer even when the walk already finished.
-    pub(super) fn restore_notice_answered(&mut self, id: u64, opened_a_name: bool) {
+    pub(super) fn restore_notice_answered(
+        &mut self,
+        id: u64,
+        opened_a_name: bool,
+    ) {
         let matches: bool = match self.restore_notice_wait.as_ref() {
             Some(wait) => wait.id == id,
             None => false,
@@ -333,7 +341,9 @@ impl Controller {
         }
         self.restore_notice_wait = None;
         if !opened_a_name && self.queue.current_path().is_none() {
-            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::LastTrackStayedSealed));
+            self.emit(Update::KeystoreEvent(
+                KeystoreNoticeEvent::LastTrackStayedSealed,
+            ));
         }
     }
 
@@ -347,7 +357,11 @@ impl Controller {
     /// ```ts
     /// askForSealedSelection(position: number, unanswered: string[]): void
     /// ```
-    pub(crate) fn ask_for_sealed_selection(&mut self, position: f64, unanswered: std::collections::HashSet<PathBuf>) {
+    pub(crate) fn ask_for_sealed_selection(
+        &mut self,
+        position: f64,
+        unanswered: std::collections::HashSet<PathBuf>,
+    ) {
         let stored = crate::session::Session::load();
         // `let ... else` leaves when the session holds no sealed name.
         let Some(sealed_hex) = stored.selected_sealed.as_ref() else {
@@ -361,10 +375,7 @@ impl Controller {
         // ```ts
         // this.selectionOpen = this.peaks.askToOpen(sealedHex) && { generation, position, opened };
         // ```
-        if let Some(opened) = self
-            .peaks
-            .ask_to_open(sealed_hex, std::thread::current())
-        {
+        if let Some(opened) = self.peaks.ask_to_open(sealed_hex, std::thread::current()) {
             self.selection_open = Some(crate::controller_sealed_selection::PendingSelection {
                 generation: self.restore_generation,
                 position,
@@ -389,7 +400,9 @@ impl Controller {
         unanswered: &std::collections::HashSet<PathBuf>,
     ) {
         // Nearly every walk is answered everywhere, and then the list is taken as it is.
-        if self.queue.position_of_path(path).is_some() || !monochromatic_drive_answer::lies_at_or_below(path, unanswered) {
+        if self.queue.position_of_path(path).is_some()
+            || !monochromatic_drive_answer::lies_at_or_below(path, unanswered)
+        {
             return;
         }
         // `let ... else` leaves when no folder is open.
@@ -401,7 +414,11 @@ impl Controller {
         tracks.push(path.to_path_buf());
         crate::walk_order::sort_in_walk_order(&root, &mut tracks);
         // A whole library on the thread that feeds the sound, so it is not named here.
-        self.queue.install(crate::prepared_track_list::PreparedList::prepare_unnamed(tracks, Some(&root)));
+        self.queue
+            .install(crate::prepared_track_list::PreparedList::prepare_unnamed(
+                tracks,
+                Some(&root),
+            ));
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit_reconciled();
     }
@@ -416,7 +433,11 @@ impl Controller {
     /// ```ts
     /// selectRestoredTrack(path: string, position: number): void
     /// ```
-    pub(crate) fn select_restored_track(&mut self, path: &std::path::Path, position: f64) {
+    pub(crate) fn select_restored_track(
+        &mut self,
+        path: &std::path::Path,
+        position: f64,
+    ) {
         // `let ... else` leaves when the track is no longer in the queue.
         let Some(index) = self.queue.position_of_path(path) else {
             return;
@@ -430,5 +451,4 @@ impl Controller {
             self.seek(position);
         }
     }
-
 }

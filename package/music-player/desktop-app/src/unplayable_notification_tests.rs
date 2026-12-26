@@ -231,9 +231,7 @@ fn dropping_every_handle_without_shutdown_still_delivers_what_was_posted_and_end
 
 fn worker_with(connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>) -> Worker {
     return Worker {
-        line: monochromatic_desktop_notification::Poster::on_bus(
-            identity(),
-            connect),
+        line: monochromatic_desktop_notification::Poster::on_bus(identity(), connect),
         ledger: Ledger::new(),
     };
 }
@@ -305,9 +303,7 @@ fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
     drop(first_bus);
     let second_bus = PrivateBus::start();
     let (_second_service, second_calls) = second_bus.serve_notifications(Duration::ZERO);
-    *address
-        .lock()
-        .expect("the address lock is not poisoned") = second_bus.address.clone();
+    *address.lock().expect("the address lock is not poisoned") = second_bus.address.clone();
     worker.handle(&files(&["second.wav"]));
     assert!(
         !worker.line.connected(),
@@ -369,7 +365,9 @@ fn unplayable_history_survives_restart_and_releases_a_changed_file() {
 fn a_successful_peak_releases_notice_history_even_when_the_file_is_unchanged() {
     let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
-    let path = crate::identity::config_dir().expect("test profile").join("retry.mp4");
+    let path = crate::identity::config_dir()
+        .expect("test profile")
+        .join("retry.mp4");
     assert!(path.starts_with(crate::test_scratch::scratch_root()));
     std::fs::write(&path, b"unchanged").expect("write the file");
     let launch = || return UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
@@ -415,7 +413,8 @@ fn a_refused_bus_post_is_not_remembered_after_restart() {
     let seen = calls.lock().expect("calls");
     assert_eq!(seen.len(), 2);
     assert_eq!(seen[1].body, "failed.mp4 can't be played.");
-    let saved = std::fs::read_to_string(root.join("unplayable-notices.json")).expect("saved notice versions");
+    let saved = std::fs::read_to_string(root.join("unplayable-notices.json"))
+        .expect("saved notice versions");
     assert!(!saved.contains(".mp4"), "never store the media names");
 }
 
@@ -429,13 +428,24 @@ fn a_measure_heard_from_the_engine_releases_the_notice_history() {
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     let paths = files(&["Heals Later.flac"]);
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
-    notifier.hear(&crate::command::Update::Unplayable(std::sync::Arc::new(paths.clone())));
+    notifier.hear(&crate::command::Update::Unplayable(std::sync::Arc::new(
+        paths.clone(),
+    )));
     let good = crate::track_measure::TrackMeasure {
         peak_dbtp: Some(0.0),
         ..crate::track_measure::TrackMeasure::default()
     };
-    notifier.hear(&crate::command::Update::Measures(vec![(paths[0].clone(), good)]));
-    notifier.hear(&crate::command::Update::Unplayable(std::sync::Arc::new(paths)));
+    notifier.hear(&crate::command::Update::Measures(vec![(
+        paths[0].clone(),
+        good,
+    )]));
+    notifier.hear(&crate::command::Update::Unplayable(std::sync::Arc::new(
+        paths,
+    )));
     notifier.shutdown();
-    assert_eq!(calls.lock().expect("not poisoned").len(), 2, "the later failure is told again");
+    assert_eq!(
+        calls.lock().expect("not poisoned").len(),
+        2,
+        "the later failure is told again"
+    );
 }

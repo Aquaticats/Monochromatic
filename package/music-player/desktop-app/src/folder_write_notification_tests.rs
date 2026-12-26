@@ -3,11 +3,11 @@
 //! the user's session bus is never used.
 
 use std::path::PathBuf;
+use std::sync::mpsc;
 use std::sync::{
     Arc,
     Mutex,
 };
-use std::sync::mpsc;
 use std::time::{
     Duration,
     Instant,
@@ -104,10 +104,8 @@ fn wait_for_calls(
 #[test]
 fn the_same_folder_and_situation_posts_once_and_a_changed_situation_posts_again() {
     let bus = PrivateBus::start();
-    let (_service, calls) = bus.serve_notifications_with_capabilities(
-        Behavior::default(),
-        &["actions"],
-    );
+    let (_service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
     let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     let place = folder("once");
     let full = notice(FolderWriteFailureSituation::FullDrive);
@@ -119,7 +117,10 @@ fn the_same_folder_and_situation_posts_once_and_a_changed_situation_posts_again(
     wait_for_calls(&calls, 2);
     notifier.notify(&place, &shared);
     notifier.shutdown();
-    let seen = calls.lock().expect("the calls lock is not poisoned").clone();
+    let seen = calls
+        .lock()
+        .expect("the calls lock is not poisoned")
+        .clone();
     assert_eq!(seen.len(), 2, "one for each situation: {seen:?}");
     assert_eq!(seen[0].summary, "This drive is full.");
     assert_eq!(seen[1].summary, "This shared folder is read-only for you.");
@@ -128,10 +129,8 @@ fn the_same_folder_and_situation_posts_once_and_a_changed_situation_posts_again(
 #[test]
 fn a_different_folder_with_the_same_situation_posts_its_own_notification() {
     let bus = PrivateBus::start();
-    let (_service, calls) = bus.serve_notifications_with_capabilities(
-        Behavior::default(),
-        &["actions"],
-    );
+    let (_service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
     let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     let full = notice(FolderWriteFailureSituation::FullDrive);
     notifier.notify(&folder("first"), &full);
@@ -143,10 +142,8 @@ fn a_different_folder_with_the_same_situation_posts_its_own_notification() {
 #[test]
 fn a_delivered_notification_stays_quiet_after_restart_and_a_changed_situation_posts() {
     let bus = PrivateBus::start();
-    let (_service, calls) = bus.serve_notifications_with_capabilities(
-        Behavior::default(),
-        &["actions"],
-    );
+    let (_service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
     let place = folder("restart");
     let full = notice(FolderWriteFailureSituation::FullDrive);
     let shared = notice(FolderWriteFailureSituation::SharedFolder);
@@ -159,7 +156,10 @@ fn a_delivered_notification_stays_quiet_after_restart_and_a_changed_situation_po
     restarted.notify(&place, &shared);
     wait_for_calls(&calls, 2);
     restarted.shutdown();
-    let seen = calls.lock().expect("the calls lock is not poisoned").clone();
+    let seen = calls
+        .lock()
+        .expect("the calls lock is not poisoned")
+        .clone();
     assert_eq!(seen.len(), 2);
     assert_eq!(seen[1].summary, "This shared folder is read-only for you.");
 }
@@ -167,10 +167,8 @@ fn a_delivered_notification_stays_quiet_after_restart_and_a_changed_situation_po
 #[test]
 fn the_history_file_holds_no_readable_folder_name() {
     let bus = PrivateBus::start();
-    let (_service, calls) = bus.serve_notifications_with_capabilities(
-        Behavior::default(),
-        &["actions"],
-    );
+    let (_service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
     let place = PathBuf::from("/invented/library/Secret Album Folder");
     let full = notice(FolderWriteFailureSituation::FullDrive);
     let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
@@ -195,8 +193,9 @@ fn a_failed_post_logs_one_line_without_the_folder_name_and_shows_nothing() {
         line: monochromatic_desktop_notification::Poster::on_bus(
             identity(),
             Box::new(|| {
-            return Err(zbus::Error::Failure("no bus in this test".to_string()));
-        })),
+                return Err(zbus::Error::Failure("no bus in this test".to_string()));
+            }),
+        ),
         open_help: Arc::new(|_url: &str| {}),
         ledger: crate::folder_write_notification_logic::Ledger::new(),
     };
@@ -231,7 +230,10 @@ fn a_failed_post_is_not_remembered_after_restart() {
     before.notify(&place, &full);
     before.shutdown();
     assert!(
-        calls.lock().expect("the calls lock is not poisoned").is_empty(),
+        calls
+            .lock()
+            .expect("the calls lock is not poisoned")
+            .is_empty(),
         "the refused first post is not recorded as a notification"
     );
     let after = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
@@ -257,7 +259,10 @@ fn a_failed_post_is_not_retried_for_the_same_folder_and_situation_in_the_same_pr
     notifier.notify(&place, &full);
     notifier.shutdown();
     assert!(
-        calls.lock().expect("the calls lock is not poisoned").is_empty(),
+        calls
+            .lock()
+            .expect("the calls lock is not poisoned")
+            .is_empty(),
         "the refused attempt is not retried for the same folder and situation"
     );
 }
@@ -292,10 +297,8 @@ fn posting_returns_before_a_wedged_service_answers_and_shutdown_is_bounded() {
 #[test]
 fn the_learn_more_action_opens_the_release_help_page() {
     let bus = PrivateBus::start();
-    let (service, calls) = bus.serve_notifications_with_capabilities(
-        Behavior::default(),
-        &["actions"],
-    );
+    let (service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
     let (sender, receiver) = mpsc::channel::<String>();
     let recorder = Arc::new(Mutex::new(Vec::new()));
     let recorded = Arc::clone(&recorder);
@@ -308,11 +311,8 @@ fn the_learn_more_action_opens_the_release_help_page() {
             tracing::debug!("the help url test receiver is gone");
         }
     });
-    let notifier = FolderWriteNotifier::spawn(config_with_opener(
-        &bus,
-        Duration::from_secs(3),
-        opener,
-    ));
+    let notifier =
+        FolderWriteNotifier::spawn(config_with_opener(&bus, Duration::from_secs(3), opener));
     notifier.notify(
         &folder("action"),
         &notice(FolderWriteFailureSituation::SharedFolder),
@@ -339,10 +339,8 @@ fn the_learn_more_action_opens_the_release_help_page() {
 #[test]
 fn a_server_without_the_actions_capability_gets_the_text_without_an_action() {
     let bus = PrivateBus::start();
-    let (_service, calls) = bus.serve_notifications_with_capabilities(
-        Behavior::default(),
-        &["body"],
-    );
+    let (_service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["body"]);
     let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     notifier.notify(
         &folder("no-actions"),
@@ -350,17 +348,21 @@ fn a_server_without_the_actions_capability_gets_the_text_without_an_action() {
     );
     wait_for_calls(&calls, 1);
     notifier.shutdown();
-    let seen = calls.lock().expect("the calls lock is not poisoned").clone();
-    assert!(seen[0].actions.is_empty(), "the text stands alone: {seen:?}");
+    let seen = calls
+        .lock()
+        .expect("the calls lock is not poisoned")
+        .clone();
+    assert!(
+        seen[0].actions.is_empty(),
+        "the text stands alone: {seen:?}"
+    );
 }
 
 #[test]
 fn the_change_messages_carry_normal_urgency_and_ordinary_ones_low() {
     let bus = PrivateBus::start();
-    let (_service, calls) = bus.serve_notifications_with_capabilities(
-        Behavior::default(),
-        &["actions"],
-    );
+    let (_service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
     let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     notifier.notify(
         &folder("change-urgency"),
@@ -372,7 +374,10 @@ fn the_change_messages_carry_normal_urgency_and_ordinary_ones_low() {
     );
     wait_for_calls(&calls, 2);
     notifier.shutdown();
-    let seen = calls.lock().expect("the calls lock is not poisoned").clone();
+    let seen = calls
+        .lock()
+        .expect("the calls lock is not poisoned")
+        .clone();
     assert_eq!(seen[0].urgency, Some(1), "a full drive is a change message");
     assert_eq!(seen[1].urgency, Some(0), "a shared folder is ordinary");
 }
@@ -385,7 +390,10 @@ fn the_help_page_opener_is_not_waited_for() {
     command.arg("2");
     let started = Instant::now();
     let thread = run_on_a_thread(command).expect("a thread starts");
-    assert!(started.elapsed() < Duration::from_secs(1), "the caller did not wait for the program");
+    assert!(
+        started.elapsed() < Duration::from_secs(1),
+        "the caller did not wait for the program"
+    );
     assert!(!thread.is_finished(), "the program is still running");
     thread.join().expect("the opener's thread ends");
 }

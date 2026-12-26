@@ -9,16 +9,6 @@
 //! Changes reported while a question is out are merged into one waiting change,
 //! so a drive that hangs holds one thread however long the watcher keeps reporting.
 
-/// What:
-/// `use monochromatic_debounced_folder_watch::Change;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
-/// Why:
-/// the question asked of the folder says what changed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Change } from "monochromatic-debounced-folder-watch";
-/// ```
-use monochromatic_debounced_folder_watch::Change;
 /// Messages to the window.
 use crate::command::Update;
 /// The playback state machine the methods attach to.
@@ -33,19 +23,10 @@ use crate::controller::Controller;
 /// ```ts
 /// import { type Held, type ListOfThePress } from "./controller_press_during_the_walk";
 /// ```
-use crate::controller_press_during_the_walk::{Held, ListOfThePress};
-/// Import the rows a walk has shown.
-/// What:
-///     `WalkedRows` keeps them in the batches they came in.
-/// Why:
-///     A press copies them by the batch,
-///     not by the path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { WalkedRows } from "./walked_rows";
-/// ```
-use crate::walked_rows::WalkedRows;
+use crate::controller_press_during_the_walk::{
+    Held,
+    ListOfThePress,
+};
 /// Import what the window's list holds of a running walk.
 /// What:
 ///     `ListOfTheWalk` notes how many rows were listed and the list being named.
@@ -60,23 +41,58 @@ use crate::controller_rows_of_a_walk::ListOfTheWalk;
 /// What a walk could not read,
 /// in the controller's terms.
 use crate::drive_answer::Gaps;
+/// The questions,
+/// the answers and the asking.
+use crate::folder_question::{
+    Answer,
+    Asked,
+    Question,
+    Reply,
+    ask,
+};
 /// A walk's list,
 /// made off the controller's thread.
 use crate::prepared_track_list::PreparedList;
-/// The size and time of one file a walk saw.
-use truepeak_core::facts_of_a_library::ObservedFile;
-/// The questions,
-/// the answers and the asking.
-use crate::folder_question::{Answer, Asked, Question, Reply, ask};
+/// Import the rows a walk has shown.
+/// What:
+///     `WalkedRows` keeps them in the batches they came in.
+/// Why:
+///     A press copies them by the batch,
+///     not by the path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WalkedRows } from "./walked_rows";
+/// ```
+use crate::walked_rows::WalkedRows;
+/// What:
+/// `use monochromatic_debounced_folder_watch::Change;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
+/// Why:
+/// the question asked of the folder says what changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Change } from "monochromatic-debounced-folder-watch";
+/// ```
+use monochromatic_debounced_folder_watch::Change;
 /// The window's keystore notice timing.
 /// The opened folder.
 use std::path::PathBuf;
 /// Shared with the thread that asks.
 use std::sync::Arc;
 /// The flag that closes a question.
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// The queue of answers between the threads.
-use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::mpsc::{
+    self,
+    Receiver,
+    TryRecvError,
+};
+/// The size and time of one file a walk saw.
+use truepeak_core::facts_of_a_library::ObservedFile;
 
 /// The track to select and whether to play,
 /// or `None` when only the list is wanted.
@@ -156,7 +172,7 @@ impl FolderQuestions {
 impl FolderQuestions {
     /// Whether nothing is out.
     pub(crate) fn is_idle(&self) -> bool {
-        return self.in_flight.is_none()
+        return self.in_flight.is_none();
     }
 }
 
@@ -179,7 +195,10 @@ impl Controller {
     /// Find out what changed;
     /// asked now,
     /// or merged into what waits.
-    pub(crate) fn ask_what_changed(&mut self, change: Change) {
+    pub(crate) fn ask_what_changed(
+        &mut self,
+        change: Change,
+    ) {
         // A drive that is leaving is asked nothing: a listing would hold a folder of it open.
         if self.a_drive_is_leaving() {
             return;
@@ -197,7 +216,11 @@ impl Controller {
     }
 
     /// Walk a folder that is opened without a music-folder cache.
-    pub(crate) fn ask_plain_open(&mut self, root: PathBuf, then: Option<(Option<PathBuf>, bool)>) {
+    pub(crate) fn ask_plain_open(
+        &mut self,
+        root: PathBuf,
+        then: Option<(Option<PathBuf>, bool)>,
+    ) {
         // The outer `Some` marks a plain open; `then` inside it is what to do with the list.
         // What:     `channel` gives a sender and a receiver; the walk sends once the private cache has the listing.
         // Why:      The list is answered before that, and a measuring sweep must not start before it.
@@ -208,7 +231,13 @@ impl Controller {
         // ```
         let (settled_in, settled) = mpsc::channel::<()>();
         self.music_folder_start.listing_settling = Some(settled);
-        self.ask_folder(root, Question::PlainOpen { settled: settled_in }, Some(then));
+        self.ask_folder(
+            root,
+            Question::PlainOpen {
+                settled: settled_in,
+            },
+            Some(then),
+        );
     }
 
     /// Ask the waiting change,
@@ -229,7 +258,12 @@ impl Controller {
     }
 
     /// Start one question on a thread of its own.
-    fn ask_folder(&mut self, root: PathBuf, question: Question, open: Option<Then>) {
+    fn ask_folder(
+        &mut self,
+        root: PathBuf,
+        question: Question,
+        open: Option<Then>,
+    ) {
         // The path out of the loaded pair, when there is one.
         let loaded: Option<PathBuf> = self.loaded_file.as_ref().map(path_of_loaded);
         let asked: Asked = Asked {
@@ -239,7 +273,10 @@ impl Controller {
             loaded,
             // `Arc::clone` makes a second owner of the same map; the thread copies out of it, not the controller.
             reported: Arc::clone(&self.reported_unplayable),
-            device: self.folder_presence.as_ref().and_then(crate::folder_presence::FolderPresence::device),
+            device: self
+                .folder_presence
+                .as_ref()
+                .and_then(crate::folder_presence::FolderPresence::device),
         };
         let cache = self.peaks.clone();
         self.answer_from_a_thread(open, move |reply| ask(asked, &cache, &reply));
@@ -276,7 +313,11 @@ impl Controller {
         // `move ||` is a closure that takes ownership of what it names;
         // the dropped handle leaves the thread to end by itself.
         let _detached = std::thread::spawn(move || work(reply));
-        self.folder_questions.in_flight = Some(InFlight { answers, abandoned, open });
+        self.folder_questions.in_flight = Some(InFlight {
+            answers,
+            abandoned,
+            open,
+        });
     }
 
     /// Take one batch of a walk that goes on:
@@ -284,25 +325,32 @@ impl Controller {
     /// and to the list when they have doubled or the walk says it waits.
     /// A batch sent for waiting can be empty,
     /// when the rows are all here and only not listed.
-    pub(crate) fn take_walked_batch(&mut self, first_index: usize, names: Vec<String>, paths: Vec<PathBuf>, walk_waits: bool) {
+    pub(crate) fn take_walked_batch(
+        &mut self,
+        first_index: usize,
+        names: Vec<String>,
+        paths: Vec<PathBuf>,
+        walk_waits: bool,
+    ) {
         // A visit's song that the walk has now shown gets the list of the rows shown at its press.
         let mut landing: Option<usize> = None;
         if !self.folder_questions.pressed_in_walked_rows
             && !paths.is_empty()
             && let Some(song) = self.folder_questions.pressed.as_ref()
             && let Some(root) = self.source_root.as_ref()
-            && self
-                .folder_questions
-                .press_list
-                .as_ref()
-                .is_some_and(crate::controller_press_during_the_walk::ListOfThePress::waits_for_the_walk)
+            && self.folder_questions.press_list.as_ref().is_some_and(
+                crate::controller_press_during_the_walk::ListOfThePress::waits_for_the_walk,
+            )
             && let Ok(offset) = crate::walk_order::locate(&paths, root, song)
         {
             landing = Some(first_index + offset);
         }
         if !paths.is_empty() {
             self.note_walked_rows(first_index, paths);
-            self.emit(Update::ScanBatch { first_index, names });
+            self.emit(Update::ScanBatch {
+                first_index,
+                names,
+            });
         }
         if let Some(row) = landing {
             self.folder_questions.pressed_in_walked_rows = true;
@@ -321,7 +369,11 @@ impl Controller {
     }
 
     /// Note the files of one batch of rows sent to the window.
-    pub(crate) fn note_walked_rows(&mut self, first_index: usize, paths: Vec<PathBuf>) {
+    pub(crate) fn note_walked_rows(
+        &mut self,
+        first_index: usize,
+        paths: Vec<PathBuf>,
+    ) {
         self.folder_questions.rows.note(first_index, paths);
     }
 
@@ -331,7 +383,9 @@ impl Controller {
         crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.folder_questions.rows));
         // A list still being named for those rows is dropped with its receiving end.
         // A list that had already arrived is freed with that end, so both go to another thread.
-        crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.folder_questions.list_of_the_walk));
+        crate::prepared_track_list::free_elsewhere(std::mem::take(
+            &mut self.folder_questions.list_of_the_walk,
+        ));
     }
 
     /// Apply every answer that has arrived.
@@ -367,24 +421,39 @@ impl Controller {
     #[cfg(test)]
     pub(crate) fn await_folder_answers_in_a_test(&mut self) {
         // A plain open also tells when the private cache has the listing; only that one is waited for here.
-        let opening: bool = self.folder_questions.in_flight.as_ref().is_some_and(|question| return question.open.is_some());
+        let opening: bool = self
+            .folder_questions
+            .in_flight
+            .as_ref()
+            .is_some_and(|question| return question.open.is_some());
         if self.folder_questions.answers_are_polled_in_a_test {
             return;
         }
-        let hung: bool =
-            self.source_root.as_deref().is_some_and(crate::folder_question::hung_drive::is_hung);
+        let hung: bool = self
+            .source_root
+            .as_deref()
+            .is_some_and(crate::folder_question::hung_drive::is_hung);
         if hung {
             return;
         }
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
         while self.folder_questions.in_flight.is_some() {
-            assert!(std::time::Instant::now() < deadline, "the drive's answer did not come");
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the drive's answer did not come"
+            );
             if !self.poll_folder_answers() {
                 std::thread::park_timeout(std::time::Duration::from_micros(200));
             }
         }
-        while opening && self.music_folder_start.listing_settling.is_some() && !self.poll_private_listing() {
-            assert!(std::time::Instant::now() < deadline, "the private cache did not take the listing");
+        while opening
+            && self.music_folder_start.listing_settling.is_some()
+            && !self.poll_private_listing()
+        {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the private cache did not take the listing"
+            );
             std::thread::park_timeout(std::time::Duration::from_micros(200));
         }
     }

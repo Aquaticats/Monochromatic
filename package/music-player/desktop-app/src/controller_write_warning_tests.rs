@@ -9,7 +9,12 @@ use crate::command::Update;
 fn controller_over_a_complete_library(
     tag: &str,
     refused: &Arc<AtomicBool>,
-) -> (TempTree, PathBuf, Controller, Arc<std::sync::Mutex<Vec<bool>>>) {
+) -> (
+    TempTree,
+    PathBuf,
+    Controller,
+    Arc<std::sync::Mutex<Vec<bool>>>,
+) {
     crate::session::disposable_session_path();
     let tree = TempTree::new(tag);
     let (root, app, home) = (tree.path("library"), tree.path("app"), tree.path("home"));
@@ -32,7 +37,10 @@ fn controller_over_a_complete_library(
     let (append_flag, new_flag) = (Arc::clone(refused), Arc::clone(refused));
     let answer = |flag: &AtomicBool, path: &Path| {
         if flag.load(Ordering::SeqCst) && path.to_string_lossy().contains("listening") {
-            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "stand-in"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "stand-in",
+            ));
         }
         return Ok(());
     };
@@ -48,26 +56,67 @@ fn controller_over_a_complete_library(
 #[test]
 fn a_listening_write_that_fails_warns_and_one_that_works_clears_the_warning() {
     let refused = Arc::new(AtomicBool::new(true));
-    let (_tree, root, mut controller, notices) = controller_over_a_complete_library("warn-listening", &refused);
-    controller.handle_command(Command::OpenRoot { root: root.clone(), select: Some(root.join("b.wav")), play: false });
-    wait_until(&mut controller, |state| return state.source.is_some() && state.music_folder_start.integrated_looks > 0, "the track");
+    let (_tree, root, mut controller, notices) =
+        controller_over_a_complete_library("warn-listening", &refused);
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: Some(root.join("b.wav")),
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.source.is_some() && state.music_folder_start.integrated_looks > 0,
+        "the track",
+    );
     controller.handle_command(Command::Seek(12.0));
     controller.handle_command(Command::WindowLostFront);
-    wait_until(&mut controller, |state| return state.music_folder_start.folder_writable == Some(false), "the refusal");
-    assert_eq!(notices.lock().expect("the notices").last(), Some(&true), "the warning is shown");
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.folder_writable == Some(false),
+        "the refusal",
+    );
+    assert_eq!(
+        notices.lock().expect("the notices").last(),
+        Some(&true),
+        "the warning is shown"
+    );
     refused.store(false, Ordering::SeqCst);
     controller.handle_command(Command::Seek(14.0));
     controller.handle_command(Command::WindowLostFront);
-    wait_until(&mut controller, |state| return state.music_folder_start.folder_writable == Some(true), "a write that worked");
-    assert_eq!(notices.lock().expect("the notices").last(), Some(&false), "the warning is gone");
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.folder_writable == Some(true),
+        "a write that worked",
+    );
+    assert_eq!(
+        notices.lock().expect("the notices").last(),
+        Some(&false),
+        "the warning is gone"
+    );
 }
 
 #[test]
 fn an_opening_that_writes_nothing_says_nothing_about_the_folder_and_lets_measuring_begin() {
     let refused = Arc::new(AtomicBool::new(false));
-    let (_tree, root, mut controller, notices) = controller_over_a_complete_library("warn-empty-flush", &refused);
-    controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
-    wait_until(&mut controller, |state| return state.music_folder_start.integrated_looks > 0, "the look");
-    assert_eq!(*notices.lock().expect("the notices"), Vec::<bool>::new(), "no write, so no word");
-    assert!(controller.music_folder_start.folder_writable.is_some(), "measuring does not wait for a write");
+    let (_tree, root, mut controller, notices) =
+        controller_over_a_complete_library("warn-empty-flush", &refused);
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.integrated_looks > 0,
+        "the look",
+    );
+    assert_eq!(
+        *notices.lock().expect("the notices"),
+        Vec::<bool>::new(),
+        "no write, so no word"
+    );
+    assert!(
+        controller.music_folder_start.folder_writable.is_some(),
+        "measuring does not wait for a write"
+    );
 }

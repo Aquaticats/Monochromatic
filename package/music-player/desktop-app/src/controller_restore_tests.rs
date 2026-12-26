@@ -7,15 +7,6 @@
 //! The saved track must be ready before the rest of the opened folder is walked.
 //! The wait must not grow with the size of the tree.
 
-use crate::command::{
-    Command,
-    PlaybackMode,
-    Update,
-};
-use crate::controller::Controller;
-use crate::engine::Engine;
-use crate::error::PlayerError;
-use crate::peakcache::CacheHandle;
 /// Imports the restore worker event type the order tests replay.
 /// What:
 ///     `RestoreEvent` is one message from the restore walk or keystore worker to the controller.
@@ -27,11 +18,15 @@ use crate::peakcache::CacheHandle;
 /// import type { RestoreEvent } from "./controller_restore";
 /// ```
 use super::controller_restore::RestoreEvent;
-use truepeak_core::{
-    KeystoreAnswer,
-    KeystoreNoticeDecider,
-    KeystoreNoticeEvent,
+use crate::command::{
+    Command,
+    PlaybackMode,
+    Update,
 };
+use crate::controller::Controller;
+use crate::engine::Engine;
+use crate::error::PlayerError;
+use crate::peakcache::CacheHandle;
 use std::path::{
     Path,
     PathBuf,
@@ -42,6 +37,11 @@ use std::time::{
     Instant,
     SystemTime,
     UNIX_EPOCH,
+};
+use truepeak_core::{
+    KeystoreAnswer,
+    KeystoreNoticeDecider,
+    KeystoreNoticeEvent,
 };
 
 /// Unique test root under the build scratch folder.
@@ -103,7 +103,10 @@ fn a_restore_loads_the_saved_track_before_the_rest_of_the_tree_is_walked() {
     // The scan pause holds the rest folder's walk after its batch; nextest runs
     // each test in its own process, so the variable cannot slow another test.
     unsafe {
-        std::env::set_var(crate::scan_stream::SCAN_PAUSE_ENV, REST_PAUSE_MS.to_string());
+        std::env::set_var(
+            crate::scan_stream::SCAN_PAUSE_ENV,
+            REST_PAUSE_MS.to_string(),
+        );
     }
     let (updates_tx, updates_rx) = mpsc::channel::<Update>();
     let engine = Engine::spawn_with_cache_and_audio(
@@ -112,7 +115,9 @@ fn a_restore_loads_the_saved_track_before_the_rest_of_the_tree_is_walked() {
         },
         CacheHandle::open_at(cache_path.clone()),
         move |_worker| {
-            return Err(PlayerError::Audio("no audio device in this test".to_string()));
+            return Err(PlayerError::Audio(
+                "no audio device in this test".to_string(),
+            ));
         },
     );
     let started: Instant = Instant::now();
@@ -187,13 +192,21 @@ fn recording_controller(cache: CacheHandle) -> (Controller, mpsc::Receiver<Strin
 fn wait_for_restore(controller: &mut Controller) {
     let deadline = Instant::now() + Duration::from_secs(10);
     // The walk can end before the keystore answers; the first album's notice then waits for that answer.
-    while (controller.restore_run.is_some() || controller.restore_notice_wait.is_some()) && Instant::now() < deadline {
+    while (controller.restore_run.is_some() || controller.restore_notice_wait.is_some())
+        && Instant::now() < deadline
+    {
         controller.poll_restore_events();
         std::thread::sleep(Duration::from_millis(5));
     }
     controller.poll_restore_events();
-    assert!(controller.restore_run.is_none(), "the restore walk finished");
-    assert!(controller.restore_notice_wait.is_none(), "the keystore answered after the walk ended");
+    assert!(
+        controller.restore_run.is_none(),
+        "the restore walk finished"
+    );
+    assert!(
+        controller.restore_notice_wait.is_none(),
+        "the keystore answered after the walk ended"
+    );
 }
 
 /// Polls until the saved track's sealed name was opened.
@@ -209,11 +222,17 @@ fn wait_for_sealed_selection(controller: &mut Controller) {
         controller.poll_sealed_names();
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert!(controller.selection_open.is_none(), "the sealed name was opened");
+    assert!(
+        controller.selection_open.is_none(),
+        "the sealed name was opened"
+    );
 }
 
 /// Writes a saved track fixture at `relative` below `root`.
-fn put_track(root: &std::path::Path, relative: &str) -> PathBuf {
+fn put_track(
+    root: &std::path::Path,
+    relative: &str,
+) -> PathBuf {
     let path = root.join(relative);
     std::fs::create_dir_all(path.parent().expect("a track has a folder"))
         .expect("the fixture folder is created");
@@ -229,7 +248,10 @@ fn a_sealed_selection_opens_from_the_keystore_and_loads_at_its_position() {
     let saved = put_track(&root, "Z Album/track.flac");
     let cache_path = test_root("sealed-cache");
     let cache = CacheHandle::open_at(cache_path.clone());
-    assert!(cache.unlock_keystore(), "the test secret unlocked the cache");
+    assert!(
+        cache.unlock_keystore(),
+        "the test secret unlocked the cache"
+    );
     let sealed = cache
         .seal_selected(std::path::Path::new("Z Album/track.flac"))
         .expect("the relative selected path sealed");
@@ -361,7 +383,9 @@ fn locked_album_listing(album_dir: &Path) -> Vec<truepeak_core::PrivacyCacheList
             None => continue,
         };
         let meta = std::fs::metadata(&path).expect("the album track's metadata is readable");
-        let modified = meta.modified().expect("the album track has a modified time");
+        let modified = meta
+            .modified()
+            .expect("the album track has a modified time");
         listed.push(truepeak_core::PrivacyCacheListed {
             folder: vec![folder_name.clone()],
             name,
@@ -389,7 +413,11 @@ fn seed_cache_with_album_lock(
     .expect("the seeded store opens");
     let listed = locked_album_listing(album_dir);
     let unlocked = library
-        .unlock(&listed, truepeak_core::KeystoreAnswer::Opened(SEED_SECRET), &mut |_| return None)
+        .unlock(
+            &listed,
+            truepeak_core::KeystoreAnswer::Opened(SEED_SECRET),
+            &mut |_| return None,
+        )
         .expect("the seeded store unlocks with its keystore secret");
     assert_eq!(unlocked.opened, truepeak_core::PrivacyCacheOpened::Keystore);
     let fresh: Vec<bool> = vec![true; listed.len()];
@@ -434,7 +462,10 @@ fn a_restore_without_a_keystore_loads_the_saved_track_when_a_listed_folders_lock
     session.save().expect("the test session is saved");
 
     unsafe {
-        std::env::set_var(crate::scan_stream::SCAN_PAUSE_ENV, REST_PAUSE_MS.to_string());
+        std::env::set_var(
+            crate::scan_stream::SCAN_PAUSE_ENV,
+            REST_PAUSE_MS.to_string(),
+        );
     }
     let (updates_tx, updates_rx) = mpsc::channel::<Update>();
     let engine = Engine::spawn_with_cache_and_audio(
@@ -443,7 +474,9 @@ fn a_restore_without_a_keystore_loads_the_saved_track_when_a_listed_folders_lock
         },
         CacheHandle::open_at(cache_path.clone()),
         move |_worker| {
-            return Err(PlayerError::Audio("no audio device in this test".to_string()));
+            return Err(PlayerError::Audio(
+                "no audio device in this test".to_string(),
+            ));
         },
     );
     let started: Instant = Instant::now();
@@ -504,9 +537,10 @@ fn notice_controller(
 ) -> (Controller, mpsc::Receiver<Update>) {
     let (updates_tx, updates_rx) = mpsc::channel::<Update>();
     let event_updates = updates_tx.clone();
-    let events = crate::peakcache_events::keystore_notice_sink_from(move |event: KeystoreNoticeEvent| {
-        let _ = event_updates.send(Update::KeystoreEvent(event));
-    });
+    let events =
+        crate::peakcache_events::keystore_notice_sink_from(move |event: KeystoreNoticeEvent| {
+            let _ = event_updates.send(Update::KeystoreEvent(event));
+        });
     let cache = CacheHandle::open_at_with_answer(cache_path, answer, events);
     let controller = Controller::new(
         Box::new(move |update| {
@@ -613,9 +647,7 @@ fn replay_restore_with_walk_done_before_keystore(
         // ```ts
         // if (event.kind === "keystore") { keystores.push(event); continue; }
         // ```
-        if matches!(event, RestoreEvent::Keystore {
-            ..
-        }) {
+        if matches!(event, RestoreEvent::Keystore { .. }) {
             keystores.push(event);
             continue;
         }
@@ -662,7 +694,7 @@ fn replay_restore_with_walk_done_before_keystore(
 /// Why:
 ///     the last-track notice depends on the report arriving after the keystore's answer.
 fn observe_notice_events(
-    updates: mpsc::Receiver<Update>,
+    updates: mpsc::Receiver<Update>
 ) -> (bool, bool, bool, bool, KeystoreNoticeDecider) {
     let mut decider = KeystoreNoticeDecider::new();
     decider.observe(KeystoreNoticeEvent::LaunchFolderReopened, Duration::ZERO);
@@ -681,8 +713,10 @@ fn observe_notice_events(
         let update: Update = updates
             .recv_timeout(Duration::from_secs(10))
             .expect("the keystore's answer arrives");
-        let is_answer: bool =
-            matches!(update, Update::KeystoreEvent(KeystoreNoticeEvent::KeystoreAnswered(_)));
+        let is_answer: bool = matches!(
+            update,
+            Update::KeystoreEvent(KeystoreNoticeEvent::KeystoreAnswered(_))
+        );
         arrived.push(update);
         if is_answer {
             break;
@@ -745,15 +779,16 @@ fn a_restore_whose_keystore_needs_the_person_reports_the_sealed_last_track() {
         observe_notice_events(updates);
     assert!(needs_you, "the restore reported the NeedsYou answer");
     assert!(!opened, "no Opened answer was reported for NeedsYou");
-    assert!(told, "the restore reported its last track as staying sealed");
+    assert!(
+        told,
+        "the restore reported its last track as staying sealed"
+    );
     assert!(
         answer_before_report,
         "the keystore answer arrived before the report"
     );
     assert!(
-        decider
-            .decide(Duration::ZERO)
-            .last_track_not_reopened,
+        decider.decide(Duration::ZERO).last_track_not_reopened,
         "the last-track notice shows when the keystore needs the person"
     );
     drop(controller);
@@ -783,9 +818,7 @@ fn a_restore_whose_walk_ends_before_the_keystore_needs_the_person_reports_the_se
         "the keystore answer arrived before the report"
     );
     assert!(
-        decider
-            .decide(Duration::ZERO)
-            .last_track_not_reopened,
+        decider.decide(Duration::ZERO).last_track_not_reopened,
         "the last-track notice shows when the walk ends before the keystore needs the person"
     );
     drop(controller);
@@ -805,12 +838,13 @@ fn a_restore_whose_walk_ends_before_the_keystore_opens_hides_the_last_track_noti
     let (opened, needs_you, told, _answer_before_report, mut decider) =
         observe_notice_events(updates);
     assert!(opened, "the restore reported the Opened answer");
-    assert!(!needs_you, "no NeedsYou answer was reported when the keystore opened");
+    assert!(
+        !needs_you,
+        "no NeedsYou answer was reported when the keystore opened"
+    );
     assert!(!told, "a track that comes back is not reported");
     assert!(
-        !decider
-            .decide(Duration::ZERO)
-            .last_track_not_reopened,
+        !decider.decide(Duration::ZERO).last_track_not_reopened,
         "the last-track notice stays hidden when the walk ends before the keystore opens"
     );
     drop(controller);
@@ -836,12 +870,13 @@ fn a_restore_whose_keystore_opens_reports_no_last_track() {
     let (opened, needs_you, told, _answer_before_report, mut decider) =
         observe_notice_events(updates);
     assert!(opened, "the restore reported the Opened answer");
-    assert!(!needs_you, "no NeedsYou answer was reported when the keystore opened");
+    assert!(
+        !needs_you,
+        "no NeedsYou answer was reported when the keystore opened"
+    );
     assert!(!told, "a track that comes back is not reported");
     assert!(
-        !decider
-            .decide(Duration::ZERO)
-            .last_track_not_reopened,
+        !decider.decide(Duration::ZERO).last_track_not_reopened,
         "the last-track notice stays hidden when the keystore opened"
     );
     drop(controller);
@@ -870,12 +905,16 @@ fn a_restore_that_ends_before_the_keystore_answers_reports_no_last_track() {
     // ```
     let (let_go, gate) = mpsc::channel::<()>();
     let shared_gate = std::sync::Mutex::new(gate);
-    let events = crate::peakcache_events::keystore_notice_sink_from(move |event: KeystoreNoticeEvent| {
-        if matches!(event, KeystoreNoticeEvent::KeystoreAnswered(_)) {
-            let _ = shared_gate.lock().expect("the gate").recv_timeout(Duration::from_secs(10));
-        }
-        let _ = event_updates.send(Update::KeystoreEvent(event));
-    });
+    let events =
+        crate::peakcache_events::keystore_notice_sink_from(move |event: KeystoreNoticeEvent| {
+            if matches!(event, KeystoreNoticeEvent::KeystoreAnswered(_)) {
+                let _ = shared_gate
+                    .lock()
+                    .expect("the gate")
+                    .recv_timeout(Duration::from_secs(10));
+            }
+            let _ = event_updates.send(Update::KeystoreEvent(event));
+        });
     let cache = CacheHandle::open_at_with_answer(
         cache_path.clone(),
         KeystoreAnswer::Opened([0xA5_u8; 32]),
@@ -901,9 +940,15 @@ fn a_restore_that_ends_before_the_keystore_answers_reports_no_last_track() {
         return let_go.send(());
     });
     let (opened, needs_you, told, _, mut decider) = observe_notice_events(updates);
-    releaser.join().expect("the releaser ends").expect("the cache still waits");
+    releaser
+        .join()
+        .expect("the releaser ends")
+        .expect("the cache still waits");
     assert!(opened, "the restore reported the Opened answer");
-    assert!(!needs_you && !told, "a track that comes back is not reported");
+    assert!(
+        !needs_you && !told,
+        "a track that comes back is not reported"
+    );
     assert!(!decider.decide(Duration::ZERO).last_track_not_reopened);
     drop(controller);
     let _ = std::fs::remove_dir_all(&root);
@@ -925,7 +970,10 @@ fn a_folder_opened_while_the_keystore_answer_is_waited_for_reports_no_last_track
         position: 0.0,
         playback_mode: PlaybackMode::InOrder,
     });
-    let run = controller.restore_run.take().expect("the restore started a run");
+    let run = controller
+        .restore_run
+        .take()
+        .expect("the restore started a run");
     let (events_tx, events_rx) = mpsc::channel::<RestoreEvent>();
     controller.restore_notice_wait = Some(super::controller_restore::RestoreNoticeWait {
         id: run.id,
@@ -950,7 +998,10 @@ fn a_folder_opened_while_the_keystore_answer_is_waited_for_reports_no_last_track
     let _ = std::fs::remove_dir_all(&cache_path);
 }
 
-fn measurement_tree(tag: &str, rest_files: usize) -> (PathBuf, PathBuf) {
+fn measurement_tree(
+    tag: &str,
+    rest_files: usize,
+) -> (PathBuf, PathBuf) {
     let root = test_root(tag);
     let rest_dir = root.join("A Rest");
     std::fs::create_dir_all(&rest_dir).expect("the rest folder is created");
@@ -1027,7 +1078,8 @@ fn a_restore_keeps_the_saved_track_the_walk_could_not_ask_about() {
     tree.write("a.flac", "not audio, only a name");
     let saved = tree.path("b.flac");
     crate::folder_rights_and_links_for_tests::link_to(&saved, &saved);
-    let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+    let (mut controller, _states) =
+        recording_controller(CacheHandle::open_at(tree.path("cache.db")));
     controller.handle_command(Command::Restore {
         root: tree.root.clone(),
         selected: Some(saved.clone()),
@@ -1044,7 +1096,8 @@ fn a_restore_of_a_folder_that_is_gone_keeps_only_the_saved_track() {
     let tree = crate::refresh_test_support::TempTree::new("restore-gone");
     let root = tree.path("gone");
     let saved = root.join("b.flac");
-    let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+    let (mut controller, _states) =
+        recording_controller(CacheHandle::open_at(tree.path("cache.db")));
     controller.handle_command(Command::Restore {
         root,
         selected: Some(saved.clone()),
@@ -1065,7 +1118,8 @@ fn a_saved_track_whose_name_opens_late_is_listed_when_the_drive_was_silent_about
         tree.write("a.flac", "not audio, only a name");
         let listed = tree.path("a.flac");
         let saved = tree.path("b.flac");
-        let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+        let (mut controller, _states) =
+            recording_controller(CacheHandle::open_at(tree.path("cache.db")));
         controller.handle_command(Command::Restore {
             root: tree.root.clone(),
             selected: None,
@@ -1074,15 +1128,29 @@ fn a_saved_track_whose_name_opens_late_is_listed_when_the_drive_was_silent_about
         });
         wait_for_restore(&mut controller);
         let (answer, opened) = mpsc::channel();
-        answer.send(Some(b"b.flac".to_vec())).expect("the cache answers");
+        answer
+            .send(Some(b"b.flac".to_vec()))
+            .expect("the cache answers");
         controller.selection_open = Some(crate::controller_sealed_selection::PendingSelection {
             generation: controller.restore_generation,
             position: 0.0,
-            unanswered: if silent { [saved.clone()].into() } else { Default::default() },
+            unanswered: if silent {
+                [saved.clone()].into()
+            } else {
+                Default::default()
+            },
             opened,
         });
         assert!(controller.poll_sealed_names());
-        let expected = if silent { vec![listed, saved] } else { vec![listed] };
-        assert_eq!(controller.queue.tracks(), expected.as_slice(), "silent: {silent}");
+        let expected = if silent {
+            vec![listed, saved]
+        } else {
+            vec![listed]
+        };
+        assert_eq!(
+            controller.queue.tracks(),
+            expected.as_slice(),
+            "silent: {silent}"
+        );
     }
 }

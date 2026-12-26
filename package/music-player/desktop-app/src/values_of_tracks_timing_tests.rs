@@ -7,24 +7,45 @@ use super::*;
 /// What the measurement needs of a map,
 /// so that both kinds are timed by one piece of code.
 trait TimedMap<V>: Default {
-    fn put(&mut self, path: &std::path::Path, value: V);
-    fn ask(&self, path: &std::path::Path) -> Option<V>;
+    fn put(
+        &mut self,
+        path: &std::path::Path,
+        value: V,
+    );
+    fn ask(
+        &self,
+        path: &std::path::Path,
+    ) -> Option<V>;
 }
 
 impl<V: Copy> TimedMap<V> for HashMap<PathBuf, V> {
-    fn put(&mut self, path: &std::path::Path, value: V) {
+    fn put(
+        &mut self,
+        path: &std::path::Path,
+        value: V,
+    ) {
         self.insert(path.to_path_buf(), value);
     }
-    fn ask(&self, path: &std::path::Path) -> Option<V> {
+    fn ask(
+        &self,
+        path: &std::path::Path,
+    ) -> Option<V> {
         return self.get(path).copied();
     }
 }
 
 impl<V: KeptInLittle> TimedMap<V> for ValuesOfTracks<V> {
-    fn put(&mut self, path: &std::path::Path, value: V) {
+    fn put(
+        &mut self,
+        path: &std::path::Path,
+        value: V,
+    ) {
         self.insert(path, value);
     }
-    fn ask(&self, path: &std::path::Path) -> Option<V> {
+    fn ask(
+        &self,
+        path: &std::path::Path,
+    ) -> Option<V> {
         return self.get(path);
     }
 }

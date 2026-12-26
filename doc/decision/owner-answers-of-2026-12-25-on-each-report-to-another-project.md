@@ -29,3 +29,25 @@ not inside it.
 Not chosen:
 asking in the owner's own words,
 and keeping the issue open.
+
+## jsonc-parser, hcl-rs and Helix: posted
+
+Asked in one sitting that ended about 21:35 -05:00,
+one question for each report,
+each with the whole text.
+The owner chose "Post it (Recommended)" for all of them,
+and they were posted word for word as shown:
+
+- [dprint/jsonc-parser#95](https://github.com/dprint/jsonc-parser/issues/95),
+  for issue [549](https://github.com/Aquaticats/Monochromatic/issues/549);
+- [martinohmann/hcl-rs#602](https://github.com/martinohmann/hcl-rs/issues/602) and [martinohmann/hcl-rs#603](https://github.com/martinohmann/hcl-rs/issues/603),
+  for issue [552](https://github.com/Aquaticats/Monochromatic/issues/552);
+- [helix-editor/helix#16591](https://github.com/helix-editor/helix/issues/16591),
+  for issue [608](https://github.com/Aquaticats/Monochromatic/issues/608).
+
+What the questions said it costs:
+the owner's account stands under a text that says a program wrote it,
+and a maintainer who dislikes that can hold it against the account.
+Not chosen:
+not posting them.
+The reproduction repositories they link are public since then.

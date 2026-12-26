@@ -133,7 +133,8 @@ fn pill(
     header: &str,
 ) -> ElementHandle {
     let id = format!("{header}::open-pill");
-    let mut found: Vec<ElementHandle> = ElementHandle::find_by_element_id(app, id.as_str()).collect();
+    let mut found: Vec<ElementHandle> =
+        ElementHandle::find_by_element_id(app, id.as_str()).collect();
     assert_eq!(found.len(), 1, "exactly one Open folder pill in {header}");
     return found.remove(0);
 }
@@ -278,12 +279,24 @@ fn a_title_that_stays_cut_either_way_takes_the_label_away() {
         title < title_full_width(&app, "CoverTopRow") - 1.0,
         "the title stays cut even with the glyph alone"
     );
-    assert_eq!(pill_width(&app, "CoverTopRow"), TARGET_PX, "the glyph alone");
-    assert_eq!(label_count(&app, "CoverTopRow"), 0, "the label is not drawn");
+    assert_eq!(
+        pill_width(&app, "CoverTopRow"),
+        TARGET_PX,
+        "the glyph alone"
+    );
+    assert_eq!(
+        label_count(&app, "CoverTopRow"),
+        0,
+        "the label is not drawn"
+    );
     assert_eq!(spoken_names(&app), 1, "the button keeps its spoken name");
 
     let unfolded = unfolded_window(STAYS_CUT_FOLDER);
-    assert_eq!(pill_width(&unfolded, "UnfoldedFoldersHeader"), TARGET_PX, "the two-pane header decides alike");
+    assert_eq!(
+        pill_width(&unfolded, "UnfoldedFoldersHeader"),
+        TARGET_PX,
+        "the two-pane header decides alike"
+    );
 }
 
 /// What:
@@ -314,7 +327,11 @@ fn forms_over(
 #[test]
 fn a_width_gives_one_form_whichever_way_the_window_got_there() {
     let widths: Vec<u16> = (360..=556).step_by(4).collect();
-    for folder in [FITTING_FOLDER, FITS_ONLY_WITH_GLYPH_FOLDER, STAYS_CUT_FOLDER] {
+    for folder in [
+        FITTING_FOLDER,
+        FITS_ONLY_WITH_GLYPH_FOLDER,
+        STAYS_CUT_FOLDER,
+    ] {
         let app = folded_window(folder);
         let growing = forms_over(&app, &widths);
         let reversed: Vec<u16> = widths.iter().rev().copied().collect();
@@ -322,7 +339,10 @@ fn a_width_gives_one_form_whichever_way_the_window_got_there() {
         shrinking.reverse();
         assert_eq!(growing, shrinking, "{folder}");
         if folder == FITTING_FOLDER {
-            assert!(growing.iter().all(|(_, pill)| return *pill > TARGET_PX), "never changes: {growing:?}");
+            assert!(
+                growing.iter().all(|(_, pill)| return *pill > TARGET_PX),
+                "never changes: {growing:?}"
+            );
         }
     }
 }
@@ -373,8 +393,12 @@ fn open_pill_markup() -> String {
 fn the_glyph_only_button_keeps_its_tooltip_and_its_spoken_name() {
     let markup = open_pill_markup();
     // The pill's own component, from its declaration to the header that first uses it.
-    let start = markup.find("component OpenPill inherits Rectangle").expect("the pill is declared");
-    let end = markup.find("export component CoverTopRow").expect("the cover header follows the pill");
+    let start = markup
+        .find("component OpenPill inherits Rectangle")
+        .expect("the pill is declared");
+    let end = markup
+        .find("export component CoverTopRow")
+        .expect("the cover header follows the pill");
     let pill = &markup[start..end];
     assert!(
         pill.contains("Tooltip {"),
