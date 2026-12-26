@@ -12,6 +12,8 @@
 mod gate_slot_fixture_load;
 #[path = "gate_slot_support/gate_slot_legacy_asserts.rs"]
 mod gate_slot_legacy_asserts;
+#[path = "gate_slot_support/gate_slot_legacy_hold_cases.rs"]
+mod gate_slot_legacy_hold_cases;
 #[path = "gate_slot_support/gate_slot_normalize.rs"]
 mod gate_slot_normalize;
 #[path = "gate_slot_support/gate_slot_old_holder.rs"]
@@ -58,30 +60,13 @@ fn replay_row(
     let slot_file: std::path::PathBuf = root.join("slot-1.lock");
     let slot_text: &str = slot_file.to_str().expect("UTF-8 fixture path");
     match setup {
-        "absent" => {
-            let standing = probe_legacy_lock_default(slot_text, true).expect("absent probe");
-            assert_standing(id, standing, value);
-            assert_eq!(
-                file_exists(slot_file.as_path()),
-                expected_bool(value, "exists")
-            );
-        }
-        "free-file" => {
-            fs::write(slot_file.as_path(), "").expect("empty lock file");
-            let standing = probe_legacy_lock_default(slot_text, true).expect("retire free file");
-            assert_standing(id, standing, value);
-            assert_eq!(
-                file_exists(slot_file.as_path()),
-                expected_bool(value, "exists")
-            );
-        }
-        "free-probe-only" => {
-            fs::write(slot_file.as_path(), "").expect("empty lock file");
-            let standing = probe_legacy_lock_default(slot_text, false).expect("probe only");
-            assert_standing(id, standing, value);
-            assert_eq!(
-                file_exists(slot_file.as_path()),
-                expected_bool(value, "exists")
+        "absent" | "free-file" | "free-probe-only" => {
+            gate_slot_legacy_hold_cases::replay_absent_or_free_slot(
+                id,
+                setup,
+                slot_file.as_path(),
+                slot_text,
+                value,
             );
         }
         "held" => {
@@ -245,57 +230,20 @@ fn replay_row(
             );
         }
         "create-missing" => {
-            let first = hold_legacy_lock(&HoldLegacyLockInput {
-                path: slot_text,
-                create: true,
-                program: None,
-                attempts_left: None,
-            })
-            .expect("create missing hold");
-            let LegacyHold::Kept {
-                mut lock,
-            } = first
-            else {
-                panic!("{id}: expected kept");
-            };
-            let during = probe_legacy_lock_default(slot_text, false).expect("during");
-            lock.release();
-            let after = probe_legacy_lock_default(slot_text, false).expect("after");
-            assert_eq!(
-                during.as_str(),
-                gate_slot_fixture_load::text(value, "during"),
-                "{id}: during"
-            );
-            assert_eq!(
-                after.as_str(),
-                gate_slot_fixture_load::text(value, "after"),
-                "{id}: after"
-            );
-            assert_eq!(
-                file_exists(slot_file.as_path()),
-                expected_bool(value, "exists")
+            gate_slot_legacy_hold_cases::replay_create_missing(
+                id,
+                slot_file.as_path(),
+                slot_text,
+                value,
             );
         }
         "busy-and-missing" => {
-            let mut holder = gate_slot_old_holder::start_old_holder(slot_file.as_path());
-            let busy = hold_legacy_lock(&HoldLegacyLockInput {
-                path: slot_text,
-                create: true,
-                program: None,
-                attempts_left: None,
-            })
-            .expect("busy hold");
-            assert!(matches!(busy, LegacyHold::Busy), "{id}: busy");
-            holder.kill();
-            let missing_path: std::path::PathBuf = root.join("missing");
-            let missing = hold_legacy_lock(&HoldLegacyLockInput {
-                path: missing_path.to_str().expect("UTF-8 path"),
-                create: false,
-                program: None,
-                attempts_left: None,
-            })
-            .expect("missing hold");
-            assert!(matches!(missing, LegacyHold::Absent), "{id}: absent");
+            gate_slot_legacy_hold_cases::replay_busy_and_missing(
+                id,
+                root,
+                slot_file.as_path(),
+                slot_text,
+            );
         }
         other => {
             if other.starts_with("fake-flock") {
