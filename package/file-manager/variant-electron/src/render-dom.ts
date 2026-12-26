@@ -17,6 +17,7 @@
 
 import { computeColumnLayouts, } from './bands.js';
 import type { BridgeFileEntry, } from './bridge-types.js';
+import { fillPaneListing, } from './fill-pane-listing.js';
 import {
   paneById,
   type Pane,
@@ -255,84 +256,6 @@ function buildPaneElement(
   }
 
   return section;
-}
-
-/**
- Fills a directory pane's list body from its fetched listing, once.
- 
- @param handlers - Renderer callbacks for entry events.
- 
- @param pane - Model pane owning the list.
- 
- @param paneElement - Pane section element to fill.
- 
- @param stores - Renderer stores holding the listing.
- 
- @example
- ```ts
- fillPaneListing({ handlers, pane, paneElement, stores });
- ```
- */
-function fillPaneListing(
-  {
-    handlers,
-    pane,
-    paneElement,
-    stores,
-  }: {
-    readonly handlers: PaneEventHandlers;
-    readonly pane: Pane;
-    readonly paneElement: HTMLElement;
-    readonly stores: RendererStores;
-  },
-): void {
-  /**
-   List body element of the pane, absent for preview panes.
-   */
-  const list = paneElement.querySelector<HTMLUListElement>('.pane-list',);
-
-  if ((!(list instanceof HTMLUListElement)) || (list.dataset
-    .filled
-    === '1'))
-    return;
-
-  /**
-   Fetched listing entries for this pane, absent while loading.
-   */
-  const entries = stores.listings
-    .get(pane.id,);
-
-  if (entries === undefined)
-    return;
-
-  list.dataset
-    .filled = '1';
-  entries.forEach(function appendEntry(
-    entry,
-    index,
-  ): void {
-    /**
-     One listing row.
-     */
-    const item = document.createElement('li',);
-    item.className = 'entry';
-    item.dataset
-      .index = String(index,);
-    item.dataset
-      .kind = entry.kind;
-    item.textContent = entry.name;
-    item.addEventListener(
-      'click',
-      function openFromPointer(event,): void {
-        handlers.onEntryOpen({
-          entry,
-          forceDuplicate: event.ctrlKey,
-          paneId: pane.id,
-        },);
-      },
-    );
-    list.append(item,);
-  },);
 }
 
 //endregion Pane element construction
