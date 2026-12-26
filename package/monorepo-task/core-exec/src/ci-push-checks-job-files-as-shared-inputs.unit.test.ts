@@ -434,7 +434,7 @@ await describe({
               },),).toBe(false,);
               expect(selectsAll({ path: RELEASE_PROGRAM, },),).toBe(true,);
               expect(selectsAll({
-                path: 'pants.toml',
+                path: 'BUILD',
                 jobFiles: [JOB_PROGRAM,],
               },),).toBe(true,);
             }

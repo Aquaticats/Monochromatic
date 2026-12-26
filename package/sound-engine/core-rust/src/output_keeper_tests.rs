@@ -17,18 +17,18 @@ use std::time::{
     Instant,
 };
 
+use crate::MeterSnapshot;
 use crate::output::{
     Flow,
     OpenSoundOutput,
     OutputError,
     SoundOutput,
 };
+use crate::output_keeper::OutputKeeper;
 use crate::output_notice::{
     OutputNotice,
     PausedOutput,
 };
-use crate::output_keeper::OutputKeeper;
-use crate::MeterSnapshot;
 
 /// What the fake output's shared state holds.
 #[derive(Default)]
@@ -49,7 +49,12 @@ struct FakeOutput {
 
 impl SoundOutput for FakeOutput {
     fn flow(&self) -> Flow {
-        return self.state.lock().expect("state").flow.unwrap_or(Flow::Flowing);
+        return self
+            .state
+            .lock()
+            .expect("state")
+            .flow
+            .unwrap_or(Flow::Flowing);
     }
 
     fn open(
@@ -124,7 +129,10 @@ fn turn_until(
     let deadline = Instant::now() + Duration::from_secs(10);
     let mut all = Vec::new();
     while !done(&all) {
-        assert!(Instant::now() < deadline, "the keeper did not finish: {all:?}");
+        assert!(
+            Instant::now() < deadline,
+            "the keeper did not finish: {all:?}"
+        );
         all.extend(keeper.tend_output(now, playing, false, paused));
         std::thread::sleep(Duration::from_millis(1));
     }
@@ -137,16 +145,45 @@ fn a_lost_output_is_told_and_a_new_one_is_adopted() {
     let mut keeper = OutputKeeper::new(Some(output));
     let calls = Arc::new(AtomicUsize::new(0));
     let now = Instant::now();
-    keeper.start_finding(opening_fake(Arc::clone(&calls), Arc::new(AtomicBool::new(false))), std::thread::current(), now);
-    let first = turn_until(&mut keeper, now, true, PausedOutput::KeepTrying, |first_seen| return first_seen.iter().any(|notice| return *notice == OutputNotice::Back));
+    keeper.start_finding(
+        opening_fake(Arc::clone(&calls), Arc::new(AtomicBool::new(false))),
+        std::thread::current(),
+        now,
+    );
+    let first = turn_until(
+        &mut keeper,
+        now,
+        true,
+        PausedOutput::KeepTrying,
+        |first_seen| {
+            return first_seen
+                .iter()
+                .any(|notice| return *notice == OutputNotice::Back);
+        },
+    );
     assert!(first.contains(&OutputNotice::Back));
     assert!(keeper.output().is_some());
     state.lock().expect("state").lost = true;
-    let notices = keeper.tend_output(now + Duration::from_secs(1), true, false, PausedOutput::KeepTrying);
+    let notices = keeper.tend_output(
+        now + Duration::from_secs(1),
+        true,
+        false,
+        PausedOutput::KeepTrying,
+    );
     assert!(notices.contains(&OutputNotice::Lost));
     assert!(keeper.output().is_none());
     let later = now + Duration::from_secs(1) + sound_output_recovery::SETTLE_AFTER_LOSS;
-    let back = turn_until(&mut keeper, later, true, PausedOutput::KeepTrying, |second_seen| return second_seen.iter().any(|notice| return *notice == OutputNotice::Back));
+    let back = turn_until(
+        &mut keeper,
+        later,
+        true,
+        PausedOutput::KeepTrying,
+        |second_seen| {
+            return second_seen
+                .iter()
+                .any(|notice| return *notice == OutputNotice::Back);
+        },
+    );
     assert!(back.contains(&OutputNotice::Back));
     assert_eq!(calls.load(Ordering::Acquire), 1);
 }
@@ -165,8 +202,16 @@ fn a_refused_start_is_told_with_its_reason() {
     let mut keeper = OutputKeeper::new(None);
     let now = Instant::now();
     let calls = Arc::new(AtomicUsize::new(0));
-    keeper.start_finding(opening_fake(Arc::clone(&calls), Arc::new(AtomicBool::new(true))), std::thread::current(), now);
-    let notices = turn_until(&mut keeper, now, true, PausedOutput::KeepTrying, |seen| return seen.iter().any(|notice| return matches!(notice, OutputNotice::Told { .. })));
+    keeper.start_finding(
+        opening_fake(Arc::clone(&calls), Arc::new(AtomicBool::new(true))),
+        std::thread::current(),
+        now,
+    );
+    let notices = turn_until(&mut keeper, now, true, PausedOutput::KeepTrying, |seen| {
+        return seen
+            .iter()
+            .any(|notice| return matches!(notice, OutputNotice::Told { .. }));
+    });
     assert!(notices.contains(&OutputNotice::Told {
         asked: false,
         reason: "no device".to_string(),
@@ -179,8 +224,16 @@ fn paused_try_once_waits_after_a_refusal_and_keep_trying_tries_again() {
     let mut keeper = OutputKeeper::new(None);
     let now = Instant::now();
     let calls = Arc::new(AtomicUsize::new(0));
-    keeper.start_finding(opening_fake(Arc::clone(&calls), Arc::new(AtomicBool::new(true))), std::thread::current(), now);
-    turn_until(&mut keeper, now, false, PausedOutput::TryOnce, |seen| return seen.iter().any(|notice| return matches!(notice, OutputNotice::Told { .. })));
+    keeper.start_finding(
+        opening_fake(Arc::clone(&calls), Arc::new(AtomicBool::new(true))),
+        std::thread::current(),
+        now,
+    );
+    turn_until(&mut keeper, now, false, PausedOutput::TryOnce, |seen| {
+        return seen
+            .iter()
+            .any(|notice| return matches!(notice, OutputNotice::Told { .. }));
+    });
     assert_eq!(calls.load(Ordering::Acquire), 1);
     let far = now + Duration::from_secs(3600);
     keeper.tend_output(far, false, false, PausedOutput::TryOnce);
@@ -188,7 +241,10 @@ fn paused_try_once_waits_after_a_refusal_and_keep_trying_tries_again() {
     keeper.tend_output(far, false, false, PausedOutput::KeepTrying);
     let deadline = Instant::now() + Duration::from_secs(10);
     while calls.load(Ordering::Acquire) < 2 {
-        assert!(Instant::now() < deadline, "the second attempt did not start");
+        assert!(
+            Instant::now() < deadline,
+            "the second attempt did not start"
+        );
         std::thread::sleep(Duration::from_millis(1));
     }
     return;
