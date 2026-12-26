@@ -6836,7 +6836,9 @@ and every step reads the state a kill at the step before it leaves:
   overwriting:
   a dead `index.lock` goes on the package's proof that no live Git holds it
   (a live lock is refused and nothing changes),
-  the index is written from the commit with `git read-tree HEAD` without touching files,
+  the index is written from the commit with `git read-tree HEAD` where none stands,
+  without touching files,
+  and a standing index keeps what a person staged,
   `git ls-files --deleted -z` names the missing tracked files,
   and `git checkout-index -z --stdin` creates only those,
   so every standing file stays byte for byte;

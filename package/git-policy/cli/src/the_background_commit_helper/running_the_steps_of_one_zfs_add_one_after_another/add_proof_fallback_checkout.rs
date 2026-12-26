@@ -275,7 +275,7 @@ pub(super) fn release_and_checkout_with_git(
         steps.route.destination.as_path(),
     )
     .map_err(StepRefusal::refused)?;
-    if !entries_beside_the_pointer(steps.route.destination.as_path()).is_empty() {
+    if !entries_beside_the_pointer(steps.route.destination.as_path())?.is_empty() {
         finish_the_checkout_keeping_files(
             steps,
             steps.route.destination.as_path(),

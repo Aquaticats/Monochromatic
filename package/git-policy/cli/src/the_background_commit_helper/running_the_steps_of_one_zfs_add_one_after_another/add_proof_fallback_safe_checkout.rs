@@ -72,17 +72,34 @@ pub(super) fn hold_fallback_step(
 ///  a person's file,
 ///  or both;
 ///  the safe finish keeps them and writes only what is missing.
+///  A folder that cannot be listed is no empty folder:
+///  the checkout an empty one gets would write over whatever stands there.
+///
+/// # Errors
+/// The folder cannot be opened or listed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const standing = entriesOf(slot).filter((name) => name !== '.git');
 /// ```
-pub(super) fn entries_beside_the_pointer(slot: &Path) -> Vec<OsString> {
-    let Ok(folder) = open_folder(slot) else {
-        return Vec::new();
+pub(super) fn entries_beside_the_pointer(slot: &Path) -> Result<Vec<OsString>, StepRefusal> {
+    let folder: std::fs::File = match open_folder(slot) {
+        Ok(folder) => folder,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the folder {} cannot be opened ({error}), so nobody can say whether files stand in it, and Git's own checkout did not run",
+                slot.display()
+            )));
+        }
     };
-    let Ok(names) = entry_names(&folder) else {
-        return Vec::new();
+    let names: Vec<OsString> = match entry_names(&folder) {
+        Ok(names) => names,
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the folder {} cannot be listed ({error}), so nobody can say whether files stand in it, and Git's own checkout did not run",
+                slot.display()
+            )));
+        }
     };
     let mut standing: Vec<OsString> = Vec::new();
     for name in names {
@@ -90,7 +107,7 @@ pub(super) fn entries_beside_the_pointer(slot: &Path) -> Vec<OsString> {
             standing.push(name);
         }
     }
-    return standing;
+    return Ok(standing);
 }
 
 /// What:
@@ -177,11 +194,14 @@ fn run_git_in_the_slot(
 
 /// What:
 ///  Finish Git's own checkout in a slot that already holds files without writing over any of them:
-///  write the index from the commit,
+///  write the index from the commit where none stands,
 ///  then create only the tracked files that are missing.
 /// Why:
 ///  Files stand in the slot from a killed checkout or a person's work;
 ///  a hard reset would overwrite them.
+///  An index that stands can hold what a person staged after the checkout ended,
+///  when a later Git command died and left the lock this pass cleared,
+///  so it is kept as it is.
 ///  Every file that stands stays byte for byte,
 ///  and one line says how many entries were already there and that `git status` shows those that differ.
 ///
@@ -191,7 +211,7 @@ fn run_git_in_the_slot(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const standing = entriesBesideThePointer(slot).length;
-/// git(['read-tree', 'HEAD']);
+/// if (!exists(join(admin, 'index'))) git(['read-tree', 'HEAD']);
 /// const missing = git(['ls-files', '--deleted', '-z']).stdout;
 /// if (missing.length) git(['checkout-index', '-z', '--stdin'], { input: missing });
 /// ```
@@ -200,14 +220,17 @@ pub(super) fn finish_the_checkout_keeping_files(
     slot: &Path,
     admin: &Path,
 ) -> Result<(), StepRefusal> {
-    let standing: usize = entries_beside_the_pointer(slot).len();
-    let read: GitOutput = run_git_in_the_slot(steps, slot, admin, &["read-tree", "HEAD"], None)?;
-    if !read.succeeded() {
-        return Err(StepRefusal::refused(format!(
-            "Git's own checkout in {} did not succeed writing its index ({})",
-            slot.display(),
-            read.error_text()
-        )));
+    let standing: usize = entries_beside_the_pointer(slot)?.len();
+    if std::fs::symlink_metadata(admin.join("index")).is_err() {
+        let read: GitOutput =
+            run_git_in_the_slot(steps, slot, admin, &["read-tree", "HEAD"], None)?;
+        if !read.succeeded() {
+            return Err(StepRefusal::refused(format!(
+                "Git's own checkout in {} did not succeed writing its index ({})",
+                slot.display(),
+                read.error_text()
+            )));
+        }
     }
     let listed: GitOutput =
         run_git_in_the_slot(steps, slot, admin, &["ls-files", "--deleted", "-z"], None)?;

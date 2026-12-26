@@ -20,6 +20,7 @@
 /// ```ts
 /// import { resumeAProofSettle, type ResumedSettle } from './add_proof_settle';
 /// ```
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_fallback_safe_checkout::entries_beside_the_pointer;
 use super::super::add_proof_settle::{
     ResumedSettle,
     resume_a_proof_settle,
@@ -387,8 +388,34 @@ fn a_rerun_after_an_interrupted_checkout_ends_with_a_whole_worktree() {
 /// ```
 #[test]
 fn a_rerun_after_a_finished_checkout_keeps_edits_stages_a_commit_and_an_untracked_file() {
-    let root: PathBuf =
-        std::fs::canonicalize(fixture("fallback-rerun-keeps-work")).expect("the root");
+    a_rerun_keeps_the_persons_work("fallback-rerun-keeps-work", false);
+}
+
+/// The same work stays when a Git command of the person died in the finished worktree and left its `index.lock`:
+/// the lock goes,
+/// and the index with the staged change is not written anew.
+#[test]
+fn a_rerun_at_a_dead_lock_beside_a_finished_index_keeps_the_staged_change() {
+    a_rerun_keeps_the_persons_work("fallback-rerun-dead-lock-keeps-stage", true);
+}
+
+/// A slot folder that cannot be listed is refused and never taken for an empty one,
+/// whose checkout would write over what stands there.
+#[test]
+fn a_slot_folder_that_cannot_be_listed_is_not_taken_for_empty() {
+    let root: PathBuf = std::fs::canonicalize(fixture("fallback-unlisted-slot")).expect("the root");
+    let refused = entries_beside_the_pointer(root.join("no-such-folder").as_path());
+    assert!(refused.is_err(), "the unreadable folder is refused");
+    remove(root.as_path());
+}
+
+/// Run the same add again at a slot whose checkout ended and where a person worked,
+/// with or without a dead `index.lock` beside the index.
+fn a_rerun_keeps_the_persons_work(
+    fixture_name: &str,
+    a_dead_lock_stands: bool,
+) {
+    let root: PathBuf = std::fs::canonicalize(fixture(fixture_name)).expect("the root");
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
     std::fs::write(repo.join("kept.txt"), b"kept\n").expect("the first tracked file");
@@ -490,6 +517,9 @@ fn a_rerun_after_a_finished_checkout_keeps_edits_stages_a_commit_and_an_untracke
     git(slot.as_path(), &["add", "--", "second.txt"]);
     std::fs::write(slot.join("kept.txt"), b"edited in slot\n").expect("the edited file");
     std::fs::write(slot.join("untracked.txt"), b"untracked in slot\n").expect("the untracked file");
+    if a_dead_lock_stands {
+        std::fs::write(registration.join("index.lock"), b"").expect("the dead lock");
+    }
     let route: RouteFacts = RouteFacts {
         source_root: repo.clone(),
         common_dir: common.clone(),
