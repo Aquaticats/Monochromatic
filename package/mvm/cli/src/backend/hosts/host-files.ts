@@ -271,7 +271,8 @@ export function scriptWords({
 //region Files
 
 /**
- Reads a text file on the host, or answers empty text when it stands not there.
+ Reads a file's bytes on the host, or answers no bytes when it stands not
+ there. The host sends base64, so no host text encoding touches the file.
 
  @param alias - SSH alias of the host
 
@@ -279,7 +280,53 @@ export function scriptWords({
 
  @param path - file path
 
- @returns file content, or empty text when absent
+ @returns file bytes, or an empty buffer when absent
+
+ @example
+ ```ts
+ const bytes = await readHostBytes({ alias: 'a-host', os: 'macos', path: '/a/notes.json' });
+ ```
+ */
+export async function readHostBytes({
+  alias,
+  os,
+  path,
+}: {
+  readonly alias: string;
+  readonly os: HostOs;
+  readonly path: string;
+},): Promise<Buffer> {
+  /**
+   What the read answered.
+   */
+  const answer = await runOnHost({
+    alias,
+    words: scriptWords({
+      macScript: `if [ -f ${posixQuote(path,)} ]; then base64 < ${posixQuote(path,)} | tr -d '\\n\\r'; fi`,
+      os,
+      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { [Console]::Out.Write([Convert]::ToBase64String([IO.File]::ReadAllBytes(${powerShellQuote(path,)}))) }`,
+    },),
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+  }
+  return Buffer.from(
+    answer.stdout,
+    'base64',
+  );
+}
+
+/**
+ Reads a text file on the host as UTF-8 from its bytes, or answers empty text
+ when it stands not there.
+
+ @param alias - SSH alias of the host
+
+ @param os - host operating system
+
+ @param path - file path
+
+ @returns file content as UTF-8 text, or empty text when absent
 
  @example
  ```ts
@@ -295,21 +342,11 @@ export async function readHostText({
   readonly os: HostOs;
   readonly path: string;
 },): Promise<string> {
-  /**
-   What the read answered.
-   */
-  const answer = await runOnHost({
+  return (await readHostBytes({
     alias,
-    words: scriptWords({
-      macScript: `if [ -f ${posixQuote(path,)} ]; then cat -- ${posixQuote(path,)}; fi`,
-      os,
-      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { [Console]::Out.Write((Get-Content -LiteralPath ${powerShellQuote(path,)} -Raw)) }`,
-    },),
-  },);
-  if (answer.status !== 0) {
-    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
-  }
-  return answer.stdout;
+    os,
+    path,
+  },)).toString('utf8',);
 }
 
 /**
