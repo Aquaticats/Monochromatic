@@ -42,8 +42,8 @@ use git_policy_cli::running_every_check_in_order::fixing_markdown_in_process::ma
     RemainingFinding,
     interpret_embedded_run,
 };
-/// Import the bound on the fixed source of one run,
-/// which the wrapper shares with its plain file reads.
+/// Import the bound on a fixed file,
+/// which the wrapper also uses for reading plain files and keeps in a file of its own.
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
 /// Import the finding event and its renderer.
 use git_policy_cli::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, PolicyEvent};

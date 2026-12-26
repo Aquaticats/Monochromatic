@@ -88,7 +88,12 @@ env:
 jobs:
   plan:
     name: plan the push checks
-    runs-on: ubuntu-latest
+# Every other job waits for this one, so it does not stand in GitHub's queue: on 2026-12-26 a plan waited over 15 minutes
+# for one of GitHub's machines, and a Namespace machine comes in about ten seconds. The daily run, which nobody waits for,
+# and a pull request from a fork stay on GitHub's machines, and every run does while the repository variable
+# PUSH_CHECKS_ON_GITHUB_MACHINES is "true", the way back when Namespace is down or its minutes are used up
+# (doc/decision/ci-provider.md).
+    runs-on: ${{ (github.event_name == 'schedule' || github.event.pull_request.head.repo.fork || vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-2x4-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-plan"]') }}
     timeout-minutes: 30
 # This checkout asks for the files only after its fetch, and the action tries no such request again.
     env:
@@ -406,6 +411,13 @@ jobs:
       check-windows-firewall-tests-fail: ${{ steps.plan.outputs.check-windows-firewall-tests-fail }}
       check-windows-firewall-tests-reason: ${{ steps.plan.outputs.check-windows-firewall-tests-reason }}
     steps:
+      - name: Take the checkout the last plan left
+# A Namespace machine keeps the folder on its cache volume, so a plan fetches only what is new: the job took 10 seconds
+# with it and 85 without (run 51948310189). The volume is saved only when the job ends green.
+        if: ${{ startsWith(runner.name, 'nsc-') }}
+        run: |
+          sudo install --directory --owner=runner --group=runner /cache/checkout
+          sudo mount --bind /cache/checkout "$GITHUB_WORKSPACE"
       - name: Check out this commit
         id: checkout
         continue-on-error: true
@@ -415,20 +427,28 @@ jobs:
 # 654 seconds. The limit ends it after a minute, and the next step starts over without one.
           GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
         with:
-# A partial clone: the plan reads file contents, never a blob of a commit it does not hold, and the fetch below
-# brings the commits its ranges are measured against.
+# A partial clone with every commit: the plan reads file contents, never a blob of a commit it does not hold, and measures
+# its ranges against the history of main. All of it at once took 49 seconds on an empty folder where one commit and then
+# the history took 78, and it leaves no commit whose parents a later plan would miss.
           filter: blob:none
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
+      - name: Empty the kept folder after a failed checkout
+        if: ${{ steps.checkout.outcome == 'failure' && startsWith(runner.name, 'nsc-') }}
+        run: sudo find /cache/checkout -mindepth 1 -delete
       - name: Check out this commit again after a failed download
         if: ${{ steps.checkout.outcome == 'failure' }}
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           filter: blob:none
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
-      - name: Fetch the history the ranges are measured against
-        run: git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main
+      - name: Pack what the last plans fetched
+# Each plan leaves a pack in the kept folder. Of three ways tried in run 51949142577 on thirty packs this one left three in
+# under a second and a whole repository; `git maintenance`'s incremental repack left one that `git fsck` refused.
+        if: ${{ startsWith(runner.name, 'nsc-') }}
+        continue-on-error: true
+        run: git repack -d --geometric=2 --write-midx
       - name: Decide which checks this run needs and where each one starts
         id: plan
         env:
@@ -2238,7 +2258,8 @@ jobs:
 # It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, also a
 # job its own failed check turned red.
     if: always()
-    runs-on: ubuntu-latest
+# On the machine the plan takes, for the same reason: a run is not over before this job is.
+    runs-on: ${{ (github.event_name == 'schedule' || github.event.pull_request.head.repo.fork || vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && 'ubuntu-latest' || 'nscloud-ubuntu-26.04-amd64-2x4' }}
     timeout-minutes: 5
 # This checkout asks for the files only after its fetch, and the action tries no such request again.
     env:

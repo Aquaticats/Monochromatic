@@ -31,6 +31,7 @@ import {
   repeatCommandsOf,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region Reading the workflow as the runner does
 
@@ -110,11 +111,6 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'fuzz',
   'windows-firewall-tests',
 ]);
-/**
- The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own
- deepening refreshes.
- */
-const FETCH_STEP_NAME = 'Fetch the history the ranges are measured against';
 /**
  The quick job's step that makes the one checkout every push reads.
  */
@@ -2282,23 +2278,17 @@ await describe({
       name: 'the history the plan deepens',
       children: [
         it({
-          name: 'checks out this commit one commit deep and blobless, fetches main, and runs the plan after that fetch',
+          name: 'checks out this commit without file contents and with every commit, and runs the plan after it',
           fn: async () => {
             /**
              The plan job's steps, in the order the file declares them.
              */
             const steps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
             /**
-             Where each of the three steps this region is about stands, so their order is part of the case.
+             Where the checkout stands, so the order is part of the case.
              */
             const checkoutAt = steps.findIndex(function isCheckout(step: WorkflowStep,): boolean {
               return step.fields.get('name',) === CHECKOUT_STEP_NAME;
-            },);
-            /**
-             Where the step that fetches main stands.
-             */
-            const fetchAt = steps.findIndex(function isFetch(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === FETCH_STEP_NAME;
             },);
             /**
              Where the plan runs.
@@ -2307,22 +2297,76 @@ await describe({
               return step.fields.get('id',) === 'plan';
             },);
             expect(checkoutAt,).toBeGreaterThanOrEqual(0,);
-            expect(fetchAt,).toBeGreaterThan(checkoutAt,);
-            expect(planAt,).toBeGreaterThan(fetchAt,);
+            expect(planAt,).toBeGreaterThan(checkoutAt,);
             /**
              The checkout step's own lines, which hold its inputs one depth below `with:`.
              */
             const checkout = (steps[checkoutAt]?.lines ?? []).join('\n',);
             expect(checkout,).toContain('uses: actions/checkout@',);
             expect(checkout,).toContain('filter: blob:none',);
-            expect(checkout,).toContain('fetch-depth: 1',);
+            // One commit at a time would leave a kept checkout commits whose parents a later plan misses.
+            expect(checkout,).toContain('fetch-depth: 0',);
             expect(checkout,).toContain('persist-credentials: false',);
-            expect((steps[fetchAt]?.fields.get('run',) ?? ''),).toBe(
-              'git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main',
-            );
             expect((steps[planAt]?.fields.get('run',) ?? ''),).toBe(
               'node package/monorepo-task/core-exec/src/ci-push-checks.ts',
             );
+          },
+        },),
+        it({
+          name: 'takes the checkout the last plan left before it checks out, on a Namespace machine alone, and empties it after a failed checkout',
+          fn: async () => {
+            /**
+             The plan job's steps, in the order the file declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            /**
+             What each step is named.
+             */
+            const names = steps.map(function nameOf(step: WorkflowStep,): string {
+              return step.fields.get('name',) ?? '';
+            },);
+            expect(names.slice(0, 4,),).toStrictEqual([
+              'Take the checkout the last plan left',
+              CHECKOUT_STEP_NAME,
+              'Empty the kept folder after a failed checkout',
+              'Check out this commit again after a failed download',
+            ],);
+            expect(names[4],).toBe('Pack what the last plans fetched',);
+            expect((steps[4]?.lines ?? []).join('\n',),).toContain('continue-on-error: true',);
+            expect((steps[0]?.lines ?? []).join('\n',),).toContain(`if: \${{ startsWith(runner.name, 'nsc-') }}`,);
+            expect((steps[2]?.lines ?? []).join('\n',),)
+              .toContain(`if: \${{ steps.checkout.outcome == 'failure' && startsWith(runner.name, 'nsc-') }}`,);
+          },
+        },),
+        it({
+          name: 'plans and ends a run on Namespace machines, and leaves the daily run, a fork and the way back to GitHub\'s',
+          fn: async () => {
+            for (const id of [
+              PLAN_JOB,
+              'status',
+            ]) {
+              /**
+               The machine the job asks for.
+               */
+              const runsOn = valueOfKey({
+                lines: jobHeaderOf({ job: jobOf({ id, },), },),
+                key: 'runs-on',
+              },) ?? '';
+              /**
+               The machine when the condition holds, and the other one.
+               */
+              const [
+                onGitHub,
+                elsewhere = '',
+                ...more
+              ] = machinesChosenBy(runsOn,);
+              expect(onGitHub,).toBe(RUNNER_OF_PLATFORM.get('linux',),);
+              expect(elsewhere.startsWith('nscloud-ubuntu',),).toBe(true,);
+              expect(more,).toStrictEqual([],);
+              expect(runsOn,).toContain(
+                "(github.event_name == 'schedule' || github.event.pull_request.head.repo.fork || vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true')",
+              );
+            }
           },
         },),
       ],
