@@ -31,6 +31,24 @@ the player's log times are also UTC.
 A detach in the guest is a QEMU USB device removal,
 not a cable.
 
+**Written by Claude.**
+The machine and its disk were destroyed at 09:34:52Z on 2026-12-26:
+`mvm --backend gcloud destroy mp-usbwin-1` ended `mvm-mp-usbwin-1`.
+Verified afterwards:
+`mvm --backend gcloud list --prefix mp-usbwin-1` said no VM begins the prefix;
+`mvm --backend gcloud leftovers` named no usbwin template;
+`gcloud compute instances`,
+`disks`,
+`images`,
+`snapshots`,
+`addresses`,
+`firewall-rules`,
+`networks`,
+`networks subnets` and `routers` lists,
+filtered by `name~usbwin`,
+were empty;
+and `gcloud storage buckets list` showed no usbwin bucket.
+
 ## Case 1: ejected in Explorer while the songs are measured
 
 **Written by Claude.**
