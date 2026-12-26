@@ -785,15 +785,14 @@ fn a_file_hard_linked_from_a_stage_after_the_registration_folder_is_unchanged() 
 }
 
 /// What:
-///  A build folder filled after the record and moved into the worktree whole leaves its file unchanged.
+///  A build folder filled after the registration folder and moved into the worktree whole leaves its file unchanged.
 /// Why:
-///  The service's prewarm copies the source build file into a staging folder after the record,
+///  The service's prewarm copies the source build file into a staging folder,
 ///  giving it a new inode after the registration folder and the source's older time,
-///  and the rename moves the whole folder into place after the record.
+///  and the rename moves the whole folder into place before the add's record.
 #[test]
-fn a_build_folder_filled_after_the_record_and_moved_into_the_worktree_whole_is_unchanged() {
+fn a_build_folder_filled_after_the_registration_folder_and_moved_into_the_worktree_whole_is_unchanged() {
     let scene: CopyScene = copy_scene("unchanged-ordinary-prewarm-folder");
-    let add: AddMoment = add_moment_after_record(&scene);
     let staging: PathBuf = scene.root.join("target-staging");
     let staged_file: PathBuf = staging.join("debug/artifact.rlib");
     std::fs::create_dir_all(staged_file.parent().expect("a parent folder"))
@@ -803,6 +802,7 @@ fn a_build_folder_filled_after_the_record_and_moved_into_the_worktree_whole_is_u
     let target: PathBuf = scene.worktree.join("target");
     std::fs::rename(staging.as_path(), target.as_path())
         .expect("the folder moves into place whole");
+    let add: AddMoment = add_moment_after_record(&scene);
     assert!(
         unchanged_since(
             scene.worktree.as_path(),
