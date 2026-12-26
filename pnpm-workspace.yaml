@@ -114,7 +114,7 @@ catalog:
   '@types/semver': '>=7.8.0'
   '@types/sinon': '>=22.0.2'
   '@types/sinon-chai': '>=4.0.1'
-  '@types/ws': '>=8.5.10'
+  '@types/ws': '>=8.18.2'
   '@types/three': '>=0.182.0'
   '@valibot/to-json-schema': '>=1.8.1'
   'ajv': '>=8.20.0'

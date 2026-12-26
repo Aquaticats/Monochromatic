@@ -938,6 +938,45 @@ To retry for one package,
 run `launcher exec -- node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
 with its own directory.
 
+#### The plugin bundles GitHub built
+
+When the commits this run landed moved `pnpm-lock.yaml` or `browserslist-data.lock.json`,
+the check phase calls `takePluginBundlesForUpdate` in `src/daily-update-plugin-bundles.ts`.
+It looks for a finished `push-checks` run of the last update commit whose `plugin-bundles` step failed,
+reading only runs started by `push`,
+`schedule` or `workflow_dispatch`,
+never a pull request's.
+When no run of that commit holds a result,
+because a newer push on `main` replaced its waiting run,
+it makes a temporary branch at the commit,
+starts `push-checks.yml` on that branch with only `checks=plugin-bundles`,
+waits for the run within the workflow's own job timeouts,
+and removes the branch.
+That costs one workflow run for the commit,
+with the plan job and the quick job building every bundle because a manual
+run reads the whole tree,
+plus up to the wait bound of the step.
+
+A red run's `plugin-bundles-built` artifact is downloaded into the update's scratch folder through the same artifact
+readers the take command uses,
+refused whole when a path leaves the committed bundle folders or is not a regular file,
+and filtered per plugin.
+A plugin is left as it is,
+and named in the journal and the notice,
+when its own files or a lock file changed since
+the update commit,
+so a newer state on `main` is never overwritten.
+A plugin that holds uncommitted changes is left as it is too,
+and a commit that is refused puts the files back as they were.
+The remaining files are written and committed together with their explicit paths as
+`chore(*): daily update of the plugin bundle files GitHub built`.
+No bundle is built on this computer.
+A missing run,
+a missing artifact,
+a failed bundle build,
+a refused commit or GitHub not answering fails this step
+with its reason in the journal and the notice and holds up nothing else the update does.
+
 What no run of the update sees,
 and the checks it ran here until 2026-12-25 did:
 
@@ -950,6 +989,8 @@ and the checks it ran here until 2026-12-25 did:
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-github-checks.unit.test.ts` covers what is read and what it opens,
+`src/daily-update-plugin-bundles.unit.test.ts` and
+`src/daily-update-plugin-bundles-failures.unit.test.ts` cover taking the plugin bundles for the update commit,
 `src/daily-update-issues.unit.test.ts` the issue and its publishing,
 `src/daily-update-notification.unit.test.ts` reads the notification's call on a private bus,
 where a process of its own posts it,
@@ -2684,10 +2725,57 @@ in its own job,
 `package-tests`,
 which needs only `quick`.
 Each matrix leg is one shard;
-`ci-push-checks-package-tests-shards.ts` sizes the shards from each package's measured time
-(`ci-push-checks-tested-package-times.data.ts`),
+`ci-push-checks-package-tests-shards.ts` sizes the shards from each package's and each file's measured time
+(`ci-push-checks-tested-package-times.data.ts` and `ci-push-checks-tested-package-file-times.data.ts`),
 with what its type check adds,
-and gives each shard its packages longest first.
+and gives each shard its packages and package parts longest first.
+
+#### Its parts
+
+A package whose measured file times stay under the part target,
+8 minutes (`PACKAGE_PART_TARGET_MILLISECONDS` in `ci-push-checks-package-test-parts.ts`),
+stays whole,
+so nothing changes for all other packages.
+A package over it is divided into parts:
+the number comes from the sum of its files' measured times and the target,
+never from a fixed count or a list of packages,
+and no part holds more file time than the target or the slowest file,
+whichever is more.
+`ci-push-checks-tested-package-file-times.data.json` holds each file's last known GitHub time,
+measured from the `unit test file passed` and `unit test file failed` lines a job log already holds;
+a file with no measured time counts as the average file of its package,
+the measured package time divided by its file count.
+`ci-push-checks-tested-package-file-times-from-log.ts` renews the table from one job log
+without a person choosing numbers:
+`node package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times-from-log.ts <job log>`
+prints the updated JSON for the data file.
+`ci-push-checks-package-test-parts.ts` hands files out longest first by that time,
+each to the part with the least file time so far,
+and `partitionProblemsOf` checks the parts together:
+a file in no part or in two parts,
+or a part holding no file,
+fails.
+A part for which the discovery program finds no file fails before it starts.
+
+What a package has beside its unit test files,
+its type check,
+its window test and its other test,
+check and verify tasks,
+runs in the part that carries the package's other work,
+the first part.
+Every part builds what its unit test files import and the package itself;
+on one machine the check's `buildingOnce` shares that build among all parts of the package it runs,
+while parts on different machines each build once,
+which is the cost a part cannot avoid when it cannot share another machine's build.
+Each part runs its files through `root-unit-test-discovery.ts` with the file paths,
+stopped at its part limit,
+and `ci-push-checks-package-tests-shards.ts` gives the parts to the same longest-first shard assignment as the packages,
+so parts of one package may share a machine or stand on different ones by time.
+
+A package is recorded as passed only when all its parts passed:
+a red part names its files and the command that runs them again at the checkout root,
+the package folder is in the state token,
+and the next push selects the whole package again.
 
 The type check runs in this job and not in one of its own,
 because it reads the builds the tests are built from.
@@ -2923,22 +3011,28 @@ and a name that reads as malformed tests every package.
 A record store that cannot be read fails the check without running it,
 as for every heavy check.
 
-One task of a package is stopped after twenty minutes,
+One part of a package is stopped after twenty minutes,
 with everything it started,
 and the package is red for it,
 so a test that never ends does not take the rest of its leg.
+That limit is the limit of a part (`PART_LIMIT_MILLISECONDS` in `ci-push-checks-package-tests-task.ts`),
+with its reason beside it:
+the slowest measured file took 376 s on a rented machine,
+the part target is 8 minutes,
+and 1,200 s ends before the leg's 30-minute start limit.
 A printed line is cut after 32,000 characters,
 because a failed test of one package printed a line of a million characters
 that held its leg for minutes (run 51688631828).
 
-A leg stops starting packages after `START_LIMIT_MINUTES` and records the ones it did not start as red,
+A leg stops starting packages and parts after `START_LIMIT_MINUTES` and records the ones it did not start as red,
 so its record step still runs inside the job's time limit and the next push tests them.
-A leg whose package list is empty fails and records nothing.
+A leg whose package or part list is empty fails and records nothing.
 
 The leg's last step is the one every job with a check ends with:
 it turns the job red and prints the command that runs each red package again.
 The commands are what the leg's step publishes:
 the type check or the tests that failed,
+the discovery command of a red part,
 or the build or needed task that kept them from running.
 
 #### What a package needs of the runner
@@ -4836,10 +4930,9 @@ takes no run of a pull request,
 says each path it wrote,
 and commits nothing.
 Its bin is `task-take-plugin-bundles` (`src/take-plugin-bundles.ts`).
-After the daily update moves the dependency locks,
-it would need to call the same `take.plugin.bundles` target with the run that turned red,
-or the per-bundle build commands on a rented machine,
-and commit the written files with the lock.
+The daily update takes the same artifact for the update commit with `src/daily-update-plugin-bundles*.ts`,
+applying the same path and commit refusals and committing the files it writes with explicit paths;
+a run whose commit is not the update commit is refused by the take command and never taken by the update.
 
 The build is deterministic across folders and machines:
 the committed files built byte for byte the same in a second checkout at another path,

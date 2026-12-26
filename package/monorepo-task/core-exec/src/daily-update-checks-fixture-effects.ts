@@ -14,13 +14,16 @@ import {
   type RenderedIssue,
   type UpdateCommand,
 } from '../dist/final/node/testing.mjs';
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
 
 import { FIXTURE_REPOSITORY, } from './daily-update-checks-fixture-constants.ts';
 import { answerApi, } from './daily-update-checks-fixture-github.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
-import type {
-  FixtureOptions,
-  FixtureWorld,
+import {
+  NOT_SCRIPTED_ANSWER,
+  type FixtureOptions,
+  type FixtureWorld,
 } from './daily-update-checks-fixture-types.ts';
 
 export {
@@ -79,23 +82,19 @@ export function keepNoJournal(): void {
 
  @param world - the world
 
- @param state - the commit the repository is at
-
  @returns the effects
 
  @example
  ```ts
- const effects = updateEffects({ options, world, state: { head: 'c0', }, },);
+ const effects = updateEffects({ options, world, },);
  ```
  */
 export function updateEffects({
   options,
   world,
-  state,
 }: {
   readonly options: FixtureOptions;
   readonly world: FixtureWorld;
-  readonly state: { head: string };
 },): DailyUpdateEffects {
   /**
    Tracked paths in the repository.
@@ -157,18 +156,18 @@ export function updateEffects({
       message,
       paths,
     },): Promise<void> {
-      state.head = `n${world.commits
+      world.head = `n${world.commits
         .length
         + 1}`;
       world.commits
         .push({
-          id: state.head,
+          id: world.head,
           message,
           paths,
         },);
       world.history
         .set(
-        state.head,
+        world.head,
         snapshotOfTracked({
           world,
           trackedPaths,
@@ -180,7 +179,7 @@ export function updateEffects({
       return Promise.resolve();
     },
     headCommit: function headCommit(): Promise<string> {
-      return Promise.resolve(state.head,);
+      return Promise.resolve(world.head,);
     },
     notify: function notify(request,): Promise<void> {
       world.notifications
@@ -256,6 +255,47 @@ export function githubEffects({
           };
         },),);
     },
+    changedPathsBetween: function changedPathsBetween({
+      from,
+      to,
+    },): Promise<readonly string[]> {
+      if (from === to) return Promise.resolve([],);
+      /**
+       The tracked text at the older commit.
+       */
+      const earlier = world.history
+        .get(from,)
+        ?? new Map<string, string>();
+      /**
+       The tracked text at the newer commit.
+       */
+      const later = world.history
+        .get(to,)
+        ?? new Map<string, string>();
+      /**
+       Every path either commit tracks.
+       */
+      const paths = new Set([
+        ...earlier.keys(),
+        ...later.keys(),
+      ],);
+      return Promise.resolve([...paths,].filter(function differs(path,) {
+        return earlier.get(path,) !== later.get(path,);
+      },),);
+    },
+    changedPathsOfCommit: function changedPathsOfCommit({ commit, },): Promise<readonly string[]> {
+      return Promise.resolve(world.commits
+        .find(function isCommit(one,) {
+          return one.id === commit;
+        },)
+        ?.paths
+        ?? [],);
+    },
+    temporaryRoot: options.temporaryRoot ?? join(
+      homedir(),
+      'temp',
+      'agent',
+    ),
     readCheckState: function readCheckState(): ReturnType<CheckEffects['readCheckState']> {
       return Promise.resolve(world.checkState,);
     },
@@ -263,24 +303,38 @@ export function githubEffects({
       world.checkState = nextState;
       return Promise.resolve();
     },
-    gh: function gh(request,): Promise<GhResult> {
+    gh: async function gh(request,): Promise<GhResult> {
       if (request.args[0] === 'api') {
         world.apiCalls
           .push(request,);
-        return Promise.resolve(options.apiRefusal === undefined
-          ? answerApi({
-            args: request.args,
-            runs: options.runs ?? [],
-          },)
-          : {
+        if (options.apiRefusal !== undefined) {
+          return {
             exitCode: 1,
             stdout: '',
             stderr: options.apiRefusal,
-          },);
+          };
+        }
+        if (options.api !== undefined) {
+          /**
+           What the test's scripted `gh api` answered.
+           */
+          const scripted = options.api(
+            request,
+            world,
+          );
+          if (scripted !== NOT_SCRIPTED_ANSWER) return scripted;
+        }
+        return answerApi({
+          args: request.args,
+          runs: options.runs ?? [],
+        },);
       }
       world.ghCalls
         .push(request,);
-      return Promise.resolve((options.gh ?? answerLikeAnEmptyTracker)(request,),);
+      return await (options.gh ?? answerLikeAnEmptyTracker)(
+        request,
+        world,
+      );
     },
     readPendingIssues: function readPendingIssues(): Promise<readonly RenderedIssue[]> {
       return Promise.resolve(world.pending,);

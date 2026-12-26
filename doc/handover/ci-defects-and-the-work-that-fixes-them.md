@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T23:52-05:00.
+as of 2026-12-26T00:27-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -56,29 +56,30 @@ Being worked on:
   For the range of run 51848198654 they choose 4 of 75 crates,
   116 of 227 packages for Oxlint and 121 of 233 for the tests,
   where each chose everything.
-  No whole run of `main` has shown yet what that saves:
-  each of the three since then held a change of the programs that choose the tests,
-  and so went over everything.
-  The runs before spent 91 of 309 machine-minutes on the first two.
-- `feat/monorepo-task-core-exec-the-daily-update-takes-the-bundles-github-built`:
-  the daily update moves the bundler and builds nothing on the owner's computer,
-  so it left nine committed plugin bundles behind on 2026-12-25.
-  Since 21:57 that day a red check of the bundles keeps the files it built and `task-take-plugin-bundles` takes them,
-  only from runs a writer of this repository started.
-  The update calls it on this branch,
-  leaves a plugin with newer or uncommitted changes alone,
-  and is at its check on GitHub.
-- `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
-  the tests of `mvm/cli` take 15 to 20 minutes in one go.
-  Its files are divided over machines by their measured times,
+  Run 51897793452 is the first of `main` they made smaller:
+  9 crates,
+  3 packages for Oxlint and 7 for the tests.
+  It took 37 minutes all the same,
+  because one leg of the Rust tests took 33.5 (the next item).
+- `perf/push-checks-the-rust-tests-are-divided-by-the-times-they-take-now`:
+  the Rust tests are divided over machines by a list of measured times,
+  and that list gave the music player 84 seconds where it takes 830,
+  from a run in which it was red and stopped early.
+  So the longest crate shared its leg with two more.
+  The list holds the times of the runs of 2026-12-25 now;
+  at its check on GitHub.
+  Nothing renews such lists by itself yet.
+  A brief for that is written and waits for the branch that says which files judge a package,
+  because a list of times must not make a run go over everything.
+- `perf/push-checks-the-parts-of-a-divided-package-take-about-the-same-time`:
+  since 2026-12-26T00:25-05:00 the test files of a large package are divided over machines,
   every file in exactly one part,
-  and the package is red when one part is;
-  all parts were green in run 51891304928.
-  A writer clears 55 findings of style before it lands.
-  After that:
-  two units stand in the reckoning,
-  so the four parts took from under 2 to 9 minutes,
-  and the two longest came to one machine.
+  and the package is red when one part is.
+  `mvm/cli` took 15 to 20 minutes in one go
+  and takes 1.5 to 5 minutes in four parts (run 51901013856).
+  The reckoning counts files with a known time in another unit than those without one,
+  so the parts are uneven.
+  A writer mends that.
 - `perf/push-checks-the-typescript-tests-look-at-the-packages-that-import-a-changed-file`:
   the tests run for every user of a changed package,
   over any number of steps,
@@ -110,16 +111,17 @@ Being worked on:
   and lists with one entry for each package count as a whole;
   the check catalogue alone changed in 116 commits in seven days.
   A writer mends both.
-- `fix/monorepo-task-core-exec-the-bundles-command-finds-the-checkout-from-pants`:
-  the command that takes the bundles GitHub built failed at its first real use,
-  because Pants starts it in the package's folder and our Git answers from the root alone;
-  its test used a Git that answers anywhere.
-  The branch also brings the bundles of four plugins up to date.
-  At its check on GitHub.
 - `feat/push-checks-the-plan-names-the-file-that-chose-every-package`:
   a run that goes over every package says which files made it do so,
   where finding that out took a comparison by hand each time.
   With a writer.
+
+Since 2026-12-26T00:19-05:00 the daily update takes the plugin bundles GitHub built for its commit,
+builds none on the owner's computer,
+and leaves a plugin with newer or uncommitted changes alone.
+The update of that night is its first real run.
+`task-take-plugin-bundles` takes them by hand,
+from Pants too since 00:07.
 
 Since 2026-12-25T23:46-05:00 a change of `push-checks.yml` counts for a check only when it touches the check's own job
 or a setting at the top that reaches every job.
@@ -212,24 +214,20 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **What is red on `main`**,
-  by its run 51895578045 (commit of 2026-12-25T23:17-05:00),
-  which two causes turned red:
+- **What was red on `main`**,
+  by its run 51897793452 (commit of 2026-12-25T23:38-05:00),
+  is mended since:
   - the committed bundles of four plugins,
     left behind when `type-guard-core` dropped its library;
-    in the branch named under "Where the work stands";
-  - `monorepo-task/core-exec`:
-    a test held a recorded range of commits to the crates that use the changed ones today;
-    mended at 23:19,
-    after that commit.
+    brought up to date at 00:07;
+  - `ide/app`,
+    two findings of style from the landing of its speed test;
+    mended at 00:23.
 
-  `desktop-notification/core`,
-  red in the run before,
-  waits for its last answer since 23:43.
-  `mvm/cli` passed,
-  with tests made faster at 22:45,
-  and was at its limit of time in the run before;
-  its test files are to run on several machines.
+  From 23:48 to 00:19 a test of `core-exec` was red:
+  the Android player had begun to use `sound-engine/core-rust`,
+  which the list of what its release is built from did not name.
+  No run of `main` has judged a commit with all of these mended yet.
 - **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
   (25 in run 51895578045 with 269 machine-minutes,
   30 in 51872324308),
