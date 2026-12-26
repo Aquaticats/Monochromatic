@@ -121,7 +121,9 @@ async function readWorkflow(): Promise<string> {
 
  @param pants - what the stand-in `pants` does after recording its arguments
 
- @returns the step's status, and the calls of both programs
+ @param runtimeFolder - the `XDG_RUNTIME_DIR` the runner has, or an empty text for none
+
+ @returns the step's status, the calls of both programs and what the step printed
 
  @example
  ```ts
@@ -131,13 +133,16 @@ async function readWorkflow(): Promise<string> {
 async function runTests({
   cargo = '',
   pants = '',
+  runtimeFolder = '/run/user/1001',
 }: {
   readonly cargo?: string;
   readonly pants?: string;
+  readonly runtimeFolder?: string;
 },): Promise<{
   readonly status: StepRun['status'];
   readonly cargoCalls: readonly unknown[];
   readonly pantsCalls: readonly unknown[];
+  readonly stdout: string;
 }> {
   await using fixture = await createStepFixture();
   for (const folder of [PROGRAM_CRATE, 'package/nested-wayland-session/cli',]) {
@@ -146,17 +151,34 @@ async function runTests({
   }
   await writeRecorder({ fixture, name: 'cargo', body: cargo, },);
   await writeRecorder({ fixture, name: 'pants', body: pants, },);
-  const { status, } = await runStepProgram({
+  const { status, stdout, } = await runStepProgram({
     fixture,
     program: 'system-monitor-release-tests.ts',
-    env: { RUNNER_TEMP: fixture.runnerTemp, },
+    env: {
+      GITHUB_ACTIONS: 'true',
+      // Where a folder for temporary files is made, so a test leaves none behind.
+      TMPDIR: fixture.runnerTemp,
+      XDG_RUNTIME_DIR: runtimeFolder,
+    },
   },);
   return {
     status,
+    stdout,
     cargoCalls: await callsOf({ fixture, name: 'cargo', },),
     pantsCalls: await callsOf({ fixture, name: 'pants', },),
   };
 }
+
+/**
+ Source of a stand-in `cargo` that says which runtime folder the tests of the program get and who may open it.
+ */
+const SAY_RUNTIME_FOLDER = `
+if (args[0] === 'nextest') {
+  const folder = process.env.XDG_RUNTIME_DIR;
+  const mode = fs.existsSync(folder) && path.dirname(folder) === process.env.TMPDIR ? (fs.statSync(folder).mode & 0o777).toString(8) : 'none';
+  console.log('runtime folder: ' + (mode === 'none' ? folder : 'made in TMPDIR') + ' ' + mode);
+}
+`;
 
 /**
  What stands before the tasks in a call of `pants` that runs tasks.
@@ -231,6 +253,24 @@ await describe({
         const { status, cargoCalls, } = await runTests({},);
         expect(status,).toBe(0,);
         expect(cargoCalls.at(-1,),).toEqual(PROGRAM_CALL,);
+      },
+    },),
+    it({
+      name: 'leaves the window test the runtime folder the runner has',
+      fn: async () => {
+        const { stdout, } = await runTests({ cargo: SAY_RUNTIME_FOLDER, },);
+        expect(stdout,).toContain('runtime folder: /run/user/1001 none\n',);
+      },
+    },),
+    it({
+      name: 'makes a private runtime folder directly in the folder for temporary files when the runner has none',
+      fn: async () => {
+        const { status, stdout, } = await runTests({
+          cargo: SAY_RUNTIME_FOLDER,
+          runtimeFolder: '',
+        },);
+        expect(status,).toBe(0,);
+        expect(stdout,).toContain('runtime folder: made in TMPDIR 700\n',);
       },
     },),
     it({
