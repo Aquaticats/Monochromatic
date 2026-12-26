@@ -77,6 +77,10 @@ TODO
     ```
 
     It shows `secret is installed for` and your name.
+    Then it shows a list of your shells.
+    Press **Ctrl+C** there for now,
+    which changes nothing.
+    `secret init` shows the list again.
     If it also shows `sudo does not ask for your password on this computer`,
     read "What to check" before you put a real key in.
 2.  Add a made-up key.

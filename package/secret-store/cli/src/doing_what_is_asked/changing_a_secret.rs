@@ -97,9 +97,10 @@ use crate::telling_the_person::lines_for_a_person::say;
 
 /// What:
 /// Typing a value without showing it,
-/// and handing it to the administrator.
+/// handing it to the administrator,
+/// and what the rules say about a secret.
 /// Why:
-/// `secret set` needs both.
+/// `secret set` needs all of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,6 +112,8 @@ use crate::doing_what_is_asked::{
         start_with_input,
         through_sudo,
     },
+    checking_the_store::is_read_with_a_password,
+    looking_at_the_store::rule_for,
     reading_a_hidden_value::read_a_hidden_value,
 };
 
@@ -156,6 +159,17 @@ use crate::places_on_this_computer::{
         state_of,
     },
 };
+
+/// What:
+/// Checking rules.
+/// Why:
+/// A new secret without a rule is of no use yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rules } from '../reading_the_rules/rules_that_were_checked.ts';
+/// ```
+use crate::reading_the_rules::rules_that_were_checked::Rules;
 
 /// What:
 /// Opens the folder of whoever asked the administrator.
@@ -224,6 +238,32 @@ fn read_name(typed: &str) -> Result<SecretName, String> {
 }
 
 /// What:
+/// Refuses a value that was typed behind the name,
+/// or behind an equals sign in it.
+/// The message does not repeat it.
+/// Why:
+/// A shell keeps every line in its history,
+/// where any program can read the value.
+/// It also stands in the list of running programs for a moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refuseAValueOnTheLine(name: string, more: string[]): void
+/// ```
+pub fn refuse_a_value_on_the_line(
+    name: &str,
+    more: &[OsString],
+) -> Result<(), String> {
+    if more.is_empty() && !name.contains('=') {
+        return Ok(());
+    }
+    let only_the_name: &str = name.split('=').next().unwrap_or_default();
+    return Err(format!(
+        "nothing was set, because a value does not belong on this line: your shell keeps the line in its history, where any program can read it. If that was a real key, take the line out of the history and better make a new key. Then type only: secret set {only_the_name}"
+    ));
+}
+
+/// What:
 /// Asks for a new value and hands it to the administrator,
 /// who then runs `set`.
 /// `arguments` is what was typed after the command.
@@ -258,7 +298,7 @@ pub fn ask_and_hand_over(
 /// ```
 pub fn set(typed: &str) -> Result<i32, String> {
     let name: SecretName = read_name(typed)?;
-    let (_, folder) = open_their_folder()?;
+    let (person, folder) = open_their_folder()?;
     let key: TheKey = read_the_key(&folder)?;
     let value: Zeroizing<Vec<u8>> = new_value(&name)?;
     let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
@@ -269,7 +309,34 @@ pub fn set(typed: &str) -> Result<i32, String> {
         )),
         Err(problem) => return Err(problem.to_string()),
     }
+    if no_rule_names_it(&folder, &person, &name) {
+        say("No rule names it yet, so no program gets it. To write one, type: secret rules");
+    }
     return Ok(0);
+}
+
+/// What:
+/// Whether the rules are right and say nothing about a secret.
+/// Why:
+/// Then the next step is still missing.
+/// Rules with a mistake are told about elsewhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noRuleNamesIt(folder: TheFolder, person: Person, name: SecretName): boolean
+/// ```
+fn no_rule_names_it(
+    folder: &TheFolder,
+    person: &Person,
+    name: &SecretName,
+) -> bool {
+    let Ok(text) = fs::read_to_string(folder.at(folder_files::RULES)) else {
+        return false;
+    };
+    return match Rules::read(&text, &person.home.to_string_lossy()) {
+        Ok(rules) => rule_for(&rules, name).is_none() && !is_read_with_a_password(&rules, name),
+        Err(_) => false,
+    };
 }
 
 /// What:
