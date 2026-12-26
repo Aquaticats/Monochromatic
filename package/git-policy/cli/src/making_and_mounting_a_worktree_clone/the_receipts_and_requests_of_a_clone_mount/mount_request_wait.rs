@@ -137,11 +137,7 @@ impl TheRequestsLiveness<'static> {
     /// Why:
     ///  Reading the pool's write round needs no privilege.
     pub fn live() -> TheRequestsLiveness<'static> {
-        return TheRequestsLiveness {
-            kstat_root: Path::new(POOL_KSTAT_ROOT),
-            proc_root: Path::new(PROC_ROOT),
-            root_half_program: ROOT_HALF_PROGRAM,
-        };
+        return TheRequestsLiveness::dead();
     }
 
     /// What:

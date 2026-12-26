@@ -132,14 +132,7 @@ fn scan_with_the_handlers_own_holders(
     //  lacked either.
     // Why:  a scan whose `/proc/self/ns/mnt` read was refused named no own-namespace holder,
     //  so a process holding only an open folder below the clone stayed unnamed.
-    let own_namespace: Option<String> = match scan.own_namespace.clone() {
-        Some(namespace) if !namespace.is_empty() => Some(namespace),
-        _ => std::fs::read_link(records_root.join("self").join("ns").join("mnt"))
-            .ok()
-            .map(|target| {
-                return target.to_string_lossy().into_owned();
-            }),
-    };
+    let own_namespace: Option<String> = scan.own_namespace.clone();
     if let Some(namespace) = own_namespace.as_deref() {
         let mut mount_points: Vec<PathBuf> = Vec::with_capacity(scan.own_mounts.len());
         for mount in &scan.own_mounts {
