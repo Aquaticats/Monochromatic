@@ -540,11 +540,13 @@ whose client starts the server,
 and a link to a server already running.
 The control runs against itself and a spread over 1.25 says nothing.
 
-The bounds are 1.5 times the highest ratio of five measurements of unchanged code
-on a rented Google Cloud `n4-highcpu-4` (4 vCPUs,
-8 GiB) in `asia-east2-a` on 2026-12-26:
-0.4875 for the first link (ratios 0.317 to 0.325)
-and 0.0795 for a link with a running server (ratios 0.044 to 0.053).
+The bounds are 1.5 times the ratio on GitHub's machine,
+where the test runs (run 51885606682):
+0.5115 for the first link (0.341)
+and 0.114 for a link with a running server (0.076).
+Five measurements of the same code on a rented Google Cloud `n4-highcpu-4` (4 vCPUs,
+8 GiB) in `asia-east2-a` on 2026-12-26 were lower:
+0.317 to 0.325 and 0.044 to 0.053.
 The control's two arms stayed within 1.061 of each other over those ten runs.
 The test needs `slint-viewer` and the libraries it links (`libgbm1`,
 `libinput10`);

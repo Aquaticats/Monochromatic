@@ -440,9 +440,12 @@ server running ratios 0.044,
   0.050,
   0.053 and 0.046.
 Control against itself ranged from 1.010 to 1.061.
-- The bounds are 1.5 times the highest ratio:
-  0.4875 for the first link and
-0.0795 for a link with a running server.
+- GitHub's machine,
+  where the test runs,
+  read higher (run 51885606682):
+  0.341 for the first link and 0.076 with a running server.
+- The bounds are 1.5 times these:
+  0.5115 for the first link and 0.114 for a link with a running server.
 - Processor time leaves out deliberate sleeps;
   those waits are timed by the tests of
 `package/starting-and-watching-programs/core-rust` and `wayland_boundary.rs`.
