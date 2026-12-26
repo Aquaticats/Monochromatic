@@ -50,7 +50,7 @@ import { ANDROID_APP_TASKS, } from '../dist/final/node/ci-push-checks-android-ap
 /**
  Bytes in one GiB, as the machines' memory is counted in these cases.
  */
-const BYTES_PER_GIBIBYTE = 1024 ** 3;
+const BYTES_PER_GIBIBYTE = 1_073_741_824;
 
 /**
  Whole processors a hosted GitHub machine has.
@@ -441,6 +441,42 @@ async function standInRun({
     cargoRuns,
     printed,
   };
+}
+
+/**
+ Waits for one promise or for a timer, clearing the timer when the promise wins.
+
+ @param waitFor - the promise to wait for
+
+ @param milliseconds - how long the timer waits
+
+ @returns nothing when either settles
+
+ @example
+ ```ts
+ await waitAtMost({ waitFor: Promise.resolve(), milliseconds: 10 });
+ ```
+ */
+async function waitAtMost({
+  waitFor,
+  milliseconds,
+}: {
+  readonly waitFor: Promise<void>;
+  readonly milliseconds: number;
+},): Promise<void> {
+  const timedOut = Promise.withResolvers<void>();
+  const timer = setTimeout(
+    function timeOut(): void {
+      timedOut.resolve();
+    },
+    milliseconds,
+  );
+  using _timerCleanup = {
+    [Symbol.dispose](): void {
+      clearTimeout(timer,);
+    },
+  };
+  await Promise.race([waitFor, timedOut.promise,],);
 }
 
 /**
@@ -949,7 +985,7 @@ await describe({
           },
         },),
         it({
-          name: runsInBoundedPool.name + ' runs items together, keeps their order and stops after a failure',
+          name: `${runInBoundedPool.name} runs items together, keeps their order and stops after a failure`,
           fn: async () => {
             let active = 0;
             let mostActive = 0;
@@ -1113,34 +1149,15 @@ await describe({
               },) {
                 const folder = crateOfTask(task,);
                 write?.(`${folder} child output 1\n`,);
-                if ((folder === LIBRARY) && (task === '//package/a/core:format:rust:check')) {
-                  let fallback: NodeJS.Timeout | undefined;
-                  try {
-                    await Promise.race([
-                      releaseLibrary.promise,
-                      new Promise<void>(function deadlineOfWait(resolve) {
-                        fallback = setTimeout(resolve, 1_000,);
-                      },),
-                    ],);
-                  }
-                  finally {
-                    if (fallback !== undefined) clearTimeout(fallback,);
-                  }
-                }
-                else {
-                  let fallback: NodeJS.Timeout | undefined;
-                  try {
-                    await Promise.race([
-                      progressSeen.promise,
-                      new Promise<void>(function deadlineOfWait(resolve) {
-                        fallback = setTimeout(resolve, 500,);
-                      },),
-                    ],);
-                  }
-                  finally {
-                    if (fallback !== undefined) clearTimeout(fallback,);
-                  }
-                }
+                const held = ((folder === LIBRARY) && (task === '//package/a/core:format:rust:check'))
+                  ? releaseLibrary.promise
+                  : progressSeen.promise;
+                await waitAtMost({
+                  waitFor: held,
+                  milliseconds: ((folder === LIBRARY) && (task === '//package/a/core:format:rust:check'))
+                    ? 1_000
+                    : 500,
+                },);
                 write?.(`${folder} child output 2\n`,);
                 return {
                   status: 0,
@@ -1190,14 +1207,18 @@ await describe({
             expect(libraryGroup.some(function isProgramLine(line: string,): boolean {
               return line.includes(PROGRAM,);
             },),).toBe(false,);
-            let inside: string | undefined;
+            /**
+             What says no group is open.
+             */
+            const NO_GROUP: unique symbol = Symbol('test/no-group',);
+            let inside: string | typeof NO_GROUP = NO_GROUP;
             for (const line of printed) {
               if (line.startsWith('::group::',)) {
                 inside = line.includes(LIBRARY,) ? LIBRARY : PROGRAM;
                 continue;
               }
               if (line === '::endgroup::') {
-                inside = undefined;
+                inside = NO_GROUP;
                 continue;
               }
               if (line.includes('child output',)) {
@@ -1326,7 +1347,7 @@ await describe({
               return outcome.verdict;
             },),).toStrictEqual(['passed', 'not-looked-at',],);
             expect(outcomes[1]?.problems,).toStrictEqual(['was not looked at: the shard\'s time ran out before it started',],);
-            expect(errors,).toStrictEqual([`::error::${PROGRAM} was not looked at: the shard\'s time ran out before it started`,],);
+            expect(errors,).toStrictEqual([`::error::${PROGRAM} was not looked at: the shard's time ran out before it started`,],);
           },
         },),
       ],

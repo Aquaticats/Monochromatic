@@ -24,11 +24,6 @@ import {
 //region The machine's share
 
 /**
- Bytes in one GiB, as the machine's memory is accounted here.
- */
-const BYTES_PER_GIBIBYTE = 1024 ** 3;
-
-/**
  Processors one crate reserves for its Pants starts and Cargo jobs.
  */
 export const RUST_LINT_PROCESSORS_PER_CRATE: number = 2;
@@ -36,12 +31,12 @@ export const RUST_LINT_PROCESSORS_PER_CRATE: number = 2;
 /**
  Memory one crate reserves for Pants, Cargo and its compiler processes.
  */
-export const RUST_LINT_MEMORY_PER_CRATE_BYTES: number = 4 * BYTES_PER_GIBIBYTE;
+export const RUST_LINT_MEMORY_PER_CRATE_BYTES: number = 4_294_967_296;
 
 /**
  Memory kept for the runner, Node, Pants and the step itself beside the crates.
  */
-export const RUST_LINT_RUNNER_MEMORY_BYTES: number = 2 * BYTES_PER_GIBIBYTE;
+export const RUST_LINT_RUNNER_MEMORY_BYTES: number = 2_147_483_648;
 
 /**
  How many crates may run at once on a machine with the given processors and memory.
