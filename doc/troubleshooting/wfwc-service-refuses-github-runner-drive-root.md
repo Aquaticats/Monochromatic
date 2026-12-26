@@ -76,7 +76,7 @@ so both the service and any program started beside it sit under that same refuse
 The runner was GitHub's `windows-latest` on 2026-12-26.
 The test that failed is `package/windows-firewall/service-app/tests/how_fast_the_wfwc_service_answers.rs`.
 
-Run `51877754347` failed on the refusal line quoted above.
+Run `51877754347` failed on the refusal line quoted under "Symptom".
 The test was then changed to copy the built service and the built empty control program
 into a temporary folder under `C:\Program Files`,
 where Windows owns the ancestors and Program Files with trusted accounts.
