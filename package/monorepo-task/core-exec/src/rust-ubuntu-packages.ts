@@ -69,6 +69,10 @@ export const RUST_UBUNTU_PACKAGES: Readonly<Record<string, readonly string[]>> =
     'libwayland-dev',
     'libxkbcommon-dev',
   ],
+  'package/system-monitor/app': [
+    'libfontconfig-dev',
+    'libfreetype-dev',
+  ],
   'package/terminal/app': [
     'libfontconfig-dev',
     'libfreetype-dev',
