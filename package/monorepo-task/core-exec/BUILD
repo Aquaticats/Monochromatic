@@ -1255,6 +1255,15 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/monorepo-task/core-exec:take.plugin.bundles
+# Workspace: writes the built plugin bundle files into the checkout
+run_shell_command(
+    name="take.plugin.bundles",
+    command="exec node src/take-plugin-bundles.ts \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+)
+
 # task //package/monorepo-task/core-exec:lint:types
 # Workspace: writes its TypeScript build info into the package cache folder in the checkout
 adhoc_tool(

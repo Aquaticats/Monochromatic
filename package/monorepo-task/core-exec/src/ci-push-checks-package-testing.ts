@@ -57,6 +57,10 @@ export {
   testToolsOf,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 export {
+  MEASURED_RANGES,
+  type MeasuredRange,
+} from './ci-push-checks-package-tests-measured-ranges.data.ts';
+export {
   PACKAGE_TESTS_SETUP_MILLISECONDS,
   PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
   packageTestsShardCountOf,
@@ -148,6 +152,7 @@ export {
   actionFilesUsedBy,
   importClosureOf,
   jobFilesOf,
+  jobProgramFilesOf,
   jobTextOf,
   programsStartedBy,
 } from './ci-push-checks-package-tests-job-files.ts';

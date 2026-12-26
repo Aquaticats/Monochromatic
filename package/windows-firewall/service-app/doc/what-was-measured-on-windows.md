@@ -105,6 +105,21 @@ The service:
   Two things keep it that fast:
   comparing two paths makes no copies of them,
   and a refusal is held against all decisions together and not against one after the other.
+- The Windows speed test `package/windows-firewall/service-app/tests/how_fast_the_wfwc_service_answers.rs`
+  starts a copied `wfwc-svc run` from a trusted folder under Program Files
+  until it answers its first `ReadState` question,
+  and holds it to 18.0255 times the processor cycles of an empty Rust program.
+  Five measurements on GitHub's `windows-latest` runner (run `51879793218`) gave ratios
+  12.017,
+  11.770,
+  11.533,
+  11.737 and 11.581,
+  with control spreads 1.004,
+  1.018,
+  1.020,
+  1.015 and 1.013.
+  The bound is one and a half times the highest ratio,
+  12.017.
 - A program of 500 MB seen for the first time takes about 12 s to check.
   Others are answered within 0.12 s meanwhile.
 

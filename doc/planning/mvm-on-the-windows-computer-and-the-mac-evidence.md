@@ -1189,6 +1189,76 @@ it names `New-ScheduledTaskTrigger -Once -At <deadline>` and prints this result:
   and a Windows port of the POSIX checkout script;
   SSH-based `run-commit` would need the host outbound firewall rule.
 
+## Two Linux machines on one Hyper-V base
+
+Tried on `x13-win` on 2026-12-25 between 21:04 and 21:30,
+with an Ubuntu 24.04 cloud image as the base,
+machines of two processors and 2 GB,
+and nothing of the owner touched.
+
+### Children of one base
+
+The base got the read-only attribute and was never started.
+Two children made with `New-VHD -Differencing -ParentPath` ran at the same time,
+each kept its own data over a restart,
+and neither saw the other's.
+Removing one left the other running,
+and a third was made beside it.
+The SHA-256 of the base was the same before and after.
+
+- **A machine directly on the base** is refused:
+  `Attachment '…noble.vhdx' is read only.` No machine and no folder was left.
+- **Deleting the base while a child runs** is refused:
+  `because it is being used by another process.`
+- **Two creates at the same moment** both worked,
+  in 5.5 seconds each.
+
+### Times
+
+- Made in 2.8 to 5.1 seconds,
+  first SSH answer 7.7 to 8.1 seconds after the start,
+  removed with its files in 0.4 to 0.5 seconds.
+- A second machine that runs changes none of these beyond that range.
+
+### Identity
+
+- `New-VM` returns the identifier at once and has no parameter for notes;
+  `Set-VM -Notes` writes them afterwards.
+- Identifier,
+  notes and folder stay the same when the machine gets another name.
+- The SSH client was ended while `New-VM` ran.
+  At once afterwards the folder and the disk stood there without a machine;
+  three seconds later the machine stood there whole,
+  with empty notes.
+  Ending the connection had not ended the PowerShell process.
+
+### Picture and console without a network
+
+- The thumbnail of `Msvm_VirtualSystemManagementService` showed the text console up to the login prompt.
+  Its answer holds four bytes before the picture,
+  which is 16 bits for each point.
+- After `Disconnect-VMNetworkAdapter` SSH was gone and the picture still came.
+- `New-VM` without `-SwitchName` makes an adapter that is connected to nothing.
+- With `Set-VMComPort -Number 1 -Path '\\.\pipe\<name>'` the host reads the guest's serial console,
+  without a network and without anything prepared in the image.
+  A login through it was not tried.
+
+### End by a scheduled task
+
+A task that runs once,
+hidden,
+as `SYSTEM`,
+ended exactly the machine with the identifier it was given,
+removed its folder,
+and left the other machine running.
+
+- The settings `-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable` were given,
+  and the first one read back as `False`.
+  Whether the task runs on battery is therefore open.
+- Not seen:
+  running on battery,
+  and catching up after sleep.
+
 ## Linux on the Mac
 
 On `m1`,
@@ -1440,6 +1510,66 @@ it needs owner authorization and was not built or measured.
   Xcode inside a guest;
   any host setting,
   TCC or permission change.
+
+## UTM by command with the permission given
+
+Tried on `m1` on 2026-12-25 between 21:33 and 21:44 with UTM 5.0.9,
+after the owner had allowed `sshd-keygen-wrapper` to control UTM.
+The bundle lay on the external drive,
+the machine had two processors and 2 GB.
+
+### Who may control UTM
+
+- **Over SSH:**
+  `utmctl list`,
+  `osascript`,
+  and a compiled program of ours that calls them,
+  all answered.
+- **From a launch agent of the signed-in user:**
+  `/opt/homebrew/bin/utmctl` and `/usr/bin/osascript` answered when the agent names them itself.
+  A compiled program of ours that calls `utmctl` from there raised a new question at the screen,
+  and UTM took no command until it was closed and opened again.
+  The owner had allowed that,
+  and no machine ran.
+
+### Linux machine
+
+- **Create by UTM's script:**
+  1.2 seconds,
+  in UTM's container on the internal disk.
+- **Bundle made by hand on the external drive:**
+  `config.plist` version 4,
+  raw disk,
+  seed as an ISO made with `hdiutil makehybrid`,
+  and a variable store made with `VZEFIVariableStore`.
+  `open -g -a /Applications/UTM.app <bundle>` puts it into UTM's list in 0.1 seconds.
+- **Start:**
+  `utmctl start <uuid>`,
+  no window;
+  `utmctl ip-address` answered after 7.9 seconds and SSH after 8.8.
+- **Command and file:**
+  exit code 7 with both streams apart,
+  and 128 KiB in and out with equal hashes,
+  all through SSH.
+- **Copy while the first ran:**
+  `cp -c -R` in 0.03 seconds and 16 KiB,
+  then a new identifier,
+  name and hardware address in `config.plist`.
+  The first copy got no address,
+  because cloud-init had written the first machine's hardware address into `/etc/netplan/50-cloud-init.yaml`.
+  Without the `match` and `set-name` lines there,
+  the next copy answered after 8.4 seconds beside the first.
+- **Stop and delete:**
+  `utmctl stop` in half a second,
+  `utmctl delete` in 0.9 seconds,
+  with the bundle on the external drive and the entry in the list.
+
+### By the source only
+
+`exec`,
+`file` and a picture without a window do not exist for machines on Apple's framework.
+UTM's own copy goes to the internal disk.
+UTM has nothing that ends a machine at a time.
 
 ## macOS on the Mac
 

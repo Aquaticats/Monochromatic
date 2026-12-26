@@ -6,10 +6,10 @@ import {
 /**
  Node-side rolldown build for `dev-script-task-util`.
  
- Fifteen entries: four internal testing seams plus one per declared `bin`
+ Sixteen entries: four internal testing seams plus one per declared `bin`
  (task-command, task-append, task-depends, task-oxlint, task-pnpm,
  task-tsrs, task-playwright-image, task-chromapm, task-daily-update,
- task-daily-update-status, task-daily-update-timer-install). The second seam
+ task-daily-update-status, task-daily-update-timer-install, task-take-plugin-bundles). The second seam
  carries the build that runs before a package's check, because the first is at
  the file's line limit, the third carries the music-player release programs'
  platform table and selection rule, and the fourth carries the toolchain
@@ -43,6 +43,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/daily-update-image-unit.ts',
     './src/daily-update-status.ts',
     './src/daily-update-timer-install.ts',
+    './src/take-plugin-bundles.ts',
     './src/fetch-rust-dependencies-that-are-missing.ts',
     './src/agents-rules-check.ts',
     './src/lint-agents-rules.ts',
