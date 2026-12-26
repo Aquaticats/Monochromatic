@@ -14,18 +14,15 @@
  */
 
 import { availableParallelism, } from 'node:os';
-import {
-  dirname,
-  join,
-  resolve,
-} from 'node:path';
+import { resolve, } from 'node:path';
 
 import {
+  NOT_A_NUMBER,
   parseNumber,
   type LocalResourceSources,
 } from './reading-types.ts';
 
-//region Paths and constants
+//region Paths, constants and absence sentinels
 
 /**
  Path of the process's cgroup membership file, whose `0::` line names its
@@ -51,7 +48,7 @@ const MEMINFO_PATH = '/proc/meminfo';
 /**
  Bytes in one kibibyte, the unit `/proc/meminfo` states.
  */
-const KIBIBYTE_BYTES = 1024;
+const KIBIBYTE_BYTES = 1_024;
 
 /**
  Fewest processors a run can start children on.
@@ -98,19 +95,45 @@ const INACTIVE_FILE_KEY = 'inactive_file';
  */
 const MEM_AVAILABLE_KEY = 'MemAvailable';
 
-//endregion Paths and constants
+/**
+ Returned by a read that answered no text because the file is absent or could
+ not be read.
+ */
+const UNREADABLE_FILE: unique symbol = Symbol('memory-and-processor-limits/unreadable-file',);
+
+/**
+ Returned when `/proc/self/cgroup` states no cgroup v2 path.
+ */
+const NO_CGROUP_PATH: unique symbol = Symbol('memory-and-processor-limits/no-cgroup-v2-path',);
+
+/**
+ Returned when a memory limit file states `max` or no finite limit.
+ */
+const NO_FINITE_LIMIT: unique symbol = Symbol('memory-and-processor-limits/no-finite-memory-limit',);
+
+/**
+ Returned when a cgroup directory's memory files cannot be used.
+ */
+const UNREADABLE_CGROUP: unique symbol = Symbol('memory-and-processor-limits/unreadable-cgroup-memory',);
+
+/**
+ Returned when a cgroup directory states no finite CPU quota.
+ */
+const NO_CPU_QUOTA: unique symbol = Symbol('memory-and-processor-limits/no-cpu-quota',);
+
+//endregion Paths, constants and absence sentinels
 
 //region Reading files through supplied sources
 
 /**
- Reads one file through the supplied sources, answering `undefined` when the
- file is absent or cannot be read.
+ Reads one file through the supplied sources, answering
+ {@link UNREADABLE_FILE} when the file is absent or cannot be read.
 
  @param readText - caller's file reader
 
  @param path - absolute path to read
 
- @returns file text, or `undefined` when it could not be read
+ @returns file text, or {@link UNREADABLE_FILE}
  */
 async function readIfReadable({
   readText,
@@ -118,13 +141,13 @@ async function readIfReadable({
 }: {
   readonly readText: (path: string,) => Promise<string>;
   readonly path: string;
-},): Promise<string | undefined> {
+},): Promise<string | typeof UNREADABLE_FILE> {
   try {
     return await readText(path,);
   }
   catch (error) {
     if (Error.isError(error,))
-      return undefined;
+      return UNREADABLE_FILE;
     throw error;
   }
 }
@@ -135,10 +158,10 @@ async function readIfReadable({
 
  @param text - text of the membership file
 
- @returns cgroup path starting with `/`, or `undefined` when no v2 line names
- one
+ @returns cgroup path starting with `/`, or {@link NO_CGROUP_PATH} when no v2
+ line names one
  */
-function cgroupV2PathFrom({ text, }: { readonly text: string; },): string | undefined {
+function cgroupV2PathFrom({ text, }: { readonly text: string; },): string | typeof NO_CGROUP_PATH {
   for (const line of text.split('\n',)) {
     if (!line.startsWith(CGROUP_V2_LINE_PREFIX,))
       continue;
@@ -147,9 +170,9 @@ function cgroupV2PathFrom({ text, }: { readonly text: string; },): string | unde
      */
     const path = line.slice(CGROUP_V2_LINE_PREFIX.length,)
       .trim();
-    return path === '' ? undefined : path;
+    return path === '' ? NO_CGROUP_PATH : path;
   }
-  return undefined;
+  return NO_CGROUP_PATH;
 }
 
 /**
@@ -159,7 +182,8 @@ function cgroupV2PathFrom({ text, }: { readonly text: string; },): string | unde
 
  @param key - field name before the colon
 
- @returns number in the file's unit, or `undefined` when absent or unparseable
+ @returns number in the file's unit, or {@link NOT_A_NUMBER} when absent or
+ unparseable
  */
 function meminfoValue({
   text,
@@ -167,7 +191,7 @@ function meminfoValue({
 }: {
   readonly text: string;
   readonly key: string;
-},): number | undefined {
+},): number | typeof NOT_A_NUMBER {
   for (const line of text.split('\n',)) {
     /**
      Colon separating field name from value.
@@ -175,11 +199,15 @@ function meminfoValue({
     const colon = line.indexOf(':',);
     if (colon === (-1))
       continue;
-    if (line.slice(
+    /**
+     Field name before the colon, trimmed.
+     */
+    const name = line.slice(
       0,
       colon,
     )
-      .trim() !== key)
+      .trim();
+    if (name !== key)
       continue;
     /**
      First word of the value, which is its number.
@@ -188,13 +216,9 @@ function meminfoValue({
       .trim()
       .split(' ',)[0]
       ?? '';
-    /**
-     Parsed number, or the not-a-number sentinel.
-     */
-    const value = parseNumber(first,);
-    return (typeof value) === 'symbol' ? undefined : value;
+    return parseNumber(first,);
   }
-  return undefined;
+  return NOT_A_NUMBER;
 }
 
 //endregion Reading files through supplied sources
@@ -202,24 +226,25 @@ function meminfoValue({
 //region Control group limits
 
 /**
- Bytes one limit file states, or `undefined` when it states no finite limit.
+ Bytes one limit file states, or {@link NO_FINITE_LIMIT} when it states no
+ finite limit.
 
  @param text - content of `memory.max` or `memory.high`
 
- @returns limit in bytes, `undefined` for `max` or malformed text
+ @returns limit in bytes, or {@link NO_FINITE_LIMIT} for `max` or malformed text
  */
-function memoryLimitBytesFrom({ text, }: { readonly text: string; },): number | undefined {
+function memoryLimitBytesFrom({ text, }: { readonly text: string; },): number | typeof NO_FINITE_LIMIT {
   /**
    Trimmed single word of the file.
    */
   const word = text.trim();
   if (word === NO_LIMIT_WORD)
-    return undefined;
+    return NO_FINITE_LIMIT;
   /**
-   Parsed byte count, or the not-a-number sentinel.
+   Parsed byte count.
    */
   const bytes = parseNumber(word,);
-  return (typeof bytes) === 'symbol' ? undefined : bytes;
+  return (typeof bytes) === 'symbol' ? NO_FINITE_LIMIT : bytes;
 }
 
 /**
@@ -227,10 +252,10 @@ function memoryLimitBytesFrom({ text, }: { readonly text: string; },): number | 
 
  @param text - content of `memory.stat`
 
- @returns `inactive_file` bytes, or `undefined` when the line is absent or
- malformed
+ @returns `inactive_file` bytes, or {@link NOT_A_NUMBER} when the line is
+ absent or malformed
  */
-function inactiveFileBytesFrom({ text, }: { readonly text: string; },): number | undefined {
+function inactiveFileBytesFrom({ text, }: { readonly text: string; },): number | typeof NOT_A_NUMBER {
   for (const line of text.split('\n',)) {
     /**
      Words of one counter line: key then value.
@@ -239,16 +264,53 @@ function inactiveFileBytesFrom({ text, }: { readonly text: string; },): number |
       .split(' ',);
     if (words[0] !== INACTIVE_FILE_KEY)
       continue;
-    /**
-     Parsed counter value, or the not-a-number sentinel.
-     */
-    const value = parseNumber(
+    return parseNumber(
       words[1]
-      ?? '',
+        ?? '',
     );
-    return (typeof value) === 'symbol' ? undefined : value;
   }
-  return undefined;
+  return NOT_A_NUMBER;
+}
+
+/**
+ Cgroup directories this process's cgroup and every ancestor up to the mount
+ root hold, leaf first.
+
+ @param cgroupPath - path of the process's own cgroup, starting with `/`
+
+ @returns absolute directory paths, leaf first and mount root last
+ */
+function cgroupDirectoriesOf({ cgroupPath, }: { readonly cgroupPath: string; },): readonly string[] {
+  /**
+   Names between the hierarchy's slashes.
+   */
+  const segments = cgroupPath.split('/',)
+    .filter(function hasName(segment,) {
+      return segment !== '';
+    },);
+  /**
+   Paths of the root and every prefix, deep to shallow.
+   */
+  const prefixes: string[] = ['/',];
+  for (const [
+    index,
+    _segment,
+  ] of segments.entries()) {
+    prefixes.push(
+      `/${segments.slice(
+        0,
+        index + 1,
+      )
+        .join('/',)}`,
+    );
+  }
+  return prefixes.reverse()
+    .map(function directoryOf(prefix,) {
+      return resolve(
+        CGROUP_MOUNT,
+        `.${prefix}`,
+      );
+    },);
 }
 
 /**
@@ -259,7 +321,7 @@ function inactiveFileBytesFrom({ text, }: { readonly text: string; },): number |
  @param readText - caller's file reader
 
  @returns bytes left, `Number.POSITIVE_INFINITY` when the directory states no
- limit, or `null` when a required file is unreadable
+ limit, or {@link UNREADABLE_CGROUP} when a required file is unreadable
  */
 async function cgroupHeadroomBytesAt({
   directory,
@@ -267,87 +329,87 @@ async function cgroupHeadroomBytesAt({
 }: {
   readonly directory: string;
   readonly readText: (path: string,) => Promise<string>;
-},): Promise<number | null> {
+},): Promise<number | typeof UNREADABLE_CGROUP> {
   /**
    Text of `memory.max`, required at every level.
    */
   const maxText = await readIfReadable({
-    path: join(
+    path: resolve(
       directory,
       MEMORY_MAX_FILE,
     ),
     readText,
   },);
-  if (maxText === undefined)
-    return null;
+  if ((typeof maxText) === 'symbol')
+    return UNREADABLE_CGROUP;
   /**
    Text of `memory.current`, required at every level.
    */
   const currentText = await readIfReadable({
-    path: join(
+    path: resolve(
       directory,
       MEMORY_CURRENT_FILE,
     ),
     readText,
   },);
-  if (currentText === undefined)
-    return null;
+  if ((typeof currentText) === 'symbol')
+    return UNREADABLE_CGROUP;
   /**
    Text of `memory.stat`, whose inactive file cache counts as free.
    */
   const statText = await readIfReadable({
-    path: join(
+    path: resolve(
       directory,
       MEMORY_STAT_FILE,
     ),
     readText,
   },);
-  if (statText === undefined)
-    return null;
+  if ((typeof statText) === 'symbol')
+    return UNREADABLE_CGROUP;
   /**
    Parsed `memory.current` bytes.
    */
   const current = parseNumber(currentText,);
   if ((typeof current) === 'symbol')
-    return null;
+    return UNREADABLE_CGROUP;
   /**
    Reclaimable file cache bytes.
    */
   const inactiveFile = inactiveFileBytesFrom({ text: statText, },);
-  if (inactiveFile === undefined)
-    return null;
+  if ((typeof inactiveFile) === 'symbol')
+    return UNREADABLE_CGROUP;
   /**
    Text of `memory.high`, absent or `max` when the level sets no soft limit.
    */
   const highText = await readIfReadable({
-    path: join(
+    path: resolve(
       directory,
       MEMORY_HIGH_FILE,
     ),
     readText,
   },);
   /**
-   Hard limit in bytes, or `undefined` when unlimited.
+   Hard limit in bytes, or the no-limit sentinel.
    */
   const maxBytes = memoryLimitBytesFrom({ text: maxText, },);
   /**
-   Soft limit in bytes, or `undefined` when unset or unlimited.
+   Soft limit in bytes, or the no-limit sentinel.
    */
-  const highBytes = (highText === undefined)
-    ? undefined
+  const highBytes = (typeof highText) === 'symbol'
+    ? NO_FINITE_LIMIT
     : memoryLimitBytesFrom({ text: highText, },);
   /**
    Smallest finite limit this directory states.
    */
-  const limit = (maxBytes === undefined)
+  const limit = (typeof maxBytes) === 'symbol'
     ? highBytes
-    : (highBytes === undefined)
+    : (typeof highBytes) === 'symbol'
       ? maxBytes
       : Math.min(
         maxBytes,
         highBytes,
       );
-  if (limit === undefined)
+  if ((typeof limit) === 'symbol')
     return Number.POSITIVE_INFINITY;
   return Math.max(
     0,
@@ -362,8 +424,8 @@ async function cgroupHeadroomBytesAt({
 
  @param readText - caller's file reader
 
- @returns whole processors, or `undefined` when unreadable, unlimited or
- malformed
+ @returns whole processors, or {@link NO_CPU_QUOTA} when unreadable, unlimited
+ or malformed
  */
 async function processorsStatedBy({
   directory,
@@ -371,19 +433,19 @@ async function processorsStatedBy({
 }: {
   readonly directory: string;
   readonly readText: (path: string,) => Promise<string>;
-},): Promise<number | undefined> {
+},): Promise<number | typeof NO_CPU_QUOTA> {
   /**
-   Text of `cpu.max`, or `undefined` when it cannot be read.
+   Text of `cpu.max`, or the unreadable sentinel.
    */
   const text = await readIfReadable({
-    path: join(
+    path: resolve(
       directory,
       CPU_MAX_FILE,
     ),
     readText,
   },);
-  if (text === undefined)
-    return undefined;
+  if ((typeof text) === 'symbol')
+    return NO_CPU_QUOTA;
   /**
    Quota, period and any extra fields of the file.
    */
@@ -397,7 +459,7 @@ async function processorsStatedBy({
     || (quota === NO_LIMIT_WORD)
     || (period === undefined)
     || (rest.length > 0))
-    return undefined;
+    return NO_CPU_QUOTA;
   /**
    Quota in microseconds of processor time per period.
    */
@@ -410,7 +472,7 @@ async function processorsStatedBy({
     || (quotaMicroseconds <= 0)
     || (!Number.isFinite(periodMicroseconds,))
     || (periodMicroseconds <= 0))
-    return undefined;
+    return NO_CPU_QUOTA;
   return Math.max(
     MINIMUM_PROCESSORS,
     Math.floor(quotaMicroseconds / periodMicroseconds,),
@@ -443,22 +505,22 @@ async function processorsStatedBy({
  */
 export async function memoryHeadroomBytes(sources: LocalResourceSources,): Promise<number> {
   /**
-   Text of `/proc/meminfo`, or `undefined` when unreadable.
+   Text of `/proc/meminfo`, or the unreadable sentinel.
    */
   const meminfoText = await readIfReadable({
     path: MEMINFO_PATH,
     readText: sources.readText,
   },);
-  if (meminfoText === undefined)
+  if ((typeof meminfoText) === 'symbol')
     return 0;
   /**
-   Available memory in the file's kibibytes, or `undefined` when absent.
+   Available memory in the file's kibibytes, or the not-a-number sentinel.
    */
   const availableKib = meminfoValue({
     key: MEM_AVAILABLE_KEY,
     text: meminfoText,
   },);
-  if (availableKib === undefined)
+  if ((typeof availableKib) === 'symbol')
     return 0;
   /**
    Computer's own available bytes, the answer of every fallback.
@@ -467,57 +529,46 @@ export async function memoryHeadroomBytes(sources: LocalResourceSources,): Promi
   if ((sources.platform ?? process.platform) !== 'linux')
     return computerAvailable;
   /**
-   Text of the process's cgroup membership, or `undefined` when unreadable.
+   Text of the process's cgroup membership, or the unreadable sentinel.
    */
   const selfCgroupText = await readIfReadable({
     path: SELF_CGROUP_PATH,
     readText: sources.readText,
   },);
-  if (selfCgroupText === undefined)
+  if ((typeof selfCgroupText) === 'symbol')
     return computerAvailable;
   /**
-   Process's cgroup v2 path, or `undefined` when it states none.
+   Process's cgroup v2 path, or the absent sentinel.
    */
   const cgroupPath = cgroupV2PathFrom({ text: selfCgroupText, },);
-  if (cgroupPath === undefined)
+  if ((typeof cgroupPath) === 'symbol')
     return computerAvailable;
   /**
-   Mount root of the cgroup v2 hierarchy, included in the walk.
+   Room left by every cgroup directory from this one up to the root.
    */
-  const root = resolve(CGROUP_MOUNT,);
-  /**
-   Directory of this process's own cgroup.
-   */
-  let directory = resolve(
-    CGROUP_MOUNT,
-    `.${cgroupPath}`,
+  const lefts = await Promise.all(
+    cgroupDirectoriesOf({ cgroupPath, },)
+      .map(async function roomAt(directory,): Promise<number | typeof UNREADABLE_CGROUP> {
+        return await cgroupHeadroomBytesAt({
+          directory,
+          readText: sources.readText,
+        },);
+      },),
   );
+  if (lefts.some(function unreadable(value,) {
+    return (typeof value) === 'symbol';
+  },))
+    return computerAvailable;
   /**
-   Least room left by the directories read so far.
+   Numeric room values, which the check above leaves as numbers only.
    */
-  let smallest = computerAvailable;
-  while (true) {
-    /**
-     Room this directory leaves, `null` when a required file is unreadable.
-     */
-    const left = await cgroupHeadroomBytesAt({
-      directory,
-      readText: sources.readText,
-    },);
-    if (left === null)
-      return computerAvailable;
-    if (left < smallest)
-      smallest = left;
-    if (directory === root)
-      return smallest;
-    /**
-     Parent directory above the current one.
-     */
-    const parent = dirname(directory,);
-    if (parent === directory)
-      return smallest;
-    directory = parent;
-  }
+  const rooms = lefts.filter(function isRoom(value,): value is number {
+    return (typeof value) === 'number';
+  },);
+  return Math.min(
+    computerAvailable,
+    ...rooms,
+  );
 }
 
 /**
@@ -551,57 +602,44 @@ export async function availableProcessors({
   if ((sources.platform ?? process.platform) !== 'linux')
     return available;
   /**
-   Text of the process's cgroup membership, or `undefined` when unreadable.
+   Text of the process's cgroup membership, or the unreadable sentinel.
    */
   const selfCgroupText = await readIfReadable({
     path: SELF_CGROUP_PATH,
     readText: sources.readText,
   },);
-  if (selfCgroupText === undefined)
+  if ((typeof selfCgroupText) === 'symbol')
     return available;
   /**
-   Process's cgroup v2 path, or `undefined` when it states none.
+   Process's cgroup v2 path, or the absent sentinel.
    */
   const cgroupPath = cgroupV2PathFrom({ text: selfCgroupText, },);
-  if (cgroupPath === undefined)
+  if ((typeof cgroupPath) === 'symbol')
     return available;
   /**
-   Mount root of the cgroup v2 hierarchy, included in the walk.
+   Quotas stated by every cgroup directory from this one up to the root.
    */
-  const root = resolve(CGROUP_MOUNT,);
-  /**
-   Directory of this process's own cgroup.
-   */
-  let directory = resolve(
-    CGROUP_MOUNT,
-    `.${cgroupPath}`,
+  const quotas = await Promise.all(
+    cgroupDirectoriesOf({ cgroupPath, },)
+      .map(async function quotaAt(directory,): Promise<number | typeof NO_CPU_QUOTA> {
+        return await processorsStatedBy({
+          directory,
+          readText: sources.readText,
+        },);
+      },),
   );
   /**
-   Smallest finite quota read so far, in whole processors.
+   Finite quotas read from those directories.
    */
-  let smallest: number | undefined;
-  while (true) {
-    /**
-     Quota this directory states, or `undefined` when it states none.
-     */
-    const stated = await processorsStatedBy({
-      directory,
-      readText: sources.readText,
-    },);
-    if ((stated !== undefined) && ((smallest === undefined) || (stated < smallest)))
-      smallest = stated;
-    if (directory === root)
-      break;
-    /**
-     Parent directory above the current one.
-     */
-    const parent = dirname(directory,);
-    if (parent === directory)
-      break;
-    directory = parent;
-  }
-  if (smallest === undefined)
+  const finite = quotas.filter(function isQuota(value,): value is number {
+    return (typeof value) === 'number';
+  },);
+  if (finite.length === 0)
     return available;
+  /**
+   Smallest finite quota among them.
+   */
+  const smallest = Math.min(...finite,);
   return Math.max(
     MINIMUM_PROCESSORS,
     Math.min(

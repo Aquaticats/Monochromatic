@@ -16,6 +16,11 @@
 export type CallLinePlaces = number | (() => number | Promise<number>);
 
 /**
+ Returned as the pending read before one has started.
+ */
+const NO_READING: unique symbol = Symbol('calls-in-line/no-places-read',);
+
+/**
  Makes a line with a number of places. Work joins it, runs when a place is free,
  and hands its place to the longest-waiting work when it ends, failed or not.
  A line given a reader asks it for its places each time a call joins an empty
@@ -33,6 +38,10 @@ export type CallLinePlaces = number | (() => number | Promise<number>);
  */
 export function createCallLine(places: CallLinePlaces,): <const Answer,>(work: () => Promise<Answer>,) => Promise<Answer> {
   /**
+   Reader of the places when the line was given one.
+   */
+  const readPlaces = (typeof places) === 'function' ? places : NO_READING;
+  /**
    Calls running now, the starts waiting for one of them to end, the places
    last read, and a fresh read shared by calls joining while the line is empty.
    */
@@ -40,25 +49,25 @@ export function createCallLine(places: CallLinePlaces,): <const Answer,>(work: (
     running: number;
     readonly waiting: (() => void)[];
     places: number;
-    reading: Promise<number> | undefined;
+    reading: Promise<number> | typeof NO_READING;
   } = {
     places: (typeof places) === 'number' ? places : 0,
-    reading: undefined,
+    reading: NO_READING,
     running: 0,
     waiting: [],
   };
   return async function inLine<const Answer,>(work: () => Promise<Answer>,): Promise<Answer> {
-    if (((typeof places) === 'function') && (line.running === 0)) {
-      if (line.reading === undefined) {
+    if ((readPlaces !== NO_READING) && (line.running === 0)) {
+      if (line.reading === NO_READING) {
         line.reading = (async function read(): Promise<number> {
-          return await places();
+          return await readPlaces();
         })();
       }
       try {
         line.places = await line.reading;
       }
       finally {
-        line.reading = undefined;
+        line.reading = NO_READING;
       }
     }
     /**

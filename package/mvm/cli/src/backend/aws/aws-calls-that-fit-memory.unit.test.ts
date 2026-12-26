@@ -92,7 +92,7 @@ await describe({
             /**
              Times the reader ran.
              */
-            let reads = 0;
+            const readState = { reads: 0, };
             /**
              Calls holding inside the line, by label.
              */
@@ -108,8 +108,8 @@ await describe({
               /**
                Answer of this read.
                */
-              const answer = answers[reads] ?? 1;
-              reads += 1;
+              const answer = answers[readState.reads] ?? 1;
+              readState.reads += 1;
               return answer;
             },);
             /**
@@ -130,18 +130,18 @@ await describe({
             const first = held('first',);
             await eventLoopTurn();
             expect(started,).toEqual(['first',],);
-            expect(reads,).toBe(1,);
+            expect(readState.reads,).toBe(1,);
             /**
              Second call joining while the line is busy, which waits without a read.
              */
             const second = held('second',);
             await eventLoopTurn();
             expect(started,).toEqual(['first',],);
-            expect(reads,).toBe(1,);
+            expect(readState.reads,).toBe(1,);
             ends.get('first',)?.();
             await eventLoopTurn();
             expect(started,).toEqual(['first', 'second',],);
-            expect(reads,).toBe(1,);
+            expect(readState.reads,).toBe(1,);
             ends.get('second',)?.();
             expect(await Promise.all([first, second,],),).toEqual(['first', 'second',],);
             await eventLoopTurn();
@@ -152,7 +152,7 @@ await describe({
             const fourth = held('fourth',);
             await eventLoopTurn();
             expect(started,).toEqual(['first', 'second', 'third', 'fourth',],);
-            expect(reads,).toBe(2,);
+            expect(readState.reads,).toBe(2,);
             ends.get('third',)?.();
             ends.get('fourth',)?.();
             expect(await Promise.all([third, fourth,],),).toEqual(['third', 'fourth',],);

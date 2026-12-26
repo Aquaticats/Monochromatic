@@ -23,7 +23,7 @@ import {
 /**
  Bytes in one mebibyte, the unit these cases state sizes in.
  */
-const MIB = 1024 * 1024;
+const MIB = 1_024 * 1_024;
 
 /**
  An error shaped as the operating system reports a missing file.
@@ -44,8 +44,8 @@ function missingError(): Error & { code: string; } {
  */
 function meminfoOf({ availableBytes, }: { readonly availableBytes?: number; },): string {
   if (availableBytes === undefined)
-    return 'MemTotal: 4194304 kB\n';
-  return `MemTotal: 4194304 kB\nMemAvailable: ${String(availableBytes / 1024,)} kB\nSwapTotal: 0 kB\n`;
+    return 'MemTotal: 4_194_304 kB\n';
+  return `MemTotal: 4_194_304 kB\nMemAvailable: ${String(availableBytes / 1_024,)} kB\nSwapTotal: 0 kB\n`;
 }
 
 /**
@@ -143,13 +143,54 @@ function computerOf({
   readonly directories: Readonly<Record<string, Readonly<Record<string, string>>>>;
 },): Map<string, string> {
   /**
+   Cgroup directories with every ancestor of the process up to the root given
+   unlimited memory, as a real hierarchy has them.
+   */
+  const filled: Record<string, Readonly<Record<string, string>>> = { ...directories, };
+  if (selfCgroup.startsWith('0::',)) {
+    /**
+     Path of the process's cgroup.
+     */
+    const cgroupPath = selfCgroup.slice('0::'.length,)
+      .trim();
+    /**
+     Names between the hierarchy's slashes.
+     */
+    const segments = cgroupPath.split('/',)
+      .filter(function hasName(part,) {
+        return part !== '';
+      },);
+    /**
+     Paths of the mount root and every ancestor.
+     */
+    const ancestors = [
+      '/',
+      ...segments.map(function prefix(_part, index,) {
+        return `/${segments.slice(
+          0,
+          index + 1,
+        )
+          .join('/',)}`;
+      },),
+    ];
+    for (const path of ancestors) {
+      if (path in filled)
+        continue;
+      filled[path] = memoryFiles({
+        current: '0',
+        inactiveFile: 0,
+        max: 'max',
+      },);
+    }
+  }
+  /**
    Files of the stand-in computer.
    */
   const files = new Map<string, string>([
     ['/proc/meminfo', meminfoOf({ availableBytes: memAvailable, },),],
     ['/proc/self/cgroup', selfCgroup,],
   ],);
-  for (const [directory, entries,] of Object.entries(directories,)) {
+  for (const [directory, entries,] of Object.entries(filled,)) {
     for (const [name, text,] of Object.entries(entries,)) {
       files.set(
         `/sys/fs/cgroup${directory === '/' ? '' : directory}/${name}`,
@@ -215,9 +256,13 @@ await describe({
                   max: String(600 * MIB,),
                 },),
               },
-              memAvailable: 4 * 1024 * MIB,
+              memAvailable: 4 * 1_024 * MIB,
             },);
-            expect(await memoryHeadroomBytes(sourcesWith({ files, },),),).toBe(80 * MIB,);
+            /**
+             Answer of the reading.
+             */
+            const answer = await memoryHeadroomBytes(sourcesWith({ files, },),);
+            expect(answer,).toBe(80 * MIB,);
           },
         },),
         it({
@@ -234,10 +279,14 @@ await describe({
                   max: String(300 * MIB,),
                 },),
               },
-              memAvailable: 4 * 1024 * MIB,
+              memAvailable: 4 * 1_024 * MIB,
               selfCgroup: '0::/\n',
             },);
-            expect(await memoryHeadroomBytes(sourcesWith({ files, },),),).toBe(110 * MIB,);
+            /**
+             Answer of the reading.
+             */
+            const answer = await memoryHeadroomBytes(sourcesWith({ files, },),);
+            expect(answer,).toBe(110 * MIB,);
           },
         },),
         it({
@@ -251,12 +300,16 @@ await describe({
                 '/work/leaf': memoryFiles({
                   current: '0',
                   inactiveFile: 0,
-                  max: String(2 * 1024 * MIB,),
+                  max: String(2 * 1_024 * MIB,),
                 },),
               },
               memAvailable: 300 * MIB,
             },);
-            expect(await memoryHeadroomBytes(sourcesWith({ files, },),),).toBe(300 * MIB,);
+            /**
+             Answer of the reading.
+             */
+            const answer = await memoryHeadroomBytes(sourcesWith({ files, },),);
+            expect(answer,).toBe(300 * MIB,);
           },
         },),
         it({
@@ -273,9 +326,13 @@ await describe({
                   max: String(100 * MIB,),
                 },),
               },
-              memAvailable: 4 * 1024 * MIB,
+              memAvailable: 4 * 1_024 * MIB,
             },);
-            expect(await memoryHeadroomBytes(sourcesWith({ files, },),),).toBe(0,);
+            /**
+             Answer of the reading.
+             */
+            const answer = await memoryHeadroomBytes(sourcesWith({ files, },),);
+            expect(answer,).toBe(0,);
           },
         },),
         ...([
@@ -353,20 +410,6 @@ await describe({
             },),
           },
           {
-            label: 'memory.high states max',
-            files: computerOf({
-              directories: {
-                '/work/leaf': memoryFiles({
-                  current: String(10 * MIB,),
-                  high: 'max',
-                  inactiveFile: 0,
-                  max: String(100 * MIB,),
-                },),
-              },
-              memAvailable: 512 * MIB,
-            },),
-          },
-          {
             label: 'the system is not Linux',
             files: computerOf({
               directories: {
@@ -387,14 +430,42 @@ await describe({
         }[]).map(({ label, files, platform, },) => it({
           name: `answers MemAvailable when ${label}`,
           fn: async () => {
-            expect(await memoryHeadroomBytes(sourcesWith({
+            /**
+             Answer of the reading.
+             */
+            const answer = await memoryHeadroomBytes(sourcesWith({
               files,
               ...((platform === undefined) ? {} : { platform, }),
-            },),),).toBe(
+            },),);
+            expect(answer,).toBe(
               label === 'the system is not Linux' ? 256 * MIB : 512 * MIB,
             );
           },
         },)),
+        it({
+          name: 'ignores memory.high when it states max',
+          fn: async () => {
+            /**
+             Files of a computer whose leaf soft limit is unlimited.
+             */
+            const files = computerOf({
+              directories: {
+                '/work/leaf': memoryFiles({
+                  current: String(10 * MIB,),
+                  high: 'max',
+                  inactiveFile: 0,
+                  max: String(100 * MIB,),
+                },),
+              },
+              memAvailable: 512 * MIB,
+            },);
+            /**
+             Answer of the reading.
+             */
+            const answer = await memoryHeadroomBytes(sourcesWith({ files, },),);
+            expect(answer,).toBe(90 * MIB,);
+          },
+        },),
         ...([
           {
             label: '/proc/meminfo is absent',
@@ -407,7 +478,11 @@ await describe({
         ] as const).map(({ label, files, },) => it({
           name: `answers zero when ${label}`,
           fn: async () => {
-            expect(await memoryHeadroomBytes(sourcesWith({ files, },),),).toBe(0,);
+            /**
+             Answer of the reading.
+             */
+            const answer = await memoryHeadroomBytes(sourcesWith({ files, },),);
+            expect(answer,).toBe(0,);
           },
         },)),
       ],
@@ -446,7 +521,7 @@ await describe({
               available: 32,
               sources: sourcesWith({ files: computerOf({
                 directories,
-                memAvailable: 1024 * MIB,
+                memAvailable: 1_024 * MIB,
               },), },),
             },),).toBe(2,);
           },
@@ -472,7 +547,7 @@ await describe({
               available: 32,
               sources: sourcesWith({ files: computerOf({
                 directories,
-                memAvailable: 1024 * MIB,
+                memAvailable: 1_024 * MIB,
               },), },),
             },),).toBe(3,);
           },
@@ -519,7 +594,7 @@ await describe({
               available: 12,
               sources: sourcesWith({ files: computerOf({
                 directories,
-                memAvailable: 1024 * MIB,
+                memAvailable: 1_024 * MIB,
               },), },),
             },),).toBe(expected,);
           },
@@ -572,7 +647,7 @@ await describe({
               sources: sourcesWith({
                 files: computerOf({
                   directories: directories(),
-                  memAvailable: 1024 * MIB,
+                  memAvailable: 1_024 * MIB,
                   ...((selfCgroup === undefined) ? {} : { selfCgroup, }),
                 },),
                 ...((platform === undefined) ? {} : { platform, }),
@@ -596,7 +671,7 @@ await describe({
               available: 3,
               sources: sourcesWith({ files: computerOf({
                 directories,
-                memAvailable: 1024 * MIB,
+                memAvailable: 1_024 * MIB,
               },), },),
             },),).toBe(3,);
           },
@@ -617,7 +692,7 @@ await describe({
               available: 0,
               sources: sourcesWith({ files: computerOf({
                 directories,
-                memAvailable: 1024 * MIB,
+                memAvailable: 1_024 * MIB,
               },), },),
             },),).toBe(1,);
           },
