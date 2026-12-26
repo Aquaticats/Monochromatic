@@ -11,7 +11,11 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { writeFile, } from 'node:fs/promises';
+import {
+  readdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
@@ -20,7 +24,6 @@ import {
   type StepFixture,
   type StepRun,
 } from './github-actions-step-fixture.ts';
-import { readTextIfPresent, } from './github-actions-step-support.ts';
 
 /**
  The helper under test.
@@ -120,10 +123,14 @@ async function runHelper({
  ```
  */
 async function sudoCalls(fixture: StepFixture,): Promise<readonly (readonly string[])[]> {
-  return (await readTextIfPresent(join(
-    fixture.records,
-    SUDO_CALLS_FILE,
-  ),))
+  if (!(await readdir(fixture.records,)).includes(SUDO_CALLS_FILE,)) return [];
+  return (await readFile(
+    join(
+      fixture.records,
+      SUDO_CALLS_FILE,
+    ),
+    'utf8',
+  ))
     .split('\n',)
     .filter(function isLine(line: string,): boolean {
       return line !== '';

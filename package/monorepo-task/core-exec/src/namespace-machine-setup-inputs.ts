@@ -75,7 +75,7 @@ export function booleanInputOf({
   if (value === '') return fallback;
   if (value === 'true') return true;
   if (value === 'false') return false;
-  failWith({
+  return failWith({
     message: `::error::namespace-machine-setup: ${name} must be true or false, not ${JSON.stringify(value)}; the action's inputs take those two words.`,
     status: 1,
   },);

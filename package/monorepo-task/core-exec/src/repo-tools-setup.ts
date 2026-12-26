@@ -112,7 +112,10 @@ async function programAlreadyOnPath(name: string,): Promise<boolean> {
   /**
    The folders `PATH` lists, in search order.
    */
-  const folders = (process.env.PATH ?? '')
+  const pathValue = process.env
+    .PATH
+    ?? '';
+  const folders = pathValue
     .split(':',)
     .filter(function nonEmpty(folder: string,): boolean {
       return folder !== '';

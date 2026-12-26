@@ -22,6 +22,7 @@ import {
   StepExitError,
 } from './github-actions-step-support.ts';
 import { downloadLockedToolArchive, } from './locked-tool-archive-download.ts';
+import { LOCKED_ARCHIVE_ROWS, } from './repo-tools-setup-locked-archive-rows.ts';
 import { unzipProgram, } from './repo-tools-setup-without-tar.ts';
 import {
   checkSha256,
@@ -74,71 +75,6 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'ripgrep',
   'pwsh',
 ]);
-
-/**
- The lock row of each tool whose own row names what to download.
-
- Caddy's release archive keeps its program at the root beside the license and the readme, age's keeps `age-keygen` beside
- `age` in one folder, and sops's row names the program itself.
- */
-const LOCKED_ARCHIVE_ROWS: ReadonlyMap<string, string> = new Map([
-  [
-    'chromapm',
-    'chromapm',
-  ],
-  [
-    'git-policy-cli',
-    'cargo:monochromatic-git-policy-cli',
-  ],
-  [
-    'monochromatic-lint',
-    'cargo:monochromatic-lint',
-  ],
-  [
-    'caddy',
-    'caddy',
-  ],
-  [
-    'uv',
-    'uv',
-  ],
-  [
-    'zig',
-    'zig',
-  ],
-  [
-    'zizmor',
-    'zizmor',
-  ],
-  [
-    'age',
-    'age',
-  ],
-  [
-    'sops',
-    'sops',
-  ],
-  [
-    'bun',
-    'bun',
-  ],
-  [
-    'dprint',
-    'dprint',
-  ],
-  [
-    'nested-wayland-session',
-    'cargo:monochromatic-nested-wayland-session',
-  ],
-  [
-    'ripgrep',
-    'ripgrep',
-  ],
-  [
-    'pwsh',
-    'pwsh',
-  ],
-],);
 
 /**
  The tools whose lock row names the program itself instead of an archive that holds it, each with the words that make it
@@ -279,13 +215,11 @@ export async function unpack(
   if (listing.status !== 0)
     throw new StepExitError(listing.status,);
   /**
-   The member's path segments, without a leading `.` that some archives write before the first folder, whose count tells
-   how deep the program sits.
+   The member's path, without a leading `.` that some archives write before the first folder, and its segments, whose
+   count tells how deep the program sits.
    */
-  const segments = member.split('/',)
-    .filter(function withoutLeadingDot(segment: string, index: number,): boolean {
-      return !((index === 0) && (segment === '.'));
-    },);
+  const memberPath = member.startsWith('./',) ? member.slice(2,) : member;
+  const segments = memberPath.split('/',);
   /**
    How many folders stand above the member, which is how many `tar` must strip for the program to land in
    `binDirectory`.

@@ -132,7 +132,8 @@ async function cacheVolumeOf(): Promise<CacheVolume> {
    What that line reads as.
    */
   const freeBytes = last === undefined ? Number.NaN : Number(last,);
-  if (!Number.isFinite(freeBytes,) || (freeBytes < 0)) return { usable: false, };
+  if (!Number.isFinite(freeBytes,)) return { usable: false, };
+  if (freeBytes < 0) return { usable: false, };
   if (freeBytes < MINIMUM_FREE_CACHE_BYTES) return {
     usable: false,
     freeBytes,

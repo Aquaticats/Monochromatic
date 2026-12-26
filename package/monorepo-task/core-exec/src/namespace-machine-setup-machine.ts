@@ -35,9 +35,13 @@ const CONTAINER_APT_PACKAGES: readonly string[] = [
 ];
 
 /**
- Device number of the universal TUN/TAP device, as the kernel's device table gives it (`Documentation/admin-guide/devices.txt`).
+ Major number of the universal TUN/TAP device, as the kernel's device table gives it (`Documentation/admin-guide/devices.txt`).
  */
 const TUN_MAJOR = '10';
+
+/**
+ Minor number of the universal TUN/TAP device in the kernel's device table.
+ */
 const TUN_MINOR = '200';
 
 /**
@@ -71,10 +75,16 @@ export async function giveRuntimeFolder({
   identity,
   cwd,
 }: {
-  readonly identity: { readonly uid: number; readonly gid: number };
+  readonly identity: {
+    readonly uid: number;
+    readonly gid: number;
+  };
   readonly cwd: string;
 },): Promise<void> {
-  if ((process.env.XDG_RUNTIME_DIR ?? '') !== '') return;
+  const existingRuntime = process.env
+    .XDG_RUNTIME_DIR
+    ?? '';
+  if (existingRuntime !== '') return;
   /**
    The runtime folder of the job's account.
    */
