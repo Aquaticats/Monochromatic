@@ -1,5 +1,12 @@
 # The three long release builds on 16x32 Namespace machines (measured 2026-12-26)
 
+Answered by the release of 0.2.0 on the same day (**Written by Claude**):
+nothing moves for now.
+In run 51951776237 the Windows x64 job took 39.9 minutes on GitHub,
+since the mends of [the second Windows build](music-player-windows-second-build-measured-2026-12-26.md),
+and no longer sets the length of a release:
+Linux x64 took 49.9 and Linux ARM64 40.5.
+
 Proposal only:
 `.github/workflows/music-player-release.yml` is unchanged.
 Where a published file is built is the project owner's decision (D186 in `package/music-player/design/decisions.md`).
