@@ -186,7 +186,11 @@ export async function versionOnlyPackageManifestPathsOfRange({
       after,
     };
   },),);
-  for (const { path, before, after, } of texts) {
+  for (const {
+    path,
+    before,
+    after,
+  } of texts) {
     if (manifestsDifferOnlyInVersion({
       before,
       after,
