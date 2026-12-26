@@ -156,7 +156,7 @@ export function decideNightlyCheckOnSchedule({
     return {
       ...answer,
       start: anchor,
-      record: 'on-success',
+      record: 'always',
       reason: `nothing it reads changed since the last green night, at ${shortCommitOf(anchor,)}`,
     };
   }
