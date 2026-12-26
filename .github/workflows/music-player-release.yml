@@ -894,13 +894,18 @@ jobs:
       TAG: ${{ needs.detect.outputs.tag }}
       REPO: ${{ github.repository }}
     steps:
-    - name: Check out the step programs and the desktop fixtures
+    - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
+        fetch-depth: 1
         persist-credentials: false
-        sparse-checkout: |
-          package/monorepo-task/core-exec/src
-          package/music-player/desktop-app/fixture
+
+    # The runner's own node is older than the pinned one and stops at `await using` in the check's programs, as the first
+    # release with this job showed (run 51951776237).
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
 
     - name: Install Flatpak, a headless compositor and GnuPG
       env:
