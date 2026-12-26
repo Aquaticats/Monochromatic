@@ -97,7 +97,50 @@ a ready note of that name refuses as a name in use.
 `leftovers` names what lies in that folder without a note and removes nothing.
 Everything else on the host is somebody's and is never listed,
 counted or ended.
-Making a machine on those backends is not built yet:
+### macOS machines on the Mac
+
+With the `utm` backend on a Mac,
+`create --image macos` makes a macOS machine as a copy of the kept macOS base on the Mac's external drive,
+and `list`,
+`exec`,
+`push`,
+`pull`,
+`destroy`,
+`destroy --all`,
+`leftovers` and `--delete-after` work for it.
+The kept base is the bundle `MVM_UTM_MACOS_BASE_BUNDLE` names
+(default `/Volumes/MacData/mvm-probe-macos/base.utm`);
+its access folder holds its SSH key and guest password,
+which mvm copies into its own folder readable by the account alone.
+Each machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid>/`,
+and the machine's key is installed in its guest through the base key.
+The helper is a small Swift program mvm writes to and builds and ad-hoc signs on the Mac
+below `/Volumes/MacData/mvm/macos-helper`,
+rebuilt when its source is newer than the binary.
+It rewrites a copied bundle's UUID,
+name,
+hardware address and size,
+runs the machine,
+and at its `--delete-after` deadline stops the guest from inside first,
+then removes the attempt folder after the forced stop.
+The deadline is counted from the Mac's own clock;
+when the helper is gone before that time,
+the next `mvm list` ends what remains and removes its note.
+`mvm destroy` ends a macOS machine by asking it to shut down from inside,
+stopping the helper when it does not go,
+and removing the attempt folder only after the helper process is gone.
+
+Apple allows at most two macOS machines at a time on a Mac.
+A macOS machine takes at most 4 processors and 6 GiB of memory;
+`--network none` is refused,
+because it removes SSH and no serial agent exists yet.
+Not built yet for macOS machines:
+`--image` other than `macos` or `ubuntu`,
+`clone`,
+`run`,
+`shell`,
+`update` and `sizes` (which still describe only the Ubuntu base).
+Making a machine on the other host backends is not built yet:
 `create` refuses after reading the hosts file,
 the files hold the note written before a machine,
 the hold for one maker at a time,
