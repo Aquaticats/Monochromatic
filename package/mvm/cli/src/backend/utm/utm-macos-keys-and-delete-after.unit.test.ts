@@ -243,6 +243,7 @@ await describe({
           await createMachine({ name: 'mac-mode', world, },);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           const uuid = notes[0]?.machineId ?? '';
+          await utmBackend.destroy({ by: 'name', word: 'mac-mode', },);
           /**
            The base key, base password and machine key paths on this computer.
            */
@@ -255,7 +256,6 @@ await describe({
             return modeOf(path,);
           },),);
           expect(modes,).toEqual([0o600, 0o600, 0o600,],);
-          await utmBackend.destroy({ by: 'name', word: 'mac-mode', },);
         },);
       },
     },),
@@ -283,7 +283,7 @@ await describe({
           await createMachine({ deleteAfter: '5m', name: 'mac-secret', world, },);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           await utmBackend.destroy({ by: 'name', word: 'mac-secret', },);
-          await mkdir(join(world.state, 'fail-key-install',), { recursive: true, },);
+          await writeFile(join(world.state, 'fail-key-install',), '1',);
           let caught: unknown;
           try {
             await createMachine({ name: 'mac-fail', world, },);
@@ -359,11 +359,13 @@ await describe({
           const runCall = helperCalls.find(function run(line,) {
             return line.startsWith('run ',);
           },) ?? '';
-          expect(runCall.split(' ',),).toEqual([
-            'run',
-            expect.stringContaining('mac-deadline',),
-            String(MAC_CLOCK_SECONDS + DELETE_AFTER_SECONDS,),
-          ],);
+          /**
+           Words the helper was started with.
+           */
+          const runWords = runCall.split(' ',);
+          expect(runWords[0],).toBe('run',);
+          expect(runWords[1],).toContain('mac-deadline',);
+          expect(runWords[2],).toBe(String(MAC_CLOCK_SECONDS + DELETE_AFTER_SECONDS,),);
           await utmBackend.destroy({ by: 'name', word: 'mac-deadline', },);
           const guestCalls = await readCalls({ file: 'guest-ssh-calls.jsonl', state: world.state, },);
           expect(guestCalls.some(function shutdown(line,) {
