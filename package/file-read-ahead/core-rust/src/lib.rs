@@ -407,7 +407,7 @@ impl HeldReader {
             }
             if self.interruptible && held.wait_ended {
                 return Err(Error::new(
-                    ErrorKind::Interrupted,
+                    ErrorKind::WouldBlock,
                     "the wait for the file was ended",
                 ));
             }
@@ -469,7 +469,7 @@ impl Read for HeldReader {
             }
             if self.interruptible && held.wait_ended {
                 break Err(Error::new(
-                    ErrorKind::Interrupted,
+                    ErrorKind::WouldBlock,
                     "the wait for the file was ended",
                 ));
             }

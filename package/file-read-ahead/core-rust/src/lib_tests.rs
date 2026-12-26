@@ -685,7 +685,7 @@ fn an_interruptible_reader_ends_its_wait_for_size_and_the_file_goes_on() {
         .recv_timeout(Duration::from_secs(10))
         .expect("the wait ended")
         .expect_err("the wait was ended");
-    assert_eq!(failure.kind(), ErrorKind::Interrupted);
+    assert_eq!(failure.kind(), ErrorKind::WouldBlock);
     assert!(!held.is_spent(), "the file is not spent");
     let _ = release.send(());
     held.let_readers_wait_again();
@@ -736,7 +736,7 @@ fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_wait
         .recv_timeout(Duration::from_secs(10))
         .expect("the wait ended")
         .expect_err("the wait was ended");
-    assert_eq!(failure.kind(), ErrorKind::Interrupted);
+    assert_eq!(failure.kind(), ErrorKind::WouldBlock);
     assert!(!held.is_spent(), "the file is not spent");
     assert!(
         ordinary.recv_timeout(Duration::from_millis(20)).is_err(),

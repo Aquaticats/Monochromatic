@@ -90,7 +90,9 @@ A read the system has not answered keeps the file open until it is answered.
 
 A reader made by `leading_reader_that_can_be_interrupted` ends its wait for a missing piece
 when `interrupt_waiting_readers` is called,
-with an `Interrupted` error;
+with a `WouldBlock` error
+(never `Interrupted`,
+which `read_exact` and decoders answer by reading again at once);
 the file is not spent,
 and `let_readers_wait_again` lets a later read wait as before.
 Ordinary readers keep waiting.
