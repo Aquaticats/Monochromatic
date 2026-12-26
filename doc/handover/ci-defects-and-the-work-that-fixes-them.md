@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T16:02:31-05:00.
+as of 2026-12-26T16:35:21-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -216,12 +216,12 @@ Being worked on:
   `ci/monorepo-task-core-exec-the-lint-tasks-that-need-only-node-run-with-their-package`,
   `ci/monorepo-task-core-exec-the-roots-lint-tasks-run-in-the-push-checks` and
   `ci/monorepo-task-core-exec-the-lint-tasks-with-a-tool-of-their-own-run-in-the-push-checks`.
-- **The source navigator's release takes 38 minutes**,
-  33 of them its tests,
-  nearly all compiling
-  (run 51938422124).
-  `ci/the-source-navigators-release-builds-and-tests-on-namespace-machines` moves its tests and builds.
-  A crate's release mostly waits for GitHub's machines
+- **One test of `cargo-shadow/cli` is red now and then**
+  (`a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent`,
+  run 52008228071),
+  with the wrapper's session
+  (`fix/cargo-shadow-a-fault-armed-while-the-last-scope-still-runs`).
+- **A crate's release mostly waits for GitHub's machines**
   (9 of 33 minutes were work in run 51943652747);
   the Rust tests no longer hold up to twelve of the twenty,
   so the next releases show whether that is enough.
@@ -236,8 +236,9 @@ Being worked on:
   12 to 14 minutes,
   of which the tests take 7 to 8 and the build before them 3 to 4
   ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
-  four test processes in place of two is one line of the player's build file,
-  with its session.
+  its session takes four test processes in place of two,
+  and has made the Rust parts of the build cacheable,
+  which `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run` keeps between runs.
   After them come the TypeScript tests,
   most of whose nine legs passed their ten minutes
   because the listed times are too low;
