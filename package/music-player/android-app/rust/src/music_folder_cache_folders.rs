@@ -55,18 +55,31 @@ mod music_folder_provider_errors;
 #[cfg(test)]
 pub(crate) use self::music_folder_provider_errors::error_from_code;
 /// What:
-///     `pub(crate) use self::music_folder_provider_errors::{...};` brings the error codes,
-///     the carried exception type,
+///     `pub(crate) use self::music_folder_provider_errors::{...};` brings the carried exception type,
 ///     the failure value and the conversion back into this module.
 /// Why:
-///     Other modules and tests still name them through `music_folder_cache_folders`.
+///     Other modules still name them through `music_folder_cache_folders`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { CaughtException, ERROR_ALREADY_EXISTS, ERROR_CREATE_UNSUPPORTED, ERROR_FULL_CARD, ERROR_INVALID_KEY, ERROR_MISSING_FILE, ERROR_MISSING_FOLDER, ERROR_REFUSED_WRITE, ERROR_RENAMED_FILE, ProviderFailure, error_with_exception } from "./music_folder_provider_errors";
+/// export { CaughtException, ProviderFailure, error_with_exception } from "./music_folder_provider_errors";
 /// ```
 pub(crate) use self::music_folder_provider_errors::{
     CaughtException,
+    ProviderFailure,
+    error_with_exception,
+};
+/// What:
+///     `pub(crate) use self::music_folder_provider_errors::{...};` brings the Kotlin error codes back for tests.
+/// Why:
+///     The cache-folder tests name them through `music_folder_cache_folders`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ERROR_ALREADY_EXISTS, ERROR_CREATE_UNSUPPORTED, ERROR_FULL_CARD, ERROR_INVALID_KEY, ERROR_MISSING_FILE, ERROR_MISSING_FOLDER, ERROR_REFUSED_WRITE, ERROR_RENAMED_FILE } from "./music_folder_provider_errors";
+/// ```
+#[cfg(test)]
+pub(crate) use self::music_folder_provider_errors::{
     ERROR_ALREADY_EXISTS,
     ERROR_CREATE_UNSUPPORTED,
     ERROR_FULL_CARD,
@@ -75,8 +88,6 @@ pub(crate) use self::music_folder_provider_errors::{
     ERROR_MISSING_FOLDER,
     ERROR_REFUSED_WRITE,
     ERROR_RENAMED_FILE,
-    ProviderFailure,
-    error_with_exception,
 };
 
 /// Low-level operations a platform or test stand-in gives the two folder trait implementations.
