@@ -19,46 +19,43 @@ import type { ExecResult, } from '../../exec.ts';
 
  @returns one verdict phrase
  */
+/**
+ Whether the lower-case text contains any phrase.
+
+ @param lower - lower-case text
+
+ @param phrases - phrases to look for
+
+ @returns whether any phrase appears
+ */
+function includesAny(lower: string, phrases: readonly string[],): boolean {
+  for (const phrase of phrases) {
+    if (lower
+      .includes(phrase,))
+      return true;
+  }
+  return false;
+}
+
 function windowsGuestSshVerdict(lower: string,): string {
   /**
-   Whether the text contains any phrase.
+   Whether the guest denied the key with publickey.
    */
-  const includesAny = function includesAny(phrases: readonly string[],): boolean {
-    for (const phrase of phrases) {
-      if (lower
-        .includes(phrase,))
-        return true;
-    }
-    return false;
-  };
+  const keyDenied = includesAny(lower, ['permission denied (',],)
+    && includesAny(lower, ['publickey',],);
   /**
-   Whether the guest denied the key.
+   Whether the guest gave another key refusal.
    */
-  const permissionDenied = includesAny(['permission denied (',]);
-  /**
-   Whether the guest named publickey authentication.
-   */
-  const publickey = includesAny(['publickey',]);
-  /**
-   Whether the guest refused every method.
-   */
-  const noMethods = includesAny(['no more authentication methods',]);
-  /**
-   Whether the guest counted too many failures.
-   */
-  const tooMany = includesAny(['too many authentication failures',]);
-  if (permissionDenied) {
-    if (publickey)
-      return 'the key is not taken by the guest';
-  }
-  if (noMethods)
-    return 'the key is not taken by the guest';
-  if (tooMany)
+  const otherKeyRefusal = includesAny(lower, [
+    'no more authentication methods',
+    'too many authentication failures',
+  ],);
+  if (keyDenied || otherKeyRefusal)
     return 'the key is not taken by the guest';
   /**
    Whether the forwarded port refused the connection.
    */
-  const portRefused = includesAny([
+  const portRefused = includesAny(lower, [
     'channel 0: open failed',
     'connect failed: connection refused',
     'connection refused',
@@ -66,15 +63,13 @@ function windowsGuestSshVerdict(lower: string,): string {
   /**
    Whether the text says banner exchange.
    */
-  const banner = includesAny(['banner exchange',]);
-  if (portRefused) {
-    if (!banner)
-      return 'nothing listens on the forwarded port';
-  }
+  const banner = includesAny(lower, ['banner exchange',],);
+  if (portRefused && (!banner))
+    return 'nothing listens on the forwarded port';
   /**
    Whether the text says the connection closed or reset.
    */
-  const beforeAnswer = includesAny([
+  const beforeAnswer = includesAny(lower, [
     'banner exchange',
     'connection closed',
     'connection reset',

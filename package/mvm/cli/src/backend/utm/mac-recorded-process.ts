@@ -42,11 +42,27 @@ function answerWord(args: {
   /**
    Alias of the host.
    */
-  const { alias, allowed, question } = args;
+  const alias = args.alias;
   /**
-   Host answer fields.
+   Allowed answer words.
    */
-  const { status, stderr, stdout } = args.answer;
+  const allowed = args.allowed;
+  /**
+   Question asked of the host.
+   */
+  const question = args.question;
+  /**
+   Host answer status.
+   */
+  const status = args.answer.status;
+  /**
+   Host answer standard error.
+   */
+  const stderr = args.answer.stderr;
+  /**
+   Host answer standard output.
+   */
+  const stdout = args.answer.stdout;
   /**
    Trimmed answer word.
    */
