@@ -1483,7 +1483,10 @@ async function runPowerShellScript({
           state,
           'windows-mounted.json',
         ),
-        JSON.stringify({ iso: isoPath, vhd: diskPath, },),
+        JSON.stringify({
+          iso: isoPath,
+          vhd: diskPath,
+        },),
       );
       return {
         status: 1,
@@ -1511,7 +1514,16 @@ async function runPowerShellScript({
     };
   }
   if (script.includes('# mvm-windows-clean',)) {
-    for (const marker of ['$mvmDisk = ', '$mvmWork = ', '$mvmEfi = ', '$mvmWin = ', '$mvmMachine = ', '$mvmAnswer = ', '$mvmFinal = ', '$mvmRecord = ',]) {
+    for (const marker of [
+      '$mvmDisk = ',
+      '$mvmWork = ',
+      '$mvmEfi = ',
+      '$mvmWin = ',
+      '$mvmMachine = ',
+      '$mvmAnswer = ',
+      '$mvmFinal = ',
+      '$mvmRecord = ',
+    ]) {
       /**
        Path the cleanup script names at this marker.
        */
@@ -1523,7 +1535,10 @@ async function runPowerShellScript({
         // oxlint-disable-next-line no-await-in-loop -- each named path is removed before the next is read
         await rm(
           path,
-          { force: true, recursive: true, },
+          {
+            force: true,
+            recursive: true,
+          },
         );
       }
     }
@@ -1774,7 +1789,12 @@ async function runPowerShellScript({
       `${path}.acl`,
       JSON.stringify({
         closed,
-        grants: closed ? ['current account', 'SYSTEM'] : ['inherited'],
+        grants: closed
+          ? [
+            'current account',
+            'SYSTEM',
+          ]
+          : ['inherited'],
       },),
     );
     await chmod(
@@ -3260,7 +3280,10 @@ async function main(): Promise<number> {
      Script path without quotes.
      */
     const scriptPath = (rawPath.startsWith("'") && rawPath.endsWith("'"))
-      ? rawPath.slice(1, -1,)
+      ? rawPath.slice(
+        1,
+        -1,
+      )
       : rawPath;
     /**
      Script text the file holds.

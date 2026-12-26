@@ -156,6 +156,15 @@ The base keeps the date it was made:
 a base older than 30 days is renewed,
 and a base older than Microsoft's 180 evaluation days is refused with a line naming the date,
 because a copy inherits that clock.
+Making the base takes about 3 minutes 40 seconds on the real Windows computer
+(measured 2026-12-26:
+219.9 s,
+219.0 s and 220.4 s,
+of which the image apply is about 128 s),
+needs at least 40 GB free on `C:` and refuses before touching the host when less is free,
+and keeps the 6 GB evaluation ISO beside the base disks,
+never removing it;
+a renewal reuses that ISO without downloading it again.
 Windows Setup is never started and no boot key is pressed:
 the maker first checks the SSH session can mount the evaluation ISO read-only and read its image with DISM,
 then mounts the ISO and a new dynamic VHDX read-only on the host and gives every GPT partition (EFI,
@@ -176,6 +185,13 @@ The base's password is made per base,
 written to `windows-credentials.json` in the base folder by `icacls` readable only by the account that runs mvm and SYSTEM,
 and passed to host PowerShell scripts on standard input alone,
 never on a command line and never printed.
+A person sees only lines on standard error:
+the base being made and the host alias,
+the free space on `C:` and each build step with its seconds,
+a line starting `about to` before every mount and delete,
+a line naming the stall and where its thumbnail was kept when PowerShell Direct is slow,
+and a final line naming the base and how long the making took;
+nothing opens on the desktop because the partitions have no drive letter.
 What works so far is the Windows base itself:
 `mvm --backend hyper-v create <name> --image windows` makes or renews the base and then refuses without creating a machine,
 naming the base path and saying that creating and running a Windows machine from it is open.

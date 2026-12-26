@@ -379,53 +379,95 @@ export function parseMakingRecord(text: string,): HyperVBaseMaking | typeof NOT_
   if ((!('startedAt' in parsed)) || ((typeof parsed.startedAt) !== 'string'))
     return NOT_BASE_MAKING_RECORD;
   /**
-   Each optional path the record names, undefined when absent or not text.
+   Answer file path the record names, empty when absent or not text.
    */
-  const answerPath = optionalMakingString(parsed, 'answerPath',);
-  const diskPath = optionalMakingString(parsed, 'diskPath',);
-  const efiFolder = optionalMakingString(parsed, 'efiFolder',);
-  const isoPath = optionalMakingString(parsed, 'isoPath',);
-  const machineFolder = optionalMakingString(parsed, 'machineFolder',);
-  const windowsFolder = optionalMakingString(parsed, 'windowsFolder',);
-  const workFolder = optionalMakingString(parsed, 'workFolder',);
+  const answerPath = optionalMakingString({
+    field: 'answerPath',
+    parsed,
+  },);
+  /**
+   Built disk path the record names, empty when absent or not text.
+   */
+  const diskPath = optionalMakingString({
+    field: 'diskPath',
+    parsed,
+  },);
+  /**
+   EFI access folder the record names, empty when absent or not text.
+   */
+  const efiFolder = optionalMakingString({
+    field: 'efiFolder',
+    parsed,
+  },);
+  /**
+   Evaluation ISO path the record names, empty when absent or not text.
+   */
+  const isoPath = optionalMakingString({
+    field: 'isoPath',
+    parsed,
+  },);
+  /**
+   Temporary machine folder the record names, empty when absent or not text.
+   */
+  const machineFolder = optionalMakingString({
+    field: 'machineFolder',
+    parsed,
+  },);
+  /**
+   Windows access folder the record names, empty when absent or not text.
+   */
+  const windowsFolder = optionalMakingString({
+    field: 'windowsFolder',
+    parsed,
+  },);
+  /**
+   Work folder the record names, empty when absent or not text.
+   */
+  const workFolder = optionalMakingString({
+    field: 'workFolder',
+    parsed,
+  },);
   return {
     fileName: parsed.fileName,
     startedAt: parsed.startedAt,
-    ...(answerPath === undefined ? {} : { answerPath, }),
-    ...(diskPath === undefined ? {} : { diskPath, }),
-    ...(efiFolder === undefined ? {} : { efiFolder, }),
-    ...(isoPath === undefined ? {} : { isoPath, }),
-    ...(machineFolder === undefined ? {} : { machineFolder, }),
-    ...(windowsFolder === undefined ? {} : { windowsFolder, }),
-    ...(workFolder === undefined ? {} : { workFolder, }),
+    ...(answerPath === '' ? {} : { answerPath, }),
+    ...(diskPath === '' ? {} : { diskPath, }),
+    ...(efiFolder === '' ? {} : { efiFolder, }),
+    ...(isoPath === '' ? {} : { isoPath, }),
+    ...(machineFolder === '' ? {} : { machineFolder, }),
+    ...(windowsFolder === '' ? {} : { windowsFolder, }),
+    ...(workFolder === '' ? {} : { workFolder, }),
   };
 }
 
 /**
  Reads one optional path field from a parsed making record.
 
- @param parsed - parsed JSON object
-
  @param field - field name to read
 
- @returns the path text, or undefined when absent or not text
+ @param parsed - parsed JSON object
+
+ @returns the path text, or empty text when absent or not text
 
  @example
  ```ts
- optionalMakingString({ workFolder: 'C:\\b\\w' }, 'workFolder');
+ optionalMakingString({ field: 'workFolder', parsed: { workFolder: 'C:\\b\\w' } });
  ```
  */
-function optionalMakingString(
-  parsed: object,
-  field: keyof Omit<HyperVBaseMaking, 'fileName' | 'startedAt'>,
-): string | undefined {
+function optionalMakingString({
+  field,
+  parsed,
+}: {
+  readonly field: keyof Omit<HyperVBaseMaking, 'fileName' | 'startedAt'>;
+  readonly parsed: object;
+},): string {
   if (!(field in parsed))
-    return undefined;
+    return '';
   /**
    Value the record holds at that field.
    */
   const value: unknown = Reflect.get(parsed, field,);
-  return ((typeof value) === 'string') ? value : undefined;
+  return ((typeof value) === 'string') ? value : '';
 }
 
 /**

@@ -34,10 +34,8 @@ import {
   listBaseCandidates,
 } from './base-image-host.ts';
 import { removeOldBases, } from './base-image-making.ts';
-import {
-  clearWindowsBaseLeftovers,
-  makeWindowsBase,
-} from './windows-base-making.ts';
+import { clearWindowsBaseLeftovers, } from './windows-base-clearing.ts';
+import { makeWindowsBase, } from './windows-base-making.ts';
 
 //region Constants
 
@@ -190,6 +188,17 @@ async function whileHoldingHost<T>({
 }
 
 /**
+ Reads a base record's made moment in milliseconds.
+
+ @param record - base's record
+
+ @returns milliseconds since the epoch
+ */
+function madeAtMilliseconds(record: HyperVBaseRecord,): number {
+  return Date.parse(record.madeAt,);
+}
+
+/**
  Refuses a whole base whose 180-day evaluation clock has run out.
 
  @param now - moment judged at
@@ -213,7 +222,7 @@ function refuseRanOutBase({
    Refusal sentence, empty when the base is still good.
    */
   const ranOut = windowsBaseRanOut({
-    madeAt: Date.parse(record.madeAt,),
+    madeAt: madeAtMilliseconds(record,),
     now,
   },);
   if (ranOut !== '')
@@ -289,7 +298,7 @@ export async function windowsBaseOf({
       record: newest.record,
     },);
     if (!windowsBaseNeedsRenewal({
-      madeAt: Date.parse(newest.record.madeAt,),
+      madeAt: madeAtMilliseconds(newest.record,),
       now,
     },))
       return newest.path;
@@ -319,7 +328,7 @@ export async function windowsBaseOf({
           record: fresh.record,
         },);
         if (!windowsBaseNeedsRenewal({
-          madeAt: Date.parse(fresh.record.madeAt,),
+          madeAt: madeAtMilliseconds(fresh.record,),
           now,
         },))
           return fresh.path;

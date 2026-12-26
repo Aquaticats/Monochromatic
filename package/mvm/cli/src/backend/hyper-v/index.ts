@@ -43,8 +43,13 @@ export {
   type HyperVBaseMaking,
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
-export { hyperVBaseOf, } from './base-image.ts';
-export { hashBaseOnHost, markReadOnlyOnHost, } from './base-image-host.ts';
+export {
+  hyperVBaseOf,
+} from './base-image.ts';
+export {
+  hashBaseOnHost,
+  markReadOnlyOnHost,
+} from './base-image-host.ts';
 export {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
@@ -144,19 +149,25 @@ export {
   windowsBaseAnswerFile,
 } from './windows-base-answer.ts';
 export {
-  buildWindowsBaseScript,
-  cleanWindowsBaseAttemptScript,
   downloadWindowsIsoScript,
-  finishWindowsBaseScript,
   probeWindowsBaseRightsScript,
-  shutdownWindowsGuestScript,
-  startWindowsBaseMachineScript,
   storeWindowsBaseCredentialsScript,
+} from './windows-base-scripts.ts';
+export {
+  buildWindowsBaseScript,
   WINDOWS_BASE_DISK_GIB,
   WINDOWS_BASE_MIN_FREE_GIB,
-  type WindowsBaseAttemptPaths,
   type WindowsBaseBuild,
-} from './windows-base-scripts.ts';
+} from './windows-base-build-script.ts';
+export {
+  finishWindowsBaseScript,
+  shutdownWindowsGuestScript,
+  startWindowsBaseMachineScript,
+} from './windows-base-machine-scripts.ts';
+export {
+  cleanWindowsBaseAttemptScript,
+  type WindowsBaseAttemptPaths,
+} from './windows-base-clean-script.ts';
 export {
   waitWindowsDirectScript,
 } from './windows-base-wait-script.ts';
@@ -180,9 +191,11 @@ export {
 export {
   HYPERV_WINDOWS_DIRECT_MILLISECONDS,
   WINDOWS_BASE_COMPUTER_NAME,
-  clearWindowsBaseLeftovers,
   makeWindowsBase,
 } from './windows-base-making.ts';
+export {
+  clearWindowsBaseLeftovers,
+} from './windows-base-clearing.ts';
 export {
   watchWindowsFirstStart,
 } from './windows-base-first-start-watch.ts';

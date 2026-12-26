@@ -82,6 +82,21 @@ const PASSWORD_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0
  */
 const PASSWORD_LENGTH = 24;
 
+/**
+ Index after the date part of an ISO timestamp.
+ */
+const ISO_DAY_END = 10;
+
+/**
+ Index after the day separator in an ISO timestamp.
+ */
+const ISO_CLOCK_START = 11;
+
+/**
+ Index after the clock part of an ISO timestamp.
+ */
+const ISO_CLOCK_END = 19;
+
 //endregion Constants
 
 //region Names
@@ -109,7 +124,7 @@ export function baseFileNameAtWindows(madeAt: Date,): string {
    */
   const day = iso.slice(
     0,
-    10,
+    ISO_DAY_END,
   )
     .replaceAll(
     '-',
@@ -119,8 +134,8 @@ export function baseFileNameAtWindows(madeAt: Date,): string {
    Clock without colons.
    */
   const clock = iso.slice(
-    11,
-    19,
+    ISO_CLOCK_START,
+    ISO_CLOCK_END,
   )
     .replaceAll(
     ':',

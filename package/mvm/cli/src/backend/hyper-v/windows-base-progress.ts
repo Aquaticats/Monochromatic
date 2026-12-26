@@ -6,7 +6,10 @@
  @module
  */
 
-import { mkdir, writeFile, } from 'node:fs/promises';
+import {
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { runHostPowerShell, } from './operations.ts';
@@ -25,9 +28,15 @@ import { hyperVDataDir, } from './local-paths.ts';
  ```
  */
 export type WindowsDirectLook =
-  | { readonly kind: 'ready'; readonly computer: string; }
+  | {
+    readonly kind: 'ready';
+    readonly computer: string;
+  }
   | { readonly kind: 'gone'; }
-  | { readonly kind: 'waiting'; readonly seconds: number; }
+  | {
+    readonly kind: 'waiting';
+    readonly seconds: number;
+  }
   | { readonly kind: 'quiet'; };
 
 /**
@@ -202,10 +211,11 @@ export async function readHostFileBytes({
   /**
    Base64 text without surrounding whitespace.
    */
-  const base64 = answer.stdout.replaceAll(
-    '\r',
-    '',
-  )
+  const base64 = answer.stdout
+    .replaceAll(
+      '\r',
+      '',
+    )
     .replaceAll(
       '\n',
       '',
@@ -397,9 +407,31 @@ export const WINDOWS_STALL_SECONDS = 90;
  parseWindowsBuildReport('MVM_FREE_GB 3000.5\nMVM_STEP mount-iso 2.5\n');
  ```
  */
+/**
+ One timed step of the offline build script.
+
+ @example
+ ```ts
+ const step = { name: 'apply-image', seconds: 185.4 };
+ ```
+ */
+export type WindowsBuildStep = {
+  readonly name: string;
+  readonly seconds: number;
+};
+
+/**
+ What the offline build script reported: free space before it started and the
+ seconds each step took.
+
+ @example
+ ```ts
+ parseWindowsBuildReport('MVM_FREE_GB 3000.5\nMVM_STEP mount-iso 2.5\n');
+ ```
+ */
 export type WindowsBuildReport = {
   readonly freeGib?: number;
-  readonly steps: readonly { readonly name: string; readonly seconds: number; }[];
+  readonly steps: readonly WindowsBuildStep[];
 };
 
 /**
@@ -420,26 +452,33 @@ export function parseWindowsBuildReport(stdout: string,): WindowsBuildReport {
   /**
    Steps found so far.
    */
-  const steps: { readonly name: string; readonly seconds: number; }[] = [];
+  const steps: WindowsBuildStep[] = [];
   /**
-   Free space on C: the script printed.
+   Free space text on C: the script printed, empty when it printed none.
    */
-  let freeGib: number | undefined;
+  const freeGibText = (function freeSpace(): string {
+    for (const line of stdout.split('\n',)) {
+      /**
+       Trimmed line.
+       */
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('MVM_FREE_GB '))
+        continue;
+      /**
+       Gibibytes free text the script printed.
+       */
+      const text = trimmed.slice('MVM_FREE_GB '.length,)
+        .trim();
+      if (Number.isFinite(Number(text,),))
+        return text;
+    }
+    return '';
+  })();
   for (const line of stdout.split('\n',)) {
     /**
      Trimmed line.
      */
     const trimmed = line.trim();
-    if (trimmed.startsWith('MVM_FREE_GB ')) {
-      /**
-       Gibibytes free the script measured.
-       */
-      const value = Number(trimmed.slice('MVM_FREE_GB '.length,)
-        .trim(),);
-      if (Number.isFinite(value,))
-        freeGib = value;
-      continue;
-    }
     if (!trimmed.startsWith('MVM_STEP ',))
       continue;
     /**
@@ -463,7 +502,7 @@ export function parseWindowsBuildReport(stdout: string,): WindowsBuildReport {
       },);
   }
   return {
-    ...(freeGib === undefined ? {} : { freeGib, }),
+    ...(freeGibText === '' ? {} : { freeGib: Number(freeGibText,), }),
     steps,
   };
 }
