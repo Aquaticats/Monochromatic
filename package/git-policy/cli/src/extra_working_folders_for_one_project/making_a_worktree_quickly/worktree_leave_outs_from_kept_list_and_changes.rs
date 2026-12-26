@@ -244,7 +244,10 @@ impl Reconciler<'_> {
         let children: Vec<ListedChild> = self.tree.children_of(relative)?;
         self.work.folders_listed += 1;
         self.work.entries_listed += children.len();
-        let names: Vec<Vec<u8>> = children.iter().map(|child| return child.name.clone()).collect();
+        let names: Vec<Vec<u8>> = children
+            .iter()
+            .map(|child| return child.name.clone())
+            .collect();
         if !relative.is_empty()
             && !self.tracked.contains(relative)
             && self.prune.skips_checkout(names.as_slice())
@@ -272,7 +275,10 @@ impl Reconciler<'_> {
         let children: Vec<ListedChild> = self.tree.children_of(relative)?;
         self.work.folders_listed += 1;
         self.work.entries_listed += children.len();
-        let names: Vec<Vec<u8>> = children.iter().map(|child| return child.name.clone()).collect();
+        let names: Vec<Vec<u8>> = children
+            .iter()
+            .map(|child| return child.name.clone())
+            .collect();
         if !relative.is_empty()
             && self.prune.skips_checkout(names.as_slice())
             && !self.tracked.contains(relative)
@@ -346,13 +352,17 @@ pub fn leave_outs_from_kept_list_and_changes(
     let mut relevant: Vec<&ChangedPath> = Vec::new();
     for change in changes {
         if !valid_relative(change.relative.as_slice()) {
-            return LeaveOutAnswer::Walk(String::from("a changed path is not a relative repository path"));
+            return LeaveOutAnswer::Walk(String::from(
+                "a changed path is not a relative repository path",
+            ));
         }
         let renamed_from: Option<&Vec<u8>> = change.renamed_from.as_ref();
         if let Some(old) = renamed_from
             && !valid_relative(old.as_slice())
         {
-            return LeaveOutAnswer::Walk(String::from("a renamed path's old name is not a relative repository path"));
+            return LeaveOutAnswer::Walk(String::from(
+                "a renamed path's old name is not a relative repository path",
+            ));
         }
         if change.folder.is_none() {
             return LeaveOutAnswer::Walk(String::from(
@@ -394,7 +404,9 @@ pub fn leave_outs_from_kept_list_and_changes(
             relative: entry.relative.clone(),
             checkout: entry.checkout,
         };
-        reconciler.left_out.insert(entry.relative.clone(), (kept, entry.identity));
+        reconciler
+            .left_out
+            .insert(entry.relative.clone(), (kept, entry.identity));
     }
     let mut rescan_new_folder: Vec<Vec<u8>> = Vec::new();
     // Validate each changed record that names an old left-out path against its stored identity.
@@ -420,7 +432,9 @@ pub fn leave_outs_from_kept_list_and_changes(
                 }
                 continue;
             }
-            if entry.identity.object != change.object || entry.identity.generation != change.generation {
+            if entry.identity.object != change.object
+                || entry.identity.generation != change.generation
+            {
                 return LeaveOutAnswer::Walk(format!(
                     "changed path {} names object {} generation {} where the kept list holds object {} generation {}",
                     crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(old),
@@ -503,7 +517,11 @@ pub fn leave_outs_from_kept_list_and_changes(
     let touched_old_left_outs: Vec<Vec<u8>> = reconciler
         .left_out
         .keys()
-        .filter(|path| return directories.iter().any(|dir| return dir.as_slice() == path.as_slice()))
+        .filter(|path| {
+            return directories
+                .iter()
+                .any(|dir| return dir.as_slice() == path.as_slice());
+        })
         .cloned()
         .collect();
     for path in touched_old_left_outs {
@@ -537,7 +555,10 @@ pub fn leave_outs_from_kept_list_and_changes(
         if directory.as_slice() == b".git" || directory.as_slice() == TRASH_PARENT.as_bytes() {
             continue;
         }
-        if dropped_subtrees.iter().any(|root| return is_at_or_below(directory.as_slice(), root.as_slice())) {
+        if dropped_subtrees
+            .iter()
+            .any(|root| return is_at_or_below(directory.as_slice(), root.as_slice()))
+        {
             continue;
         }
         if inside_left_out(&reconciler.left_out, directory.as_slice()) {
@@ -557,13 +578,19 @@ pub fn leave_outs_from_kept_list_and_changes(
         if root.as_slice() == b".git" || root.as_slice() == TRASH_PARENT.as_bytes() {
             continue;
         }
-        if dropped_subtrees.iter().any(|dropped| return is_below(root.as_slice(), dropped.as_slice())) {
+        if dropped_subtrees
+            .iter()
+            .any(|dropped| return is_below(root.as_slice(), dropped.as_slice()))
+        {
             continue;
         }
         if inside_left_out(&reconciler.left_out, root.as_slice()) {
             continue;
         }
-        if scanned_roots.iter().any(|scanned| return is_at_or_below(root.as_slice(), scanned.as_slice())) {
+        if scanned_roots
+            .iter()
+            .any(|scanned| return is_at_or_below(root.as_slice(), scanned.as_slice()))
+        {
             continue;
         }
         scanned_roots.push(root.clone());
@@ -572,7 +599,10 @@ pub fn leave_outs_from_kept_list_and_changes(
         }
     }
     for path in rescan_whole {
-        if dropped_subtrees.iter().any(|dropped| return is_at_or_below(path.as_slice(), dropped.as_slice())) {
+        if dropped_subtrees
+            .iter()
+            .any(|dropped| return is_at_or_below(path.as_slice(), dropped.as_slice()))
+        {
             continue;
         }
         if inside_left_out(&reconciler.left_out, path.as_slice()) {

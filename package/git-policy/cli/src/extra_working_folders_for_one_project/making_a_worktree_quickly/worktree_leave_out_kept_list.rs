@@ -56,10 +56,13 @@ pub(crate) fn list_file_owner(name: &str) -> Option<(String, SnapshotIdentity)> 
     }
     let guid: u64 = guid_text.parse().ok()?;
     let creation_txg: u64 = txg_text.parse().ok()?;
-    return Some((String::from(slot), SnapshotIdentity {
-        guid,
-        creation_txg,
-    }));
+    return Some((
+        String::from(slot),
+        SnapshotIdentity {
+            guid,
+            creation_txg,
+        },
+    ));
 }
 
 /// The largest list file read whole.
@@ -190,7 +193,9 @@ impl<'a> Reader<'a> {
         count: usize,
     ) -> Result<&'a [u8], String> {
         if self.bytes.len() < count {
-            return Err(String::from("the kept list ends before its declared fields do"));
+            return Err(String::from(
+                "the kept list ends before its declared fields do",
+            ));
         }
         let (front, rest) = self.bytes.split_at(count);
         self.bytes = rest;
@@ -200,9 +205,7 @@ impl<'a> Reader<'a> {
     /// Read a big-endian `u32`.
     fn u32(&mut self) -> Result<u32, String> {
         let field: &[u8] = self.take(4)?;
-        return Ok(u32::from_be_bytes([
-            field[0], field[1], field[2], field[3],
-        ]));
+        return Ok(u32::from_be_bytes([field[0], field[1], field[2], field[3]]));
     }
 
     /// Read a big-endian `u64`.
@@ -243,7 +246,11 @@ fn put_u64(
 pub fn encode_kept_list(list: &KeptList) -> Result<Vec<u8>, String> {
     let count: u32 = match u32::try_from(list.entries.len()) {
         Ok(fits) => fits,
-        Err(_too_many) => return Err(String::from("the kept list has more folders than its count field holds")),
+        Err(_too_many) => {
+            return Err(String::from(
+                "the kept list has more folders than its count field holds",
+            ));
+        }
     };
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(MAGIC.as_slice());
@@ -260,10 +267,15 @@ pub fn encode_kept_list(list: &KeptList) -> Result<Vec<u8>, String> {
         check_relative_path(entry.relative.as_slice())?;
         if let Some(before) = previous {
             if before >= entry.relative.as_slice() {
-                return Err(String::from("the kept list's folders are not strictly sorted by path"));
+                return Err(String::from(
+                    "the kept list's folders are not strictly sorted by path",
+                ));
             }
-            if entry.relative.starts_with(before) && entry.relative.get(before.len()) == Some(&b'/') {
-                return Err(String::from("the kept list holds a folder below another folder it leaves out"));
+            if entry.relative.starts_with(before) && entry.relative.get(before.len()) == Some(&b'/')
+            {
+                return Err(String::from(
+                    "the kept list holds a folder below another folder it leaves out",
+                ));
             }
         }
         previous = Some(entry.relative.as_slice());
@@ -278,13 +290,17 @@ pub fn encode_kept_list(list: &KeptList) -> Result<Vec<u8>, String> {
         put_u32(&mut bytes, entry.identity.mode);
         bytes.extend_from_slice(entry.relative.as_slice());
         if bytes.len() + CHECKSUM_BYTES > MAXIMUM_LIST_BYTES {
-            return Err(String::from("the kept list is larger than the size it may take"));
+            return Err(String::from(
+                "the kept list is larger than the size it may take",
+            ));
         }
     }
     let checksum: [u8; 32] = sha256(bytes.as_slice());
     bytes.extend_from_slice(checksum.as_slice());
     if bytes.len() > MAXIMUM_LIST_BYTES {
-        return Err(String::from("the kept list is larger than the size it may take"));
+        return Err(String::from(
+            "the kept list is larger than the size it may take",
+        ));
     }
     return Ok(bytes);
 }
@@ -302,7 +318,9 @@ fn check_relative_path(path: &[u8]) -> Result<(), String> {
     }
     for component in path.split(|byte| return *byte == b'/') {
         if component.is_empty() || component == b"." || component == b".." {
-            return Err(String::from("a kept path holds an empty or parent component"));
+            return Err(String::from(
+                "a kept path holds an empty or parent component",
+            ));
         }
     }
     return Ok(());
@@ -324,7 +342,9 @@ fn check_relative_path(path: &[u8]) -> Result<(), String> {
 /// or hold an invalid record.
 pub fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
     if bytes.len() > MAXIMUM_LIST_BYTES {
-        return Err(String::from("the kept list is larger than the size it may take"));
+        return Err(String::from(
+            "the kept list is larger than the size it may take",
+        ));
     }
     if bytes.len() < HEADER_BYTES + CHECKSUM_BYTES {
         return Err(String::from("the kept list is too short to hold a header"));
@@ -333,7 +353,9 @@ pub fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
     let (body, recorded_checksum) = bytes.split_at(body_length);
     let computed: [u8; 32] = sha256(body);
     if computed.as_slice() != recorded_checksum {
-        return Err(String::from("the kept list's checksum does not match its bytes"));
+        return Err(String::from(
+            "the kept list's checksum does not match its bytes",
+        ));
     }
     let mut reader: Reader<'_> = Reader {
         bytes: body,
@@ -361,7 +383,11 @@ pub fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
         let checkout: bool = match checkout_byte[0] {
             0 => false,
             1 => true,
-            _other => return Err(String::from("a kept record's checkout flag is neither zero nor one")),
+            _other => {
+                return Err(String::from(
+                    "a kept record's checkout flag is neither zero nor one",
+                ));
+            }
         };
         let object: u64 = reader.u64()?;
         let generation: u64 = reader.u64()?;
@@ -370,10 +396,14 @@ pub fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
         check_relative_path(relative.as_slice())?;
         if let Some(before) = previous.as_deref() {
             if before >= relative.as_slice() {
-                return Err(String::from("the kept list's folders are not strictly sorted by path"));
+                return Err(String::from(
+                    "the kept list's folders are not strictly sorted by path",
+                ));
             }
             if relative.starts_with(before) && relative.get(before.len()) == Some(&b'/') {
-                return Err(String::from("the kept list holds a folder below another folder it leaves out"));
+                return Err(String::from(
+                    "the kept list holds a folder below another folder it leaves out",
+                ));
             }
         }
         previous = Some(relative.clone());
@@ -426,7 +456,12 @@ pub fn write_kept_list_atomically(
     };
     let unique: String = match random_uuid() {
         Ok(name) => name.replace('-', ""),
-        Err(error) => return Err(format!("no temporary name for the kept list could be made ({})", error.0)),
+        Err(error) => {
+            return Err(format!(
+                "no temporary name for the kept list could be made ({})",
+                error.0
+            ));
+        }
     };
     let temporary: PathBuf = parent.join(format!(".cli-git-leave-out-list-{unique}"));
     let written: std::io::Result<()> = (|| {
@@ -435,7 +470,7 @@ pub fn write_kept_list_atomically(
             .create_new(true)
             .open(temporary.as_path())?;
         file.write_all(bytes.as_slice())?;
-        return Ok(())
+        return Ok(());
     })();
     if let Err(error) = written {
         let _ignored: std::io::Result<()> = std::fs::remove_file(temporary.as_path());
@@ -443,7 +478,9 @@ pub fn write_kept_list_atomically(
     }
     if let Err(error) = std::fs::rename(temporary.as_path(), path) {
         let _ignored: std::io::Result<()> = std::fs::remove_file(temporary.as_path());
-        return Err(format!("the kept list cannot be renamed into place ({error})"));
+        return Err(format!(
+            "the kept list cannot be renamed into place ({error})"
+        ));
     }
     return Ok(());
 }
@@ -481,7 +518,9 @@ pub fn read_kept_list(path: &Path) -> Result<KeptList, String> {
         Err(error) => return Err(format!("the kept list cannot be read ({error})")),
     };
     if metadata.len() > MAXIMUM_LIST_BYTES as u64 {
-        return Err(String::from("the kept list is larger than the size it may take"));
+        return Err(String::from(
+            "the kept list is larger than the size it may take",
+        ));
     }
     let bytes: Vec<u8> = match read_plain_file(path, MAXIMUM_LIST_BYTES as u64) {
         Ok(found) => found,

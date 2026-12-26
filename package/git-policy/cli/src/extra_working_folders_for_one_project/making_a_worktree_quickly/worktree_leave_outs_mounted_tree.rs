@@ -118,10 +118,7 @@ impl TreeOfTheSnapshot for MountedSnapshotTree<'_> {
     ) -> Result<ObjectIdentity, String> {
         let path: PathBuf = self.path_of(relative);
         let metadata = std::fs::symlink_metadata(path.as_path()).map_err(|error| {
-            return format!(
-                "the folder {} cannot be examined ({error})",
-                path.display()
-            );
+            return format!("the folder {} cannot be examined ({error})", path.display());
         })?;
         let object: u64 = metadata.ino();
         let mode: u32 = metadata.mode();

@@ -170,7 +170,10 @@ impl SnapshotTree {
     }
 
     /// The real path of one relative path.
-    fn real(&self, relative: &[u8]) -> PathBuf {
+    fn real(
+        &self,
+        relative: &[u8],
+    ) -> PathBuf {
         if relative.is_empty() {
             return self.root.clone();
         }
@@ -203,10 +206,13 @@ impl SnapshotTree {
     ) {
         std::fs::create_dir(self.real(relative.as_slice())).expect("a folder");
         let identity: ObjectIdentity = self.identity(NodeKind::Folder);
-        self.nodes.insert(relative, Node {
-            kind: NodeKind::Folder,
-            identity,
-        });
+        self.nodes.insert(
+            relative,
+            Node {
+                kind: NodeKind::Folder,
+                identity,
+            },
+        );
     }
 
     /// Make a file.
@@ -217,10 +223,13 @@ impl SnapshotTree {
     ) {
         std::fs::write(self.real(relative.as_slice()), content).expect("a file");
         let identity: ObjectIdentity = self.identity(NodeKind::File);
-        self.nodes.insert(relative, Node {
-            kind: NodeKind::File,
-            identity,
-        });
+        self.nodes.insert(
+            relative,
+            Node {
+                kind: NodeKind::File,
+                identity,
+            },
+        );
     }
 
     /// Make a symbolic link.
@@ -230,10 +239,13 @@ impl SnapshotTree {
     ) {
         symlink("somewhere", self.real(relative.as_slice())).expect("a link");
         let identity: ObjectIdentity = self.identity(NodeKind::Link);
-        self.nodes.insert(relative, Node {
-            kind: NodeKind::Link,
-            identity,
-        });
+        self.nodes.insert(
+            relative,
+            Node {
+                kind: NodeKind::Link,
+                identity,
+            },
+        );
     }
 
     /// Remove a path and everything below it.
@@ -245,7 +257,9 @@ impl SnapshotTree {
         let real: PathBuf = self.real(relative);
         match node.kind {
             NodeKind::Folder => std::fs::remove_dir_all(real.as_path()).expect("a folder tree"),
-            NodeKind::File | NodeKind::Link => std::fs::remove_file(real.as_path()).expect("a file"),
+            NodeKind::File | NodeKind::Link => {
+                std::fs::remove_file(real.as_path()).expect("a file")
+            }
         }
         let kept: Vec<Vec<u8>> = self
             .nodes
@@ -358,9 +372,10 @@ impl SnapshotTree {
             .map(|(old, _new, _node)| return old.clone())
             .collect();
         for (old_path, new_path, node) in &moved {
-            let below_another: bool = moved_old_paths
-                .iter()
-                .any(|other| return other.as_slice() != old_path.as_slice() && below(old_path.as_slice(), other.as_slice()));
+            let below_another: bool = moved_old_paths.iter().any(|other| {
+                return other.as_slice() != old_path.as_slice()
+                    && below(old_path.as_slice(), other.as_slice());
+            });
             if below_another {
                 continue;
             }
@@ -377,15 +392,18 @@ impl SnapshotTree {
         }
         let removed_all: Vec<Vec<u8>> = old_nodes
             .iter()
-            .filter(|(_path, old_node)| return !new_by_object.contains_key(&old_node.identity.object))
+            .filter(|(_path, old_node)| {
+                return !new_by_object.contains_key(&old_node.identity.object);
+            })
             .map(|(path, _node)| return path.clone())
             .collect();
         let removed_top: Vec<Vec<u8>> = removed_all
             .iter()
             .filter(|path| {
-                return !removed_all
-                    .iter()
-                    .any(|other| return other.as_slice() != path.as_slice() && below(path.as_slice(), other.as_slice()));
+                return !removed_all.iter().any(|other| {
+                    return other.as_slice() != path.as_slice()
+                        && below(path.as_slice(), other.as_slice());
+                });
             })
             .cloned()
             .collect();
@@ -410,9 +428,10 @@ impl SnapshotTree {
         let created_top: Vec<Vec<u8>> = created_all
             .iter()
             .filter(|path| {
-                return !created_all
-                    .iter()
-                    .any(|other| return other.as_slice() != path.as_slice() && below(path.as_slice(), other.as_slice()));
+                return !created_all.iter().any(|other| {
+                    return other.as_slice() != path.as_slice()
+                        && below(path.as_slice(), other.as_slice());
+                });
             })
             .cloned()
             .collect();
@@ -504,7 +523,10 @@ impl TreeOfTheSnapshot for ModelTree<'_> {
     ) -> Result<ObjectIdentity, String> {
         return match self.tree.nodes.get(relative) {
             Some(node) => Ok(node.identity),
-            None => Err(format!("no snapshot object at {}", String::from_utf8_lossy(relative))),
+            None => Err(format!(
+                "no snapshot object at {}",
+                String::from_utf8_lossy(relative)
+            )),
         };
     }
 }
@@ -524,7 +546,8 @@ fn reference_full_walk(
         } else {
             root.join(OsStr::from_bytes(relative.as_slice()))
         };
-        let listing: std::fs::ReadDir = std::fs::read_dir(directory.as_path()).expect("a kept folder lists");
+        let listing: std::fs::ReadDir =
+            std::fs::read_dir(directory.as_path()).expect("a kept folder lists");
         let mut entries: Vec<(Vec<u8>, std::fs::FileType, std::fs::Metadata)> = Vec::new();
         for item in listing {
             let entry: std::fs::DirEntry = item.expect("an entry");
@@ -533,9 +556,15 @@ fn reference_full_walk(
             let metadata: std::fs::Metadata = entry.metadata().expect("entry facts");
             entries.push((name, kind, metadata));
         }
-        let names: Vec<Vec<u8>> = entries.iter().map(|(name, _kind, _meta)| return name.clone()).collect();
+        let names: Vec<Vec<u8>> = entries
+            .iter()
+            .map(|(name, _kind, _meta)| return name.clone())
+            .collect();
         let prune: Prune = Prune::main_checkout();
-        if !relative.is_empty() && prune.skips_checkout(names.as_slice()) && !tracked.contains(relative.as_slice()) {
+        if !relative.is_empty()
+            && prune.skips_checkout(names.as_slice())
+            && !tracked.contains(relative.as_slice())
+        {
             left_out.push(LeftOutFolder {
                 relative,
                 checkout: true,
@@ -577,7 +606,10 @@ fn full_list(
     let left_out: Vec<LeftOutFolder> = reference_full_walk(tree.root.as_path(), tracked);
     let mut entries: Vec<KeptLeftOut> = Vec::new();
     for found in &left_out {
-        let node: Node = *tree.nodes.get(found.relative.as_slice()).expect("the left-out node");
+        let node: Node = *tree
+            .nodes
+            .get(found.relative.as_slice())
+            .expect("the left-out node");
         entries.push(KeptLeftOut {
             relative: found.relative.clone(),
             checkout: found.checkout,
@@ -822,17 +854,26 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
             }
             LeaveOutAnswer::FromList(found) => {
                 from_list += 1;
-                let (expected_now, _expected_list_now, _folders_now): (Vec<LeftOutFolder>, KeptList, usize) =
-                    full_list(&tree, &tracked, next_snapshot);
+                let (expected_now, _expected_list_now, _folders_now): (
+                    Vec<LeftOutFolder>,
+                    KeptList,
+                    usize,
+                ) = full_list(&tree, &tracked, next_snapshot);
                 assert_eq!(
                     found.left_out, expected_now,
                     "seed {SEED} round {round}: change list differs from full walk"
                 );
                 for entry in &found.list.entries {
-                    let node: Node = *tree
-                        .nodes
-                        .get(entry.relative.as_slice())
-                        .unwrap_or_else(|| panic!("seed {SEED} round {round}: no node for {}", String::from_utf8_lossy(entry.relative.as_slice())));
+                    let node: Node =
+                        *tree
+                            .nodes
+                            .get(entry.relative.as_slice())
+                            .unwrap_or_else(|| {
+                                panic!(
+                                    "seed {SEED} round {round}: no node for {}",
+                                    String::from_utf8_lossy(entry.relative.as_slice())
+                                )
+                            });
                     assert_eq!(entry.identity, node.identity, "seed {SEED} round {round}");
                 }
                 list = found.list;
@@ -841,7 +882,10 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
         snapshot = next_snapshot;
     }
     println!("SEED={SEED} from_list={from_list} walked={walked}");
-    assert!(from_list >= 20, "seed {SEED}: only {from_list} rounds used the kept list");
+    assert!(
+        from_list >= 20,
+        "seed {SEED}: only {from_list} rounds used the kept list"
+    );
     remove(root.as_path());
 }
 
@@ -992,7 +1036,9 @@ fn counts_are_zero_for_no_change_and_the_walk_is_chosen_when_changes_are_many() 
         &mut view3,
     );
     match too_many {
-        LeaveOutAnswer::FromList(_found) => panic!("changes at the walk's folder count must choose the walk"),
+        LeaveOutAnswer::FromList(_found) => {
+            panic!("changes at the walk's folder count must choose the walk")
+        }
         LeaveOutAnswer::Walk(_reason) => {}
     }
     remove(root.as_path());
@@ -1025,7 +1071,10 @@ fn a_kept_list_round_trips_and_refuses_what_does_not_fit() {
         }],
     };
     let bytes: Vec<u8> = encode_kept_list(&list).expect("a list fits");
-    assert_eq!(decode_kept_list(bytes.as_slice()).expect("the list reads"), list);
+    assert_eq!(
+        decode_kept_list(bytes.as_slice()).expect("the list reads"),
+        list
+    );
     assert!(mode_is_folder(0o040_755));
     let mut damaged: Vec<u8> = bytes.clone();
     damaged[12] ^= 1;
@@ -1039,7 +1088,10 @@ fn a_kept_list_round_trips_and_refuses_what_does_not_fit() {
     assert!(encode_kept_list(&unsorted).is_err());
     let path: PathBuf = root.join("list");
     write_kept_list_atomically(path.as_path(), &list).expect("the list writes");
-    assert_eq!(read_kept_list(path.as_path()).expect("the list reads"), list);
+    assert_eq!(
+        read_kept_list(path.as_path()).expect("the list reads"),
+        list
+    );
     let left: Vec<PathBuf> = std::fs::read_dir(root.as_path())
         .expect("the fixture root")
         .map(|entry| return entry.expect("an entry").path())

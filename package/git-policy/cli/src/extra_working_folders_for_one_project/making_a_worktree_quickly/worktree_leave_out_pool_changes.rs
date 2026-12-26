@@ -270,7 +270,9 @@ pub(crate) fn changes_from_pool_records_until(
         }
         in_use_ranges.push(*record);
     }
-    let over_budget = |work: DifferenceWork, elapsed_ms: &mut dyn FnMut() -> u64| -> Option<PoolDifference> {
+    let over_budget = |work: DifferenceWork,
+                       elapsed_ms: &mut dyn FnMut() -> u64|
+     -> Option<PoolDifference> {
         let limit: u64 = allowed_ms?;
         if elapsed_ms() >= limit {
             return Some(PoolDifference::Walk {
@@ -291,7 +293,12 @@ pub(crate) fn changes_from_pool_records_until(
             work.objects_asked += 1;
             let later: Option<PoolObjectFacts> = match facts.facts(true, object) {
                 Ok(found) => found,
-                Err(reason) => return PoolDifference::Walk { work, reason },
+                Err(reason) => {
+                    return PoolDifference::Walk {
+                        work,
+                        reason,
+                    };
+                }
             };
             let Some(later_facts) = later else {
                 continue;
@@ -304,7 +311,12 @@ pub(crate) fn changes_from_pool_records_until(
             work.objects_asked += 1;
             let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
                 Ok(found) => found,
-                Err(reason) => return PoolDifference::Walk { work, reason },
+                Err(reason) => {
+                    return PoolDifference::Walk {
+                        work,
+                        reason,
+                    };
+                }
             };
             if let Some(earlier_facts) = earlier.as_ref() {
                 work.path_bytes_read += earlier_facts.path.len();
@@ -365,7 +377,12 @@ pub(crate) fn changes_from_pool_records_until(
             work.pool_requests += 1;
             let next: Option<u64> = match facts.next_object(false, cursor) {
                 Ok(found) => found,
-                Err(reason) => return PoolDifference::Walk { work, reason },
+                Err(reason) => {
+                    return PoolDifference::Walk {
+                        work,
+                        reason,
+                    };
+                }
             };
             let Some(object) = next else {
                 break;
@@ -381,7 +398,12 @@ pub(crate) fn changes_from_pool_records_until(
             work.objects_asked += 1;
             let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
                 Ok(found) => found,
-                Err(reason) => return PoolDifference::Walk { work, reason },
+                Err(reason) => {
+                    return PoolDifference::Walk {
+                        work,
+                        reason,
+                    };
+                }
             };
             let Some(earlier_facts) = earlier else {
                 continue;
@@ -485,14 +507,18 @@ impl LiveTwoSnapshots {
     ///  The kernel writes records into a file in memory;
     /// reading them costs one request and one read.
     pub fn difference_records(&self) -> Result<(Vec<DiffRecord>, DifferenceWork), String> {
-        return self.difference_records_detailed().map_err(|refusal| return match refusal {
-            DifferenceRefusal::PermissionDenied(said) | DifferenceRefusal::Other(said) => said,
+        return self.difference_records_detailed().map_err(|refusal| {
+            return match refusal {
+                DifferenceRefusal::PermissionDenied(said) | DifferenceRefusal::Other(said) => said,
+            };
         });
     }
 
     /// The same request,
     /// keeping a missing `diff` permission apart from other refusals.
-    pub(crate) fn difference_records_detailed(&self) -> Result<(Vec<DiffRecord>, DifferenceWork), DifferenceRefusal> {
+    pub(crate) fn difference_records_detailed(
+        &self
+    ) -> Result<(Vec<DiffRecord>, DifferenceWork), DifferenceRefusal> {
         // SAFETY: the name is a NUL-terminated literal and the flags ask only for closing on exec.
         let raw: libc::c_int =
             unsafe { libc::memfd_create(c"cli-git-leave-outs-diff".as_ptr(), libc::MFD_CLOEXEC) };
@@ -514,7 +540,8 @@ impl LiveTwoSnapshots {
         // A descriptor the kernel gave is never negative.
         command.command_mut().zc_cookie = answer.as_raw_fd() as u64;
         if let Err(error) = send(&self.device, ZFS_IOC_DIFF, &mut command) {
-            let said: String = format!("the pool cannot say what changed between the snapshots ({error})");
+            let said: String =
+                format!("the pool cannot say what changed between the snapshots ({error})");
             if error.raw_os_error() == Some(libc::EPERM) {
                 return Err(DifferenceRefusal::PermissionDenied(said));
             }
@@ -522,35 +549,49 @@ impl LiveTwoSnapshots {
         }
         let _start: u64 = match answer.seek(SeekFrom::Start(0)) {
             Ok(at) => at,
-            Err(error) => return Err(DifferenceRefusal::Other(format!("the pool's answer cannot be read ({error})"))),
+            Err(error) => {
+                return Err(DifferenceRefusal::Other(format!(
+                    "the pool's answer cannot be read ({error})"
+                )));
+            }
         };
         let mut bytes: Vec<u8> = Vec::new();
         if let Err(error) = answer.read_to_end(&mut bytes) {
-            return Err(DifferenceRefusal::Other(format!("the pool's answer cannot be read ({error})")));
+            return Err(DifferenceRefusal::Other(format!(
+                "the pool's answer cannot be read ({error})"
+            )));
         }
         let records: Vec<DiffRecord> = match parse_difference_records(bytes.as_slice()) {
             Ok(records) => records,
             Err(reason) => return Err(DifferenceRefusal::Other(reason)),
         };
-        return Ok((records, DifferenceWork {
-            pool_requests: 1,
-            bytes_read: bytes.len(),
-            path_bytes_read: 0,
-            objects_asked: 0,
-        }));
+        return Ok((
+            records,
+            DifferenceWork {
+                pool_requests: 1,
+                bytes_read: bytes.len(),
+                path_bytes_read: 0,
+                objects_asked: 0,
+            },
+        ));
     }
 }
 
 impl LiveTwoSnapshots {
     /// Find the next allocated object after  in the earlier snapshot.
-    pub fn earlier_next_object(&self, after: u64) -> Result<Option<u64>, String> {
+    pub fn earlier_next_object(
+        &self,
+        after: u64,
+    ) -> Result<Option<u64>, String> {
         let mut command: CommandBuffer = CommandBuffer::new();
         put_name(&mut command.command_mut().zc_name, self.earlier.as_str())?;
         command.command_mut().zc_obj = after;
         return match send(&self.device, ZFS_IOC_NEXT_OBJ, &mut command) {
             Ok(()) => Ok(Some(command.command().zc_obj)),
             Err(error) if error.raw_os_error() == Some(libc::ESRCH) => Ok(None),
-            Err(error) => Err(format!("the pool cannot find the next object after {after} ({error})")),
+            Err(error) => Err(format!(
+                "the pool cannot find the next object after {after} ({error})"
+            )),
         };
     }
 }
@@ -580,17 +621,28 @@ impl ObjectsOfTwoSnapshots for LiveTwoSnapshots {
         let mut command: CommandBuffer = CommandBuffer::new();
         put_name(&mut command.command_mut().zc_name, snapshot)?;
         command.command_mut().zc_obj = object;
-        let answered: Result<(), std::io::Error> = send(&self.device, ZFS_IOC_OBJ_TO_STATS, &mut command);
+        let answered: Result<(), std::io::Error> =
+            send(&self.device, ZFS_IOC_OBJ_TO_STATS, &mut command);
         let changed_at: [u64; 2] = command.command().zc_stat.zs_ctime;
         if changed_at == [0, 0] {
             return match answered {
-                Err(error) if matches!(error.raw_os_error(), Some(libc::ENOENT | libc::EOPNOTSUPP)) => Ok(None),
-                Err(error) => Err(format!("the pool cannot say what object {object} is ({error})")),
-                Ok(()) => Err(format!("the pool answered no change time for object {object}")),
+                Err(error)
+                    if matches!(error.raw_os_error(), Some(libc::ENOENT | libc::EOPNOTSUPP)) =>
+                {
+                    Ok(None)
+                }
+                Err(error) => Err(format!(
+                    "the pool cannot say what object {object} is ({error})"
+                )),
+                Ok(()) => Err(format!(
+                    "the pool answered no change time for object {object}"
+                )),
             };
         }
         if let Err(error) = answered {
-            return Err(format!("the pool cannot say what object {object} is ({error})"));
+            return Err(format!(
+                "the pool cannot say what object {object} is ({error})"
+            ));
         }
         let path: Vec<u8> = command.command().value().into_bytes();
         return Ok(Some(PoolObjectFacts {

@@ -35,11 +35,7 @@ impl ObjectsOfTwoSnapshots for FakeFacts {
         object: u64,
     ) -> Result<Option<PoolObjectFacts>, String> {
         self.asked += 1;
-        let table: &HashMap<u64, PoolObjectFacts> = if later {
-            &self.later
-        } else {
-            &self.earlier
-        };
+        let table: &HashMap<u64, PoolObjectFacts> = if later { &self.later } else { &self.earlier };
         return Ok(table.get(&object).cloned());
     }
 
@@ -48,11 +44,7 @@ impl ObjectsOfTwoSnapshots for FakeFacts {
         later: bool,
         after: u64,
     ) -> Result<Option<u64>, String> {
-        let table: &HashMap<u64, PoolObjectFacts> = if later {
-            &self.later
-        } else {
-            &self.earlier
-        };
+        let table: &HashMap<u64, PoolObjectFacts> = if later { &self.later } else { &self.earlier };
         let next: Option<u64> = table
             .keys()
             .filter(|object| return **object > after)
@@ -128,8 +120,12 @@ fn no_change_reads_nothing_and_asks_no_object() {
         &mut fake,
     );
     match answer {
-        PoolDifference::Walk { .. } => panic!("no change should not walk"),
-        PoolDifference::Changes { snapshot } => {
+        PoolDifference::Walk {
+            ..
+        } => panic!("no change should not walk"),
+        PoolDifference::Changes {
+            snapshot,
+        } => {
             assert!(snapshot.changes.is_empty());
             assert_eq!(snapshot.work.pool_requests, 1);
             assert_eq!(snapshot.work.objects_asked, 0);
@@ -166,8 +162,13 @@ fn one_changed_file_costs_one_diff_and_two_object_answers() {
         &mut fake,
     );
     match answer {
-        PoolDifference::Walk { reason, .. } => panic!("one file should not walk: {reason}"),
-        PoolDifference::Changes { snapshot } => {
+        PoolDifference::Walk {
+            reason,
+            ..
+        } => panic!("one file should not walk: {reason}"),
+        PoolDifference::Changes {
+            snapshot,
+        } => {
             assert_eq!(snapshot.changes.len(), 1);
             assert_eq!(snapshot.changes[0].kind, ChangeKind::Modified);
             assert_eq!(snapshot.changes[0].relative, b"src/file.txt".to_vec());
@@ -202,8 +203,13 @@ fn a_renamed_folder_carries_its_old_path() {
         &mut fake,
     );
     match records_answer {
-        PoolDifference::Walk { reason, .. } => panic!("one folder should not walk: {reason}"),
-        PoolDifference::Changes { snapshot } => {
+        PoolDifference::Walk {
+            reason,
+            ..
+        } => panic!("one folder should not walk: {reason}"),
+        PoolDifference::Changes {
+            snapshot,
+        } => {
             assert_eq!(snapshot.changes[0].kind, ChangeKind::Renamed);
             assert_eq!(snapshot.changes[0].relative, b"new".to_vec());
             assert_eq!(snapshot.changes[0].renamed_from, Some(b"old".to_vec()));
@@ -237,8 +243,13 @@ fn a_removed_folder_comes_from_its_free_range() {
         &mut fake,
     );
     match answer {
-        PoolDifference::Walk { reason, .. } => panic!("one folder should not walk: {reason}"),
-        PoolDifference::Changes { snapshot } => {
+        PoolDifference::Walk {
+            reason,
+            ..
+        } => panic!("one folder should not walk: {reason}"),
+        PoolDifference::Changes {
+            snapshot,
+        } => {
             assert_eq!(snapshot.changes.len(), 1);
             assert_eq!(snapshot.changes[0].kind, ChangeKind::Removed);
             assert_eq!(snapshot.changes[0].relative, b"gone".to_vec());
@@ -274,8 +285,13 @@ fn asking_past_the_share_of_the_walk_time_chooses_the_walk_without_asking_one_ob
         &mut fake,
     );
     match answer {
-        PoolDifference::Changes { .. } => panic!("asking past its share must choose the walk"),
-        PoolDifference::Walk { work, reason } => {
+        PoolDifference::Changes {
+            ..
+        } => panic!("asking past its share must choose the walk"),
+        PoolDifference::Walk {
+            work,
+            reason,
+        } => {
             assert!(reason.contains("1/4"), "{reason}");
             assert_eq!(work.pool_requests, 1);
             assert_eq!(work.bytes_read, 24);

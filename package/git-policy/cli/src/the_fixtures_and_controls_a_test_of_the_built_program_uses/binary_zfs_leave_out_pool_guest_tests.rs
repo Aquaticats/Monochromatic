@@ -98,15 +98,20 @@ fn snapshot_identity(
     fixture: &Fixture,
     snapshot: &str,
 ) -> SnapshotIdentity {
-    let guid_text: String = zfs_line(fixture, &["get", "-H", "-p", "-o", "value", "guid", snapshot]);
-    let txg_text: String =
-        zfs_line(fixture, &["get", "-H", "-p", "-o", "value", "createtxg", snapshot]);
-    let guid: u64 = guid_text.parse().unwrap_or_else(|_error| {
-        panic!("the snapshot's guid `{guid_text}` is not a number")
-    });
-    let creation_txg: u64 = txg_text.parse().unwrap_or_else(|_error| {
-        panic!("the snapshot's createtxg `{txg_text}` is not a number")
-    });
+    let guid_text: String = zfs_line(
+        fixture,
+        &["get", "-H", "-p", "-o", "value", "guid", snapshot],
+    );
+    let txg_text: String = zfs_line(
+        fixture,
+        &["get", "-H", "-p", "-o", "value", "createtxg", snapshot],
+    );
+    let guid: u64 = guid_text
+        .parse()
+        .unwrap_or_else(|_error| panic!("the snapshot's guid `{guid_text}` is not a number"));
+    let creation_txg: u64 = txg_text
+        .parse()
+        .unwrap_or_else(|_error| panic!("the snapshot's createtxg `{txg_text}` is not a number"));
     return SnapshotIdentity {
         guid,
         creation_txg,
@@ -146,9 +151,9 @@ fn identities_in(
     let mut identities: HashMap<Vec<u8>, ObjectIdentity> = HashMap::new();
     let mut cursor: u64 = 0;
     loop {
-        let next: Option<u64> = live
-            .next_object(false, cursor)
-            .unwrap_or_else(|reason| panic!("the objects of {snapshot} cannot be walked: {reason}"));
+        let next: Option<u64> = live.next_object(false, cursor).unwrap_or_else(|reason| {
+            panic!("the objects of {snapshot} cannot be walked: {reason}")
+        });
         let Some(object) = next else {
             break;
         };
@@ -160,9 +165,9 @@ fn identities_in(
             panic!("the object walk of {snapshot} gave {object} after {cursor}");
         }
         cursor = object;
-        let found = live
-            .facts(false, object)
-            .unwrap_or_else(|reason| panic!("object {object} of {snapshot} has no facts: {reason}"));
+        let found = live.facts(false, object).unwrap_or_else(|reason| {
+            panic!("object {object} of {snapshot} has no facts: {reason}")
+        });
         let Some(object_facts) = found else {
             continue;
         };
@@ -288,19 +293,33 @@ impl TreeOfTheSnapshot for MountedTree {
         } else {
             self.root.join(OsStr::from_bytes(relative))
         };
-        let listing = std::fs::read_dir(directory.as_path())
-            .map_err(|error| format!("the folder `{}` cannot be listed ({error})", String::from_utf8_lossy(relative)))?;
+        let listing = std::fs::read_dir(directory.as_path()).map_err(|error| {
+            format!(
+                "the folder `{}` cannot be listed ({error})",
+                String::from_utf8_lossy(relative)
+            )
+        })?;
         let mut children: Vec<ListedChild> = Vec::new();
         for item in listing {
-            let entry: std::fs::DirEntry = item
-                .map_err(|error| format!("an entry of `{}` cannot be read ({error})", String::from_utf8_lossy(relative)))?;
+            let entry: std::fs::DirEntry = item.map_err(|error| {
+                format!(
+                    "an entry of `{}` cannot be read ({error})",
+                    String::from_utf8_lossy(relative)
+                )
+            })?;
             let name: Vec<u8> = entry.file_name().as_bytes().to_vec();
-            let kind: std::fs::FileType = entry
-                .file_type()
-                .map_err(|error| format!("the type of `{}` cannot be read ({error})", String::from_utf8_lossy(name.as_slice())))?;
-            let metadata: std::fs::Metadata = entry
-                .metadata()
-                .map_err(|error| format!("the facts of `{}` cannot be read ({error})", String::from_utf8_lossy(name.as_slice())))?;
+            let kind: std::fs::FileType = entry.file_type().map_err(|error| {
+                format!(
+                    "the type of `{}` cannot be read ({error})",
+                    String::from_utf8_lossy(name.as_slice())
+                )
+            })?;
+            let metadata: std::fs::Metadata = entry.metadata().map_err(|error| {
+                format!(
+                    "the facts of `{}` cannot be read ({error})",
+                    String::from_utf8_lossy(name.as_slice())
+                )
+            })?;
             children.push(ListedChild {
                 name,
                 folder: kind.is_dir(),
@@ -314,11 +333,12 @@ impl TreeOfTheSnapshot for MountedTree {
         &mut self,
         relative: &[u8],
     ) -> Result<ObjectIdentity, String> {
-        return self
-            .identities
-            .get(relative)
-            .copied()
-            .ok_or_else(|| format!("the pool gave no identity for `{}`", String::from_utf8_lossy(relative)));
+        return self.identities.get(relative).copied().ok_or_else(|| {
+            format!(
+                "the pool gave no identity for `{}`",
+                String::from_utf8_lossy(relative)
+            )
+        });
     }
 }
 
@@ -395,27 +415,14 @@ fn run_case(
         .unwrap_or_else(|reason| panic!("case {label}: the pool difference fails: {reason}"));
     let record_count: usize = records.len();
     let (changes, pool_work, pool_walk): (Vec<ChangedPath>, DifferenceWork, Option<String>) =
-        match changes_from_pool_records(
-            records.as_slice(),
-            list.folders_walked,
-            work,
-            &mut live,
-        ) {
+        match changes_from_pool_records(records.as_slice(), list.folders_walked, work, &mut live) {
             PoolDifference::Changes {
                 snapshot: difference,
-            } => (
-                difference.changes,
-                difference.work,
-                None,
-            ),
+            } => (difference.changes, difference.work, None),
             PoolDifference::Walk {
                 work: walk_work,
                 reason,
-            } => (
-                Vec::new(),
-                walk_work,
-                Some(reason),
-            ),
+            } => (Vec::new(), walk_work, Some(reason)),
         };
     if let Some(reason) = pool_walk {
         assert!(
@@ -436,7 +443,8 @@ fn run_case(
         );
         return;
     }
-    let identities: HashMap<Vec<u8>, ObjectIdentity> = identities_in(fixture, dataset, after.as_str());
+    let identities: HashMap<Vec<u8>, ObjectIdentity> =
+        identities_in(fixture, dataset, after.as_str());
     let mut tree: MountedTree = MountedTree {
         root: PathBuf::from(MOUNT),
         identities,
@@ -479,7 +487,8 @@ fn run_case(
                     .get(entry.relative.as_slice())
                     .unwrap_or_else(|| panic!("case {label}: no identity for a listed folder"));
                 assert_eq!(
-                    &entry.identity, expected,
+                    &entry.identity,
+                    expected,
                     "case {label}: the kept list identity differs from the pool's for `{}`",
                     String::from_utf8_lossy(entry.relative.as_slice())
                 );
@@ -655,8 +664,7 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
             expect_walk: false,
         },
         || {
-            std::fs::remove_file(Path::new(MOUNT).join("plain.txt"))
-                .expect("the file goes");
+            std::fs::remove_file(Path::new(MOUNT).join("plain.txt")).expect("the file goes");
             write_file("plain.txt/inner.txt", b"inner\n");
             write_file("plain.txt/.cache/blob.bin", b"cached now\n");
         },
