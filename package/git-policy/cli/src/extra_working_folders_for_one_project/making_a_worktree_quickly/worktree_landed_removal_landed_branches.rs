@@ -347,6 +347,13 @@ pub(crate) fn finished_branches(
 ///  Once main holds `tip`,
 ///  every branch made from main contains it,
 ///  so main holding it is a landing and no such branch is still building on this one.
+///  A branch that contains the landing as well,
+///  which is the receiving branch with a merge commit on top of `tip`,
+///  got `tip` through that landing:
+///  the work went on into it,
+///  and nobody built on this branch there.
+///  That covers a main branch no checkout holds,
+///  which `lineage` cannot name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -368,6 +375,15 @@ pub(crate) fn a_branch_builds_on_tip(
     {
         return Ok(None);
     }
+    // Take the receiving branch's own tip when the landing left it past `tip`.
+    // Why: a landing that only moved the receiving branch forward has no commit of its own that could tell a branch the
+    //      work went on into from one that was built on this branch, so there the question below is not asked.
+    let landed_at: Option<String> = holders
+        .iter()
+        .find(|one| return one.reference == receiving && one.tip != tip)
+        .map(|one| return one.tip.clone());
+    // The branches that contain the landing, read once and only when a branch would keep the worktree.
+    let mut went_on_into: Option<HashSet<String>> = None;
     for other in holders {
         if other.reference == reference || other.reference == receiving {
             continue;
@@ -378,6 +394,21 @@ pub(crate) fn a_branch_builds_on_tip(
         if other.tip != tip {
             if lineage.made_at(other.reference.as_str()).as_deref() == Some(tip) {
                 continue;
+            }
+            if let Some(landing) = landed_at.as_deref() {
+                if went_on_into.is_none() {
+                    let mut found: HashSet<String> = HashSet::new();
+                    for one in branches_that_contain(context, cwd, landing)? {
+                        found.insert(one.reference);
+                    }
+                    went_on_into = Some(found);
+                }
+                if went_on_into
+                    .as_ref()
+                    .is_some_and(|found| return found.contains(other.reference.as_str()))
+                {
+                    continue;
+                }
             }
             return Ok(Some(other.reference));
         }

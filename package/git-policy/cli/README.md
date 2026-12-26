@@ -2227,6 +2227,8 @@ so which of the two branches was made from the other decides what landed:
    nor does a branch whose work already landed on main or on the receiving branch,
    nor any branch once main holds the tip,
    since every branch made from main then contains it,
+   nor a branch that contains R's merge commit of the landing as well,
+   since M's work went on into it with R's,
    nor a branch merely made at the tip that no branch moved onto,
    nor a branch created at the tip that moved on from it;
    a branch moved onto the same tip keeps the worktree,

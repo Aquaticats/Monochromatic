@@ -4464,6 +4464,8 @@ A branch holding only an earlier commit of M does not count,
 nor does a branch whose work already landed on main or on R,
 nor any branch once main holds M's tip,
 since every branch made from main then contains it,
+nor a branch that contains R's merge commit of the landing as well,
+since M's work went on into it with R's,
 nor a branch merely made at the tip that no branch moved onto,
 nor a branch created at the tip that moved on from it
 (`branches_that_contain` and `a_branch_builds_on_tip` in
