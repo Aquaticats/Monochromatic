@@ -183,7 +183,7 @@ export function readProductVersionParts(version: string,): ProductVersionRead {
  ```
  */
 export function versionSuffix(parts: ProductVersionParts,): number {
-  return parts.alphaNumber === undefined ? STABLE_VERSION_SUFFIX : parts.alphaNumber;
+  return parts.alphaNumber ?? STABLE_VERSION_SUFFIX;
 }
 
 /**

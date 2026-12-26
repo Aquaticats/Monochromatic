@@ -498,12 +498,12 @@ await describe({
         it({
           name: 'refuses a malformed alpha version and names the repair',
           fn: async function malformedAlpha() {
-            for (const version of ['0.2.1-alpha', '0.2.1-alpha.1.2', '0.2.1-Alpha.1', '0.2.1-alpha.99', '0.2.1-alpha.01', '0.2.1-beta.1', '0.2.1-alpha.1+x',]) {
+            await Promise.all(['0.2.1-alpha', '0.2.1-alpha.1.2', '0.2.1-Alpha.1', '0.2.1-alpha.99', '0.2.1-alpha.01', '0.2.1-beta.1', '0.2.1-alpha.1+x',].map(async function refusesOne(version: string,) {
               const run = await runDetect({ after: version, before: '0.2.0', writeChangelog: false, },);
               expect(run.status,).toBe(1,);
               expect(run.stdout,).toContain(`::error::Version '${version}' in ${DESKTOP_MANIFEST} must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N with minor and patch at most 99 and N at most 98.`,);
               expect(run.outputs,).toEqual({},);
-            }
+            },),);
           },
         },),
         it({
@@ -559,7 +559,7 @@ await describe({
           name: 'computes the same Android versionCode as app/build.gradle.kts, and versionName is the whole version',
           fn: async function androidAgrees() {
             const script = await readFile(new URL('../../../music-player/android-app/app/build.gradle.kts', import.meta.url), 'utf8',);
-            expect(script,).toContain('Regex("""(?m)^version\\s*=\\s*"(\\d+)\\.(\\d+)\\.(\\d+)(?:-alpha\\.(\\d+))?"\\s*$""")');
+            expect(script,).toContain(String.raw`Regex("""(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)(?:-alpha\.(\d+))?"\s*$""")`);
             const formulaLine = script.split('\n',).find(function isFormula(line: string,): boolean {
               return line.startsWith('val productVersionCode: Int = ',);
             },);
@@ -567,22 +567,22 @@ await describe({
             const expression = (formulaLine ?? '').slice('val productVersionCode: Int = '.length,).replaceAll('?:', '??',);
             expect(script,).toContain('versionName = productVersionName',);
             expect(script,).toContain('val productVersionName: String = if (productAlphaNumber == null) productVersionCore else "$productVersionCore-alpha.$productAlphaNumber"',);
-            for (const [version, expected,] of [
+            await Promise.all(([
               ['0.2.1-alpha.1', '20101',],
               ['0.2.1', '20199',],
               ['0.1.21', '12199',],
               ['0.2.0-alpha.1', '20001',],
-            ] as const) {
-              const [core, alphaText,] = version.split('-alpha.',);
-              const [major, minor, patch,] = core.split('.',).map(Number,);
+            ] as const).map(async function agrees([version, expected,]: readonly [string, string,]) {
+              const [core = '', alphaText,] = version.split('-alpha.',);
+              const [major = 0, minor = 0, patch = 0,] = core.split('.',).map(Number,);
               const productAlphaNumber = alphaText === undefined ? null : Number(alphaText,);
               const productVersionParts = [major, minor, patch,];
-              const gradleCode = runInNewContext(expression, { productVersionParts, productAlphaNumber, },);
+              const gradleCode: unknown = runInNewContext(expression, { productVersionParts, productAlphaNumber, },);
               expect(String(gradleCode,),).toBe(expected,);
               const run = await runDetect({ after: version, before: '0.1.20', },);
               expect(run.status,).toBe(0,);
               expect(run.outputs.version_code,).toBe(expected,);
-            }
+            },),);
           },
         },),
       ],

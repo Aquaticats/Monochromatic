@@ -828,7 +828,7 @@ process.exit(0);
             readonly target: string;
           },) => readonly string[];
         };
-        const innoSetupArguments = module.innoSetupArguments;
+        const { innoSetupArguments, } = module;
         if (innoSetupArguments === undefined)
           throw new Error('innoSetupArguments is not exported',);
         const alpha = innoSetupArguments({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', version: '0.2.1-alpha.1', target: 'x86_64-pc-windows-msvc', },);
@@ -847,7 +847,7 @@ process.exit(0);
       fn: async function macOsInfoPlistNumeric() {
         const template = await readFile(new URL('../../../music-player/desktop-app/macos/Info.plist', import.meta.url,), 'utf8',);
         const scriptPath = join(import.meta.dirname, '../../../music-player/desktop-app/bin/assemble-macos-bundle.ts',);
-        for (const [version, buildVersion,] of [['0.2.1-alpha.1', '0.2.101',], ['0.2.1', '0.2.199',],] as const) {
+        await Promise.all(([['0.2.1-alpha.1', '0.2.101',], ['0.2.1', '0.2.199',],] as const).map(async function assemblesOne([version, buildVersion,]: readonly [string, string,]) {
           const fixture = await createStepFixture();
           const app = join(fixture.checkout, 'package/music-player/desktop-app',);
           await mkdir(join(app, 'macos',), { recursive: true, },);
@@ -868,7 +868,7 @@ process.exit(0);
           expect(plist,).toContain(`<key>CFBundleVersion</key>\n  <string>${buildVersion}</string>`,);
           expect(plist,).not.toContain('-alpha',);
           await fixture[Symbol.asyncDispose]();
-        }
+        },),);
       },
     },),
     it({

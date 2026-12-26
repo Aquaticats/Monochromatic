@@ -568,7 +568,7 @@ await describe({
         const module = await import(new URL('../../../music-player/desktop-app/bin/release-version-fields.ts', import.meta.url,).href,) as {
           readonly metainfoReleaseVersion?: (version: string,) => string;
         };
-        const metainfoReleaseVersion = module.metainfoReleaseVersion;
+        const { metainfoReleaseVersion, } = module;
         if (metainfoReleaseVersion === undefined)
           throw new Error('metainfoReleaseVersion is not exported',);
         expect(metainfoReleaseVersion('0.2.1-alpha.1',),).toBe('0.2.1~alpha.1',);
