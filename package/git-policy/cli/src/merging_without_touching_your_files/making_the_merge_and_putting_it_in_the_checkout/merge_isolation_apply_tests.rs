@@ -561,10 +561,10 @@ fn the_capture_filter_keeps_a_non_utf8_path_in_linear_work() {
     listing.extend_from_slice(b"100644 blob blob	");
     listing.extend_from_slice(odd.as_slice());
     listing.push(0);
-    crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::CAPTURE_LOOKUPS
+    crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_capture::CAPTURE_LOOKUPS
         .store(0, std::sync::atomic::Ordering::SeqCst);
-    let filtered = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::capture_without_entries(&capture, &listing, &[]);
-    let lookups = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::CAPTURE_LOOKUPS
+    let filtered = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_capture::capture_without_entries(&capture, &listing, &[]);
+    let lookups = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_capture::CAPTURE_LOOKUPS
         .load(std::sync::atomic::Ordering::SeqCst);
     assert!(
         filtered.is_none(),
