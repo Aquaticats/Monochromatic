@@ -186,13 +186,13 @@ pub(crate) fn check_queued_landing(
             record.branch, record.destination, record.destination, record.destination
         ));
     }
-    let finished = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::finished_branches(
+    let finished = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::finished_branches(
         context,
         common_dir,
         &lineage,
         record.destination.as_str(),
     )?;
-    if let Some(builder) = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::a_branch_builds_on_tip(
+    if let Some(builder) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::a_branch_builds_on_tip(
         context,
         common_dir,
         &lineage,

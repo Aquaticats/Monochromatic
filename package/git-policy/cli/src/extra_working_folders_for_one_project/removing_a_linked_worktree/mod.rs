@@ -220,6 +220,8 @@
 //!   or whether the branch that moved only took its base's newer state.
 //! - `worktree_branch_tips_merged_into_a_destination.rs`:
 //!   the current destination and exact tip for each queued landing.
+//! - `worktree_branch_others_still_build_on.rs`:
+//!   whether another branch still builds on a branch whose work landed.
 //! - `worktree_landed_kept_retry.rs`:
 //!   the durable record of a landed worktree a sweep kept,
 //!   which a later landed sweep examines again with the current guards.
@@ -770,6 +772,9 @@ pub(crate) mod worktree_branch_which_was_made_from_which;
 
 /// Branch tips still present in the original merge destination.
 pub(crate) mod worktree_branch_tips_merged_into_a_destination;
+
+/// Whether another branch still builds on a branch whose work landed.
+pub(crate) mod worktree_branch_others_still_build_on;
 
 /// Queued landing checks and records kept for subsequent removal sweeps.
 pub(crate) mod worktree_landed_kept_retry;

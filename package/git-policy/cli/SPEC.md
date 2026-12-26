@@ -4472,8 +4472,8 @@ nor a branch that contains R's merge commit of the landing as well,
 since M's work went on into both with R's,
 nor a branch merely made at the tip that no branch moved onto,
 nor a branch created at the tip that moved on from it
-(`branches_that_contain` and `a_branch_builds_on_tip` in
-`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal_landed_branches.rs`).
+(`a_branch_builds_on_tip` in
+`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_others_still_build_on.rs`).
 The main branch is the one `HEAD` of the common Git directory names,
 which is the main checkout's,
 unless its reflog says it was made from something other than its own copy at a remote;
