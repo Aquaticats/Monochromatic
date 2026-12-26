@@ -10,7 +10,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { AwsV4Signer, } from 'aws4fetch';
 
-import { awsCallDeadlineMs, awsProfile, } from './config.ts';
+import { AWS_CALL_ATTEMPTS, awsCallDeadlineMs, awsProfile, } from './config.ts';
 import { awsCredentialsProvider, } from './aws-credentials.ts';
 import { refusalWords, } from './aws-refusal-parser.ts';
 import { maskAwsText, } from './masking.ts';

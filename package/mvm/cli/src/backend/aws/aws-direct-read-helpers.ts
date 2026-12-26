@@ -4,6 +4,7 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import type { AwsDirectReadOptions, } from './aws-direct-read-types.ts';
@@ -17,6 +18,11 @@ import {
   type Ec2AnswerOperation,
 } from './ec2-answer.ts';
 import { AwsCallError, } from './failure.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 /**
  Version of the EC2 Query API these reads send.

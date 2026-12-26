@@ -4,6 +4,7 @@
  @module
  */
 
+import { AWS_CALL_DEADLINE_ENV, } from './config.ts';
 import type { AwsAnswerProtocol, } from './aws-request-types.ts';
 import { refusalWords, type AwsRefusalWords, } from './aws-refusal-parser.ts';
 import { maskAwsText, } from './masking.ts';
