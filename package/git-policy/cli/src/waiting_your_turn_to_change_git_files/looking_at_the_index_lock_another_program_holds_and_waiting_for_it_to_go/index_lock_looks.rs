@@ -220,8 +220,24 @@ pub fn look_at_the_index_lock_again_within(
     real_index: &Path,
     bound: Duration,
 ) -> IndexLook {
-    return look_at_the_index_lock_again_within_watching(real_index, bound, &|| {});
+    return look_at_the_index_lock_again_within_watching(
+        real_index,
+        bound,
+        &nothing_before_the_wait,
+    );
 }
+
+/// What:
+///  Does nothing before the wait blocks.
+/// Why:
+///  Production has no callback to run there,
+///  and a named function keeps the closure rule satisfied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nothingBeforeTheWait = () => {};
+/// ```
+fn nothing_before_the_wait() {}
 
 /// What:
 ///  `look_at_the_index_lock_again_within` with a callback run after the watch is set and the lock is still there,
