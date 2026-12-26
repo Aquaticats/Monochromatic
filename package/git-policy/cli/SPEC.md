@@ -4644,7 +4644,10 @@ and keeps it as before when any one is not proved.
   for an ordinary add,
   including the btrfs add whose empty subvolume Git fills before the ignored-file copy,
   the registration folder is made before Git fills the worktree and before the copy,
-  so a copied file was born not before that folder;
+  so a copied file was born not before that folder and keeps the source's older modification time,
+  copied on the clone and on the plain byte path and carried by the hard link into the worktree;
+  a note written elsewhere during a long add was born after that folder but has a modification time newer than it,
+  so it keeps the worktree;
   for a ZFS clone,
   what came with the clone was born before the origin snapshot,
   and a file moved in from outside the dataset is a copy whose change time is new.

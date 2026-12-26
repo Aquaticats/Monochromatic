@@ -413,6 +413,13 @@ fn an_ordinary_add_copied_file_whose_folder_gained_a_name_is_unchanged() {
         "the text the add brought
 ",
     );
+    // A copied file keeps the source's older modification time.
+    std::fs::File::options()
+        .write(true)
+        .open(copied.as_path())
+        .expect("the copied file opens")
+        .set_modified(SystemTime::now() - Duration::from_secs(60))
+        .expect("the old modification time stays");
     std::thread::sleep(Duration::from_millis(20));
     let moment: (i64, u32) = now_parts();
     std::thread::sleep(Duration::from_millis(20));
@@ -436,6 +443,42 @@ fn an_ordinary_add_copied_file_whose_folder_gained_a_name_is_unchanged() {
     assert!(
         !hidden,
         "without birth times the changed folder keeps the worktree"
+    );
+}
+
+/// What:
+///  A note written elsewhere while an ordinary add ran and moved into the new worktree afterwards
+///  keeps the worktree,
+///  even though it was born after the registration folder and changed before the record.
+/// Why:
+///  Its modification time is newer than the registration folder,
+///  unlike a copied file's older source time.
+#[test]
+fn an_ordinary_add_note_written_while_it_ran_is_named() {
+    let root: PathBuf = fixture("unchanged-ordinary-note-during-add");
+    let worktree: PathBuf = root.join("worktree");
+    let admin: PathBuf = root.join("admin");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration folder");
+    std::thread::sleep(Duration::from_millis(20));
+    std::fs::create_dir_all(worktree.join("local").as_path()).expect("the local folder");
+    let note: PathBuf = worktree.join("local/note.secret");
+    write(
+        note.as_path(),
+        "written while the add ran
+",
+    );
+    std::thread::sleep(Duration::from_millis(20));
+    let moment: (i64, u32) = now_parts();
+    std::thread::sleep(Duration::from_millis(20));
+    write(
+        worktree.join("local/sibling.txt").as_path(),
+        "a later sibling
+",
+    );
+    let add: AddMoment = AddMoment::ordinary(moment.0, moment.1, admin.as_path());
+    assert!(
+        !unchanged_since(worktree.as_path(), note.as_path(), add),
+        "a note written after the registration folder keeps the worktree"
     );
 }
 

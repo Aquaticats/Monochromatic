@@ -253,15 +253,22 @@ fn pair_before(
 fn file_carries_the_add(
     moment: AddMoment,
     born: Option<(i64, u32)>,
+    modified: Option<(i64, u32)>,
 ) -> bool {
-    return match (moment.source, born) {
+    return match (moment.source, born, modified) {
         (
             AddSource::Ordinary {
                 registration_made: Some(made),
             },
             Some(file_born),
-        ) => !pair_before(file_born, made),
-        (AddSource::Clone, Some(file_born)) => {
+            Some(file_modified),
+        ) => {
+            // A copied file was born after the registration folder and keeps the source's older modification time.
+            // A fresh note written elsewhere during a long add and moved in afterwards was also born after that
+            // folder, but its modification time is not older than that folder.
+            !pair_before(file_born, made) && pair_before(file_modified, made)
+        }
+        (AddSource::Clone, Some(file_born), _) => {
             pair_before(file_born, (moment.second, moment.nanosecond))
         }
         _ => false,
@@ -294,8 +301,15 @@ pub(crate) fn unchanged_since(
     inside: &Path,
     moment: AddMoment,
 ) -> bool {
+    let Ok(inside_entry) = std::fs::symlink_metadata(inside) else {
+        return false;
+    };
     let born: Option<(i64, u32)> = birth_in_parts(inside);
-    let proved: bool = file_carries_the_add(moment, born);
+    let modified: Option<(i64, u32)> = Some((
+        inside_entry.mtime(),
+        u32::try_from(inside_entry.mtime_nsec()).unwrap_or(0),
+    ));
+    let proved: bool = file_carries_the_add(moment, born, modified);
     // What: `ancestors()` walks the path itself and then each folder above it.
     // Why:  the walk ends at the worktree, whose own change time moves with every new name at its top
     //       and which nobody can rename from inside.
