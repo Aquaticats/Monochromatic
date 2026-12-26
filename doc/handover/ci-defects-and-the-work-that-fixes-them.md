@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T07:30-05:00.
+as of 2026-12-26T07:55-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -77,19 +77,33 @@ Being worked on:
     (runs 51938695857 and 51942160373).
     The machines of 32 processors were 14% and 19% busy,
     because our programs take one crate after another.
-  - Pants gives Cargo only `PATH`,
+  - Clippy over all 91 crates takes 6 minutes 16 seconds on one machine of 16 processors
+    with six crates at once and a full cache,
+    12 minutes with an empty one
+    (runs 51948528397 and 51946926452),
+    where it held six of GitHub's machines for 117 machine-minutes.
+    Pants gives Cargo only `PATH`,
     `HOME`,
     `CARGO_HOME` and `RUSTUP_HOME`,
-    so a build folder set in the job's environment does not reach Clippy.
-    A `.cargo/config.toml` one folder above the checkout does.
-    Run 51946926452 fills the cache that way,
-    with six crates at once on 16 processors.
-  - A checkout that stays on the cache volume makes the plan's 78 seconds of fetching 28
-    (run 51946097417),
-    and two processors are as fast there as four.
+    so a build folder set in the job's environment does not reach Clippy;
+    a `.cargo/config.toml` one folder above the checkout does.
+    A writer makes the job take several crates at once
+    (`perf/monorepo-task-core-exec-clippy-looks-at-several-crates-at-once`).
+  - A checkout that stays on the cache volume makes the plan 10 to 12 seconds long where it took 85
+    (runs 51949702422 and 51948310189).
+    A volume reaches the next job about a minute after the one that wrote it;
+    a job before that starts with an empty one.
+    The plan and the last job of a run move with
+    `ci/push-checks-the-plan-runs-on-a-namespace-machine-that-keeps-its-checkout`,
+    whose check on GitHub runs.
   - The machine runs a job in a container.
     Without `container.privileged=true` neither `bwrap` nor a container build works in it
-    (run 51946432103).
+    (run 51946432103);
+    with it all but two of the crates' tests pass there that failed without:
+    `orca_firefox_browser` of `nested-wayland-session/cli` and `du_total` of `search-shadow/cli`
+    (run 51947658861).
+    A writer makes one action that prepares such a machine
+    (`ci/one-action-prepares-a-namespace-machine-for-the-rust-jobs`).
     It has no `XDG_RUNTIME_DIR`,
     no `pwsh`,
     no Podman and no systemd.
@@ -124,18 +138,6 @@ Being worked on:
   3 packages for Oxlint and 7 for the tests.
   It took 37 minutes all the same,
   because one leg of the Rust tests took 33.5 (the next item).
-- **The lists of measured times go stale**,
-  and nothing renews them.
-  The one of the Rust tests gave the music player 84 seconds where it takes 830,
-  from a run in which it was red and stopped early,
-  so the longest crate shared its leg with two more and that leg took 33.5 minutes.
-  It holds the times of 2026-12-25 since 2026-12-26T00:45-05:00.
-  A first way to renew them each night worked and was not taken:
-  4,700 lines beside its tests,
-  because nine jobs print their times in nine forms.
-  Every job prints one form now and the daily update renews five lists from the nightly runs
-  (`feat/monorepo-task-core-exec-measured-times-in-one-form-renewed-each-night`);
-  its check on GitHub runs since 2026-12-26T07:25-05:00.
 - **Runs started by hand that a newer commit overtook used 669 machine-minutes in the same time**,
   twelve of them.
   Some prove a planted fault beside the mended state and are wanted,
@@ -144,22 +146,18 @@ Being worked on:
 - **Changes of the CI programs land together**,
   because each landing of one sends the next run of `main` over every package,
   235 to 350 machine-minutes.
-- **Four files of `package/secret-store/cli` are over the length limit**,
-  and the session that wrote them has ended.
-  They are split in `refactor/secret-store-cli-four-files-under-the-length-limit`,
-  whose tests run.
-  With them every red check of `main`'s run 51943558257 that was read is mended,
-  and release 0.2.0 of the music player waits for that.
-- **Seven crates declare no format check**,
-  so nothing sees that their code is not formatted:
+- **Four crates declare no format check**,
+  so nothing sees that their code is not formatted;
+  the music player's three have one since 2026-12-26T07:30-05:00.
   `browser-selector/desktop-app`,
-  `music-player/desktop-app`,
-  `music-player/sound-output-recovery`,
-  `music-player/truepeak-core.bench`,
-  `mutation-test/cli-cargo-mutants`,
-  `nested-wayland-session/cli`
-  and the test fixture `fy/cli-rust/tests/runner-registry-prefetch`.
-  Open.
+  `nested-wayland-session/cli` and `mutation-test/cli-cargo-mutants` get it from a writer
+  (`style/three-crates-get-the-format-check-their-siblings-have`);
+  the fourth is a test fixture.
+  After that the Rust lint check turns red for a crate without one.
+
+Since 2026-12-26T07:42-05:00 every job of the push checks prints its measured times in one form,
+and the daily update renews five lists of them from the three newest nightly runs.
+No night has done it yet.
 
 Since 2026-12-26T07:20-05:00 a changed program of the Oxlint,
 browser,
@@ -604,8 +602,8 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `git-policy-cli` 0.6.1-alpha.143,
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
-- **The two product releases publish only after the push checks passed their suites**
-  ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+- **The two product releases run their own tests before publishing**
+  ([the decision](../decision/a-product-release-runs-its-own-tests.md)).
   Still open:
   nobody runs the IDE's tests that need a graphics card or the `gui` feature,
   or its `bin/` tests,
@@ -613,11 +611,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `test.release` and Android device tests,
   or any test on ARM64 Linux with glibc,
   though both releases ship ARM64 Linux files.
-  When no run has tested the commit,
-  the release has it tested.
-  Dry runs of both showed it,
-  one proven and one refused;
-  no real release has passed the gate yet.
+  No real release has passed the new tests job yet.
 - **No single dry run of the music player has passed on every platform at one commit.**
   The test that failed on macOS is mended:
   a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);

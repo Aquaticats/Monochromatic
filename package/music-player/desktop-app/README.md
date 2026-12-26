@@ -1269,6 +1269,15 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    keystore retries and listing-time folder-lock attempts.
    `peakcache_keystore.rs` adapts Linux Secret Service,
    macOS Keychain and Windows DPAPI.
+   On macOS the legacy file-based Keychain ignores `kSecUseAuthenticationUIFail` for an item made by another ad-hoc signature,
+   so every quiet call holds `SecKeychainSetUserInteractionAllowed(false)` around the call and restores it afterwards.
+   The one automatic system ask the keystore notices design allows,
+   and the notice's Unlock button,
+   still read with UI allowed.
+   A refused quiet read is treated as an unreadable item (`Lost`),
+   not `NeedsYou`,
+   so a signature change measures again silently
+   and reseals without a dialog (see [`doc/troubleshooting/macos-legacy-keychain-quiet-read-prompts.md`](../../../doc/troubleshooting/macos-legacy-keychain-quiet-read-prompts.md)).
    The synchronous `CacheHandle` in `peakcache_handle.rs` is what the controller,
    sweep and restore workers call.
 - `src/keystore_notices.rs` and `src/keystore_notices_model.rs`:
@@ -1849,6 +1858,36 @@ and reads the startup failure message box back through Win32 calls
 (`doc/decision/music-player-windows-gui-subsystem.md`).
 Each job caches the cargo registry,
 the git database and the target directory.
+
+`.github/workflows/music-player-tests-on-windows-and-mac.yml` runs only these Windows x64 (MSVC) tests and the macOS
+suite for a branch on Namespace machines,
+with no release build or package.
+It has a job for each system,
+callable by another workflow (`workflow_call`) or started by hand:
+
+```bash
+gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
+```
+
+Both jobs call the same `music-player-desktop` action with `tests_only`,
+so the Windows tests still go through `music-player-windows-tests` and the macOS tests keep their one set of steps.
+A new run for the same branch cancels the older one.
+The Windows job uses `nscloud-windows-2022-amd64-8x16`:
+it took 7.87 job minutes where the machine with 16 processors took 7.23 for twice the units,
+in one measurement each
+(**Written by Claude**,
+workflow comment and `doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md`),
+and the macOS job uses the release's Namespace Mac.
+Each cache key names the machine kind,
+as the release's Mac cache does,
+so an entry built on one kind of machine never reaches another.
+A second run with the cache hit saved about 29 s of the Windows tests step and 32 s of the macOS tests step.
+Branch runs restore and save none;
+main saves,
+as `doc/decision/ci-caching.md` requires.
+The workflow reads `contents` only and uses no secret.
+Which push-check paths would start it is proposed in
+[the planning record](../../../doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md).
 
 ## Taskbar progress
 
@@ -2629,6 +2668,76 @@ CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
   cargo nextest run --profile limits --release --locked --no-capture
 ```
 
+## Speed
+
+`tests/how_fast_the_desktop_player_is.rs` times what a person waits for with the build under test and with the last
+release taking turns on one machine,
+and fails when the new build takes more than both one frame of a 60 Hz screen (1000 / 60 ms) and a quarter more than
+the last release.
+A difference of at most one frame is fine whatever the ratio says,
+and the control's two arms may differ by at most one frame before a run says nothing;
+the printed line says which bound decided.
+It is ignored in an ordinary run because consistent times need a machine that does nothing else;
+`music-player-release.yml` runs it in its `turns` job on GitHub's runners.
+The test makes a few thousand short WAV songs in its own throwaway folder,
+starts every turn in a fresh `HOME` under one headless nested compositor with the software renderer,
+and reads only what both versions have:
+the compositor's control protocol and window list,
+and the log lines both versions print when the first songs are put into the window and when the player says it
+plays (D184).
+The songs folder is a folder the player knows,
+so the newer build may use its kept list beside the songs after the
+warm-up turns while the older release walks it each time.
+No sound device is needed:
+a player without one still shows its songs,
+says it plays,
+and ends when its window closes.
+
+The three times are:
+
+- from starting the player on the folder until its list is in the window and the window has drawn a frame;
+- from a click on the first song until the player's `ui_state` line says it plays;
+- from closing the window until the process is gone.
+
+Run it by hand in a release build with the other player's path in `MUSIC_PLAYER_SPEED_BASELINE`:
+
+```sh
+# package/music-player/desktop-app
+MUSIC_PLAYER_SPEED_BASELINE=/path/to/older/music-player \
+  cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture \
+  --test how_fast_the_desktop_player_is
+```
+
+The test needs the nested compositor built at `package/nested-wayland-session/cli/target/release/`,
+Mesa's software
+renderer,
+and `dbus-daemon`.
+Tried on a rented machine with eight processors on 2026-12-26,
+with one shader cache folder for all turns and a 250 ms pause before the click and before the close:
+
+- a build against itself:
+  first songs 1.063 times the control (151.53 ms against 142.49 ms,
+  control arms 1.97 ms apart),
+  click 0.999 times the control (5.60 ms against 5.61 ms,
+  control arms 0.05 ms apart),
+  closing 0.999 times the control (39.38 ms against 39.43 ms,
+  control arms 1.09 ms apart),
+  all within by the one-frame allowance;
+- a build whose list waits two seconds on purpose is refused on the first songs,
+  14.586 times the control (2134.11 ms against 146.31 ms,
+  control arms 4.15 ms apart),
+  over both bounds;
+- against 0.1.21 the first songs are within by the one-frame allowance,
+  0.647 times the control (151.57 ms against 234.24 ms,
+  control arms 3.09 ms apart),
+  and the click is within by the one-frame allowance,
+  0.472 times the control (8.84 ms against 18.75 ms,
+  control arms 0.23 ms apart);
+  closing is refused over both bounds,
+  2.040 times the control (39.47 ms against 19.35 ms,
+  control arms about 1.0 ms apart),
+  which is known while 0.1.21 is the older baseline.
+
 ## Keyboard
 
 The keyboard map and the focus model are decision D106 (extending D102) in `package/music-player/design/decisions.md`.
@@ -3260,7 +3369,9 @@ the player closes its files there,
 ends the FFmpeg that decodes a track there,
 reads no further folder of that drive,
 and answers once nothing is open;
-a folder being read counts as open.
+a folder being read counts as open,
+and so does a look at a file's metadata,
+which is waited for and refused while the drive is leaving.
 A called-off eject goes on where it stood.
 
 Once the drive or folder is gone:

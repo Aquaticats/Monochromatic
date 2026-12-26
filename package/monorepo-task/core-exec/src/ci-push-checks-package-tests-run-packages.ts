@@ -65,6 +65,7 @@ import {
   say,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
+import * as measuredTime from './ci-push-checks-measured-time.ts';
 
 export type { PackageTestOutcome, } from './ci-push-checks-package-tests-one-package.ts';
 
@@ -272,9 +273,24 @@ export async function testPackages({
      */
     const seconds = (milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,);
     if (split) {
-      print(`package-time ${folder} ${String(milliseconds,)} part=${String(work.partIndex,)}/${String(work.partCount,)} longest-file=${work.longestFile ?? ''} longest-file-milliseconds=${String(work.longestFileMilliseconds,)}`,);
+      for (const warning of [measuredTime.farLongerThanListedWarning({
+        item: `${folder}${partLabel}`,
+        listedMilliseconds: work.milliseconds,
+        measuredMilliseconds: milliseconds,
+      },),]) {
+        if (warning !== '') printError(warning,);
+      }
     }
-    else print(`package-time ${folder} ${String(milliseconds,)}`,);
+    else {
+      measuredTime.reportMeasuredTime({
+        list: measuredTime.MEASURED_TIME_LISTS
+          .packageTests,
+        item: folder,
+        milliseconds,
+        listedMilliseconds: work.milliseconds,
+        passed: outcome.verdict === 'passed',
+      },);
+    }
     if (outcome.verdict === 'passed') print(`Passed ${folder}${partLabel} in ${seconds} s`,);
     else printError(`::error::${folder}${partLabel} is red: ${outcome.reason} (after ${seconds} s)`,);
     outcomes.push({

@@ -320,10 +320,71 @@ pub(crate) fn from_text(text: &str) -> Result<Settings, String> {
 }
 
 /// What:
+///     Lists the tracked Markdown files that one name of a pair stands for:
+///     the file itself,
+///     or everything below a name that ends in `/`.
+/// Why:
+///     The translations of a website fill whole folders,
+///     and naming every two of their pages would go stale with each new page.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function markdownFilesUnder(name: string, trackedPaths: ReadonlySet<string>): string[]
+/// ```
+fn markdown_files_under(
+    name: &str,
+    tracked_paths: &BTreeSet<&str>,
+) -> Vec<String> {
+    if !name.ends_with('/') {
+        return vec![name.to_string()];
+    }
+    let mut files: Vec<String> = Vec::new();
+    for path in tracked_paths.iter() {
+        if path.starts_with(name) && is_markdown_path(path) {
+            files.push(path.to_string());
+        }
+    }
+    return files;
+}
+
+/// What:
+///     Turns the checked pairs of the settings into pairs of single files.
+/// Why:
+///     The comparison asks for two files whether they belong together,
+///     so folders are spelled out once,
+///     right after the check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pairsOfFiles(pairs: [string, string][], trackedPaths: ReadonlySet<string>): [string, string][]
+/// ```
+pub(crate) fn pairs_of_files(
+    pairs: &[[String; 2]],
+    tracked_paths: &BTreeSet<&str>,
+) -> Vec<[String; 2]> {
+    let mut file_pairs: Vec<[String; 2]> = Vec::new();
+    for [first, second] in pairs.iter() {
+        let second_files: Vec<String> = markdown_files_under(second, tracked_paths);
+        for first_file in markdown_files_under(first, tracked_paths) {
+            for second_file in second_files.iter() {
+                // One folder can lie inside the other, and a file is no pair with itself.
+                if first_file != *second_file {
+                    // `.clone()` copies the names, because each file stands in many pairs.
+                    file_pairs.push([first_file.clone(), second_file.clone()]);
+                }
+            }
+        }
+    }
+    return file_pairs;
+}
+
+/// What:
 ///     Checks the never-compared pairs against the files Git tracks.
 /// Why:
 ///     A later comparison skips these pairs,
-///     so each pair must name two distinct tracked Markdown files and appear once.
+///     so each pair must name two distinct tracked Markdown files,
+///     or folders that hold some,
+///     and appear once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,6 +405,14 @@ pub(crate) fn validate_pairs(
             ));
         }
         for path in [first, second] {
+            if path.ends_with('/') {
+                if markdown_files_under(path, tracked_paths).is_empty() {
+                    return Err(format!(
+                        "{SETTINGS_FILE}: neverComparedPairs[{index}] names the folder {path:?}, which holds no Markdown file Git tracks; correct the folder or remove the pair, then run duplicate-prose again"
+                    ));
+                }
+                continue;
+            }
             if !tracked_paths.contains(path.as_str()) {
                 return Err(format!(
                     "{SETTINGS_FILE}: neverComparedPairs[{index}] names {path:?}, which is not a file Git tracks; use its repository-relative path without ./ or remove the pair, then run duplicate-prose again"

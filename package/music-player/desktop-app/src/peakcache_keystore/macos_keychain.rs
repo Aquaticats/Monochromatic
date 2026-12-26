@@ -2,6 +2,12 @@
 
 /// Import the prompt result type the platform adapter answers.
 use super::KeystorePromptResult;
+/// Import the switch that keeps the system's dialogs away during a call,
+/// and the lock that a call which may show one takes.
+use super::macos_keychain_without_dialogs::{
+    keychain_to_ourselves,
+    turn_keychain_dialogs_off,
+};
 /// Import the opaque C void pointer for CoreFoundation types.
 use std::ffi::c_void;
 /// Import null pointer construction for CoreFoundation calls.
@@ -207,6 +213,20 @@ fn cf_dict(pairs: &[(CfTypeRef, CfTypeRef)]) -> Option<CfOwned> {
 ///     while step 3 of the design needs one prompt only after waiting rows exist.
 ///
 fn read_keychain(allow_ui: bool) -> KeystoreAnswer {
+    tracing::debug!(allow_ui, "macOS Keychain read requested");
+    let _exclusive = if allow_ui {
+        Some(keychain_to_ourselves())
+    } else {
+        None
+    };
+    let _quiet = if allow_ui {
+        None
+    } else {
+        let Some(quiet) = turn_keychain_dialogs_off() else {
+            return KeystoreAnswer::Unreachable;
+        };
+        Some(quiet)
+    };
     let Some(service) = cf_string(SERVICE_NAME) else {
         return KeystoreAnswer::Unreachable;
     };
@@ -260,6 +280,10 @@ fn read_keychain(allow_ui: bool) -> KeystoreAnswer {
             return KeystoreAnswer::Opened(key);
         }
         ERR_SEC_ITEM_NOT_FOUND => return KeystoreAnswer::Lost,
+        ERR_SEC_AUTH_FAILED if !allow_ui => {
+            tracing::debug!(status, "macOS Keychain item refused this signature");
+            return KeystoreAnswer::Lost;
+        }
         ERR_SEC_USER_CANCELED | ERR_SEC_INTERACTION_NOT_ALLOWED | ERR_SEC_AUTH_FAILED => {
             return KeystoreAnswer::NeedsYou;
         }
@@ -287,6 +311,10 @@ pub(super) fn prompt_unlock() -> KeystorePromptResult {
 /// Store the secret in the macOS Keychain,
 /// adding a new item or updating an existing one.
 pub(super) fn seal(secret: [u8; 32]) -> bool {
+    tracing::debug!("macOS Keychain seal requested");
+    let Some(_quiet) = turn_keychain_dialogs_off() else {
+        return false;
+    };
     let Some(service) = cf_string(SERVICE_NAME) else {
         return false;
     };

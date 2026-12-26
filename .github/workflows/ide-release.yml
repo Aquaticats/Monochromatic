@@ -17,6 +17,10 @@ name: ide-release
 #   only if the tag ide-v<version> does not exist yet. An existing tag skips the release without failing. Releases are
 #   immutable: assets cannot be replaced or added later, so one gh release create call carries every asset.
 # - Every release is flagged as a pre-release: the project is under active development.
+# - Tests: the release runs itself the Rust tests of package/ide/app and every crate it reaches through the composite
+#   action `.github/actions/release-rust-tests`, in the `tests` job beside the builds. Nothing is attested, tagged or
+#   published before it passed. It waits for no other run (owner, 2026-12-26: "Change both" and "No stop there";
+#   doc/decision/a-product-release-runs-its-own-tests.md).
 # - Build: the repository's own task CLI runs in the repository's podman build container, as developers build the
 #   program (doc/decision/ide-releases.md says why that is the tested flow and what it costs). The Rust toolchain is the
 #   one in the container image; the task CLI supplies node, which runs the tasks.
@@ -54,8 +58,9 @@ permissions: {}
 
 # Serialize runs so a second version bump landing while a release is still building does not race
 # the first. cancel-in-progress=false keeps the running release alive; the second run queues.
+# Only main releases, so only its runs share the queue: a dry run from a branch has one of its own and holds up no release.
 concurrency:
-  group: ide-release
+  group: ${{ github.ref == 'refs/heads/main' && 'ide-release' || format('ide-release-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -97,44 +102,30 @@ jobs:
         REPO_URL: ${{ github.server_url }}/${{ github.repository }}
       run: node package/monorepo-task/core-exec/src/detect-release-from-cargo-version.ts
 
-  # The push checks have passed the released commit's suites, or this job has them run. Nothing is attested, tagged or
-  # released before it succeeded: the builds run beside it, their files are workflow artifacts meanwhile, and the jobs
-  # that attest and publish need it. A dry run does the same, so it shows what a real release would do. The log and the run's summary name the runs that proved the commit
-  # (doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
-  proof:
+  # The IDE's Rust tests run in this release, beside the builds. Nothing is attested, tagged or published before they
+  # passed: the builds run beside them, their files are workflow artifacts meanwhile, and the jobs that attest and
+  # publish need this job. It starts no other run and waits for none. A dry run does the same, so it shows what a real
+  # release would do (doc/decision/a-product-release-runs-its-own-tests.md).
+  tests:
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
-    # The wait (WAIT_MINUTES) and room for the rest, under the six hours GitHub gives a job.
-    timeout-minutes: 330
+    # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
+    # to its own limit. This job took 33 minutes in trial run 51938422124 (2026-12-26).
+    timeout-minutes: 90
     permissions:
-      # Create and remove the short-lived branch a missing run is started on, which is all this job writes of the
-      # repository. Run 51757797934 showed the job's own token may do it at a commit with other workflow files too.
-      contents: write
-      # Start that run, end it when the release is cancelled, and read the runs' record steps.
-      actions: write
-    env:
-      RELEASED_PRODUCT: ide
-      RELEASE_COMMIT: ${{ github.sha }}
-      GH_TOKEN: ${{ github.token }}
+      contents: read
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
+        fetch-depth: 1
         persist-credentials: false
 
-    - name: Make sure the push checks passed this commit
-      env:
-        # A run this job starts takes the time of its slowest check, and waits for a free runner. A push checks run of
-        # main already under way is waited for too: they took 52 and 66 minutes (51727000959 and 51718966390, 2026-12-24).
-        WAIT_MINUTES: '300'
-      run: node package/monorepo-task/core-exec/src/product-release-proof.ts
-
-    - name: Remove the branch this job made
-      if: ${{ always() }}
-      env:
-        JOB_STATUS: ${{ job.status }}
-      run: node package/monorepo-task/core-exec/src/product-release-proof-cleanup.ts
+    - name: Run the IDE's Rust tests
+      uses: ./.github/actions/release-rust-tests
+      with:
+        product: ide
 
   # One native build per architecture: the repository's task CLI runs the bounded podman container, then the gates, then
   # the archive and the notices file are written, verified a second time from the archive and uploaded.
@@ -363,11 +354,11 @@ jobs:
         if-no-files-found: error
         retention-days: ${{ needs.detect.outputs.dry_run == 'true' && 1 || 7 }}
 
-  # SHA256SUMS covers every asset. It is computed only after the build succeeded, so a failed build cannot leave a
-  # checksum file. This job attests the assets and the file, and needs the proof job: an attestation is public and cannot be
-  # taken back.
+  # SHA256SUMS covers every asset. It is computed only after the tests and the build succeeded, so a failed test or
+  # build cannot leave a checksum file. This job attests the assets and the file, and needs the tests job: an attestation
+  # is public and cannot be taken back.
   checksums:
-    needs: [detect, proof, build]
+    needs: [detect, tests, build]
     if: ${{ needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     # The longest of 11 runs took 0.3 minutes (GitHub job timings read on 2026-12-24).
@@ -412,7 +403,7 @@ jobs:
       run: node package/monorepo-task/core-exec/src/write-release-checksums.ts "ide-${VERSION}-linux-arm64.tar.gz" "ide-${VERSION}-linux-x64.tar.gz" "ide-${VERSION}-third-party-licenses.txt"
 
     # Every released file is attested here and nowhere else: an attestation is public and cannot be taken back, so none is
-    # made before the proof job succeeded and every file the plan promised is there.
+    # made before the tests job succeeded and every file the plan promised is there.
     - name: Attest the provenance of every released file
       if: ${{ needs.detect.outputs.dry_run == 'false' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
@@ -433,7 +424,7 @@ jobs:
   # creation time; you cannot add files later. So we wait for the build and the checksums, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, proof, build, checksums]
+    needs: [detect, tests, build, checksums]
     if: ${{ needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     # The longest of 11 runs took 0.2 minutes (GitHub job timings read on 2026-12-24). The room above it is for a slow

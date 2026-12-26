@@ -772,9 +772,18 @@ fn agent_skills_are_scanned_and_generated_copies_are_left_to_the_generated_list(
         ".factory/skills/css/SKILL.md",
         format!("{}\n", enough_words("factory")).as_str(),
     );
-    // The repository settings pair these two files, so the fixture tracks them as empty Markdown.
-    fixture.write("AGENTS.md", "");
-    fixture.write("doc/philosophy/agents.md", "");
+    // The repository settings name these files and the folders of these pages in pairs,
+    // so the fixture tracks them as empty Markdown.
+    let paired: [&str; 5] = [
+        "AGENTS.md",
+        "doc/philosophy/agents.md",
+        "package/ssg/aquati.cat/src/content/ca/page.mdx",
+        "package/ssg/aquati.cat/src/content/en/page.mdx",
+        "package/ssg/aquati.cat/src/content/zh/page.mdx",
+    ];
+    for path in paired {
+        fixture.write(path, "");
+    }
     fixture.stand_in(
         "printf '%s\\n' '{\"type\":\"outputs\",\"code\":\"generated-path\",\"path\":\".claude/skills/css/SKILL.md\",\"wholeFile\":true}' '{\"type\":\"outputs\",\"code\":\"generated-path\",\"path\":\".factory/skills/css/SKILL.md\",\"wholeFile\":true}'",
     );
@@ -785,9 +794,10 @@ fn agent_skills_are_scanned_and_generated_copies_are_left_to_the_generated_list(
         ".agents/skills/css/SKILL.md",
         ".claude/skills/css/SKILL.md",
         ".factory/skills/css/SKILL.md",
-        "AGENTS.md",
-        "doc/philosophy/agents.md",
     ]);
+    for path in paired {
+        fixture.git(&["add", "--", path]);
+    }
     let path: OsString = fixture.path_with_stand_in();
     let output: Output = fixture.run(path.as_os_str());
     assert!(output.status.success(), "stderr: {}", stderr_text(&output));

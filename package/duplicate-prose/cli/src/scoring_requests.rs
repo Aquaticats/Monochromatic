@@ -81,19 +81,6 @@ use crate::scoring_index::{
     CandidatePair,
     PassageIndex,
 };
-/// Import the two reranker settings and the shared token estimator.
-/// What:
-///     `SECOND_MODEL_THRESHOLD` is 0.65 and `IDENTICAL_TEXT_SCORE` is 1,
-///     and `estimated_tokens_for_text` estimates the instruction's tokens.
-/// Why:
-///     The direction plan applies the plan's threshold and never asks for equal-text pairs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { IDENTICAL_TEXT_SCORE, SECOND_MODEL_THRESHOLD } from './scoring_settings.ts';
-/// import { estimatedTokensForText } from './voyage_api.ts';
-/// ```
-use crate::scoring_settings::SECOND_MODEL_THRESHOLD;
 /// Import the shared token estimator.
 /// What:
 ///     `estimated_tokens_for_text` estimates one text's Voyage tokens from its character count.
@@ -186,7 +173,7 @@ pub(crate) fn plan_lite_directions(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planInstructedDirections(index, pairs, liteLookup, instructedLookup, liteModel, instructedModel, instruction, includeUnknown): [number, number][]
+/// function planInstructedDirections(index, pairs, liteLookup, instructedLookup, liteModel, instructedModel, instruction, threshold, includeUnknown): [number, number][]
 /// ```
 pub(crate) fn plan_instructed_directions(
     index: &PassageIndex,
@@ -196,6 +183,7 @@ pub(crate) fn plan_instructed_directions(
     lite_model: &str,
     instructed_model: &str,
     instruction: &str,
+    threshold: f64,
     include_unknown: bool,
 ) -> Result<Vec<(usize, usize)>, String> {
     // `Vec::new()` collects each missing second-model direction.
@@ -219,7 +207,7 @@ pub(crate) fn plan_instructed_directions(
         let qualifies: bool = match (forward_lite, backward_lite) {
             (Some(forward), Some(backward)) => {
                 let average: f64 = (forward + backward) / 2.0;
-                average >= SECOND_MODEL_THRESHOLD
+                average >= threshold
             }
             _ => include_unknown,
         };

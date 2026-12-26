@@ -37,15 +37,7 @@
     "rust-windows-clippy": "its dependency psm assembles with Microsoft's assembler, which the Linux runner lacks, so Clippy for Windows takes a Windows runner; its own Windows code is a few lines, which the Windows release build compiles"
   },
   "package/music-player/desktop-app": {
-    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates, on several unmerged branches",
-    "rust-windows-clippy": "another session is changing the music player; Clippy for Windows runs from Linux and finds hold_the_count never used in the test build (src/files_on_the_drive.rs): remove this entry once that is mended",
     "rust-macos-clippy": "another session is changing the music player; opusic-sys compiles C with Apple's compiler, so Clippy for macOS takes a macOS runner; nothing lints the macOS code until one does"
-  },
-  "package/music-player/sound-output-recovery": {
-    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
-  },
-  "package/music-player/truepeak-core.bench": {
-    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
   },
   "package/pi-plugin/auto-mode": {
     "own-tests": "the module is a placeholder that exports nothing until the ground-up rebuild lands"

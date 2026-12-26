@@ -376,3 +376,35 @@ Walking the checks anyway:
    which the owner rejected.
 
 Nothing to file.
+
+## While the question is open, nothing else reaches the agent
+
+Added 2026-12-26 from one session on Claude Code `2.1.358`.
+
+A script asked three questions at 06:56:33 and nobody was at the computer.
+The turn did not end this time.
+Fifteen events (landing checks that ended,
+finished subagents) carry times from 06:56:35 to 07:43:22,
+and all of them were delivered together at 08:56:32,
+when the harness ended the script:
+
+```text
+REPL execution exceeded its wall-clock limit of 2h while its AskUserQuestion call was waiting to run.
+It may have been waiting for the user to answer a permission prompt, which is now closed.
+```
+
+Ten finished pieces of work stood unread for 73 to 114 minutes.
+The question closed unanswered,
+which is no refusal.
+
+What to do:
+
+- Start every piece of work that can run before asking,
+  since nothing is read or started until the answer.
+- When subagents or checks are running and the person may be away,
+  ask in the final message of the turn instead,
+  and open the question tool when they write that they are there.
+  The person has to come back to the terminal either way.
+
+Not tried:
+a script that ends its own question after some minutes.

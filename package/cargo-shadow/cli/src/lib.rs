@@ -334,6 +334,10 @@ pub mod lockfile;
 /// The release-age and trust rules.
 pub mod policy;
 
+/// The two-line way back and the local set-aside note beside a release-age refusal,
+/// split out of `policy.rs`.
+pub(crate) mod policy_way_back;
+
 /// The install step,
 /// the counterpart of `pnpm install`.
 pub mod install;
