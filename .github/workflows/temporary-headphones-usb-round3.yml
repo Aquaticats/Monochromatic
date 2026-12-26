@@ -1,0 +1,78 @@
+name: temporary-headphones-usb-round3
+
+on:
+  push:
+    branches:
+      - test/music-player-desktop-app-headphones-and-a-usb-stick-in-a-windows-guest
+    paths:
+      - .github/workflows/temporary-headphones-usb-round3.yml
+      - package/music-player/desktop-app/**
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    env:
+      SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
+      SLINT_EMIT_DEBUG_INFO: '1'
+      VERSION: '0.1.21'
+    steps:
+      - name: Let Git write long paths (Windows)
+        run: git config --global core.longpaths true
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Set up node and the task CLI
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+      - name: Install the Rust toolchain pinned in chromapm.lock.json
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Restore the cargo and target caches
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            package/music-player/desktop-app/target
+          key: music-player-desktop-r3-${{ runner.os }}-${{ runner.arch }}-x86_64-pc-windows-msvc-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+          restore-keys: |
+            music-player-desktop-r3-${{ runner.os }}-${{ runner.arch }}-x86_64-pc-windows-msvc-${{ env.RUSTUP_TOOLCHAIN }}-
+      - name: Update the lockfile for the direct windows-core dependency
+        shell: bash
+        working-directory: package/music-player/desktop-app
+        run: cargo metadata --format-version 1 > /dev/null
+      - name: Upload the updated lockfile
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: headphones-usb-round3-lock
+          path: package/music-player/desktop-app/Cargo.lock
+          if-no-files-found: error
+          retention-days: 2
+      - name: Build the desktop binary
+        shell: bash
+        env:
+          TARGET: x86_64-pc-windows-msvc
+          OS: windows
+          ARCH: x64
+        run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts build-binary
+      - name: Upload the binary
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: headphones-usb-round3-player
+          path: package/music-player/desktop-app/target/x86_64-pc-windows-msvc/release/music-player.exe
+          if-no-files-found: error
+          retention-days: 2
+      - name: Clippy
+        shell: bash
+        working-directory: package/music-player/desktop-app
+        run: cargo clippy --locked --release --all-targets -- -D warnings
+      - name: Desktop suite
+        shell: bash
+        working-directory: package/music-player/desktop-app
+        run: cargo test --locked --release --lib
