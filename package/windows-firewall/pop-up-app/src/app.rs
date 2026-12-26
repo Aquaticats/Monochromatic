@@ -585,6 +585,14 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```
         return Err(AppError::new(&reason));
     }
+    // What: Apply the theme again after the window is shown.
+    // Why: The first painted frame must already use the dark or light colors.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishTheme(shared);
+    // ```
+    props::publish_theme(&shared);
     // What: Convert the logical screen margin to physical pixels.
     // Why: The after-creation placement works in physical screen pixels.
     //
