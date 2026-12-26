@@ -665,22 +665,24 @@ fn report_unreadable(shared: &SweepShared) {
     if failed.is_empty() {
         return;
     }
+    // What: stop before fingerprinting the files once a quit was asked for or the drive is leaving.
+    // Why: each fingerprint is a metadata read of the drive, and a refusal is not a vanished or broken file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (SweepGate.shared().isQuitting() || SweepGate.shared().isDriveLeaving()) return;
+    // ```
+    if crate::sweep_gate::SweepGate::shared().is_quitting()
+        || crate::sweep_gate::SweepGate::shared().is_drive_leaving()
+    {
+        return;
+    }
     let files: Vec<PathBuf> = std::mem::take(&mut *failed);
     tracing::info!(
         files = files.len(),
         generation = shared.generation,
         "the sweep could not decode some files"
     );
-    // What: stop before fingerprinting the files once a quit was asked for.
-    // Why: each fingerprint is a metadata read of the drive, which must not start after the quit.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (SweepGate.shared().isQuitting()) return;
-    // ```
-    if crate::sweep_gate::SweepGate::shared().is_quitting() {
-        return;
-    }
     // Read here, on the sweep's thread: the controller's thread must not wait for the drive.
     let mut versions: Vec<Option<u64>> = Vec::with_capacity(files.len());
     for file in &files {

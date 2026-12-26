@@ -135,6 +135,12 @@ pub(crate) fn is_gone(
     root: &Path,
     device: Option<u64>,
 ) -> bool {
+    // What: count these looks and answer not gone while the drive is leaving.
+    // Why: a refused or racing look must not read as an unmounted folder.
+    let Some(_presence_open) = crate::files_on_the_drive::OpenOnTheDrive::unless_held_still(root)
+    else {
+        return false;
+    };
     // What:     `match` on the answer of `metadata`: `Ok` carries the entry, `Err` the refusal.
     // Why:      A missing entry and a dead mount both answer `Err`.
     // In TS you'd write (pseudocode):
