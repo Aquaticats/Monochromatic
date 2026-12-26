@@ -798,6 +798,11 @@ await describe({
           ),
           'kept',
         );
+        await mkdir(
+          dirname(fileTimesPathOf(fixture,),),
+          { recursive: true, },
+        );
+        await writeFile(fileTimesPathOf(fixture,), '{}\n', 'utf8',);
         const run = await runSetup({ fixture, },);
         expect(run.status,).toBe(0,);
         expect(run.stdout,).toContain(`kept the Cargo build cache of the locked toolchain ${LOCKED_TOOLCHAIN}`,);
