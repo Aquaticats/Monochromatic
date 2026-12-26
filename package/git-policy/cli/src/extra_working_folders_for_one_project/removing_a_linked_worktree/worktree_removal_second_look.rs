@@ -32,6 +32,7 @@
 
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::IN_PROGRESS_MARKERS;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::an_ignored_file_unchanged_since_a_second::AddMoment;
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::{
     TheAddsSnapshot,
     ignored_entries_alone_here,
@@ -378,7 +379,7 @@ pub(crate) fn why_the_worktree_stays(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class SnapshotOfTheAdd { asked?: number | undefined; constructor(creation, admin) {} }
+/// class SnapshotOfTheAdd { asked?: AddMoment | undefined; constructor(creation, admin) {} }
 /// ```
 struct SnapshotOfTheAdd<'a> {
     /// How the worktree was made.
@@ -387,17 +388,21 @@ struct SnapshotOfTheAdd<'a> {
     admin: &'a Path,
     /// The answer,
     /// empty until the first question.
-    asked: OnceCell<Option<i64>>,
+    asked: OnceCell<Option<AddMoment>>,
 }
 
 impl TheAddsSnapshot for SnapshotOfTheAdd<'_> {
     fn second(&self) -> Option<i64> {
+        return self.moment().map(|moment| return moment.second);
+    }
+
+    fn moment(&self) -> Option<AddMoment> {
         // What: `if let Some(..)` runs when an answer is already kept; `*` copies it out.
-        // Why:  the pool is asked once.
+        // Why:  the pool or the add's record is read once.
         if let Some(kept) = self.asked.get() {
             return *kept;
         }
-        let answered: Option<i64> = the_snapshot_second_of(self.creation, self.admin);
+        let answered: Option<AddMoment> = the_moment_of(self.creation, self.admin);
         // What: `set` fills the cell, and `let _` drops the answer that says it was already full.
         // Why:  the next file reads the kept value.
         let _already_full = self.asked.set(answered);
@@ -406,31 +411,34 @@ impl TheAddsSnapshot for SnapshotOfTheAdd<'_> {
 }
 
 /// What:
-///  The second the add's snapshot was taken,
-///  for a worktree that is a ZFS clone and whose pool answers,
-///  or nothing.
+///  The moment the add finished giving the worktree its bytes:
+///  the origin snapshot's creation second for a ZFS clone,
+///  or the modification time of the add's record beside an ordinary registration,
+///  or nothing when that cannot be read.
 /// Why:
-///  A worktree without that second keeps every ignored file that differs,
-///  and the log says why a clone had none.
+///  A worktree without that moment keeps every ignored file that differs,
+///  and the log says why a clone had none or why an ordinary add's record cannot be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theSnapshotSecondOf(creation, admin) // number | undefined
+/// theMomentOf(creation, admin) // AddMoment | undefined
 /// ```
-fn the_snapshot_second_of(
+fn the_moment_of(
     creation: &Creation,
     admin: &Path,
-) -> Option<i64> {
+) -> Option<AddMoment> {
     // What: `match` takes the two kinds of creation apart; `#[cfg(..)]` compiles the clone's arm on Linux alone.
-    // Why:  an ordinary worktree has no snapshot.
+    // Why:  the clone dates its files by its snapshot, the ordinary add by the record it writes after its copy.
     return match creation {
-        // `None` is "nothing".
-        Creation::Ordinary => None,
+        Creation::Ordinary => the_moment_of_an_ordinary_add(admin),
         #[cfg(target_os = "linux")]
         Creation::Clone(binding) => {
             match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_second_a_clones_origin_snapshot_was_taken::second_the_add_took_its_snapshot(binding, admin) {
                 // `Some(..)` is "present".
-                Ok(second) => Some(second),
+                Ok(second) => Some(AddMoment {
+                    second,
+                    nanosecond: 0,
+                }),
                 Err(reason) => {
                     log(format!(
                         "no ignored file of the worktree whose registration is {} can be shown unchanged since the add: {reason}",
@@ -440,6 +448,38 @@ fn the_snapshot_second_of(
                     None
                 }
             }
+        }
+    };
+}
+
+/// What:
+///  The modification time of the record the ordinary add writes after its ignored-file copy.
+/// Why:
+///  The record is written only once the copy has finished,
+///  so a file whose change time is before it was put there by the add and not by a later person;
+///  a record that cannot be read dates nothing and keeps a differing file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = lstat(join(admin, ADDED_RECORD_NAME)); return { second: record.mtime, nanosecond: record.mtime_nsec };
+/// ```
+fn the_moment_of_an_ordinary_add(admin: &Path) -> Option<AddMoment> {
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::ADDED_RECORD_NAME;
+    use std::os::unix::fs::MetadataExt as _;
+    let record: PathBuf = admin.join(ADDED_RECORD_NAME);
+    return match std::fs::symlink_metadata(record.as_path()) {
+        Ok(metadata) => Some(AddMoment {
+            second: metadata.mtime(),
+            nanosecond: u32::try_from(metadata.mtime_nsec()).unwrap_or(0),
+        }),
+        Err(error) => {
+            log(format!(
+                "no ignored file of the worktree whose registration is {} can be shown unchanged since the add: the record of the add in {} cannot be read ({error})",
+                admin.display(),
+                admin.display()
+            )
+            .as_str());
+            None
         }
     };
 }
