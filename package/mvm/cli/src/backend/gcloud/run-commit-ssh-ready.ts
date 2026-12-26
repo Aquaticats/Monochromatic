@@ -172,6 +172,9 @@ async function readinessProbeAnswer({
    Direct kept-connection SSH call, loaded here so this module stays a leaf of the kept-connection imports.
    */
   const { runOnGcloudMachine, } = await import('./kept-ssh-connection.ts',);
+  /**
+   What the kept-connection SSH call answered, or that only gcloud can make the connection.
+   */
   const direct = await runOnGcloudMachine({
     deadlineMs,
     forwardStdin: false,

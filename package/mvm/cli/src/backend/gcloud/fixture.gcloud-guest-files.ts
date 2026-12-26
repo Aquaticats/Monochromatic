@@ -294,14 +294,20 @@ export async function runStandInGuestCommand({
    Chunks of standard error.
    */
   const err: Buffer[] = [];
-  const stdout = child.stdout;
+  /**
+   Standard output stream of the command.
+   */
+  const { stdout, } = child;
   stdout?.on(
     'data',
     function printed(chunk: Buffer,) {
       out.push(chunk,);
     },
   );
-  const stderr = child.stderr;
+  /**
+   Standard error stream of the command.
+   */
+  const { stderr, } = child;
   stderr?.on(
     'data',
     function complained(chunk: Buffer,) {
@@ -309,7 +315,10 @@ export async function runStandInGuestCommand({
     },
   );
   if (input !== undefined) {
-    const stdin = child.stdin;
+    /**
+     Standard input stream of the command.
+     */
+    const { stdin, } = child;
     stdin?.on(
       'error',
       function ignoreClosedInput() {
@@ -329,7 +338,13 @@ export async function runStandInGuestCommand({
    Exit status.
    */
   const [code,] = closed;
+  /**
+   Complete standard error bytes.
+   */
   const stderrBytes = Buffer.concat(err,);
+  /**
+   Complete standard output bytes.
+   */
   const stdoutBytes = Buffer.concat(out,);
   return {
     status: ((typeof code) === 'number') ? code : 1,
