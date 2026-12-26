@@ -135,7 +135,7 @@ The line is the call's own line in the worktree.
 - `leftovers.ts:59` `runAws`,
   `iam get-instance-profile` and `iam get-role`,
   reads.
-- `aws-machine-roles.ts:43` and `aws-machine-roles.ts:143` `tellAws`,
+- `aws-machine-roles.ts:143` `tellAws`,
   `iam create-role`,
   changes.
 - `aws-machine-roles.ts:168` `tellAws`,
@@ -303,7 +303,7 @@ The installed AWS CLI source gives the lifetimes and the cache key:
   `SessionToken`,
   `Expiration` and `Version`;
   one call cost 0.382 to 0.442 s of processor time,
-  1.976 to 2.285 s of wall time and 53.9 to 54.9 MiB peak memory on this computer.
+  1.976 to 2.285 s of wall time and about 53 to 54 MiB peak memory on this computer.
 
 When the sign-in has ended,
 the CLI's own error words are matched against the lists at `package/mvm/cli/src/backend/aws/failure.ts:71` and `failure.ts:84`,
@@ -355,7 +355,7 @@ No `@aws-sdk` or `@smithy` package is in the catalog.
   62 trial lines for signing and sending,
   uses the runtime's own HMAC and SHA-256,
   and the repository already sends Google Cloud's HTTPS requests with `fetch` in
-  `package/mvm/cli/src/backend/gcloud/gcloud-https-requests.ts`.
+  `package/mvm/cli/src/backend/gcloud/gcloud-https-request-url.ts:71`.
   Cost:
   the canonical request and its signing traps are ours to test;
   the trial caught the scope order only by comparing against the CLI.
@@ -583,7 +583,7 @@ Reading the numbers:
   matching the 99 to 110 MiB the brief measured before anything is asked.
   The direct instance-type process peaked higher because the trial kept the whole XML tree of each page
   and all 1480 records in memory,
-  while a one-line Node process already peaks at about 81 MiB on this computer.
+  while a one-line Node process already peaks at about 79 to 81 MiB on this computer.
   A build converts each page and drops the tree;
   the direct spot process,
   where the tree is smaller,
