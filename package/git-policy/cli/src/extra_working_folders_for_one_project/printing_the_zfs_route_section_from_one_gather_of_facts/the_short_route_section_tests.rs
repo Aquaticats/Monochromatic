@@ -222,7 +222,7 @@ fn every_line_names_each_answer_of_the_same_facts() {
     let facts: MachineRouteFacts = made_up_facts();
     let said: String = the_route_section(&facts);
     let named: Vec<String> = said.lines().map(name_of).collect();
-    let expected: [&str; 77] = [
+    let expected: [&str; 78] = [
         "git monochromatic-git-policy-cli doctor: zfs route: the checks below were answered from one gather of this machine's facts",
         "zfs: device: pass",
         "zfs: abi: pass",
