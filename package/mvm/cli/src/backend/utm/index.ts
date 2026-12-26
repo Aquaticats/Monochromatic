@@ -1,7 +1,8 @@
 /**
- The UTM host backend: Linux machines on a Mac, made as copies of one base on
- the external drive, put into UTM's list with `open -g -a`, run and ended
- through `utmctl`, reached by SSH through the Mac.
+ The UTM host backend: Linux and macOS machines on a Mac, Linux machines made
+ as copies of one base on the external drive and put into UTM's list with
+ `open -g -a`, run and ended through `utmctl`, reached by SSH through the Mac;
+ macOS machines copied from the kept base and run by mvm's helper on the Mac.
 
  @module
  */
@@ -47,14 +48,61 @@ export {
 } from './utm-copy.ts';
 export { endUtmMachine, } from './utm-end.ts';
 export {
+  ensureMacosGuestHelper,
+  MACOS_BASE_BUNDLE_ENV,
+  MACOS_HELPER_FOLDER_NAME,
+  macosBaseBundle,
+  macosHelperBinary,
+  macosHelperFolder,
+} from './macos-guest-helper.ts';
+export {
+  MACOS_GUEST_HELPER_ENTITLEMENTS,
+  MACOS_GUEST_HELPER_SWIFT_SOURCE,
+} from './macos-guest-virtualization-helper-source.ts';
+export {
+  ensureMacosBaseKey,
+  ensureMacosBasePassword,
+  ensureMacosMachineKey,
+  MACOS_GUEST_USER,
+  macosMachineKeyPath,
+} from './macos-guest-secrets.ts';
+export {
+  MACOS_LEASES_PATH_ENV,
+  macosGuestAddressFromLease,
+} from './macos-guest-address.ts';
+export {
+  installMacosMachineKey,
+  macosGuestExec,
+  macosGuestPullFile,
+  macosGuestPushFile,
+  shutdownMacosGuest,
+  waitForMacosGuestSsh,
+} from './macos-guest-ssh-commands.ts';
+export { waitForMacosGuestAddress, } from './macos-guest-address.ts';
+export {
+  macosHelperProcessPath,
+  readMacosHelperProcess,
+} from './macos-helper-process.ts';
+export {
+  createMacosMachine,
+  isMacosNote,
+  MACOS_MAX_MEMORY_GIB,
+  MACOS_MAX_VCPUS,
+  macosAttemptFolder,
+  macosMachineSize,
+} from './utm-macos-machine.ts';
+export {
+  askUtmAndMacosMachineStates,
+  clearGoneMacosNotes,
+} from './utm-macos-listing-states.ts';
+export { endMacosMachine, } from './utm-macos-end.ts';
+export {
   parseUtmList,
   utmIpAddress,
   utmList,
   type UtmListRow,
 } from './utm-list.ts';
-export {
-  stateOfUtmStatus,
-} from './utm-states.ts';
+export { stateOfUtmStatus, } from './utm-states.ts';
 export { findNotedMachine, } from './utm-target.ts';
 export {
   runUtmctl,

@@ -11,6 +11,7 @@ import { join, } from 'node:path';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
 
 import { DATA_DIR, } from '../../config.ts';
+import { hostRootFolder, } from '../hosts/index.ts';
 
 //region Tunables
 
@@ -32,12 +33,6 @@ export const UTMCTL_TIMEOUT_ENV = 'MVM_UTMCTL_TIMEOUT_MS';
 export const UTM_DATA_DIR_ENV = 'MVM_UTM_DATA_DIR';
 
 /**
- Environment variable naming the folder on the Mac holding the base, for
- throwaway hosts in tests.
- */
-export const UTM_BASE_FOLDER_ENV = 'MVM_UTM_BASE_FOLDER';
-
-/**
  Environment variable naming the command that runs `ssh` to a guest, as a JSON
  array, for tests.
  */
@@ -56,12 +51,6 @@ const DEFAULT_UTMCTL_COMMAND = '/opt/homebrew/bin/utmctl';
  address 7.9 s, stop 0.5 s, delete 0.9 s.
  */
 const DEFAULT_UTMCTL_TIMEOUT_MS = 30_000;
-
-/**
- Where UTM's bundles stand on the Mac, on the external drive, unless the
- environment names another folder.
- */
-const DEFAULT_BASE_FOLDER = '/Volumes/MacData/mvm';
 
 //endregion Tunables
 
@@ -145,11 +134,7 @@ export function utmDataDir(): string {
  ```
  */
 export function utmBaseFolder(): string {
-  /**
-   Override the environment names, empty text when unset.
-   */
-  const override = (process.env[UTM_BASE_FOLDER_ENV] ?? '').trim();
-  return (override === '') ? DEFAULT_BASE_FOLDER : override;
+  return hostRootFolder('macos',);
 }
 
 //endregion Readers
