@@ -307,7 +307,7 @@ export async function createMacMachine({
       const script = `set -e
 folder=${posixQuote(folder,)}
 mkdir -p "$folder"
-${(kind === 'windows') ? windowsGuestFirmwareCopyScript() : ''}
+
 started="$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')"
 if [ -z "$started" ]; then started=UNKNOWN; fi
 printf '%s\\t%s\\n' "$$" "$started" > "$folder/maker-process"
