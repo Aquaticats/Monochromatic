@@ -149,8 +149,8 @@ await describe({
 
 //region Repository audit
 
-const NO_STRING_AT: unique symbol = Symbol('no string opens at this index');
-const NO_PATH: unique symbol = Symbol('no path expression resolves here');
+const NO_STRING_AT: unique symbol = Symbol('the helper finds no string opening at this index');
+const NO_PATH: unique symbol = Symbol('the helper resolves no path expression here');
 const KIBIBYTE_BYTES = 1_024;
 const MEBIBYTE_BYTES = KIBIBYTE_BYTES * KIBIBYTE_BYTES;
 const GIT_LS_FILES_MAX_OUTPUT_BYTES = 64 * MEBIBYTE_BYTES;
@@ -254,32 +254,28 @@ function targetsOfBuild(text: string,): readonly {
   for (let index = 0; index < text.length; index += 1) {
     if (text[index] !== '\n') continue;
     const line = text.slice(state.lineStart, index,);
-    if (line.endsWith('(',)) {
-      if (!line.startsWith(' ',)) {
-        if (!line.startsWith('#',)) {
-          const nearby = text.slice(index, index + 200,);
-          const nameAt = nearby.indexOf('name="',);
-          if (nameAt !== (-1)) {
-            const valueStart = nameAt + 'name="'.length;
-            const valueEnd = nearby.indexOf('"', valueStart,);
-            if (valueEnd !== (-1)) {
-              const blockEnd = text.indexOf('\n)\n', index,);
-              const block = text.slice(
-                state.lineStart,
-                blockEnd === (-1)
-                  ? text.length
-                  : blockEnd + 3,
-              );
-              targets.push({
-                name: nearby.slice(valueStart, valueEnd,),
-                block,
-                args: argumentWords({
-                  block,
-                  argument: 'args',
-                },),
-              });
-            }
-          }
+    if (line.endsWith('(',) && (!line.startsWith(' ',)) && (!line.startsWith('#',))) {
+      const nearby = text.slice(index, index + 200,);
+      const nameAt = nearby.indexOf('name="',);
+      if (nameAt !== (-1)) {
+        const valueStart = nameAt + 'name="'.length;
+        const valueEnd = nearby.indexOf('"', valueStart,);
+        if (valueEnd !== (-1)) {
+          const blockEnd = text.indexOf('\n)\n', index,);
+          const block = text.slice(
+            state.lineStart,
+            blockEnd === (-1)
+              ? text.length
+              : blockEnd + 3,
+          );
+          targets.push({
+            name: nearby.slice(valueStart, valueEnd,),
+            block,
+            args: argumentWords({
+              block,
+              argument: 'args',
+            },),
+          });
         }
       }
     }
@@ -350,9 +346,7 @@ function scriptPathsIn(text: string,): readonly string[] {
       start -= 1;
     }
     const found = text.slice(start, index + 3,);
-    if (found.includes('/',)) {
-      if (!paths.includes(found,)) paths.push(found,);
-    }
+    if (found.includes('/',) && (!paths.includes(found,))) paths.push(found,);
     index += 2;
   }
   return paths;
@@ -442,7 +436,7 @@ function evaluatedPath({
     text: trimmed,
     at: 0,
   },);
-  if ((typeof quoted !== 'symbol') && (quoted.end === trimmed.length)) return quoted.value;
+  if (((typeof quoted) !== 'symbol') && (quoted.end === trimmed.length)) return quoted.value;
   const resolvePrefix = trimmed.startsWith('resolve(',)
     ? 'resolve('
     : (trimmed.startsWith("process.getBuiltinModule('node:path').resolve(",)
@@ -460,7 +454,7 @@ function evaluatedPath({
         constants,
         depth: depth + 1,
       },);
-      if (typeof base === 'symbol') return NO_PATH;
+      if ((typeof base) === 'symbol') return NO_PATH;
       return resolve(base, relativeValue,);
     }
   }
@@ -522,14 +516,12 @@ function evaluatedVolumeSegment({
   readonly constants: ReadonlyMap<string, string>;
 },): string | typeof NO_PATH {
   if (!segment.includes('${',)) return segment;
-  if (segment.startsWith('${',) && segment.endsWith('}',)) {
-    if (!segment.includes('}${',)) {
-      return evaluatedPath({
-        expression: segment.slice(2, -1,),
-        folder,
-        constants,
-      },);
-    }
+  if (segment.startsWith('${',) && segment.endsWith('}',) && (!segment.includes('}${',))) {
+    return evaluatedPath({
+      expression: segment.slice(2, -1,),
+      folder,
+      constants,
+    },);
   }
   const state = { result: '', };
   for (let index = 0; index < segment.length;) {
@@ -547,7 +539,7 @@ function evaluatedVolumeSegment({
         folder,
         constants,
       },);
-      if (typeof value === 'symbol') return NO_PATH;
+      if ((typeof value) === 'symbol') return NO_PATH;
       state.result += value;
       index = end;
     }
@@ -659,7 +651,7 @@ function taskMounts({
         text: scriptText,
         at: next,
       },);
-      if (typeof literal === 'symbol') continue;
+      if ((typeof literal) === 'symbol') continue;
       const parts = volumeParts(literal.value,);
       const host = evaluatedVolumeSegment({
         segment: parts[0] ?? '',
@@ -671,7 +663,7 @@ function taskMounts({
         folder: absoluteFolder,
         constants,
       },);
-      if ((typeof host !== 'symbol') && (typeof container !== 'symbol') && container.startsWith('/',))
+      if (((typeof host) !== 'symbol') && ((typeof container) !== 'symbol') && container.startsWith('/',))
         addMount({
           host,
           container,

@@ -348,7 +348,7 @@ export function rustPathSpecifiersOf(sourceText: string,): readonly string[] {
         text,
         at: index,
       },);
-      index = (typeof literal === 'symbol')
+      index = ((typeof literal) === 'symbol')
         ? index + 1
         : literal.end;
       continue;
@@ -409,7 +409,7 @@ export function rustPathSpecifiersOf(sourceText: string,): readonly string[] {
               text,
               at: valueAt,
             },);
-            if (typeof literal !== 'symbol') {
+            if ((typeof literal) !== 'symbol') {
               specifiers.push(literal.value,);
               index = literal.end;
               continue;
@@ -464,7 +464,7 @@ export function rustPathSpecifiersOf(sourceText: string,): readonly string[] {
               text,
               at: valueAt,
             },);
-            if (typeof literal !== 'symbol') {
+            if ((typeof literal) !== 'symbol') {
               specifiers.push(literal.value,);
               index = literal.end;
               continue;

@@ -2,11 +2,11 @@
  Repository files a crate dependency reader asks about, backed by a checkout or by an in-memory fixture.
  */
 
-import type { Dirent, } from 'node:fs';
 import {
   existsSync,
   readFileSync,
   readdirSync,
+  type Dirent,
 } from 'node:fs';
 import {
   join,
@@ -312,9 +312,7 @@ export function inMemoryCrateRepository(
        Text stored for the normalized path, when the fixture holds one.
        */
       const text = normalizedFiles[repositoryPathOf(path,)];
-      return text === undefined
-        ? ABSENT_FILE
-        : text;
+      return text ?? ABSENT_FILE;
     },
     filesUnder(folder: string,): readonly string[] {
       /**

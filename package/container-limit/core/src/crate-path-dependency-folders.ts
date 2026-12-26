@@ -132,7 +132,7 @@ function manifestPathDependencies({
    The manifest's text.
    */
   const manifest = repository.readText(`${crate}/Cargo.toml`,);
-  if (typeof manifest === 'symbol') return [];
+  if ((typeof manifest) === 'symbol') return [];
   /**
    The manifest with TOML comments blanked.
    */
@@ -200,7 +200,7 @@ function manifestPathDependencies({
       text,
       at: valueAt,
     },);
-    if (typeof literal === 'symbol') {
+    if ((typeof literal) === 'symbol') {
       index = keyEnd;
       continue;
     }
@@ -321,7 +321,7 @@ export function pathDependencyFoldersOfCrate({
      The Rust source text.
      */
     const source = repository.readText(file,);
-    if (typeof source === 'symbol') continue;
+    if ((typeof source) === 'symbol') continue;
     for (const specifier of rustPathSpecifiersOf(source,)) {
       /**
        The target file the specifier names.
@@ -345,7 +345,7 @@ export function pathDependencyFoldersOfCrate({
       /**
        Folder that must be reachable for the target.
        */
-      const dependency = (typeof owning === 'symbol')
+      const dependency = ((typeof owning) === 'symbol')
         ? dirname(target,)
         : owning;
       /**
