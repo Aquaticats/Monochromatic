@@ -83,7 +83,7 @@ export function measurementsOfLog({ text, }: { readonly text: string; },): Reado
     state.afterAt = state.rest.indexOf(" after ",);
     if ((state.afterAt <= 0) || (!state.rest.startsWith("package/",))) continue;
     state.endAt = state.rest.indexOf(" s", state.afterAt + " after ".length,);
-    if (state.endAt <= 0) continue;
+    if (state.endAt <= (state.afterAt + " after ".length)) continue;
     state.seconds = wholeNumberTextOf(state.rest.slice(state.afterAt + " after ".length, state.endAt,),);
     if (!state.seconds.present) continue;
     state.tables.set(MEASURED_TIME_LISTS.packageTestFiles, (state.tables.get(MEASURED_TIME_LISTS.packageTestFiles,) ?? new Map<string, number>()).set(state.rest.slice(0, state.afterAt,), state.seconds.value * RENEWAL.millisecondsPerSecond,),);

@@ -8,12 +8,12 @@
 /**
  The list names measured-time lines carry.
  */
-export const MEASURED_TIME_LISTS = { packageTests: 'package-tests', packageTestFiles: 'package-test-files', rustTests: 'rust-tests', rustLint: 'rust-lint', closurePackages: 'closure-packages', } as const;
+export const MEASURED_TIME_LISTS: Readonly<Record<'packageTests' | 'packageTestFiles' | 'rustTests' | 'rustLint' | 'closurePackages', string>> = { packageTests: 'package-tests', packageTestFiles: 'package-test-files', rustTests: 'rust-tests', rustLint: 'rust-lint', closurePackages: 'closure-packages', } as const;
 
 /**
  The warning thresholds: twice the listed time and five minutes beyond it.
  */
-export const MEASURED_TIME_WARNING = { ratio: 2, excessMilliseconds: 5 * 60 * 1_000, } as const;
+export const MEASURED_TIME_WARNING: Readonly<{ ratio: number; excessMilliseconds: number; }> = { ratio: 2, excessMilliseconds: 5 * 60 * 1_000, } as const;
 
 /**
  How many milliseconds one second holds.

@@ -39,7 +39,8 @@ import {
  */
 const RECORDED_LOG = [
   '2026-12-26T05:17:49.3630679Z measured-time package-tests package/a/core 120000',
-  '2026-12-26T05:17:49.3630679Z unit test file passed: package/mvm/cli/src/a.unit.test.ts after 12 s',
+  '2026-12-26T05:17:49.3630679Z measured-time package-test-files package/mvm/cli/src/a.unit.test.ts 12000',
+  '2026-12-26T05:17:49.3630679Z unit test file passed: package/legacy/cli/src/a.unit.test.ts after 7 s',
   '2026-12-26T05:17:49.3630679Z unit test file passed: src/relative.unit.test.ts after 99 s',
   '2026-12-26T05:17:49.3630679Z unit test file failed: package/mvm/cli/src/b.unit.test.ts after 20 s',
   '2026-12-26T05:17:49.3630679Z measured-time rust-tests package/b/core-rust 98765',
@@ -240,7 +241,7 @@ await describe({
              */
             const times = measurementsOfLog({ text: RECORDED_LOG, },);
             expect(times.get(MEASURED_TIME_LISTS.packageTests,),).toStrictEqual(new Map([['package/a/core', 120_000,],],),);
-            expect(times.get(MEASURED_TIME_LISTS.packageTestFiles,),).toStrictEqual(new Map([['package/mvm/cli/src/a.unit.test.ts', 12_000,],],),);
+            expect(times.get(MEASURED_TIME_LISTS.packageTestFiles,),).toStrictEqual(new Map([['package/mvm/cli/src/a.unit.test.ts', 12_000,], ['package/legacy/cli/src/a.unit.test.ts', 7_000,],],),);
             expect(times.get(MEASURED_TIME_LISTS.rustTests,),).toStrictEqual(new Map([['package/b/core-rust', 98_765,],],),);
             expect(times.get(MEASURED_TIME_LISTS.rustLint,),).toStrictEqual(new Map([['package/b/core-rust', 5_000,],],),);
             expect(times.get(MEASURED_TIME_LISTS.closurePackages,),).toStrictEqual(new Map([['package/b/core-rust', 30_000,],],),);
@@ -357,7 +358,7 @@ await describe({
              A log that moves nothing leaves every file out.
              */
             const unchanged = await renewedMeasuredTimeFiles({
-              current: new Map([[LIST_PATHS.packageTests, '{"package/a/core": 120000}'], [LIST_PATHS.packageTestFiles, '{"package/mvm/cli": {"src/a.unit.test.ts": 12000}}'], [LIST_PATHS.rustTests, '{"package/b/core-rust": 98765}'], [LIST_PATHS.rustLint, '{"package/b/core-rust": 5000}'], [LIST_PATHS.closurePackages, '{"package/b/core-rust": 30000}'],],),
+              current: new Map([[LIST_PATHS.packageTests, '{"package/a/core": 120000}'], [LIST_PATHS.packageTestFiles, '{"package/legacy/cli": {"src/a.unit.test.ts": 7000}, "package/mvm/cli": {"src/a.unit.test.ts": 12000}}'], [LIST_PATHS.rustTests, '{"package/b/core-rust": 98765}'], [LIST_PATHS.rustLint, '{"package/b/core-rust": 5000}'], [LIST_PATHS.closurePackages, '{"package/b/core-rust": 30000}'],],),
               logs: [RECORDED_LOG,],
               pathExists: async function exists() { return true; },
             },);
