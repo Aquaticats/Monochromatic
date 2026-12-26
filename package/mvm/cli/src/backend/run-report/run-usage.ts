@@ -9,6 +9,7 @@
  @module
  */
 
+import { commandSpansOf, } from './command-spans.ts';
 import { busyTickSecondsOf, } from './guest-processor-ticks.ts';
 import {
   memoryKillCountsFromMetrics,
@@ -541,42 +542,18 @@ export function runUsageFromGuestMetrics({
     ),
   );
   /**
-   Guest uptime the command ended at: its own end mark when written, else the
-   wrapper's end.
+   Command, after-command and flush spans the reading marks.
    */
-  const commandEnd = reading.commandEndUptimeSeconds ?? reading.endUptimeSeconds;
-  /**
-   Command seconds after the mark and up to the command's own end mark.
-   */
-  const commandSeconds = Math.max(
-    0,
-    commandEnd - mark,
-  );
-  /**
-   Seconds after the command ended and before the wrapper finished, when the
-   guest wrote a command-end mark.
-   */
-  const afterCommandSeconds = (reading.commandEndUptimeSeconds === undefined)
-    ? undefined
-    : Math.max(
-      0,
-      reading.endUptimeSeconds - Math.max(
-        mark,
-        reading.commandEndUptimeSeconds,
-      ),
-    );
-  /**
-   Seconds from the command's end to the flush's end, when the guest flushed.
-   */
-  const syncSeconds = (reading.syncEndUptimeSeconds === undefined)
-    ? undefined
-    : Math.max(
-      0,
-      reading.syncEndUptimeSeconds - Math.max(
-        mark,
-        commandEnd,
-      ),
-    );
+  const {
+    afterCommandSeconds,
+    commandSeconds,
+    syncSeconds,
+  } = commandSpansOf({
+    ...(reading.commandEndUptimeSeconds === undefined ? {} : { commandEndUptimeSeconds: reading.commandEndUptimeSeconds, }),
+    endUptimeSeconds: reading.endUptimeSeconds,
+    markUptimeSeconds: mark,
+    ...(reading.syncEndUptimeSeconds === undefined ? {} : { syncEndUptimeSeconds: reading.syncEndUptimeSeconds, }),
+  },);
   /**
    Total setup: host create plus guest preparation.
    */

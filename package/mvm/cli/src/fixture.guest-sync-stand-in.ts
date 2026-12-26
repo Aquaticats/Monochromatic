@@ -116,7 +116,10 @@ export async function installGuestSyncStandIn({
     '',
   ];
   await writeFile(
-    join(directory, 'sync',),
+    join(
+      directory,
+      'sync',
+    ),
     lines.join('\n',),
     { mode: 0o755, },
   );

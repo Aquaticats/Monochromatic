@@ -73,7 +73,7 @@ await describe({
             templatePresent,
           },);
           expect(setup,).not.toContain('dirty_background_bytes',);
-          expect(setup,).not.toMatch(/^sync$/mu,);
+          expect(setup.split('\n',),).not.toContain('sync',);
           expect(command,).not.toContain('sync || true',);
         }
       },
@@ -94,7 +94,7 @@ await describe({
          */
         expect(setupNew,).toContain(String(GUEST_EARLY_WRITEBACK_BYTES,),);
         expect(setupNew,).toContain('dirty_background_bytes',);
-        expect(setupNew,).not.toMatch(/^sync$/mu,);
+        expect(setupNew.split('\n',),).not.toContain('sync',);
         expect(commandScriptForPortOf({
           plan: PLAN,
           port: gcloudRunCommitPort,
@@ -118,7 +118,7 @@ await describe({
           templatePresent: false,
         },);
         expect(setupDropped,).not.toContain('dirty_background_bytes',);
-        expect(setupDropped,).not.toMatch(/^sync$/mu,);
+        expect(setupDropped.split('\n',),).not.toContain('sync',);
         expect(commandScriptForPortOf({
           plan: PLAN,
           port: keepsNoNew,
@@ -173,7 +173,11 @@ await describe({
           expect(ran.status,).toBe(0,);
         }
         runCommand(commandScriptForPortOf({
-          plan: PLAN,
+          plan: {
+            ...PLAN,
+            home: home.path,
+            repositoryDir,
+          },
           port: beamRunCommitPort,
           templatePresent: true,
         },),);
@@ -184,12 +188,17 @@ await describe({
         try {
           beamCalls = (await readFile(standIn.callsFile, 'utf8',)).split('\n',).filter(Boolean).length;
         }
-        catch {
+        catch (error: unknown) {
+          expect(error,).toBeInstanceOf(Error,);
           beamCalls = 0;
         }
         expect(beamCalls,).toBe(0,);
         runCommand(commandScriptForPortOf({
-          plan: PLAN,
+          plan: {
+            ...PLAN,
+            home: home.path,
+            repositoryDir,
+          },
           port: gcloudRunCommitPort,
           templatePresent: true,
         },),);

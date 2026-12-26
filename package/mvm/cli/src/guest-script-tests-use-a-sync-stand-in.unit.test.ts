@@ -60,26 +60,37 @@ await describe({
           { recursive: true, },
         );
         /**
+         Unit test files that import a guest script entry and start a shell,
+         read together.
+         */
+        const texts = await Promise.all(files
+          .filter(function isOtherTest(file: string,): boolean {
+            return file.endsWith('.unit.test.ts',) && (file !== THIS_FILE_NAME);
+          },)
+          .map(async function readOf(file: string,): Promise<{ readonly file: string; readonly text: string; }> {
+            return {
+              file,
+              text: await readFile(
+                join(import.meta.dirname, file,),
+                'utf8',
+              ),
+            };
+          },),);
+        /**
          Unit test files that import a guest script entry and start a shell.
          */
-        const withoutStandIn: string[] = [];
-        for (const file of files) {
-          if ((!file.endsWith('.unit.test.ts',)) || (file === THIS_FILE_NAME))
-            continue;
-          /**
-           File contents.
-           */
-          const text = await readFile(
-            join(import.meta.dirname, file,),
-            'utf8',
-          );
-          if ((!GUEST_SCRIPT_ENTRY_NAMES.some(function namesEntry(name,) {
-            return text.includes(name,);
-          },)) || (!text.includes('spawnSync(',)))
-            continue;
-          if (!text.includes(SYNC_STAND_IN_FIXTURE))
-            withoutStandIn.push(file,);
-        }
+        const withoutStandIn = texts
+          .filter(function runsGuestScript(entry: { readonly file: string; readonly text: string; },): boolean {
+            return GUEST_SCRIPT_ENTRY_NAMES.some(function namesEntry(name,) {
+              return entry.text.includes(name,);
+            },) && entry.text.includes('spawnSync(',);
+          },)
+          .filter(function lacksStandIn(entry: { readonly file: string; readonly text: string; },): boolean {
+            return !entry.text.includes(SYNC_STAND_IN_FIXTURE);
+          },)
+          .map(function fileNameOf(entry: { readonly file: string; },): string {
+            return entry.file;
+          },);
         expect(withoutStandIn,).toEqual([],);
       },
     },),

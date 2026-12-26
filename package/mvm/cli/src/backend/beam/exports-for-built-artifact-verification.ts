@@ -194,6 +194,10 @@ export {
 } from '../run-commit/run-commit-plan.ts';
 export { runFlushesGuestDisk, } from '../run-commit/port.ts';
 export { beamRunCommitPort, } from './run-commit-port.ts';
+export {
+  createGcloudRunCommitPort,
+  gcloudRunCommitPort,
+} from '../gcloud/run-commit-port.ts';
 export { exportedNamesOf, } from '../run-commit/setup-exports-reach-the-command.ts';
 export {
   PODMAN_RELEASE,

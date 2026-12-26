@@ -17,7 +17,10 @@ import {
   runCommitCommandScriptOf,
   runCommitSetupScriptOf,
 } from './run-commit-phase-scripts.ts';
-import { runFlushesGuestDisk, type RunCommitPort, } from './port.ts';
+import {
+  runFlushesGuestDisk,
+  type RunCommitPort,
+} from './port.ts';
 import {
   commitSourceOf,
   type CommitSource,
@@ -275,7 +278,6 @@ export function setupScriptForPortOf({
   return runCommitSetupScriptOf({
     ...(snapshotTemplate ? { freshTemporary: RUN_COMMIT_FRESH_TEMPORARY_FOLDER, } : {}),
     earlyWriteback: flush,
-    flush,
     preparation: plan.preparation,
     source: plan.source,
   },);
@@ -303,7 +305,10 @@ export function commandScriptForPortOf({
   port,
   templatePresent,
 }: {
-  readonly plan: Pick<RunCommitPlan, 'words'>;
+  readonly plan: Pick<RunCommitPlan, 'words'> & {
+    readonly home?: string;
+    readonly repositoryDir?: string;
+  };
   readonly port: RunCommitPort;
   readonly templatePresent: boolean;
 },): string {
@@ -312,6 +317,8 @@ export function commandScriptForPortOf({
       port,
       templatePresent,
     },),
+    ...(plan.home === undefined ? {} : { home: plan.home, }),
+    ...(plan.repositoryDir === undefined ? {} : { repositoryDir: plan.repositoryDir, }),
     words: plan.words,
   },);
 }

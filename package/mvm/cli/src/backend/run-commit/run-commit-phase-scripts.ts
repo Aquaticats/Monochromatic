@@ -169,7 +169,6 @@ export function runCommitEnvironmentLinesOf({
  */
 export function runCommitSetupScriptOf({
   earlyWriteback = false,
-  flush = false,
   freshTemporary,
   preparation = [],
   source,
@@ -178,7 +177,6 @@ export function runCommitSetupScriptOf({
   home = '/root',
 }: {
   readonly earlyWriteback?: boolean;
-  readonly flush?: boolean;
   readonly freshTemporary?: FreshTemporaryFolder;
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
@@ -282,7 +280,6 @@ export function runCommitSetupScriptOf({
       names: exportedNamesOf(preparation,),
       path: phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
     },),
-    ...((flush) ? ['sync',] : []),
     '',
   ].join('\n',);
 }
