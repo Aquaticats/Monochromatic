@@ -309,6 +309,33 @@ fn a_sweep_dropped_in_the_middle_is_finished_by_the_next_pass() {
 }
 
 #[test]
+fn a_record_settled_through_a_claim_carries_the_reading_it_was_settled_by() {
+    let root: PathBuf = fixture("finished-sweep-settled-stamp");
+    let git_dir: PathBuf = root.join("git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let item: WorkItem = item_of(WorkKind::Push, root.as_path(), 0);
+    let claimed: PathBuf = state_directory(work.as_path(), crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::CLAIMED);
+    std::fs::create_dir_all(claimed.as_path()).expect("the claimed folder");
+    let claim_name: String = format!(
+        "{}~abc~{}",
+        item.id(),
+        reading(this_boot().as_str(), 900, 900_000).encode()
+    );
+    std::fs::write(claimed.join(claim_name.as_str()).as_path(), item.encode())
+        .expect("the claimed record");
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle_named(work.as_path(), claim_name.as_str(), DONE)
+        .expect("the settlement");
+    let text: String =
+        std::fs::read_to_string(state_directory(work.as_path(), DONE).join(item.id()))
+            .expect("the done record");
+    assert!(
+        WorkItem::settled_at_of(text.as_str()).is_some(),
+        "a record settled through a claim carries its settlement reading"
+    );
+    remove(root.as_path());
+}
+
+#[test]
 fn every_kind_names_its_own_age() {
     for kind in [
         WorkKind::Review,

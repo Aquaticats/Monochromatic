@@ -216,6 +216,28 @@ impl GivenUpNotice for NoNotice {
 
 /// `settle` for the claim file `name`,
 /// whose id is the part of the name before the generation.
+/// What:
+///  Write the clock reading a record was settled by into its bytes,
+///  before the record is moved into `done`.
+/// Why:
+///   A finished record's file time is the time it was queued,
+/// and its age is judged from when its work finished,
+///   on the monotonic clock so a wall clock that jumps removes nothing it should not.
+///   Both the claim settlement and the direct move of a push record use this one writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stampSettled = (path) => { const text = read(path); replace(path, withSettledReading(text, ClaimTime.read())); };
+/// ```
+pub(crate) fn stamp_a_record_settled_now(path: &Path) {
+    let Ok(text) = read_plain_text(path) else {
+        return;
+    };
+    let stamped: String = WorkItem::with_settled_reading(text.as_str(), &ClaimTime::read());
+    // A reading that cannot be written leaves the record judged by its file time, which costs it nothing.
+    let _stamped: std::io::Result<()> = replace_private_file_unsynced(path, stamped.as_bytes());
+}
+
 pub fn settle_named(
     work_dir: &Path,
     name: &str,
@@ -223,17 +245,8 @@ pub fn settle_named(
 ) -> Result<(), String> {
     let id: &str = id_of_entry(name);
     let from: PathBuf = state_directory(work_dir, CLAIMED).join(name);
-    // What: a finished record carries the clock reading it was settled by.
-    // Why:  its file time is the time it was queued, and its age is judged from when its work finished,
-    //       on the monotonic clock so a wall clock that jumps removes nothing it should not.
-    // In TS: `if (state === 'done') stampFile(from);`
-    if state == DONE
-        && let Ok(text) = read_plain_text(from.as_path())
-    {
-        let stamped: String = WorkItem::with_settled_reading(text.as_str(), &ClaimTime::read());
-        // A reading that cannot be written leaves the record judged by its file time, which costs it nothing.
-        let _stamped: std::io::Result<()> =
-            replace_private_file_unsynced(from.as_path(), stamped.as_bytes());
+    if state == DONE {
+        stamp_a_record_settled_now(from.as_path());
     }
     return match std::fs::rename(from.as_path(), state_directory(work_dir, state).join(id)) {
         Ok(()) => Ok(()),
