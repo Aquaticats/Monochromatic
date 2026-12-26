@@ -1038,8 +1038,12 @@ async function machineAnswer({
      Ids the request terminated.
      */
     const ids: string[] = [];
-    for (const [key, value] of new URLSearchParams(request.body,).entries()) {
-      if (/^InstanceId\.\d+$/.test(key,))
+    /**
+     Form body carrying the instance ids.
+     */
+    const terminateForm = new URLSearchParams(request.body,);
+    for (const [formKey, value] of terminateForm.entries()) {
+      if (/^InstanceId\.\d+$/.test(formKey,))
         ids.push(value,);
     }
     await answerMachineCall({
