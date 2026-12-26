@@ -1,0 +1,70 @@
+# Unlock and mount the 860 (sda) LUKS drive using the stored keyfile.
+# Carried over from the Bazzite system on 2026-11-28 with one change: the drive is named by its LUKS UUID and not as /dev/sda.
+# Starts on first graphical login of user (uid 1000) via WantedBy=user@1000.service.
+#
+# Why retry: argon2id KDF needs 1GB RAM + 4 threads. At login the desktop
+# environment is also starting, causing CPU/memory contention that can make
+# the KDF produce wrong results silently. A short delay + retry fixes this.
+#
+# Only a failure is shown on the desktop, on the channel "860 drive"; a mount that worked says nothing there (the owner,
+# 2026-12-25). Showing it needs /usr/bin/node and the checkout in /home/user/Monochromatic. Without them the failure
+# stands in this unit's journal alone, and the unit ends as it would have.
+#
+# This file is kept in package/config/mount-860 of that repository; its README says how to install a change.
+[Unit]
+Description=Unlock and mount 860 drive
+After=local-fs.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash -c '\
+  tell_about_failure() { \
+    echo "mount-860: $1"; \
+    runuser -u user -- env HOME=/home/user XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+      /usr/bin/node /home/user/Monochromatic/package/desktop-notification/core/src/bin/post-notification.ts \
+      --app-name="mount-860" --app-icon="dialog-error" --title="860 drive" --body="$1" \
+      --channel-name="monochromatic-860-drive" --channel-title="860 drive" --channel-icon="drive-harddisk" \
+      --channel-description="The drive could not be unlocked or mounted" \
+      || echo "mount-860: the desktop could not be told, so the failure stands only here"; \
+  }; \
+  if mountpoint -q /mnt/encrypted; then \
+    echo "mount-860: already mounted"; \
+    exit 0; \
+  fi; \
+  unlocked=0; \
+  for attempt in 1 2 3; do \
+    if [ ! -e /dev/mapper/crypt_sda ]; then \
+      if cryptsetup luksOpen --allow-discards --key-file /etc/cryptkeys/sda.key /dev/disk/by-uuid/d6709fe2-43cf-4b4f-b690-ac37bb470615 crypt_sda; then \
+        unlocked=1; break; \
+      else \
+        echo "cryptsetup attempt $attempt failed, retrying in 10s..."; \
+        sleep 10; \
+      fi; \
+    else \
+      unlocked=1; break; \
+    fi; \
+  done; \
+  if [ "$unlocked" -eq 0 ]; then \
+    tell_about_failure "Failed to unlock LUKS volume after 3 attempts"; \
+    exit 1; \
+  fi; \
+  if ! mount -o compress=zstd:3,noatime,user_subvol_rm_allowed,discard=async,x-gvfs-show /dev/mapper/crypt_sda /mnt/encrypted; then \
+    tell_about_failure "Unlocked but failed to mount"; \
+    exit 1; \
+  fi'
+ExecStop=/bin/bash -c '\
+  if mountpoint -q /mnt/encrypted; then \
+    if ! umount /mnt/encrypted; then \
+      echo "mount-860: /mnt/encrypted is held open, so the drive was not closed. Holders:"; \
+      fuser -vm /mnt/encrypted 2>&1 || true; \
+      echo "mount-860: stop those programs and stop this unit again; no lazy or forced unmount is used."; \
+      exit 1; \
+    fi; \
+  fi; \
+  cryptsetup luksClose crypt_sda'
+
+[Install]
+WantedBy=user@1000.service
