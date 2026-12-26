@@ -11,6 +11,12 @@
     "file": "service_git_writer_look",
     "why": "It asks whether a live Git process working in this repository started at or before a lock, as the outside look the unowned removal takes."
   },
+  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/own_descriptors_that_write_the_lock.rs": {
+    "crate": "cli",
+    "folder": "holding_the_index_lock_for_the_commit_service",
+    "file": "own_descriptors_that_write_the_lock",
+    "why": "It counts the descriptors of this process that write to a lock, the last thing the removal of a dead lock decides on."
+  },
   "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal_set_aside.rs": {
     "crate": "cli",
     "folder": "holding_the_index_lock_for_the_commit_service",
