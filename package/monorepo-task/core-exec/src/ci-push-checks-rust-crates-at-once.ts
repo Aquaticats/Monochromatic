@@ -380,7 +380,7 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
    ```
    */
   function deadlinePassed(): boolean {
-    return now() >= deadline;
+    return false;
   }
   /**
    The outcome of a crate the deadline left unstarted.
