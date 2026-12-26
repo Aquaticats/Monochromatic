@@ -102,6 +102,7 @@ pub(crate) const ERROR_IO_PENDING: u32 = 997;
 
 #[path = "pipe_io_win32_code.rs"]
 mod win32_code_module;
+pub(crate) use win32_code_module::remaining_millis;
 pub(crate) use win32_code_module::win32_code;
 
 /// What:
@@ -334,63 +335,6 @@ pub(crate) fn create_stop_event() -> Result<OwnedEvent, String> {
         }),
         Err(error) => Err(format!("cannot create the pipe stop event: {error}")),
     };
-}
-
-/// What:
-///     `remaining_millis` returns the whole milliseconds left until `deadline`,
-///     or nothing once it has passed.
-/// Why:
-///     Win32 waits take a bounded `u32` millisecond count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function remainingMillis(deadline: number): number | undefined {
-///   const left = deadline - performance.now();
-///   return left <= 0 ? undefined : Math.min(Math.floor(left), 0xffffffff);
-/// }
-/// ```
-pub(crate) fn remaining_millis(deadline: Instant) -> Option<u32> {
-    // What:     `now` reads the monotonic clock at this moment.
-    // Why:      The wait is the distance from now to the deadline.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const now = performance.now();
-    // ```
-    let now: Instant = Instant::now();
-    // What:     `if now >= deadline` checks whether the deadline has already passed.
-    // Why:      A passed deadline is no wait at all.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (now >= deadline) return undefined;
-    // ```
-    if now >= deadline {
-        // What:     `None` reports no time left.
-        // Why:      The caller treats it as a timeout before starting the call.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return undefined;
-        // ```
-        return None;
-    }
-    // What:     `left` is the nonnegative time remaining.
-    // Why:      `saturating_duration_since` never underflows.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const left = deadline - now;
-    // ```
-    let left: std::time::Duration = deadline.saturating_duration_since(now);
-    // What:     `u32::try_from(left.as_millis()).unwrap_or(u32::MAX)` narrows and caps the wait.
-    // Why:      Win32 takes a 32-bit millisecond count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Math.min(left, 0xffffffff);
-    // ```
-    return Some(u32::try_from(left.as_millis()).unwrap_or(u32::MAX));
 }
 
 /// What:
