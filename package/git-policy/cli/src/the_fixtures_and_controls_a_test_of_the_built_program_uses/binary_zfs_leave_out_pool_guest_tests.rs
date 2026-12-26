@@ -902,14 +902,14 @@ impl AddCase {
             | AddCase::BuildFilled
             | AddCase::FolderReplacedByLink
             | AddCase::HardLinkAndNewline
-            | AddCase::ManySmallChanges
-            | AddCase::KillBeforeListWrite
-            | AddCase::KillDuringListWrite => None,
+            | AddCase::ManySmallChanges => None,
             AddCase::FolderBecameTracked
             | AddCase::FolderNoLongerTracked
             | AddCase::EarlierGone
             | AddCase::ListCutInHalf
-            | AddCase::ListNamesOtherRules => Some("walk"),
+            | AddCase::ListNamesOtherRules
+            | AddCase::KillBeforeListWrite
+            | AddCase::KillDuringListWrite => Some("walk"),
         };
     }
 }
@@ -1190,123 +1190,6 @@ fn run_add_pair_case_inner(
         }
         _ => {}
     }
-    let first: Output = fixture.run_add(FIRST_SLOT);
-    assert!(
-        first.status.success(),
-        "case {label}: the first add failed: {}",
-        String::from_utf8_lossy(first.stderr.as_slice())
-    );
-    match case {
-        AddCase::BuildMade => {
-            make_in_source(fixture, "lo-case-made/.gradle");
-            std::fs::write(
-                fixture.root.join("lo-case-made/.gradle/file.txt"),
-                b"made\n",
-            )
-            .expect("the made folder's file");
-        }
-        AddCase::BuildRenamed => {
-            std::fs::rename(
-                fixture.root.join("lo-case-build/.gradle"),
-                fixture.root.join("lo-case-build/moved"),
-            )
-            .expect("the build folder moves");
-        }
-        AddCase::BuildRemoved => {
-            std::fs::remove_dir_all(fixture.root.join("lo-case-build/.gradle"))
-                .expect("the build folder goes");
-        }
-        AddCase::BuildFilled => {
-            let folder: PathBuf = fixture.root.join("lo-case-build/.gradle/many");
-            std::fs::create_dir_all(folder.as_path()).expect("the filled folder");
-            for index in 0..2_000 {
-                std::fs::write(
-                    folder.join(format!("file-{index}.txt")),
-                    format!("filled {index}\n"),
-                )
-                .expect("a filled file");
-            }
-        }
-        AddCase::FolderBecameTracked => {
-            fixture.git(&["add", "-f", "--", "lo-case-tracked/.gradle/keep.txt"]);
-            fixture.git(&[
-                "-c",
-                "user.name=Fixture",
-                "-c",
-                "user.email=fixture@example.invalid",
-                "commit",
-                "--quiet",
-                "-m",
-                "track it",
-            ]);
-        }
-        AddCase::FolderNoLongerTracked => {
-            fixture.git(&[
-                "rm",
-                "--cached",
-                "--quiet",
-                "--",
-                "lo-case-untracked/.cache/keep.txt",
-            ]);
-            fixture.git(&[
-                "-c",
-                "user.name=Fixture",
-                "-c",
-                "user.email=fixture@example.invalid",
-                "commit",
-                "--quiet",
-                "-m",
-                "no longer tracked",
-            ]);
-        }
-        AddCase::FolderReplacedByLink => {
-            std::fs::remove_dir_all(fixture.root.join("lo-case-link/.gradle"))
-                .expect("the folder goes");
-            std::os::unix::fs::symlink(
-                fixture.root.join("lo-case-link/target"),
-                fixture.root.join("lo-case-link/.gradle"),
-            )
-            .expect("the link stands");
-        }
-        AddCase::HardLinkAndNewline => {
-            make_in_source(fixture, "lo-case-weird/we\nird/.gradle");
-            let linked: PathBuf = fixture.root.join("lo-case-weird/we\nird/.gradle/one.txt");
-            std::fs::write(linked.as_path(), b"one\n").expect("the file");
-            std::fs::hard_link(
-                linked.as_path(),
-                fixture.root.join("lo-case-weird/we\nird/.gradle/hard.txt"),
-            )
-            .expect("the hard link");
-        }
-        AddCase::ManySmallChanges => {
-            for index in 0..3_000 {
-                let folder: String = format!("lo-case-many/file-{}/.gradle", index % 40);
-                let path: PathBuf =
-                    make_in_source(fixture, folder.as_str()).join(format!("small-{index}.txt"));
-                std::fs::write(path.as_path(), format!("small {index}\n")).expect("a small file");
-            }
-        }
-        AddCase::EarlierGone => {
-            forget_the_earlier_add(fixture, FIRST_SLOT);
-        }
-        AddCase::ListCutInHalf => {
-            let files: Vec<PathBuf> = list_files_of(fixture, FIRST_SLOT);
-            assert_eq!(files.len(), 1, "the first add wrote one list");
-            let bytes: Vec<u8> = std::fs::read(files[0].as_path()).expect("the list bytes");
-            std::fs::write(files[0].as_path(), &bytes[..bytes.len() / 2]).expect("half a list");
-        }
-        AddCase::ListNamesOtherRules => {
-            let files: Vec<PathBuf> = list_files_of(fixture, FIRST_SLOT);
-            assert_eq!(files.len(), 1, "the first add wrote one list");
-            let mut list: KeptList = read_kept_list(files[0].as_path()).expect("the list reads");
-            list.rules_version = LEAVE_OUT_RULES_VERSION + 1;
-            write_kept_list_atomically(files[0].as_path(), &list).expect("the other-rules list");
-        }
-        AddCase::KillBeforeListWrite | AddCase::KillDuringListWrite => {
-            forget_the_earlier_add(fixture, FIRST_SLOT);
-        }
-        _ => {}
-    }
     if matches!(
         case,
         AddCase::KillBeforeListWrite | AddCase::KillDuringListWrite
@@ -1316,34 +1199,158 @@ fn run_add_pair_case_inner(
             AddCase::KillDuringListWrite => "leave-out-list-writing",
             _ => "leave-out-list",
         };
-        let mut command: Command = fixture.add_command(SECOND_SLOT, Some(step));
-        let child: Child = spawn_owned(&mut command).expect("the second add starts");
+        let mut command: Command = fixture.add_command(FIRST_SLOT, Some(step));
+        let child: Child = spawn_owned(&mut command).expect("the killed add starts");
         fixture.serve_the_real_handler_until_end(&child);
         let killed: Output = output_of_the_started_child(child);
         assert_eq!(
             killed.status.signal(),
             Some(libc::SIGKILL),
-            "case {label}: the stop switch killed the second add at {step}: {}",
+            "case {label}: the stop switch killed the first add at {step}: {}",
             String::from_utf8_lossy(killed.stderr.as_slice())
         );
-        if matches!(case, AddCase::KillDuringListWrite) {
-            let temp: Vec<PathBuf> = std::fs::read_dir(fixture.home().as_path())
-                .expect("the record home")
-                .flatten()
-                .map(|entry| return entry.path())
-                .filter(|path| {
-                    return path.file_name().is_some_and(|name| {
-                        return name
-                            .to_string_lossy()
-                            .starts_with(".cli-git-leave-out-list-");
-                    });
-                })
-                .collect();
-            assert_eq!(
-                temp.len(),
-                1,
-                "case {label}: the temporary list stands after the kill during writing"
-            );
+        assert!(
+            list_files_of(fixture, FIRST_SLOT).is_empty(),
+            "case {label}: the killed add left no complete kept list"
+        );
+        let temp: Vec<PathBuf> = std::fs::read_dir(fixture.home().as_path())
+            .expect("the record home")
+            .flatten()
+            .map(|entry| return entry.path())
+            .filter(|path| {
+                return path.file_name().is_some_and(|name| {
+                    return name
+                        .to_string_lossy()
+                        .starts_with(".cli-git-leave-out-list-");
+                });
+            })
+            .collect();
+        assert_eq!(
+            temp.len(),
+            if matches!(case, AddCase::KillDuringListWrite) {
+                1
+            } else {
+                0
+            },
+            "case {label}: the temporary list count after the kill at {step}"
+        );
+    } else {
+        let first: Output = fixture.run_add(FIRST_SLOT);
+        assert!(
+            first.status.success(),
+            "case {label}: the first add failed: {}",
+            String::from_utf8_lossy(first.stderr.as_slice())
+        );
+        match case {
+            AddCase::BuildMade => {
+                make_in_source(fixture, "lo-case-made/.gradle");
+                std::fs::write(
+                    fixture.root.join("lo-case-made/.gradle/file.txt"),
+                    b"made\n",
+                )
+                .expect("the made folder's file");
+            }
+            AddCase::BuildRenamed => {
+                std::fs::rename(
+                    fixture.root.join("lo-case-build/.gradle"),
+                    fixture.root.join("lo-case-build/moved"),
+                )
+                .expect("the build folder moves");
+            }
+            AddCase::BuildRemoved => {
+                std::fs::remove_dir_all(fixture.root.join("lo-case-build/.gradle"))
+                    .expect("the build folder goes");
+            }
+            AddCase::BuildFilled => {
+                let folder: PathBuf = fixture.root.join("lo-case-build/.gradle/many");
+                std::fs::create_dir_all(folder.as_path()).expect("the filled folder");
+                for index in 0..2_000 {
+                    std::fs::write(
+                        folder.join(format!("file-{index}.txt")),
+                        format!("filled {index}\n"),
+                    )
+                    .expect("a filled file");
+                }
+            }
+            AddCase::FolderBecameTracked => {
+                fixture.git(&["add", "-f", "--", "lo-case-tracked/.gradle/keep.txt"]);
+                fixture.git(&[
+                    "-c",
+                    "user.name=Fixture",
+                    "-c",
+                    "user.email=fixture@example.invalid",
+                    "commit",
+                    "--quiet",
+                    "-m",
+                    "track it",
+                ]);
+            }
+            AddCase::FolderNoLongerTracked => {
+                fixture.git(&[
+                    "rm",
+                    "--cached",
+                    "--quiet",
+                    "--",
+                    "lo-case-untracked/.cache/keep.txt",
+                ]);
+                fixture.git(&[
+                    "-c",
+                    "user.name=Fixture",
+                    "-c",
+                    "user.email=fixture@example.invalid",
+                    "commit",
+                    "--quiet",
+                    "-m",
+                    "no longer tracked",
+                ]);
+            }
+            AddCase::FolderReplacedByLink => {
+                std::fs::remove_dir_all(fixture.root.join("lo-case-link/.gradle"))
+                    .expect("the folder goes");
+                std::os::unix::fs::symlink(
+                    fixture.root.join("lo-case-link/target"),
+                    fixture.root.join("lo-case-link/.gradle"),
+                )
+                .expect("the link stands");
+            }
+            AddCase::HardLinkAndNewline => {
+                make_in_source(fixture, "lo-case-weird/we\nird/.gradle");
+                let linked: PathBuf = fixture.root.join("lo-case-weird/we\nird/.gradle/one.txt");
+                std::fs::write(linked.as_path(), b"one\n").expect("the file");
+                std::fs::hard_link(
+                    linked.as_path(),
+                    fixture.root.join("lo-case-weird/we\nird/.gradle/hard.txt"),
+                )
+                .expect("the hard link");
+            }
+            AddCase::ManySmallChanges => {
+                for index in 0..3_000 {
+                    let folder: String = format!("lo-case-many/file-{}/.gradle", index % 40);
+                    let path: PathBuf =
+                        make_in_source(fixture, folder.as_str()).join(format!("small-{index}.txt"));
+                    std::fs::write(path.as_path(), format!("small {index}\n"))
+                        .expect("a small file");
+                }
+            }
+            AddCase::EarlierGone => {
+                forget_the_earlier_add(fixture, FIRST_SLOT);
+            }
+            AddCase::ListCutInHalf => {
+                let files: Vec<PathBuf> = list_files_of(fixture, FIRST_SLOT);
+                assert_eq!(files.len(), 1, "the first add wrote one list");
+                let bytes: Vec<u8> = std::fs::read(files[0].as_path()).expect("the list bytes");
+                std::fs::write(files[0].as_path(), &bytes[..bytes.len() / 2]).expect("half a list");
+            }
+            AddCase::ListNamesOtherRules => {
+                let files: Vec<PathBuf> = list_files_of(fixture, FIRST_SLOT);
+                assert_eq!(files.len(), 1, "the first add wrote one list");
+                let mut list: KeptList =
+                    read_kept_list(files[0].as_path()).expect("the list reads");
+                list.rules_version = LEAVE_OUT_RULES_VERSION + 1;
+                write_kept_list_atomically(files[0].as_path(), &list)
+                    .expect("the other-rules list");
+            }
+            _ => {}
         }
     }
     let nested_before: Vec<Vec<u8>> = registered_inside_source(fixture);
