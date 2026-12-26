@@ -358,6 +358,11 @@ export const defaultAssetTemplates: readonly string[] = [
 ];
 
 /**
+ Asset a GitHub release that holds the crate's source package is expected to hold.
+ */
+export const sourcePackageAssetTemplate: string = `${crateNamePlaceholder}-${versionPlaceholder}.crate`;
+
+/**
  Base of the crates.io API address of one crate.
  */
 export const cratesIoApiBase = 'https://crates.io/api/v1/crates';
@@ -750,6 +755,22 @@ export const gzipArchiveExtension = '.tar.gz';
  Extension of an archive for Windows.
  */
 export const zipArchiveExtension = '.zip';
+
+/**
+ Extension of a crate's source package, the archive `cargo package` makes: a gzipped tar file with one folder in it,
+ `<crate>-<version>`.
+ */
+export const sourcePackageExtension = '.crate';
+
+/**
+ What stands for the target of a source package in the matrix of the build job, whose jobs and artifacts are named by it.
+ */
+export const sourcePackageTarget = 'source';
+
+/**
+ Runner that packs a source package. The package is the same from every machine, so the default one makes it.
+ */
+export const sourcePackageRunner = 'ubuntu-latest';
 
 /**
  What joins a crate name and a version into the name of its release tag, `<crate>-v<version>`.

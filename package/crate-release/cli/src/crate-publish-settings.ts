@@ -1,6 +1,6 @@
 /**
  What the publish workflow needs to know about one crate beyond the release command's own arguments: the system packages
- it compiles against, how its `.crate` is uploaded, and which binary archives its GitHub release holds. One entry of
+ it compiles against, how its `.crate` is uploaded, and which archives its GitHub release holds. One entry of
  the registry file carries all of it, so adding a crate is adding one entry.
 
  Every default is what the newest crates do, so a new entry states only where its crate differs. The fields and the entry
@@ -45,13 +45,17 @@ export type ReleaseBuild = {
 };
 
 /**
- What the GitHub release of a crate that ships a binary holds and says.
+ What the GitHub release of a crate holds and says.
  */
 export type GithubReleaseSettings = {
   /**
-   The archives, in the order the workflow builds them.
+   The archives of its binaries, in the order the workflow builds them; empty for a library.
    */
   readonly builds: readonly ReleaseBuild[];
+  /**
+   Whether the release holds the crate's source package, which is how a project outside this repository takes a library.
+   */
+  readonly sourcePackage: boolean;
   /**
    Sentence of the release notes that names the platforms; empty for none.
    */
@@ -146,7 +150,7 @@ export type PublishSettings = {
    */
   readonly keepsOlderVersions: boolean;
   /**
-   The GitHub release, present for a crate that ships a binary.
+   The GitHub release, absent for a crate that has none.
    */
   readonly githubRelease?: GithubReleaseSettings;
 };
@@ -170,6 +174,7 @@ export const publishSettingKeys: readonly string[] = [
  */
 const releaseKeys: readonly string[] = [
   'builds',
+  'sourcePackage',
   'platforms',
   'title',
   'notesSubject',
@@ -213,7 +218,7 @@ function builds({
     === 0))
     throw refused({
       label: `${label} "builds"`,
-      expectation: 'an object of target and runner pairs',
+      expectation: 'an object of target and runner pairs, which only a release with "sourcePackage" may leave out',
       value,
     });
   return Object.entries(value)
@@ -278,7 +283,8 @@ function smoke({
 }
 
 /**
- Read the GitHub release of a crate that ships a binary.
+ Read the GitHub release of a crate. It holds the archives of its binaries, the crate's source package, or both; one that
+ names neither would be an empty release and is refused.
 
  @param value - the `githubRelease` field, which the caller has found present
 
@@ -321,8 +327,17 @@ function parseGithubRelease({
     ...at,
     allowed: releaseKeys,
   });
+  /**
+   Whether the release holds the source package.
+   */
+  const sourcePackage = flag({
+    ...at,
+    key: 'sourcePackage',
+    fallback: false,
+  });
   return {
-    builds: builds(at),
+    builds: sourcePackage && (value.builds === undefined) ? [] : builds(at),
+    sourcePackage,
     platforms: line({
       ...at,
       key: 'platforms',
@@ -420,7 +435,7 @@ export function parsePublishSettings({
     label,
   };
   /**
-   The release as the entry wrote it, absent for a library.
+   The release as the entry wrote it, absent for a crate without one.
    */
   const written = entry.githubRelease;
   return {

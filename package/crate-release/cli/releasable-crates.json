@@ -440,6 +440,10 @@
       "package/media-controls/core-rust",
       "package/music-player/desktop-app",
       "package/trash-and-put-back/core-rust"
-    ]
+    ],
+    "githubRelease": {
+      "sourcePackage": true,
+      "platforms": "For apps on Linux, macOS and Windows."
+    }
   }
 }

@@ -589,10 +589,25 @@ with the exact pin and the lockfile of every crate that names it:
 pants --no-pantsd run //package/desktop-notification/core-rust:release -- 0.1.0 0.1.0-alpha.1 "first alpha"
 ```
 
-The release pipeline makes a GitHub release only for a crate that ships a program.
-An alpha of this one is therefore its version commit on `main` and nothing else:
-no tag,
-no release page and no file to download.
+Each alpha has a tag,
+`monochromatic-desktop-notification-v<version>`,
+and a [release page](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-desktop-notification)
+with the crate's source package.
+A project outside this repository takes it from there:
+
+```sh
+# in the project that wants the crate; <version> is one the release page lists
+gh release download monochromatic-desktop-notification-v<version> --repo Aquaticats/Monochromatic --pattern '*.crate'
+mkdir --parents vendor
+tar --extract --gzip --file monochromatic-desktop-notification-<version>.crate --directory vendor
+```
+
+```toml
+# Cargo.toml of that project
+[dependencies]
+monochromatic-desktop-notification = { path = "vendor/monochromatic-desktop-notification-<version>" }
+```
+
 A program of this repository takes the crate by its path,
 also in its own alpha releases.
 

@@ -1,9 +1,10 @@
 name: cargo-publish
 
-# Publishes this repository's Rust crates: the `.crate` to crates.io and, for a crate that ships a binary, its release
-# archives to a GitHub release. There is one job of each kind here, and the `detect` job fills each with one matrix entry
-# per crate (and per target) from package/crate-release/cli/releasable-crates.json. Adding a crate is one entry there
-# (package/crate-release/cli/README.md, "Adding a crate"); the two lists of crates below are written from it.
+# Publishes this repository's Rust crates: the `.crate` to crates.io and, for a crate whose registry entry names a GitHub
+# release, its archives there: the binaries of a program, the source package of a library. There is one job of each kind
+# here, and the `detect` job fills each with one matrix entry per crate (and per target) from
+# package/crate-release/cli/releasable-crates.json. Adding a crate is one entry there (package/crate-release/cli/README.md,
+# "Adding a crate"); the two lists of crates below are written from it.
 #
 # A release dispatches this file on the branch release/<crate>-<version>, which holds the commit named for the release and
 # the version bump on it, and nothing else; the detect job refuses the run otherwise, and the last job merges the bump
@@ -380,6 +381,8 @@ jobs:
   # built: a build that links but cannot start, reports another version than Cargo.toml, or is damaged by packaging fails
   # here. A dry run builds and verifies every target too; attestation and the release stay behind !inputs.dry-run. Every
   # archive is built with the nightly chromapm.lock.json names (the owner on 2026-11-15: "Everything nightly.").
+  # The source package of a library is one more entry (`sourcePackage`): cargo packs it, nothing is compiled and nothing is
+  # run, so the steps of a compile are left out for it.
   build-binary:
     needs: detect
     if: ${{ needs.detect.outputs.build_binaries != '[]' }}
@@ -423,6 +426,7 @@ jobs:
       run: node package/monorepo-task/core-exec/src/crate-release-archive-step.ts system-packages
 
     - name: Add rust target
+      if: ${{ !matrix.sourcePackage }}
       shell: bash
       env:
         TARGET: ${{ matrix.target }}
@@ -433,6 +437,7 @@ jobs:
       run: rustc --version --verbose
 
     - name: Build binary
+      if: ${{ !matrix.sourcePackage }}
       shell: bash
       env:
         LEG: ${{ toJSON(matrix) }}
@@ -457,7 +462,7 @@ jobs:
       run: node package/monorepo-task/core-exec/src/crate-release-archive-step.ts check-no-visual-cpp-runtime
 
     - name: Smoke-run the binary
-      if: ${{ matrix.smoke != 'git-policy-release-smoke' }}
+      if: ${{ !matrix.sourcePackage && matrix.smoke != 'git-policy-release-smoke' }}
       shell: bash
       env:
         LEG: ${{ toJSON(matrix) }}

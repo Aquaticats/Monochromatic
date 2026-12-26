@@ -598,7 +598,7 @@ await describe({
             expect(result.calls.some(function isRelease(call) {
               return call.args[1]?.includes('/releases/tags/') === true;
             })).toBe(false);
-            expect(result.printed).toContain('release monochromatic-file-enforcer-v0.4.10: none, a library crate has no GitHub release');
+            expect(result.printed).toContain('release monochromatic-file-enforcer-v0.4.10: none, the registry names no GitHub release for the crate');
             expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.4.10');
           },
         }),

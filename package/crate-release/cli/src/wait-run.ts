@@ -239,7 +239,7 @@ export async function checkPublishedRun({
     version: options.version
   });
   /**
-   Asset names of the release; a library crate has no GitHub release, so it is never asked for.
+   Asset names of the release, never asked for when the crate has no GitHub release.
    */
   const release = options.shipsReleaseArchives
     ? releaseAssets(await run({

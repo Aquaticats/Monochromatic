@@ -165,8 +165,10 @@ to be told to the owner:
   and then the four can be taken only with a lock file until each is released again.
   The command names them when it happens.
 - A release candidate yanks the stable version before it,
-  so `cargo install <crate>` finds nothing until the next stable version,
-  because cargo takes a pre-release only when it is named.
+  so `cargo install <crate>` finds nothing until the next stable version unless the version is named.
+  Tried on 2026-12-25 with a made-up crate in a local registry that offered only `0.2.0-rc.1`:
+  "could not find `made-up-tool` in registry `crates-io` with version `*`",
+  while `--version 0.2.0-rc.1` installed it and `cargo add` took it without being told.
 
 ## Rate limits met on 2026-11-04
 
