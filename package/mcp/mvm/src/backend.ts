@@ -51,7 +51,7 @@ export const BACKEND_KIND_LIST: string = Object.keys(BACKENDS,)
  ```
  */
 export const BACKEND_ARGUMENT: DescribedString = requiredString(
-  `Backend to target, which every call must name: ${BACKEND_KIND_LIST}. There is no default, and a call that names none is refused. Under auto the provider record routes follow-ups to the local, Beam or Google Cloud machine that create landed on, and callers still name auto on every call; a concrete backend such as aws, libvirt, beam, beam-container, gcloud, gcloud-run, hetzner, podman or ovh has no record to route by, so pass that same backend to every follow-up call. A job runs in a container unless it declares a need only a virtual machine meets.`,
+  `Backend to target, which every call must name: ${BACKEND_KIND_LIST}. There is no default, and a call that names none is refused. Under auto the provider record routes follow-ups to the machine create landed on, wherever that is, and callers still name auto on every call; a concrete backend such as aws, libvirt, beam, beam-container, gcloud, gcloud-run, hetzner, podman or ovh has no record to route by, so pass that same backend to every follow-up call. A job runs in a container unless it declares a need only a virtual machine meets.`,
 );
 
 /**

@@ -1,44 +1,5 @@
 //! The in-memory facts of one library and the records they say to write.
 
-/// Import the gain decision type accepted after measuring.
-/// What:
-///     `Decision` is the gain,
-///     kind,
-///     measured peak,
-///     and duration the resolver produces.
-/// Why:
-///     A measured file's level enters the facts through this one value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Decision } from "../decision";
-/// ```
-use crate::decision::Decision;
-/// Import the cache identity type that keys measurements.
-/// What:
-///     `CacheIdentity` is the four-part policy,
-///     meter,
-///     decoder stack,
-///     and schema identity tuple.
-/// Why:
-///     Only a level measured by the current identity is used.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CacheIdentity } from "../policy";
-/// ```
-use crate::policy::CacheIdentity;
-/// Import the fact record type stored per path.
-/// What:
-///     `TrackFact` is the plain record the appended-record file stores and rewrites.
-/// Why:
-///     The map holds one current fact per path and returns facts to append.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TrackFact } from "../appended_records/types";
-/// ```
-use crate::appended_records::TrackFact;
 /// Import the compact store of one fact per path.
 /// What:
 ///     `FactStore` keeps each path and its numbers in little memory and finds them by path.
@@ -73,6 +34,45 @@ use super::types::{
     ObservedFile,
     TakeOverReport,
 };
+/// Import the fact record type stored per path.
+/// What:
+///     `TrackFact` is the plain record the appended-record file stores and rewrites.
+/// Why:
+///     The map holds one current fact per path and returns facts to append.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TrackFact } from "../appended_records/types";
+/// ```
+use crate::appended_records::TrackFact;
+/// Import the gain decision type accepted after measuring.
+/// What:
+///     `Decision` is the gain,
+///     kind,
+///     measured peak,
+///     and duration the resolver produces.
+/// Why:
+///     A measured file's level enters the facts through this one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Decision } from "../decision";
+/// ```
+use crate::decision::Decision;
+/// Import the cache identity type that keys measurements.
+/// What:
+///     `CacheIdentity` is the four-part policy,
+///     meter,
+///     decoder stack,
+///     and schema identity tuple.
+/// Why:
+///     Only a level measured by the current identity is used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CacheIdentity } from "../policy";
+/// ```
+use crate::policy::CacheIdentity;
 
 /// The facts of one library in memory.
 /// What:
@@ -263,7 +263,10 @@ impl LibraryFacts {
     /// ```ts
     /// function launchEntry(path: Uint8Array): LaunchEntry | undefined
     /// ```
-    pub fn launch_entry(&self, path: &[u8]) -> Option<LaunchEntry> {
+    pub fn launch_entry(
+        &self,
+        path: &[u8],
+    ) -> Option<LaunchEntry> {
         // What:     `self.facts.find(path)?` returns early with nothing for an unknown path.
         // Why:      A dropped file has no row.
         //
@@ -567,7 +570,10 @@ impl LibraryFacts {
     /// ```ts
     /// recordedFile(path: Uint8Array): ObservedFile | undefined { const f = this.facts.get(path); return f && { path, size: f.size, timeNanos: f.timeNanos }; }
     /// ```
-    pub fn recorded_file(&self, path: &[u8]) -> Option<ObservedFile> {
+    pub fn recorded_file(
+        &self,
+        path: &[u8],
+    ) -> Option<ObservedFile> {
         // What:     `?` returns `None` early when no fact has this path; `Some(...)` wraps the answer.
         //
         // In TS you'd write (pseudocode):

@@ -2,6 +2,12 @@
   "example-tool": {
     "crateDir": "package/example-tool/cli",
     "scope": "example-tool/cli",
-    "checkBins": ["example-tool"]
+    "checkBins": ["example-tool"],
+    "githubRelease": {
+      "builds": {
+        "x86_64-unknown-linux-gnu": "ubuntu-24.04",
+        "aarch64-unknown-linux-gnu": "ubuntu-24.04-arm"
+      }
+    }
   }
 }

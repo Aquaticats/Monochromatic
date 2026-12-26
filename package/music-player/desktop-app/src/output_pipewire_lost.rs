@@ -24,7 +24,7 @@ use pw::stream::StreamState;
 use super::Output;
 
 /// How a stream stands.
-use crate::sound_output::Flow;
+use monochromatic_sound_engine::Flow;
 
 /// The stream has taken nothing yet.
 pub(super) const STARTING: u8 = 0;

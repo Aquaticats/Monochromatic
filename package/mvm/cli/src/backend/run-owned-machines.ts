@@ -24,6 +24,7 @@ import type {
 } from './types.ts';
 import {
   printBackgroundMessages,
+  scriptOfTheMvmCommand,
   startDetachedProcess,
   writeBackgroundMessage,
 } from './background-process.ts';
@@ -32,7 +33,7 @@ import {
   acquireRunCommitLock,
   RunCommitMachineBusyError,
 } from './run-commit/run-commit-lock.ts';
-import { isoWithOffset, } from './asks-each-place-in-turn/chain-records.ts';
+import { isoWithOffset, } from './iso-with-offset.ts';
 import {
   createProviderRecordStore,
   isProviderName,
@@ -160,7 +161,7 @@ export const RUN_SWEEP_LOCK_DIRECTORY_NAME = 'run-sweep-locks';
 /**
  Folder under the provider-record folder holding lines for the next command.
  */
-const RUN_SWEEP_MESSAGE_DIRECTORY_NAME = 'run-sweep-messages';
+export const RUN_SWEEP_MESSAGE_DIRECTORY_NAME = 'run-sweep-messages';
 
 /**
  Lock name that keeps one sweep worker per provider.
@@ -310,10 +311,10 @@ export async function sweepEndedRunMachines({
   if (running)
     return;
   /**
-   Entry script of this running command, which the detached worker runs again.
+   Script of the mvm command, which the detached worker runs again.
    */
-  const [, entry,] = process.argv;
-  if (entry === undefined)
+  const entry = await scriptOfTheMvmCommand();
+  if (entry === '')
     return;
   startDetachedProcess({
     args: [
@@ -475,7 +476,8 @@ export async function workOnEndedRunMachines({
         /**
          Longest the provider's create may still be making the machine.
          */
-        const createLimitMs = createTimeLimitMsOf(current.provider,);
+        // oxlint-disable-next-line no-await-in-loop -- one stale record at a time
+        const createLimitMs = await createTimeLimitMsOf(current.provider,);
         if ((!Number.isFinite(createdMs,))
           || ((nowMs - createdMs) < createLimitMs))
           continue;

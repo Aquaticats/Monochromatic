@@ -38,8 +38,10 @@ use super::object_named_by;
 #[test]
 fn a_captured_request_is_read() {
     // `r#"..."#` is text in which quotes and backslashes stand for themselves.
-    let message = message_of(r#"[03:38:35.296890]  -> xdg_activation_v1#16.activate("kwin-6", wl_surface#30)"#)
-        .expect("the line is a message");
+    let message = message_of(
+        r#"[03:38:35.296890]  -> xdg_activation_v1#16.activate("kwin-6", wl_surface#30)"#,
+    )
+    .expect("the line is a message");
     assert!(message.sent);
     assert_eq!(message.kind, "xdg_activation_v1");
     assert_eq!(message.object, 16);
@@ -60,7 +62,8 @@ fn a_captured_request_is_read() {
 /// ```
 #[test]
 fn a_captured_event_of_a_named_queue_is_read() {
-    let message = message_of("[03:38:34.547151] {Display Queue} wl_display#1.delete_id(3)").expect("a message");
+    let message = message_of("[03:38:34.547151] {Display Queue} wl_display#1.delete_id(3)")
+        .expect("a message");
     assert!(!message.sent);
     assert_eq!(message.kind, "wl_display");
     assert_eq!(message.arguments, ["3"]);

@@ -128,7 +128,16 @@ impl HeardFirst {
         // while (raised.holders > 0) await lowered;
         // ```
         // An eject ends the wait: a waiting reader may hold a file open on the drive, and its next read is refused.
-        while raised.holders > 0 && !crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
+        // A quit ends it too: the waiting reader then checks the quit before it asks the drive for anything.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (raised.holders > 0 && !SweepGate.shared().isDriveLeaving() && !SweepGate.shared().isQuitting()) await lowered;
+        // ```
+        while raised.holders > 0
+            && !crate::sweep_gate::SweepGate::shared().is_drive_leaving()
+            && !crate::sweep_gate::SweepGate::shared().is_quitting()
+        {
             raised = self.lowered.wait(raised).unwrap_or_else(PoisonError::into_inner);
         }
     }

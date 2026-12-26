@@ -28,7 +28,10 @@ import {
   MS_PER_MINUTE,
 } from '@monochromatic-dev/const-core/ts';
 
-import { startDetachedProcess, } from '../background-process.ts';
+import {
+  scriptOfTheMvmCommand,
+  startDetachedProcess,
+} from '../background-process.ts';
 import { isRunCommitLockHeld, } from '../run-commit/run-commit-lock.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
@@ -275,18 +278,18 @@ export function keptDiskAgeWords({
 
  @param project - project the command runs in
  */
-function startBackgroundDiskDelete({
+async function startBackgroundDiskDelete({
   disk,
   project,
 }: {
   readonly disk: GcloudDisk;
   readonly project: GcloudProject;
-},): void {
+},): Promise<void> {
   /**
-   Entry script of this running command, which the detached worker runs again.
+   Script of the mvm command, which the detached worker runs again.
    */
-  const [, entry] = process.argv;
-  if (entry === undefined)
+  const entry = await scriptOfTheMvmCommand();
+  if (entry === '')
     return;
   startDetachedProcess({
     args: [
@@ -365,7 +368,8 @@ export async function endExpiredKeptDisksInBackground({
     backgroundEndsStarted.add(key,);
     rl.info(`ending the expired kept run-commit disk ${disk.name} in ${disk.zone} (template ${templateName}) in the background`,);
     try {
-      startBackgroundDiskDelete({
+      // oxlint-disable-next-line no-await-in-loop -- one disk at a time, each removal started before the next
+      await startBackgroundDiskDelete({
         disk,
         project,
       },);

@@ -380,7 +380,10 @@ fn utf16_ranges(
         let end_index: usize = usize::try_from(range.end).unwrap_or(0);
         let start: i32 = prefix.get(start_index).copied().unwrap_or(units);
         let end: i32 = prefix.get(end_index).copied().unwrap_or(units);
-        out.push(Utf16Range { start, end });
+        out.push(Utf16Range {
+            start,
+            end,
+        });
     }
     return out;
 }
@@ -402,9 +405,14 @@ pub(crate) fn answer_of(state: SearchState) -> SearchAnswer {
         SearchState::EmptyInventory => SearchAnswer::EmptyInventory,
         SearchState::Unavailable => SearchAnswer::Unavailable,
         // A no-match carries its trimmed query text across.
-        SearchState::NoMatch(query) => SearchAnswer::NoMatch { query },
+        SearchState::NoMatch(query) => SearchAnswer::NoMatch {
+            query,
+        },
         // A results state converts every row's highlights and library position.
-        SearchState::Results { items, truncated } => {
+        SearchState::Results {
+            items,
+            truncated,
+        } => {
             let mut rows: Vec<SearchRow> = Vec::with_capacity(items.len());
             for item in items {
                 // A folder or root track has no parent context and therefore no parent highlights.
@@ -536,7 +544,10 @@ impl SharedSearchIndex {
             // Prepare titles, keys and folders off the published snapshot, on this calling thread.
             let batch: PreparedBatch = prepare_batch(&slices);
             // Publish the part only when the generation and track count still match this snapshot.
-            if self.parts.append(expected_generation, expected_tracks, batch) {
+            if self
+                .parts
+                .append(expected_generation, expected_tracks, batch)
+            {
                 return true;
             }
             // Another writer changed the count or generation first;
@@ -588,7 +599,11 @@ impl SharedSearchIndex {
         generation: u64,
         built: Arc<SharedSearchIndex>,
     ) -> bool {
-        return self.parts.replace_library_from_parts_over(expected_generation, generation, &built.parts);
+        return self.parts.replace_library_from_parts_over(
+            expected_generation,
+            generation,
+            &built.parts,
+        );
     }
 
     /// What:
@@ -622,7 +637,10 @@ impl SharedSearchIndex {
     /// ```ts
     /// search(query: string): SearchAnswer { return answerOf(this.parts.search(query)); }
     /// ```
-    pub fn search(&self, query: String) -> SearchAnswer {
+    pub fn search(
+        &self,
+        query: String,
+    ) -> SearchAnswer {
         let state: SearchState = self.parts.search(&query);
         return answer_of(state);
     }
@@ -660,7 +678,9 @@ impl SharedSearchIndex {
         if generation <= read.generation {
             return false;
         }
-        return self.parts.replace_library_from_snapshot(&read, generation, &paths);
+        return self
+            .parts
+            .replace_library_from_snapshot(&read, generation, &paths);
     }
 
     /// What:
@@ -674,7 +694,10 @@ impl SharedSearchIndex {
     /// ```ts
     /// clear(generation: bigint): boolean { return this.parts.clear(generation); }
     /// ```
-    pub fn clear(&self, generation: u64) -> bool {
+    pub fn clear(
+        &self,
+        generation: u64,
+    ) -> bool {
         return self.parts.clear(generation);
     }
 
@@ -730,7 +753,11 @@ pub fn folder_order_keys(names: Vec<String>) -> Vec<String> {
     // ```ts
     // return names.map(name => collationKey(name));
     // ```
-    return names.iter().map(String::as_str).map(crate::folder_rail::collation_key).collect();
+    return names
+        .iter()
+        .map(String::as_str)
+        .map(crate::folder_rail::collation_key)
+        .collect();
 }
 
 /// What:

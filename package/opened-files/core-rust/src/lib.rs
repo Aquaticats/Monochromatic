@@ -1,4 +1,5 @@
 //! Hands the files named by a second start to a program that already runs,
+//! asks that program to come forward when the start names no file,
 //! or takes the name of the program that runs first and answers later starts.
 //!
 //! On Linux the talk is the session bus and the freedesktop interface `org.freedesktop.Application`:
@@ -11,13 +12,16 @@
 //! - A later start finds the name taken and sends `Open` with the named files as `file:` addresses,
 //!   in the order it named them,
 //!   then ends without becoming a program.
-//! - A later start without files,
-//!   and a start whose `Open` is refused or not answered in time,
+//! - A later start without files finds the name taken and sends `Activate` with its platform data,
+//!   then ends without becoming a program.
+//! - A start whose `Open` or `Activate` is refused or not answered in time
 //!   goes on as a program of its own and serves nobody.
 //! - On every other system the crate compiles and always answers that there is no bus.
 //!
-//! What it hands the program is a list of paths and the activation token the caller forwarded,
-//! a `file:` address's percent escapes decoded back into the path's bytes,
+//! What it hands the program is a list of paths (empty for `Activate`),
+//! the activation token the caller forwarded,
+//! and whether the caller asked to start playing at once.
+//! A `file:` address's percent escapes are decoded back into the path's bytes,
 //! also names that are not UTF-8.
 //! The program decides what those files mean;
 //! nothing here looks at a file or writes one.
@@ -54,15 +58,16 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// What:
-///     `delivery` holds the queue and callback used by Linux and macOS.
+///     `delivery` holds the queue and callback used by Linux,
+///     macOS and Windows.
 /// Why:
-///     Both systems receive opens while the program runs and hand them on the same way.
+///     Those systems receive opens while the program runs and hand them on the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import * as delivery from "./delivery";
 /// ```
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 mod delivery;
 /// What:
 ///     `linux` holds the Linux implementation,
@@ -93,14 +98,32 @@ mod macos;
 /// What:
 ///     `not_linux` holds the stand-in for every other system.
 /// Why:
-///     The crate must compile on Windows and the other systems without a bus or AppKit.
+///     The crate must compile on the systems without a bus,
+///     AppKit or a Windows named pipe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import * as notLinux from "./not_linux"; // Windows and others
+/// // import * as notLinux from "./not_linux"; // other systems
 /// ```
-#[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
+#[cfg(all(
+    not(target_os = "linux"),
+    not(target_os = "macos"),
+    not(target_os = "windows")
+))]
 mod not_linux;
+/// What:
+///     `windows` holds the Windows implementation,
+///     which serves a named pipe for a later start of the same person's session.
+/// Why:
+///     The Windows code needs the `windows` crate,
+///     which no other target compiles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as windows from "./windows"; // Windows only
+/// ```
+#[cfg(target_os = "windows")]
+mod windows;
 
 /// What:
 ///     `platform` names whichever of `linux`,
@@ -118,8 +141,15 @@ use linux as platform;
 #[cfg(target_os = "macos")]
 use macos as platform;
 /// The same name on every other system.
-#[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
+#[cfg(all(
+    not(target_os = "linux"),
+    not(target_os = "macos"),
+    not(target_os = "windows")
+))]
 use not_linux as platform;
+/// The same name on Windows.
+#[cfg(target_os = "windows")]
+use windows as platform;
 
 /// What:
 ///     `install_macos_open_handler` adds the AppKit delegate method that receives Finder's
@@ -158,18 +188,22 @@ pub use platform::install_macos_open_handler;
 pub const STEP_BOUND: Duration = Duration::from_secs(3);
 
 /// What:
-///     `Opened` is what one `Open` call says the program is to open.
+///     `Opened` is what one `Open` or `Activate` call says the program is to do.
 /// Why:
-///     A holder hands the paths and the activation token to the program as one value.
+///     A holder hands the paths,
+///     the activation token and the play-at-once request
+///     to the program as one value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Opened = { paths: string[]; activationToken?: string };
+/// type Opened = { paths: string[]; activationToken?: string; startPlaying: boolean };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Opened {
     /// The files that were named,
     /// in the order the caller named them.
+    /// Empty when the call was `Activate`,
+    /// which asks only for the window to come forward.
     /// An address that is not a `file:` address is left out and logged.
     pub paths: Vec<PathBuf>,
     /// The activation token the caller forwarded,
@@ -180,6 +214,20 @@ pub struct Opened {
     /// unlike the borrowed `&str`,
     /// so the value survives the call that read it.
     pub activation_token: Option<String>,
+    /// Whether the later start named `--start-playing`.
+    /// What:
+    ///     `bool` is true or false,
+    ///     the sibling of `Option<bool>`,
+    /// which also has an absent third state.
+    /// Why:
+    ///     The running player plays the opened folder at once when the start asked for it.
+    ///     `bool` and not `Option<bool>` because a start either passes the flag or does not.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startPlaying: boolean;
+    /// ```
+    pub start_playing: bool,
 }
 
 /// What:
@@ -193,19 +241,18 @@ pub struct Opened {
 /// type Started = { kind: 'handedOver' } | { kind: 'holding'; holder: Holder } | { kind: 'alone' };
 /// ```
 pub enum Started {
-    /// Another start holds the name and took the files;
+    /// Another start holds the name and took the files or the request to come forward;
     /// this start has nothing left to do.
     HandedOver,
     /// No one held the name;
     /// this start holds it now and serves later starts.
     Holding(
         /// What keeps the name for as long as this start runs,
-        /// and hands over the files later starts send.
+        /// and hands over what later starts send.
         Holder,
     ),
     /// There is no bus,
-    /// or the name was taken and this start had no files to hand over,
-    /// or the holder did not take them;
+    /// or the holder refused or did not answer in time;
     /// this start goes on as a program of its own and serves nobody.
     Alone,
 }
@@ -223,14 +270,46 @@ pub enum Started {
 /// export { Holder } from './linux'; // or './not_linux'
 /// ```
 pub use platform::Holder;
+/// What:
+///     `DROP_TARGET_CLASS_ID` is the COM class id string the Windows setup file
+///     registers under `LocalServer32` and the player serves.
+/// Why:
+///     The setup file and the program must name the same COM class;
+///     the identity test compares this constant with the setup script on every system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DROP_TARGET_CLASS_ID = '{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}';
+/// ```
+pub const DROP_TARGET_CLASS_ID: &str = "{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}";
+
+/// What:
+///     `EmbeddingStart` is what a `-Embedding` COM start became;
+///     `run_embedding_start` serves the class and waits for its first drop.
+/// Why:
+///     Only the Windows build has a COM drop target class;
+///     the player calls these while handling a Windows `-Embedding` start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type EmbeddingStart, runEmbeddingStart } from './windows';
+/// ```
+#[cfg(target_os = "windows")]
+pub use windows::{
+    EmbeddingStart,
+    run_embedding_start,
+};
 
 /// What:
 ///     `hand_over_or_serve` asks the session bus for `app_id`,
-///     hands `paths` to whoever holds it,
-///     or takes the name itself and serves later opens.
+///     hands `paths` and `start_playing` to whoever holds it,
+///     asks it to come forward when `paths` is empty,
+///     or takes the name itself and serves later starts.
 ///     `&[PathBuf]` is a borrowed list,
 ///     the sibling of the owned `Vec<PathBuf>`,
 ///     and `&str` is borrowed text.
+///     `start_playing` asks the running player to play the opened folder at once,
+///     and is ignored when no path is named.
 ///     `bound` is the longest any one bus step may take.
 /// Why:
 ///     A start calls this once before it opens a window,
@@ -241,36 +320,43 @@ pub use platform::Holder;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handOverOrServe(appId: string, paths: string[], bound: number): Started
+/// function handOverOrServe(appId: string, paths: string[], startPlaying: boolean, bound: number): Started
 /// ```
 pub fn hand_over_or_serve(
     app_id: &str,
     paths: &[PathBuf],
+    start_playing: bool,
     bound: Duration,
 ) -> Started {
-    // What:     Hands the three arguments to the platform implementation,
+    // What:     Hands the four arguments to the platform implementation,
     //           which returns its `Started` value here.
     // Why:      The Linux and stand-in code share one public entry point and one doc.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return platform.handOverOrServe(appId, paths, bound);
+    // return platform.handOverOrServe(appId, paths, startPlaying, bound);
     // ```
-    return platform::hand_over_or_serve(app_id, paths, bound);
+    return platform::hand_over_or_serve(app_id, paths, start_playing, bound);
 }
 
 /// What:
-///     `#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos")))]` compiles the
-///     stub's tests only for test builds on the other systems;
+///     `#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]`
+///     compiles the stub's tests only for test builds on the other systems;
 ///     `#[path]` names the sidecar file they live in.
 /// Why:
-///     Linux and macOS have no stub to test,
+///     Linux,
+///     macOS and Windows have no stub to test,
 ///     and their tests live beside their own modules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // if (!isLinux && !isMacos && isTest) import './lib_tests';
+/// // if (!isLinux && !isMacos && !isWindows && isTest) import './lib_tests';
 /// ```
-#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos")))]
+#[cfg(all(
+    test,
+    not(target_os = "linux"),
+    not(target_os = "macos"),
+    not(target_os = "windows")
+))]
 #[path = "lib_tests.rs"]
 mod tests;

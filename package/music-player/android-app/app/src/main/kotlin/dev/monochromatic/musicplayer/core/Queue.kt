@@ -242,6 +242,9 @@ class Queue private constructor(private val rng: Random) {
      * source and use.
      */
     private var cycleStart: Int = 0
+
+    /** A shuffle pick named by a peek, kept until the natural advance takes it. */
+    private var peekedShuffle: Int? = null
     //endregion
 
     /**
@@ -821,6 +824,50 @@ class Queue private constructor(private val rng: Random) {
     // }
     // ```
     /**
+     * Load-order index of the track worth reading ahead: the one a natural end plays, and where that is this track
+     * again or none, the one Next reaches.
+     */
+    fun peekWorthReadingAhead(): Int? =
+        peekNext(natural = true)?.takeUnless { index -> index == currentIndex() } ?: peekNext(natural = false)
+
+    /**
+     * Load-order index that [advance] with the same [natural] returns next, without moving the cursor.
+     * In the shuffle modes, when the history has no forward entry, the random pick is appended to the
+     * history now (the cursor stays), so the later advance steps onto exactly this pick.
+     */
+    fun peekNext(natural: Boolean): Int? {
+        /** Cursor position before the peek, or null when the queue is empty. */
+        val position: Int? = pos
+        if (position == null) {
+            return null
+        }
+        if (natural && mode == PlaybackMode.REPEAT) {
+            return order[position]
+        }
+        if (mode == PlaybackMode.SHUFFLE_PAGE || mode == PlaybackMode.SHUFFLE_ALL) {
+            if (position + 1 >= order.size) {
+                /** Load-order index currently at the end of shuffle history. */
+                val current: Int = order[position]
+                if (peekedShuffle == null) {
+                    peekedShuffle = pickNextShuffle(current)
+                }
+                return peekedShuffle
+            }
+            return order[position + 1]
+        }
+        if (sequentialStart > 0 && position < sequentialStart) {
+            return order[sequentialStart]
+        }
+        if (position + 1 < order.size) {
+            return order[position + 1]
+        }
+        if (natural && mode == PlaybackMode.IN_ORDER) {
+            return null
+        }
+        return order[sequentialStart]
+    }
+
+    /**
      * Defines advance behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
@@ -835,13 +882,15 @@ class Queue private constructor(private val rng: Random) {
             order[position]
         } else if (mode == PlaybackMode.SHUFFLE_PAGE || mode == PlaybackMode.SHUFFLE_ALL) {
             if (position + 1 < order.size) {
+                peekedShuffle = null
                 pos = position + 1
                 order[position + 1]
             } else {
                 /** Load-order index currently at the end of shuffle history. */
                 val current: Int = order[position]
-                /** Newly drawn load-order index for the next shuffle step. */
-                val pick: Int = pickNextShuffle(current)
+                /** Newly drawn or already named load-order index for the next shuffle step. */
+                val pick: Int = peekedShuffle ?: pickNextShuffle(current)
+                peekedShuffle = null
                 // A new array one longer: a list handed out earlier keeps its numbers.
                 order = LoadOrderIndices(order.numbers + pick)
                 pos = order.size - 1
@@ -883,6 +932,7 @@ class Queue private constructor(private val rng: Random) {
     // ```
     /** Moves the cursor to the first track of the scope and returns it, or null when nothing is queued. */
     fun rewindScope(): Int? {
+        peekedShuffle = null
         if (order.isEmpty()) {
             return null
         }
@@ -916,6 +966,7 @@ class Queue private constructor(private val rng: Random) {
      * explain its call shape and effects.
      */
     fun moveCursorTo(scopeIndex: Int): Int? {
+        peekedShuffle = null
         // What:     `if (scopeIndex < 0 || scopeIndex >= order.size) { return null }`
         //           is a bounds-check guard. `||` is logical OR; the condition is true
         //           when `scopeIndex` is negative OR past the last scope slot.
@@ -976,6 +1027,7 @@ class Queue private constructor(private val rng: Random) {
      * call shape and effects.
      */
     fun prev(): Int? {
+        peekedShuffle = null
         // What:     `val position: Int? = pos` snapshots the nullable cursor.
         // Why:      The expression below returns null when the queue has no cursor.
         /** Cursor position before moving backward, or null when the queue is empty. */
@@ -1333,6 +1385,7 @@ class Queue private constructor(private val rng: Random) {
      * explain its call shape and effects.
      */
     private fun rebuildScopeOrder(anchor: Int?) {
+        peekedShuffle = null
         // What:     `if (tracks.isEmpty()) { ... }` is a control-flow check using the
         //           `List.isEmpty()` predicate (true when there are zero tracks).
         // Why:      An empty queue has no order and no cursor; guard the index math

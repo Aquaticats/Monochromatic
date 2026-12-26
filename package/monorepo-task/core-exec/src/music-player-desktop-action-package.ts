@@ -16,6 +16,7 @@ import {
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import { LINUX_INSTALL_TEXT, } from './music-player-desktop-action-install-text.ts';
+import { buildAndSmokeTestWindowsSetup, } from './music-player-desktop-action-windows-setup.ts';
 import { runTwoProgramPipelineOrEnd, } from './music-player-release-action-support.ts';
 
 //region One staging operation
@@ -102,6 +103,29 @@ async function publishAsset(asset: string,): Promise<void> {
 }
 
 /**
+ Appends several assets to `GITHUB_OUTPUT` with GitHub's multiline syntax, so one upload step reads every file.
+
+ @param assets - Paths of the files to publish
+
+ @throws {@link StepExitError} When `GITHUB_OUTPUT` is not set
+
+ @example
+ ```ts
+ await publishAssets(['dist/a.exe', 'dist/a-setup.exe',]);
+ ```
+ */
+async function publishAssets(assets: readonly string[],): Promise<void> {
+  /**
+   The delimiter GitHub's multiline output syntax requires; it must not occur in the paths.
+   */
+  const delimiter = '__MUSIC_PLAYER_ASSETS__';
+  await appendToRunnerFile({
+    variable: 'GITHUB_OUTPUT',
+    text: `asset<<${delimiter}\n${assets.join('\n',)}\n${delimiter}\n`,
+  },);
+}
+
+/**
  Reads the commit epoch the archive timestamps carry.
 
  @returns The output of `git log -1 --format=%ct` without trailing newlines
@@ -175,6 +199,7 @@ export async function packageLinuxTarball(): Promise<void> {
       '-p',
       `${stage}/bin`,
       `${stage}/share/applications`,
+      `${stage}/share/dbus-1/services`,
       `${stage}/share/icons/hicolor/scalable/apps`,
     ],
   },);
@@ -185,6 +210,10 @@ export async function packageLinuxTarball(): Promise<void> {
   await copyOrEnd({
     source: `${app}/share/applications/monochromatic.music-player.desktop`,
     destination: `${stage}/share/applications/`,
+  },);
+  await copyOrEnd({
+    source: `${app}/share/dbus-1/services/monochromatic.music-player.service`,
+    destination: `${stage}/share/dbus-1/services/`,
   },);
   await copyOrEnd({
     source: `${app}/asset/icon.svg`,
@@ -311,7 +340,19 @@ export async function packageWindowsExecutable(): Promise<void> {
       target,
     ],
   },);
-  await publishAsset(`dist/${asset}`,);
+  /**
+   The setup file beside the plain program, built and smoke-tested here.
+   */
+  const setupAsset = await buildAndSmokeTestWindowsSetup({
+    plainExecutable: `dist/${asset}`,
+    version,
+    arch,
+    target,
+  },);
+  await publishAssets([
+    `dist/${asset}`,
+    setupAsset,
+  ],);
   await programOrEnd({
     file: 'ls',
     args: [

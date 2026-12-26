@@ -33,6 +33,7 @@ import {
   buildReleaseAssetsArguments,
 } from './service-arguments.ts';
 import type { WaitOptions } from './wait-options.ts';
+import { yankOlderVersions } from './yank-older-versions.ts';
 
 export {
   failureReason,
@@ -138,6 +139,7 @@ export type PublishCheckInput = Pick<
   WaitOptions,
   | 'root' | 'crateName' | 'version' | 'repo' | 'workflow' | 'tagTemplate' | 'assetTemplates'
     | 'userAgent' | 'maxTimeSeconds' | 'pollIntervalSeconds' | 'followAttempts' | 'shipsReleaseArchives'
+    | 'olderVersions'
   >;
 
 /**
@@ -156,6 +158,10 @@ export type PublishCheckInput = Pick<
  A failed workflow run does not skip the checks, so the report shows everything that is and is not in place. The result
  is zero only when the run ended with success, crates.io has the version, and the release holds every expected asset.
 
+ When all of that is in place and the version went to crates.io, the crate's older versions are yanked there, unless the
+ registry says they stay (see `yankOlderVersions`), and only then is the verdict printed, as the last line. A publish that
+ is not complete yanks nothing, because the older version is then the one people can still use.
+
  @param options - the crate, its version and the check settings
 
  @param run - runs a program call and reports its status and output
@@ -168,7 +174,7 @@ export type PublishCheckInput = Pick<
 
  @param startAgain - true to start the failed jobs of the run again when GitHub had no machine for each of them
 
- @returns zero when the publish is complete, the failure status otherwise
+ @returns zero when the publish is complete and no older version is left to yank, the failure status otherwise
 
  @example
  ```ts
@@ -233,7 +239,7 @@ export async function checkPublishedRun({
     version: options.version
   });
   /**
-   Asset names of the release; a library crate has no GitHub release, so it is never asked for.
+   Asset names of the release, never asked for when the crate has no GitHub release.
    */
   const release = options.shipsReleaseArchives
     ? releaseAssets(await run({
@@ -266,9 +272,39 @@ export async function checkPublishedRun({
     release,
     shipsReleaseArchives: options.shipsReleaseArchives,
   });
-  for (const line of report.lines)
+  if ((!report.ok) || (!route.goes)) {
+    for (const line of report.lines)
+      print(line);
+    return report.ok ? 0 : failureExitCode;
+  }
+  /**
+   What was found, and the verdict, which is the last line of a wait: whoever stops reading at it has not cut off the
+   yanks.
+   */
+  const { lines } = report;
+  /**
+   How many lines come before the verdict.
+   */
+  const findings = lines.length - 1;
+  for (const line of lines.slice(
+    0,
+    findings
+  ))
     print(line);
-  return report.ok ? 0 : failureExitCode;
+  /**
+   Zero when no older version is left to yank.
+   */
+  const yankStatus = await yankOlderVersions({
+    options,
+    run,
+    sleep,
+    print
+  });
+  if (yankStatus === 0) {
+    for (const verdict of lines.slice(findings))
+      print(verdict);
+  }
+  return yankStatus;
 }
 
 /**

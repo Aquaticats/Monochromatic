@@ -14,6 +14,7 @@ import { parseSync, } from '@optique/core/parser';
 import {
   mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -46,6 +47,7 @@ import {
   parseGuestMetrics,
   parser,
   RUN_METRICS_CHECKOUT_ENV,
+  runCommitCommandScriptOf,
   runCommitGuestScript,
   runOneShotGuestScript,
   runUsageFromGuestMetrics,
@@ -140,6 +142,31 @@ function syntheticUsage(overrides: {
     ...overrides,
   };
 }
+
+/**
+ One shell word carrying the exact text.
+
+ @param word - text the shell must read back unchanged
+
+ @returns single-quoted shell word
+
+ @example
+ ```ts
+ quotedShellWord(`it's`); // `'it'\\''s'`
+ ```
+ */
+function quotedShellWord(word: string,): string {
+  return `'${word.replaceAll(
+    "'",
+    `'\\''`,
+  )}'`;
+}
+
+/**
+ Seconds the inner guest script sleeps, the short command the outer span must
+ cover.
+ */
+const INNER_SLEEP_SECONDS = 1;
 
 /**
  Narrows a parsed guest metrics result, throwing when the text was not a
@@ -390,6 +417,269 @@ await describe({
               expect(reading.checkoutUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
               expect(reading.checkoutUptimeSeconds,).toBeLessThan(reading.markUptimeSeconds,);
             }
+          },
+        },),
+        it({
+          name: 'keeps outer command and setup times when a run-commit command starts a one-shot script',
+          fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-nested-commit-',),);
+            /**
+             File the inner script writes its measured span to.
+             */
+            const innerTimesPath = join(
+              home.path,
+              'inner-times',
+            );
+            /**
+             Copy of the metrics file the inner script wrote, taken before the outer wrapper publishes its own.
+             */
+            const innerMetricsPath = join(
+              home.path,
+              'inner-metrics',
+            );
+            /**
+             One-shot guest script whose command sleeps and records its own measured span.
+             */
+            const innerWrapper = runOneShotGuestScript([
+              'read -r inner_before _ < /proc/uptime',
+              `sleep ${String(INNER_SLEEP_SECONDS,)}`,
+              'read -r inner_after _ < /proc/uptime',
+              `printf '%s %s\\n' "$inner_before" "$inner_after" > ${quotedShellWord(innerTimesPath,)}`,
+            ].join('\n',),);
+            /**
+             Outer run-commit base script that marks checkout and command start, then starts the inner script.
+             */
+            const outerScript = [
+              `if [ -n "\${${RUN_METRICS_CHECKOUT_ENV}:-}" ]; then`,
+              '  read -r up _ < /proc/uptime',
+              `  printf '%s\\n' "$up" > "\${${RUN_METRICS_CHECKOUT_ENV}}"`,
+              'fi',
+              `if [ -n "\${${RUN_METRICS_MARK_ENV}:-}" ]; then`,
+              '  read -r up _ < /proc/uptime',
+              `  printf '%s\\n' "$up" > "\${${RUN_METRICS_MARK_ENV}}"`,
+              'fi',
+              `sh -c ${quotedShellWord(innerWrapper,)}`,
+              `cp -- ${quotedShellWord(join(home.path, '.mvm-run-metrics',),)} ${quotedShellWord(innerMetricsPath,)}`,
+            ].join('\n',);
+            /**
+             Wrapped outer run-commit script sharing the one-shot paths in the throwaway home.
+             */
+            const wrapper = runCommitGuestScript({
+              checkoutMarkPath: join(home.path, '.mvm-run-checkout',),
+              markPath: join(home.path, '.mvm-run-command-start',),
+              metricsPath: join(home.path, '.mvm-run-metrics',),
+              script: outerScript,
+            },);
+            const ran = spawnSync(
+              'sh',
+              ['-c', wrapper,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: home.path,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(0,);
+            /**
+             Inner span the inner script measured from the guest's uptime.
+             */
+            const innerTimesText = await readFile(innerTimesPath, 'utf8',);
+            const innerTimes = innerTimesText.trim()
+              .split(' ',)
+              .map(Number,);
+            const innerDuration = (innerTimes[1] ?? Number.NaN) - (innerTimes[0] ?? Number.NaN);
+            expect(innerDuration,).toBeGreaterThanOrEqual(INNER_SLEEP_SECONDS - 0.05,);
+            /**
+             Outer metrics the run-commit wrapper published.
+             */
+            const outerMetricsText = await readFile(
+              join(home.path, '.mvm-run-metrics',),
+              'utf8',
+            );
+            const outerReading = guestReadingOf(parseGuestMetrics(outerMetricsText,),);
+            const outerUsage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading: outerReading,
+            },);
+            expect(outerUsage.commandSeconds,).toBeGreaterThanOrEqual(innerDuration,);
+            expect(outerUsage.setupSeconds,).toBeLessThan(outerUsage.commandSeconds,);
+            /**
+             Inner metrics copied before the outer wrapper published its own.
+             */
+            const innerMetricsText = await readFile(innerMetricsPath, 'utf8',);
+            const innerReading = guestReadingOf(parseGuestMetrics(innerMetricsText,),);
+            const innerUsage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading: innerReading,
+            },);
+            expect(innerUsage.commandSeconds,).toBeGreaterThanOrEqual(innerDuration,);
+            expect((await readdir(home.path,)).filter(function isMetricsFile(name,): boolean {
+              return name.startsWith('.mvm-run-',);
+            },),).toEqual(['.mvm-run-metrics',],);
+          },
+        },),
+        it({
+          name: 'keeps outer command and setup times when a one-shot command starts another one-shot script',
+          fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-nested-one-shot-',),);
+            /**
+             File the inner script writes its measured span to.
+             */
+            const innerTimesPath = join(
+              home.path,
+              'inner-times',
+            );
+            /**
+             Copy of the metrics file the inner script wrote, taken before the outer wrapper publishes its own.
+             */
+            const innerMetricsPath = join(
+              home.path,
+              'inner-metrics',
+            );
+            /**
+             One-shot guest script whose command sleeps and records its own measured span.
+             */
+            const innerWrapper = runOneShotGuestScript([
+              'read -r inner_before _ < /proc/uptime',
+              `sleep ${String(INNER_SLEEP_SECONDS,)}`,
+              'read -r inner_after _ < /proc/uptime',
+              `printf '%s %s\\n' "$inner_before" "$inner_after" > ${quotedShellWord(innerTimesPath,)}`,
+            ].join('\n',),);
+            /**
+             Outer one-shot wrapper whose command starts the inner script and copies its metrics.
+             */
+            const wrapper = runOneShotGuestScript([
+              `sh -c ${quotedShellWord(innerWrapper,)}`,
+              `cp -- ${quotedShellWord(join(home.path, '.mvm-run-metrics',),)} ${quotedShellWord(innerMetricsPath,)}`,
+            ].join('\n',),);
+            const ran = spawnSync(
+              'sh',
+              ['-c', wrapper,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: home.path,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(0,);
+            /**
+             Inner span the inner script measured from the guest's uptime.
+             */
+            const innerTimesText = await readFile(innerTimesPath, 'utf8',);
+            const innerTimes = innerTimesText.trim()
+              .split(' ',)
+              .map(Number,);
+            const innerDuration = (innerTimes[1] ?? Number.NaN) - (innerTimes[0] ?? Number.NaN);
+            expect(innerDuration,).toBeGreaterThanOrEqual(INNER_SLEEP_SECONDS - 0.05,);
+            /**
+             Outer metrics the one-shot wrapper published.
+             */
+            const outerMetricsText = await readFile(
+              join(home.path, '.mvm-run-metrics',),
+              'utf8',
+            );
+            const outerReading = guestReadingOf(parseGuestMetrics(outerMetricsText,),);
+            const outerUsage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading: outerReading,
+            },);
+            expect(outerUsage.commandSeconds,).toBeGreaterThanOrEqual(innerDuration,);
+            expect(outerUsage.setupSeconds,).toBeLessThan(outerUsage.commandSeconds,);
+            /**
+             Inner metrics copied before the outer wrapper published its own.
+             */
+            const innerMetricsText = await readFile(innerMetricsPath, 'utf8',);
+            const innerReading = guestReadingOf(parseGuestMetrics(innerMetricsText,),);
+            const innerUsage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading: innerReading,
+            },);
+            expect(innerUsage.commandSeconds,).toBeGreaterThanOrEqual(innerDuration,);
+            expect((await readdir(home.path,)).filter(function isMetricsFile(name,): boolean {
+              return name.startsWith('.mvm-run-',);
+            },),).toEqual(['.mvm-run-metrics',],);
+          },
+        },),
+        it({
+          name: 'keeps both metrics variables out of the command of a run-commit command phase and a one-shot wrapper',
+          fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-variables-',),);
+            /**
+             Mark file outside the wrapper that the command should not see.
+             */
+            const markPath = join(
+              home.path,
+              'mark',
+            );
+            /**
+             Checkout file outside the wrapper that the command should not see.
+             */
+            const checkoutPath = join(
+              home.path,
+              'checkout',
+            );
+            /**
+             File the command writes what it saw in both variables to.
+             */
+            const seenPath = join(
+              home.path,
+              'seen',
+            );
+            /**
+             Command line printing whether either variable survived to the command.
+             */
+            const commandLine = `printf '%s|%s' "\${${RUN_METRICS_MARK_ENV}-unset}" "\${${RUN_METRICS_CHECKOUT_ENV}-unset}" > ${quotedShellWord(seenPath,)}`;
+            /**
+             Command phase script of a two-phase run-commit provider.
+             */
+            const commandScript = runCommitCommandScriptOf({
+              gitConfigPath: join(home.path, 'gitconfig',),
+              home: home.path,
+              repositoryDir: home.path,
+              words: [commandLine,],
+            },);
+            const commandRan = spawnSync(
+              'sh',
+              ['-c', commandScript,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: home.path,
+                  [RUN_METRICS_CHECKOUT_ENV]: checkoutPath,
+                  [RUN_METRICS_MARK_ENV]: markPath,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(commandRan.status,).toBe(0,);
+            expect(await readFile(seenPath, 'utf8',),).toBe('unset|unset',);
+            expect((await readFile(markPath, 'utf8',)).trim(),).not.toBe('',);
+            /**
+             One-shot wrapper whose command prints whether either variable survived to it.
+             */
+            const oneShotRan = spawnSync(
+              'sh',
+              ['-c', runOneShotGuestScript(commandLine,),],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: home.path,
+                  [RUN_METRICS_CHECKOUT_ENV]: checkoutPath,
+                  [RUN_METRICS_MARK_ENV]: markPath,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(oneShotRan.status,).toBe(0,);
+            expect(await readFile(seenPath, 'utf8',),).toBe('unset|unset',);
           },
         },),
         it({

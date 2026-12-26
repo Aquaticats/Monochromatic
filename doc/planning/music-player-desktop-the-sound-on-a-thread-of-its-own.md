@@ -709,16 +709,65 @@ parts that can stand on their own become packages of their own,
 new parts at once and tangled parts as work touches them,
 with the plan in `doc/planning/music-player-parts-that-can-stand-on-their-own.md`.
 Read that plan at commit `6b9fb1a187e`
-and `package/music-player/truepeak-core/src/late_gain_change.rs:1-60`:
+and `package/music-player/truepeak-core/src/late_gain_change.rs:198`:
 `LateGainChange` already lives in the shared `truepeak-core` crate.
 Read (`doc/planning/music-player-parts-that-can-stand-on-their-own.md:511-596`):
 the read-ahead module is proposed as `package/file-read-ahead/core-rust`,
 crate `monochromatic-file-read-ahead`,
 because it knows nothing of the player.
+That package now exists and the desktop and Android players depend on it.
+
+Corrected by Claude on 2026-12-25T18:18:58-05:00,
+after reading the code on main at commit `a5bae4be043`:
+the sound thread and the preparation worker described above were not built.
+The desktop player still runs one engine worker through `engine::run`
+(`package/music-player/desktop-app/src/engine.rs`),
+and `Controller` still owns the sound state in one struct
+(`package/music-player/desktop-app/src/controller.rs:240`):
+`output` (`:264`),
+`source` (`:360`),
+`producer` (`:372`),
+`spec` (`:383`),
+`playing` (`:394`),
+`gain_change` (`:404`),
+`clock` (`:491`),
+`staged` (`:506`),
+`pending` (`:541`) and `pending_pos` (`:552`).
+`pump_audio` and `seek` are still methods on `Controller`
+(`controller_audio_playback.rs:463` and `:203`),
+as are the track-end,
+boundary and drain methods
+(`controller_audio_track_end.rs:286`,
+`:317`,
+`:401`,
+`:456`,
+`:642`),
+the stream build (`controller_lost_output.rs:157`) and the reopened-output state machine
+(`controller_lost_output.rs:80`,
+`controller_lost_output_attempt.rs:71`).
+No waiting-free command and report cells exist yet;
+the window's `Command` and `Update` channel still drives the controller.
+
+What did land since the section was written:
+`package/music-player/sound-output-recovery` holds `Recovery`,
+`RingHome` and `LentRing`,
+and `OutputWatch` for a pulled-out output;
+desktop has lost-output recovery in `controller_lost_output.rs`,
+`controller_lost_output_attempt.rs` and `sound_output.rs`;
+the desktop's output trait `SoundOutput`
+(`package/music-player/desktop-app/src/sound_output.rs`) still names the desktop's `PlayerError`,
+`output::Output`,
+`MeterSnapshot` and the shared `RingHome`.
+PipeWire,
+ALSA and cpal stay in desktop behind that trait
+(`output_pipewire.rs`,
+`output_linux.rs`,
+`output_cpal.rs`).
 
 Concluded:
 yes,
-after the split the sound engine can be a package of its own under D154.
+the sound engine can be a package of its own under D154,
+but only piece by piece as the cuts below land.
 The proposed home is `package/sound-engine/core-rust`,
 crate and library name `monochromatic-sound-engine`,
 following the plan's top-level category and singular naming.
@@ -739,18 +788,60 @@ folder code or desktop notifications.
 The PipeWire and cpal outputs can stay in desktop-app behind the output trait at first,
 or move behind platform features later.
 
-Android could use it,
+The first piece is in `package/sound-engine/core-rust`:
+`audio_meter.rs` and its tests moved unchanged from desktop
+(`package/music-player/desktop-app/src/audio_meter.rs`),
+and desktop imports its four names from `monochromatic_sound_engine`.
+The second piece moved too:
+`process_sample` and `frames_to_secs` left desktop `playback.rs`
+for the crate's `playback_math.rs`,
+and `playback_clock.rs` with its tests moved as it was
+after the `frames_to_secs` import changed to the crate.
+Desktop `playback.rs` still holds the folder walk and extension filter
+(`is_audio_file`,
+`expand_paths`,
+`collect_dir_files`,
+`file_name_of`).
+The output module is in the crate too:
+`Flow`,
+`SoundOutput`,
+`OpenSoundOutput`
+and `OutputError` live in `output.rs`,
+and desktop deleted `sound_output.rs`.
+`engine_sound_output.rs` implements the crate's trait for the real `Output`,
+converts its `PlayerError` into `OutputError`,
+and keeps the thread priority and the test opener.
+Still needing a cut:
+`controller_lost_output.rs` and `controller_lost_output_attempt.rs`
+use the crate's output trait but own the keeper and open-attempt state;
+`read_ahead.rs` names the desktop's sweep gate,
+drive count,
+heard-first sign,
+session and memory limit;
+and `engine_sound_output.rs` still names the desktop's real `Output`,
+thread priority and error.
+Those cuts are for later;
+until they land,
+Android keeps its own engine.
+
+Android could use the package later,
 but not unchanged.
-Read (`package/music-player/android-app/rust/src/engine.rs:212-227`,
-`:406-421`,
-`engine_worker_aaudio_output.rs`,
-`engine_worker_ring_handover.rs:1-128`
-and `engine_worker_lost_output.rs:78-280`):
+Read (`package/music-player/android-app/rust/src/engine.rs`,
+`engine_control.rs:106`,
+`engine_worker.rs:531`,
+`:725`,
+`:1240`,
+`:1274`,
+`engine_worker_new_ring.rs:111`,
+`engine_worker_lost_output.rs:122`,
+`:159`,
+`engine_worker_late_gain.rs:465`
+and `engine_worker_aaudio_output.rs:122`):
 Android already has a worker owning a decoder and ring,
 an AAudio output on that worker,
-ring lending,
+ring lending through `sound_output_recovery`,
 a lost-output retry policy,
-and atomic gain cells in its shared control block.
+and atomic gain cells in its shared `Control` block.
 Concluded:
 the package would replace Android's worker state machine and clock/gain/boundary code through an AAudio output adapter,
 while Android keeps its content-uri decoder source,
@@ -759,6 +850,8 @@ Its current callback-side gain atomics would need to map onto the package's gain
 or be kept in the adapter;
 that adaptation is a separate piece with host tests and a device run.
 Until that piece exists,
+and until the clock,
+gain boundary and reopen state move into the crate,
 Android keeps its own engine.
 
 ## Pieces in order

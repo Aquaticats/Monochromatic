@@ -78,7 +78,10 @@ const MAY_HOLD: &[MayHold] = &[
 /// The findings of the ban over the release sources it names:
 /// each line of one of those sources that calls a file-to-file copy and no entry excuses,
 /// with messages for entries that no call answers.
-fn findings_of(sources: &[(String, String)], may_hold: &[MayHold]) -> Vec<String> {
+fn findings_of(
+    sources: &[(String, String)],
+    may_hold: &[MayHold],
+) -> Vec<String> {
     let holding = lines_calling_one_of(sources, FILE_COPY_CALLS);
     let mut findings: Vec<String> = lines_no_entry_excuses(holding.as_slice(), may_hold);
     findings.extend(entries_that_match_nothing(holding.as_slice(), may_hold));
@@ -122,7 +125,11 @@ fn a_planted_file_copy_call_is_a_finding_and_its_named_line_excuses_only_it() {
         ),
     ];
     let unmoved: Vec<String> = findings_of(sources.as_slice(), &[]);
-    assert_eq!(unmoved.len(), 2, "both planted calls are findings: {unmoved:?}");
+    assert_eq!(
+        unmoved.len(),
+        2,
+        "both planted calls are findings: {unmoved:?}"
+    );
     let excuse: &[MayHold] = &[MayHold {
         file: "planted.rs",
         text: "fs::copy",

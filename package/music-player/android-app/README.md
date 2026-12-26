@@ -138,6 +138,7 @@ and fails when the merged manifest holds another one or lacks a listed one.
   asked once,
   at the first measuring (D107).
   Without it nothing is told (D148) and everything else works.
+  While Android's question waits for an answer a snackbar says what notifications are for (D170).
 
 ### Granted at install
 
@@ -243,11 +244,61 @@ and about two thirds of a second lie between its announcement and that.
   A card is matched under `/storage` and under `/mnt`,
   since Android lists a file of the app under either.
 - **Less is open in the first place:**
-  the playing track is read ahead into memory and closed once it is there whole,
+  the playing track and,
+  once it is whole,
+  the track that follows are read ahead into memory and
+  each is closed once it is there whole,
   through [`package/file-read-ahead`](../../file-read-ahead/core-rust/README.md),
   and so is a track of a chosen folder being measured,
   where the memory limit for track levels leaves room
   ([`read_ahead.rs`](rust/src/read_ahead.rs)).
+  The playing track has the room first,
+  the next track's file is opened only once the playing one is whole in memory,
+  so a card holds no second open file while the first is read;
+  the next track takes the room the playing one leaves and is refused when memory is short,
+  and a track being measured shares what remains;
+  a track of a cloud app's folder is thereby downloaded one song early.
+  When a card leaves,
+  an unfinished next track is let go and its file closed,
+  a descriptor still being opened is closed when it comes,
+  and none is opened on that volume until it is back,
+  while a next track whole in memory holds no file and stays.
+  On the crate's imitated slow drive (3 ms a read),
+  the time from the end of one song to the first sound of the next was 7.6,
+  7.6 and 10.8 ms without reading the next track ahead
+  and 4.6,
+  4.6 and 5.6 ms with it,
+  three runs each (medians 7.6 ms to 4.6 ms).
+- **Written by Claude:
+  the estimate and the measuring take the held bytes:**
+  a second open of the same unchanged file finds the playing or next held file by device,
+  inode,
+  size and time
+  ([`read_ahead_held_file.rs`](rust/src/read_ahead_held_file.rs)),
+  so the start estimate's probe inputs,
+  the content identity's head and tail,
+  and a measuring pass over a song that plays now read those bytes,
+  not the drive again.
+  A file the engine does not hold,
+  or one changed meanwhile,
+  is read as before.
+  The probe needs only the first four bytes for an MP3 or an Opus file,
+  the ten-byte ID3v2 header and four bytes after its tag and footer for an ID3-prefixed file,
+  and four bytes `fLaC` for a FLAC's lossless provenance;
+  a FLAC not yet whole gives the lossless bucket without bones
+  (10% coverage instead of the 7% bones dial),
+  so that estimate may differ from the whole-file one,
+  while a held FLAC whole in memory gives the same bones as its whole file.
+  The estimate never waits for the whole file.
+  On the crate's imitated slow drive (3 ms a read),
+  a tapped song without a level asked the drive for 2,000,088 bytes before and 1,000,044 after;
+  the first sound took 56.7,
+  7.5 and 7.5 ms before and 7.5,
+  7.5 and 7.5 ms after,
+  and the first estimate 53.4,
+  74.0 and 74.7 ms before and 3.2,
+  3.3 and 6.4 ms after,
+  three runs each.
 - **What is heard:**
   a track that is whole in memory goes on to its end.
   Any other pauses at the last sound heard and keeps its place,
@@ -400,10 +451,9 @@ and a listing of another folder ends it.
 A return to the front that leaves the walk out ends the wait at once,
 because an earlier walk of the process has brought every time.
 The first launch after this change finds the records and locks written under millisecond times do not match:
-the keystore opens the cache without a prompt,
-the records are rewritten once,
-and measurements are found by name,
-so nothing is re-measured.
+the keystore opens the cache without a prompt and the records are rewritten once.
+A changed measuring identity clears levels under the old identity,
+so the first start after an update that changes the measuring code measures every track again.
 
 `FolderIndexSourceTest`,
 `FolderIndexPathTest`,
@@ -495,8 +545,14 @@ and when it turns to the private cache its clear list is deleted.
 A refused write leaves a `MusicFolderHeldList` warning in the log;
 the last place stands in the folder's own listening-state file,
 not in this list.
+A start reads that list once and shares the read between the opening and the service;
+a list already held in memory answers without reading the file again.
+The start compares the walked rows with the kept list in one pass without a second list,
+and a song gone from the folder stays gone after a restart.
 `MusicFolderHeldListTest`,
-`MusicFolderHeldListPiecesTest` and `FolderStartHeapTest` pin these rules.
+`MusicFolderHeldListPiecesTest`,
+`KeptListReadOnceTest`,
+`RestartFromKeptListHeapTest` and `FolderStartHeapTest` pin these rules.
 
 ## The chosen folder's library in the running app
 
@@ -2078,6 +2134,9 @@ D86 keeps resume always on and not a setting:
 launch restores the folder,
 the track and the position,
 paused.
+After a restart of the phone itself this is untested,
+and no behavior is promised either way
+([D179](../design/decisions.md)).
 When the system restarts `PlaybackService` after killing its process,
 that restore reads the saved session (`SessionStore`) and loads the saved track paused,
 and a Play request that arrives before the library scan has delivered anything
@@ -2348,6 +2407,34 @@ beside the label and gets more room without it (D166),
 which `core/OpenActionLabel.kt` decides.
 The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
 
+## The round button in a short window
+
+Where the full deck would leave fewer than two usual track rows in view,
+a round button of 56 dp stands in the lower end corner of the area the deck takes,
+16 dp from its edges (D162,
+`core/DeckButtonModel.kt` and `DeckButtonStage.kt`).
+Its four quarters show the first character of the folder,
+the first character of the title,
+a status mark,
+and the mode,
+and the whole button is one target for a screen reader.
+Pressing it opens the full deck over the list,
+at its usual place and width at the bottom,
+or the bottom of the start pane when two panes show,
+without covering the top row or header and without darkening the list.
+A tap or scroll anywhere outside closes the deck and does there what it always does;
+Back and Escape close it too,
+and shortcuts work without opening it.
+A message over the list stands at the bottom of the right pane when two panes show,
+and over the button or open deck in one column.
+
+With the system's less motion settings the button and the deck change places at once (D172,
+`BigMotion.kt`),
+following changes while the app runs.
+With the window or transition animation scales at zero the big travel goes and small animations stay;
+with the animator scale at zero everything goes.
+The Android setting `Remove animations` sets all three scales to zero.
+
 ## The library and the analysis follow the files
 
 There is no rescan or re-analysis action (D113).
@@ -2368,14 +2455,31 @@ and it is reported once,
 in plain words,
 with no retry button.
 
-The charging sweep measures with one thread on every core,
-at the lowest priority,
-while nobody uses the phone or the player is in front and the only app visible,
+The charging sweep measures with one thread on every core while nobody uses the phone or the player is in front
+and the only app visible,
 and with one thread otherwise (D173,
 `PlayerInFront.kt`);
 its reads wait behind the playing song's.
+The visible sweep in `PeakSweepService` measures with `max(2, cores / 2)` threads (`FOREGROUND_SWEEP_WORKERS`),
+also reading behind the playing song's;
+one place makes both jobs' threads (`MeasuringSweepThreads.kt`).
+What decides the number of threads decides their priority too,
+asked before each song on the thread that measures it (`takeMeasuringSeat`):
+several threads measure at nice 9
+(`SEVERAL_MEASURE_PRIORITY`,
+one step above `THREAD_PRIORITY_BACKGROUND` 10),
+and one thread measures at `THREAD_PRIORITY_LOWEST` (nice 19).
+On the owner's Pixel 6 the lowest priority was kept on the four small cores:
+130.9 songs a minute at default priority with 4 threads,
+55.5 at the lowest with 4,
+96.7 at the lowest with 8;
+nice 9 on the phone was not measured yet.
+Both jobs measure with one thread while Android reports thermal status `THERMAL_STATUS_MODERATE` or above,
+and with the count that the phone state allows otherwise (`severalMayMeasure` in `PlayerInFront.kt`;
+Android before 10 reports no thermal status).
 It and `PeakSweepService` never measure side by side (`SweepTurn.kt`).
-[The decision page](DECISION.peak-sweep-parallelism.md) says what Android cannot tell it.
+[The decision page](DECISION.peak-sweep-parallelism.md) says what Android cannot tell them
+and what measuring the playing song costs.
 
 The periodic charging sweep of `PeakSweepWorker` compares the media index's version and generation
 (`FolderIndexSource.mediaStoreMarkOf`,

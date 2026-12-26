@@ -450,91 +450,144 @@ test minimum_release_age::tests::strict_no_save_is_rejected_only_once_a_pick_is_
 test result: FAILED. 17 passed; 1 failed
 ```
 
-All six constraints hold for pnpm 12,
-so the draft is fileable.
-It has not been filed;
-filing is an outward-facing action that waits for the user's go-ahead.
+### Checked again on 2026-12-25
 
-### Draft issue
+- The fault exists in 12.30.1,
+  the newest release,
+  in 12.31.0,
+  tagged `next-12`,
+  and in 11.29.1:
+  each was run in a clean `node:24` container on a project of one dependency.
+  `pnpm update` without `--no-save` names the package in each.
+- `main` at `a950790d1b` has the same code.
+  The TypeScript CLI is no longer there;
+  it lives on the branch `release/11`.
+- [The patch](pnpm-update-no-save-strict-release-age.patch) was carried over to that commit and formatted with pnpm's own formatter.
+  The unit test fails with the source unchanged and passes with the patch,
+  and the built program names `is-number@6.0.0`.
+- pnpm's rules that day:
+  issues are for bug reports only and blank ones are off,
+  so the text follows the form `bug-report.yaml`;
+  a text written by an agent carries a footer with the agent and the model;
+  the contributor has to understand the change and answer for it.
+  pnpm took another error that did not help its reader as a bug
+  ([pnpm/pnpm#9963](https://github.com/pnpm/pnpm/issues/9963)).
+- The searches of that day found no report of this and no pull request.
+- [The reproduction](https://github.com/Aquaticat/pnpm-no-save-refusal-does-not-name-the-package-reproduction) fails in two runs at the step "Expected" and nowhere else.
+- A DeepSeek model,
+  another vendor than the writer's,
+  looked for rules the text breaks;
+  what it found was weighed and worked in.
+
+Posting puts the owner's account in front of strangers,
+and a maintainer can hold a report they find careless against it;
+whether to post is the owner's decision.
+
+### Text to post
 
 ~~~md
-Title: `ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE` does not name the immature picks
+Title: `pnpm update --no-save` does not say which package is too young when the update is refused
 
-Labels: area: supply chain security
+### Verify latest release
 
-With `minimumReleaseAgeStrict: true`, `pnpm update -r --no-save` refuses when a
-pick is younger than `minimumReleaseAge`, which is correct since #14842. But the
-error does not say which package was immature:
+- [x] I verified that the issue exists in the latest pnpm release
 
-```
-Error: ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE
-  × updating dependencies
-  ╰─▶ minimumReleaseAgeStrict cannot be combined with --no-save: approval would
-      require writing to minimumReleaseAgeExclude in pnpm-workspace.yaml, which
-      --no-save prevents.
-```
+### pnpm version
 
-In a large workspace the culprit can be a transitive dependency that an excluded
-package drags in (for us: `@earendil-works/pi-*` is excluded, and each release
-requires the same-day `@earendil-works/chord`). The only way to find it was to
-rerun in loose mode without `--no-save` in a scratch checkout.
+11.29.1 is affected as well as 12.30.1
 
-The list is already computed at the refusal site and then dropped
-(`pnpm/crates/package-manager/src/minimum_release_age.rs`, v12.4.2):
+### Which area(s) of pnpm are affected? (leave empty if unsure)
 
-```rust
-let immature = sorted_immature_violations(violations);
-// ...
-if policy_excludes == PolicyExcludes::Forbidden {
-    return Err(MinimumReleaseAgeError::StrictRequiresSave);
-}
+CLI
+
+### Link to the code that reproduces this issue or a replay of the bug
+
+https://github.com/Aquaticat/pnpm-no-save-refusal-does-not-name-the-package-reproduction
+
+### Reproduction steps
+
+The project depends on `is-odd` only. Its `pnpm-workspace.yaml` makes every version too young except those of `is-odd`:
+
+```yaml
+minimumReleaseAge: 52560000
+minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude:
+  - is-odd
 ```
 
-`NoMatureMatchingVersion` reports the same list via `format_violation_error`.
+1. Run `pnpm update --no-save`.
+2. Run `pnpm update`.
 
-Reproduction: `pnpm/crates/cli/tests/suite/update.rs`
-`update_no_save_is_refused_when_a_pick_is_immature` produces the refusal; its
-stderr does not contain the immature package name.
+### Describe the Bug
 
-Suggested fix: make `StrictRequiresSave` carry `format_violation_error(&immature)`
-and append it to the message (patch below, tested with
-`cargo test --package pnpm-package-manager --lib minimum_release_age`). The same
-gap exists in `pnpm11/installing/commands/src/policyHandlers.ts`, which could
-reuse the list built by `failOnImmature`.
+Refusing step 1 is right, but the error does not name the package:
 
-```diff
---- a/pnpm/crates/package-manager/src/minimum_release_age.rs
-+++ b/pnpm/crates/package-manager/src/minimum_release_age.rs
-@@ -17,15 +17,15 @@
-     #[display(
--        "minimumReleaseAgeStrict cannot be combined with --no-save: approval would require writing
-  to minimumReleaseAgeExclude in pnpm-workspace.yaml, which --no-save prevents."
-+        "minimumReleaseAgeStrict cannot be combined with --no-save: approval would require writing
-  to minimumReleaseAgeExclude in pnpm-workspace.yaml, which --no-save prevents.\n{violations}"
-     )]
-     #[diagnostic(
-         code(ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE),
-         help(
--            "Drop --no-save so the exclude list can be persisted, or set minimumReleaseAgeStrict: false."
-+            "Drop --no-save so the exclude list can be persisted, add these picks to minimumReleaseAgeExclude,
-  or set minimumReleaseAgeStrict: false."
-         )
-     )]
--    StrictRequiresSave,
-+    StrictRequiresSave { violations: String },
-@@ -152,7 +152,9 @@
-     if policy_excludes == PolicyExcludes::Forbidden {
--        return Err(MinimumReleaseAgeError::StrictRequiresSave);
-+        return Err(MinimumReleaseAgeError::StrictRequiresSave {
-+            violations: format_violation_error(&immature),
-+        });
-     }
+```text
+minimumReleaseAgeStrict cannot be combined with --no-save: approval would require writing to minimumReleaseAgeExclude in pnpm-workspace.yaml, which --no-save prevents.
 ```
 
-The unit test `strict_no_save_is_rejected_only_once_a_pick_is_immature` is updated to match
-(fails before the change, passes after: 18 of 18 in `minimum_release_age`).
+Step 2 is refused too, and its error names `is-number@6.0.0`. In a large workspace such a dependency of an excluded package is hard to find by hand.
 
-Written by an agent (Claude Code, claude-opus-5-5).
+pnpm 12 [has the list and returns the error without it](https://github.com/pnpm/pnpm/blob/a950790d1b/pnpm/crates/package-manager/src/minimum_release_age.rs#L171-L186).
+
+### Expected Behavior
+
+`ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE` lists the versions, as `ERR_PNPM_NO_MATURE_MATCHING_VERSION` does.
+
+### Which Node.js version are you using?
+
+24.24.0
+
+### Which operating systems have you used?
+
+- [ ] macOS
+- [ ] Windows
+- [x] Linux
+
+### If your OS is a Linux based, which one it is? (Include the version if relevant)
+
+Debian 12
+
+### Contributing a fix
+
+- [x] I am working on a fix
+
+Written by an agent (Claude Code, claude-opus-5-6).
+~~~
+
+### Pull request to open with it
+
+The branch holds the patch and this changeset,
+`.changeset/name-the-young-packages.md`:
+
+```md
+---
+"pnpm": patch
+---
+
+`pnpm update --no-save` now lists the packages that are too young when `minimumReleaseAgeStrict` refuses the update [#ISSUE](https://github.com/pnpm/pnpm/issues/ISSUE).
+```
+
+~~~md
+Title: fix: name the young packages when `update --no-save` is refused
+
+## Summary
+
+With `minimumReleaseAgeStrict`, `pnpm update --no-save` is refused when a picked version is too young. The error did not say which one. It now lists the versions in the same words as `ERR_PNPM_NO_MATURE_MATCHING_VERSION`, and its help text names `minimumReleaseAgeExclude` as a third way out.
+
+`StrictRequiresSave` carries the text of `format_violation_error`, which the neighbouring error already builds from the same list.
+
+Fixes pnpm/pnpm#ISSUE
+
+## Checklist
+
+- [x] I checked the referenced issue and verified that none of the PRs
+  already linked to it solves it.
+- [x] Added a changeset (`pnpm changeset`) if this PR changes any published
+  package. Keep it short and written for pnpm users — it becomes a release note.
+- [x] Added or updated tests.
+
+Written by an agent (Claude Code, claude-opus-5-6).
 ~~~
 
 [issue-11203]: https://github.com/pnpm/pnpm/issues/11203

@@ -291,6 +291,10 @@ pub(crate) use test_modules::{
 /// and runs the chosen action.
 mod ui_menu;
 
+/// The file details dialog:
+/// shows a track's placeholders at once and fills in its size and header when read.
+mod ui_file_details;
+
 /// Pure track menu model:
 /// the rows,
 /// icons and dividers for one track.
@@ -493,21 +497,6 @@ use music_player::command::{
 };
 
 /// What:
-///      `use music_player::cli::Cli;`.
-///  The clap-derived argument-parser struct from our library crate (its fields are `start_playing` and `paths`).
-/// Why:
-///       `main` calls `Cli::parse()` to turn the command line into that struct.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Cli } from "music-player/cli";
-/// ```
-/// The Windows build parses through `cli::parse_with_color` instead,
-/// so it names neither `Cli` nor the trait.
-#[cfg(not(windows))]
-use music_player::cli::Cli;
-
-/// What:
 ///      `use music_player::engine::Engine;`.
 ///  The controller handle.
 /// Why:
@@ -569,28 +558,6 @@ use music_player::launcher::{
 /// Why:
 /// the indicator's Pause and Resume buttons stop and restart the sweep workers through it (D107).
 use music_player::sweep_gate::SweepGate;
-
-/// What:
-///      `use clap::Parser;`.
-///  The `Parser` TRAIT whose `parse()` method reads the process arguments into a `Cli`.
-///  The matching `#[derive(Parser)]` MACRO lives beside the struct in `cli.rs`;
-///  here we import only the trait so we can CALL `Cli::parse()` (a trait method needs its trait in scope).
-/// Why:
-///       Without the trait in scope,
-///  `Cli::parse()` would not resolve.
-/// Gotcha:
-///    in Rust a method can come from a TRAIT,
-///  and the trait must be imported to call it,
-///  even though `Cli` is already in scope.
-///  There is no TS analogue:
-///  TS methods always live on the value itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseArgs } from "some-cli-parser";
-/// ```
-#[cfg(not(windows))]
-use clap::Parser;
 
 /// What:
 /// the startup steps that end the program when they fail,
@@ -705,6 +672,20 @@ use main_startup_failure::{
 /// async function main(): Promise<void> { ... } // throws on platform failure
 /// ```
 fn main() -> Result<()> {
+    // What:     `let _setup_mutex = hold();`. Windows only: open the named mutex setup and removal
+    //           check, and keep the guard alive until `main` returns so the name is held while the
+    //           player runs. On other systems this line is absent.
+    // Why:      Inno Setup's `AppMutex` asks the person to close a running player before installing or
+    //           removing it, instead of leaving the program file behind.
+    // Gotcha:   The leading underscore keeps the binding quiet while still keeping the guard alive to
+    //           the end of `main`; dropping it earlier would close the mutex.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const _setupMutex = hold(); // win32 only; kept alive until main returns
+    // ```
+    #[cfg(windows)]
+    let _setup_mutex = music_player::windows_setup_mutex::hold();
     // What:     `let console_attach = attach_parent_console();`. Windows only: attach to the console of the
     //           parent process and repair stdout and stderr (a handle the parent passed on is kept).
     // Why:      The Windows executable is a GUI-subsystem program, which starts with no console. This runs before
@@ -766,11 +747,10 @@ fn main() -> Result<()> {
     // const cli = parseArgs(process.argv); // prints help / exits on bad args
     // ```
     #[cfg(not(windows))]
-    let cli = Cli::parse();
-    // Windows: the same parse, with clap's colors off when a console refused VT processing.
+    let parsed = songs_from_a_later_start::parse_without_console_colors();
+    // Windows: the same parse, or an -Embedding COM start, with clap's colors off when a console refused VT processing.
     #[cfg(windows)]
-    let cli =
-        music_player::cli::parse_with_color(music_player::console_color::cli_color(console_colors));
+    let parsed = songs_from_a_later_start::parse_with_console_colors(console_colors);
     // A debug-build test hook: `MUSIC_PLAYER_FORCE_STARTUP_FAILURE=panic` panics here, on the main thread.
     if let Err(error) = forced_failure(StartupStep::Panic) {
         panic!("{error}");
@@ -786,32 +766,41 @@ fn main() -> Result<()> {
     // ```ts
     // if (cli.licenses) { writeNotices(process.stdout); return; }
     // ```
-    if cli.licenses {
+    if parsed.cli.licenses {
         tracing::debug!("printing the license notices for --licenses");
         music_player::licenses::write_notices(&mut std::io::stdout().lock())?;
         return Ok(());
     }
 
-    // What:     `let holder = match ... hand_over_at_start(&cli.paths)` offers this start's named songs
-    //           to a player that already runs, or takes the application's bus name for this start.
-    // Why:      A second start with songs ends here with success, before the backend, the window,
+    // What:     `let holder = match ... hand_over_at_start(&cli.paths, cli.start_playing)` offers this
+    //           start's named files or its request to come forward to a player that already runs,
+    //           or takes the application's bus name for this start.
+    // Why:      Every later start ends here with success, before the backend, the window,
     //           the peak cache or the sound output is created.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let holder: Holder | null;
-    // switch (handOverAtStart(cli.paths).kind) {
+    // switch (handOverAtStart(cli.paths, cli.startPlaying).kind) {
     //   case 'handedOver': return;
     //   case 'holding': holder = started.holder; break;
     //   case 'alone': holder = null; break;
     // }
     // ```
-    let holder: Option<Arc<monochromatic_opened_files::Holder>> =
-        match songs_from_a_later_start::hand_over_at_start(&cli.paths) {
-            songs_from_a_later_start::AtStart::HandedOver => return Ok(()),
-            songs_from_a_later_start::AtStart::Holding(holder) => Some(holder),
-            songs_from_a_later_start::AtStart::Alone => None,
-        };
+    let songs_from_a_later_start::Start::Player { cli, holder, own_paths_are_gathered } =
+        songs_from_a_later_start::finish_start(parsed)
+    else {
+        return Ok(());
+    };
+    // What:     On Windows the owner queued this start's own paths in its pipe gather,
+    //           so the first delivered batch already combines them with later starts.
+    // Why:      Twenty Explorer starts must become one opened list, not one visit plus nineteen.
+    //           Other systems hand their own paths to the startup path below as before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownPathsAreGathered = holder !== null && cli.paths.length > 0; // Windows only
+    // ```
 
     // What:     Install Slint's winit backend explicitly, with a window-attributes
     //           hook that stamps the Wayland app id. This `{ ... }` is a BARE BLOCK
@@ -1218,21 +1207,30 @@ fn main() -> Result<()> {
     // if (cli.paths.length > 0) { ... } else { ... }
     // ```
     if !cli.paths.is_empty() {
-        // What:     `Session::load()` reads the saved session, defaults if none.
-        // Why:      The saved mode holds for a visit too; a quit saves what the player then has.
-        //           The `Auto-play on select` setting decides whether the selected song plays.
+        // What:     `if !own_paths_are_gathered` sends the direct open only where the holder did not queue it.
+        // Why:      On Windows the holder's one gathered batch carries these paths together with later starts.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const session = Session.load();
+        // if (!ownPathsAreGathered) { ... }
         // ```
-        let session = Session::load();
-        engine.send(Command::OpenNamed {
-            paths: cli.paths,
-            start_playing: cli.start_playing,
-            auto_play: session.auto_play_on_select,
-            playback_mode: session.playback_mode,
-        });
+        if !own_paths_are_gathered {
+            // What:     `Session::load()` reads the saved session, defaults if none.
+            // Why:      The saved mode holds for a visit too; a quit saves what the player then has.
+            //           The `Auto-play on select` setting decides whether the selected song plays.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const session = Session.load();
+            // ```
+            let session = Session::load();
+            engine.send(Command::OpenNamed {
+                paths: cli.paths,
+                start_playing: cli.start_playing,
+                auto_play: session.auto_play_on_select,
+                playback_mode: session.playback_mode,
+            });
+        }
     } else {
         // What:     `Session::load()` reads the saved session, defaults if none.
         // Why:      It lies in the app's own folder, not on the music's drive.

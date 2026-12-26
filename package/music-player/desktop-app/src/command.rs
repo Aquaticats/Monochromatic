@@ -538,12 +538,14 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "openNamedWithSavedSettings"; paths: string[] }
+    /// { kind: "openNamedWithSavedSettings"; paths: string[]; startPlaying: boolean }
     /// ```
     OpenNamedWithSavedSettings {
         /// What was named,
         /// in the order it was named.
         paths: Vec<std::path::PathBuf>,
+        /// Whether the later start asked to play the opened folder at once.
+        start_playing: bool,
     },
     /// What:
     ///      `Quit` a fieldless variant.

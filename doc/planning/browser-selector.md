@@ -332,10 +332,35 @@ All runs used hidden sessions while other work loaded the machine.
   and KWin took the window's frame 16 to 27 ms after it had been sent.
 - **Installed** on the owner's computer on 2026-12-25T12:26-05:00,
   built from the commits that are on `main`.
+- **Used on the owner's desktop** since 2026-12-25T16:48-05:00.
+  The owner's words:
+  "I'm trying it and it feels fine."
+  The server's log of the first link shows the window opened,
+  a row chosen and its browser started.
+  After that window closed the server had locked 6.7 MB of its own memory
+  and three helpers held 23.9 MB of files.
+- **After a quiet spell the server was still in memory.**
+  At 2026-12-25T19:27-05:00 the owner opened a link after at least 158 minutes without one.
+  The same server answered it with 5 major faults,
+  within the bound of 8 that the test allows.
+  They were counted from at most ten seconds before the window opened to at most ten seconds after,
+  so how many of them came before the window was shown is not known.
+  112 kB of the server were in swap before the link and after it.
+  After the window closed the helpers held 20,480 bytes of files more,
+  which are five pages of 4,096 bytes.
+  Whether those are the pages of the five faults was not recorded.
+  How hard other programs pressed on memory in that time was not recorded either.
+- **Issue 6449 is closed** by the owner's answer of 2026-12-25T19:29-05:00.
+  The question named what falls short:
+  57 of 60 links within 20 ms under load,
+  and no times from the desktop's own KWin.
+  The owner chose "Close it"
+  over timing links on the desktop first
+  and over working on the slow links.
 - Not measured yet on the owner's computer:
-  a link in the desktop's own KWin,
-  and a link after hours without one,
-  when the server's memory was taken.
+  how many milliseconds a link takes in the desktop's own KWin,
+  the one after the quiet spell included.
+  The owner did not say whether a link from a Flatpak app was among those tried.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
 - An idle server does not stay in memory on this machine by itself,
   except the client's file its server now locks.

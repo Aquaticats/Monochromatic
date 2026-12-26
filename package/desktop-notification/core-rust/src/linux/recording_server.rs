@@ -10,21 +10,22 @@
 
 /// Imports the path of the file a stand-in for a desktop looks for.
 use std::path::PathBuf;
-/// Imports the shared ownership and lock types that share the recorded calls.
-use std::sync::{
-    Arc,
-    Mutex,
-};
 /// Imports the counter of the questions about what the service can do.
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
+/// Imports the shared ownership and lock types that share the recorded calls.
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Imports the duration type of the service's reply delay.
 use std::time::Duration;
 
-/// Imports the stream extension that reads messages one at a time.
-use futures_util::StreamExt;
+/// Imports the private bus that the service is served on,
+/// and offers it beside the service.
+pub use crate::linux::private_bus::PrivateBus;
 /// Imports one recorded call,
 /// how a message becomes one,
 /// and offers the record beside the service.
@@ -34,20 +35,19 @@ use crate::linux::recorded_call::{
     NotifyBody,
     record,
 };
+/// Offers what such a service saw beside the service.
+pub use crate::linux::recording_desktop::{
+    Arrivals,
+    Arrived,
+};
 /// Imports what makes the service stand for a desktop.
 use crate::linux::recording_desktop::{
     Desktop,
     answered_about_the_desktop,
     listen_for_changed_configuration,
 };
-/// Offers what such a service saw beside the service.
-pub use crate::linux::recording_desktop::{
-    Arrived,
-    Arrivals,
-};
-/// Imports the private bus that the service is served on,
-/// and offers it beside the service.
-pub use crate::linux::private_bus::PrivateBus;
+/// Imports the stream extension that reads messages one at a time.
+use futures_util::StreamExt;
 /// Imports the connection,
 /// message stream and variant types of the D-Bus client.
 use zbus::{
@@ -137,16 +137,14 @@ async fn answer_notify_calls_async(
             let Some(listed) = capabilities.as_ref() else {
                 continue;
             };
-            if connection
-                .reply(&header, &(listed.clone(),))
-                .await
-                .is_err()
-            {
+            if connection.reply(&header, &(listed.clone(),)).await.is_err() {
                 return;
             }
             continue;
         }
-        if let Some(answered) = answered_about_the_desktop(connection, &message, desktop.as_ref()).await {
+        if let Some(answered) =
+            answered_about_the_desktop(connection, &message, desktop.as_ref()).await
+        {
             if answered.is_err() {
                 return;
             }
@@ -256,7 +254,8 @@ impl PrivateBus {
         behavior: Behavior,
         capabilities: &[&str],
     ) -> (Connection, Calls, Closed) {
-        let (connection, calls, closed, _questions) = self.serve(behavior, Some(capabilities), false, None);
+        let (connection, calls, closed, _questions) =
+            self.serve(behavior, Some(capabilities), false, None);
         return (connection, calls, closed);
     }
 
@@ -268,14 +267,16 @@ impl PrivateBus {
         behavior: Behavior,
         capabilities: Option<&[&str]>,
     ) -> (Connection, Calls, Questions) {
-        let (connection, calls, _closed, questions) = self.serve(behavior, capabilities, false, None);
+        let (connection, calls, _closed, questions) =
+            self.serve(behavior, capabilities, false, None);
         return (connection, calls, questions);
     }
 
     /// A service that takes a new notification and every close,
     /// and refuses with an error reply each call that would replace a notification already up.
     pub fn serve_refusing_replacements(&self) -> (Connection, Calls, Closed) {
-        let (connection, calls, closed, _questions) = self.serve(Behavior::default(), Some(&["actions"]), true, None);
+        let (connection, calls, closed, _questions) =
+            self.serve(Behavior::default(), Some(&["actions"]), true, None);
         return (connection, calls, closed);
     }
 
@@ -306,8 +307,12 @@ impl PrivateBus {
         watched: PathBuf,
     ) -> (Connection, Calls, Arrivals) {
         let (desktop, arrivals) = Desktop::new(plasma, watched);
-        let (connection, calls, _closed, _questions) =
-            self.serve(Behavior::default(), Some(&["actions"]), false, Some(desktop));
+        let (connection, calls, _closed, _questions) = self.serve(
+            Behavior::default(),
+            Some(&["actions"]),
+            false,
+            Some(desktop),
+        );
         return (connection, calls, arrivals);
     }
 

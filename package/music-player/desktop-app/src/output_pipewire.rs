@@ -259,8 +259,9 @@ use sound_output_recovery::{
     RingHome,
 };
 
-/// Imports the underrun meter and its snapshot that the realtime callback feeds.
-use crate::audio_meter::{
+/// Imports the underrun meter and its snapshot that the realtime callback feeds
+/// from the sound engine crate (`package/sound-engine/core-rust`).
+use monochromatic_sound_engine::{
     AudioMeter,
     MeterSnapshot,
 };
@@ -276,7 +277,7 @@ use crate::audio_meter::{
 /// ```
 use crate::error::PlayerError;
 /// How a stream stands.
-use crate::sound_output::Flow;
+use monochromatic_sound_engine::Flow;
 
 /// What:
 ///      `const F32_BYTES: usize = size_of::<f32>();`.

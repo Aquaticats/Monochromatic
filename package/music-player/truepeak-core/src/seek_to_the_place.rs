@@ -356,7 +356,8 @@ impl LastSound {
         let end = self
             .starts_at
             .saturating_add(i64::try_from(frames).unwrap_or(i64::MAX));
-        let reach = i64::try_from(u64::from(rate) * PRE_ROLL_MILLISECONDS / 1000).unwrap_or(i64::MAX);
+        let reach =
+            i64::try_from(u64::from(rate) * PRE_ROLL_MILLISECONDS / 1000).unwrap_or(i64::MAX);
         if place < self.starts_at || place > end.saturating_add(reach) {
             return None;
         }

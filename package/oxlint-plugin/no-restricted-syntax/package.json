@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-no-restricted-syntax",
-  "version": "0.0.103",
+  "version": "0.0.108",
   "private": false,
   "keywords": [
     "oxlint",
@@ -22,7 +22,8 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "nano-spawn": "catalog:"
+    "nano-spawn": "catalog:",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*"
   },
   "type": "module",
   "files": [

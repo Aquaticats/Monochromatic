@@ -337,10 +337,7 @@ pub(super) fn walk_frames(
     let mut search_from = first_frame_offset + MIN_FRAME_BYTES;
     while search_from < stream_end {
         // Jump to the next 0xff sync candidate before the stream end.
-        let Some(found) = buf[search_from..stream_end]
-            .iter()
-            .position(is_sync_byte)
-        else {
+        let Some(found) = buf[search_from..stream_end].iter().position(is_sync_byte) else {
             break;
         };
         let candidate = search_from + found;

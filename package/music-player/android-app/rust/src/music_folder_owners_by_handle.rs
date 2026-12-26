@@ -14,6 +14,8 @@
 //! const owners = new Map<number, Owner>();
 //! ```
 
+/// The owner type.
+use crate::music_folder_library_worker::MusicFolderLibraryWorker;
 /// A sorted map from number to owner;
 /// TS would use a `Map`.
 use std::collections::BTreeMap;
@@ -30,8 +32,6 @@ use std::sync::{
     Mutex,
     PoisonError,
 };
-/// The owner type.
-use crate::music_folder_library_worker::MusicFolderLibraryWorker;
 
 /// The living owners.
 static OWNERS: Mutex<BTreeMap<i64, Arc<MusicFolderLibraryWorker>>> = Mutex::new(BTreeMap::new());

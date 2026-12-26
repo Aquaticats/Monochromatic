@@ -110,7 +110,7 @@ impl Desktop {
 /// vendor and specification version are those of its source,
 /// `libnotificationmanager/server_p.cpp` of Plasma 6.8.4.
 pub(super) fn server_information(
-    plasma: bool,
+    plasma: bool
 ) -> (&'static str, &'static str, &'static str, &'static str) {
     if plasma {
         return ("Plasma", "KDE", "6.8.4", "1.2");
@@ -167,7 +167,13 @@ pub(super) async fn answered_about_the_desktop(
         if let Some(stand_in) = desktop {
             stand_in.saw(Arrived::ServerInformationAsked);
         }
-        let plasma = matches!(desktop, Some(Desktop { plasma: true, .. }));
+        let plasma = matches!(
+            desktop,
+            Some(Desktop {
+                plasma: true,
+                ..
+            })
+        );
         return Some(connection.reply(&header, &server_information(plasma)).await);
     }
     if member != "ConfigChanged" {
@@ -175,7 +181,9 @@ pub(super) async fn answered_about_the_desktop(
     }
     if let Some(stand_in) = desktop
         && let Some(path) = header.path()
-        && let Ok(changes) = message.body().deserialize::<HashMap<String, Vec<Vec<u8>>>>()
+        && let Ok(changes) = message
+            .body()
+            .deserialize::<HashMap<String, Vec<Vec<u8>>>>()
     {
         stand_in.saw(Arrived::ConfigChanged {
             path: path.to_string(),
