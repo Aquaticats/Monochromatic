@@ -124,11 +124,13 @@ runs:
     # Registry downloads and compiled dependencies. The key names the runner, target, machine label, toolchain and
     # lock file; the restore key drops the lock file hash, so a changed lock file starts from the previous dependencies
     # and cargo rebuilds only the crates whose version changed (cargo-publish.yml's exact-key cache rebuilds all).
-    # The machine label keeps an entry built by one kind of machine (a GitHub runner or a Namespace machine, of one
-    # shape) from reaching another: build scripts record the tools of the machine that built them.
+    # A macOS key also names the machine's runner label: a cached build script's CMakeCache names tools of the machine
+    # that built it (`/opt/homebrew/bin/ninja` on GitHub's Mac, absent on Namespace's), so an entry of one kind of
+    # machine must never reach the other (run 51941046441; doc/decision/music-player-releases.md).
     # The Windows GNU job skips this restore, the report, the trim and the save: doc/decision/music-player-releases.md.
-    - name: Name the machine in the cache key
+    - name: Name the machine in the macOS cache key
       id: cache-machine
+      if: ${{ runner.os == 'macOS' }}
       shell: bash
       run: echo "suffix=-${{ fromJSON(inputs.platform).runner }}" >> "$GITHUB_OUTPUT"
 
