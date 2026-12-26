@@ -31,7 +31,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_copy::{
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::IndexSplit;
 use std::time::Instant;
-use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths;
 use crate::the_background_commit_helper::landing_commits::service_journal::mark_indexed;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
@@ -195,7 +195,7 @@ fn follow_up_with(
     split.install += began.elapsed();
     began = Instant::now();
     let worktree_updated: bool = installed
-        && crate::the_background_commit_helper::landing_commits::owed_index_settle_before_a_command::update_the_worktree_after_a_landing(
+        && crate::what_a_landed_commit_owes_the_index::owed_index_settle_before_a_command::update_the_worktree_after_a_landing(
             git,
             repository,
             intent,
@@ -204,7 +204,7 @@ fn follow_up_with(
     if installed && worktree_updated {
         // The index and worktree hold the commit now, so nothing is owed any more; the record goes by a rename, so a kill here
         //  leaves either an owed record or none, never a settled obligation that still looks owed.
-        crate::the_background_commit_helper::landing_commits::owed_index_update::settle(
+        crate::what_a_landed_commit_owes_the_index::owed_index_update::settle(
             intent.git_dir.as_path(),
             intent.seq,
         );

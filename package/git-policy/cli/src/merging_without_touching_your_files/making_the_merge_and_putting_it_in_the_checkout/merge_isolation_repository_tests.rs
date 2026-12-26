@@ -2586,7 +2586,7 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
         repo.as_path(),
         &["rev-parse", format!("{main}:a.txt").as_str()],
     );
-    let owed = crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
+    let owed = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::Owed {
         seq: 1,
         repository: repo.clone(),
         git_dir: repo.join(".git"),
@@ -2604,8 +2604,7 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
         }],
     };
     assert!(
-        crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
-            .is_some(),
+        crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&owed).is_some(),
         "the owed record stands before the merge reads the checkout"
     );
     let outcome: IsolatedMerge = attempted(

@@ -16,7 +16,9 @@ import {
   chmod,
   mkdir,
   mkdtemp,
+  readFile,
   rm,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -25,6 +27,8 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
+  builtFilesToKeep,
+  bundleFilePathWithinFolder,
   BUILD_ROOT_INPUTS,
   buildsAffectedByChangedPaths,
   CHECK_CATALOGUE,
@@ -33,6 +37,8 @@ import {
   coverageOf,
   type DependencyGraph,
   type ManifestFile,
+  PLUGIN_BUNDLES_ARTIFACT_FOLDER,
+  PLUGIN_BUNDLES_TAKE_COMMAND,
   pluginBuildCommandOf,
   pluginBuildTaskOf,
   pluginNameOf,
@@ -111,6 +117,21 @@ const TERMINAL_TITLE = 'package/agent-harness-shared/terminal-title';
  A commit name the range cases compare against.
  */
 const SINCE_COMMIT = 'a'.repeat(40,);
+
+/**
+ Whether one path exists in the fixture.
+
+ @param path - path to look for
+
+ @returns whether a folder entry stands there
+ */
+async function pathExists(path: string,): Promise<boolean> {
+  /**
+   The folder entry, when one stands there.
+   */
+  const found = await stat(path, { throwIfNoEntry: false, },);
+  return found !== undefined;
+}
 
 /**
  The status a program ends with when its work carried through.
@@ -317,6 +338,7 @@ async function runCheck({
   diffStatus,
   statuses,
   buildAnswers,
+  keepBuilt,
 }: {
   readonly since?: string;
   readonly listing?: string;
@@ -325,6 +347,10 @@ async function runCheck({
   readonly diffStatus?: number;
   readonly statuses?: ReadonlyMap<string, PluginBundleProgramAnswer>;
   readonly buildAnswers?: ReadonlyMap<string, PluginBundleProgramAnswer>;
+  readonly keepBuilt?: (request: {
+    readonly bundle: { readonly plugin: string; readonly folder: string; };
+    readonly entries: readonly { readonly status: string; readonly path: string; }[];
+  },) => Promise<void>;
 },): Promise<{
   readonly status: number;
   readonly printed: readonly string[];
@@ -365,6 +391,7 @@ async function runCheck({
     readText: readFixtureManifest,
     runGit: git.runGit,
     runBuild: build.runBuild,
+    ...(keepBuilt === undefined ? {} : { keepBuilt, }),
     print: function keep(line,) {
       printed.push(line,);
     },
@@ -396,6 +423,10 @@ async function runCheck({
 const STAND_IN_TASK_RUN = `#!/usr/bin/env node
 import { writeFileSync } from 'node:fs';
 
+if (process.env.STAND_IN_TASK_RUN_FAIL === '1') {
+  console.error('stand-in build failure');
+  process.exit(1);
+}
 const replacement = process.env.STAND_IN_TASK_RUN_REPLACEMENT ?? '';
 const bundle = process.env.STAND_IN_TASK_RUN_BUNDLE ?? '';
 if (replacement !== '' && bundle !== '') writeFileSync(bundle, replacement);
@@ -772,11 +803,105 @@ await describe({
             expect(result.errors[0],).toContain(`plugin guardrail (${GUARDRAIL})`,);
             expect(result.errors[0],).toContain(GUARDRAIL_FILE,);
             expect(result.errors[0],).toContain(command,);
+            expect(result.errors[0],).toContain(PLUGIN_BUNDLES_TAKE_COMMAND,);
             expect(result.errors[0],).toContain('differs from what its source builds',);
             expect(result.errors[1],).toContain(`${GUARDRAIL_BUNDLE}/new.mjs`,);
             expect(result.errors[1],).toContain('which the commit does not hold',);
             expect(result.errors[1],).toContain(command,);
             expect(result.errors[2],).toContain('1 plugin bundle(s) are not what their source builds',);
+          },
+        },),
+        it({
+          name: 'keeps built files only for a bundle that differs, and keeps nothing for a fresh bundle or a failed build',
+          fn: async () => {
+            /**
+             What the check asked to keep.
+             */
+            const kept: {
+              readonly plugin: string;
+              readonly paths: readonly string[];
+            }[] = [];
+            /**
+             Collects one keep request from the check.
+
+             @param request - the bundle and changed entries the check asks to keep
+             */
+            async function keepBuilt({ bundle, entries, }: {
+              readonly bundle: { readonly plugin: string; readonly folder: string; };
+              readonly entries: readonly { readonly status: string; readonly path: string; }[];
+            },): Promise<void> {
+              kept.push({
+                plugin: bundle.plugin,
+                paths: builtFilesToKeep({
+                  bundle: {
+                    plugin: bundle.plugin,
+                    folder: bundle.folder,
+                    files: [],
+                  },
+                  entries,
+                },),
+              },);
+            }
+            /**
+             What the check answered when the guardrail build changed one file.
+             */
+            const stale = await runCheck({
+              statuses: new Map([
+                [GUARDRAIL_BUNDLE, {
+                  status: OK_STATUS,
+                  stdout: ` M ${GUARDRAIL_FILE}\0 D ${GUARDRAIL_BUNDLE}/gone.mjs\0`,
+                },],
+              ],),
+              keepBuilt,
+            },);
+            expect(stale.status,).toBe(FAILED_STATUS,);
+            expect(kept,).toStrictEqual([
+              {
+                plugin: GUARDRAIL,
+                paths: [GUARDRAIL_FILE,],
+              },
+            ],);
+            /**
+             What the check answered when every build matched its commit.
+             */
+            const fresh = await runCheck({ keepBuilt, },);
+            expect(fresh.status,).toBe(OK_STATUS,);
+            expect(kept,).toHaveLength(1,);
+            /**
+             What the check answered when the guardrail build failed.
+             */
+            const failed = await runCheck({
+              buildAnswers: new Map([
+                [`//${GUARDRAIL}:build`, { status: FAILED_STATUS, stdout: 'build error line\n', },],
+              ],),
+              statuses: new Map([
+                [GUARDRAIL_BUNDLE, {
+                  status: OK_STATUS,
+                  stdout: ` M ${GUARDRAIL_FILE}\0`,
+                },],
+              ],),
+              keepBuilt,
+            },);
+            expect(failed.status,).toBe(FAILED_STATUS,);
+            expect(failed.errors.join('\n',),).toContain(`plugin guardrail (${GUARDRAIL})`,);
+            expect(kept,).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'refuses a built path that would leave its bundle folder',
+          fn: async () => {
+            expect(bundleFilePathWithinFolder({
+              folder: GUARDRAIL_BUNDLE,
+              path: `${GUARDRAIL_BUNDLE}/../../../../doc/outside.md`,
+            },).present,).toBe(false,);
+            expect(bundleFilePathWithinFolder({
+              folder: GUARDRAIL_BUNDLE,
+              path: 'package/other/plugin/bundle/node/index.mjs',
+            },).present,).toBe(false,);
+            expect(bundleFilePathWithinFolder({
+              folder: GUARDRAIL_BUNDLE,
+              path: GUARDRAIL_FILE,
+            },),).toStrictEqual({ present: true, value: GUARDRAIL_FILE, },);
           },
         },),
         it({
@@ -915,7 +1040,7 @@ await describe({
             /**
              What one run of the program answered.
              */
-            async function runProgramWith({ replacement, }: { readonly replacement: string; },) {
+            async function runProgramWith({ replacement, fail = false, }: { readonly replacement: string; readonly fail?: boolean; },) {
               /**
                The completed process.
                */
@@ -932,6 +1057,7 @@ await describe({
                   SINCE: WHOLE_TREE_START,
                   STAND_IN_TASK_RUN_BUNDLE: fixture.bundleFile,
                   STAND_IN_TASK_RUN_REPLACEMENT: replacement,
+                  STAND_IN_TASK_RUN_FAIL: fail ? '1' : '0',
                 },
               },);
               return {
@@ -944,7 +1070,10 @@ await describe({
              The content the fixture commits.
              */
             const committed = 'export const value = 1;\n';
-            expect((await runProgramWith({ replacement: committed, },)).status,).toBe(OK_STATUS,);
+            /**
+             Where the check keeps the built files of a red run.
+             */
+            const artifactFolder = join(fixture.checkout, PLUGIN_BUNDLES_ARTIFACT_FOLDER,);
             /**
              The red run, whose build leaves bytes the commit does not hold.
              */
@@ -952,7 +1081,23 @@ await describe({
             expect(red.status,).toBe(FAILED_STATUS,);
             expect(red.stderr,).toContain('index.mjs',);
             expect(red.stderr,).toContain(`pants --no-pantsd export-codegen //${GUARDRAIL}:build`,);
+            expect(red.stderr,).toContain(PLUGIN_BUNDLES_TAKE_COMMAND,);
             expect(red.stderr,).toContain('plugin guardrail',);
+            expect(await readFile(join(artifactFolder, GUARDRAIL_FILE,), 'utf8',),).toBe('export const value = 2;\n',);
+            /**
+             The green run, whose build matches the commit: it keeps nothing.
+             */
+            const green = await runProgramWith({ replacement: committed, },);
+            expect(green.status,).toBe(OK_STATUS,);
+            expect(await pathExists(artifactFolder,),).toBe(false,);
+            /**
+             The failed build: it is named and keeps nothing.
+             */
+            const failed = await runProgramWith({ replacement: committed, fail: true, },);
+            expect(failed.status,).toBe(FAILED_STATUS,);
+            expect(failed.stderr,).toContain('plugin guardrail',);
+            expect(failed.stderr,).toContain('its build failed',);
+            expect(await pathExists(artifactFolder,),).toBe(false,);
           },
         },),
       ],
@@ -986,6 +1131,9 @@ await describe({
             expect(workflow,).toContain(`SINCE: \${{ needs.plan.outputs.check-plugin-bundles-since }}`,);
             expect(workflow,).toContain('record plugin-bundles ci-push-checks-plugin-bundles-v2',);
             expect(workflow,).toContain(`plugin-bundles-outcome: \${{ steps.plugin-bundles.outcome }}`,);
+            expect(workflow,).toContain('name: plugin-bundles-built',);
+            expect(workflow,).toContain('path: target/plugin-bundles-built/',);
+            expect(workflow,).toContain(`if: \${{ !cancelled() && steps.plugin-bundles.outcome == 'failure' }}`,);
           },
         },),
       ],

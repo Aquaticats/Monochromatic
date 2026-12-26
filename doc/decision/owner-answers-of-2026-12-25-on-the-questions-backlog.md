@@ -85,6 +85,32 @@ yanking only old `-rc` versions,
 and no automatic step.
 The work is [issue 6361](https://github.com/Aquaticats/Monochromatic/issues/6361).
 
+### What a yank does to our other crates and to candidates
+
+Asked by the session "Crate release yank and library GitHub alphas" and answered between about 20:45 and 21:34 -05:00
+on the same day.
+
+- **A version that another crate of ours pins:**
+  "Yank all,
+  as built.
+  Us asking for exact version is fine too - what we should do is to update both sides."
+  So nothing is kept back for a pin.
+  The wait command names each crate that still asks for a yanked version,
+  and that crate is released next.
+  Not chosen:
+  keeping a version while the newest release of another crate asks for it.
+- **A release candidate:**
+  "Leave the newest stable (Recommended)".
+  A candidate yanks older candidates and older stable versions,
+  but not the newest stable one;
+  the next stable release yanks that.
+  Not chosen:
+  yanking it too.
+- **The cargo login a yank needs:**
+  "When a release needs it (Recommended)".
+  This computer has none,
+  so the first release that goes to crates.io asks for `cargo login` with a token of the yank scope.
+
 ### Libraries get GitHub releases too
 
 "Teach the pipeline",
@@ -129,6 +155,12 @@ Not chosen:
 all four messages,
 none,
 and leaving `notify-send` in the unit.
+
+"Install it,
+show a sample (Recommended)",
+the same evening:
+the changed unit was installed at 21:35 with the owner's key,
+and one sample notice was posted on the channel.
 
 ## Reports to other projects
 

@@ -215,12 +215,52 @@ class MusicFolderKnownLevelsTest {
     fun theActionForTheFirstAnswerRunsThen() {
         /** Times it ran. */
         var runs = 0
-        known.atFirstAnswer(FOLDER) { runs += 1 }
+        known.atFirstAnswer(FOLDER, AtFirstAnswer.START_MEASURING) { runs += 1 }
         known.lookSent(FOLDER)
         known.opened(FOLDER, emptyMap(), failed = false)
         assertEquals(0, runs)
         answerLook()
         answerLook()
         assertEquals(1, runs)
+    }
+
+    /** With a million songs measuring asks while the list still waits to be kept, and both must happen. */
+    @Test(timeout = LIMIT_MS)
+    fun keepingTheListAndMeasuringBothRunAtTheFirstAnswer() {
+        /** What ran, in order. */
+        val ran: MutableList<AtFirstAnswer> = mutableListOf()
+        known.lookSent(FOLDER)
+        for (what in AtFirstAnswer.entries) {
+            known.atFirstAnswer(FOLDER, what) { ran.add(what) }
+        }
+        assertEquals(emptyList<AtFirstAnswer>(), ran)
+        answerLook()
+        assertEquals(AtFirstAnswer.entries.toList(), ran)
+    }
+
+    /** Asking twice for the same thing runs only the newest request, so measuring starts once. */
+    @Test(timeout = LIMIT_MS)
+    fun aSecondRequestForTheSameThingReplacesTheFirst() {
+        /** Which request ran. */
+        val ran: MutableList<Int> = mutableListOf()
+        known.lookSent(FOLDER)
+        known.atFirstAnswer(FOLDER, AtFirstAnswer.START_MEASURING) { ran.add(1) }
+        known.atFirstAnswer(FOLDER, AtFirstAnswer.START_MEASURING) { ran.add(2) }
+        answerLook()
+        assertEquals(listOf(2), ran)
+    }
+
+    /** A folder left before its answer keeps nothing waiting, whatever it was for. */
+    @Test(timeout = LIMIT_MS)
+    fun leavingTheFolderDropsWhatWaited() {
+        /** Times anything ran. */
+        var runs = 0
+        for (what in AtFirstAnswer.entries) {
+            known.atFirstAnswer(FOLDER, what) { runs += 1 }
+        }
+        known.switched("content://invented/tree/Other")
+        known.switched(FOLDER)
+        answerLook()
+        assertEquals(0, runs)
     }
 }

@@ -15,7 +15,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! if (queueWhatAKillLeft(commonDir)) wakeTheService(); // the next command
-//! const verdict = finishLate(item, sight);            // the commit service
+//! const verdict = finishLate(item, procRoot);         // the commit service
 //! ```
 
 /// Import the record of one queued piece of work.
@@ -34,18 +34,17 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     Verdict,
     WorkKind,
 };
-/// Import the service's sight of every program.
+/// Import the bounded process walk.
 /// What:
-///     `SightOfEveryProgram` answers who works below a folder,
-/// and says when it cannot tell.
+///  `process_working_inside` answers which process works in a folder.
 /// Why:
-///     Nothing is deleted below somebody.
+///  Finishing a removal asks whether anybody works in the folder it deletes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SightOfEveryProgram } from './whetherThisServiceSeesEveryProgram';
+/// import { processWorkingInside } from './worktree_process_inside';
 /// ```
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside;
 /// Import the deletion after Git and its record.
 /// What:
 ///     these are the record of one removal,
@@ -251,7 +250,7 @@ fn records_of_ended_registrations(common_dir: &Path) -> Vec<HandedToGit> {
 ///     whether a late finish of `target` still has a record to work from.
 /// Why:
 ///     The service asks this before it asks who works where:
-///     with nothing owed there is nothing a service that cannot see every program has to wait for.
+///     with nothing owed there is nothing to wait for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -376,26 +375,26 @@ pub(crate) enum Late {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function finishOneLate(commonDir: string, handed: HandedToGit, sight: SightOfEveryProgram): Late
+/// function finishOneLate(commonDir: string, handed: HandedToGit, procRoot: string): Late
 /// ```
 pub(crate) fn finish_one_late(
     common_dir: &Path,
     handed: &HandedToGit,
-    sight: &SightOfEveryProgram,
+    proc_root: &Path,
 ) -> Late {
     if !still_the_folder_git_left(common_dir, handed) {
         forget(handed);
         return Late::Gone;
     }
     let target: &Path = handed.target.as_path();
-    // What:     `match` on the answer: `Ok(Some(..))` is somebody, `Err(..)` is no sight, `Ok(None)` is nobody.
+    // What:     `match` on the answer: `Ok(Some(..))` is somebody, `Err(..)` is no reading, `Ok(None)` is nobody.
     // Why:      Both of the first leave the folder for later.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const working = sight.whoWorksIn(target, gitDir); if (working) return { held: working.why() };
+    // const working = processWorkingInside(target, gitDir, procRoot); if (working) return { held: working.why() };
     // ```
-    match sight.who_works_in(target, target.join(".git").as_path()) {
+    match process_working_inside(target, target.join(".git").as_path(), proc_root) {
         Ok(Some(working)) => return Late::Held(working.why()),
         Ok(None) => {}
         Err(reason) => return Late::Held(reason),
@@ -425,12 +424,12 @@ pub(crate) fn finish_one_late(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function finishTheCutShortRemoval(commonDir: string, target: string, sight: SightOfEveryProgram): Verdict | undefined
+/// function finishTheCutShortRemoval(commonDir: string, target: string, procRoot: string): Verdict | undefined
 /// ```
 pub(crate) fn finish_the_cut_short_removal(
     common_dir: &Path,
     target: &Path,
-    sight: &SightOfEveryProgram,
+    proc_root: &Path,
 ) -> Option<Verdict> {
     // What:     a `for` loop walks the records and keeps the one of this worktree; `?` then answers `None` with none.
     // Why:      A record of another worktree is that record's own item.
@@ -446,7 +445,7 @@ pub(crate) fn finish_the_cut_short_removal(
         }
     }
     let handed: HandedToGit = found?;
-    let late: Late = finish_one_late(common_dir, &handed, sight);
+    let late: Late = finish_one_late(common_dir, &handed, proc_root);
     return Some(match late {
         Late::Gone => Verdict::Done,
         Late::Finished => {
@@ -465,7 +464,7 @@ pub(crate) fn finish_the_cut_short_removal(
             );
             Verdict::Done
         }
-        Late::Held(why) => held_for_later(common_dir, &handed, sight, why),
+        Late::Held(why) => held_for_later(common_dir, &handed, why),
     });
 }
 
@@ -486,25 +485,19 @@ fn newer_words(
 /// What:
 ///     leave the removal for later,
 ///     saying so the first time.
-///     A service that lost its sight of the programs answers with the ending the package has for that,
-///     which tells the person itself.
 /// Why:
 ///     The record stays,
 ///     so a later command queues it again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function heldForLater(commonDir, handed, sight, why): Verdict
+/// function heldForLater(commonDir, handed, why): Verdict
 /// ```
 fn held_for_later(
     common_dir: &Path,
     handed: &HandedToGit,
-    sight: &SightOfEveryProgram,
     why: String,
 ) -> Verdict {
-    if let Some(lost) = sight.lost() {
-        return Verdict::LeftForAServiceThatSees(lost);
-    }
     // What:     `create_new(true)` opens the file only if nothing has its name yet.
     // Why:      The one who makes the mark is the one who tells.
     //

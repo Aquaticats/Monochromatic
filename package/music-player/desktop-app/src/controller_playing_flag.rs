@@ -59,8 +59,8 @@ impl Controller {
         // ```ts
         // this.playing = on;
         // ```
-        let was_playing: bool = self.playing;
-        self.playing = on;
+        let was_playing: bool = self.audio.is_playing();
+        self.audio.set_playing(on);
         // Nothing is waited for when playback stops.
         if !on {
             self.heard_until_sound = None;
@@ -68,18 +68,18 @@ impl Controller {
         if was_playing && !on {
             self.flush_listening_state_now();
         }
-        // What:     `if let Some(output) = self.output.as_ref() { output.set_playing(on); }`.
-        //           Tell the audio output (no-op in silent mode). `.as_ref()` borrows the
-        //           `Option<Output>` as `Option<&Output>`.
+        // What:     `if let Some(output) = self.keeper.output() { output.set_playing(on); }`.
+        //           Tell the audio output (no-op in silent mode). `output()` borrows the
+        //           keeper's output as `Option<&dyn SoundOutput>`.
         // Why:      The realtime callback reacts instantly: on pause it stops draining the
         //           ring buffer and emits silence, so buffered audio does not keep playing
         //           (the pause-delay bug).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.output?.setPlaying(on);
+        // this.keeper.output()?.setPlaying(on);
         // ```
-        if let Some(output) = self.output.as_ref() {
+        if let Some(output) = self.keeper.output() {
             output.set_playing(on);
         }
         // What:     `self.emit(Update::Playing(on));`. Mirror to the UI.

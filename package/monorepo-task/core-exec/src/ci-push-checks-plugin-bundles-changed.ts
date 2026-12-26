@@ -24,6 +24,11 @@ import {
 } from './ci-push-checks-plugin-bundles.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 import {
+  clearPluginBundleArtifact,
+  keepBuiltBundleFiles,
+  PLUGIN_BUNDLES_ARTIFACT_FOLDER,
+} from './plugin-bundles-built-artifact.ts';
+import {
   runProgram,
   runStep,
   say,
@@ -92,6 +97,11 @@ async function runPluginBundleCheck(): Promise<void> {
   const since = process.env
     .SINCE
     ?? WHOLE_TREE_START;
+  // A green run keeps nothing: any artifact folder an earlier local run left is removed before the check starts.
+  await clearPluginBundleArtifact({
+    cwd,
+    artifactFolder: PLUGIN_BUNDLES_ARTIFACT_FOLDER,
+  },);
   /**
    The status the check ended with.
    */
@@ -109,6 +119,17 @@ async function runPluginBundleCheck(): Promise<void> {
     },
     runGit,
     runBuild,
+    keepBuilt: async function keepBuilt({
+      bundle,
+      entries,
+    },): Promise<void> {
+      await keepBuiltBundleFiles({
+        cwd,
+        artifactFolder: PLUGIN_BUNDLES_ARTIFACT_FOLDER,
+        bundle,
+        entries,
+      },);
+    },
     print: say,
     printError: sayOnStandardError,
   },);

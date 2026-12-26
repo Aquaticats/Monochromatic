@@ -7,14 +7,41 @@ import dev.monochromatic.musicplayer.core.AppendedPathsAndAddresses
 import dev.monochromatic.musicplayer.core.FinalLibrary
 import dev.monochromatic.musicplayer.core.LibraryFeed
 import dev.monochromatic.musicplayer.core.LibraryIngest
+import dev.monochromatic.musicplayer.core.PathsAndAddresses
 import dev.monochromatic.musicplayer.core.SearchService
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+/** Songs of the list the completion case puts in place. */
+private const val MILLION_ROWS: Int = 1_000_000
+
+// A library of rows that counts each path read and on which thread it ran.
+private class CountedPaths(private val rows: Int, private val caller: Thread) : PathsAndAddresses {
+    /** Paths read on the thread that asked for the completion. */
+    val readOnCaller: AtomicInteger = AtomicInteger(0)
+
+    /** Paths read on every thread. */
+    val readEverywhere: AtomicInteger = AtomicInteger(0)
+
+    override val size: Int get() = rows
+
+    override fun pathAt(position: Int): String {
+        readEverywhere.incrementAndGet()
+        if (Thread.currentThread() === caller) {
+            readOnCaller.incrementAndGet()
+        }
+        return "Music/Rock/song.flac"
+    }
+
+    override fun uriAt(position: Int): String = "content://media/external/audio/media/$position"
+}
 
 /** Guards the shutdown of a scan outcome's ingest worker thread. */
 class LibraryScannerOutcomeTest {
@@ -85,9 +112,34 @@ class LibraryScannerOutcomeTest {
         try {
             /** Outcome whose library gets installed. */
             val outcome = ScanOutcome(fixture.ingest, fixture.final, emptyList())
-            outcome.complete()
+            runBlocking { outcome.complete() }
             outcome.close()
             assertTrue("completing the outcome stops its ingest", fixture.executor.isShutdown)
+        } finally {
+            fixture.close()
+        }
+    }
+
+    /** Putting a million-row list in place reads no row on the thread that installs it. */
+    @Test
+    fun puttingAMillionRowListInPlaceReadsNoRowOnTheCallingThread() {
+        val fixture = Fixture()
+        try {
+            /** Paths of the list the scan puts in place. */
+            val rows = CountedPaths(MILLION_ROWS, Thread.currentThread())
+            // Replacing the library lets the feed stop at its first append while the shared-prefix pass still reads
+            // every path, so the case counts the main thread's reads without building an index of a million paths.
+            fixture.service.replaceLibrary(AppendedPathsAndAddresses())
+            /** Outcome whose library gets installed. */
+            val outcome = ScanOutcome(
+                ingest = fixture.ingest,
+                final = FinalLibrary(fixture.final.built, unfed = rows, inFoundOrder = rows),
+                returned = emptyList(),
+            )
+            runBlocking { outcome.complete() }
+            outcome.close()
+            assertEquals("rows read on the calling thread", 0, rows.readOnCaller.get())
+            assertTrue("rows read off it: ${rows.readEverywhere.get()}", rows.readEverywhere.get() >= MILLION_ROWS)
         } finally {
             fixture.close()
         }
@@ -106,5 +158,14 @@ class LibraryScannerOutcomeTest {
             service.contains("outcome.ingest.complete"),
         )
         assertEquals("each load path calls complete on the outcome", 2, Regex("""outcome\.complete\(\)""").findAll(service).count())
+        assertEquals(
+            "each load path completes after the watcher installed the list",
+            2,
+            Regex("""val installed: Boolean = installs\.whole\(tracks\)""").findAll(service).count(),
+        )
+        assertFalse(
+            "complete runs inside the install lambda on the main thread",
+            service.contains(".also { outcome.complete() }"),
+        )
     }
 }

@@ -161,16 +161,16 @@ private const val COVER_LAYOUT_MAX_WIDTH_DP: Float = 600f
 /** Thickness of the seam drawn between content and the transport deck, and between a header and its list. */
 private val SEAM_THICKNESS: Dp = 1.dp
 
-// What:     `private val SECTION_GAP: Dp = 16.dp` is the canvas-colored gap above the unfolded transport deck.
+// What:     `internal val SECTION_GAP: Dp = 16.dp` is the canvas-colored gap above the unfolded transport deck.
 // Why:      The reference draws a 16dp canvas-colored gap between the folder picker and the deck, which
-//           separates them without a line.
+//           separates them without a line; Search's left pane reuses this same gap so its list ends at the same height.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const SECTION_GAP = "16dp";
 // ```
 /** Height of the canvas-colored gap between the folder picker and the transport deck on the unfolded screen. */
-private val SECTION_GAP: Dp = 16.dp
+internal val SECTION_GAP: Dp = 16.dp
 
 // What:     `private val TRUE_BLACK: Color = Color(0xFF000000)` is the dark canvas.
 // Why:      The dark theme paints a true-black canvas, so the deck's own dark ground stands out against it.

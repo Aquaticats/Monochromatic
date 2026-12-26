@@ -27,6 +27,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     parent_digest,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
 use serde_json::{
     Map,
@@ -48,6 +49,9 @@ const FAILED_AT_FIELD: &str = "failedAt";
 
 /// The field of a finished record that keeps the note its handler left.
 const NOTE_FIELD: &str = "note";
+
+/// The field of a finished record that keeps the clock reading it was settled by.
+const SETTLED_AT_FIELD: &str = "settledAt";
 
 /// The work directory of a repository.
 pub fn work_directory(git_dir: &Path) -> PathBuf {
@@ -353,6 +357,49 @@ impl WorkItem {
             );
         }
         return format!("{}\n", Value::Object(fields));
+    }
+
+    /// What:
+    ///  The clock reading a finished record's text carries,
+    ///  or nothing for a record settled before this release stamped one.
+    /// Why:
+    ///   The sweep of finished records judges a record of this boot by the monotonic clock it was settled on,
+    ///   so a wall clock that jumps does not remove a record a living command still waits for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const settledAt = (text) => ClaimTime.decode(JSON.parse(text).settledAt) ?? undefined;
+    /// ```
+    pub(crate) fn settled_at_of(text: &str) -> Option<ClaimTime> {
+        let value: Value = serde_json::from_str(text).ok()?;
+        let encoded: &str = value.get(SETTLED_AT_FIELD)?.as_str()?;
+        return ClaimTime::decode(encoded);
+    }
+
+    /// What:
+    ///  The record's text with the clock reading it was settled by written into it,
+    ///  keeping every other field.
+    /// Why:
+    ///   A finished record is read after the service settled it,
+    ///   and its file time is the time it was queued,
+    ///  not the time its work finished.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const stamped = (text, at) => JSON.stringify({ ...JSON.parse(text), settledAt: at.encode() }) + '\n';
+    /// ```
+    pub(crate) fn with_settled_reading(
+        text: &str,
+        at: &ClaimTime,
+    ) -> String {
+        let Ok(mut value) = serde_json::from_str::<Value>(text) else {
+            return text.to_owned();
+        };
+        let Some(fields) = value.as_object_mut() else {
+            return text.to_owned();
+        };
+        fields.insert(String::from(SETTLED_AT_FIELD), Value::from(at.encode()));
+        return format!("{value}\n");
     }
 
     /// What:

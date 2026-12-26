@@ -348,6 +348,37 @@ fn a_plain_copy_keeps_the_bytes_and_mode_and_refuses_a_missing_source() {
     remove(parent.as_path());
 }
 
+/// What a copy that is cut off leaves is as private as its source,
+///  because the destination has the source's permission bits while it is still empty:
+///  a new one,
+///  and one that was there with wider bits.
+#[test]
+fn a_plain_copy_has_the_mode_of_its_source_before_its_first_byte() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let parent: PathBuf = fixture("plain-file-copy-private");
+    let source: PathBuf = parent.join("private");
+    std::fs::write(source.as_path(), b"for one account").expect("source");
+    std::fs::set_permissions(source.as_path(), std::fs::Permissions::from_mode(0o600))
+        .expect("source mode");
+    let standing: PathBuf = parent.join("standing");
+    std::fs::write(standing.as_path(), b"older bytes").expect("standing destination");
+    std::fs::set_permissions(standing.as_path(), std::fs::Permissions::from_mode(0o644))
+        .expect("standing mode");
+    for destination in [parent.join("new"), standing] {
+        let (_input, output) =
+            opened_for_a_copy(source.as_path(), destination.as_path()).expect("the open copy");
+        let found: std::fs::Metadata = output.metadata().expect("destination metadata");
+        assert_eq!(found.len(), 0, "nothing was written yet");
+        assert_eq!(
+            found.permissions().mode() & 0o777,
+            0o600,
+            "{} is as private as its source",
+            destination.display()
+        );
+    }
+    remove(parent.as_path());
+}
+
 /// A link at the source is read through,
 ///  as a person may keep a setting of the repository elsewhere,
 ///  and a link at the destination is refused and its file left alone.
