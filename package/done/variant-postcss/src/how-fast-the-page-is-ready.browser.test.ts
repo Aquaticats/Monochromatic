@@ -53,9 +53,12 @@ const PAGE_NAME = 'done postcss variant';
 /**
  Most the page's processor time may be of an empty page's, as a multiple.
 
- Placeholder until five measurements of unchanged code set the bound: 100 times an empty page.
+ One and a half times the highest measured ratio, rounded up to a half: 1.5 times 2.61 is 3.915, rounded up to 4.
+ Measured 2026-12-26 on Google Cloud c3-highcpu-4 (4 vCPUs, 8 GiB) in asia-south2-a: five runs of five turns each in
+ Chromium only, ratios 2.48, 2.44, 2.61, 2.47 and 2.55; rounds from 2.40 to 2.77; fastest turns 36.2 to 38.0 ms
+ against 14.5 to 14.9 ms.
  */
-const MOST_TIMES = 100;
+const MOST_TIMES = 4;
 
 //endregion Constants
 

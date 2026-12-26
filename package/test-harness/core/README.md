@@ -101,7 +101,8 @@ with the spread and the machine recorded beside the constant.
 is the one fixture the two Done packages' search page speed tests read.
 It starts the package's own server on a free loopback port with a throwaway home and a disposable SQLite database,
 seeds made-up tasks through the create endpoint,
-and types the first search query until the made-up task's card is shown and can report the answer it saw.
+and types the first search query until the made-up task's card is shown,
+then reports the answer it saw.
 It lives here because both Done packages resolve this package's `/ts/*` source subpath,
 while neither package's TypeScript project includes the other package's folder.
 
