@@ -43,6 +43,17 @@ use super::{
     drop_target_server,
     lock_recovering,
 };
+/// Imports what one opening of songs carries.
+/// What:
+///     `Opened` holds the paths,
+///     the token that lets a window come to the front and whether to start playing.
+/// Why:
+///     Each drop on the running player goes into the delivery queue as one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Opened } from '../lib';
+/// ```
 use crate::Opened;
 /// Imports the shared delivery queue and open value.
 ///

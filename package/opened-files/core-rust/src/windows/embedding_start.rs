@@ -83,34 +83,64 @@ use std::time::{
 /// import * as client from './client';
 /// ```
 use super::client;
-/// Imports the drop callback type and server start.
+/// Imports the drop callback type.
 /// What:
-///     `DropDeliver` is the shared callback type;
-///     `start_drop_target_server` opens the COM apartment thread for the class.
+///     `DropDeliver` is the shared callback type.
 /// Why:
 ///     Here the class is served before any holder exists because Windows started this process with `-Embedding`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { type DropDeliver } from './drop_target';
-/// import { startDropTargetServer } from './drop_target_server';
 /// ```
 use super::drop_target::DropDeliver;
-use super::drop_target_server;
-use super::drop_target_server::DropTargetServer;
-/// Imports the pipe address and the pipe creation result.
+/// Imports the file that serves the drop target class.
 /// What:
-///     `PipeAddress` holds the pipe name and permission list;
-///     `CreatePipeFailure` classifies a failed first-instance create.
+///     `drop_target_server::start_drop_target_server` registers the class with COM on a thread of its own.
 /// Why:
-///     When no holder exists this process creates the pipe as the first start.
+///     Windows waits for this class after it started the program with `-Embedding`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as dropTargetServer from './drop_target_server';
+/// ```
+use super::drop_target_server;
+/// Imports the running class server.
+/// What:
+///     `DropTargetServer` is what a started server is held by;
+///     its `stop` takes the class back.
+/// Why:
+///     The server must stop before this process ends or hands its list on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DropTargetServer } from './drop_target_server';
+/// ```
+use super::drop_target_server::DropTargetServer;
+/// Imports the file that names the pipe.
+/// What:
+///     `pipe_identity::address_of` makes the address from the application id and the person signed in.
+/// Why:
+///     Every start of the same person must come to the same name,
+///     and no other person's start may.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipeIdentity from './pipe_identity';
+/// ```
+use super::pipe_identity;
+/// Imports the type of a pipe address.
+/// What:
+///     `PipeAddress` holds the name of the pipe and who may open it.
+/// Why:
+///     The same address first looks for a running player and then,
+///     when there is none,
+///     names the pipe this process opens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { PipeAddress } from './pipe_identity';
-/// import { type CreatePipeFailure } from './server';
 /// ```
-use super::pipe_identity;
 use super::pipe_identity::PipeAddress;
 /// Imports the listening-pipe creation call.
 /// What:
@@ -123,6 +153,17 @@ use super::pipe_identity::PipeAddress;
 /// import * as server from './server';
 /// ```
 use super::server;
+/// Imports the reasons why a pipe was not created.
+/// What:
+///     `CreatePipeFailure` tells a name that another process holds from every other failure.
+/// Why:
+///     A held name means that a player started in the meantime and can take the list;
+///     any other failure means that this process plays without a pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CreatePipeFailure } from './server';
+/// ```
 use super::server::CreatePipeFailure;
 /// Imports the holder construction and type.
 /// What:
@@ -139,6 +180,17 @@ use super::{
     Holder,
     holder_from_pipe,
 };
+/// Imports what one opening of songs carries.
+/// What:
+///     `Opened` holds the paths,
+///     the token that lets a window come to the front and whether to start playing.
+/// Why:
+///     The dropped list is put into the delivery queue as one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Opened } from '../lib';
+/// ```
 use crate::Opened;
 /// Imports the shared delivery queue and what one open carries.
 /// What:

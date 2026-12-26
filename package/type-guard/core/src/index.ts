@@ -3,11 +3,10 @@
 
  Every guard here answers one question the type system cannot: whether a value
  read from JSON, a network response or a caught throw matches a shape the
- caller may then use. `@sindresorhus/is` supplies the primitive predicates;
- this package owns only the guards the library does not hold, so the shapes
- this repository narrows on stay one spelling each instead of one per module.
+ caller may then use. The checks use the language's own predicates, so loading a
+ guard loads no library, and the shapes this repository narrows on stay one
+ spelling each instead of one per module.
 
- `is-record.ts` and `is-unknown-array.ts` import only from `@sindresorhus/is`;
  `has-error-code.ts` and `error-code-in.ts` build on `is-errno-exception.ts`,
  so the requirement that a value be a real error has one body. This module
  re-exports all five.

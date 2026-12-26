@@ -123,7 +123,7 @@ fn unfinished_measurement_keeps_fallback_then_later_result_swaps_gain() {
     let fallback = fallback_track_gain();
     // What:     `controller.gain_change.start_track(48_000, 2, fallback);`. Seed current gain to fallback.
     // Why:      This is the state after loading an uncached track.
-    controller.gain_change.start_track(48_000, 2, fallback);
+    controller.audio.start_track(48_000, 2, fallback);
     // What:     `let (sender, receiver) = mpsc::channel();`. Create a manual one-shot
     //           channel for a future peak result.
     // Why:      Keep measurement pending through the short timeout, then send a result.
@@ -140,7 +140,7 @@ fn unfinished_measurement_keeps_fallback_then_later_result_swaps_gain() {
 
     // What:     `assert!(approx_eq(controller.gain_change.current_gain(), fallback));`. Gain stayed fallback.
     // Why:      Timeout must not invent or clear a measured gain.
-    assert!(approx_eq(controller.gain_change.current_gain(), fallback));
+    assert!(approx_eq(controller.audio.current_gain(), fallback));
     // What:     `assert!(controller.pending_peak.is_some());`. Pending receiver remains.
     // Why:      A later measurement result should still be able to swap gain.
     assert!(controller.pending_peak.is_some());
@@ -162,7 +162,7 @@ fn unfinished_measurement_keeps_fallback_then_later_result_swaps_gain() {
     assert!(controller.poll_pending_peak());
     // What:     `assert!(approx_eq(controller.gain_change.target_gain(), 0.5));`. The measured gain landed.
     // Why:      Future decoded samples now use the measured value.
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.5));
+    assert!(approx_eq(controller.audio.target_gain(), 0.5));
     // What:     `assert!(controller.pending_peak.is_none());`. Receiver was consumed.
     // Why:      The current measurement is complete.
     assert!(controller.pending_peak.is_none());
@@ -183,7 +183,7 @@ fn stale_generation_result_is_ignored() {
     let fallback = fallback_track_gain();
     // What:     `controller.gain_change.start_track(48_000, 2, fallback);`. Seed fallback state.
     // Why:      Stale result should leave this value untouched.
-    controller.gain_change.start_track(48_000, 2, fallback);
+    controller.audio.start_track(48_000, 2, fallback);
     // What:     `let (sender, receiver) = mpsc::channel();`. Create a manual channel.
     // Why:      Feed one stale result to the controller.
     let (sender, receiver) = mpsc::channel();
@@ -209,7 +209,7 @@ fn stale_generation_result_is_ignored() {
     assert!(!controller.poll_pending_peak());
     // What:     `assert!(approx_eq(controller.gain_change.current_gain(), fallback));`. Gain stayed fallback.
     // Why:      Old track results must not affect the current track.
-    assert!(approx_eq(controller.gain_change.current_gain(), fallback));
+    assert!(approx_eq(controller.audio.current_gain(), fallback));
     // What:     `assert!(controller.pending_peak.is_none());`. The stale pending result
     //           was consumed and cleared.
     // Why:      There is no useful result left in that receiver.
@@ -228,7 +228,7 @@ fn play_start_does_not_wait_for_pending_peak() {
     controller.peak_generation = 3;
     // What:     `controller.gain_change.start_track(48_000, 2, fallback_track_gain());`. Seed the fallback gain.
     // Why:      This is the state of a track whose measurement is still in flight.
-    controller.gain_change.start_track(48_000, 2, fallback_track_gain());
+    controller.audio.start_track(48_000, 2, fallback_track_gain());
     // What:     `let (sender, receiver) = mpsc::channel();`. Create a manual channel and keep the sender open.
     // Why:      The measurement stays pending when playback starts. The old start path blocked on it for one second.
     let (sender, receiver) = mpsc::channel();
@@ -249,7 +249,7 @@ fn play_start_does_not_wait_for_pending_peak() {
 
     // What:     `assert!(controller.playing);`. Playback is on.
     // Why:      Starting must not be refused because the gain is not known yet.
-    assert!(controller.playing);
+    assert!(controller.audio.is_playing());
     // What:     `assert!(blocked_for < Duration::from_millis(500));`. The start returned well inside the old one-second wait.
     // Why:      A timing bound is the only way to tell a blocking start from a non-blocking one, since both leave the same state.
     assert!(
@@ -258,7 +258,7 @@ fn play_start_does_not_wait_for_pending_peak() {
     );
     // What:     `assert!(approx_eq(controller.gain_change.current_gain(), fallback_track_gain()));`. Fallback gain stays in place.
     // Why:      Playback starts with the safe ceiling until the exact gain arrives.
-    assert!(approx_eq(controller.gain_change.current_gain(), fallback_track_gain()));
+    assert!(approx_eq(controller.audio.current_gain(), fallback_track_gain()));
     // What:     `assert!(controller.pending_peak.is_some());`. The measurement is still pending.
     // Why:      Nothing has been dropped; the engine loop will poll it.
     assert!(controller.pending_peak.is_some());
@@ -277,7 +277,7 @@ fn play_start_does_not_wait_for_pending_peak() {
     // What:     `assert!(controller.poll_pending_peak());`. The engine loop's poll applies it.
     // Why:      The swap happens after start, not during it.
     assert!(controller.poll_pending_peak());
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.5));
+    assert!(approx_eq(controller.audio.target_gain(), 0.5));
     assert!(controller.pending_peak.is_none());
 }
 
@@ -470,7 +470,7 @@ fn skipped_measurements_clear_only_the_matching_failure_and_never_change_gain() 
             assert!(!controller.poll_pending_peak());
             assert_eq!(controller.previous_peaks.len(), 1);
         }
-        let original_gain = controller.gain_change.current_gain();
+        let original_gain = controller.audio.current_gain();
         let decision = test_decision(original_gain / 2.0);
         sender.send(PeakGainResult {
             generation: controller.peak_generation,
@@ -482,7 +482,7 @@ fn skipped_measurements_clear_only_the_matching_failure_and_never_change_gain() 
         controller.retire_pending_peak();
         assert!(!controller.poll_pending_peak());
         assert!(controller.previous_peaks.is_empty());
-        assert_eq!(controller.gain_change.current_gain(), original_gain);
+        assert_eq!(controller.audio.current_gain(), original_gain);
         assert_eq!(
             controller.reported_unplayable.lock().expect("history").contains_key(&path),
             !cleared,

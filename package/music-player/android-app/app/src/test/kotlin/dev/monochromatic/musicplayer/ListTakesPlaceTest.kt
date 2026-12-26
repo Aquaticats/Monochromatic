@@ -91,8 +91,8 @@ class ListTakesPlaceTest {
         runBlocking { scanning.await() }.use { outcome ->
             controller.keepingTheLookedAtRow {
                 controller.finishBuilt(outcome.final!!.built, Session(), feedSearch = false)
-                outcome.complete()
             }
+            runBlocking { outcome.complete() }
         }
     }
 

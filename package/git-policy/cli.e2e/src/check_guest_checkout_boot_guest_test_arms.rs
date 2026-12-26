@@ -20,18 +20,6 @@
 /// import { armEnvironment } from './build.ts';
 /// ```
 use crate::check_guest_checkout_boot_build_scripts::arm_environment;
-use crate::check_guest_checkout_boot_constants::{
-    CHECKOUT_DATASET,
-    CHECKOUT_PATH,
-    CONTAINER_DATASET,
-    CRATE_PACKAGE,
-    INSTALLED_PROGRAM,
-    OPEN_ZFS_LIBRARY,
-    OPEN_ZFS_PATH,
-    OPEN_ZFS_SBIN,
-    POOL,
-    RELEASE_BINARY,
-};
 /// Import the guest fixture paths the arm scripts below spell.
 /// What:
 ///     `CHECKOUT_DATASET` and `CHECKOUT_PATH` are the encrypted checkout dataset and where it mounts;
@@ -52,6 +40,18 @@ use crate::check_guest_checkout_boot_constants::{
 /// ```ts
 /// import { checkoutDataset, checkoutPath, containerDataset, cratePackage, installedProgram, openZfsLibrary, openZfsPath, openZfsSbin, pool, releaseBinary } from './fixture.ts';
 /// ```
+use crate::check_guest_checkout_boot_constants::{
+    CHECKOUT_DATASET,
+    CHECKOUT_PATH,
+    CONTAINER_DATASET,
+    CRATE_PACKAGE,
+    INSTALLED_PROGRAM,
+    OPEN_ZFS_LIBRARY,
+    OPEN_ZFS_PATH,
+    OPEN_ZFS_SBIN,
+    POOL,
+    RELEASE_BINARY,
+};
 /// Import the shell words that set a guest build's jobs and codegen units.
 /// What:
 ///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;

@@ -456,9 +456,9 @@ fn a_paused_selected_file_that_is_replaced_is_loaded_again_and_a_playing_one_is_
         "the paused selection follows the new file"
     );
     assert!(rig.controller.source.is_some());
-    assert!(!rig.controller.playing, "and it stays paused");
+    assert!(!rig.controller.audio.is_playing(), "and it stays paused");
     rig.controller.handle_command(Command::Play);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     rig.put("a.flac", "tone.opus");
     rig.controller.handle_command(Command::Rescan);
     let third = rig
@@ -470,7 +470,7 @@ fn a_paused_selected_file_that_is_replaced_is_loaded_again_and_a_playing_one_is_
         third.1, second.1,
         "a playing track follows its new file too (D113)"
     );
-    assert!(rig.controller.playing, "and keeps playing");
+    assert!(rig.controller.audio.is_playing(), "and keeps playing");
 }
 
 /// Tests of the refresh from the paths the watcher names,

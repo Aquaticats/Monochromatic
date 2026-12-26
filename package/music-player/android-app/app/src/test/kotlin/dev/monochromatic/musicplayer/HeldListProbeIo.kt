@@ -9,6 +9,24 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `Uri` is Android's parsed address type.
+// Why:      the shared synthetic rows build track addresses the way the pieces test does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the built-in URL
+// ```
+import android.net.Uri
+
+// What:     `DocumentsContract` builds a document address from a tree and an id.
+// Why:      the shared synthetic rows are shaped like a provider's addresses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: an Android API
+// ```
+import android.provider.DocumentsContract
+
 // What:     `InputStream` is the base type of a byte source the test wraps.
 // Why:      the counting input stream passes every read to a real file stream.
 //
@@ -119,4 +137,49 @@ internal class CountingOutput(
     }
 
     override fun close() = inner.close()
+}
+
+/** Appends [value] as [width] decimal digits, padding with zeroes on the left. */
+internal fun appendPadded(builder: StringBuilder, value: Int, width: Int) {
+    /** Place value of the leftmost digit. */
+    var divisor: Int = 1
+    /** Digits placed so far. */
+    var placed: Int = 1
+    while (placed < width) {
+        divisor *= 10
+        placed += 1
+    }
+    /** Digits of [value] still to place. */
+    var left: Int = value
+    while (divisor > 0) {
+        // `digit` is this place's decimal digit, from 0 to 9.
+        /** This place's decimal digit. */
+        val digit: Int = left / divisor
+        builder.append(('0' + digit))
+        left -= digit * divisor
+        divisor /= 10
+    }
+}
+
+/** A list of a million rows that makes each pair when it is asked, so the test holds no strings of its own. */
+internal class SyntheticRows(private val count: Int, private val folder: String) : AbstractList<Pair<String, String>>() {
+    /** The folder parsed once for the whole list. */
+    private val tree: Uri = Uri.parse(folder)
+
+    override val size: Int get() = count
+
+    override fun get(index: Int): Pair<String, String> {
+        /** Builds this row's document id without a formatter's temporary objects. */
+        val id = StringBuilder("document-")
+        appendPadded(id, index, 8)
+        /** Builds this row's display path. */
+        val path = StringBuilder("Artist ")
+        appendPadded(path, index / 120, 4)
+        path.append("/Album ")
+        appendPadded(path, index / 12 % 10, 2)
+        path.append("/Song ")
+        appendPadded(path, index, 8)
+        path.append(".flac")
+        return DocumentsContract.buildDocumentUriUsingTree(tree, id.toString()).toString() to path.toString()
+    }
 }

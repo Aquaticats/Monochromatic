@@ -41,7 +41,10 @@ use std::sync::Arc;
 /// ```ts
 /// // performance.now() and plain numbers of milliseconds
 /// ```
-use std::time::Instant;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///     `use crate::engine::Control;`.
@@ -88,6 +91,15 @@ pub(super) use sound_output_recovery::{
     Recovery,
     SETTLE_AFTER_LOSS,
 };
+
+/// How long an open output may go without asking the callback for samples,
+/// while a track plays and is neither draining nor paused,
+/// before the output counts as lost.
+///
+/// The owner's rule for round 2;
+/// a choice,
+/// not a measurement.
+const NOT_ASKED_FOR_SAMPLES_FOR_LOSS: Duration = Duration::from_secs(1);
 
 /// What:
 ///     The other waits of the same package,
@@ -164,6 +176,7 @@ pub(super) fn tend_output<O: AudioOutput>(
     control: &Arc<Control>,
     now: Instant,
 ) {
+    note_output_stopped_asking(state, control, now);
     note_lost(state, now);
     // What:     `let Some(recovery) = ... else { return; };` takes the value out of the optional,
     //           or leaves the function when there is none.
@@ -187,6 +200,44 @@ pub(super) fn tend_output<O: AudioOutput>(
     }
 }
 
+/// Watches the open output's ask counter and raises its lost flag when it
+/// has not asked for samples for one second while a track plays.
+///
+/// Pause is told apart by the play gate,
+/// draining by the decode-done and ended flags,
+/// and a slow drive by the callback still asking while the ring is empty.
+fn note_output_stopped_asking<O: AudioOutput>(
+    state: &mut WorkerState<O>,
+    control: &Arc<Control>,
+    now: Instant,
+) {
+    let Some(flag) = state.lost.clone() else {
+        state.asks_unchanged_since = None;
+        return;
+    };
+    let asks = control.callback_asks.load(Ordering::Relaxed);
+    let playing = control.playing.load(Ordering::Acquire);
+    let draining =
+        control.decode_done.load(Ordering::Acquire) || control.ended.load(Ordering::Acquire);
+    if !playing || draining || state.recovery.is_some() {
+        state.asks_seen = asks;
+        state.asks_unchanged_since = None;
+        return;
+    }
+    if asks != state.asks_seen {
+        state.asks_seen = asks;
+        state.asks_unchanged_since = Some(now);
+        return;
+    }
+    let Some(since) = state.asks_unchanged_since else {
+        state.asks_unchanged_since = Some(now);
+        return;
+    };
+    if now.duration_since(since) >= NOT_ASKED_FOR_SAMPLES_FOR_LOSS {
+        flag.store(true, Ordering::Release);
+    }
+}
+
 /// A play,
 /// a seek or a load asks for the output at once.
 /// Only an output still settling after a loss makes them wait,
@@ -196,6 +247,9 @@ pub(super) fn ask_for_output<O: AudioOutput>(
     control: &Arc<Control>,
     now: Instant,
 ) {
+    // A press, a seek or a load starts a fresh second on the open stream.
+    state.asks_seen = control.callback_asks.load(Ordering::Relaxed);
+    state.asks_unchanged_since = None;
     // What:     `.as_mut()` borrows the value inside the optional to change it.
     // Why:      With no stretch running there is nothing to ask for.
     //

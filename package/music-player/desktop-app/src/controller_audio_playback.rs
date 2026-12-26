@@ -11,18 +11,6 @@
 //! split from `src/controller_audio.rs` to stay within the line budget.
 
 /// What:
-///      `use ringbuf::traits::Producer` brings the ring buffer's push methods into scope.
-/// Why:
-///      Samples are pushed into the buffer the output handed over,
-///  and `push_slice` is a trait method.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no equivalent: importing an interface to unlock .pushSlice()
-/// ```
-use ringbuf::traits::Producer;
-
-/// What:
 ///     `Readiness` says whether a held file's next bytes are there,
 ///     coming,
 ///     or failing.
@@ -101,18 +89,6 @@ use crate::decode::AudioSpec;
 /// import { fileNameOf } from "./playback";
 /// ```
 use crate::playback::file_name_of;
-/// What:
-///      `use monochromatic_sound_engine::process_sample` brings the per-sample gain and clamp stage
-///      from the sound engine crate (`package/sound-engine/core-rust`).
-/// Why:
-///      Every sample pushed through the output is gained and clamped there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { processSample } from "monochromatic-sound-engine";
-/// ```
-use monochromatic_sound_engine::process_sample;
-
 /// What:
 ///      `impl Controller` with the four methods that announce the playing track,
 ///  seek,
@@ -214,7 +190,7 @@ impl Controller {
     ) {
         // What is to be heard goes first: background readers wait from here until the sound ring is full.
         self.heard_until_sound = Some(self.shared_by_sweeps.turns.heard.raise());
-        // What:     `let spec: AudioSpec = if self.staged.is_some() { ... } else { ... };`
+        // What:     `let spec: AudioSpec = if self.audio.has_staged() { ... } else { ... };`
         //           picks the stream format while seeking and returns the level to what was heard:
         //           in the staged case it reopens and seeks the audible track before committing the
         //           switch back; in the plain case it seeks the current decoder.
@@ -227,7 +203,7 @@ impl Controller {
         // if (this.staged) { /* reopen audible track, seek it, commit, rewind old tail */ spec = oldSpec; }
         // else { spec = this.spec; seek source; rewind ring + pending; }
         // ```
-        let spec: AudioSpec = if self.staged.is_some() {
+        let spec: AudioSpec = if self.audio.has_staged() {
             // What:     `let Some(path) = self.queue.current_path().cloned() else { return; };`
             //           copies the audible track's path out of the queue, or stops when none is selected.
             // Why:      The staged next track is not what the seek bar names, so it is the audible file that is reopened.
@@ -291,29 +267,20 @@ impl Controller {
             // ```ts
             // const staged = this.staged; this.staged = null; if (!staged) return;
             // ```
-            let Some(staged) = self.staged.take() else {
+            let Some(previous_spec) = self.audio.audible_spec() else {
                 return;
             };
             tracing::info!(path = %path.display(), "seek while the next track was staged; back to the audible track");
-            // What:     `let previous_spec = staged.previous_spec;` copies the audible track's format
-            //           before the staged record is consumed by the commit.
-            // Why:      The reconfigure and clock restart below need that format after the commit.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const previousSpec = staged.previousSpec;
-            // ```
-            let previous_spec = staged.previous_spec;
-            // What:     `self.install_audible_after_staging(staged, source);` restores the audible
+            // What:     `self.install_audible_after_staging(source);` restores the audible
             //           track's saved gain change, rewound by its unheard queued tail, and its decoder.
             // Why:      The old track's level must continue from the last old frame heard,
             //           not from its decoded end and not from the next track's frames.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.installAudibleAfterStaging(staged, source);
+            // this.installAudibleAfterStaging(source);
             // ```
-            self.install_audible_after_staging(staged, source);
+            self.install_audible_after_staging(source);
             // What:     `previous_spec` is the matched expression value of this branch.
             // Why:      The format to reconfigure from belongs to the audible track restored above.
             //
@@ -331,7 +298,7 @@ impl Controller {
             // ```ts
             // const spec = this.spec; if (!spec) return;
             // ```
-            let spec = match self.spec {
+            let spec = match self.audio.spec() {
                 // What:     `Some(s) => s`. Copy the spec (`AudioSpec` is `Copy`).
                 // Why:      No borrow held.
                 //
@@ -402,7 +369,7 @@ impl Controller {
             // ```ts
             // this.gainChange.rewindFrames(unheardFrames);
             // ```
-            self.gain_change.rewind_frames(unheard_frames);
+            self.audio.rewind_frames(unheard_frames);
             // What:     `spec` is the matched expression value of this branch.
             // Why:      The current track's format drives the reconfigure and clock restart below.
             //
@@ -431,8 +398,7 @@ impl Controller {
         // ```ts
         // this.pending = []; this.pendingPos = 0;
         // ```
-        self.pending.clear();
-        self.pending_pos = 0;
+        self.audio.clear_pending();
 
         // What:     `self.clock.restart((secs * spec.rate as f64) as u64);`. Convert the
         //           target seconds to a frame count (`as u64` truncates the float) and count from the
@@ -476,7 +442,7 @@ impl Controller {
         // ```ts
         // if (!this.playing) return false;
         // ```
-        if !self.playing {
+        if !self.audio.is_playing() {
             // No sound is coming, so nothing holds the background readers back.
             self.heard_until_sound = None;
             return false;
@@ -505,7 +471,7 @@ impl Controller {
         // ```ts
         // if (!this.producer || !this.source) return false;
         // ```
-        if self.producer.is_none() || self.source.is_none() {
+        if !self.audio.has_producer() || self.source.is_none() {
             return false;
         }
 
@@ -517,61 +483,35 @@ impl Controller {
         // ```ts
         // if (this.pendingPos < this.pending.length) { ... }
         // ```
-        if self.pending_pos < self.pending.len() {
-            // What:     `let pushed = if let Some(producer) = self.producer.as_mut() { producer.push_slice(&self.pending[self.pending_pos..]) } else { 0 };`.
-            //           Push the unsent tail; `push_slice` returns how many were accepted.
-            //           `&self.pending[a..]` borrows a sub-slice (disjoint from the producer).
-            // Why:      Make progress draining `pending`.
+        if self.audio.has_pending() {
+            // What:     `let push = self.audio.push_pending();` pushes the carryover tail into the ring.
+            // Why:      Leftover samples from last time come before any new decoding.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const pushed = this.producer.pushSlice(this.pending.slice(this.pendingPos));
+            // const push = this.audio.pushPending();
             // ```
-            let pushed = if let Some(producer) = self.producer.as_mut() {
-                producer.push_slice(&self.pending[self.pending_pos..])
-            } else {
-                0
-            };
-            // What:     `self.pending_pos += pushed;`. Advance the sent cursor.
-            // Why:      Track what is left.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.pendingPos += pushed;
-            // ```
-            self.pending_pos += pushed;
-            // A ring that takes no more is full.
-            if self.pending_pos < self.pending.len() {
+            let push = self.audio.push_pending();
+            // A ring that took no more is full.
+            if push.ring_is_full {
                 self.heard_until_sound = None;
             }
-            // What:     `if self.pending_pos >= self.pending.len() { self.pending.clear(); self.pending_pos = 0; }`.
-            //           Fully drained -> reset the buffer.
-            // Why:      Ready to decode next time.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (this.pendingPos >= this.pending.length) { this.pending = []; this.pendingPos = 0; }
-            // ```
-            if self.pending_pos >= self.pending.len() {
-                self.pending.clear();
-                self.pending_pos = 0;
-            }
-            // What:     `self.record_pushed(pushed);`. Count the pushed frames.
+            // What:     `self.record_pushed(push.pushed_samples);` counts the pushed frames.
             // Why:      The audible position is pushed minus what is still queued in the ring.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.recordPushed(pushed);
+            // this.recordPushed(push.pushedSamples);
             // ```
-            self.record_pushed(pushed);
-            // What:     `return pushed > 0;`. Did work only if something was pushed.
+            self.record_pushed(push.pushed_samples);
+            // What:     `return push.pushed_samples > 0;` says whether anything moved.
             // Why:      Tell the caller whether to sleep.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return pushed > 0;
+            // return push.pushedSamples > 0;
             // ```
-            return pushed > 0;
+            return push.pushed_samples > 0;
         }
 
         // What:     `let decoded = if let Some(source) = self.source.as_mut() { source.next_chunk() } else { return false; };`.
@@ -608,7 +548,7 @@ impl Controller {
             return false;
         };
 
-        // What:     `let mut chunk = match decoded { ... };`. Unwrap; on error, log, start the
+        // What:     `let chunk = match decoded { ... };`. Unwrap; on error, log, start the
         //           end-of-track drain, and report work done. `mut` because the samples are gained in
         //           place below.
         // Why:      Handle decode failures without crashing.
@@ -617,7 +557,7 @@ impl Controller {
         // ```ts
         // let chunk; try { chunk = decoded; } catch (e) { console.error(e); this.beginTrackEnd(); return true; }
         // ```
-        let mut chunk = match decoded {
+        let chunk = match decoded {
             // What:     `Ok(c) => c`. The decoded samples.
             // Why:      Continue.
             //
@@ -658,61 +598,26 @@ impl Controller {
             return true;
         }
 
-        // What:     Apply the track gain through the late-gain movement at unit user volume.
-        // Why:      A measured gain that arrives during the track moves the level by at most 1 dB per second;
-        //           the desktop player has no user volume.
+        // What:     `let push = self.audio.push_chunk(chunk);` gains, clamps and pushes the decoded chunk,
+        //           keeping the tail a full ring did not take as carryover.
+        // Why:      Every sample reaches the output through the level movement and the clamp.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.gainChange.process(chunk, 1.0);
+        // const push = this.audio.pushChunk(chunk);
         // ```
-        self.gain_change.process(&mut chunk, 1.0);
-        // What:     Run every sample through the output stage's clamp with unit gain.
-        // Why:      The hard clamp against measurement error and overshoot stays in one tested place.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (let i = 0; i < chunk.length; i++) chunk[i] = processSample(chunk[i], 1.0);
-        // ```
-        for sample in chunk.iter_mut() {
-            *sample = process_sample(*sample, 1.0);
-        }
-
-        // What:     `let pushed = if let Some(producer) = self.producer.as_mut() { producer.push_slice(&chunk) } else { 0 };`.
-        //           Push the gained chunk; `push_slice` returns the accepted count.
-        // Why:      Feed the audio thread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const pushed = this.producer.pushSlice(chunk);
-        // ```
-        let pushed = if let Some(producer) = self.producer.as_mut() {
-            producer.push_slice(&chunk)
-        } else {
-            0
-        };
-        // What:     `self.record_pushed(pushed);`. Count the pushed frames.
+        let push = self.audio.push_chunk(chunk);
+        // What:     `self.record_pushed(push.pushed_samples);` counts the pushed frames.
         // Why:      The audible position is pushed minus what is still queued in the ring.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.recordPushed(pushed);
+        // this.recordPushed(push.pushedSamples);
         // ```
-        self.record_pushed(pushed);
-        // What:     `if pushed < chunk.len() { self.pending = chunk; self.pending_pos = pushed; }`.
-        //           Stash the remainder if the buffer could not take all of it (MOVES
-        //           `chunk` into `self.pending`).
-        // Why:      Push the rest next cycle instead of dropping samples.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (pushed < chunk.length) { this.pending = chunk; this.pendingPos = pushed; }
-        // ```
-        if pushed < chunk.len() {
-            // The ring is full.
+        self.record_pushed(push.pushed_samples);
+        // The ring is full when samples still wait.
+        if push.ring_is_full {
             self.heard_until_sound = None;
-            self.pending = chunk;
-            self.pending_pos = pushed;
         }
         // What:     `true`. We decoded and pushed: work was done. Tail expression -> return.
         // Why:      Caller should not sleep.

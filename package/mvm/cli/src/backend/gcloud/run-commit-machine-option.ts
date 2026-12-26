@@ -62,6 +62,7 @@ import {
 import {
   NO_RUN_COMMIT_TEMPLATE_DISK,
 } from './run-commit-templates.ts';
+import { newWriteRequestId, } from './gcloud-https-write-requests.ts';
 import {
   runGcloud,
 } from './runner.ts';
@@ -195,6 +196,10 @@ export async function tryGcloudRunCommitOption({
       route: setup.route,
     },),
   ];
+  /**
+   Request id of this create wish, kept for every retry of it.
+   */
+  const requestId = newWriteRequestId();
   for (;;) {
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
@@ -205,6 +210,7 @@ export async function tryGcloudRunCommitOption({
     const answer = await runGcloud({
       args: createArgs,
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+      requestId,
       signal: abort.signal,
     },);
     if (state.interrupted !== undefined)
