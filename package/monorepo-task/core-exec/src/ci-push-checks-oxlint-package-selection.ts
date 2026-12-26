@@ -413,7 +413,7 @@ export async function decideOxlintCheck({
         /**
          The workflow's part, read only when the range has both ends.
          */
-        const workflowJob = (headCommit === undefined) || (textAt === undefined)
+        const workflowJob = ((headCommit === undefined) || (textAt === undefined))
           ? {}
           : await workflowJobChangeOfRange({
             changed,

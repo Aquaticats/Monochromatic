@@ -15,13 +15,11 @@ import {
   orderedFoldersOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
-import {
-  selectTestedPackages,
-  type CommitTextReader,
-  type CommitTextsReader,
-} from './ci-push-checks-package-tests-selection-of-a-range.ts';
+import { selectTestedPackages, } from './ci-push-checks-package-tests-selection-of-a-range.ts';
 import type {
   ChangedPaths,
+  CommitTextReader,
+  CommitTextsReader,
   RecordState,
 } from './ci-push-checks-types.ts';
 import {
@@ -40,11 +38,11 @@ export {
 
 export { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 
-export {
-  selectTestedPackages,
-  type CommitTextReader,
-  type CommitTextsReader,
-} from './ci-push-checks-package-tests-selection-of-a-range.ts';
+export { selectTestedPackages, } from './ci-push-checks-package-tests-selection-of-a-range.ts';
+export type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-types.ts';
 
 //region Constants
 
@@ -144,7 +142,7 @@ export async function decidePackageTestsCheck({
       }: {
         readonly changed: ChangedPaths;
         readonly redPackages: readonly string[];
-      },): Promise<ReturnType<typeof selectTestedPackages> extends Promise<infer T> ? T : never> {
+      },): Promise<PackageSelection> {
         /**
          The file import graph of the commit, when the plan supplies one.
          */

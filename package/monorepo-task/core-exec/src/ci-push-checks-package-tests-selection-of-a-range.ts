@@ -8,6 +8,7 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import { packageListChangesAmongShared, } from './ci-push-checks-package-list-changes.ts';
 import { contentInputsImpactOfRange, } from './ci-push-checks-package-tests-content-inputs.ts';
 import {
   manifestFallbackFoldersOf,
@@ -41,28 +42,14 @@ import {
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
+  type CommitTextReader,
+  type CommitTextsReader,
 } from './ci-push-checks-types.ts';
 import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 import {
   pathsForSharedInputsOf,
   type RootBuildImpact,
 } from './ci-push-checks-what-a-root-build-change-reaches.ts';
-
-/**
- Reads one file's text at one commit, or an empty string when the commit holds no such file.
- */
-export type CommitTextReader = (request: {
-  readonly commit: string;
-  readonly path: string;
-},) => Promise<string>;
-
-/**
- Reads many files' texts at one commit in one answer, or an empty map when the commit holds none.
- */
-export type CommitTextsReader = (request: {
-  readonly commit: string;
-  readonly paths: readonly string[];
-},) => Promise<ReadonlyMap<string, string>>;
 
 /**
  The packages one range tests: the changed ones, those whose resolved dependencies changed, every package that depends on
@@ -145,13 +132,28 @@ export async function selectTestedPackages({
     catalogueWasRead: catalogue.retasked !== undefined,
     rootInputsShared,
   },);
+  /**
+   The changed lists this check loaded, read by their entries.
+   */
+  const listChanges = await packageListChangesAmongShared({
+    paths,
+    sharedPatterns: shared,
+    jobFiles: testable.jobFiles,
+    start: changed.start,
+    headCommit,
+    textAt,
+  },);
   if ((changed.start === WHOLE_TREE_START)
     || pathsForSharedInputsOf({
       paths,
       rootBuildWasRead: rootBuild !== undefined,
     },)
       .some(function isShared(path: string,): boolean {
-        return isAmongSharedPaths({
+        /**
+         The lists that were read, which no longer select every package.
+         */
+        const { readPaths, } = listChanges;
+        return (!readPaths.has(path,)) && isAmongSharedPaths({
           path,
           patterns: shared,
         },);
@@ -311,6 +313,7 @@ export async function selectTestedPackages({
         },),
         ...(rootBuild?.listed ?? []),
         ...content.listed,
+        ...listChanges.listed,
         ...(catalogue.retasked ?? []),
       ].filter(function isTested(folder: string,): boolean {
         return testable.tested

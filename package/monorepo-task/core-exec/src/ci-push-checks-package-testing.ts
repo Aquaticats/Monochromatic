@@ -31,12 +31,19 @@ export {
 export { boundedLinesWriter, } from './pass-on-output-with-long-lines-cut.ts';
 export {
   failingLinesOf,
+  PART_LIMIT_MILLISECONDS,
+  partRedReasonOf,
   redReasonOf,
   runStreamed,
   typeCheckRedReasonOf,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
+export {
+  filePartCommandOf,
+  runPackageTestFiles,
+  type PackageTestFilesRunner,
+} from './ci-push-checks-package-test-files-run.ts';
 export {
   decidePackageTestsCheck,
   graphWithTaskEdges,
@@ -59,8 +66,46 @@ export {
   packageTestsShardCountOf,
   packageTestsShardFoldersOf,
   packageTestsShardMatrixOf,
+  packageTestsShardWorksOf,
   testedPackageMillisecondsOf,
 } from './ci-push-checks-package-tests-shards.ts';
+export {
+  PACKAGE_PART_TARGET_MILLISECONDS,
+  partitionOfPackageTestFiles,
+  partitionProblemsOf,
+  type PackageTestPart,
+  type PackageTestPartition,
+} from './ci-push-checks-package-test-parts.ts';
+export {
+  averageFileMillisecondsOf,
+  fileMillisecondsOf,
+  packageMeasuredMillisecondsOf,
+  packageTestPartitionOf,
+  packageTestWorkPartOf,
+  packageTestWorksOf,
+  packageTestWorksOfSelection,
+  TYPE_CHECK_MILLISECONDS,
+  unitTestFilesOfPackage,
+  workKeyOf,
+  type PackageTestWork,
+} from './ci-push-checks-package-test-parts-of-packages.ts';
+export {
+  fileTimesFromJobLog,
+  fileTimeTextOfLine,
+  renewedFileTimesOf,
+  TESTED_PACKAGE_FILE_MILLISECONDS,
+  type JobLogFileTime,
+} from './ci-push-checks-tested-package-file-times.data.ts';
+export {
+  fileTimesJsonOf,
+  renewedFileTimesJsonOf,
+} from './ci-push-checks-tested-package-file-times-from-log.ts';
+export {
+  longestFirstShardItemsOf,
+  longestFirstShardFoldersOf,
+  shardCountOfWork,
+  shardMatrixOf,
+} from './ci-push-checks-per-package-shards.ts';
 export {
   tsconfigReadsOf,
   typeCheckTargetOf,
@@ -117,6 +162,20 @@ export {
   sharedPatternsWithJobFiles,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
 export {
+  judgingStepsOf,
+  judgingStepTextsOf,
+  stepCountsForPackages,
+  stepJudgementOf,
+  stepsOfJob,
+  type JobStep,
+} from './ci-push-checks-job-steps.ts';
+export {
+  changedFoldersOfListTexts,
+  PACKAGE_LIST_DATA_PATHS,
+  packageListChangesAmongShared,
+  type PackageListChanges,
+} from './ci-push-checks-package-list-changes.ts';
+export {
   catalogueChangeOfRange,
   CHECK_CATALOGUE_DATA_PATH,
   packageTasksWrittenIn,
@@ -171,11 +230,6 @@ export {
   encodePackageRecordState,
   mergePackageRecordStates,
 } from './ci-push-checks-per-package-record-state.ts';
-export {
-  longestFirstShardFoldersOf,
-  shardCountOfWork,
-  shardMatrixOf,
-} from './ci-push-checks-per-package-shards.ts';
 export { fileTextsOf, } from './ci-push-checks-git-file-texts.ts';
 export type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 export {

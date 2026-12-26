@@ -2376,6 +2376,18 @@ adhoc_tool(
     environment="workspace",
 )
 
+# task //package/monorepo-task/core-exec:unit:files
+# Workspace: runs the named unit test files of a package from the checkout root
+run_shell_command(
+    name="unit.files",
+    command="cd ../../.. && node package/monorepo-task/core-exec/src/ensure-oxlint-config.ts && exec node package/monorepo-task/core-exec/src/root-unit-test-discovery.ts \"$@\"",
+    execution_dependencies=[
+        ":sources",
+        "//:gitignore",
+    ],
+    workdir=".",
+)
+
 # task //package/monorepo-task/core-exec:test:unit
 # Workspace: package declares this task runs in the workspace
 adhoc_tool(

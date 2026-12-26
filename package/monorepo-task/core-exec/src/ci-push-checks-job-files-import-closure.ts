@@ -131,6 +131,63 @@ export async function jobFileResolutionOf({
 }
 
 /**
+ The files one import of a program reaches: the file it names, and every file of a package of this workspace whose import
+ no export map leads to a file, so that a form this cannot follow counts for too much and never for nothing.
+
+ @param from - the importing file
+
+ @param specifier - what it imports
+
+ @param resolution - the tree's paths and workspace packages
+
+ @returns the files, none for a registry's package and for a relative import of a file the commit does not hold
+
+ @example
+ ```ts
+ filesReachedBy({ from: 'package/a/b/src/c.ts', specifier: './d.ts', resolution }); // ['package/a/b/src/d.ts']
+ ```
+ */
+function filesReachedBy({
+  from,
+  specifier,
+  resolution,
+}: {
+  readonly from: string;
+  readonly specifier: string;
+  readonly resolution: JobFileResolution;
+},): readonly string[] {
+  /**
+   What the import resolves to.
+   */
+  const found = importResolutionOf({
+    from,
+    specifier,
+    paths: resolution.paths,
+    packages: resolution.packages,
+  },);
+  if (found.kind === 'file') return [found.file,];
+  if (found.kind === 'own-built') return found.file === undefined ? [] : [found.file,];
+  /**
+   The package whose files all count.
+   */
+  const folder = found.kind === 'unmapped-built'
+    ? found.folder
+    : resolution.packages
+      .byName
+      .get(specifier.split('/',)
+        .slice(
+          0,
+          2,
+        )
+        .join('/',),)
+      ?.folder;
+  if (folder === undefined) return [];
+  return [...resolution.paths,].filter(function isOfPackage(path: string,): boolean {
+    return path.startsWith(`${folder}/`,);
+  },);
+}
+
+/**
  The files some programs import, directly or through other files, resolved against the tree's paths and the workspace
  packages' export maps.
 
@@ -179,39 +236,14 @@ async function exactImportClosureOf({
     for (const [path, text,] of texts) {
       files.add(path,);
       for (const specifier of importSpecifiersOf({ text, },)) {
-        /**
-         The resolution of one import of the file.
-         */
-        const importResolution = importResolutionOf({
+        for (const reached of filesReachedBy({
           from: path,
           specifier,
-          paths: resolution.paths,
-          packages: resolution.packages,
-        },);
-        if ((importResolution.kind === 'file')) {
-          if (!files.has(importResolution.file,)) {
-            files.add(importResolution.file,);
-            next.push(importResolution.file,);
-          }
-          continue;
-        }
-        if ((importResolution.kind === 'own-built') && (importResolution.file !== undefined)) {
-          if (!files.has(importResolution.file,)) {
-            files.add(importResolution.file,);
-            next.push(importResolution.file,);
-          }
-          continue;
-        }
-        if ((importResolution.kind === 'unmapped-built')) {
-          /**
-           The folder prefix of a built target whose source could not be mapped.
-           */
-          const prefix = `${importResolution.folder}/`;
-          for (const pathInTree of resolution.paths) {
-            if ((!pathInTree.startsWith(prefix,)) || files.has(pathInTree,)) continue;
-            files.add(pathInTree,);
-            next.push(pathInTree,);
-          }
+          resolution,
+        },)) {
+          if (files.has(reached,)) continue;
+          files.add(reached,);
+          next.push(reached,);
         }
       }
     }
