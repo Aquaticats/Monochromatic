@@ -74,7 +74,9 @@ export async function execWindowsSandbox({
   return {
     exitCode: result.status,
     stderr: result.stderr,
+    stderrBytes: result.stderrBytes,
     stdout: result.stdout,
+    stdoutBytes: result.stdoutBytes,
   };
 }
 

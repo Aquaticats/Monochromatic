@@ -174,6 +174,7 @@ export async function runGcloud(run: GcloudRun,): Promise<GcloudAnswer> {
       projectIdOf: async function configuredProject() {
         return (await resolveGcloudProject()).id;
       },
+      ...((run.quiet === undefined) ? {} : { quiet: run.quiet, }),
       ...((run.requestId === undefined) ? {} : { requestId: run.requestId, }),
       ...((run.signal === undefined) ? {} : { signal: run.signal, }),
     },);
@@ -219,6 +220,7 @@ type GcloudRun = {
   readonly formatJson?: boolean;
   readonly forwardStdin?: boolean;
   readonly input?: string;
+  readonly quiet?: boolean;
   readonly requestId?: string;
   readonly signal?: AbortSignal;
 };

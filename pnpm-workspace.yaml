@@ -26,9 +26,9 @@ catalog:
   '@changesets/cli': '>=3.2.0'
   '@clack/prompts': '>=1.9.0'
   '@csstools/css-tokenizer': '>=4.0.3'
-  '@deck.gl/core': '>=9.4.3'
-  '@deck.gl/layers': '>=9.4.3'
-  '@deck.gl/mesh-layers': '>=9.4.3'
+  '@deck.gl/core': '>=10.0.0'
+  '@deck.gl/layers': '>=10.0.0'
+  '@deck.gl/mesh-layers': '>=10.0.0'
   # DeepSeek Harness plugin APIs match the installed dsh 0.3.0-rc.4 runtime.
   # Exact prerelease pins keep workspace declarations and host contracts aligned.
   '@deepseek-ai/cordis': '4.2.1'
@@ -90,7 +90,10 @@ catalog:
   '@libsql/client': '>=0.17.3'
   '@libsql/kysely-libsql': '>=0.4.1'
   '@lobehub/icons-static-svg': '>=1.82.0'
-  '@luma.gl/engine': '>=9.4.2'
+  '@loaders.gl/core': '>=5.0.10'
+  '@luma.gl/core': '>=10.0.7'
+  '@luma.gl/engine': '>=10.0.7'
+  '@luma.gl/shaders': '>=10.0.7'
   '@mdx-js/mdx': '>=3.1.1'
   '@mitata/counters': '>=0.0.8'
   '@msgpack/msgpack': '>=3.1.3'
@@ -283,16 +286,6 @@ overrides:
   # See doc/troubleshooting/dependencies.md and the lint.pnpm-overrides target in BUILD.
   '@earendil-works/pi-ai>@aws-sdk/client-bedrock-runtime': '-'
   '@earendil-works/pi-ai>@google/genai': '-'
-  # Remove texture-compressor from @loaders.gl/textures@4.4.4. The sole
-  # integration launches its CLI by name through npx; no JavaScript import
-  # requires the package, and deps-cube uses SimpleMeshLayer rather than the
-  # experimental CompressedTextureWriter. This drops image-size@0.7.5, which
-  # has no patched release for GHSA-5p2g-fcmc-qvqq or GHSA-w3rx-r6r6-pgpr.
-  # Upstream made the same dependency optional after loaders.gl#3552/#3553.
-  # The 4.4.4 writer can still ask npx to download the absent CLI; keep that
-  # writer unreachable. Remove this override after a stable release carries #3553.
-  # See doc/troubleshooting/dependencies.md for the source and runtime audit.
-  '@loaders.gl/textures>texture-compressor': '-'
   # Substitute @ungap/structured-clone@1.3.0 with a workspace shim that
   # re-exports globalThis.structuredClone (the native function on Node 17+,
   # Bun, and every browser meeting the Firefox ESR 140 baseline). The
@@ -501,14 +494,14 @@ packageExtensions:
   mitata:
     optionalDependencies:
       '@mitata/counters': 'catalog:'
-  # @luma.gl/gpgpu 9.4.2 (pulled in by @deck.gl/core 9.4) declares
-  # @luma.gl/webgpu as a required peer, but its dist imports only
-  # @luma.gl/{core,engine,shadertools}. deps-cube renders with WebGL, so mark the
-  # peer optional instead of installing an unused backend.
-  '@luma.gl/gpgpu':
-    peerDependenciesMeta:
-      '@luma.gl/webgpu':
-        optional: true
+  # @deck.gl/layers 10.0.0 imports apache-arrow in its bitmap layer and declares it nowhere;
+  # @deck.gl/core beside it declares `>=17.0.0`. Without the link, bundling the report of
+  # deps-cube prints an unresolved import on every run.
+  # Remove this entry once a release declares it.
+  # See doc/troubleshooting/deck-gl-layers-10-imports-apache-arrow-without-declaring-it.md.
+  '@deck.gl/layers':
+    dependencies:
+      'apache-arrow': '>=17.0.0'
   # In DSH 0.3.0-rc.4 the pi-ai adapter imports these service peers at load.
   # The host supplies them in a session. Link them beside the adapter so the
   # provider tests can also load it under pnpm's isolated layout.

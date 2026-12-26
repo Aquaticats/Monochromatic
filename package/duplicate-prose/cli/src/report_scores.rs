@@ -14,6 +14,32 @@
 //! // storedPairs(current: CurrentPassages, from: number): StoredPairs
 //! ```
 
+/// Import the named score settings.
+/// What:
+///     `SECOND_MODEL_THRESHOLD` is the first model's score from which the second model reads a pair,
+///     `IDENTICAL_TEXT_SCORE` is the score of equal texts,
+///     and `CHECK_SHOW_THRESHOLD` is the score a pair needs for `check` to show it.
+/// Why:
+///     A pair over the first number without a score of the second model is still waiting for it,
+///     and a dismissal for a pair only `check` shows must not be called stale.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHECK_SHOW_THRESHOLD } from './check_settings.ts';
+/// import { IDENTICAL_TEXT_SCORE, SECOND_MODEL_THRESHOLD } from './scoring_settings.ts';
+/// ```
+use crate::check_settings::CHECK_SHOW_THRESHOLD;
+/// Import the group identifier builder.
+/// What:
+///     `group_identifier` hashes two passages' paths and texts into the same identifier the report prints.
+/// Why:
+///     A pair identifier printed by `check` uses the report's group identifier rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { groupIdentifier } from './reportGroupIdentity.ts';
+/// ```
+use crate::report_group_identity::group_identifier;
 /// Import the shared records.
 /// What:
 ///     `ScoredPair` is two passages with their score;
@@ -54,12 +80,13 @@ use crate::rerank_api::{
     RERANK_INSTRUCTION,
     RERANK_LITE_MODEL,
 };
-/// Import the named score settings.
+/// Import the score settings shared with the score command.
 /// What:
-///     `SECOND_MODEL_THRESHOLD` is the first model's score from which the second model reads a pair,
-///     and `IDENTICAL_TEXT_SCORE` is the score of equal texts.
+///     `IDENTICAL_TEXT_SCORE` is the equal-text score of 1,
+///     and `SECOND_MODEL_THRESHOLD` is the first model's threshold for the second model;
+///     their siblings are the report and check thresholds.
 /// Why:
-///     A pair over the first number without a score of the second model is still waiting for it.
+///     The report counts and labels stored pairs by these named settings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,6 +145,9 @@ pub(crate) struct StoredPairs {
     pub(crate) passages_not_scored: usize,
     /// The pairs of texts that still wait for the second model.
     pub(crate) pairs_not_scored: usize,
+    /// The identifiers of pairs `check` would show,
+    /// even below the report cut-off.
+    pub(crate) check_pair_ids: HashSet<String>,
 }
 
 /// What:
@@ -245,8 +275,14 @@ pub(crate) fn stored_pairs(
 ) -> Result<StoredPairs, String> {
     let places: Places<'_> = Places::of(current);
     let mut pairs: Vec<ScoredPair> = Vec::new();
+    // `HashSet::new()` keeps the pair identifiers that belong to a pair `check` would show.
+    let mut check_pair_ids: HashSet<String> = HashSet::new();
     for text in places.by_text.keys() {
         for (first, second) in places.pairs_of(text, text) {
+            check_pair_ids.insert(group_identifier(
+                current.passages.as_slice(),
+                &[first, second],
+            ));
             pairs.push(ScoredPair {
                 first,
                 second,
@@ -263,6 +299,7 @@ pub(crate) fn stored_pairs(
             pairs,
             passages_not_scored: current.passages.len(),
             pairs_not_scored: 0,
+            check_pair_ids,
         });
     };
     // The set remembers which texts the second model read, for the count of those it did not.
@@ -272,10 +309,19 @@ pub(crate) fn stored_pairs(
         RERANK_INSTRUCTION,
         |first_text, second_text, average| {
             read_by_second.insert((first_text, second_text));
+            let current_pairs: Vec<(usize, usize)> = places.pairs_of(&first_text, &second_text);
+            if average >= CHECK_SHOW_THRESHOLD {
+                for (first, second) in current_pairs.iter() {
+                    check_pair_ids.insert(group_identifier(
+                        current.passages.as_slice(),
+                        &[*first, *second],
+                    ));
+                }
+            }
             if average < from {
                 return;
             }
-            for (first, second) in places.pairs_of(&first_text, &second_text) {
+            for (first, second) in current_pairs {
                 pairs.push(ScoredPair {
                     first,
                     second,
@@ -304,5 +350,6 @@ pub(crate) fn stored_pairs(
         pairs,
         passages_not_scored,
         pairs_not_scored,
+        check_pair_ids,
     });
 }

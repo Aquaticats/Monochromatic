@@ -31,7 +31,10 @@ import type {
   CommitTextReader,
   CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
-import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import type {
+  SampleProfile,
+  TestablePackages,
+} from './ci-push-checks-package-tests-targets.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
@@ -200,6 +203,7 @@ export type PlanInput = {
    The folders whose `BUILD` file declares an Oxlint task, which a manual run may name for the Oxlint check.
    */
   readonly lintedFolders?: ReadonlySet<string>;
+  readonly oxlintSample?: SampleProfile;
   /**
    For each check that reads the root `BUILD` by its content, by its id, a reader of what a change of that file reaches;
    a check without one keeps the file as a shared input.
@@ -210,6 +214,10 @@ export type PlanInput = {
    check without one keeps the whole folder.
    */
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
+  /**
+   Reads one folder's `BUILD` file, the root's under the empty folder.
+   */
+  readonly buildTextOf?: (folder: string,) => string;
 };
 
 /**
@@ -358,6 +366,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ...(input.textsAt === undefined ? {} : { textsAt: input.textsAt, }),
       ...(input.rootImpactReaders === undefined ? {} : { rootImpactReaders: input.rootImpactReaders, }),
       ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
+      ...(input.buildTextOf === undefined ? {} : { buildTextOf: input.buildTextOf, }),
+      ...(input.oxlintSample === undefined ? {} : { oxlintSample: input.oxlintSample, }),
     },);
     if (planner.present) {
       /**

@@ -916,6 +916,53 @@ fn drive_leaves(
     rig.controller.folder_wait = None;
 }
 
+/// What:
+///     `fn rename_once_it_is_let_go(..)` renames a folder,
+///     and tries again while the system answers "permission denied",
+///     for at most `PATIENCE`.
+///     `match` picks the branch of the answer;
+///     the `if` behind a pattern is a further condition of that branch.
+/// Why:
+///     Windows refuses to rename a folder while anything holds it open,
+///     and the player's folder watcher lets it go on a thread of its own,
+///     a moment after the drive was told as gone.
+///     A pulled stick is not renamed by anybody:
+///     the rename only stands for it here,
+///     so waiting for it hides nothing of the player.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function renameOnceItIsLetGo(from: string, to: string, what: string): Promise<void> {
+///   const until = Date.now() + PATIENCE;
+///   while (true) {
+///     try { renameSync(from, to); return; }
+///     catch (error) {
+///       if (error.code !== 'EPERM' || Date.now() >= until) throw new Error(`${what}: ${error}`);
+///     }
+///     await wait(5);
+///   }
+/// }
+/// ```
+fn rename_once_it_is_let_go(
+    from: &Path,
+    to: &Path,
+    what: &str,
+) {
+    let until: Instant = Instant::now() + PATIENCE;
+    loop {
+        match std::fs::rename(from, to) {
+            Ok(()) => return,
+            Err(error)
+                if error.kind() == std::io::ErrorKind::PermissionDenied
+                    && Instant::now() < until =>
+            {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(error) => panic!("{what}: {error:?}"),
+        }
+    }
+}
+
 /// Move the open folder to `name` inside the rig's scratch tree and answer its new path.
 ///
 /// In TS you'd write (pseudocode):
@@ -932,7 +979,7 @@ fn move_the_folder(
 ) -> PathBuf {
     let before: PathBuf = rig.tree.root.join("library");
     let now: PathBuf = rig.tree.root.join(name);
-    std::fs::rename(&before, &now).expect("the folder is moved to its other path");
+    rename_once_it_is_let_go(&before, &now, "the folder is moved to its other path");
     return now;
 }
 
@@ -950,8 +997,8 @@ fn move_the_folder(
 fn away_and_back(rig: &Rig) {
     let root: PathBuf = rig.tree.root.join("library");
     let away: PathBuf = rig.tree.root.join("away");
-    std::fs::rename(&root, &away).expect("the folder is away");
-    std::fs::rename(&away, &root).expect("the folder is back at its path");
+    rename_once_it_is_let_go(&root, &away, "the folder is away");
+    rename_once_it_is_let_go(&away, &root, "the folder is back at its path");
 }
 
 /// Turn the engine loop until the restore opens `wanted` and answer whether it plays and the place it stands at.

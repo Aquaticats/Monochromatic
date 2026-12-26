@@ -68,7 +68,7 @@ await describe({
           cwd: APP,
           env,
         },);
-        expect(`${tests.stdout}${tests.stderr}`,).toContain('unit test file passed: bin/instrumented-runner.unit.test.ts',);
+        expect(`${tests.stdout}${tests.stderr}`,).toContain('measured-time package-test-files package/music-player/android-app/bin/instrumented-runner.unit.test.ts ',);
         expect(tests.status,).toBe(0,);
       },
     },),

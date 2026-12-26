@@ -5,6 +5,7 @@
 //! Every function here touches the file of one secret,
 //! and only `what_is_there` looks at the others,
 //! by name alone.
+//! What can go wrong with a secret is in a sibling file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,17 +22,6 @@
 /// // Built in: `new Map<SecretName, MasterKeyName>()`.
 /// ```
 use std::collections::BTreeMap;
-
-/// What:
-/// Import the standard library's part for turning values into text.
-/// Why:
-/// A problem with a file is shown to a person.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a class has `toString()`.
-/// ```
-use std::fmt;
 
 /// What:
 /// Import the functions for whole files and folders.
@@ -147,6 +137,28 @@ use crate::keeping_secrets_in_files::writing_a_file_in_one_step::{
 };
 
 /// What:
+/// What can go wrong with a secret.
+/// Why:
+/// The folder reports every failure as one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { SecretProblem } from './what_went_wrong_with_a_secret.ts';
+/// ```
+pub use crate::keeping_secrets_in_files::what_went_wrong_with_a_secret::SecretProblem;
+
+/// What:
+/// Builds the report of a file or folder that could not be used.
+/// Why:
+/// Every function in this file reports a file problem the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fileProblem } from './what_went_wrong_with_a_secret.ts';
+/// ```
+use crate::keeping_secrets_in_files::what_went_wrong_with_a_secret::file_problem;
+
+/// What:
 /// How every encrypted file ends.
 /// Why:
 /// It is the ending that the `age` program gives its files.
@@ -240,142 +252,6 @@ pub enum SetResult {
     /// It replaced an older value.
     Changed,
 }
-
-/// What:
-/// Why something with a secret did not work.
-/// Why:
-/// Each kind has its own way out,
-/// and the message says which.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type SecretProblem = { kind: 'not there' | 'other key' | 'damaged' | 'not locked' | 'file' /* ... */ };
-/// ```
-#[derive(Debug)]
-pub enum SecretProblem {
-    /// There is no secret of that name.
-    NotThere(
-        /// The name that was asked for.
-        SecretName,
-    ),
-    /// The file was locked with a different key.
-    OtherKey(
-        /// The secret it holds.
-        SecretName,
-    ),
-    /// It stays with the master key that it has.
-    KeptWithAnother {
-        /// The secret that was to be set.
-        name: SecretName,
-        /// The master key that it has.
-        master: MasterKeyName,
-    },
-    /// Its master key is not at hand.
-    NoMasterKey {
-        /// The secret that was to be opened.
-        name: SecretName,
-        /// The master key that is missing.
-        master: MasterKeyName,
-    },
-    /// The file is not what was once written.
-    Damaged {
-        /// The secret it held.
-        name: SecretName,
-        /// What the `age` library says about it.
-        details: String,
-    },
-    /// The value could not be encrypted.
-    NotLocked {
-        /// The secret that was to be set.
-        name: SecretName,
-        /// What the `age` library says about it.
-        details: String,
-    },
-    /// A file or folder could not be used.
-    File {
-        /// What was being done,
-        /// such as "read".
-        doing: &'static str,
-        /// Which file or folder.
-        path: PathBuf,
-        /// What the system says about it.
-        cause: io::Error,
-    },
-}
-
-/// What:
-/// The words for a problem with a secret.
-/// Why:
-/// They never hold a value,
-/// so they can be shown and logged anywhere.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// toString(): string
-/// ```
-impl fmt::Display for SecretProblem {
-    /// Picks the sentence.
-    fn fmt(
-        &self,
-        out: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return match self {
-            SecretProblem::NotThere(name) => write!(out, "there is no secret {name}"),
-            SecretProblem::OtherKey(name) => write!(
-                out,
-                "{name} was encrypted with another key, so it needs that key or a new value"
-            ),
-            SecretProblem::KeptWithAnother {
-                name,
-                master,
-            } => write!(
-                out,
-                "{name} is locked with the master key {master} and stays with it; to lock it with another one, type: secret remove {name}, and then: secret set {name}"
-            ),
-            SecretProblem::NoMasterKey {
-                name,
-                master,
-            } => write!(
-                out,
-                "{name} is locked with the master key {master}, which this computer cannot open now; to see what to do, type: secret doctor"
-            ),
-            SecretProblem::Damaged {
-                name,
-                details,
-            } => write!(
-                out,
-                "the file of {name} is damaged, so it needs a backup or a new value ({details})"
-            ),
-            SecretProblem::NotLocked {
-                name,
-                details,
-            } => {
-                write!(
-                    out,
-                    "{name} could not be encrypted and was not changed ({details})"
-                )
-            }
-            SecretProblem::File {
-                doing,
-                path,
-                cause,
-            } => {
-                write!(out, "cannot {doing} {}: {cause}", path.display())
-            }
-        };
-    }
-}
-
-/// What:
-/// Marks the type as an error.
-/// Why:
-/// Code that passes on any kind of error can then pass on this one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SecretProblem extends Error {}
-/// ```
-impl std::error::Error for SecretProblem {}
 
 /// What:
 /// Everything that can be done with the folder.
@@ -786,29 +662,6 @@ fn parts_of(file_name: &str) -> Option<(SecretName, MasterKeyName)> {
     ) {
         (Ok(secret), Ok(key)) => Some((secret, key)),
         _ => None,
-    };
-}
-
-/// What:
-/// Puts together what was being done,
-/// where,
-/// and what the system said.
-/// Why:
-/// Every function in this file reports a file problem the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fileProblem(doing: string, path: string, cause: Error): SecretProblem
-/// ```
-fn file_problem(
-    doing: &'static str,
-    path: &Path,
-    cause: io::Error,
-) -> SecretProblem {
-    return SecretProblem::File {
-        doing,
-        path: path.to_path_buf(),
-        cause,
     };
 }
 

@@ -1,0 +1,90 @@
+name: music-player-tests-on-windows-and-mac
+
+# Runs the desktop player's Windows x64 (MSVC) and macOS tests for a branch on Namespace machines, without a release
+# build or package. Both jobs call ./.github/actions/music-player-desktop with tests_only, so the tests and their
+# setup have one home, the same composite action the release calls. The Windows path inside that action is the same
+# ./.github/actions/music-player-windows-tests the release runs.
+#
+# Start it by hand for any branch:
+#   gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
+# Another workflow can call it with workflow_call. It reads contents only and uses no secret.
+#
+# - Windows x64 (MSVC): nscloud-windows-2022-amd64-8x16. Measured once each on 2026-12-26, job minutes from job
+#   start to finish: 16x32 took 7.23 minutes, 232 units at 32 units a minute (run 51953435451); 8x16 took 7.87 minutes,
+#   126 units at 16 units a minute, 0.63 minutes slower (run 51954487630). **Written by Claude**: the job uses 8x16,
+#   which takes 38 seconds longer for half the units.
+# - macOS arm64: nscloud-macos-sequoia-arm64-6x14, the machine of the release's Mac (D186). Job 3.60 minutes, 216 units
+#   at 60 units a minute cold (run 51953435451), and 3.05 minutes warm (run 51956509192).
+# - Caches name the machine kind (runner label) in the key: Windows mp-win-v1 and macOS mp-mac-v1 under the desktop
+#   action's tests_only path. Branch runs restore and save none; main saves (doc/decision/ci-caching.md). A second
+#   run with the cache hit saved 28.7 s of the Windows tests step (360.7 s cold in run 51953435451 against 331.9 s
+#   warm in run 51956509192) and 31.7 s of the macOS tests step (161.5 s against 129.8 s, same runs). Restoring took
+#   3.6 s for 534 MB on Windows and 3.2 s for 401 MB on macOS.
+# - Each job starts the same tests the release runs: Windows tests through music-player-windows-tests, macOS through
+#   music-player-desktop's macOS steps. No test step is copied into this file.
+# - Both systems passed in run 51956509192 and failed on purpose with one planted failing test each in run 51955560253.
+# - A new run for the same branch ends the older one.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
+  MACOSX_DEPLOYMENT_TARGET: '11.0'
+
+concurrency:
+  group: music-player-tests-on-windows-and-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    name: Desktop Windows tests (nscloud-windows-2022-amd64-8x16)
+    runs-on: nscloud-windows-2022-amd64-8x16
+    timeout-minutes: 45
+    steps:
+      - name: Let Git write long paths (Windows)
+        run: git config --global core.longpaths true
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run the Windows tests
+        uses: ./.github/actions/music-player-desktop
+        with:
+          platform: '{"os":"windows","arch":"x64","target":"x86_64-pc-windows-msvc","name":"msvc-x64","runner":"nscloud-windows-2022-amd64-8x16","flavor":"msvc","nextest-target":"x86_64-pc-windows-msvc","nextest-sha256":"bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15"}'
+          dry_run: 'true'
+          save_cache: ${{ github.ref == 'refs/heads/main' }}
+          alpha: 'false'
+          tests_only: 'true'
+        env:
+          ARCH: x64
+          OS: windows
+          TARGET: x86_64-pc-windows-msvc
+
+  macos-arm64:
+    name: Desktop macOS tests (nscloud-macos-sequoia-arm64-6x14)
+    runs-on: nscloud-macos-sequoia-arm64-6x14
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run the macOS tests
+        uses: ./.github/actions/music-player-desktop
+        with:
+          platform: '{"os":"macos","arch":"arm64","target":"aarch64-apple-darwin","runner":"nscloud-macos-sequoia-arm64-6x14"}'
+          dry_run: 'true'
+          save_cache: ${{ github.ref == 'refs/heads/main' }}
+          alpha: 'false'
+          tests_only: 'true'
+        env:
+          ARCH: arm64
+          OS: macos
+          TARGET: aarch64-apple-darwin

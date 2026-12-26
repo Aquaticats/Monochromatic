@@ -13,28 +13,32 @@ plugins {
 // One version for the whole product. The desktop crate's Cargo.toml is the single source of truth, so the Android
 // versionName is read from it and the Android versionCode is derived from it, and neither can be edited here to
 // disagree. The release workflow (.github/workflows/music-player-release.yml) reads the same file.
-// versionCode = major * 10000 + minor * 100 + patch, which never decreases while the version never decreases, and
-// stays unique because the workflow rejects any version that is not plain MAJOR.MINOR.PATCH with minor and patch
-// at most 99. Layout assumption: package/music-player/{android-app,desktop-app}, which the repository extraction
-// plan keeps.
+// versionCode = (major * 10000 + minor * 100 + patch) * 100 + suffix, where suffix is 99 for a plain version and N
+// for MAJOR.MINOR.PATCH-alpha.N. So an alpha is below its version, and the next patch or alpha is above both. The
+// workflow rejects any other version, with minor and patch at most 99 and the alpha number at most 98.
+// Layout assumption: package/music-player/{android-app,desktop-app}, which the repository extraction plan keeps.
 val productVersionManifest: File = rootDir.resolve("../desktop-app/Cargo.toml")
-val productVersionParts: List<Int> = run {
+val productVersionMatch: MatchResult = run {
     if (!productVersionManifest.isFile) {
         throw GradleException("Product version source not found: $productVersionManifest")
     }
     val packageSection = productVersionManifest.readText().substringAfter("[package]").substringBefore("\n[")
-    val match = Regex("""(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)"\s*$""").find(packageSection)
+    Regex("""(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)(?:-alpha\.(\d+))?"\s*$""").find(packageSection)
         ?: throw GradleException(
-            "No plain MAJOR.MINOR.PATCH version in the [package] table of $productVersionManifest",
+            "No MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N version in the [package] table of $productVersionManifest",
         )
-    val parts = match.groupValues.drop(1).map { it.toInt() }
-    if (parts[1] > 99 || parts[2] > 99) {
-        throw GradleException("Minor and patch must be at most 99 for the derived versionCode: ${parts.joinToString(".")}")
-    }
-    parts
 }
-val productVersionName: String = productVersionParts.joinToString(".")
-val productVersionCode: Int = productVersionParts[0] * 10000 + productVersionParts[1] * 100 + productVersionParts[2]
+val productVersionParts: List<Int> = productVersionMatch.groupValues.drop(1).take(3).map { it.toInt() }
+val productAlphaNumber: Int? = productVersionMatch.groupValues[4].takeIf { it.isNotEmpty() }?.toInt()
+if (productVersionParts[1] > 99 || productVersionParts[2] > 99) {
+    throw GradleException("Minor and patch must be at most 99 for the derived versionCode: ${productVersionParts.joinToString(".")}")
+}
+if (productAlphaNumber != null && productAlphaNumber > 98) {
+    throw GradleException("The alpha number must be at most 98 for the derived versionCode: $productAlphaNumber")
+}
+val productVersionCore: String = productVersionParts.joinToString(".")
+val productVersionName: String = if (productAlphaNumber == null) productVersionCore else "$productVersionCore-alpha.$productAlphaNumber"
+val productVersionCode: Int = (productVersionParts[0] * 10000 + productVersionParts[1] * 100 + productVersionParts[2]) * 100 + (productAlphaNumber ?: 99)
 
 // Release signing comes from the environment (or a Gradle property of the same name), so a local build without the
 // secrets keeps producing the debug-signed release APK it always did. The release workflow sets all four values and

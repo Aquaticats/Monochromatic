@@ -544,6 +544,11 @@ which the human approved on 2026-10-15 with the music player families (`music-pl
 and `mp-win-v1`) added to its `FAMILIES` list;
 the patterns were tested against the live key list.
 It keeps the newest entry of each family on each ref and deletes the rest.
+Noted 2026-12-26:
+the tests-only macOS test cache of
+`.github/workflows/music-player-tests-on-windows-and-mac.yml`
+has the family `mp-mac-v1` in the `FAMILIES` list of
+`package/monorepo-task/core-exec/src/cache-prune-rules.ts`.
 Without it,
 superseded entries leave only through the 7-day idle rule or through cap eviction,
 which can pick a music player entry instead.

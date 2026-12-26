@@ -82,6 +82,16 @@ where only one host offers the backend,
 A host that does not answer names that host within a bounded moment and lets the other places list.
 `list` names only machines whose note stands in `mvm`'s own folder on the host,
 with the computer that wrote the note;
+each note is a file of its own in the `notes/` folder there,
+named after its attempt,
+written whole by a rename from a temporary file beside it,
+and removed by that file name alone;
+reading every note is one command on the host;
+a damaged,
+empty or unparsable note file is named in a warning and hides no other note;
+an old single `notes.json` file is read once,
+its notes moved to files of their own,
+and removed;
 a note carries the attempt identifier and the folder mvm chose for the attempt;
 the maker's script on the host writes its own process number and start time into
 that folder as its first act,
@@ -93,6 +103,8 @@ a note stays for the machine's whole life,
 and goes only after a backend proves nothing of that identity remains.
 The next `create` of a name first ends what an unfinished note names and removes the note only on proof nothing is left;
 a ready note of that name refuses as a name in use.
+The hold on the host still lets only one create run there at a time,
+so two creates of one name cannot both pass that check.
 `list` asks the backend once per host for the state of the machines its notes name.
 `leftovers` names what lies in that folder without a note and removes nothing.
 Everything else on the host is somebody's and is never listed,
@@ -210,11 +222,75 @@ A macOS machine takes at most 4 processors and 6 GiB of memory;
 `--network none` is refused,
 because it removes SSH and no serial agent exists yet.
 Not built yet for macOS machines:
-`--image` other than `macos` or `ubuntu`,
+`--image` other than `macos`,
+`windows` or `ubuntu`,
 `clone`,
 `run`,
 `shell`,
 `update` and `sizes` (which still describe only the Ubuntu base).
+### Windows for Arm machines on the Mac
+
+With the `utm` backend on a Mac,
+`create --image windows` makes a Windows for Arm machine as a copy of the kept Windows base on the Mac's external drive,
+and `list`,
+`exec`,
+`push`,
+`pull`,
+`destroy`,
+`destroy --all`,
+`leftovers` and `--delete-after` work for it.
+The kept base is the bundle `MVM_UTM_WINDOWS_BASE_BUNDLE` names
+(default `/Volumes/MacData/mvm-probe-windows/machines/mvm-probe-win11.utm`);
+without it,
+`create` names the missing path and the host it looked on.
+Each machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid>/`;
+the machine's key is installed through the base key kept in its bundle,
+and neither key nor password is printed.
+The starter is a small C program mvm writes to and builds and ad-hoc signs on the Mac
+below `/Volumes/MacData/mvm/windows-starter`,
+rebuilt when its source is newer than the binary;
+it loads UTM's own `qemu-aarch64-softmmu` framework,
+copies the base's UTM UUID,
+name,
+hardware address,
+size and disk serial into the copy,
+uses the copy's own firmware variable store and lock file,
+and forwards a loopback port to the guest's SSH.
+It starts the machine without a UTM window,
+ends it from inside first at its `--delete-after` deadline,
+and removes its attempt folder when the deadline stops it while this computer is off.
+`mvm destroy` asks Windows to shut down from inside with a bound,
+ends the recorded starter process,
+removes the attempt folder and proves both are gone;
+a cut-off create is cleared by the next `create` of its name.
+`exec` runs PowerShell over SSH with encoded commands,
+keeping both streams,
+the status,
+and words with quotes,
+spaces,
+dollar signs and umlauts;
+`push` and `pull` carry base64 over SSH.
+mvm activates nothing in Windows.
+A Windows machine takes at most 4 processors and 6 GiB of memory;
+`--network none` is refused.
+The real run on the Mac succeeded on 2026-12-26:
+`create` answered in 31 s,
+`list` in 1.6 s,
+`exec` with both streams and exit code 7 in 2.5 s,
+`push` in 2.3 s,
+`pull` in 2.2 s with equal checksums,
+and `destroy` in 8.6 s;
+a machine created with `--delete-after 2m` ended by itself and left no process or folder.
+The starter copies UTM's firmware file from the app bundle into the attempt folder
+before starting QEMU because the bundle's copy carries the APFS compressed flag
+and QEMU's pflash mapping reads zeros from it.
+The stand-in tests cover create,
+exec,
+push,
+pull,
+destroy,
+`--delete-after` and cut-off clean-up.
+Making a machine on the other host backends is not built yet:
 The `hyper-v` backend still refuses making a machine:
 `create` refuses after reading the hosts file,
 the files hold the note written before a machine,
@@ -834,7 +910,27 @@ the request or the process receives `SIGINT` or `SIGTERM`,
 while `--quota-wait-seconds 0` fails at once on the refusal.
 When the wait starts it prints one line naming the account's 30 vCPUs and the
 vCPUs the request needs,
+it prints another line at once when the reason or the place changes and
+otherwise one every three minutes,
 and when Beam accepts the request it prints one line saying the machine is made.
+Each waiting line comes from the same words every backend uses
+(`src/backend/quota-wait-report.ts`):
+the first line names the full quota and where it is full,
+what this create asks for,
+how long the wait has lasted and how many tries it made,
+how many vCPUs each provider's running mvm machines hold and how many of them carry the caller's prefix
+(or which provider is not known when its listing cannot be read),
+and the ways out a person can type (`--backend auto`,
+one other backend that is not the one already chosen,
+neither of them when `auto` was chosen because it asks every place already,
+fewer processors with `--vcpus` and the request's own number when it asks for more than one,
+or a deadline with `--quota-wait-seconds`).
+Lines after the first are short:
+tries,
+elapsed time,
+who holds how many now,
+the refusal words only when they changed,
+and `ways out: see the first line`.
 A wait ends on `SIGINT` or `SIGTERM` as a create does,
 and a create still running at its deadline fails with the account's refusal,
 how many running machines stand under the caller's prefix and under mvm's `mvm-` prefix,
@@ -2002,6 +2098,15 @@ the create waits for room or refuses at once at `--quota-wait-seconds 0`,
 repeats all options until one is accepted,
 and says in its waiting line when other options had no place,
 reading the quota through `gcloud quotas info describe` and counting running machines.
+Its waiting lines are the shared ones,
+the first full and the rest short,
+printed at the start,
+at once when the reason or place changes and otherwise every three minutes;
+they report the processors mvm's running machines hold and how many carry the caller's prefix,
+or say which count is not known.
+The line saying a Google Cloud write went over HTTPS is printed for the first try only,
+not on every retry of a wait,
+and the accepted line says how many tries were refused.
 `MVM_GCLOUD_QUOTA_RETRY_MS`,
 `MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the 20-second quota retry interval,
 the one-second destroy listing poll interval and the two-second SSH readiness
@@ -2538,6 +2643,17 @@ so no provider is waited for while another has room.
 - `--quota-wait-seconds` bounds that whole wait,
   and `--quota-wait-seconds 0` ends the run after one pass.
   Without it the run waits until it receives `SIGINT` or `SIGTERM`.
+- The wait prints its lines in the same shared words,
+  the first full and the rest short,
+  at the start,
+  at once when the reason or place changes and otherwise every three minutes,
+  naming the processors each cloud provider's running mvm machines hold
+  and how many carry the caller's prefix,
+  and saying which provider is not known when its listing cannot be read
+  while naming what the others hold.
+  Every pass asks the cloud offers again in price order,
+  Google Cloud included whenever its offer still stands among them,
+  so a run waiting at another place does come back to Google Cloud while it waits.
 - The refusal names every provider asked,
   with its refusal,
   and every one passed over,

@@ -12,11 +12,14 @@
 import {
   mkdir,
   readFile,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
+import {
+  changeJsonStateFile,
+  writeJsonStateFile,
+} from '../../fixture.json-state-file.ts';
 import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
 
 /**
@@ -227,6 +230,11 @@ export type GcloudWorld = {
   readonly spotCapacityZones?: readonly string[];
   readonly standardCapacityZones?: readonly string[];
   readonly createQuotaRefusals?: number;
+  /**
+   Refusal words of a create that quota refuses, when a case wants text
+   carrying a project path, address or account that the wait must mask.
+   */
+  readonly createQuotaRefusalText?: string;
   readonly familyQuotaRefusals?: readonly WorldFamilyQuotaRefusal[];
   readonly createFails?: string;
   readonly createLeavesInstanceOnFailure?: boolean;
@@ -306,13 +314,13 @@ export async function prepareGcloudWorld({
     state,
     { recursive: true, },
   );
-  await writeFile(
-    join(
+  await writeJsonStateFile({
+    path: join(
       state,
       'world.json',
     ),
-    JSON.stringify(world,),
-  );
+    value: world,
+  },);
   return state;
 }
 
@@ -393,6 +401,70 @@ export async function readGcloudWorld({ state, }: { readonly state: string; },):
   if (!isGcloudWorld(parsed,))
     throw new Error('the stand-in world file holds no object',);
   return parsed;
+}
+
+/**
+ Applies one change to the world a case's stand-in holds, under its lock.
+
+ @param state - state directory of the case
+
+ @param change - the world the change leaves
+
+ @example
+ ```ts
+ await updateGcloudWorld({ state, change: world => ({ ...world, disks: [] }) });
+ ```
+ */
+export async function updateGcloudWorld({
+  state,
+  change,
+}: {
+  readonly state: string;
+  readonly change: (current: GcloudWorld,) => GcloudWorld;
+},): Promise<void> {
+  await changeJsonStateFile({
+    change: function applyChange(current,) {
+      return [
+        change(current,),
+        undefined,
+      ] as const;
+    },
+    path: join(
+      state,
+      'world.json',
+    ),
+    read: async function readWorld(): Promise<GcloudWorld> {
+      return await readGcloudWorld({ state, },);
+    },
+  },);
+}
+
+/**
+ Replaces the world a case's stand-in holds, under its lock.
+
+ @param state - state directory of the case
+
+ @param world - world the case writes
+
+ @example
+ ```ts
+ await writeGcloudWorld({ state, world: { instances: [] } });
+ ```
+ */
+export async function writeGcloudWorld({
+  state,
+  world,
+}: {
+  readonly state: string;
+  readonly world: GcloudWorld;
+},): Promise<void> {
+  await writeJsonStateFile({
+    path: join(
+      state,
+      'world.json',
+    ),
+    value: world,
+  },);
 }
 
 /**

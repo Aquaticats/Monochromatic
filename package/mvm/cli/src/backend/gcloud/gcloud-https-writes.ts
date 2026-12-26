@@ -93,12 +93,14 @@ export async function writeGcloudOverHttps({
   args,
   deadlineMs,
   projectIdOf,
+  quiet,
   requestId,
   signal,
 }: {
   readonly args: readonly string[];
   readonly deadlineMs?: number;
   readonly projectIdOf: () => Promise<string>;
+  readonly quiet?: boolean;
   readonly requestId?: string;
   readonly signal?: AbortSignal;
 },): Promise<GcloudHttpsWriteOutcome> {
@@ -184,12 +186,14 @@ export async function writeGcloudOverHttps({
       ...((requestId === undefined) ? {} : { requestId, }),
       write: translated.write,
     },);
-    l.info(`the Google Cloud write ${args
-      .slice(
-        0,
-        WRITE_WORDS,
-      )
-      .join(' ')} went over HTTPS`,);
+    if (quiet !== true) {
+      l.info(`the Google Cloud write ${args
+        .slice(
+          0,
+          WRITE_WORDS,
+        )
+        .join(' ')} went over HTTPS`,);
+    }
     return {
       answer,
       kind: 'answer',

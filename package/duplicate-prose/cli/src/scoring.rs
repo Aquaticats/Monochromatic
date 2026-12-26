@@ -117,20 +117,34 @@ use crate::rerank_store::StoredScore;
 ///     `list_passages` scans the repository once into a `ListedPassages`,
 ///     `texts_without_vector` finds the texts to embed,
 ///     `leave_out` takes them out for an estimate,
-///     `build_passage_index` loads the stored vectors,
-///     and `compute_candidate_pairs` runs the nearest vector search.
+///     `build_passage_index` loads the stored vectors;
+///     its sibling `compute_candidate_pairs` runs the nearest vector search.
 /// Why:
 ///     The run embeds and compares the same list,
 ///     so an edit made meanwhile cannot leave a passage without a vector.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPassageIndex, computeCandidatePairs, leaveOut, listPassages, textsWithoutVector, type ListedPassages } from './scoring_index.ts';
+/// import { computeCandidatePairs } from './scoring_candidates.ts';
+/// ```
+use crate::scoring_candidates::compute_candidate_pairs;
+/// Import the scoring index steps.
+/// What:
+///     `ListedPassages` holds the one passage list,
+///     `list_passages` scans it,
+///     `texts_without_vector` finds missing vectors,
+///     `leave_out` shortens it for an estimate and `build_passage_index` loads vectors;
+///     their siblings are the search and request planners.
+/// Why:
+///     The run embeds and compares the same list without re-reading files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildPassageIndex, leaveOut, listPassages, textsWithoutVector, type ListedPassages } from './scoring_index.ts';
 /// ```
 use crate::scoring_index::{
     ListedPassages,
     build_passage_index,
-    compute_candidate_pairs,
     leave_out,
     list_passages,
     texts_without_vector,
@@ -374,8 +388,14 @@ pub fn score_passages<W: Write>(
         .as_str(),
     )?;
     if estimate_only {
-        let instructed_directions =
-            plan_instructed_reading(database_file.as_path(), &index, &pairs, true)?;
+        let instructed_directions = plan_instructed_reading(
+            database_file.as_path(),
+            &index,
+            &pairs,
+            SECOND_MODEL_THRESHOLD,
+            "score",
+            true,
+        )?;
         let instructed_tasks = build_phase_tasks(
             &index,
             &instructed_directions,
@@ -435,7 +455,14 @@ pub fn score_passages<W: Write>(
     }
     if phase_error.is_none() {
         // Phase A's committed answers are now visible to this fresh read-only lookup.
-        match plan_instructed_reading(database_file.as_path(), &index, &pairs, false) {
+        match plan_instructed_reading(
+            database_file.as_path(),
+            &index,
+            &pairs,
+            SECOND_MODEL_THRESHOLD,
+            "score",
+            false,
+        ) {
             Ok(instructed_directions) => {
                 let instructed_tasks = build_phase_tasks(
                     &index,

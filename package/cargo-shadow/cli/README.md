@@ -423,7 +423,10 @@ The install step:
   a requirement that needs the young release,
   no older release that fits,
   or a frozen-only command leaves the refusal standing.
-  A frozen install or an indirect `--precise` refusal names this way back in its message.
+  A frozen install or an indirect `--precise` refusal names this way back in its message,
+  after the findings and without one of their `- ` bullets:
+  the refusal's count is the number of findings and does not include the two lines of advice,
+  which stand together once.
 - If no older release passes and fits,
   the refusal stands:
   nothing is left changed and your cargo command is not run.

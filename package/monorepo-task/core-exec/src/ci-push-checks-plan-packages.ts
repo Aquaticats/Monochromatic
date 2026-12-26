@@ -27,7 +27,7 @@ import {
 } from './ci-push-checks-fuzz-check.ts';
 import { fuzzTasksShardMatrixOf, } from './ci-push-checks-fuzz-shards.ts';
 import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
-import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
+import { decideOxlintCheck, } from './ci-push-checks-oxlint-check-decision.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { oxlintShardMatrixOf, } from './ci-push-checks-oxlint-shards.ts';
 import {
@@ -37,18 +37,17 @@ import {
   type CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
 import { packageTestsShardMatrixOf, } from './ci-push-checks-package-tests-shards.ts';
-import {
-  decideRustLintCheck,
-  RUST_LINT_CHECK_ID,
-} from './ci-push-checks-rust-lint-check.ts';
+import { RUST_LINT_CHECK_ID, } from './ci-push-checks-rust-lint-check.ts';
+import { decideRustLintCheck, } from './ci-push-checks-rust-lint-decision.ts';
 import { rustLintShardMatrixOf, } from './ci-push-checks-rust-lint-shards.ts';
-import {
-  decideRustTestsCheck,
-  RUST_TESTS_CHECK_ID,
-} from './ci-push-checks-rust-tests-check.ts';
+import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
+import { decideRustTestsCheck, } from './ci-push-checks-rust-tests-decision.ts';
 import { rustTestsShardMatrixOf, } from './ci-push-checks-rust-tests-shards.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
-import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import type {
+  SampleProfile,
+  TestablePackages,
+} from './ci-push-checks-package-tests-targets.ts';
 import {
   decideWindowsFirewallCheck,
   WINDOWS_FIREWALL_CHECK_ID,
@@ -58,7 +57,7 @@ import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-input
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
-import { shardMatrixOf, } from './ci-push-checks-per-package-shards.ts';
+import { oneShardMatrix, } from './ci-push-checks-per-package-shards.ts';
 import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
 import {
   NOTHING_FOUND,
@@ -101,24 +100,10 @@ export function unnamedDecisionOf(check: PushCheck,): CheckDecision {
     ...(sharded
       ? {
         packages: '',
-        matrix: shardMatrixOf({ shards: 1, },),
+        matrix: oneShardMatrix(),
       }
       : {}),
   };
-}
-
-/**
- The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
-
- @returns the matrix
-
- @example
- ```ts
- oneShardMatrix();
- ```
- */
-function oneShardMatrix(): string {
-  return shardMatrixOf({ shards: 1, },);
 }
 
 /**
@@ -206,6 +191,8 @@ export function packagePlannerOf({
   textsAt,
   rootImpactReaders,
   jobFilesReaders,
+  buildTextOf,
+  oxlintSample,
 }: {
   readonly id: string;
   readonly record: RecordState;
@@ -226,6 +213,8 @@ export function packagePlannerOf({
   readonly textsAt?: CommitTextsReader;
   readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
+  readonly buildTextOf?: (folder: string,) => string;
+  readonly oxlintSample?: SampleProfile;
 },): Absence<PackagePlanner> {
   /**
    This check's reader of the root `BUILD`, when it reads that file by its content.
@@ -267,6 +256,7 @@ export function packagePlannerOf({
             ? {}
             : {
               lintable: {
+                ...(oxlintSample === undefined ? {} : { sample: oxlintSample, }),
                 linted: lintedFolders,
                 present: new Set([
                   ...testable.present,
@@ -290,6 +280,7 @@ export function packagePlannerOf({
           cargoFolders,
           headCommit,
           textAt,
+          ...(textsAt === undefined ? {} : { textsAt, }),
         },);
       },
       matrixOf: closureShardMatrixOf,
@@ -330,9 +321,11 @@ export function packagePlannerOf({
       decision: async function decideLintOfRust(): Promise<PackageDecision> {
         return await decideRustLintCheck({
           ...run,
+          ...jobFiles,
           cargoFolders,
           headCommit,
           textAt,
+          ...(buildTextOf === undefined ? {} : { buildTextOf, }),
         },);
       },
       matrixOf: rustLintShardMatrixOf,
@@ -356,6 +349,7 @@ export function packagePlannerOf({
       decision: async function decideCrateTests(): Promise<PackageDecision> {
         return await decideRustTestsCheck({
           ...run,
+          ...jobFiles,
           testable: crates,
           headCommit,
           textAt,

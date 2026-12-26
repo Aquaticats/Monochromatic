@@ -1924,6 +1924,169 @@ It was installed with Microsoft's public setup key and not activated.
   Windows Update,
   TPM and Secure Boot.
 
+### Through `mvm`, 2026-12-26
+
+An earlier create failed after 191 s with
+`Windows guest on host m1 did not answer by SSH within 120000 ms`;
+QEMU had started with HVF GICv3 and `STARTED`,
+but QEMU's monitor showed the guest CPU looping at `PC=0x200`
+with zero disk reads.
+A `screendump` gave only QEMU's `Display output is not active.` picture
+because `-display none` leaves no display surface,
+not because the guest had drawn it.
+The base's key was the trial's key,
+so the key was not the cause.
+The cause was the firmware file:
+`/Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd`
+carries the APFS `compressed` flag,
+while UTM's container cache copy is uncompressed.
+QEMU's pflash mapping read zeros from the compressed app-bundle file;
+the same QEMU arguments with an uncompressed copy of that file
+booted the guest and answered SSH in 20 s.
+The starter now copies that firmware file into each attempt folder before start,
+and reads the copy;
+the source file's SHA-256 stayed `ee769c4b` on both copies.
+
+The successful real run on host m1:
+
+- `create --image windows --vcpus 2 --memory 4 win-fixed` answered in 31.4 s,
+  including rebuilding the starter,
+  and wrote no base bytes.
+- `list` answered in 1.6 s and named `win-fixed` running under `utm` on `m1`.
+- `exec` with `Write-Output 'out'; [Console]::Error.WriteLine('err'); exit 7`
+  returned status 7,
+  stdout `out` and stderr `err` in 2.5 s.
+- `exec` with the words `Write-Output` and `it's a b $x ü` returned status 0
+  and the text unchanged in 2.1 s.
+- `push` to `C:\mvm\pushed.txt` answered in 2.3 s;
+  `pull` back answered in 2.2 s;
+  `sha256sum` of both files matched.
+- `destroy win-fixed` shut the guest down,
+  ended the starter,
+  removed the
+  attempt folder and note,
+  and answered in 8.6 s;
+  `list` then printed `no VMs found`.
+- `create --image windows --vcpus 2 --memory 4 --delete-after 2m win-timed`
+  answered in 30.3 s with a starter deadline of 09:10:20 UTC;
+  at 09:12:25 UTC its attempt folder was gone and no starter or QEMU process ran,
+  with no mvm process watching it;
+  the next `list` cleared its stale note.
+
+Afterwards `/Volumes/MacData/mvm` held no Windows attempt folder,
+no starter or
+QEMU process ran,
+and `notes.json` was empty.
+
+### Red proofs and final Mac run, 2026-12-26
+
+The exact-output runner from main (branch fix/zfs-e2e-the-suite-outlives-a-lost-connection,
+merged in 557806c9ce7) now backs `runMacGuestSsh` too,
+so Windows guest output keeps its last newline.
+
+Four red proofs ran on rented machines of their own,
+each at its own pushed commit:
+
+- Without the firmware copy (cbedd40c21c):
+  the firmware test failed with
+  `making the windows bundle of win-firmware on host mac-host failed with status 1: the Windows guest start needs an uncompressed firmware copy, but /root/temp/agent/www-XB3Qae/host-root/UTM-firmware.fd (APFS compressed in UTM's app bundle) is missing in /root/temp/agent/www-XB3Qae/host-root/windows-win-firmware-e2b8438f-2fa2-4dfe-96d2-267feeb1f02b`.
+- Without the deadline argument for delete-after (56541a43182):
+  the deadline test failed with
+  `AssertionError: expected [ 'run', …(2) ] to have a length of 4 but got 3` at `utm-windows.unit.test.ts:387`.
+- Without the cut-off create cleanup (57691ee2a29):
+  the cut-off test failed with
+  `HostNoAnswerError: host mac-host did not answer within 3000 ms` in `baseIdentity` during create.
+- Picture failure without the catch (ad42d3064a6):
+  the picture test failed with
+  `AssertionError: expected 'HostNoAnswerError: host mac-host did …' to include 'the connection was refused before SSH…'` at `utm-windows.unit.test.ts:577`,
+  actual `HostNoAnswerError: host mac-host did not answer within 1 ms; it may be asleep, off the network, or have its lid closed`.
+
+Final Mac run with the final maker script,
+after 1df12fa7eb5:
+
+- `create --image windows --vcpus 2 --memory 4 win-final`:
+  36.9 s.
+- `exec win-final -- cmd /c echo cmd-out`:
+  5.0 s,
+  printed `cmd-out`.
+- `exec win-final -- Write-Output "ps-out ü"`:
+  6.0 s,
+  printed `ps-out ü`.
+- `push win-final /home/user/temp/agent/win-push.txt C:\mvm\final.txt`:
+  5.9 s.
+- `pull win-final C:\mvm\final.txt /home/user/temp/agent/win-final.txt`:
+  4.7 s;
+  `sha256sum` of both files matched.
+- `destroy win-final`:
+  13.6 s;
+  `list` then printed `no VMs found`.
+- Afterwards `/Volumes/MacData/mvm/notes.json` was `[]`,
+  no starter,
+  QEMU or helper process ran,
+  and the folder held only `base`,
+  `macos-helper`,
+  `windows-starter` and `notes.json`.
+
+## Latest verification, 2026-12-26
+
+- Cut-off create red proof,
+  commit 719339b8bf4,
+  on a rented machine with the Windows stand-in host bounds at 30000 ms:
+  `[FAIL] Error: cleans what a cut-off create left, including a live starter, before making the next one of the same name ... AssertionError: expected true to equal false @utm-windows.unit.test.ts:438 expect(await pathStands(oldFolder,),).toBe(false,)`.
+  The repair restored in ffdbc179b93 makes it pass.
+- Answer word refusal:
+  `folderStands` and `recordedProcessAlive` now throw naming the question,
+  status and word when the host answers neither allowed word;
+  the Windows test `refuses a host answer word that is neither allowed word` covers it.
+- Final rented-machine run at 4f65e52c271:
+  `//package/mvm/cli:build` BUILD=0,
+  `lint.types` TYPES=0,
+  `lint` LINT=0 (0 warnings,
+  0 errors),
+  `buildAndTest` on all `src/backend/utm/*.unit.test.ts` TESTS=0 (utm-base 11,
+  utm-macos-keys-and-delete-after 7,
+  utm-macos 4,
+  utm 25,
+  utm-windows 10).
+- Final Mac run after the maker-record ordering change,
+  commit 4f65e52c271:
+  create win-last 29.5 s,
+  exec `Write-Output "last-out ü"` 2.1 s printing the text,
+  destroy 7.7 s,
+  list printed `no VMs found`;
+  notes empty,
+  no starter/QEMU/helper process,
+  only base,
+  macos-helper,
+  windows-starter and notes.json under `/Volumes/MacData/mvm`.
+
+## After the per-attempt note files, 2026-12-26
+
+- The cut-off create control writes per-attempt note files (`notes/<attempt>.json`) instead of `notes.json`.
+- Red proof at 98c750b4ae6:
+  `[FAIL] AssertionError: expected true to equal false @utm-windows.unit.test.ts:442 expect(await pathStands(oldFolder,),).toBe(false,)`;
+  restored in 178898e581d.
+- Rented-machine run at 178898e581d:
+  build BUILD=0,
+  lint.types TYPES=0,
+  lint LINT=0 (0 warnings,
+  0 errors),
+  tests on backend/utm and backend/hosts TESTS=0 (utm-windows 10,
+  utm-macos 4,
+  utm 26,
+  utm-base 11,
+  plus the seven host test files).
+- Mac run at 178898e581d:
+  create win-notes 32.1 s,
+  exec `Write-Output "notes-out ü"` 2.1 s printing the text,
+  destroy 6.4 s,
+  list `no VMs found`.
+  Afterwards /Volumes/MacData/mvm held base,
+  macos-helper,
+  an empty notes folder,
+  windows-starter;
+  no process of ours ran.
+
 ## Real run of the Hyper-V backend on 2026-12-26
 
 **Written by Claude**,

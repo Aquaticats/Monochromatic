@@ -3,9 +3,9 @@
  jobs that selection starts.
 
  The owner's decision of 2026-12-06 (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
- round two, "Touched only") is the rule this module encodes: a branch proof run takes a list of platforms and builds only
+ round two, "Touched only") is the rule this module encodes: a branch dry run takes a list of platforms and builds only
  those, a real release from `main` builds every one, and a change to something every platform's build reads builds every
- one too, because a proof run that skipped a platform the change reaches proves nothing about it.
+ one too, because a dry run that skipped a platform the change reaches proves nothing about it.
 
  A change to a path this module does not know is never read as "no platform": it is reported, so a reader sees that the
  selection rested on a list this module has never been taught about. The list of shared inputs and the list of paths each
@@ -502,7 +502,7 @@ export function decide(
         + 'Dispatch it with dry-run false and no platforms input, or prove a subset with dry-run true.',
     );
   /**
-   The shared inputs that reach every platform, which matter only for a branch's proof run.
+   The shared inputs that reach every platform, which matter only for a branch's dry run.
    */
   const widenedBy = (dryRun && (!onMain)) ? wideningsOf(changedPaths,) : [];
   /**

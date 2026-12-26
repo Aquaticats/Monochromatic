@@ -1,0 +1,29 @@
+{
+  "lists": {
+    "packageTests": {
+      "name": "package-tests",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-tested-package-times.data.json"
+    },
+    "packageTestFiles": {
+      "name": "package-test-files",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times.data.json"
+    },
+    "rustTests": {
+      "name": "rust-tests",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-times.data.json"
+    },
+    "rustLint": {
+      "name": "rust-lint",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-times.data.json"
+    },
+    "closurePackages": {
+      "name": "closure-packages",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-closure-package-times.data.json"
+    }
+  },
+  "warning": {
+    "ratio": 2,
+    "excessMilliseconds": 300000
+  },
+  "measurementsKept": 3
+}

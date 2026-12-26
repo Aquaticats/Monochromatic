@@ -44,7 +44,7 @@ const VERSION = '0.1.15';
 const MAIN_REF = 'refs/heads/main';
 
 /**
- The ref of a branch a proof run is dispatched from.
+ The ref of a branch a dry run is dispatched from.
  */
 const BRANCH_REF = 'refs/heads/ci/proof-run';
 
@@ -211,7 +211,7 @@ await describe({
           },
         },),
         it({
-          name: 'refuses a name this workflow does not build, so a misspelt platform cannot pass as a proof',
+          name: 'refuses a name this workflow does not build, so a misspelt platform cannot pass in a dry run',
           fn: async function refusesUnknown() {
             const run = await runPlan({ platforms: 'linux-x64,macos-x64', dryRun: true, ref: 'refs/heads/main', },);
             expect(run.status,).toBe(1,);
@@ -624,7 +624,7 @@ await describe({
               return [leg.runner, Object.keys(leg,).toSorted(),];
             },);
             expect(Object.fromEntries(entries,),).toEqual({
-              'macos-15': ['primary', 'runner',],
+              'nscloud-macos-sequoia-arm64-6x14': ['primary', 'runner',],
               'ubuntu-24.04': ['alpine', 'primary', 'runner',],
               'ubuntu-24.04-arm': ['alpine', 'primary', 'runner',],
               'windows-11-arm': ['primary', 'runner',],

@@ -47,6 +47,7 @@ import {
   hold,
 } from './the-claims-a-check-holds.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
+import { holdTheAddSuiteClaims, } from './holding-the-add-suite-across-guests-claims.ts';
 
 /**
  The shared lowest disk weight of `package/container-limit/core`, loaded at run time because this package's TypeScript
@@ -586,6 +587,12 @@ hold({
 },);
 
 //endregion A named build folder that is incomplete is refused before any guest call
+
+//region Hold the add-suite sharing, reds and record faults
+
+await holdTheAddSuiteClaims({ folder, },);
+
+//endregion Hold the add-suite sharing, reds and record faults
 
 await rm(
   WORK,

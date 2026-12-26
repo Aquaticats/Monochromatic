@@ -563,6 +563,21 @@ await describe({
     //endregion Starting the built bundle
 
     it({
+      name: 'writes the MetaInfo release version with a tilde for an alpha, and the whole version for the release tag',
+      fn: async function metaInfoAlpha() {
+        const module = await import(new URL('../../../music-player/desktop-app/bin/release-version-fields.ts', import.meta.url,).href,) as {
+          readonly metainfoReleaseVersion?: (version: string,) => string;
+        };
+        const { metainfoReleaseVersion, } = module;
+        if (metainfoReleaseVersion === undefined)
+          throw new Error('metainfoReleaseVersion is not exported',);
+        expect(metainfoReleaseVersion('0.2.1-alpha.1',),).toBe('0.2.1~alpha.1',);
+        expect(metainfoReleaseVersion('0.2.1',),).toBe('0.2.1',);
+        const buildScript = await readFile(new URL('../../../music-player/desktop-app/bin/build-flatpak-from-the-commit.ts', import.meta.url,), 'utf8',);
+        expect(buildScript,).toContain('metainfoReleaseVersion(version,',);
+      },
+    },),
+    it({
       name: 'refuses a step it does not know, naming the ones it does',
       fn: async function unknownStep() {
         await using fixture = await createStepFixture();

@@ -57,11 +57,43 @@ export function hostRootFolder(os: HostOs,): string {
 }
 
 /**
- Path of the notes file inside the host's root folder.
+ Joins a child path onto a host folder with the separator that folder already
+ uses, so a throwaway host root with forward slashes and a Windows root with
+ backslashes both name a path the host's shell and its tests read the same.
+
+ @param child - child name
+
+ @param folder - parent folder
+
+ @returns joined path
+
+ @example
+ ```ts
+ hostFolderChildPath({ child: 'notes', folder: String.raw`C:\ProgramData\mvm` });
+ ```
+ */
+export function hostFolderChildPath({
+  child,
+  folder,
+}: {
+  readonly child: string;
+  readonly folder: string;
+},): string {
+  /**
+   Whether the folder is spelled with forward slashes only, as tests spell a
+   throwaway host root.
+   */
+  const usesForwardSlashes = folder.includes('/',) && (!folder.includes('\\',));
+  return usesForwardSlashes ? `${folder}/${child}` : `${folder}\\${child}`;
+}
+
+/**
+ Path of the old single notes file inside the host's root folder, read once
+ when it stands and moved into the notes folder.
 
  @param os - host operating system
 
- @returns the notes file path
+ @returns the old notes file path
 
  @example
  ```ts
@@ -73,7 +105,10 @@ export function hostNotesPath(os: HostOs,): string {
    Root folder of the host.
    */
   const root = hostRootFolder(os,);
-  return (os === 'macos') ? `${root}/notes.json` : `${root}\\notes.json`;
+  return hostFolderChildPath({
+    child: 'notes.json',
+    folder: root,
+  },);
 }
 
 /**
@@ -134,7 +169,7 @@ export function hostTempFilePath(os: HostOs,): string {
  posixQuote('a b'); // "'a b'"
  ```
  */
-function posixQuote(text: string,): string {
+export function posixQuote(text: string,): string {
   return `'${text.replaceAll(
     "'",
     String.raw`'\''`,
@@ -153,7 +188,7 @@ function posixQuote(text: string,): string {
  powerShellQuote('a b'); // "'a b'"
  ```
  */
-function powerShellQuote(text: string,): string {
+export function powerShellQuote(text: string,): string {
   return `'${text.replaceAll(
     "'",
     "''",
@@ -172,7 +207,7 @@ function powerShellQuote(text: string,): string {
  folderOf('/a/b/c'); // '/a/b'
  ```
  */
-function folderOf(path: string,): string {
+export function folderOf(path: string,): string {
   return path.slice(
     0,
     Math.max(
@@ -198,7 +233,7 @@ function folderOf(path: string,): string {
  const words = scriptWords({ os: 'macos', macScript: 'true', windowsScript: 'exit 0' });
  ```
  */
-function scriptWords({
+export function scriptWords({
   macScript,
   os,
   windowsScript,
@@ -236,7 +271,8 @@ function scriptWords({
 //region Files
 
 /**
- Reads a text file on the host, or answers empty text when it stands not there.
+ Reads a file's bytes on the host, or answers no bytes when it stands not
+ there. The host sends base64, so no host text encoding touches the file.
 
  @param alias - SSH alias of the host
 
@@ -244,7 +280,53 @@ function scriptWords({
 
  @param path - file path
 
- @returns file content, or empty text when absent
+ @returns file bytes, or an empty buffer when absent
+
+ @example
+ ```ts
+ const bytes = await readHostBytes({ alias: 'a-host', os: 'macos', path: '/a/notes.json' });
+ ```
+ */
+export async function readHostBytes({
+  alias,
+  os,
+  path,
+}: {
+  readonly alias: string;
+  readonly os: HostOs;
+  readonly path: string;
+},): Promise<Buffer> {
+  /**
+   What the read answered.
+   */
+  const answer = await runOnHost({
+    alias,
+    words: scriptWords({
+      macScript: `if [ -f ${posixQuote(path,)} ]; then base64 < ${posixQuote(path,)} | tr -d '\\n\\r'; fi`,
+      os,
+      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { [Console]::Out.Write([Convert]::ToBase64String([IO.File]::ReadAllBytes(${powerShellQuote(path,)}))) }`,
+    },),
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+  }
+  return Buffer.from(
+    answer.stdout,
+    'base64',
+  );
+}
+
+/**
+ Reads a text file on the host as UTF-8 from its bytes, or answers empty text
+ when it stands not there.
+
+ @param alias - SSH alias of the host
+
+ @param os - host operating system
+
+ @param path - file path
+
+ @returns file content as UTF-8 text, or empty text when absent
 
  @example
  ```ts
@@ -260,21 +342,11 @@ export async function readHostText({
   readonly os: HostOs;
   readonly path: string;
 },): Promise<string> {
-  /**
-   What the read answered.
-   */
-  const answer = await runOnHost({
+  return (await readHostBytes({
     alias,
-    words: scriptWords({
-      macScript: `if [ -f ${posixQuote(path,)} ]; then cat -- ${posixQuote(path,)}; fi`,
-      os,
-      windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { [Console]::Out.Write((Get-Content -LiteralPath ${powerShellQuote(path,)} -Raw)) }`,
-    },),
-  },);
-  if (answer.status !== 0) {
-    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
-  }
-  return answer.stdout;
+    os,
+    path,
+  },)).toString('utf8',);
 }
 
 /**

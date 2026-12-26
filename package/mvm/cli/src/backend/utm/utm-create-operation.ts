@@ -41,8 +41,8 @@ import {
 } from './utm-delete-after.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { utmAliasOf, } from './utm-host-lookup.ts';
-import { askUtmAndMacosMachineStates, } from './utm-macos-listing-states.ts';
-import { createMacosMachine, } from './utm-macos-machine.ts';
+import { createMacMachine, } from './utm-mac-machine.ts';
+import { askUtmAndMacosMachineStates, } from './utm-mac-listing-states.ts';
 import {
   ensureKeypair,
   machineKeyDir,
@@ -125,11 +125,12 @@ async function scheduleCreationTimedEnd({
  */
 export async function create(args: Parameters<Backend['create']>[0],): Promise<CreatedMachine> {
   validateName(args.name,);
-  if (args.image === 'macos') {
-    return await createMacosMachine({
+  if ((args.image === 'macos') || (args.image === 'windows')) {
+    return await createMacMachine({
       askStates: askUtmAndMacosMachineStates,
       ...(args.deleteAfter === undefined ? {} : { deleteAfter: args.deleteAfter, }),
       ...(args.host === undefined ? {} : { host: args.host, }),
+      kind: args.image,
       ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
       name: args.name,
       ...(args.network === undefined ? {} : { network: args.network, }),
@@ -137,7 +138,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
     },);
   }
   if ((args.image !== undefined) && (args.image !== 'ubuntu')) {
-    throw new Error(`the utm backend makes the images macos (a macOS machine copied from the kept base) and ubuntu (the default, a Linux machine); ${args.image} is not one`,);
+    throw new Error(`the utm backend makes the images macos (a macOS machine copied from the kept base), windows (a Windows for Arm machine copied from the kept base) and ubuntu (the default, a Linux machine); ${args.image} is not one`,);
   }
   if (args.deleteAfter !== undefined) {
     assertUtmDeleteAfterFitsCalendar({ deleteAfter: args.deleteAfter, },);
