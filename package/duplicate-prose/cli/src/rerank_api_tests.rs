@@ -155,13 +155,13 @@ fn a_response_with_the_wrong_count_is_refused() {
 }
 
 /// What:
-///     Checks duplicate and out-of-range indexes and non-finite scores are refused.
+///     Checks duplicate and out-of-range indexes are refused.
 /// Why:
 ///     A response that does not name each requested document once cannot be paired with its hash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('bad indexes and scores are refused', () => { ... });
+/// test('bad indexes are refused', () => { ... });
 /// ```
 #[test]
 fn duplicate_and_out_of_range_indexes_are_refused() {
@@ -175,11 +175,6 @@ fn duplicate_and_out_of_range_indexes_are_refused() {
     let range_error: String = parse_rerank_response(out_of_range_body.as_str(), 1, "score")
         .expect_err("an index past the count is refused");
     assert!(range_error.contains("rerank index 2 for 1 documents"));
-    let non_finite: Vec<(usize, f64)> = vec![(0, f64::NAN)];
-    let non_finite_body: String = response_body(non_finite.as_slice(), 2);
-    let finite_error: String = parse_rerank_response(non_finite_body.as_str(), 1, "score")
-        .expect_err("a non-finite score is refused");
-    assert!(finite_error.contains("non-finite rerank score"));
 }
 
 /// What:

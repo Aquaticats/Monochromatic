@@ -150,7 +150,7 @@ fn document_ranges_split_at_the_rerank_limits() {
         ]
     );
     let heavy_tokens: usize = MAX_RERANK_TOKENS_PER_REQUEST * 3 / 4;
-    let heavy: Vec<usize> = vec![heavy_tokens, heavy_tokens, 1];
+    let heavy: Vec<usize> = vec![heavy_tokens, heavy_tokens, heavy_tokens];
     let token_ranges: Vec<(usize, usize)> = split_document_ranges(1, heavy.as_slice());
     assert_eq!(token_ranges, vec![(0, 1), (1, 2), (2, 3)]);
     let over: Vec<usize> = vec![MAX_RERANK_TOKENS_PER_REQUEST + 1, 1];
@@ -176,10 +176,10 @@ fn equal_texts_produce_a_score_one_row_for_both_models() {
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0].model, RERANK_LITE_MODEL);
     assert_eq!(rows[0].instruction, "");
-    assert_eq!(rows[0].score, IDENTICAL_TEXT_SCORE);
+    assert_eq!(rows[0].score, crate::scoring_settings::IDENTICAL_TEXT_SCORE);
     assert_eq!(rows[1].model, RERANK_INSTRUCTED_MODEL);
     assert_eq!(rows[1].instruction, RERANK_INSTRUCTION);
-    assert_eq!(rows[1].score, IDENTICAL_TEXT_SCORE);
+    assert_eq!(rows[1].score, crate::scoring_settings::IDENTICAL_TEXT_SCORE);
     assert_eq!(rows[0].query_sha256, [7u8; 32]);
     assert_eq!(rows[0].document_sha256, [7u8; 32]);
 }

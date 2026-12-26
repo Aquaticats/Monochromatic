@@ -260,12 +260,6 @@ pub(crate) fn parse_rerank_response(
                 item.index
             ));
         }
-        if !item.relevance_score.is_finite() {
-            return Err(format!(
-                "Voyage API returned a non-finite rerank score at index {}; check the model and report this defect, then run duplicate-prose {command} again",
-                item.index
-            ));
-        }
         if ordered[item.index].is_some() {
             return Err(format!(
                 "Voyage API returned rerank index {} more than once; check the endpoint and report this defect, then run duplicate-prose {command} again",

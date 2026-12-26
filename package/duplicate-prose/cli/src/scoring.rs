@@ -92,7 +92,6 @@ use crate::rerank_api::{
 /// import { IDENTICAL_TEXT_SCORE, DEFAULT_REQUESTS_AT_ONCE, DEFAULT_SEARCH_THREADS, SECOND_MODEL_THRESHOLD } from './scoring_settings.ts';
 /// ```
 use crate::scoring_settings::{
-    IDENTICAL_TEXT_SCORE,
     SECOND_MODEL_THRESHOLD,
 };
 /// Import the passage index and candidate pair builders.
@@ -124,7 +123,6 @@ use crate::scoring_index::{
 /// ```
 use crate::scoring_requests::{
     build_phase_tasks,
-    plan_instructed_directions,
     plan_lite_directions,
     tasks_estimated_tokens,
 };
@@ -178,109 +176,11 @@ use crate::voyage_connection::{
     read_endpoint,
 };
 
-/// What:
-///     Formats one model's price with its source and read date for a summary line.
-/// Why:
-///     Both the first and second model estimate lines must name where the price came from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function priceDescription(price: ModelPrice): string {
-///   return `${price.model} at ${price.usDollarsPerMillionTokens} US dollars per million tokens, ${price.sourceUrl}, read on ${price.readOn}`;
-/// }
-/// ```
-fn price_description(price: &crate::voyage_api::ModelPrice) -> String {
-    return format!(
-        "{} at {} US dollars per million tokens, {}, read on {}",
-        price.model,
-        price.us_dollars_per_million_tokens,
-        price.source_url,
-        price.read_on
-    );
-}
-
-/// What:
-///     Builds the free score rows of every equal-text pair's hash.
-/// Why:
-///     Two passages with the same text in different files get score 1 without a request,
-///     and both model averages are kept in the file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function identicalTextScores(hashes: Iterable<Uint8Array>): StoredScore[] {
-///   return [...hashes].flatMap((hash) => [liteRow(hash), instructedRow(hash)]);
-/// }
-/// ```
-fn identical_text_scores(hashes: &HashSet<[u8; 32]>) -> Vec<StoredScore> {
-    // `Vec::with_capacity` reserves two rows for each distinct equal text hash.
-    let mut scores: Vec<StoredScore> = Vec::with_capacity(hashes.len() * 2);
-    for hash in hashes {
-        scores.push(StoredScore {
-            model: RERANK_LITE_MODEL,
-            instruction: "",
-            query_sha256: *hash,
-            document_sha256: *hash,
-            score: IDENTICAL_TEXT_SCORE,
-        });
-        scores.push(StoredScore {
-            model: RERANK_INSTRUCTED_MODEL,
-            instruction: RERANK_INSTRUCTION,
-            query_sha256: *hash,
-            document_sha256: *hash,
-            score: IDENTICAL_TEXT_SCORE,
-        });
-    }
-    return scores;
-}
-
-/// What:
-///     Plans the missing directions of one model phase on a fresh read-only connection.
-/// Why:
-///     The estimate and the real run read stored scores without holding a second writer connection,
-///     and a version 1 file answers `None` for every score.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function planInstructed(storePath, index, pairs, includeUnknown): [number, number][]
-/// ```
-fn plan_instructed_reading(
-    database_file: &std::path::Path,
-    index: &crate::scoring_index::PassageIndex,
-    pairs: &[crate::scoring_index::CandidatePair],
-    include_unknown: bool,
-) -> Result<Vec<(usize, usize)>, String> {
-    // `open_existing_read_only` reads committed scores without writing the file.
-    let store: Option<VectorStore> =
-        VectorStore::open_existing_read_only(database_file, "score")?;
-    match store.as_ref() {
-        Some(open) => {
-            let mut lite_lookup = open.prepare_score_lookup()?;
-            let mut instructed_lookup = open.prepare_score_lookup()?;
-            return plan_instructed_directions(
-                index,
-                pairs,
-                lite_lookup.as_mut(),
-                instructed_lookup.as_mut(),
-                RERANK_LITE_MODEL,
-                RERANK_INSTRUCTED_MODEL,
-                RERANK_INSTRUCTION,
-                include_unknown,
-            );
-        }
-        None => {
-            return plan_instructed_directions(
-                index,
-                pairs,
-                None,
-                None,
-                RERANK_LITE_MODEL,
-                RERANK_INSTRUCTED_MODEL,
-                RERANK_INSTRUCTION,
-                include_unknown,
-            );
-        }
-    }
-}
+use crate::scoring_setup::{
+    identical_text_scores,
+    plan_instructed_reading,
+    price_description,
+};
 
 /// What:
 ///     Runs `duplicate-prose score`,
@@ -456,20 +356,21 @@ pub fn score_passages<W: Write>(
     }
     if phase_error.is_none() {
         // Phase A's committed answers are now visible to this fresh read-only lookup.
-        let instructed_directions = plan_instructed_reading(
-            database_file.as_path(),
-            &index,
-            &pairs,
-            false,
-        )?;
-        let instructed_tasks = build_phase_tasks(
-            &index,
-            &instructed_directions,
-            RERANK_INSTRUCTED_MODEL,
-            RERANK_INSTRUCTION,
-        );
-        if let Err(message) = runner.run_phase(instructed_tasks, &index) {
-            phase_error = Some(message);
+        match plan_instructed_reading(database_file.as_path(), &index, &pairs, false) {
+            Ok(instructed_directions) => {
+                let instructed_tasks = build_phase_tasks(
+                    &index,
+                    &instructed_directions,
+                    RERANK_INSTRUCTED_MODEL,
+                    RERANK_INSTRUCTION,
+                );
+                if let Err(message) = runner.run_phase(instructed_tasks, &index) {
+                    phase_error = Some(message);
+                }
+            }
+            Err(message) => {
+                phase_error = Some(message);
+            }
         }
     }
     let totals_result = runner.finish();

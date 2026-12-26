@@ -133,6 +133,65 @@ fn the_root_walk_stops_at_the_nearest_git_entry() {
 }
 
 /// What:
+///     Checks one stored vector takes fewer than twice its width in database bytes.
+/// Why:
+///     The measured version 1 WITHOUT ROWID table took about 4.6 bytes per width byte (4693 bytes for a 1024-wide vector),
+///     while the ordinary table took about 1.4 (1430 bytes);
+///     a regression to rowid-less rows must fail this bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a vector keeps its bytes compact relative to its width', () => { ... });
+/// ```
+#[test]
+fn a_vector_takes_less_than_twice_its_width_in_bytes() {
+    let build_folder: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+    fs::create_dir_all(&build_folder).expect("make the build folder");
+    let folder: TempDir = Builder::new()
+        .prefix("duplicate-prose-vector-bytes-")
+        .tempdir_in(&build_folder)
+        .expect("make the vector-bytes fixture folder");
+    let database_path: PathBuf = folder.path().join("bytes.sqlite");
+    let vector_count: usize = 2_000;
+    let mut store: VectorStore = VectorStore::open_for_writing(database_path.as_path(), "embed")
+        .expect("open the fixture database for writing");
+    let mut vectors: Vec<super::StoredVector> = Vec::with_capacity(vector_count);
+    for index in 0..vector_count {
+        let mut hash: [u8; 32] = [0u8; 32];
+        hash[0] = (index & 0xff) as u8;
+        hash[1] = ((index >> 8) & 0xff) as u8;
+        vectors.push(super::StoredVector {
+            text_sha256: hash,
+            vector_bytes: vec![(index & 0x7f) as u8; crate::voyage_api::VOYAGE_VECTOR_WIDTH],
+        });
+    }
+    store
+        .record_embedding_answer(
+            crate::voyage_api::VOYAGE_MODEL,
+            "2026-12-26T00:00:00Z",
+            vectors.as_slice(),
+            1,
+            0.0,
+        )
+        .expect("store the fixture vectors");
+    store
+        .connection
+        .execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")
+        .expect("checkpoint the fixture database");
+    drop(store);
+    let database_bytes: u64 = fs::metadata(&database_path)
+        .expect("read the fixture database size")
+        .len();
+    let bytes_per_vector: u64 = database_bytes / vector_count as u64;
+    let bound: u64 = (crate::voyage_api::VOYAGE_VECTOR_WIDTH as u64) * 2;
+    assert!(
+        bytes_per_vector < bound,
+        "a vector takes {bytes_per_vector} bytes, bound {bound} for width {}",
+        crate::voyage_api::VOYAGE_VECTOR_WIDTH
+    );
+}
+
+/// What:
 ///     Checks the database path constants name the accepted file.
 /// Why:
 ///     Git ignores `.duplicate-prose.local.dir` through the `*.local.*` pattern,

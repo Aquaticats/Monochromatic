@@ -90,6 +90,31 @@ mod scoring_settings;
 /// Why:
 ///     The score command sends several requests at once and stores their answers in batches.
 mod scoring_workers;
+/// Declare the module that reads passage texts on demand.
+/// What:
+///     `mod scoring_texts;` links `src/scoring_texts.rs` into this crate as a private module.
+/// Why:
+///     Workers load only the texts their request asks for.
+mod scoring_texts;
+/// Declare the module that holds score setup helpers.
+/// What:
+///     `mod scoring_setup;` links `src/scoring_setup.rs` into this crate as a private module.
+/// Why:
+///     Price formatting and equal-text rows live beside the score entry point.
+mod scoring_setup;
+/// Declare the module that runs one score worker's tasks.
+/// What:
+///     `mod scoring_task;` links `src/scoring_task.rs` into this crate as a private module.
+/// Why:
+///     The worker loop loads texts,
+/// splits refusals and sends answers to the writer.
+mod scoring_task;
+/// Declare the module that batches rerank answers in one writer thread.
+/// What:
+///     `mod scoring_writer;` links `src/scoring_writer.rs` into this crate as a private module.
+/// Why:
+///     The score command commits several answers in one transaction at most one second apart.
+mod scoring_writer;
 /// Declare the module that reads and checks the settings file.
 /// What:
 ///     `mod settings;` links `src/settings.rs` as a private module.
@@ -123,6 +148,12 @@ mod voyage_api;
 /// Why:
 ///     Both commands share the same key and endpoint messages.
 mod voyage_connection;
+/// Declare the module that holds shared Voyage refusal and retry helpers.
+/// What:
+///     `mod voyage_refusals;` links `src/voyage_refusals.rs` into this crate as a private module.
+/// Why:
+///     Embedding and reranking share too-large classification and retry waits.
+mod voyage_refusals;
 
 /// Re-export the embedding command entry point.
 /// What:
@@ -223,6 +254,7 @@ pub use voyage_api::{
     VOYAGE_FIRST_RETRY_WAIT,
     VOYAGE_MODEL,
     VOYAGE_VECTOR_WIDTH,
+    price_for,
 };
 
 /// Declare the speed test of the per-passage embedding preparation.
