@@ -51,6 +51,7 @@ import {
   handleGcloudQuotaRefusal,
   type GcloudQuotaWaitState,
 } from './quota-wait.ts';
+import { newWriteRequestId, } from './gcloud-https-write-requests.ts';
 import {
   runGcloud,
   type GcloudAnswer,
@@ -161,6 +162,10 @@ export async function tryGcloudCreateOption({
    Zone and machine type attempt of this option.
    */
   const { attempt, } = option;
+  /**
+   Request id of this create wish, kept for every retry of it.
+   */
+  const requestId = newWriteRequestId();
   for (;;) {
     if (abortSignal.aborted)
       return { kind: 'interrupted', };
@@ -192,6 +197,7 @@ export async function tryGcloudCreateOption({
         route,
       },),
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+      requestId,
       signal: abortSignal,
     },);
     if (abortSignal.aborted)
