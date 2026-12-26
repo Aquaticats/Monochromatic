@@ -161,8 +161,11 @@ export function createHyperVRunCommitPort({
           onSignal,
         );
       }
+      /**
+       Removes this create's ending-signal listeners when the create ends.
+       */
       using _listeners = {
-        [Symbol.dispose]() {
+        [Symbol.dispose](): void {
           for (const signal of ENDING_SIGNALS) {
             process.removeListener(
               signal,
