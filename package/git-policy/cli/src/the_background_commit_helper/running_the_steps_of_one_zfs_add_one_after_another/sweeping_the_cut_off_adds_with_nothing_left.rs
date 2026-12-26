@@ -440,7 +440,7 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
             continue;
         }
         let prefix: OsString = claim_prefix(slot.as_str());
-        let claim = match take_claim(home.as_path(), prefix.as_os_str()) {
+        let mut claim = match take_claim(home.as_path(), prefix.as_os_str()) {
             Ok(ClaimOutcome::Held(claim)) => claim,
             Ok(ClaimOutcome::Busy(owner)) => {
                 let why: String = format!(
