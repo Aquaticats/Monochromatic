@@ -23,6 +23,7 @@ use super::{
     recover_unfinished_adds_before_a_command,
     settle_one,
 };
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
@@ -113,6 +114,7 @@ fn what_a_command_says(
         false,
     )
     .expect("a command in another worktree is not stopped")
+    .lines
     .concat();
 }
 
@@ -443,6 +445,54 @@ fn a_completed_add_between_scan_and_claim_is_left_alone() {
         after.phase,
         Phase::Filled,
         "the finished record still names the filled worktree"
+    );
+    remove(root.as_path());
+}
+
+/// A typed removal whose settle fails says the failure line and leaves Git to remove the slot.
+///
+/// The record is `snapshotted` with no clone GUID,
+/// and its registration identity names another folder,
+/// so the rollback stops before any pool call and the command still goes on as it did before recovery.
+#[test]
+fn a_failed_rollback_says_its_line_and_lets_a_typed_removal_go_on() {
+    let root: PathBuf = fixture("unfinished-add-failed-rollback");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let slot: PathBuf = root.join(".claude").join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.as_path()).expect("the slot folder");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    std::fs::create_dir_all(registration.as_path()).expect("the registration folder");
+    let mut record: BindingRecord = record_naming(
+        Phase::Snapshotted,
+        slot.as_path(),
+        registration.as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
+    );
+    record.registration_identity =
+        Some(FolderIdentity::decode("1:1:1").expect("the other folder identity reads"));
+    publish_under(common.as_path(), &record, "topic");
+    let report = recover_unfinished_adds_before_a_command(
+        Path::new("/nonexistent-real-git"),
+        &[],
+        Some(root.as_path()),
+        &[],
+        None,
+        Some(slot.as_path()),
+        true,
+        false,
+    )
+    .expect("a failed rollback does not stop the typed removal");
+    assert!(!report.typed_removal_removed_the_slot);
+    let said: String = report.lines.concat();
+    assert!(said.contains("cannot be settled"), "{said}");
+    assert!(said.contains("another folder"), "{said}");
+    assert!(
+        std::fs::symlink_metadata(registration.as_path()).is_ok(),
+        "the registration stands"
+    );
+    assert!(
+        std::fs::symlink_metadata(slot.as_path()).is_ok(),
+        "the slot stands"
     );
     remove(root.as_path());
 }

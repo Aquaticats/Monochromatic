@@ -1182,6 +1182,11 @@ fn a_kill_at_the_snapshot_settled_by_the_service_then_added_and_removed_ends_cle
         let attempt: String = fixture.the_try_of(name);
         return attempt.contains("state=done") || attempt.contains("state=stays");
     });
+    assert!(
+        fixture.the_try_of(name).contains("state=done"),
+        "the service's try finished: {}",
+        fixture.the_try_of(name)
+    );
     let resumed: Output = fixture.run_add_with_the_real_handler(name);
     let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
     assert!(
@@ -1193,11 +1198,6 @@ fn a_kill_at_the_snapshot_settled_by_the_service_then_added_and_removed_ends_cle
     assert!(
         fixture.binding(name).is_none(),
         "the removal closed the add's binding"
-    );
-    assert!(
-        fixture.the_try_of(name).contains("state=done"),
-        "the service's try finished: {}",
-        fixture.the_try_of(name)
     );
     fixture.clear_the_slot(name);
     _restore.forget();

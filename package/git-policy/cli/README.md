@@ -1239,6 +1239,9 @@ run the real Git unchanged.
   and a standing registration is removed by rollback only when its live inode and birth match the record.
   The pool's absence of an object is decided by its error number (`ENOENT`),
   never by words of an error message.
+  A typed removal whose settle rolls the add back prints that the add was removed and ends successfully without starting Git;
+  when the rollback fails,
+  its line is printed and the removal goes on to Git as before.
   A settle,
   by the service or by such a command,
   takes the slot's claim and re-reads the binding under it,
