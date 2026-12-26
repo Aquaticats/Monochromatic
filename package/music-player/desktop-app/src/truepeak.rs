@@ -358,6 +358,30 @@ fn inputs_from_held(
     return probe_inputs_from_bytes(&bytes, policy);
 }
 
+/// What:
+///     `fn read_a_drive_file_whole(path)` reads every byte of a file,
+///     counted as open from its opening to its end;
+///     `?` hands an error on to the caller,
+///     and `Vec<u8>` is a growable list of bytes.
+/// Why:
+///     An eject waits for what is counted,
+///     and refuses what would open while the drive is leaving,
+///     which `std::fs::read` knows nothing of.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readADriveFileWhole(path: string): Uint8Array {
+///   using file = Counted.open(path); // throws while the drive is leaving
+///   return file.readToEnd();
+/// }
+/// ```
+fn read_a_drive_file_whole(path: &Path) -> std::io::Result<Vec<u8>> {
+    let mut file = crate::files_on_the_drive::Counted::<std::fs::File>::open(path)?;
+    let mut bytes: Vec<u8> = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    return Ok(bytes);
+}
+
 /// Read the probe inputs of a file on the drive while its open is counted and refused.
 /// What:
 /// `path` is the file to read and `policy` the probe policy;
@@ -378,35 +402,7 @@ fn probe_inputs_from_a_drive_file(
     path: &Path,
     policy: &truepeak_core::Policy,
 ) -> (truepeak_core::TrackProvenance, Option<Vec<usize>>) {
-    // What:     `Counted::<std::fs::File>::open(path)` counts the file as open and refuses when the drive is leaving;
-    //           `.and_then` then reads it whole into a `Vec<u8>` through the counted reader.
-    // Why:      the read must be refused and counted like the decode that follows it, not be an uncounted `fs::read`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const read = (() => {
-    //   const file = Counted.open(path);
-    //   const bytes: number[] = [];
-    //   file.readToEnd(bytes);
-    //   return bytes;
-    // })();
-    // ```
-    let read =
-        crate::files_on_the_drive::Counted::<std::fs::File>::open(path).and_then(|mut file| {
-            // What:     `Vec::new()` is an empty growable byte array; `Read::read_to_end(&mut file, &mut bytes)?` fills it and propagates a read failure.
-            // Why:      `probe_inputs_from_bytes` needs the whole file, and `?` returns the counted reader's refusal as the error.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const bytes: number[] = [];
-            // file.readToEnd(bytes);
-            // return bytes;
-            // ```
-            let mut bytes: Vec<u8> = Vec::new();
-            file.read_to_end(&mut bytes)?;
-            return Ok(bytes);
-        });
-    let bytes: Vec<u8> = match read {
+    let bytes: Vec<u8> = match read_a_drive_file_whole(path) {
         Ok(bytes) => bytes,
         Err(error) => {
             tracing::warn!(
