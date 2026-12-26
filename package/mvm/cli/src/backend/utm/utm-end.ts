@@ -18,6 +18,7 @@ import {
 } from '../hosts/index.ts';
 import { utmBaseFolder, } from './config.ts';
 import { utmList, } from './utm-list.ts';
+import { removeMachineKeyFolder, } from './utm-ssh-keys.ts';
 import {
   posixQuote,
   runUtmctl,
@@ -325,6 +326,9 @@ done`;
       gone: false,
       left: left.join('; ',),
     };
+  }
+  if (uuid !== undefined) {
+    await removeMachineKeyFolder({ uuid, },);
   }
   return { gone: true, };
 };

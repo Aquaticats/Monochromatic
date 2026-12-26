@@ -178,10 +178,6 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
   /**
    A note written before anything starts: `machineId` is already the UUID.
    */
-  const rl = tagged({
-    tag: create.name,
-    l,
-  },);
   const made = await beginHostMachine({
     backend: 'utm',
     endMachine: endUtmMachine,
@@ -193,6 +189,13 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
     maker: async function maker(_place: {
       readonly note: HostNoteMaking;
     },) {
+      /**
+       Logger scoped to this create.
+       */
+      const rl = tagged({
+        tag: create.name,
+        l,
+      },);
       await makeUtmMachine({
         alias,
         baseBundle: base.bundle,
@@ -206,6 +209,14 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
         network: 'shared',
         uuid,
       },);
+      if (args.deleteAfter !== undefined) {
+        rl.info(await scheduleCreationTimedEnd({
+          alias,
+          deleteAfter: args.deleteAfter,
+          name: args.name,
+          uuid,
+        },),);
+      }
       return {
         created: {
           machineKind: 'virtual-machine',
@@ -218,13 +229,5 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
       };
     },
   },);
-  if (args.deleteAfter !== undefined) {
-    rl.info(await scheduleCreationTimedEnd({
-      alias,
-      deleteAfter: args.deleteAfter,
-      name: args.name,
-      uuid,
-    },),);
-  }
   return made.created;
 }
