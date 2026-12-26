@@ -98,6 +98,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     fixture,
     git_context,
+    git_text,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
@@ -219,8 +220,6 @@ fn a_rerun_after_an_interrupted_checkout_ends_with_a_whole_worktree() {
         None,
     )
     .expect("the settle marker");
-    std::fs::write(slot.join("kept.txt"), b"half a checkout\n")
-        .expect("the changed file a half checkout left");
     let mounts: ScriptedMountTable =
         ScriptedMountTable::holding(&[row(1, 0, "/", "/", "zfs", "tank/ROOT")]);
     let intents: NoIntent = NoIntent;
@@ -357,5 +356,415 @@ fn a_rerun_after_an_interrupted_checkout_ends_with_a_whole_worktree() {
         "the set-aside copy stays for the commit service"
     );
     assert_eq!(standing[0].record.clone_dataset, record.clone_dataset);
+    remove(root.as_path());
+}
+
+/// What:
+///  A second add at a slot whose Git checkout already wrote its index keeps a person's edits,
+///  staged change,
+///  commit and untracked file,
+///  and removes only the add's records.
+/// Why:
+///  Git writes the index at the end of a checkout,
+///  so an index names a slot whose checkout ended;
+///  running the checkout again would reset the person's work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(resumeAPoofSettle(steps, record).kind).toBe('fell-back');
+/// ```
+#[test]
+fn a_rerun_after_a_finished_checkout_keeps_edits_stages_a_commit_and_an_untracked_file() {
+    let root: PathBuf =
+        std::fs::canonicalize(fixture("fallback-rerun-keeps-work")).expect("the root");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
+    std::fs::write(repo.join("kept.txt"), b"kept\n").expect("the first tracked file");
+    std::fs::write(repo.join("second.txt"), b"second\n").expect("the second tracked file");
+    std::fs::write(repo.join("committed.txt"), b"committed base\n")
+        .expect("the third tracked file");
+    age(repo.join("kept.txt").as_path());
+    age(repo.join("second.txt").as_path());
+    age(repo.join("committed.txt").as_path());
+    git(
+        repo.as_path(),
+        &["add", "--", "kept.txt", "second.txt", "committed.txt"],
+    );
+    git(
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=fixture",
+            "--",
+            "kept.txt",
+            "second.txt",
+            "committed.txt",
+        ],
+    );
+    let slot: PathBuf = root.join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.parent().expect("the worktrees folder"))
+        .expect("the worktrees folder");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            slot.to_str().expect("a UTF-8 slot path"),
+            "HEAD",
+        ],
+    );
+    git(slot.as_path(), &["reset", "--hard", "--quiet"]);
+    let common: PathBuf = repo.join(".git");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    let pointer: Vec<u8> = std::fs::read(slot.join(".git")).expect("the pointer reads");
+    let mut record = record_naming(
+        Phase::Settling,
+        slot.as_path(),
+        registration.as_path(),
+        Some(pointer),
+    );
+    record.settle_reason = Some(SettleReason::Proof);
+    record.repository = common.as_os_str().as_encoded_bytes().to_vec();
+    record.repository_identity =
+        FolderIdentity::of_folder(common.as_path()).expect("the common directory's identity");
+    record.slot_identity =
+        Some(FolderIdentity::of_folder(slot.as_path()).expect("the slot's identity"));
+    record.registration_identity = Some(
+        FolderIdentity::of_folder(registration.as_path()).expect("the registration's identity"),
+    );
+    let home: std::fs::File = open_or_create_home(common.as_path()).expect("the record home");
+    let home_path: PathBuf = home_folder(common.as_path());
+    write_binding(&home, "topic", &record).expect("the add's binding");
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
+    let given_up: PathBuf = given_up_folder(common.as_path()).join(key.as_str());
+    std::fs::create_dir_all(given_up.as_path()).expect("the set-aside folder");
+    let given_up_home: std::fs::File =
+        std::fs::File::open(given_up.as_path()).expect("the set-aside folder opens");
+    write_binding(&given_up_home, key.as_str(), &record).expect("the set-aside binding");
+    write_settle_marker(
+        home_path.as_path(),
+        "topic",
+        &record.nonce,
+        SettleNext::Fallback,
+        2,
+        "both proof attempts refused",
+        None,
+    )
+    .expect("the settle marker");
+    std::fs::write(slot.join("committed.txt"), b"committed in slot\n").expect("the committed edit");
+    git(slot.as_path(), &["add", "--", "committed.txt"]);
+    git(
+        slot.as_path(),
+        &[
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "--quiet",
+            "--message=person",
+            "--",
+            "committed.txt",
+        ],
+    );
+    std::fs::write(slot.join("second.txt"), b"staged in slot\n").expect("the staged edit");
+    git(slot.as_path(), &["add", "--", "second.txt"]);
+    std::fs::write(slot.join("kept.txt"), b"edited in slot\n").expect("the edited file");
+    std::fs::write(slot.join("untracked.txt"), b"untracked in slot\n").expect("the untracked file");
+    let route: RouteFacts = RouteFacts {
+        source_root: repo.clone(),
+        common_dir: common.clone(),
+        git_dir: common.clone(),
+        destination: slot.clone(),
+        slot: String::from("topic"),
+        checkout_dataset: record.checkout_dataset.clone(),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    let names: AddNames = AddNames {
+        nonce: record.nonce.clone(),
+        origin_snapshot: record.origin_snapshot.clone(),
+        clone_dataset: record.clone_dataset.clone(),
+        request: record.request.clone(),
+    };
+    let context = git_context();
+    let source: SnapshotSource =
+        common_source(&context, &main_identity(repo.as_path())).expect("a clean source");
+    let plan: AddPlan = AddPlan {
+        destination: slot.clone(),
+        insert_at: 2,
+        quiet: false,
+        target: Some(OsString::from("HEAD")),
+        checks_out_a_branch: false,
+    };
+    let device_file: PathBuf = root.join("a-file-opened-as-the-device");
+    std::fs::write(
+        device_file.as_path(),
+        b"the resumed checkout makes no pool request",
+    )
+    .expect("the device file");
+    let device: OpenedDevice = OpenedDevice {
+        device: ZfsDevice::open_at(device_file.as_path()).expect("the device file opens"),
+    };
+    let stops: Stops = Stops::none();
+    let arguments: Vec<OsString> = [
+        String::from("worktree"),
+        String::from("add"),
+        slot.display().to_string(),
+        String::from("HEAD"),
+    ]
+    .iter()
+    .map(OsString::from)
+    .collect();
+    let steps: Steps<'_> = Steps {
+        route: &route,
+        names: &names,
+        source: &source,
+        plan: &plan,
+        context: &context,
+        home: &home,
+        home_path: home_path.as_path(),
+        device: &device,
+        checkout_guid: DatasetGuid::parse("4815162342109876543").expect("the checkout guid"),
+        pool_guid: DatasetGuid::parse("17293822569102704641").expect("the pool guid"),
+        arguments: arguments.as_slice(),
+        real_git: context.real_git.as_path(),
+        overlay: context.overlay.as_slice(),
+        quiet: false,
+        stops: &stops,
+        out: RefCell::new(Vec::new()),
+        holder_wait: TheWaitForAHolderToLeave::for_an_add(),
+    };
+    let resumed: ResumedSettle =
+        resume_a_proof_settle(&steps, &mut record).expect("the rerun finishes the add");
+    assert!(
+        matches!(resumed, ResumedSettle::FellBack(_)),
+        "the rerun answers the fallback's lines"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("kept.txt")).expect("the edited file stays"),
+        b"edited in slot\n"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("second.txt")).expect("the staged file stays"),
+        b"staged in slot\n"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("committed.txt")).expect("the committed file stays"),
+        b"committed in slot\n"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("untracked.txt")).expect("the untracked file stays"),
+        b"untracked in slot\n"
+    );
+    let status: String = git_text(slot.as_path(), &["status", "--porcelain"]);
+    assert!(status.contains(" M kept.txt"), "the edit stays: {status}");
+    assert!(
+        status.contains("M  second.txt"),
+        "the stage stays: {status}"
+    );
+    assert!(
+        status.contains("?? untracked.txt"),
+        "the untracked file stays: {status}"
+    );
+    assert!(
+        !home_path.join(binding_name("topic")).exists(),
+        "the add's binding is removed once the checkout finished"
+    );
+    assert!(
+        !home_path.join("topic.settle").exists(),
+        "the settle marker is removed once the checkout finished"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A second add at a slot with no index and a file at a tracked path refuses before the checkout,
+///  names the file and the way forward,
+///  and leaves the file and the add's records as they are.
+/// Why:
+///  A checkout that never ran has no index,
+///  so the file came from a person or program and a hard reset would overwrite it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => resumeAProofSettle(steps, record)).toThrow(/kept\.txt/);
+/// ```
+#[test]
+fn a_rerun_refuses_a_slot_holding_a_file_before_gits_checkout() {
+    let root: PathBuf =
+        std::fs::canonicalize(fixture("fallback-refuses-slot-file")).expect("the root");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
+    std::fs::write(repo.join("kept.txt"), b"kept\n").expect("the tracked file");
+    age(repo.join("kept.txt").as_path());
+    git(repo.as_path(), &["add", "--", "kept.txt"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=fixture", "--", "kept.txt"],
+    );
+    let slot: PathBuf = root.join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.parent().expect("the worktrees folder"))
+        .expect("the worktrees folder");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            slot.to_str().expect("a UTF-8 slot path"),
+            "HEAD",
+        ],
+    );
+    let common: PathBuf = repo.join(".git");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    let pointer: Vec<u8> = std::fs::read(slot.join(".git")).expect("the pointer reads");
+    let mut record = record_naming(
+        Phase::Settling,
+        slot.as_path(),
+        registration.as_path(),
+        Some(pointer),
+    );
+    record.settle_reason = Some(SettleReason::Proof);
+    record.repository = common.as_os_str().as_encoded_bytes().to_vec();
+    record.repository_identity =
+        FolderIdentity::of_folder(common.as_path()).expect("the common directory's identity");
+    record.slot_identity =
+        Some(FolderIdentity::of_folder(slot.as_path()).expect("the slot's identity"));
+    record.registration_identity = Some(
+        FolderIdentity::of_folder(registration.as_path()).expect("the registration's identity"),
+    );
+    let home: std::fs::File = open_or_create_home(common.as_path()).expect("the record home");
+    let home_path: PathBuf = home_folder(common.as_path());
+    write_binding(&home, "topic", &record).expect("the add's binding");
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
+    let given_up: PathBuf = given_up_folder(common.as_path()).join(key.as_str());
+    std::fs::create_dir_all(given_up.as_path()).expect("the set-aside folder");
+    let given_up_home: std::fs::File =
+        std::fs::File::open(given_up.as_path()).expect("the set-aside folder opens");
+    write_binding(&given_up_home, key.as_str(), &record).expect("the set-aside binding");
+    write_settle_marker(
+        home_path.as_path(),
+        "topic",
+        &record.nonce,
+        SettleNext::Fallback,
+        2,
+        "both proof attempts refused",
+        None,
+    )
+    .expect("the settle marker");
+    std::fs::write(slot.join("kept.txt"), b"written by a person\n")
+        .expect("the person's file at a tracked path");
+    let route: RouteFacts = RouteFacts {
+        source_root: repo.clone(),
+        common_dir: common.clone(),
+        git_dir: common.clone(),
+        destination: slot.clone(),
+        slot: String::from("topic"),
+        checkout_dataset: record.checkout_dataset.clone(),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    let names: AddNames = AddNames {
+        nonce: record.nonce.clone(),
+        origin_snapshot: record.origin_snapshot.clone(),
+        clone_dataset: record.clone_dataset.clone(),
+        request: record.request.clone(),
+    };
+    let context = git_context();
+    let source: SnapshotSource =
+        common_source(&context, &main_identity(repo.as_path())).expect("a clean source");
+    let plan: AddPlan = AddPlan {
+        destination: slot.clone(),
+        insert_at: 2,
+        quiet: false,
+        target: Some(OsString::from("HEAD")),
+        checks_out_a_branch: false,
+    };
+    let device_file: PathBuf = root.join("a-file-opened-as-the-device");
+    std::fs::write(
+        device_file.as_path(),
+        b"the refused checkout makes no pool request",
+    )
+    .expect("the device file");
+    let device: OpenedDevice = OpenedDevice {
+        device: ZfsDevice::open_at(device_file.as_path()).expect("the device file opens"),
+    };
+    let stops: Stops = Stops::none();
+    let arguments: Vec<OsString> = [
+        String::from("worktree"),
+        String::from("add"),
+        slot.display().to_string(),
+        String::from("HEAD"),
+    ]
+    .iter()
+    .map(OsString::from)
+    .collect();
+    let steps: Steps<'_> = Steps {
+        route: &route,
+        names: &names,
+        source: &source,
+        plan: &plan,
+        context: &context,
+        home: &home,
+        home_path: home_path.as_path(),
+        device: &device,
+        checkout_guid: DatasetGuid::parse("4815162342109876543").expect("the checkout guid"),
+        pool_guid: DatasetGuid::parse("17293822569102704641").expect("the pool guid"),
+        arguments: arguments.as_slice(),
+        real_git: context.real_git.as_path(),
+        overlay: context.overlay.as_slice(),
+        quiet: false,
+        stops: &stops,
+        out: RefCell::new(Vec::new()),
+        holder_wait: TheWaitForAHolderToLeave::for_an_add(),
+    };
+    let refused = match resume_a_proof_settle(&steps, &mut record) {
+        Err(failure) => failure,
+        Ok(_) => panic!("the rerun must refuse a slot holding work done before its index"),
+    };
+    assert!(
+        refused.message.contains("kept.txt"),
+        "the refusal names the file: {}",
+        refused.message
+    );
+    assert!(
+        refused.message.contains("no index"),
+        "the refusal says why the folder is not checked out over: {}",
+        refused.message
+    );
+    assert!(
+        refused.message.contains("Ways forward"),
+        "the refusal names the way on: {}",
+        refused.message
+    );
+    assert_eq!(
+        std::fs::read(slot.join("kept.txt")).expect("the person's file stays"),
+        b"written by a person\n"
+    );
+    assert!(
+        !registration.join("index").exists(),
+        "no checkout ran over the person's file"
+    );
+    assert!(
+        home_path.join(binding_name("topic")).exists(),
+        "the add's binding stands for the next command"
+    );
+    assert!(
+        home_path.join("topic.settle").exists(),
+        "the settle marker stands for the next command"
+    );
     remove(root.as_path());
 }

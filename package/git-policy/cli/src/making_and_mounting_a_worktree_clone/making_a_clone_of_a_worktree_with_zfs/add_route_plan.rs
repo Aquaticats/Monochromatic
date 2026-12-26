@@ -91,6 +91,8 @@ pub const STOP_STEPS: &[&str] = &[
     "leaving-clone-settling",
     "leaving-clone-set-aside",
     "leaving-clone-checked-out",
+    "fallback-before-checkout",
+    "fallback-checked-out",
     "mount-intent",
     "mount",
     "proof",
