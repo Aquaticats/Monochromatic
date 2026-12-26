@@ -1035,9 +1035,9 @@ async function machineAnswer({
   /**
    Whether this answer ended machines the local server should report terminated.
    */
-  // oxlint-disable-next-line stylistic/chain-per-line -- one short condition of three parts
   const finishesMachines = (request.action === 'TerminateInstances')
     && (answered.failure === undefined)
+    // oxlint-disable-next-line stylistic/chain-per-line -- one short condition of three parts
     && (world.machines?.neverTerminates !== true);
   if (finishesMachines) {
     /**
