@@ -23,7 +23,10 @@
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredBefore;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::{
+    RegisteredBefore,
+    RegisteredWorktree,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold;
 use std::path::{
     Path,
@@ -369,4 +372,28 @@ impl LandedSweep {
             ));
         }
     }
+}
+
+/// What:
+///  The registration whose worktree is the path a kept record remembers,
+///  or `None` when no registration names that path.
+/// Why:
+///   A kept worktree is remembered by its path,
+///  so a worktree the person removed takes its retry record with it,
+///  and a named function takes the place of a closure that captured the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// registered.find((one) => one.worktree === worktree)
+/// ```
+pub(super) fn registration_of_worktree<'a>(
+    registered: &'a [RegisteredWorktree],
+    worktree: &Path,
+) -> Option<&'a RegisteredWorktree> {
+    for one in registered {
+        if one.worktree == worktree {
+            return Some(one);
+        }
+    }
+    return None;
 }

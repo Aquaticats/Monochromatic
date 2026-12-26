@@ -4472,8 +4472,8 @@ nor does a branch whose work already landed on main or on R,
 nor any branch once main holds M's tip,
 since every branch made from main then contains it,
 nor a branch R was itself made from,
-nor a branch that contains R's merge commit of the landing as well,
-since M's work went on into both with R's,
+nor a branch that contains the commit R held when the landing finished as well,
+since M's work went on into both with R's and a later merge into R does not make every branch made from R before it a builder,
 nor a branch merely made at the tip that no branch moved onto,
 nor a branch created at the tip that moved on from it
 (`a_branch_builds_on_tip` in
@@ -4637,15 +4637,25 @@ and keeps it as before when any one is not proved.
   a change of mode,
   a new hard link and a change of the modification time each move a file's change time,
   and no program can set it back.
-- No folder between the worktree and the file was moved into place after that moment.
+- The file itself says it came from the add when a folder between the worktree and the file changed after that moment.
   Renaming a folder moves the folder's change time and no change time below it,
-  so every folder between the worktree and the file is asked.
-  A folder whose change time is at or after the moment and whose modification time is before it was renamed
-  or had a mode change and no name added or removed,
-  so it keeps the worktree.
-  A folder that gained or lost a name after the moment,
-  as a package relink or a sibling file does,
-  moves both its change and modification times and leaves an untouched file as the add gave it;
+  and adding or removing a name moves both its change and modification times.
+  The file's birth time (`statx` `btime`) settles it:
+  for an ordinary add,
+  including the btrfs add whose empty subvolume Git fills before the ignored-file copy,
+  the registration folder is made before Git fills the worktree and before the copy,
+  so a copied file was born not before that folder and keeps the source's older modification time,
+  copied on the clone and on the plain byte path and carried by the hard link into the worktree;
+  a note written elsewhere during a long add was born after that folder but has a modification time newer than it,
+  so it keeps the worktree;
+  for a ZFS clone,
+  what came with the clone was born before the origin snapshot,
+  and a file moved in from outside the dataset is a copy whose change time is new.
+  A file of an older folder a person moved in was born before the registration folder in an ordinary add and keeps the worktree;
+  a file system with no birth time for the file or for the registration folder keeps the worktree on a changed folder.
+  A folder that changed without that proof keeps the worktree,
+  since it may hold a file older than the add moved into place;
+  a folder that did not change keeps the age proof for every file below it;
   the worktree's own top folder is not asked.
 
 One limit stays:
@@ -4750,6 +4760,7 @@ The record holds the worktree path and its registration path,
 the identity of both directories,
 the destination branch,
 the source branch and the tip the merge landed,
+the commit the destination branch held when the landing finished,
 and the checkout of the destination branch as it stood then,
 which this release finds again at every look and an earlier release compares with.
 Only a later landed-worktree sweep reads these records:
@@ -4927,7 +4938,8 @@ whose target path is proven gone,
 at once,
 and otherwise removes it once it is older than `A_FINISHED_RECORD_IS_READ`,
 the same time a finished record is kept;
-a service also removes a finished record from `done` once it is older than the age its kind names
+a service also removes a finished record from `done` once it is older than the age its kind names,
+in the common Git directory's work directory and in each linked worktree's own Git directory under `worktrees`
 (`age_of_finished_record` in `src/the_background_commit_helper/after_commit_work_of_the_service/finished_work_records_that_go_in_time.rs`),
 one bounded slice at a time with a lowered disk priority,
 judged on the monotonic clock reading the record was settled with so a wall clock that jumps removes nothing it should not;

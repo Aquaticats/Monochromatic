@@ -47,6 +47,7 @@ use std::ffi::{
     OsString,
 };
 use std::io::Write;
+use std::time::UNIX_EPOCH;
 use std::path::{
     Path,
     PathBuf,
@@ -219,6 +220,12 @@ fn fill_from_stage(
     let mut input: std::fs::File = std::fs::File::open(stage_path).map_err(raw_failure_of)?;
     std::io::copy(&mut input, output).map_err(raw_failure_of)?;
     output.flush().map_err(raw_failure_of)?;
+    // The staged file already holds the source's modification time; the published copy keeps it too.
+    let staged: std::fs::Metadata = std::fs::metadata(stage_path).map_err(raw_failure_of)?;
+    let times: std::fs::FileTimes = std::fs::FileTimes::new()
+        .set_accessed(staged.accessed().unwrap_or(UNIX_EPOCH))
+        .set_modified(staged.modified().unwrap_or(UNIX_EPOCH));
+    output.set_times(times).map_err(raw_failure_of)?;
     return Ok(());
 }
 

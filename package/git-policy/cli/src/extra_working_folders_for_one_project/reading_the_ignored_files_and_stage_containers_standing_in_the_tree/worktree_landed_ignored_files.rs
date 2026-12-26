@@ -132,10 +132,7 @@ pub(crate) trait TheAddsSnapshot {
     /// ```
     fn moment(&self) -> Option<AddMoment> {
         let second: i64 = self.second()?;
-        return Some(AddMoment {
-            second,
-            nanosecond: 0,
-        });
+        return Some(AddMoment::snapshot(second));
     }
 }
 
