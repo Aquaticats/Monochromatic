@@ -5,8 +5,14 @@
  */
 
 import { AWS_ACCOUNT_REGION, } from './config.ts';
-import type { AwsDirectReadOptions, AwsPriceFilter, } from './aws-direct-read-types.ts';
-import { askJson, followPages, } from './aws-direct-read-helpers.ts';
+import type {
+  AwsDirectReadOptions,
+  AwsPriceFilter,
+} from './aws-direct-read-types.ts';
+import {
+  askJson,
+  followPages,
+} from './aws-direct-read-helpers.ts';
 
 //region Constants
 

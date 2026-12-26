@@ -21,13 +21,13 @@ import { AwsCallError, } from './failure.ts';
  */
 type Ec2ScalarKind =
   | 'blob'
-  | 'boolean'
-  | 'double'
-  | 'float'
-  | 'integer'
-  | 'long'
-  | 'string'
-  | 'timestamp';
+    | 'boolean'
+    | 'double'
+    | 'float'
+    | 'integer'
+    | 'long'
+    | 'string'
+    | 'timestamp';
 
 /**
  One structure member in the model table.
@@ -42,15 +42,15 @@ type Ec2MemberModel = {
  */
 type Ec2ShapeModel =
   | { readonly kind: Ec2ScalarKind }
-  | {
-    readonly kind: 'list';
-    readonly member: string;
-    readonly tag: string;
-  }
-  | {
-    readonly kind: 'structure';
-    readonly members: Readonly<Record<string, Ec2MemberModel>>;
-  };
+    | {
+      readonly kind: 'list';
+      readonly member: string;
+      readonly tag: string;
+    }
+    | {
+      readonly kind: 'structure';
+      readonly members: Readonly<Record<string, Ec2MemberModel>>;
+    };
 
 /**
  The model table shape.
@@ -68,9 +68,9 @@ type Ec2Model = {
  */
 export type Ec2AnswerOperation =
   | 'DescribeInstanceTypes'
-  | 'DescribeInstances'
-  | 'DescribeRegions'
-  | 'DescribeSpotPriceHistory';
+    | 'DescribeInstances'
+    | 'DescribeRegions'
+    | 'DescribeSpotPriceHistory';
 
 //endregion Types
 
@@ -129,7 +129,10 @@ function isScalarKind(name: string,): name is Ec2ScalarKind {
 
  @returns the error to throw
  */
-function unreadableValue(what: string, kind: Ec2ScalarKind,): AwsCallError {
+function unreadableValue(
+  what: string,
+  kind: Ec2ScalarKind,
+): AwsCallError {
   return new AwsCallError(`aws ${what} answered a ${kind} value mvm cannot read`,);
 }
 
@@ -145,7 +148,10 @@ function unreadableValue(what: string, kind: Ec2ScalarKind,): AwsCallError {
 
  @throws {@link AwsCallError} when the text is not a timestamp
  */
-function cliTimestamp(text: string, what: string,): string {
+function cliTimestamp(
+  text: string,
+  what: string,
+): string {
   /**
    Trimmed timestamp text.
    */
@@ -177,7 +183,8 @@ function cliTimestamp(text: string, what: string,): string {
       /**
        Up to six fractional digits padded to six.
        */
-      const six = fractionMatch[1]!.slice(
+      const six = fractionMatch[1]!
+        .slice(
         0,
         6,
       )
@@ -206,7 +213,11 @@ function cliTimestamp(text: string, what: string,): string {
 
  @throws {@link AwsCallError} when the text does not fit the kind
  */
-function scalarValue(kind: Ec2ScalarKind, text: string, what: string,): unknown {
+function scalarValue(
+  kind: Ec2ScalarKind,
+  text: string,
+  what: string,
+): unknown {
   switch (kind) {
     case 'blob':
     case 'string':
@@ -275,7 +286,11 @@ function scalarValue(kind: Ec2ScalarKind, text: string, what: string,): unknown 
 
  @throws {@link AwsCallError} when the text does not fit the kind
  */
-function parseScalar(kind: Ec2ScalarKind, element: ParsedXmlElement, what: string,): unknown {
+function parseScalar(
+  kind: Ec2ScalarKind,
+  element: ParsedXmlElement,
+  what: string,
+): unknown {
   return scalarValue(
     kind,
     element.text,
@@ -296,7 +311,11 @@ function parseScalar(kind: Ec2ScalarKind, element: ParsedXmlElement, what: strin
 
  @throws {@link AwsCallError} when the shape or value cannot be read
  */
-function parseShape(shapeName: string, element: ParsedXmlElement, what: string,): unknown {
+function parseShape(
+  shapeName: string,
+  element: ParsedXmlElement,
+  what: string,
+): unknown {
   if (isScalarKind(shapeName,))
     return parseScalar(
       shapeName,
@@ -312,7 +331,8 @@ function parseShape(shapeName: string, element: ParsedXmlElement, what: string,)
   if (shape.kind === 'list') {
     // The CLI's XML parser takes every child element of a list wrapper as an
     // item, whatever its tag: most wrappers hold `item`, some hold `member`.
-    return element.children.map(function parseItem(item,) {
+    return element.children
+      .map(function parseItem(item,) {
       return parseShape(
         shape.member,
         item,
@@ -332,7 +352,8 @@ function parseShape(shapeName: string, element: ParsedXmlElement, what: string,)
       /**
        Child element carrying this member, when the reply has one.
        */
-      const child = element.children.find(function sameTag(candidate,) {
+      const child = element.children
+        .find(function sameTag(candidate,) {
         return candidate.tag === member.tag;
       },);
       if (child === undefined)

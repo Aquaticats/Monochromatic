@@ -41,7 +41,10 @@ export type AwsRefusalWords = {
 
  @returns the element, or undefined
  */
-function firstElementNamed(root: ParsedXmlElement, tag: string,): ParsedXmlElement | undefined {
+function firstElementNamed(
+  root: ParsedXmlElement,
+  tag: string,
+): ParsedXmlElement | undefined {
   /**
    Elements still to look at.
    */
@@ -69,12 +72,16 @@ function firstElementNamed(root: ParsedXmlElement, tag: string,): ParsedXmlEleme
 
  @returns the text, or empty text
  */
-function childText(parent: ParsedXmlElement, tags: readonly string[],): string {
+function childText(
+  parent: ParsedXmlElement,
+  tags: readonly string[],
+): string {
   for (const tag of tags) {
     /**
      Child element of that tag.
      */
-    const child = parent.children.find(function sameTag(candidate,) {
+    const child = parent.children
+      .find(function sameTag(candidate,) {
       return candidate.tag === tag;
     },);
     if (child !== undefined)
@@ -154,7 +161,10 @@ function xmlRefusalWords(body: string,): AwsRefusalWords {
 
  @returns the words
  */
-function jsonRefusalWords(body: string, status: number,): AwsRefusalWords {
+function jsonRefusalWords(
+  body: string,
+  status: number,
+): AwsRefusalWords {
   try {
     /**
      Parsed JSON value.
@@ -168,7 +178,7 @@ function jsonRefusalWords(body: string, status: number,): AwsRefusalWords {
     /**
      Raw code the body carries, when any.
      */
-    const rawCode = (typeof parsed.__type === 'string')
+    const rawCode = ((typeof parsed.__type) === 'string')
       ? parsed.__type
       : (((typeof parsed.code) === 'string')
         ? parsed.code
@@ -176,7 +186,7 @@ function jsonRefusalWords(body: string, status: number,): AwsRefusalWords {
     /**
      Message the body carries, when any.
      */
-    const message = (typeof parsed.message === 'string')
+    const message = ((typeof parsed.message) === 'string')
       ? parsed.message
       : (((typeof parsed.Message) === 'string') ? parsed.Message : '');
     /**

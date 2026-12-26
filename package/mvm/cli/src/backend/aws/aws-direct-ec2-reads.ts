@@ -5,8 +5,15 @@
  */
 
 import { AWS_ACCOUNT_REGION, } from './config.ts';
-import type { AwsDirectReadOptions, AwsInstanceFilter, } from './aws-direct-read-types.ts';
-import { askEc2, followPages, queryBody, } from './aws-direct-read-helpers.ts';
+import type {
+  AwsDirectReadOptions,
+  AwsInstanceFilter,
+} from './aws-direct-read-types.ts';
+import {
+  askEc2,
+  followPages,
+  queryBody,
+} from './aws-direct-read-helpers.ts';
 
 //region Constants
 
@@ -84,11 +91,20 @@ export async function describeAwsInstanceTypes({
       /**
        Parameters of this page.
        */
-      const params: (readonly [string, string])[] = [];
+      const params: (readonly [
+        string,
+        string
+      ])[] = [];
       if (includeUnsupportedInRegion)
-        params.push(['IncludeUnsupportedInRegion', 'true',],);
+        params.push([
+          'IncludeUnsupportedInRegion',
+          'true',
+        ],);
       if (token !== undefined)
-        params.push(['NextToken', token,],);
+        params.push([
+          'NextToken',
+          token,
+        ],);
       return await askEc2({
         body: queryBody(
           'DescribeInstanceTypes',
@@ -140,9 +156,18 @@ export async function describeAwsSpotPriceHistory({
       /**
        Parameters of this page.
        */
-      const params: (readonly [string, string])[] = [
-        ['StartTime', startTime],
-        ['ProductDescription.1', productDescription],
+      const params: (readonly [
+        string,
+        string
+      ])[] = [
+        [
+          'StartTime',
+          startTime
+        ],
+        [
+          'ProductDescription.1',
+          productDescription
+        ],
       ];
       for (const [
         index,
@@ -154,7 +179,10 @@ export async function describeAwsSpotPriceHistory({
         ],);
       }
       if (token !== undefined)
-        params.push(['NextToken', token,],);
+        params.push([
+          'NextToken',
+          token,
+        ],);
       return await askEc2({
         body: queryBody(
           'DescribeSpotPriceHistory',
@@ -202,7 +230,10 @@ export async function describeAwsInstances({
       /**
        Parameters of this page.
        */
-      const params: (readonly [string, string])[] = [];
+      const params: (readonly [
+        string,
+        string
+      ])[] = [];
       for (const [
         index,
         filter,
@@ -218,7 +249,8 @@ export async function describeAwsInstances({
         for (const [
           valueIndex,
           value,
-        ] of filter.values.entries()) {
+        ] of filter.values
+          .entries()) {
           params.push([
             `Filter.${String(filterNumber,)}.Value.${String(valueIndex + 1,)}`,
             value,
@@ -226,7 +258,10 @@ export async function describeAwsInstances({
         }
       }
       if (token !== undefined)
-        params.push(['NextToken', token,],);
+        params.push([
+          'NextToken',
+          token,
+        ],);
       return await askEc2({
         body: queryBody(
           'DescribeInstances',

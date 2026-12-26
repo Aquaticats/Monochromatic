@@ -4,7 +4,10 @@
  @module
  */
 
-import type { AwsAnswerProtocol, AwsDirectService, } from './aws-request-types.ts';
+import type {
+  AwsAnswerProtocol,
+  AwsDirectService,
+} from './aws-request-types.ts';
 import { AwsCallError, } from './failure.ts';
 
 //region Constants
@@ -14,7 +17,7 @@ import { AwsCallError, } from './failure.ts';
  Environment variable naming a local test server that stands in for Amazon's
  API roots: `http://127.0.0.1:<port>` or `http://localhost:<port>`.
  */
-export const AWS_API_URL_ENV = 'MVM_AWS_API_URL';
+export const AWS_API_URL_ENV: string = 'MVM_AWS_API_URL';
 
 /**
  One local API root, without a trailing slash.
@@ -37,7 +40,10 @@ const LOCAL_API_ROOT = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/;
 
  @throws {@link AwsCallError} when {@link AWS_API_URL_ENV} names no local address
  */
-export function urlOf(service: AwsDirectService, region: string,): string {
+export function urlOf(
+  service: AwsDirectService,
+  region: string,
+): string {
   /**
    Local test root from the environment, empty when unset.
    */

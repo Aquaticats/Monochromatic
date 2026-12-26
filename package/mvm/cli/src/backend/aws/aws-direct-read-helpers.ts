@@ -41,16 +41,28 @@ const EC2_API_VERSION = '2016-11-15';
 
  @returns the URL-encoded body
  */
-export function queryBody(action: string, params: readonly (readonly [string, string])[],): string {
+export function queryBody(
+  action: string,
+  params: readonly (readonly [string, string])[],
+): string {
   /**
    Form body with its first fields.
    */
   const body = new URLSearchParams([
-    ['Action', action],
-    ['Version', EC2_API_VERSION],
+    [
+      'Action',
+      action
+    ],
+    [
+      'Version',
+      EC2_API_VERSION
+    ],
   ],);
   for (const [name, value] of params)
-    body.append(name, value,);
+    body.append(
+      name,
+      value,
+    );
   return body.toString();
 }
 
@@ -65,7 +77,10 @@ export function queryBody(action: string, params: readonly (readonly [string, st
 
  @throws {@link AwsCallError} when the body is not JSON
  */
-function parseJsonAnswer(text: string, what: string,): unknown {
+function parseJsonAnswer(
+  text: string,
+  what: string,
+): unknown {
   try {
     return JSON.parse(text,);
   }

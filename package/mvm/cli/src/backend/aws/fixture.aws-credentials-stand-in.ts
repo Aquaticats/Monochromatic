@@ -14,22 +14,30 @@ import {
 /**
  File that receives one line per call, when named.
  */
-const countFile = process.env.MVM_FAKE_CRED_COUNT ?? '';
+const countFile = process.env
+  .MVM_FAKE_CRED_COUNT
+  ?? '';
 
 /**
  Milliseconds to wait before answering, for the single-flight case.
  */
-const delayMs = Number(process.env.MVM_FAKE_CRED_DELAY_MS ?? '0',);
+const delayMs = Number(process.env
+  .MVM_FAKE_CRED_DELAY_MS
+  ?? '0',);
 
 /**
  File holding the exact standard error of a failed `export-credentials` call.
  */
-const failFile = process.env.MVM_FAKE_CRED_FAIL_FILE ?? '';
+const failFile = process.env
+  .MVM_FAKE_CRED_FAIL_FILE
+  ?? '';
 
 /**
  File holding the standard output of a successful call.
  */
-const outputFile = process.env.MVM_FAKE_CRED_OUTPUT_FILE ?? '';
+const outputFile = process.env
+  .MVM_FAKE_CRED_OUTPUT_FILE
+  ?? '';
 
 if (countFile !== '')
   await appendFile(
@@ -51,8 +59,11 @@ if (failFile !== '') {
     failFile,
     'utf8',
   );
-  process.stderr.write(said.endsWith('\n',) ? said : `${said}\n`,);
-  process.exit(Number(process.env.MVM_FAKE_CRED_FAIL_STATUS ?? '255',),);
+  process.stderr
+    .write(said.endsWith('\n',) ? said : `${said}\n`,);
+  process.exit(Number(process.env
+    .MVM_FAKE_CRED_FAIL_STATUS
+    ?? '255',),);
 }
 if (outputFile !== '') {
   /**
@@ -62,5 +73,6 @@ if (outputFile !== '') {
     outputFile,
     'utf8',
   );
-  process.stdout.write(printed,);
+  process.stdout
+    .write(printed,);
 }

@@ -108,8 +108,10 @@ function credentialsOfPrinted(printed: string,): AwsCredentials {
       SessionToken: sessionToken,
     } = parsed;
     if (((typeof accessKeyId) !== 'string') || (accessKeyId === '')
-      || ((typeof secretAccessKey) !== 'string') || (secretAccessKey === '')
-      || ((typeof sessionToken) !== 'string') || (sessionToken === '')
+      || ((typeof secretAccessKey) !== 'string')
+      || (secretAccessKey === '')
+      || ((typeof sessionToken) !== 'string')
+      || (sessionToken === '')
       || ((typeof expiration) !== 'string')) {
       throw new Error('missing fields',);
     }

@@ -98,7 +98,10 @@ function unknownEntity(what: string,): AwsCallError {
 
  @throws {@link AwsCallError} on a reference outside the five entities and numbers
  */
-export function decodeXmlEntities(text: string, what: string,): string {
+export function decodeXmlEntities(
+  text: string,
+  what: string,
+): string {
   /**
    Decoded pieces in order.
    */
@@ -108,8 +111,11 @@ export function decodeXmlEntities(text: string, what: string,): string {
     /**
      Where the next reference opens.
      */
-    const start = text.indexOf('&', index,);
-    if (start < 0) {
+    const start = text.indexOf(
+      '&',
+      index,
+    );
+    if (start === -1) {
       out.push(text.slice(index,),);
       break;
     }
@@ -120,21 +126,33 @@ export function decodeXmlEntities(text: string, what: string,): string {
     /**
      Where that reference closes.
      */
-    const end = text.indexOf(';', start + 1,);
-    if (end < 0)
+    const end = text.indexOf(
+      ';',
+      start + 1,
+    );
+    if (end === -1)
       throw unknownEntity(what,);
     /**
      The reference's name or number.
      */
-    const body = text.slice(start + 1, end,);
+    const body = text.slice(
+      start + 1,
+      end,
+    );
     if (body.startsWith('#',)) {
       /**
        Character code the reference names.
        */
       const code = ((body[1] === 'x') || (body[1] === 'X'))
-        ? Number.parseInt(body.slice(2,), 16,)
-        : Number.parseInt(body.slice(1,), 10,);
-      if (!Number.isInteger(code,) || (code < 0) || (code > 0x10ffff))
+        ? Number.parseInt(
+          body.slice(2,),
+          16,
+        )
+        : Number.parseInt(
+          body.slice(1,),
+          10,
+        );
+      if ((!Number.isInteger(code,)) || (code < 0) || (code > 0x10FFFF))
         throw unknownEntity(what,);
       out.push(String.fromCodePoint(code,),);
     }
@@ -142,7 +160,10 @@ export function decodeXmlEntities(text: string, what: string,): string {
       /**
        Text of a named entity.
        */
-      const replacement = Object.hasOwn(NAMED_ENTITIES, body,) ? NAMED_ENTITIES[body] : undefined;
+      const replacement = Object.hasOwn(
+        NAMED_ENTITIES,
+        body,
+      ) ? NAMED_ENTITIES[body] : undefined;
       if (replacement === undefined)
         throw unknownEntity(what,);
       out.push(replacement,);
@@ -164,7 +185,7 @@ export function decodeXmlEntities(text: string, what: string,): string {
  @returns whether it holds `#text`
  */
 function isTextNode(node: Record<string, unknown>,): boolean {
-  return typeof node['#text'] === 'string';
+  return (typeof node['#text']) === 'string';
 }
 
 /**
@@ -180,7 +201,11 @@ function isTextNode(node: Record<string, unknown>,): boolean {
 
  @throws {@link AwsCallError} when the node is not an element or is nested too deep
  */
-function elementOfNode(node: Record<string, unknown>, what: string, level: number,): ParsedXmlElement {
+function elementOfNode(
+  node: Record<string, unknown>,
+  what: string,
+  level: number,
+): ParsedXmlElement {
   if (level > DEEPEST_ELEMENT_LEVEL)
     throw notXml(what,);
   /**
@@ -214,7 +239,10 @@ function elementOfNode(node: Record<string, unknown>, what: string, level: numbe
      */
     const record = child as Record<string, unknown>;
     if (isTextNode(record,)) {
-      text += decodeXmlEntities(record['#text'] as string, what,);
+      text += decodeXmlEntities(
+        record['#text'] as string,
+        what,
+      );
       continue;
     }
     children.push(elementOfNode(
@@ -242,7 +270,10 @@ function elementOfNode(node: Record<string, unknown>, what: string, level: numbe
 
  @throws {@link AwsCallError} when the text is not one well-formed element
  */
-export function parseXmlRoot(xml: string, what: string,): ParsedXmlElement {
+export function parseXmlRoot(
+  xml: string,
+  what: string,
+): ParsedXmlElement {
   try {
     if (XMLValidator.validate(xml,) !== true)
       throw notXml(what,);
@@ -269,7 +300,8 @@ export function parseXmlRoot(xml: string, what: string,): ParsedXmlElement {
         .find(function notText(key,) {
           return key !== '#text';
         },);
-      if ((tag === undefined) || tag.startsWith('?',) || tag.startsWith('!',))
+      if ((tag === undefined) || tag.startsWith('?',)
+        || tag.startsWith('!',))
         continue;
       return elementOfNode(
         record,

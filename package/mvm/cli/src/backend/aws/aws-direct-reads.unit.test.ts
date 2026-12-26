@@ -750,7 +750,7 @@ await describe({
       name: 'asks a read again after a 5xx with the growing pause, and a write never',
       fn: async () => {
         await using server = await startLocalServer(function answer(request, index,) {
-          if ((request.body.includes('DescribeRegions',)) || index < 1)
+          if ((request.body.includes('DescribeRegions',)) || (index < 1))
             return {
               body: index < 1 ? '<Response><Errors><Error><Code>InternalError</Code><Message>try later</Message></Error></Errors></Response>' : '{}',
               status: index < 1 ? 500 : 200,
@@ -781,7 +781,7 @@ await describe({
           expect(answer.status,).toBe(200,);
         },);
         expect(server.requests,).toHaveLength(2,);
-        expect(pauses,).toEqual([1000,],);
+        expect(pauses,).toEqual([1_000,],);
       },
     },),
 
@@ -823,7 +823,7 @@ await describe({
           },);
           expect(answer.status,).toBe(200,);
           expect(server.requests,).toHaveLength(2,);
-          expect(pauses,).toEqual([1000,],);
+          expect(pauses,).toEqual([1_000,],);
           /**
            What the write ended with.
            */
@@ -889,10 +889,10 @@ await describe({
         },);
         expect(server.requests,).toHaveLength(10,);
         expect(pauses,).toEqual([
-          1000,
-          2000,
-          4000,
-          8000,
+          1_000,
+          2_000,
+          4_000,
+          8_000,
           16_000,
           20_000,
           20_000,
@@ -930,8 +930,8 @@ await describe({
           expect((caught as Error).message,).toContain('(ThrottlingException)',);
         },);
         expect(server.requests.length - beforeWrite,).toBe(1,);
-        expect(awsRetryPauseMs(1,),).toBe(1000,);
-        expect(awsRetryPauseMs(2,),).toBe(2000,);
+        expect(awsRetryPauseMs(1,),).toBe(1_000,);
+        expect(awsRetryPauseMs(2,),).toBe(2_000,);
         expect(awsRetryPauseMs(20,),).toBe(20_000,);
       },
     },),
@@ -1115,18 +1115,24 @@ await describe({
             includeUnsupportedInRegion: true,
             region: 'us-east-1',
           },);
-          expect(answer,).toMatchObject({
+          expect(answer,).toEqual({
             InstanceTypes: [
               {
+                BareMetal: false,
                 BurstablePerformanceSupported: false,
+                CurrentGeneration: true,
+                FreeTierEligible: false,
+                Hypervisor: 'nitro',
                 InstanceType: 'm7i.large',
-                MemoryInfo: { SizeInMiB: 8192, },
+                MemoryInfo: { SizeInMiB: 8_192, },
                 ProcessorInfo: {
                   SupportedArchitectures: ['x86_64',],
                   SustainedClockSpeedInGhz: 2.7,
                 },
                 SupportedBootModes: [],
+                SupportedRootDeviceTypes: ['ebs',],
                 SupportedUsageClasses: ['on-demand', 'spot',],
+                SupportedVirtualizationTypes: ['hvm',],
                 VCpuInfo: {
                   DefaultCores: 1,
                   DefaultThreadsPerCore: 2,
@@ -1138,6 +1144,8 @@ await describe({
                 InstanceType: 't4g.nano',
                 MemoryInfo: { SizeInMiB: 512, },
                 ProcessorInfo: { SupportedArchitectures: ['arm64',], },
+                SupportedUsageClasses: ['on-demand', 'spot',],
+                SupportedVirtualizationTypes: ['hvm',],
                 VCpuInfo: { DefaultVCpus: 2, },
               },
             ],

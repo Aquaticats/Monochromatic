@@ -6,9 +6,13 @@
 
 import { AWS_CALL_DEADLINE_ENV, } from './config.ts';
 import type { AwsAnswerProtocol, } from './aws-request-types.ts';
-import { refusalWords, type AwsRefusalWords, } from './aws-refusal-parser.ts';
+import {
+  refusalWords,
+  type AwsRefusalWords,
+} from './aws-refusal-parser.ts';
 import { maskAwsText, } from './masking.ts';
-import { AwsCallError, AwsSignInError, awsFailureOf, profileWords, } from './failure.ts';
+import type { AwsSignInError} from './failure.ts';
+import { AwsCallError, awsFailureOf, profileWords, } from './failure.ts';
 
 //region Constants
 
@@ -98,7 +102,10 @@ export function awsRetryPauseMs(attempt: number,): number {
 
  @returns the error to throw
  */
-export function deadlineError(what: string, deadlineMs: number,): AwsCallError {
+export function deadlineError(
+  what: string,
+  deadlineMs: number,
+): AwsCallError {
   return new AwsCallError(
     `aws ${what} did not finish before its ${String(deadlineMs,)}ms deadline; set ${AWS_CALL_DEADLINE_ENV} to give it longer`,
   );
@@ -115,7 +122,11 @@ export function deadlineError(what: string, deadlineMs: number,): AwsCallError {
 
  @returns the error to throw
  */
-export function noAnswerError({ profile, reason, what }: {
+export function noAnswerError({
+  profile,
+  reason,
+  what
+}: {
   readonly profile: string;
   readonly reason: string;
   readonly what: string;
@@ -187,7 +198,10 @@ export function refusalError({
 
  @returns whether a read may be asked again
  */
-export function isRetryableAnswer(status: number, code: string,): boolean {
+export function isRetryableAnswer(
+  status: number,
+  code: string,
+): boolean {
   return (status === TOO_MANY_REQUESTS_STATUS)
     || ((status >= FIRST_SERVER_ERROR_STATUS) && (status <= LAST_SERVER_ERROR_STATUS))
     || THROTTLING_CODES.has(code,);

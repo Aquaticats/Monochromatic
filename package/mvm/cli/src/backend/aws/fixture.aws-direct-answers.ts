@@ -13,14 +13,14 @@
 /**
  Made-up account number, marked as fake by its repeated zeroes.
  */
-export const MADE_UP_ACCOUNT = '000000000000';
+export const MADE_UP_ACCOUNT: string = '000000000000';
 
 /**
  Made-up access key id and token for tests that sign local requests.
  */
-export const MADE_UP_ACCESS_KEY = 'made-up-access-key-id';
-export const MADE_UP_SECRET_KEY = 'made-up-secret-key';
-export const MADE_UP_SESSION_TOKEN = 'made-up-session-token';
+export const MADE_UP_ACCESS_KEY: string = 'made-up-access-key-id';
+export const MADE_UP_SECRET_KEY: string = 'made-up-secret-key';
+export const MADE_UP_SESSION_TOKEN: string = 'made-up-session-token';
 
 //endregion Values
 
@@ -29,7 +29,7 @@ export const MADE_UP_SESSION_TOKEN = 'made-up-session-token';
 /**
  `ec2 describe-regions`: two regions, one geography entry each.
  */
-export const REGIONS_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const REGIONS_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <DescribeRegionsResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">
   <requestId>made-up-request</requestId>
   <regionInfo>
@@ -51,7 +51,7 @@ export const REGIONS_XML = `<?xml version="1.0" encoding="UTF-8"?>
 /**
  `ec2 describe-regions` with an empty region list.
  */
-export const EMPTY_REGIONS_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const EMPTY_REGIONS_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <DescribeRegionsResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">
   <requestId>made-up-request</requestId>
   <regionInfo/>
@@ -60,7 +60,7 @@ export const EMPTY_REGIONS_XML = `<?xml version="1.0" encoding="UTF-8"?>
 /**
  `ec2 describe-instance-types` page one: one type and a next page token.
  */
-export const INSTANCE_TYPES_PAGE_ONE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const INSTANCE_TYPES_PAGE_ONE_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <DescribeInstanceTypesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">
   <requestId>made-up-request</requestId>
   <instanceTypeSet>
@@ -95,7 +95,7 @@ export const INSTANCE_TYPES_PAGE_ONE_XML = `<?xml version="1.0" encoding="UTF-8"
 /**
  `ec2 describe-instance-types` page two: one more type, no token.
  */
-export const INSTANCE_TYPES_PAGE_TWO_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const INSTANCE_TYPES_PAGE_TWO_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <DescribeInstanceTypesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">
   <requestId>made-up-request</requestId>
   <instanceTypeSet>
@@ -117,7 +117,7 @@ export const INSTANCE_TYPES_PAGE_TWO_XML = `<?xml version="1.0" encoding="UTF-8"
  `ec2 describe-spot-price-history`: two prices, a timestamp with and without
  fractional digits.
  */
-export const SPOT_PRICES_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const SPOT_PRICES_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <DescribeSpotPriceHistoryResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">
   <requestId>made-up-request</requestId>
   <spotPriceHistorySet>
@@ -141,7 +141,7 @@ export const SPOT_PRICES_XML = `<?xml version="1.0" encoding="UTF-8"?>
 /**
  `ec2 describe-instances`: one reservation with one tagged running machine.
  */
-export const INSTANCES_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const INSTANCES_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <DescribeInstancesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">
   <requestId>made-up-request</requestId>
   <reservationSet>
@@ -214,7 +214,7 @@ export const INSTANCES_XML = `<?xml version="1.0" encoding="UTF-8"?>
 /**
  `ec2 describe-instances` with no reservation.
  */
-export const EMPTY_INSTANCES_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const EMPTY_INSTANCES_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <DescribeInstancesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">
   <requestId>made-up-request</requestId>
   <reservationSet/>
@@ -223,7 +223,7 @@ export const EMPTY_INSTANCES_XML = `<?xml version="1.0" encoding="UTF-8"?>
 /**
  A region answer whose text holds a standard entity.
  */
-export const ENTITY_REGIONS_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const ENTITY_REGIONS_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <DescribeRegionsResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">
   <regionInfo>
     <item>
@@ -235,7 +235,7 @@ export const ENTITY_REGIONS_XML = `<?xml version="1.0" encoding="UTF-8"?>
 /**
  An answer that declares and uses an entity of its own: it must be refused.
  */
-export const EXTERNAL_ENTITY_XML = `<?xml version="1.0"?>
+export const EXTERNAL_ENTITY_XML: string = `<?xml version="1.0"?>
 <!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>
 <DescribeRegionsResponse>
   <regionInfo><item><regionName>&xxe;</regionName></item></regionInfo>
@@ -244,7 +244,7 @@ export const EXTERNAL_ENTITY_XML = `<?xml version="1.0"?>
 /**
  An answer cut off in the middle of its tree.
  */
-export const CUT_OFF_REGIONS_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const CUT_OFF_REGIONS_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <DescribeRegionsResponse>
   <regionInfo><item>`;
 
@@ -252,7 +252,7 @@ export const CUT_OFF_REGIONS_XML = `<?xml version="1.0" encoding="UTF-8"?>
  An EC2 refusal carrying an account number and an ARN, both made up and both
  to be masked.
  */
-export const REFUSAL_XML = `<?xml version="1.0" encoding="UTF-8"?>
+export const REFUSAL_XML: string = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Errors>
     <Error>
@@ -270,7 +270,7 @@ export const REFUSAL_XML = `<?xml version="1.0" encoding="UTF-8"?>
 /**
  `service-quotas list-service-quotas`: page one with one quota and a token.
  */
-export const QUOTAS_PAGE_ONE_JSON = JSON.stringify({
+export const QUOTAS_PAGE_ONE_JSON: string = JSON.stringify({
   NextToken: 'quota-page-2',
   Quotas: [{
     Adjustable: true,
@@ -288,7 +288,7 @@ export const QUOTAS_PAGE_ONE_JSON = JSON.stringify({
 /**
  `service-quotas list-service-quotas`: page two with one more quota.
  */
-export const QUOTAS_PAGE_TWO_JSON = JSON.stringify({
+export const QUOTAS_PAGE_TWO_JSON: string = JSON.stringify({
   Quotas: [{
     Adjustable: true,
     GlobalQuota: false,
@@ -305,7 +305,7 @@ export const QUOTAS_PAGE_TWO_JSON = JSON.stringify({
 /**
  `service-quotas get-aws-default-service-quota`: one quota object.
  */
-export const DEFAULT_QUOTA_JSON = JSON.stringify({
+export const DEFAULT_QUOTA_JSON: string = JSON.stringify({
   Quota: {
     Adjustable: true,
     Description: 'Maximum number of vCPUs assigned to Standard instances.',
@@ -323,7 +323,7 @@ export const DEFAULT_QUOTA_JSON = JSON.stringify({
 /**
  `pricing get-products`: page one with one product and a token.
  */
-export const PRODUCTS_PAGE_ONE_JSON = JSON.stringify({
+export const PRODUCTS_PAGE_ONE_JSON: string = JSON.stringify({
   FormatVersion: 'aws_v1',
   NextToken: 'product-page-2',
   PriceList: [JSON.stringify({ product: { attributes: { instanceType: 'm7i.large', }, }, },),],
@@ -332,7 +332,7 @@ export const PRODUCTS_PAGE_ONE_JSON = JSON.stringify({
 /**
  `pricing get-products`: page two with one more product.
  */
-export const PRODUCTS_PAGE_TWO_JSON = JSON.stringify({
+export const PRODUCTS_PAGE_TWO_JSON: string = JSON.stringify({
   FormatVersion: 'aws_v1',
   PriceList: [JSON.stringify({ product: { attributes: { instanceType: 'm7i.xlarge', }, }, },),],
 },);
@@ -340,7 +340,7 @@ export const PRODUCTS_PAGE_TWO_JSON = JSON.stringify({
 /**
  A JSON refusal carrying an account number and an ARN, both made up.
  */
-export const REFUSAL_JSON = JSON.stringify({
+export const REFUSAL_JSON: string = JSON.stringify({
   __type: `com.amazonaws.servicequotas#UnrecognizedClientException`,
   message: `The security token for ${MADE_UP_ACCOUNT} is invalid: arn:aws:iam::${MADE_UP_ACCOUNT}:role/made-up`,
 },);
@@ -348,7 +348,7 @@ export const REFUSAL_JSON = JSON.stringify({
 /**
  A JSON refusal that asks for another try later.
  */
-export const THROTTLING_JSON = JSON.stringify({
+export const THROTTLING_JSON: string = JSON.stringify({
   __type: 'com.amazonaws.pricing#ThrottlingException',
   message: 'Rate exceeded',
 },);
@@ -356,7 +356,7 @@ export const THROTTLING_JSON = JSON.stringify({
 /**
  A JSON refusal with no `__type`.
  */
-export const NAMELESS_REFUSAL_JSON = JSON.stringify({
+export const NAMELESS_REFUSAL_JSON: string = JSON.stringify({
   message: 'The request is malformed',
 },);
 

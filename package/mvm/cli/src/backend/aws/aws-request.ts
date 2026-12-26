@@ -10,11 +10,18 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { AwsV4Signer, } from 'aws4fetch';
 
-import { AWS_CALL_ATTEMPTS, awsCallDeadlineMs, awsProfile, } from './config.ts';
+import {
+  AWS_CALL_ATTEMPTS,
+  awsCallDeadlineMs,
+  awsProfile,
+} from './config.ts';
 import { awsCredentialsProvider, } from './aws-credentials.ts';
 import { refusalWords, } from './aws-refusal-parser.ts';
 import { maskAwsText, } from './masking.ts';
-import { AwsCallError, AwsSignInError, } from './failure.ts';
+import {
+  AwsCallError,
+  AwsSignInError,
+} from './failure.ts';
 import type {
   AwsAnswerProtocol,
   AwsDirectService,
@@ -108,7 +115,7 @@ export async function sendAwsRequest({
 
    @returns whether the caller aborted
    */
-  const callerAborted = (): boolean => signal?.aborted === true;
+  function callerAborted(): boolean { return signal?.aborted === true }
   /**
    Attempts allowed: one for a write, {@link AWS_CALL_ATTEMPTS} for a read.
    */
@@ -122,7 +129,10 @@ export async function sendAwsRequest({
 
    @throws {@link AwsCallError} when the deadline would pass during the pause
    */
-  async function pauseBeforeAnother({ attempt, why, }: {
+  async function pauseBeforeAnother({
+    attempt,
+    why,
+  }: {
     readonly attempt: number;
     readonly why: string;
   },): Promise<void> {
@@ -202,12 +212,15 @@ export async function sendAwsRequest({
       },)
         .sign();
       // oxlint-disable-next-line no-await-in-loop -- one request per attempt
-      response = await fetch(signed.url, {
+      response = await fetch(
+        signed.url,
+        {
         body: signed.body as string,
         headers: signed.headers,
         method: signed.method,
         signal: attemptSignal,
-      },);
+      },
+      );
     }
     catch (error: unknown) {
       if (timeoutSignal.aborted || callerAborted())
@@ -223,7 +236,10 @@ export async function sendAwsRequest({
       // A connection that drops is asked again for a read, as the `aws` program does.
       if (attempt < mostAttempts) {
         // oxlint-disable-next-line no-await-in-loop -- the pause between two attempts
-        await pauseBeforeAnother({ attempt, why: 'got no answer', },);
+        await pauseBeforeAnother({
+          attempt,
+          why: 'got no answer',
+        },);
         continue;
       }
       throw noAnswerError({
@@ -254,7 +270,10 @@ export async function sendAwsRequest({
       // A connection that drops is asked again for a read, as the `aws` program does.
       if (attempt < mostAttempts) {
         // oxlint-disable-next-line no-await-in-loop -- the pause between two attempts
-        await pauseBeforeAnother({ attempt, why: 'answered a body that could not be read', },);
+        await pauseBeforeAnother({
+          attempt,
+          why: 'answered a body that could not be read',
+        },);
         continue;
       }
       throw noAnswerError({
@@ -276,9 +295,15 @@ export async function sendAwsRequest({
       protocol,
       status: response.status,
     });
-    if ((attempt < mostAttempts) && isRetryableAnswer(response.status, code,)) {
+    if ((attempt < mostAttempts) && isRetryableAnswer(
+      response.status,
+      code,
+    )) {
       // oxlint-disable-next-line no-await-in-loop -- the pause between two attempts
-      await pauseBeforeAnother({ attempt, why: `answered HTTP ${String(response.status,)} (${code})`, },);
+      await pauseBeforeAnother({
+        attempt,
+        why: `answered HTTP ${String(response.status,)} (${code})`,
+      },);
       continue;
     }
     throw refusalError({
