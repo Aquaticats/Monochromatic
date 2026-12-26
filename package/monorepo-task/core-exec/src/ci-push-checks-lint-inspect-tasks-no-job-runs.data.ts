@@ -24,12 +24,6 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
     ],
   },
   {
-    reason: 'is red over the data and markup files nobody has decided to format, and whether to format them or to drop the check waits for the owner (doc/handover/questions-for-the-owner.md)',
-    tasks: [
-      '//:lint.dprint',
-    ],
-  },
-  {
     reason: 'sweeps the whole tree when a rule changes, where the Oxlint job lints each package a push changed; it alone reads the TypeScript of the root, .changeset/changelog.ts, .pnpmfile.mjs and oxlint.config.ts',
     tasks: [
       '//:lint.oxlint',

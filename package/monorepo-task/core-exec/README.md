@@ -142,20 +142,15 @@ runs `cargo fetch --locked` for the package,
 then runs the package's Ghostty offline-input fetch task.
 The fetch task reads `cargo metadata --locked --offline`,
 which exits 101 on an empty Cargo cache,
-so the fetch task
-runs after `cargo fetch --locked` instead of relying on a warm cache.
-A `rust-target` entry adds its target from the lock
-to the locked toolchain with `rustup target add --toolchain`.
-Every other folder gets no command and one line saying
-nothing was prepared for it.
+so the fetch task runs after `cargo fetch --locked` instead of relying on a warm cache.
+A `rust-target` entry adds its target from the lock to the locked toolchain with `rustup target add --toolchain`.
+Every other folder gets no command and one line saying nothing was prepared for it.
 Each successful folder prints its preparation seconds;
-a failed command stops the program
-with that command's status.
+a failed command stops the program with that command's status.
 
 The test `src/prepare-rust-closure-packages.unit.test.ts` injects the command runner and environment,
 and uses a disposable checkout,
-showing
-the commands each folder receives and that a failed command ends the program red.
+showing the commands each folder receives and that a failed command ends the program red.
 
 ## Fetching locked Rust dependencies together
 
@@ -672,8 +667,7 @@ For each image-keeping backend (`libvirt`,
 `podman`,
 `gcloud`,
 `beam`) that this machine can use,
-it releases the checkout's run lock and starts
-`mvm --backend <kind> update --only-what-changed`
+it releases the checkout's run lock and starts `mvm --backend <kind> update --only-what-changed`
 in a transient user unit named `mvm-daily-image-update-<kind>.service`,
 with `--collect`,
 the lowest bake priority from `package/mvm/cli/src/priority-of-an-image-bake.ts`,
@@ -682,8 +676,7 @@ and the repository as its working directory.
 The unit runs `src/daily-update-image-unit.ts`
 and the daily update does not wait for it.
 A backend whose command,
-`/dev/kvm` or stored cloud credentials are absent
-is left out with one journal line,
+`/dev/kvm` or stored cloud credentials are absent is left out with one journal line,
 not an error.
 A failure to start a unit,
 and a failure record a unit left beside the daily update's state files for the next run,
@@ -964,8 +957,7 @@ starts `push-checks.yml` on that branch with only `checks=plugin-bundles`,
 waits for the run within the workflow's own job timeouts,
 and removes the branch.
 That costs one workflow run for the commit,
-with the plan job and the quick job building every bundle because a manual
-run reads the whole tree,
+with the plan job and the quick job building every bundle because a manual run reads the whole tree,
 plus up to the wait bound of the step.
 
 A red run's `plugin-bundles-built` artifact is downloaded into the update's scratch folder through the same artifact
@@ -974,8 +966,7 @@ refused whole when a path leaves the committed bundle folders or is not a regula
 and filtered per plugin.
 A plugin is left as it is,
 and named in the journal and the notice,
-when its own files or a lock file changed since
-the update commit,
+when its own files or a lock file changed since the update commit,
 so a newer state on `main` is never overwritten.
 A plugin that holds uncommitted changes is left as it is too,
 and a commit that is refused puts the files back as they were.
@@ -1238,8 +1229,7 @@ and each one starts the programs it needs through `src/github-actions-step-suppo
 as the shell steps it replaced did.
 On Windows,
 `spawn` without `shell` starts only a `.exe` or `.com` image,
-so a `.cmd` or `.bat` shim on `PATH` such as `pnpm.cmd`
-ended the step with `spawn <program> ENOENT`
+so a `.cmd` or `.bat` shim on `PATH` such as `pnpm.cmd` ended the step with `spawn <program> ENOENT`
 (`doc/troubleshooting/node-spawn-cannot-start-a-windows-cmd-shim.md`).
 `src/github-actions-step-support-windows-program.ts` therefore resolves the program along `PATH` and `PATHEXT`,
 starts a native image directly,
@@ -1285,13 +1275,11 @@ A release workflow of another product can run these as they are:
 
 The archive packaging,
 archive check and checksums rules are shared by the products:
-`src/product-release-layout.ts`
-names each product's program,
+`src/product-release-layout.ts` names each product's program,
 package folder,
 launcher entry,
 archive files and install notes,
-and
-`src/ide-release-package.ts` and `src/ide-release-check-archive.ts` take the product as an argument.
+and `src/ide-release-package.ts` and `src/ide-release-check-archive.ts` take the product as an argument.
 The products' entry programs are `src/ide-release-archive.ts` and `src/system-monitor-release-archive.ts`
 (`package` and `check`),
 and `src/write-ide-release-notes.ts` and `src/write-system-monitor-release-notes.ts`.
@@ -1442,12 +1430,10 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
 - `caches` (`true` by default):
   checks `/cache` and its free room.
   When it is missing or below the minimum,
-  one warning line names the missing volume or room and the job continues
-  without the cache.
+  one warning line names the missing volume or room and the job continues without the cache.
   Otherwise it bind-mounts `.cargo/registry`,
   `.cargo/git`,
-  `.cargo/build` and `.local/share/pnpm` from `/cache` into
-  the runner's home folder.
+  `.cargo/build` and `.local/share/pnpm` from `/cache` into the runner's home folder.
   It writes `$RUNNER_WORKSPACE/.cargo/config.toml` with
   `[build] build-dir = "<home>/.cargo/build/{workspace-path-hash}"` and `[unstable] checksum-freshness = true`.
   It clears the build folder when the marker `.namespace-toolchain` names another toolchain than the one
@@ -1459,10 +1445,8 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   `fuse-overlayfs`,
   `uidmap`,
   `passt` and `slirp4netns` beside the base packages `ninja-build` and `strace`,
-  creates
-  `/dev/net/tun` as character device 10:200 with mode 0666,
-  and prints one warning line naming
-  `namespace-features:container.privileged=true` when the device cannot be made.
+  creates `/dev/net/tun` as character device 10:200 with mode 0666,
+  and prints one warning line naming `namespace-features:container.privileged=true` when the device cannot be made.
 - Always:
   gives a job without `XDG_RUNTIME_DIR` the folder `/run/user/<uid>` and appends the variable to `GITHUB_ENV`,
   and installs `ninja-build` and `strace`.
@@ -1584,8 +1568,7 @@ publishing it must not install a `pants` command.
 Which shells find it differs on a development computer.
 The environment launcher composes `PATH` with the folders in the declared order.
 The shell activation files that `file-enforcer` writes (`.cache/path.bash`,
-`.cache/path.fish`)
-append a folder only when it is absent,
+`.cache/path.fish`) append a folder only when it is absent,
 so a shell whose `PATH` already holds `.cache/chromapm-bin` gets this folder behind it and keeps running Pants directly.
 It finds the guard once it starts from a `PATH` without the checkout's folders,
 as a new login does.
@@ -2134,8 +2117,7 @@ no reviewer from another vendor has read it.
   each heavy job's `if`,
   the status job's own inputs and that it has no annotation token.
 - `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program of each heavy Linux job that has loop tasks
-  and the comparison program
-  on one set of outputs,
+  and the comparison program on one set of outputs,
   resolving each job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
 
@@ -2169,8 +2151,7 @@ and ends with status 1 when there is one.
   and the whole plan's JSON was already longer than that in a run of 2026-12-24.
 - Each failed check is one error annotation,
   which the run's summary page lists under the job's name.
-  GitHub annotates
-  [at most ten errors of one step](https://docs.github.com/en/rest/checks/runs#create-a-check-run),
+  GitHub annotates [at most ten errors of one step](https://docs.github.com/en/rest/checks/runs#create-a-check-run),
   so the step's last line names every failed check of the job.
 - An annotation carries the commands that run its check again at the repository root:
   the commands of the tasks that failed,
@@ -2872,8 +2853,7 @@ which also warns when an item took more than twice and five minutes longer than 
 a divided package's files come from the discovery program's passed line.
 `node package/monorepo-task/core-exec/src/ci-push-checks-renew-measured-times.ts` renews the JSON lists from the newest
 finished scheduled runs of `main` (at most three),
-taking the middle measurement and writing a number only when it moved
-past the spread among those runs;
+taking the middle measurement and writing a number only when it moved past the spread among those runs;
 an unmeasured item keeps its number and a gone package leaves the list.
 and the daily update runs it each night as a step of its own that commits the
 changed lists with explicit paths and never blocks the update.
@@ -3042,8 +3022,7 @@ A crate's window test runs in the Rust tests check instead.
 - `package/monorepo-task/core-exec`,
   whatever else the push reaches,
   and one package for each way the tests run,
-  when a
-  file the job itself runs changes.
+  when a file the job itself runs changes.
   The sample chooses,
   from the commit under test,
   the tested package of each way with the least measured time
@@ -3079,8 +3058,7 @@ A crate's window test runs in the Rust tests check instead.
   The list is `src/ci-push-checks-package-tests-inputs.data.ts`,
   and each path there names the line or tool that reads it.
 
-The files the job itself runs are read from the commit under test by
-`ci-push-checks-package-tests-job-files.ts`,
+The files the job itself runs are read from the commit under test by `ci-push-checks-package-tests-job-files.ts`,
 so no list of them is kept:
 the programs the job's judging and preparing steps and their composite actions start,
 the programs the preparation and every package's type check and test targets start,
@@ -3248,8 +3226,7 @@ a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
 a Pants task run first,
-a container image pulled first
-a variable in the environment of the package's own tests
+a container image pulled first a variable in the environment of the package's own tests
 or Git LFS files fetched first.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
 and the test loop runs the tasks,
@@ -3378,8 +3355,7 @@ so it gets what its own package's build writes
 #### What runs and what passes
 
 One package after another,
-and for each kind of file it holds
-`pants --no-pantsd run <task> -- --reporter=list --retries=0 <files>`,
+and for each kind of file it holds `pants --no-pantsd run <task> -- --reporter=list --retries=0 <files>`,
 with that kind's task,
 so a test that fails once is red and no second attempt hides it.
 The job sets `CONTAINER_LIMIT_DISK_WEIGHT=off`,
@@ -3509,8 +3485,7 @@ which needs only `quick`.
 Each matrix leg is one shard;
 `ci-push-checks-rust-lint-shards.ts` sizes the shards from each crate's measured time
 (`ci-push-checks-rust-lint-times.data.ts`,
-which loads `ci-push-checks-rust-lint-times.data.json`) and gives each
-shard its crates longest first.
+which loads `ci-push-checks-rust-lint-times.data.json`) and gives each shard its crates longest first.
 `ci-push-checks-rust-lint-job-run.ts` runs up to the machine's share of crates at once,
 read from the machine's processors and memory by `ci-push-checks-rust-crates-at-once.ts`,
 the pool both Rust checks share.
@@ -3919,8 +3894,7 @@ or the compositor is taken from the GitHub cache when its key matches a build `m
 The workflow's `hashFiles` hashes its own source and build,
 its Cargo manifest and lock file,
 the locked Rust toolchain
-and the Cargo config the build reads
-into the key,
+and the Cargo config the build reads into the key,
 so a changed part never restores an older build.
 Its only path dependency is a dev-dependency absent from the release build,
 and a test fails if that changes.
@@ -4376,15 +4350,13 @@ a change to the Rust toolchain,
 Zig,
 `cargo-dylint`,
 `dylint-link`,
-`monochromatic-lint` or `cargo-binstall` row selects
-every Rust package,
+`monochromatic-lint` or `cargo-binstall` row selects every Rust package,
 a change to another tool's row selects none,
 and a lock whose rows cannot be read selects every package.
 The rule library is read for every package with its compiled sources,
 manifest,
 lock,
-toolchain file and Cargo
-configuration;
+toolchain file and Cargo configuration;
 its `BUILD`,
 README,
 bin script and `#[cfg(test)]` test modules are read by no step of the closure job.
@@ -4917,8 +4889,7 @@ which is the case this guard is written for.
 GitHub's Ubuntu runner images carry package lists of other vendors in `/etc/apt/sources.list.d`,
 and `apt-get update` fails when one of them does not answer
 ([it happened][tests-red-audit]).
-So a workflow step writes
-`node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts`,
+So a workflow step writes `node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts`,
 which asks only Ubuntu's own lists and tries a failed one again;
 the CI programs that run the command take the same arguments from
 `src/apt-get-update-arguments-for-ubuntu-package-lists.ts`,
@@ -5757,8 +5728,7 @@ written by Claude on 2026-12-25,
 no review by another vendor has read it.
 
 The check accounts for three kinds of task of a `BUILD` file.
-A test task's name has
-`test`,
+A test task's name has `test`,
 `check`,
 `verify`,
 `smoke`,
@@ -5880,8 +5850,7 @@ The quick job runs five root lint tasks through their Pants targets after `//:pr
 `//:lint.agents-rules`,
 `//:lint.chromapm-cache-folder-names`,
 `//:lint.forced-removal-record-amendments`,
-`//:lint.pnpm-overrides` and
-`//:lint.skills`.
+`//:lint.pnpm-overrides` and `//:lint.skills`.
 Each is a quick check in `src/ci-push-checks-catalogue.data.ts` with the paths its task reads,
 its own marker,
 one step,
@@ -5898,12 +5867,16 @@ the two decision records and the two build files for `//:lint.forced-removal-rec
 `pnpm-lock.yaml` and `**/package.json` for `//:lint.pnpm-overrides`;
 and `.agents/skills/` for `//:lint.skills`.
 
-Two root lint tasks run in no job,
-each with its reason in `src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
-`//:lint.dprint`,
-which is red over files nobody has decided to format,
-and `//:lint.oxlint`,
-the sweep over the whole tree for a changed rule.
+`//:lint.oxlint`,
+the sweep over the whole tree for a changed rule,
+runs in no job,
+with its reason in `src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`.
+Nothing checks the layout of TOML,
+JSON,
+YAML,
+CSS,
+HTML and SVG files
+([why](../../../doc/decision/nothing-checks-the-layout-of-data-files.md)).
 
 ### The semantics markers
 
@@ -6136,8 +6109,7 @@ Only the steps whose programs can change what a package's check says count:
 a step that prepares the machine or runs the check counts,
 while a step that only reads out a job's results,
 records a state token or uploads an artifact does not.
-The judgement of each step of the four jobs stands in
-`src/ci-push-checks-job-step-judgements.data.ts`,
+The judgement of each step of the four jobs stands in `src/ci-push-checks-job-step-judgements.data.ts`,
 and a step the table does not name counts until someone judges it.
 `src/ci-push-checks-job-steps.unit.test.ts` fails for a step of those jobs that the table lacks.
 
