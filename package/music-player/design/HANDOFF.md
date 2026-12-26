@@ -1,5 +1,62 @@
 # Local music player: full project handoff
 
+## File details dialog variants review (2026-12-26T18:56:39-05:00)
+
+The owner asked for real Slint renderings of four proposed File details dialog versions plus one optional fifth,
+and for a separate report of what each new row would cost in both apps.
+The [review](questions/file-details-shows-more.html) at `fba517756ab` holds the five built versions.
+Version A uses the production dialog;
+versions B to E use
+[the preview definitions](../desktop-app/ui/preview/file_details_variants_preview.slint).
+The 29 pictures sit under `questions/render/file-details-shows-more/`.
+Each version appears in light and dark,
+at 1280 by 800 and at the 443 by 994 folded outer screen,
+and once at 200 percent dialog text.
+The recommended version also shows no tags,
+a very long folder path,
+an unreadable header and an unmeasured file.
+
+Claude built and checked the page.
+The recommendation and ranking are Written by Claude.
+The page ranks E > D > C > B > A and asks which version,
+where year and track number sit,
+and whether Modified stays.
+No production change is authorized and the owner has not answered.
+
+Claude also measured the row costs without changing app code.
+Desktop's existing header probe in `src/duration_probe.rs` can carry codec,
+bit depth and the metadata log without another file open.
+Bit depth is missing for MP3,
+AAC,
+Vorbis,
+Opus and ALAC in MP4;
+bit rate is not a Symphonia field,
+so average bit rate comes from the already-read file size and duration.
+Playback level comes from the cached true-peak decision,
+Modified from the metadata call that already reads file size,
+and tags from the same probe's metadata log.
+Desktop tags are missing in untagged files,
+in WAV files that use ID3 or BWF chunks instead of RIFF INFO,
+in AIFF files without an ID3 chunk for most fields,
+and in MP4 files without an iTunes tag list.
+Android's `readTrackFileInfo` uses one MediaExtractor pass for format,
+duration,
+sample rate and channels,
+and can read bit rate from that same pass or derive it from size and duration.
+Bit depth,
+tags,
+year and track number need a MediaMetadataRetriever pass,
+which already opens for the artist tag,
+or MediaStore columns for library rows.
+Modified is already held for library rows and fingerprints,
+and reads as unknown when the provider omits it.
+Android playback level derives from the measured peak under the same ceiling
+and is unknown until measurement.
+
+Claude checked the page in `agent-browser` in light and dark modes:
+all 29 pictures loaded with no console errors,
+and the answer form filled its local reply text.
+
 ## Two lines and even slash spacing (2026-12-18T16:07:13-05:00)
 
 The owner said "Allow max 2 lines everywhere.
