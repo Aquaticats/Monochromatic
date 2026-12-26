@@ -478,32 +478,9 @@ pub fn all(
     git_dir: &Path,
     clearing: Clearing,
 ) -> (Vec<(Held, Settled)>, Vec<PathBuf>) {
-    return all_skipping(git, git_dir, clearing, None);
-}
-
-/// What:
-///  `all`,
-///  leaving one batch number out,
-///  which an amend of that held commit replaces.
-/// Why:
-///  A commit that supersedes a held commit must not land the old one first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// allSkipping(git, gitDir, clearing, skipSeq)
-/// ```
-pub(crate) fn all_skipping(
-    git: &GitContext,
-    git_dir: &Path,
-    clearing: Clearing,
-    skip_seq: Option<u64>,
-) -> (Vec<(Held, Settled)>, Vec<PathBuf>) {
     let (held_records, damaged) = list(git_dir);
     let mut settled: Vec<(Held, Settled)> = Vec::new();
     for held in held_records {
-        if skip_seq == Some(held.seq) {
-            continue;
-        }
         // A control lets a lock go here, between two records.
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-one-more-record-is-settled");
         // An earlier commit of the same branch that waits keeps this one behind it: landing this one now would put it

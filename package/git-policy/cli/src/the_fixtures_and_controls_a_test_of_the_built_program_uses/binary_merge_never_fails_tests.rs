@@ -1187,6 +1187,111 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch() {
     remove_settled(&fixture);
 }
 
+/// What:
+///  A merge saved behind a held commit leaves an edit the person made on top of that held commit untouched.
+/// Why:
+///  Only bytes differing from the landed held commit are the person's;
+///  the merge must not write over them.
+#[test]
+fn a_merge_saved_behind_a_held_commit_leaves_the_persons_edit_untouched() {
+    let fixture: Fixture = fixture("merge-behind-held-edit");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
+    git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base", "--", "f.txt"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::write(repo.join("f.txt"), b"shared change\n").expect("feature file");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=feature change",
+            "--",
+            "f.txt",
+        ],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
+    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    std::fs::write(repo.join("f.txt"), b"shared change\n").expect("held file");
+    let held = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=held change", "--", "f.txt"],
+    );
+    assert_eq!(
+        held.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&held.stderr)
+    );
+    if let Ok(mut service) = fixture.service.lock() {
+        drop(service.take());
+    }
+    std::fs::write(repo.join("f.txt"), b"the person's edit\n").expect("person's edit");
+    let markers: PathBuf = fixture.root.join("markers");
+    std::fs::create_dir(&markers).expect("marker directory");
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    command.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("merge-intent:pause:{}", markers.display()),
+    );
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let child = spawn_owned(&mut command).expect("the merge starts");
+    let began = std::time::Instant::now();
+    while !markers.join("merge-intent.reached").exists() {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the merge never reached the point between computing and applying"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    std::fs::remove_file(lock.as_path()).expect("the lock goes while the merge is prepared");
+    std::fs::write(markers.join("merge-intent.release"), b"").expect("release the merge");
+    let output = supervised_wait(child, &[], || {});
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
+    assert_eq!(status.code, Some(0), "{status_said}");
+    assert_eq!(
+        std::fs::read_to_string(repo.join("f.txt")).expect("f.txt"),
+        "the person's edit\n",
+        "the person's edit stays untouched: {status_said}"
+    );
+    let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s", "-3"]);
+    assert!(
+        subjects.contains("held change"),
+        "the held commit landed: {subjects} ({status_said})"
+    );
+    remove_settled(&fixture);
+}
+
 fn side_ref_of(said: &str) -> String {
     // Every wait notice can say the merge is saved on a ref of its own, so the line is read at the ref it names.
     let (_, rest) = said

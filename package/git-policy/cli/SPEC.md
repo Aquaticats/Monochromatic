@@ -20600,10 +20600,8 @@ the landing settles the held commits of its worktree in batch order,
 and a new commit of a branch whose earlier held commit still waits for a lock is held at once behind it,
 with the same locks named and without trying the branch write or spending `REFERENCE_LOCK_WAIT`;
 a held commit that conflicts or cannot be moved stands in nobody's way.
-An amend of the commit that is itself held replaces that held record:
-the amended commit takes the parents of the held commit,
-the old held record and its references go,
-and the history holds the amended commit once without the old held commit beside it.
+An amend typed while an earlier commit of its branch is held waits behind it like any other commit
+and lands after it by the rule "The amend a moved branch makes".
 The branch and the index move together:
 when another program takes the index lock after the look,
 the commit waits for that lock too.

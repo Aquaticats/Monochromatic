@@ -429,6 +429,17 @@ fn try_again_reading<W: Write + ?Sized>(
         let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
         return Ok(Attempt::Leave);
     }
+    // A merge saved behind a held commit captured the held commit's own bytes as dirty work;
+    // after that commit lands only paths that differ from the new head are the person's edits.
+    let filtered_capture: Option<crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture> = match intent.carried.as_ref() {
+        Some(capture) => capture_without_head_bytes(session, capture, head.as_str())?,
+        None => None,
+    };
+    let filtered_intent: MergeIntent = MergeIntent {
+        carried: filtered_capture,
+        ..intent.clone()
+    };
+    let intent: &MergeIntent = &filtered_intent;
     // What: the branch already holds the saved merge, so the person landed it by hand or it landed earlier.
     // Why:  the record, its wait marker and its side ref go and no line is said.
     //
@@ -632,6 +643,67 @@ fn try_again_reading<W: Write + ?Sized>(
             Ok(Attempt::Not(why))
         }
     };
+}
+
+/// What:
+///  The captured work with every path whose bytes and mode equal the head commit's entry removed.
+/// Why:
+///  A merge saved behind a held commit captured the held commit's files as dirty;
+///  after the held commit lands those bytes are the branch's,
+///  and only what differs from the head is the person's edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const captureWithoutHeadBytes = (session, capture, head) => { const headEntries = lsTree(head); return filterLayers(capture, (path, layer) => layer !== headEntries[path]); };
+/// ```
+fn capture_without_head_bytes(
+    session: &Session,
+    capture: &crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture,
+    head: &str,
+) -> Result<Option<crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture>, GitStartFailure>{
+    let Some(listed): Option<String> =
+        answer(session, &["ls-tree", "-r", "-z", "--full-tree", head])?
+    else {
+        return Ok(Some(capture.clone()));
+    };
+    let mut head_entries: Vec<(Vec<u8>, String, String)> = Vec::new();
+    for (path, before) in crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::records(listed.as_bytes()) {
+        let text: String = String::from_utf8_lossy(before.as_slice()).into_owned();
+        let mut words = text.split_whitespace();
+        let mode: String = words.next().unwrap_or("").to_owned();
+        let _kind: Option<&str> = words.next();
+        let oid: String = words.next().unwrap_or("").to_owned();
+        head_entries.push((path, mode, oid));
+    }
+    let mut paths = Vec::new();
+    for captured in &capture.paths {
+        let head_entry = head_entries
+            .iter()
+            .find(|(path, _, _)| return *path == captured.path);
+        let worktree = match (&captured.worktree, head_entry) {
+            (Some(file), Some((_, mode, oid))) if file.mode == *mode && file.blob == *oid => None,
+            _ => captured.worktree.clone(),
+        };
+        let index = match (&captured.index, head_entry) {
+            (Some(entry), Some((_, mode, oid))) if entry.mode == *mode && entry.oid == *oid => None,
+            _ => captured.index.clone(),
+        };
+        if worktree.is_some() || index.is_some() {
+            paths.push(crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::CapturedPath {
+                path: captured.path.clone(),
+                worktree,
+                index,
+            });
+        }
+    }
+    if paths.is_empty() {
+        return Ok(None);
+    }
+    return Ok(Some(crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture {
+        commit: capture.commit.clone(),
+        reference: capture.reference.clone(),
+        paths,
+    }));
 }
 
 /// What:
