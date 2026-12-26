@@ -11,7 +11,10 @@ import {
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import type { RustJobPrerequisite, } from './ci-push-checks-rust-job-prerequisites.data.ts';
-import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+import {
+  CRATE_TEST_RUNNER_NEEDS,
+  FIREFOX_NEED,
+} from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import { systemLibrariesFor, } from './ci-push-checks-system-libraries.ts';
 import {
   NOTHING_FOUND,
@@ -36,6 +39,10 @@ export type CrateLegNeeds = {
    Whether one needs unprivileged user namespaces, which Ubuntu's AppArmor restricts.
    */
   readonly userNamespaces: boolean;
+  /**
+   Whether one needs Firefox on `PATH`.
+   */
+  readonly firefox: boolean;
   /**
    The repository tools to install.
    */
@@ -124,17 +131,29 @@ export function crateLegNeedsOf({
   readonly needs?: readonly PackageRunnerNeed[];
 },): CrateLegNeeds {
   /**
+   Whether a crate of the leg needs Firefox on `PATH`.
+   */
+  const firefox = needs
+    .filter(function isOfLeg(need: PackageRunnerNeed,): boolean {
+      return folders.includes(need.folder,);
+    },)
+    .some(function needsFirefox(need: PackageRunnerNeed,): boolean {
+      return need.needs
+        .includes(FIREFOX_NEED,);
+    },);
+  /**
    What the crates' tests need beyond their compile.
    */
   const testNeeds = legNeedsOf({
     folders,
-    // A crate to fetch is no need of the job's steps: the crate loop meets it.
-    needs: needs.map(function withoutCrates(need: PackageRunnerNeed,): PackageRunnerNeed {
+    // A crate to fetch is no need of the job's steps: the crate loop meets it. Firefox is a need of the preparing step
+    // itself, so it is left out of the shared parser's kinds too.
+    needs: needs.map(function withoutCratesOrFirefox(need: PackageRunnerNeed,): PackageRunnerNeed {
       return {
         ...need,
         needs: need.needs
-          .filter(function isForTheJob(word: string,): boolean {
-            return !namesCrate(word,);
+          .filter(function isForTheSharedParser(word: string,): boolean {
+            return (!namesCrate(word,)) && (word !== FIREFOX_NEED);
           },),
       };
     },),
@@ -153,6 +172,7 @@ export function crateLegNeedsOf({
   return {
     userManager: testNeeds.userManager,
     userNamespaces: testNeeds.userNamespaces,
+    firefox,
     tools: [...new Set([
       TEST_RUNNER_TOOL,
       ...testNeeds.tools,
@@ -210,7 +230,7 @@ export function limitOf(prerequisite: Absence<RustJobPrerequisite>,): { readonly
 }
 
 /**
- The tasks a crate's prerequisite names, none in the job that builds the crate on the runner itself.
+ The tasks a crate's prerequisite names, none in a job that builds the crate on the runner itself.
 
  @param prerequisite - the crate's prerequisite, when it has one
 
@@ -235,8 +255,8 @@ export function prerequisiteTasksOf({
    What the prerequisite says of its tasks.
    */
   const {
-    hostBuildJob,
+    hostBuildJobs = [],
     tasks,
   } = prerequisite.value;
-  return hostBuildJob === job ? [] : tasks;
+  return hostBuildJobs.includes(job,) ? [] : tasks;
 }

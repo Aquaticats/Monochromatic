@@ -40,7 +40,6 @@ export const PACKAGE_LIST_DATA_PATHS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-runner-needs.data.ts',
   'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts',
-  'package/crate-release/cli/releasable-crates.json',
 ];
 
 /**

@@ -97,10 +97,14 @@ act on them for at least the next 24h."
 - `hcl-edit` 0.10.2,
   not released yet,
   makes [the heredoc patch](../troubleshooting/hcl-edit-heredoc-dedent.md) needless.
+- Contour merged [our fix](https://github.com/contour-terminal/contour/pull/2447) on 2026-12-26,
+  but [its issue](https://github.com/contour-terminal/contour/issues/2446) is still open,
+  because the pull request refers to it without closing it.
+  The `contour-git` package on this computer is still the commit before the fix:
+  close the issue once a build with the fix is installed and a profile edit reaches a new window.
 - Pull requests of other sessions,
   watched as well,
   none of them answered yet:
-  [contour](https://github.com/contour-terminal/contour/pull/2447),
   OpenSnitch ([1728](https://github.com/evilsocket/opensnitch/pull/1728) and [1730](https://github.com/evilsocket/opensnitch/pull/1730)),
   [IVPN](https://github.com/ivpn/desktop-app/pull/720),
   [qBittorrent](https://github.com/qbittorrent/qBittorrent/pull/25497) and
