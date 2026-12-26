@@ -505,7 +505,9 @@ val rustSourceInputs: FileTree = fileTree(repositoryRoot) {
         // const relativePath = path.relative(repositoryRoot, directory).replaceAll('\\', '/');
         // ```
         val relativePath: String = directory.relativeTo(repositoryRoot).invariantSeparatorsPath
+        include("$relativePath/*")
         include("$relativePath/**")
+        include("$relativePath/**/*")
     }
     include(".cargo/config.toml")
     exclude("**/target/**")
@@ -522,7 +524,8 @@ val rustSourceInputs: FileTree = fileTree(repositoryRoot) {
 // const generatorTree = fileTree(repositoryRoot, { include: ['package/music-player/android-app/uniffi-bindgen/src/**', 'package/music-player/android-app/uniffi-bindgen/Cargo.toml', 'package/music-player/android-app/uniffi-bindgen/Cargo.lock'] });
 // ```
 val uniffiBindgenSourceInputs: FileTree = fileTree(repositoryRoot) {
-    include("package/music-player/android-app/uniffi-bindgen/src/**")
+    include("package/music-player/android-app/uniffi-bindgen/src/*")
+    include("package/music-player/android-app/uniffi-bindgen/src/**/*")
     include("package/music-player/android-app/uniffi-bindgen/Cargo.toml")
     include("package/music-player/android-app/uniffi-bindgen/Cargo.lock")
 }
