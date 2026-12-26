@@ -1763,50 +1763,91 @@ and `cmd audio get-current-output-device` returned it.
   No `the output was disconnected`,
   no notification.
 
-### One fault seen
+### One fault seen, and the mend
 
-After the 65 s audio server outage a stream stopped producing sound and never recovered.
+Round 1 found that after the audio server was away for 65 s the stream stopped producing sound,
+never recovered,
+and the app stayed `PLAYING(3)`.
 This emulator's primary output has no low-latency mix port,
-so AAudio fell back to Legacy (`perf = NO`):
-after an audio server outage,
-`AudioTrack` failed to create tracks (`status: -32`) and sound did not return once the server was started again.
-No `AAudioStream_ERROR` or `the output was disconnected` ever arrived,
-so the Rust worker never closed the stream or started `Recovery`:
-the app stayed `PLAYING(3)`,
-UI showed Pause,
-the position stayed at 1586 ms,
-there was no "No sound output" line and no notification,
-and Play could not reopen the stream;
-only Next or Previous (a new load) recovered it.
-This breaks the project's rules that a lost output is opened again by itself
-(desktop README "A lost output") and that "No sound output" shows while output is missing (D150).
-The same root cause left the 20 s server outage invisible for 20 s,
-with sound returning only by AudioTrack's own restore at 01:20:50.991.
-**Smallest mend,
-not made here:**
-nothing in the app can see this state through AAudio's callback on this image;
-a mend needs a new signal.
-Add a callback counter in `Control`,
-incremented at the top of the data callback
-(measured normal period 20 ms:
-`burst = 960` at 48 kHz and `burst = 160` at 8 kHz);
-when an open stream's counter has not moved for 1 s in `tend_output`
-(twenty measured periods,
-chosen with the same 1 s settle margin as `SETTLE_AFTER_LOSS`),
-raise the stream's lost flag so the existing `note_lost` closes it and starts `Recovery`.
-That changes `Control`,
-`WorkerState`,
-`open_output` and `tend_output`,
-so it is more than a one-line guard and is left for a separate change;
-its test must use an output that stays open and stops calling `render`.
+so AAudio fell back to Legacy (`perf = NO`);
+no `AAudioStream_ERROR` arrived,
+so the Rust worker never started `Recovery`.
+The mend adds one relaxed atomic add at the top of the output's callback
+(`Control::callback_asks`),
+with no lock,
+no clock and no allocation there.
+`tend_output` watches that count while a track plays,
+and when an open output has not asked for samples for one second
+(`NOT_ASKED_FOR_SAMPLES_FOR_LOSS`),
+it raises the stream's lost flag so the existing `note_lost` path closes it,
+settles,
+opens again with growing waits,
+and tells once through `output_failures`.
+A paused stream is told apart by the play gate,
+a draining stream by `decode_done` or `ended`,
+and a stream stalled on a slow drive by the callback still asking for blocks
+(with silence while the ring is empty),
+so none of those three is called lost.
+Tests for each case are in `rust/src/engine_worker_lost_output_tests.rs`.
+
+### Round 2: the same outages with the mend
+
+On the renovated machine `mp-output-emu` (same image,
+own AVD `vanish_out`,
+emulator-5684,
+release APK sha256 `9191a88cecc4f0a06cceed8184c203ded762d2269fa5c67e1e1870a6ebb15795`)
+both outages were run again with the round 1 script.
+
+- **Audio server away 20 s while playing.**
+  `setprop ctl.stop audioserver` at 02:35:05.057;
+  sound stopped at 02:35:05.181.
+  `AAudioStream_close(s#5) called` at 02:35:06.532 (1.016 s after the stop:
+  the mend noticed the lost output);
+  the close blocked until the server returned at 02:35:24.810 and
+  `AAudioStream_close(s#5) returned 0` at 02:35:29.743.
+  The app then logged `the output was disconnected` and `AAudioStreamBuilder_openStream()` returned s#6 at 02:35:29.752;
+  sound was back at 02:35:29.865,
+  0.574 s after the server returned.
+  MediaSession stayed `PLAYING(3)`;
+  at 02:35:15.000 UI showed `Pause` and position 2304 ms,
+  notifications were empty,
+  and the position moved on after the return (6056 ms at 02:35:36).
+  The sound came back by itself.
+- **Audio server away 65 s while playing.**
+  `setprop ctl.stop audioserver` at 02:32:22.127;
+  sound stopped at 02:32:22.262.
+  `AAudioStream_close(s#2) called` at 02:32:23.167 (1.040 s after the stop);
+  the close blocked for 60 s and returned at 02:33:23.523,
+  where `the output was disconnected` was logged.
+  The server was started at 02:33:26.999;
+  `AAudioStreamBuilder_openStream()` returned s#3 at 02:33:27.324 and sound was back at 02:33:27.448,
+  0.449 s after the server returned.
+  MediaSession stayed `PLAYING(3)`;
+  at 02:32:31.673 UI showed `Pause` with position 1642 ms and no notification;
+  the position moved on after the return (6468 ms in the next snapshot).
+  The sound came back by itself.
+- **Audio server away 20 s and 65 s while paused.**
+  MediaSession stayed `PAUSED(2)` (860 ms and 872 ms before and after),
+  UI showed `Play`,
+  no notification appeared and no lost-output line was logged;
+  Play after the return gave `PLAYING(3)` and sound (captured from 02:38:01.182 and 02:36:58.895).
+  A paused stream is never called lost.
+
+In both playing runs the close of the dead stream itself blocked on AAudio
+(until the server returned in the 20 s run,
+and for its 60 s timeout in the 65 s run),
+so the worker did not reach the refusal attempts or the five-second telling while the server was away;
+because the open after the close then succeeded,
+`no sound output` was never logged and no notification was shown.
+That is what the person saw:
+the player stayed in its playing state with a Pause button and a frozen position,
+and the sound returned by itself after the server came back.
 
 ### One second before the pause
 
 The 1 s `SETTLE_AFTER_LOSS` was long enough in every measured wired pull:
 the becoming-noisy pause arrived 0.130 s after the system broadcast.
-The 1 s settle was never entered on this machine,
-because none of these cases ever logged `the output was disconnected`;
-AudioTrack's own silence was the only sign in the server outage.
+The mend's one second is a choice set by the owner for round 2.
 
 ### What this run did not show
 
@@ -1814,13 +1855,9 @@ AudioTrack's own silence was the only sign in the server outage.
   `cmd bluetooth_manager enable` reached `STATE_ON` and
   `dumpsys bluetooth_manager` reported `A2DP` with `active_a2dp_devices: []`;
   no remote A2DP device existed for the virtual controller to remove.
-- No AAudio `Disconnected` error callback was ever delivered by this image,
-  so the Rust worker's one-second settle,
-  refusal attempts,
-  doubling waits and pause
-  were not seen on the emulator;
-their tests are in `rust/src/engine_worker_lost_output_tests.rs` and
-`sound-output-recovery/src/recovery.rs`.
+- In the playing server outages the telling path (`output_failures` and the
+  `No sound output` notice) was not reached because AAudio's close blocked until the open could succeed;
+  its tests are in `rust/src/engine_worker_lost_output_tests.rs`.
 - No owner phone,
   Mac or Windows laptop was touched (D180).
 
