@@ -602,7 +602,7 @@ impl Engine {
         let (stages_out, quit_stages) = mpsc::channel::<QuitStage>();
         let known_place: Arc<Mutex<Option<PlaceAtQuit>>> = Arc::new(Mutex::new(None));
         let worker_place: Arc<Mutex<Option<PlaceAtQuit>>> = Arc::clone(&known_place);
-        let delivery: Arc<dyn crate::drive_wait::UpdateDelivery> = Arc::clone(&updates);
+        let delivery: Arc<dyn crate::drive_wait::UpdateDelivery> = updates.clone();
         let drive_wait: std::sync::Arc<crate::drive_wait::DriveWait> =
             std::sync::Arc::new(crate::drive_wait::DriveWait::new(Some(delivery)));
         let worker_drive_wait: std::sync::Arc<crate::drive_wait::DriveWait> =
