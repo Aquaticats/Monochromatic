@@ -67,12 +67,10 @@ const HISTORY: usize = TAPS - 1;
 
 /// What:
 ///      `const PAIRS: usize = TAPS / 2;`.
-///  Number of age pairs evaluated by symmetry (age `a` with age `TAPS - 1 - a`).
-///  `usize` because it sizes the coefficient rows.
+///  Number of age pairs evaluated by symmetry.
 /// Why:
-///      Phases `k` and `PHASES - k` share the same coefficients mirrored in time,
-///      so each
-///      pair produces sums and differences that halve the multiplications.
+///      Phases k and PHASES - k share mirrored coefficients,
+///      so sums and differences halve multiplications.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,7 +79,20 @@ const HISTORY: usize = TAPS - 1;
 const PAIRS: usize = TAPS / 2;
 
 /// What:
-///      `const PLUS_COEFFICIENTS: [[[f32; 4]; 2]; PAIRS] = [
+///      `const PLUS_COEFFICIENTS: [[[f32; 4]; 2]; PAIRS]`.
+///  Per age pair,
+///      two pre-splatted coefficient vectors for phases 1 and the middle phase 2.
+/// Why:
+///      Four phases,
+///      32 taps,
+///      Kaiser beta 3,
+///      centered so phase 0 is the input sample itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLUS_COEFFICIENTS: number[][][] = [];
+/// ```
+const PLUS_COEFFICIENTS: [[[f32; 4]; 2]; PAIRS] = [
     [[-0.003417539, -0.003417539, -0.003417539, -0.003417539], [-0.0048299753, -0.0048299753, -0.0048299753, -0.0048299753]],
     [[0.0046140208, 0.0046140208, 0.0046140208, 0.0046140208], [0.006522746, 0.006522746, 0.006522746, 0.006522746]],
     [[-0.0060414983, -0.0060414983, -0.0060414983, -0.0060414983], [-0.0085422508, -0.0085422508, -0.0085422508, -0.0085422508]],
@@ -101,7 +112,18 @@ const PAIRS: usize = TAPS / 2;
 ];
 
 /// What:
-///      `const MINUS_COEFFICIENTS: [[[f32; 4]; 1]; PAIRS] = [
+///      `const MINUS_COEFFICIENTS: [[[f32; 4]; 1]; PAIRS]`.
+///  Per age pair,
+///      one pre-splatted coefficient vector for the difference half of phase pair 1/3.
+/// Why:
+///      Together with `PLUS_COEFFICIENTS`,
+///      produces phases 1 and 3 from mirrored sums and differences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MINUS_COEFFICIENTS: number[][][] = [];
+/// ```
+const MINUS_COEFFICIENTS: [[[f32; 4]; 1]; PAIRS] = [
     [[-0.00027272263, -0.00027272263, -0.00027272263, -0.00027272263]],
     [[0.00032644372, 0.00032644372, 0.00032644372, 0.00032644372]],
     [[-0.00038845276, -0.00038845276, -0.00038845276, -0.00038845276]],
