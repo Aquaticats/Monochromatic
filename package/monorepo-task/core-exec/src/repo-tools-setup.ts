@@ -110,11 +110,14 @@ const TOOLS_A_RUNNER_ALREADY_HAS: ReadonlySet<string> = new Set(['pwsh',],);
  */
 async function programAlreadyOnPath(name: string,): Promise<boolean> {
   /**
-   The folders `PATH` lists, in search order.
+   The raw `PATH` value this process has, empty when it has none.
    */
   const pathValue = process.env
     .PATH
     ?? '';
+  /**
+   The folders `PATH` lists, in search order.
+   */
   const folders = pathValue
     .split(':',)
     .filter(function nonEmpty(folder: string,): boolean {

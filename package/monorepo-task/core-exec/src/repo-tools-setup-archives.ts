@@ -215,10 +215,12 @@ export async function unpack(
   if (listing.status !== 0)
     throw new StepExitError(listing.status,);
   /**
-   The member's path, without a leading `.` that some archives write before the first folder, and its segments, whose
-   count tells how deep the program sits.
+   The member's path, without a leading `.` that some archives write before the first folder.
    */
   const memberPath = member.startsWith('./',) ? member.slice(2,) : member;
+  /**
+   The path's segments, whose count tells how deep the program sits.
+   */
   const segments = memberPath.split('/',);
   /**
    How many folders stand above the member, which is how many `tar` must strip for the program to land in

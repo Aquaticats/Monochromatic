@@ -81,6 +81,9 @@ export async function giveRuntimeFolder({
   };
   readonly cwd: string;
 },): Promise<void> {
+  /**
+   The runtime folder variable the job already has, empty when it has none.
+   */
   const existingRuntime = process.env
     .XDG_RUNTIME_DIR
     ?? '';
