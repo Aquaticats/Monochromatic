@@ -16,8 +16,8 @@ use super::landed_sweep_one_per_repository::{
     waiting_landed_sweep,
 };
 use super::push_record_waiting_for_its_programs::Reading;
+use super::work_item_record::Claimed;
 use super::work_item_claim_taking::{
-    Claimed,
     ClaimsOfALook,
     take_entry,
     waiting_push_record,

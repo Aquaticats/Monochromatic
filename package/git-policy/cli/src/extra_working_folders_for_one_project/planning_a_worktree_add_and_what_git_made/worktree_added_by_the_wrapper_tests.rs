@@ -285,16 +285,13 @@ fn home_folder_for_control(common: &std::path::Path) -> PathBuf {
 #[test]
 fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
     use super::record_or_log;
-    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-        SWEPT_CUT_OFF_ADD_SUFFIX,
-        home_folder,
-        slot_of,
-    };
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
     let added: Added = a_repository_with_one_worktree("reflink-added-swept");
     let slot: String = slot_of(added.worktree.as_path()).expect("the slot name");
     let home: PathBuf = home_folder(added.common.as_path());
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
-    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_SUFFIX_FOR_CONTROL}"));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     record_or_log(added.common.as_path(), added.worktree.as_path());
     assert!(
@@ -332,9 +329,9 @@ fn an_ordinary_add_into_a_folder_that_is_no_slot_still_records_it() {
         ],
     );
     let common: PathBuf = main.join(".git");
-    let home: PathBuf = super::home_folder_for_control(common.as_path());
+    let home: PathBuf = home_folder_for_control(common.as_path());
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
-    let mark: PathBuf = home.join(format!("spaced {}", super::SWEPT_SUFFIX_FOR_CONTROL));
+    let mark: PathBuf = home.join(format!("spaced {}", SWEPT_SUFFIX_FOR_CONTROL));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     record_or_log(common.as_path(), worktree.as_path());
     let admin: PathBuf = only_registration(common.as_path());
@@ -377,9 +374,9 @@ fn an_add_of_the_same_last_name_elsewhere_leaves_the_slots_swept_mark() {
         ],
     );
     let common: PathBuf = main.join(".git");
-    let home: PathBuf = super::home_folder_for_control(common.as_path());
+    let home: PathBuf = home_folder_for_control(common.as_path());
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
-    let mark: PathBuf = home.join(format!("topic{}", super::SWEPT_SUFFIX_FOR_CONTROL));
+    let mark: PathBuf = home.join(format!("topic{}", SWEPT_SUFFIX_FOR_CONTROL));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     record(common.as_path(), worktree.as_path()).expect("the worktree is recorded");
     assert!(
@@ -425,7 +422,7 @@ fn a_zfs_add_clears_the_slots_swept_mark() {
     let home = home_folder(&one.common);
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
     let slot: String = slot_of(slot_path.as_path()).expect("the slot name");
-    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_SUFFIX_FOR_CONTROL}"));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     record_clone(&one.common, &slot_path, &binding).expect("fresh add");
     assert!(!mark.exists(), "the ZFS add cleared the old mark");
