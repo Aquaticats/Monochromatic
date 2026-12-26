@@ -89,6 +89,10 @@ pub(crate) const ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES: u64 = libc::MOUNT_ATTR_RDONLY
 /// Module tag for diagnostics.
 const TAG: &str = "originSnapshotMount";
 
+/// The test-only stop switch that ends the handler right after the snapshot mount and before its record and receipt.
+#[cfg(feature = "test-only-switches")]
+const ORIGIN_SNAPSHOT_STOP_AFTER_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ORIGIN_SNAPSHOT_STOP_AFTER";
+
 /// Where one run keeps its private mount folders and records.
 #[derive(Clone, Debug)]
 pub(crate) struct OriginSnapshotMountPlaces {
@@ -809,6 +813,10 @@ fn mount_for_request(
             );
         }
     };
+    #[cfg(feature = "test-only-switches")]
+    if crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(ORIGIN_SNAPSHOT_STOP_AFTER_VARIABLE).as_deref() == Some("mount") {
+        std::process::exit(137);
+    }
     record.mount_id = Some(mount_id);
     write_record(places, &record)?;
     let folder_facts: std::fs::Metadata = match folder.metadata() {
