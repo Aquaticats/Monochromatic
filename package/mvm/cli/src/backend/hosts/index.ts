@@ -77,6 +77,7 @@ export {
 } from './host-memory.ts';
 export {
   makerProcessPath,
+  NOT_MAKER_PROCESS,
   parseMakerProcess,
   readMakerProcess,
   type MakerProcess,

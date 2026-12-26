@@ -31,6 +31,7 @@ import {
   hostBackend,
   hostHoldPath,
   makerProcessPath,
+  NOT_MAKER_PROCESS,
   parseHostNotes,
   readMakerProcess,
   readHostNotes,
@@ -405,7 +406,7 @@ await describe({
         const { root, state, } = await machineWorld();
         const folder = join(root, 'mac-1-attempt',);
         await withEnv(envOf({ alias: 'mac-host', root, state, },), async () => {
-          expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toBeUndefined();
+          expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toBe(NOT_MAKER_PROCESS,);
           await mkdir(folder, { recursive: true, },);
           await writeFile(makerProcessPath(folder,), '4242\tThu Dec 25 21:00:00 2026\n',);
           expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toEqual({

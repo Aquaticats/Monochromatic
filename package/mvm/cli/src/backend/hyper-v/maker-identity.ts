@@ -42,7 +42,7 @@ export type MakerIdentity = {
 /**
  Unique sentinel a parse answers when the text is not a maker identity.
  */
-export const NOT_MAKER_IDENTITY: unique symbol = Symbol('maker identity record absent when the file holds no json record',);
+export const NOT_MAKER_IDENTITY: unique symbol = Symbol('the text is not json holding a positive whole pid and a non-empty start time',);
 
 //endregion Types
 
