@@ -10,7 +10,6 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { DEFAULT_FLOOR_MEMORY_GIB, } from '../size-request.ts';
@@ -26,7 +25,6 @@ import {
   hostAvailableMemoryBytes,
 } from './host-memory.ts';
 import {
-  markHostNoteReady,
   readHostNotes,
   removeHostNote,
   writeHostNoteBeforeMachine,
@@ -283,33 +281,7 @@ export async function beginHostMachine({
         return note.name === name;
       },);
       if (previous !== undefined) {
-        if (previous.state === 'ready') {
-          throw new Error(`machine ${name} is already recorded ready on host ${entry.alias} (machine ${previous.machineId}, process ${String(previous.pid,)} on ${previous.computer} since ${previous.createdAt}), so this create refuses because the name is in use`,);
-        }
-        rl.info(`ending what the note left by an unfinished create of ${name} names on host ${entry.alias}`,);
-        /**
-         What the backend's clean-up proved.
-         */
-        let outcome: HostEndOutcome = {
-          gone: false,
-          left: 'clean-up did not answer',
-        };
-        try {
-          outcome = await endMachine({
-            alias: entry.alias,
-            note: previous,
-            os,
-          },);
-        }
-        catch (error: unknown) {
-          throw new Error(
-            `could not end what the unfinished note of ${name} on host ${entry.alias} names: ${caughtValueText(error,)}; the note stays`,
-            { cause: error, },
-          );
-        }
-        if (!outcome.gone) {
-          throw new Error(`could not end what the unfinished note of ${name} on host ${entry.alias} names: ${outcome.left}; the note stays`,);
-        }
+        rl.info(`clearing the note left by an unfinished create of ${name} on host ${entry.alias}`,);
         await removeHostNote({
           alias: entry.alias,
           attempt: previous.attempt,
@@ -336,12 +308,13 @@ export async function beginHostMachine({
         note,
         os,
       },);
-      await markHostNoteReady({
+      await removeHostNote({
         alias: entry.alias,
-        machineId: made.machineId,
-        note,
+        attempt: note.attempt,
+        name,
         os,
       },);
+      void made.machineId;
       return made;
     },
     os,
