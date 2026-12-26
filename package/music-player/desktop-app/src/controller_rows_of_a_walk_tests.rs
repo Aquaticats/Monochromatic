@@ -320,7 +320,7 @@ fn what_still_plays_from_the_folder_before_has_no_row_among_the_walked() {
     rig.first_songs_come_while_the_walk_reads_on();
     assert_eq!(rig.current_row_among_the_walked(), Some(None));
     assert_eq!(rig.controller.shown_row(), None, "the next song of the folder before has no row either");
-    assert!(rig.controller.playing, "what played goes on");
+    assert!(rig.controller.audio.is_playing(), "what played goes on");
     drop(drive);
 }
 
@@ -353,10 +353,10 @@ fn a_song_pressed_among_the_first_is_heard_and_goes_on_playing() {
     let pressed: PathBuf = rig.root().join("00 first").join(FIRST_FOLDER[1]);
     rig.controller.handle_command(Command::SelectIndex(1));
     rig.controller.handle_command(Command::Play);
-    assert!(rig.controller.playing, "the pressed song plays");
+    assert!(rig.controller.audio.is_playing(), "the pressed song plays");
     assert_eq!(rig.controller.queue.current_path(), Some(&pressed));
     drop(drive);
     rig.whole_list_arrives();
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     assert_eq!(rig.controller.queue.current_path(), Some(&pressed));
 }

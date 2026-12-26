@@ -248,17 +248,17 @@ impl Controller {
         let audible_is_whole: bool = self.read_ahead.holds_whole(&path);
         // The next track may already be decoding while the end of this one still sounds.
         // What: `match` asks the staged track, if there is one.
-        let next_reads_the_drive: bool = match self.staged.as_ref() {
-            Some(staged) => !self.read_ahead.holds_whole(&staged.path),
+        let next_reads_the_drive: bool = match self.staged_path.as_ref() {
+            Some((_, path)) => !self.read_ahead.holds_whole(path),
             None => false,
         };
-        if audible_is_whole && self.staged.is_some() && (next_reads_the_drive || self.source_reads_the_file()) {
+        if audible_is_whole && self.audio.has_staged() && (next_reads_the_drive || self.source_reads_the_file()) {
             self.seek(self.audible_secs());
         }
         if audible_is_whole && !self.source_reads_the_file() {
             return;
         }
-        let was_playing: bool = self.playing;
+        let was_playing: bool = self.audio.is_playing();
         let seconds: f64 = self.audible_secs();
         if was_playing {
             // Pausing also writes the place.

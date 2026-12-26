@@ -153,7 +153,7 @@ impl Rig {
             CacheHandle::open_degraded(),
         );
         controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: true });
-        assert!(controller.playing, "the folder opened and plays");
+        assert!(controller.audio.is_playing(), "the folder opened and plays");
         let elsewhere: PathBuf = where_it_is_put(&tree);
         return Rig { _tree: tree, root, elsewhere, controller, updates }
     }
@@ -299,7 +299,7 @@ fn a_rename_the_watcher_reports_keeps_the_list_and_says_the_folder_is_not_there(
     rig.rename_away();
     rig.controller.handle_command(Command::Rescan);
     assert_eq!(rig.told(gone), 1);
-    assert!(rig.controller.playing, "the music in memory goes on");
+    assert!(rig.controller.audio.is_playing(), "the music in memory goes on");
     assert!(rig.controller.refresh.is_idle(), "no sweep reads the files that are away");
     rig.assert_nothing_lost();
 }
@@ -318,7 +318,7 @@ fn a_rename_that_is_not_reported_is_seen_and_the_folder_is_taken_up_again() {
     rig.turn_until("back", |seen| return seen.told(back) == 1);
     rig.turn_until("compared", |seen| return seen.controller.folder_questions.is_idle());
     rig.assert_nothing_lost();
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
 }
 
 #[test]
@@ -331,7 +331,7 @@ fn a_track_that_is_not_in_memory_is_refused_without_a_mark_and_the_music_goes_on
     rig.controller.handle_command(Command::Next);
     assert_eq!(rig.told(tapped), 2, "each press is answered");
     assert_eq!(rig.controller.queue.current_index(), before, "the playing row stays selected");
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     rig.assert_nothing_lost();
 }
 
@@ -353,7 +353,7 @@ fn the_end_of_a_track_stops_on_it_when_the_next_one_is_away() {
     let before = rig.controller.queue.current_index();
     rig.controller.on_track_end();
     assert_eq!(rig.controller.queue.current_index(), before);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     assert_eq!(rig.told(tapped), 0, "nobody asked, so nothing is answered");
     rig.assert_nothing_lost();
 }
@@ -414,7 +414,7 @@ fn next_onto_a_broken_file_looks_once_and_walks_past_it() {
     assert_eq!(rig.looks(), before + 1);
     assert_eq!(rig.told(unplayable), 1);
     assert_eq!(rig.controller.queue.current_path(), Some(&rig.path("a3.flac")));
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
 }
 
 #[test]
@@ -425,7 +425,7 @@ fn nothing_is_marked_or_told_while_the_folder_is_being_looked_at() {
     rig.controller.folder_questions.answers_are_polled_in_a_test = true;
     rig.controller.handle_command(Command::SelectIndex(2));
     assert_eq!(rig.told(unplayable) + rig.told(tapped) + rig.told(gone), 0);
-    assert!(rig.controller.playing, "what plays goes on meanwhile");
+    assert!(rig.controller.audio.is_playing(), "what plays goes on meanwhile");
     rig.turn_until("gone", |seen| return seen.told(gone) == 1);
     assert_eq!(rig.told(tapped), 1);
     rig.assert_nothing_lost();
@@ -442,7 +442,7 @@ fn a_press_right_after_the_loss_is_told_that_the_folder_is_not_there() {
         assert_eq!(rig.told(gone), 1);
         assert_eq!(rig.told(tapped), 1);
         assert_eq!(rig.controller.queue.current_index(), before, "the playing row stays selected");
-        assert!(rig.controller.playing, "the music in memory goes on");
+        assert!(rig.controller.audio.is_playing(), "the music in memory goes on");
         rig.assert_nothing_lost();
     }
 }
@@ -455,7 +455,7 @@ fn a_track_that_ends_right_after_the_loss_stops_on_it_and_marks_nothing() {
     rig.controller.on_track_end();
     rig.controller.await_the_look_in_a_test();
     assert_eq!(rig.controller.queue.current_index(), before);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     assert_eq!(rig.told(tapped), 0);
     rig.assert_nothing_lost();
 }
@@ -609,7 +609,7 @@ fn an_unmounted_drive_keeps_the_list_and_comes_back_when_it_is_mounted_again() {
     run("umount", &["-l"], &root);
     rig.controller.handle_command(Command::Rescan);
     assert_eq!(rig.told(gone), 1);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     assert!(rig.controller.refresh.is_idle(), "no sweep reads the files that are away");
     rig.assert_nothing_lost();
     assert_eq!(std::fs::read_dir(&root).expect("the mount point").count(), 0, "nothing was written there");

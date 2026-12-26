@@ -123,7 +123,7 @@ impl Controller {
         if !position.is_finite() || position <= 0.0 {
             return 0.0;
         }
-        if let Some(spec) = self.spec.as_ref()
+        if let Some(spec) = self.audio.spec()
             && position >= spec.duration_secs
         {
             return 0.0;
@@ -161,7 +161,7 @@ impl Controller {
         match found {
             Some(index) => {
                 self.queue.restore_index_preserving_page(index);
-                self.playing = false;
+                self.audio.set_playing(false);
                 let loaded: bool = self.load_current();
                 if !loaded {
                     self.emit_no_track();
@@ -180,7 +180,7 @@ impl Controller {
                 }
                 self.queue.clear_selection();
                 self.emit_no_track();
-                self.playing = false;
+                self.audio.set_playing(false);
                 self.emit(Update::Playing(false));
             }
         }
@@ -229,7 +229,7 @@ impl Controller {
             return;
         };
         self.queue.restore_index_preserving_page(index);
-        self.playing = false;
+        self.audio.set_playing(false);
         if !self.load_current() {
             return;
         }

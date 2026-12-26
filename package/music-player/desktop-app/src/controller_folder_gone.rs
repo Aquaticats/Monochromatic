@@ -203,7 +203,7 @@ impl Controller {
     pub(crate) fn poll_folder_presence(&mut self) -> bool {
         let since: u64 = self.listening_now_nanos().saturating_sub(self.waiting_failures.looked_at_nanos);
         // `as_nanos` counts in a wider number than the clock here holds; a minute fits.
-        if self.playing && u128::from(since) >= LOOK_WITHOUT_A_HINT_AFTER.as_nanos() {
+        if self.audio.is_playing() && u128::from(since) >= LOOK_WITHOUT_A_HINT_AFTER.as_nanos() {
             self.look_at_the_folder();
         }
         // While the folder is still being opened the answer waits:
