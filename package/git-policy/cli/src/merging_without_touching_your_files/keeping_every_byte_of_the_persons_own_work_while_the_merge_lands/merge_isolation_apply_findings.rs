@@ -246,7 +246,7 @@ pub(crate) fn a_save_behind_a_held_commit(
         held.reference.spoken(),
         held.locks
             .iter()
-            .map(a_lock_in_backticks)
+            .map(|lock| return a_lock_in_backticks(lock.as_path()))
             .collect::<Vec<String>>()
             .join(", "),
         where = bytes.where_your_bytes_are()
