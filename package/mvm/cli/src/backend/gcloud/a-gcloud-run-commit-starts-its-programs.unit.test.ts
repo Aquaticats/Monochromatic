@@ -825,6 +825,32 @@ async function runWhole({
      */
     const path = url.pathname.replace('/compute/v1', '',);
     if (method === 'GET') {
+      if (path.endsWith('/aggregated/routers',)) {
+        answerJson({
+          body: {
+            items: {
+              [`regions/${REGION}`]: {
+                routers: [{
+                  name: `mvm-iap-router-${REGION}`,
+                  nats: [{
+                    autoNetworkTier: 'PREMIUM',
+                    enableEndpointIndependentMapping: false,
+                    endpointTypes: ['ENDPOINT_TYPE_VM',],
+                    name: `mvm-iap-nat-${REGION}`,
+                    natIpAllocateOption: 'AUTO_ONLY',
+                    sourceSubnetworkIpRangesToNat: 'ALL_SUBNETWORKS_ALL_IP_RANGES',
+                    type: 'PUBLIC',
+                  },],
+                  network: `https://example.invalid/compute/v1/projects/${PROJECT}/global/networks/default`,
+                  region: `https://example.invalid/compute/v1/projects/${PROJECT}/regions/${REGION}`,
+                },],
+              },
+            },
+          },
+          response,
+        },);
+        return;
+      }
       if (path.endsWith('/zones',)) {
         answerJson({
           body: { items: [{

@@ -16,6 +16,7 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { maskGcloudText, } from './masking.ts';
+import { runOnGcloudMachine, } from './kept-ssh-connection.ts';
 import { runGcloud, } from './runner.ts';
 import {
   resolveGcloudTarget,
@@ -196,19 +197,9 @@ export async function waitForGcloudRunCommitSsh({
     }
     state.attempts += 1;
     /**
-     What one `gcloud compute ssh --command=true` answered.
+     How the direct SSH probe of this machine stands, or that only gcloud can make the connection.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
-    const answer = await runGcloud({
-      args: [
-        'compute',
-        'ssh',
-        `${gcloudGuestAccountOf(target.machine
-          .labels,)}@${VM_PREFIX}${name}`,
-        ...targetSshArgs(target,),
-        '--command=true',
-      ],
-      // A probe started inside the readiness wait gets no longer than what is left of that wait.
+    const direct = await runOnGcloudMachine({
       deadlineMs: Math.min(
         READY_PROBE_TIMEOUT_MS,
         Math.max(
@@ -216,9 +207,41 @@ export async function waitForGcloudRunCommitSsh({
           remainingMs,
         ),
       ),
-      formatJson: false,
-      ...(signal === undefined ? {} : { signal, }),
+      forwardStdin: false,
+      name,
+      operands: (destination,) => [
+        destination,
+        '--',
+        'true',
+      ],
+      program: 'ssh',
     },);
+    /**
+     What one `ssh -- true` probe answered, through the kept connection when one can stand, else through gcloud.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
+    const answer = (direct.kind === 'answer')
+      ? direct.answer
+      : await runGcloud({
+        args: [
+          'compute',
+          'ssh',
+          `${gcloudGuestAccountOf(target.machine
+            .labels,)}@${VM_PREFIX}${name}`,
+          ...targetSshArgs(target,),
+          '--command=true',
+        ],
+        // A probe started inside the readiness wait gets no longer than what is left of that wait.
+        deadlineMs: Math.min(
+          READY_PROBE_TIMEOUT_MS,
+          Math.max(
+            1,
+            remainingMs,
+          ),
+        ),
+        formatJson: false,
+        ...(signal === undefined ? {} : { signal, }),
+      },);
     if (wasAborted(signal,)) {
       throw new Error(`the SSH readiness wait for ${VM_PREFIX}${name} was interrupted`,);
     }

@@ -302,6 +302,29 @@ async function answerRequest({
     `${JSON.stringify(command,)}\n`,
   );
   if (guestFolder !== '') {
+    // The detached runner's setup phase and the streamed guest scripts are stand-in workloads:
+    // answering their end status here keeps the stand-in guest from needing the checkout and tools.
+    if (command.includes('mvm-detached-runner',) || command.includes('mvm-run-commit-setup-phase',)) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'MVM1 END 0\n',
+      };
+    }
+    if (command === 'true') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
+    if (command.includes('mvm-run-metrics',) || command.includes('base64',)) {
+      return {
+        status: 1,
+        stderr: 'the stand-in guest has no metrics file\n',
+        stdout: '',
+      };
+    }
     /**
      Guest command's answer.
      */
