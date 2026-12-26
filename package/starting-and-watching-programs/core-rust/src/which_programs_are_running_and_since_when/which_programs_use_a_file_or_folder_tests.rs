@@ -99,7 +99,13 @@ impl Sleeper {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
         match held {
-            Some(file) => command.stdin(std::fs::File::open(file).expect("the file to hold open")),
+            Some(file) => command.stdin(
+                std::fs::OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .open(file)
+                    .expect("the file to hold open for writing"),
+            ),
             None => command.stdin(std::process::Stdio::null()),
         };
         // What: `Some(...)` puts the started child into the `Option`, so the `Drop` can take it out again.
@@ -109,6 +115,32 @@ impl Sleeper {
         // ```ts
         // return new Sleeper(spawnOwned(command).expect('the sleeper starts'));
         // ```
+        return Sleeper(Some(spawn_owned(&mut command).expect("the sleeper starts")));
+    }
+
+    /// What:
+    ///  Start `sleep` with a working directory and a file open only for reading as its standard input.
+    /// Why:
+    ///   A reader holds a file open and must still count for a person's file while not counting for a Git lock.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// spawn('sleep', ['120'], { cwd, stdio: [openSync(file, 'r'), 'ignore', 'ignore'] })
+    /// ```
+    fn start_reading(
+        directory: &Path,
+        held: Option<&Path>,
+    ) -> Sleeper {
+        let mut command: Command = Command::new("sleep");
+        command
+            .arg("120")
+            .current_dir(directory)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        match held {
+            Some(file) => command.stdin(std::fs::File::open(file).expect("the file to hold open")),
+            None => command.stdin(std::process::Stdio::null()),
+        };
         return Sleeper(Some(spawn_owned(&mut command).expect("the sleeper starts")));
     }
 
@@ -245,6 +277,7 @@ fn an_open_descriptor_is_recognized_by_identity_under_any_name() {
     let target: UseTarget = UseTarget::File {
         device: metadata.dev(),
         inode: metadata.ino(),
+        who: WhoCountsAsHolder::AnyoneWithItOpen,
     };
     assert!(processes_using(&target).users.is_empty());
     let holder: Sleeper = Sleeper::start(root.as_path(), Some(root.join("alias").as_path()));
@@ -285,8 +318,14 @@ fn a_descriptor_is_matched_by_device_and_inode() {
     let holder: Sleeper = Sleeper::start(root.as_path(), Some(alias.as_path()));
     let process: PathBuf = PathBuf::from("/proc").join(holder.pid().to_string());
     assert!(
-        descriptor_is_file(process.as_path(), std::ffi::OsStr::new("0"), device, inode)
-            .expect("read"),
+        descriptor_is_file(
+            process.as_path(),
+            std::ffi::OsStr::new("0"),
+            device,
+            inode,
+            WhoCountsAsHolder::AnyoneWithItOpen,
+        )
+        .expect("read"),
         "the same file is the same file through any of its names"
     );
     let elsewhere: std::fs::Metadata =
@@ -296,7 +335,8 @@ fn a_descriptor_is_matched_by_device_and_inode() {
             process.as_path(),
             std::ffi::OsStr::new("0"),
             elsewhere.dev(),
-            elsewhere.ino()
+            elsewhere.ino(),
+            WhoCountsAsHolder::AnyoneWithItOpen,
         )
         .expect("read"),
         "another file is not the lock, whatever the descriptor is"
@@ -319,25 +359,114 @@ fn a_descriptor_is_matched_by_device_and_inode() {
     std::fs::create_dir_all(table.join("fdinfo")).expect("the fake record directory");
     std::fs::write(
         table.join("fdinfo").join("0"),
-        format!("pos:\t0\nflags:\t0100000\nmnt_id:\t1\nino:\t{inode}\n"),
+        format!("pos:\t0\nflags:\t0100002\nmnt_id:\t1\nino:\t{inode}\n"),
     )
     .expect("a record naming the lock's inode");
     std::os::unix::fs::symlink(&lock, table.join("fd").join("0")).expect("a link to the lock");
     assert!(
-        descriptor_is_file(table.as_path(), std::ffi::OsStr::new("0"), device, inode).is_err(),
+        descriptor_is_file(
+            table.as_path(),
+            std::ffi::OsStr::new("0"),
+            device,
+            inode,
+            WhoCountsAsHolder::AnyoneWithItOpen,
+        )
+        .is_err(),
         "a process number no process has is never resolved from a link's target"
     );
     // A record that names another inode is not resolved at all.
     std::fs::write(
         table.join("fdinfo").join("0"),
-        "pos:\t0\nflags:\t0100000\nmnt_id:\t1\nino:\t2\n",
+        "pos:\t0\nflags:\t0100002\nmnt_id:\t1\nino:\t2\n",
     )
     .expect("another record");
     assert!(
-        !descriptor_is_file(table.as_path(), std::ffi::OsStr::new("0"), device, inode)
-            .expect("read"),
+        !descriptor_is_file(
+            table.as_path(),
+            std::ffi::OsStr::new("0"),
+            device,
+            inode,
+            WhoCountsAsHolder::AnyoneWithItOpen,
+        )
+        .expect("read"),
         "a record that names another inode is not resolved"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  A reader counts as a holder of a person's file and not as a holder of a Git lock.
+/// Why:
+///  For a Git lock only a descriptor opened for writing is a holder,
+///  while for everything else any open descriptor counts.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_reader_counts_for_a_file_and_not_for_a_lock() {
+    let root: PathBuf = fixture("process-use-reader")
+        .canonicalize()
+        .expect("canonical root");
+    let file: PathBuf = root.join("held");
+    std::fs::write(&file, b"").expect("held");
+    let metadata: std::fs::Metadata = std::fs::metadata(&file).expect("metadata");
+    let reader: Sleeper = Sleeper::start_reading(root.as_path(), Some(file.as_path()));
+    let for_file: UseScan = processes_using(&UseTarget::File {
+        device: metadata.dev(),
+        inode: metadata.ino(),
+        who: WhoCountsAsHolder::AnyoneWithItOpen,
+    });
+    assert!(
+        for_file.users.iter().any(|user| {
+            return user.pid == reader.pid();
+        }),
+        "a reader counts for a file: {for_file:?}"
+    );
+    let for_lock: UseScan = processes_using(&UseTarget::File {
+        device: metadata.dev(),
+        inode: metadata.ino(),
+        who: WhoCountsAsHolder::OnlyAWriterOfALock,
+    });
+    assert!(
+        !for_lock.users.iter().any(|user| {
+            return user.pid == reader.pid();
+        }),
+        "a reader does not count for a lock: {for_lock:?}"
+    );
+    drop(reader);
+    remove(root.as_path());
+}
+
+/// What:
+///  A writer counts as a holder of a person's file and of a Git lock.
+/// Why:
+///  Whoever makes a Git lock holds it open for writing,
+///  and any open descriptor counts for everything else.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_writer_counts_for_a_file_and_for_a_lock() {
+    let root: PathBuf = fixture("process-use-writer")
+        .canonicalize()
+        .expect("canonical root");
+    let file: PathBuf = root.join("held");
+    std::fs::write(&file, b"").expect("held");
+    let metadata: std::fs::Metadata = std::fs::metadata(&file).expect("metadata");
+    let writer: Sleeper = Sleeper::start(root.as_path(), Some(file.as_path()));
+    for who in [
+        WhoCountsAsHolder::AnyoneWithItOpen,
+        WhoCountsAsHolder::OnlyAWriterOfALock,
+    ] {
+        let scan: UseScan = processes_using(&UseTarget::File {
+            device: metadata.dev(),
+            inode: metadata.ino(),
+            who,
+        });
+        assert!(
+            scan.users.iter().any(|user| {
+                return user.pid == writer.pid();
+            }),
+            "a writer counts for {who:?}: {scan:?}"
+        );
+    }
+    drop(writer);
     remove(root.as_path());
 }
 
@@ -353,6 +482,7 @@ fn the_scanning_process_is_not_reported() {
     let scan: UseScan = processes_using(&UseTarget::File {
         device: metadata.dev(),
         inode: metadata.ino(),
+        who: WhoCountsAsHolder::AnyoneWithItOpen,
     });
     assert!(
         !scan.users.iter().any(|user| {
@@ -410,7 +540,8 @@ fn a_descriptor_that_is_not_a_file_is_answered_without_its_record() {
             table.as_path(),
             std::ffi::OsStr::new("3"),
             metadata.dev(),
-            metadata.ino()
+            metadata.ino(),
+            WhoCountsAsHolder::AnyoneWithItOpen,
         )
         .expect("a descriptor that is no file is answered, not refused"),
         "a kernel anonymous inode cannot be the lock"
@@ -418,7 +549,7 @@ fn a_descriptor_that_is_not_a_file_is_answered_without_its_record() {
     std::fs::write(
         table.join("fdinfo").join("4"),
         format!(
-            "pos:\t0\nflags:\t0100000\nmnt_id:\t7\nino:\t{}\n",
+            "pos:\t0\nflags:\t0100002\nmnt_id:\t7\nino:\t{}\n",
             metadata.ino()
         ),
     )
@@ -430,7 +561,8 @@ fn a_descriptor_that_is_not_a_file_is_answered_without_its_record() {
             table.as_path(),
             std::ffi::OsStr::new("4"),
             metadata.dev(),
-            metadata.ino()
+            metadata.ino(),
+            WhoCountsAsHolder::AnyoneWithItOpen,
         )
         .expect("the file is read"),
         "a descriptor whose text is a path is still matched by its record and its file"
@@ -499,6 +631,7 @@ fn a_record_past_the_bound_is_a_file_that_may_be_held() {
         std::ffi::OsStr::new("3"),
         metadata.dev(),
         metadata.ino(),
+        WhoCountsAsHolder::AnyoneWithItOpen,
         read_the_link,
     ) {
         Err(Unread::File(reason)) => assert!(
@@ -941,6 +1074,7 @@ fn cost_of_one_scan(
     let target: UseTarget = UseTarget::File {
         device: 0,
         inode: 0,
+        who: WhoCountsAsHolder::AnyoneWithItOpen,
     };
     let scanning_base: u64 = kernel_charge_now().unwrap_or(0);
     let scanning: KernelSampler = KernelSampler::start();

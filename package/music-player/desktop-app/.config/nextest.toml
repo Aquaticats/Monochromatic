@@ -8,6 +8,17 @@
 [[profile.default.overrides]]
 filter = "test(=search_scale_tests::search_index_scale_100k) | test(=search_scale_tests::search_index_scale_1m) | test(=refresh_scale_tests::one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place) | test(=refresh_scale_tests::no_change_in_a_million_tracks_holds_the_engines_thread)"
 threads-required = "num-test-threads"
+# Starts them first: they must run alone, and nextest's list order would otherwise reach them only after the
+# first tests of the library binary have been dispatched.
+priority = 100
+
+# The two picker-cost tests cost allocations, not wall time, and are the longest tests that run beside others:
+# 182 s and 80 s in release run 51922051945. Nextest starts the binary's tests only after the library's, so they
+# began at 365 s and set the tail of the suite (547 s wall, against 444 s when the measured durations are
+# scheduled longest-first). Starting them early moves that tail onto the short tests; no time bar is added.
+[[profile.default.overrides]]
+filter = "test(=test_modules::ui_picker_cost_tests::the_drawn_picker_costs_the_same_at_any_number_of_folders) | test(=test_modules::ui_picker_cost_tests::making_a_list_ahead_costs_the_window_the_same_at_any_number_of_folders)"
+priority = 90
 
 [profile.limits]
 inherits = "default"

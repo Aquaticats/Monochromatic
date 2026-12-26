@@ -820,6 +820,15 @@ those are test-fixture issues to fix separately.
 
 ### `image-size` (removed through an `@loaders.gl/textures` override)
 
+#### Ended on 2026-12-26
+
+deck.gl 10 uses loaders.gl 5,
+which has no `@loaders.gl/textures` package.
+`@loaders.gl/images` 5.0.11 names `texture-compressor` as an optional peer that nothing installs,
+so `pnpm-lock.yaml` holds neither it nor `image-size`,
+and the override left `pnpm-workspace.yaml`.
+The rest of this section describes the time before that.
+
 #### Symptom
 
 On 2026-08-12,

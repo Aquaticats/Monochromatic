@@ -4,8 +4,8 @@
 //! and that the report leaves every record as it found it.
 
 use super::*;
-use crate::the_background_commit_helper::landing_commits::owed_index_update::write;
-use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::{
+use crate::what_a_landed_commit_owes_the_index::owed_index_update::write;
+use crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::{
     Owed,
     directory_of,
 };

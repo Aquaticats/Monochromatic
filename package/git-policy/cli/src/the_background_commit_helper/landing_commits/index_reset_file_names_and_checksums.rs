@@ -21,7 +21,7 @@ use crate::the_background_commit_helper::landing_commits::index_reset_tree::{
     root_tree,
 };
 /// The index paths a caller hands the landing.
-use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
 /// The most bytes of index file this reads,
 /// which is the bound the in-process query layer already puts on it.

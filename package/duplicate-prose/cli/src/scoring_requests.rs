@@ -40,15 +40,18 @@ use std::collections::{
 /// Import the rerank request limits.
 /// What:
 ///     `MAX_RERANK_DOCUMENTS_PER_REQUEST` is 1000 and `MAX_RERANK_TOKENS_PER_REQUEST` is 600000.
+///     `MAX_RERANK_QUERY_TOKENS` is 8000.
 /// Why:
-///     Splitting uses exactly the provider's per-request limits.
+///     Splitting uses exactly the provider's per-request limits,
+///     and a query over its own limit is marked to be shortened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MAX_RERANK_DOCUMENTS_PER_REQUEST, MAX_RERANK_TOKENS_PER_REQUEST } from './rerank_api.ts';
+/// import { MAX_RERANK_DOCUMENTS_PER_REQUEST, MAX_RERANK_QUERY_TOKENS, MAX_RERANK_TOKENS_PER_REQUEST } from './rerank_api.ts';
 /// ```
 use crate::rerank_api::{
     MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_QUERY_TOKENS,
     MAX_RERANK_TOKENS_PER_REQUEST,
 };
 /// Import the stored-score lookup type.
@@ -80,7 +83,7 @@ use crate::scoring_index::{
 };
 /// Import the two reranker settings and the shared token estimator.
 /// What:
-///     `SECOND_MODEL_THRESHOLD` is 0.55 and `IDENTICAL_TEXT_SCORE` is 1,
+///     `SECOND_MODEL_THRESHOLD` is 0.65 and `IDENTICAL_TEXT_SCORE` is 1,
 ///     and `estimated_tokens_for_text` estimates the instruction's tokens.
 /// Why:
 ///     The direction plan applies the plan's threshold and never asks for equal-text pairs.
@@ -255,7 +258,7 @@ pub(crate) fn plan_instructed_directions(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RerankTask = { model: string; instruction: string; queryPassage: number; documentPassages: number[] };
+/// type RerankTask = { model: string; instruction: string; queryPassage: number; documentPassages: number[]; shorten: boolean };
 /// ```
 pub(crate) struct RerankTask {
     /// The reranker model name for this request.
@@ -267,6 +270,9 @@ pub(crate) struct RerankTask {
     pub query_passage: usize,
     /// Passage indexes of the documents compared with the query.
     pub document_passages: Vec<usize>,
+    /// Whether Voyage may read only the first part of the query,
+    /// because the whole of it is longer than its rerankers take.
+    pub shorten: bool,
 }
 
 /// What:
@@ -399,6 +405,7 @@ pub(crate) fn build_phase_tasks(
                 instruction,
                 query_passage: query,
                 document_passages: documents[start..end].to_vec(),
+                shorten: query_tokens > MAX_RERANK_QUERY_TOKENS,
             });
         }
     }

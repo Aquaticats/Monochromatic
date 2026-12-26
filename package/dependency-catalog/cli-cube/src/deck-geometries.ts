@@ -29,7 +29,7 @@ import {
   ConeGeometry,
   Geometry,
   SphereGeometry,
-} from '@luma.gl/engine';
+} from '@luma.gl/engine/api';
 
 //region Constants
 

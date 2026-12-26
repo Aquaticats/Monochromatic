@@ -1,0 +1,8 @@
+{
+  "native/reading_what_git_saved_on_disk/finding_the_git_folders/blob_name.rs": {
+    "crate": "cli",
+    "folder": "finding_the_git_folders",
+    "file": "blob_name",
+    "why": "It computes the object name Git gives a blob of some bytes, which readers of an index entry compare with."
+  }
+}

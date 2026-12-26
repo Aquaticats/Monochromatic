@@ -106,7 +106,7 @@ use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_w
 use crate::the_background_commit_helper::landing_commits::index_reset_publish::publish_unsynced;
 /// The object name of bytes read as a blob,
 /// computed here and not by Git.
-use crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::blob_name::blob_name;
 /// The index reader whose refusals are this write's:
 /// a split index,
 /// a sparse index,

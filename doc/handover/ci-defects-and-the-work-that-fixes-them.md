@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T05:18-05:00.
+as of 2026-12-26T06:25-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -51,6 +51,41 @@ their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder
 
 Being worked on:
 
+- **The long checks people wait for move to Namespace machines.**
+  The owner,
+  on 2026-12-26:
+  "I just bought Namespace.so "Business" plan and logged in to nsc.
+  Run everything that can save >=12min per run AND people/agents may wait for on nsc instead of gh."
+  and
+  "And namespace has better caching capabilities.
+  Use them well."
+  Branch `ci/try-one-job-on-a-namespace-machine` holds the trials and never lands.
+  What they show so far:
+  - A Linux machine comes in about ten seconds and a Mac in 29 (run 51940339228).
+    The plan holds 160 Linux processors at once and 250,000 unit minutes a month,
+    one for each processor with 2 GB and minute,
+    ten times that on a Mac and seven times on Apple machines with Linux.
+  - Ubuntu 26.04 there has no systemd and no Podman.
+    The image `ubuntu-24.04-systemd` has a user manager
+    (run 51938253248);
+    only `cargo-shadow/cli` and `pi-shared/subagent-driver` ask for one.
+  - A cache volume is saved only when the job ends green,
+    so a red crate must not end the job that fills it.
+  - `namespacelabs/nscloud-cache-action` is not among the actions the repository allows.
+    Bind mounts of folders below `/cache` do the same.
+  - A job on such a machine gets a token for the owner's Namespace account.
+    A runner profile limits what it may do
+    (`access_level`,
+    set with `nsc github profile update --spec_file`),
+    a label cannot.
+  - [An unknown feature name is ignored](../troubleshooting/namespace-features-in-github-jobs-have-other-names-than-in-nsc-and-an-unknown-one-is-ignored.md),
+    so a job checks for what it asked for.
+  Decided here,
+  open to the owner's veto:
+  a run of somebody else's fork stays on GitHub's machines,
+  and a release reads no cache a branch can write.
+  `music-player-release.yml` is with the music player's session,
+  which asks the owner whether a published file may be built there.
 - **The closure rule,
   Oxlint and the TypeScript tests have narrow lists of what they read** since 2026-12-25T21:41-05:00.
   For the range of run 51848198654 they choose 4 of 75 crates,
@@ -263,10 +298,15 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the closure rule with 65 and Oxlint with 34 still went over everything.
   Run 51918901939 is the cheapest so far:
   34 minutes and 242 machine-minutes.
-- **The test of the ZFS request crate builds an image for seven minutes that its tests do not use**
-  (run 51904811099).
-  Its session makes the one check that starts the image a target of its own;
-  then `ci-push-checks-container-tests.data.ts` names `test.gate-image` in place of `test.tooling`.
+- **Two container tests have no measured time**:
+  `test.gate-image` of the ZFS request crate,
+  a target of its own since 301ba7642c1 (2026-12-26T06:22-05:00),
+  and its `test.tooling`,
+  which holds the time from before.
+  The first run on GitHub that has them gives both
+  (`ci-push-checks-container-tests-times.data.ts`).
+  The crate's own tests no longer build that image,
+  which took about seven minutes.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,

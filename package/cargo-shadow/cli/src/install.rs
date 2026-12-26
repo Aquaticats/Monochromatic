@@ -474,9 +474,23 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
         // ```ts
         // [...slice]
         // ```
+        let mut problems: Vec<String> = outcome.problems;
+        let mut lock_paths: Vec<String> = Vec::new();
+        for crate_dir in request.crate_dirs {
+            let path: String =
+                if crate_dir == crate::constants::CATALOG_ROOT_CRATE_DIR || crate_dir.is_empty() {
+                    crate::constants::LOCKFILE_NAME.to_string()
+                } else {
+                    format!("{crate_dir}/{}", crate::constants::LOCKFILE_NAME)
+                };
+            if !lock_paths.contains(&path) {
+                lock_paths.push(path);
+            }
+        }
+        crate::policy::add_way_back_to_release_age_findings(&mut problems, &lock_paths);
         return Ok(InstallReport {
             crate_dirs: request.crate_dirs.to_vec(),
-            problems: outcome.problems,
+            problems,
             warnings: outcome.warnings,
             ..InstallReport::default()
         });
