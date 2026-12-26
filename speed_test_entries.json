@@ -191,9 +191,6 @@
       "reason": "its cost is the caller's: the speed test of package/secret-store/cli runs through it."
     }
   },
-  "package/done/variant-postcss": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/doodle-widget/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
