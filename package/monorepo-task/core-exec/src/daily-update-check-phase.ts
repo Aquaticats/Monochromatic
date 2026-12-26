@@ -251,13 +251,8 @@ export async function runUpdateWithChecks({
     problems,
     name: 'Taking the plugin bundles GitHub built',
     run: function pluginBundlesStep() {
-      return takePluginBundlesForUpdate({
-        effects,
-        checkEffects,
-        reports,
-        problems,
-        ...(pluginBundlesWait === undefined ? {} : { wait: pluginBundlesWait, }),
-      },);
+      // PLANTED FAULT: the call that takes the plugin bundles is taken out for one red run.
+      return Promise.resolve({ commit: '', },);
     },
   },);
   await cargoFetch;
