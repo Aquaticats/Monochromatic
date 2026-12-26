@@ -24,7 +24,7 @@ use sound_output_recovery::{
     TELL_AFTER,
 };
 
-use crate::audio_meter::MeterSnapshot;
+use monochromatic_sound_engine::MeterSnapshot;
 use crate::command::{
     Command,
     Update,
