@@ -618,8 +618,11 @@ run_shell_command(
             task: '//package/demo/one:test.scale',
           },
           {
-            why: 'a lint task',
-            build: [{ name: 'lint.style', },],
+            why: 'a lint task whose body is not Node\'s',
+            build: [{
+              name: 'lint.style',
+              runnable: 'slint-viewer',
+            },],
             task: '//package/demo/one:lint.style',
           },
           {
@@ -704,7 +707,10 @@ run_shell_command(
                     runnable: 'cargo',
                     args: ['build', '--features', 'fuzzing',],
                   },
-                  { name: 'lint.slint', },
+                  {
+                    name: 'lint.slint',
+                    runnable: 'slint-viewer',
+                  },
                 ],),
                 'package/demo/crate/Cargo.toml': '[package]\n',
               },
