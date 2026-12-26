@@ -228,13 +228,26 @@ fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'launchctl-calls.jso
 `,
     { mode: 0o755, },
   );
-  // ps prints nothing, so a recorded maker process reads as gone.
+  // ps answers a live process's start time from /proc, so a recorded maker reads
+  // alive while it runs and gone once its pid leaves.
   await writeFile(
     join(
       bin,
       'ps',
     ),
-    '#!/bin/sh\nexit 0\n',
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const args = process.argv.slice(2)
+const at = args.indexOf('-p')
+if (at === -1) process.exit(0)
+const pid = args[at + 1]
+try {
+  const stat = fs.readFileSync('/proc/' + pid + '/stat', 'utf8')
+  const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
+  const starttime = fields[19]
+  if (args.includes('lstart=')) process.stdout.write('start-' + starttime + '\\n')
+} catch {}
+`,
     { mode: 0o755, },
   );
   return bin;

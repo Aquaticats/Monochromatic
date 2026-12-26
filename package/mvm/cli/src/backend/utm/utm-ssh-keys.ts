@@ -201,6 +201,29 @@ export async function removeMachineKeyFolder({ uuid, }: { readonly uuid: string;
 }
 
 /**
+ Reads the entries of a key folder, answering none when it does not stand.
+
+ @param keysRoot - folder holding every machine's own key folder
+
+ @returns its entries, or none when the folder does not stand
+ */
+async function readKeyFolderEntries(keysRoot: string,): Promise<readonly Dirent[]> {
+  try {
+    return await readdir(
+      keysRoot,
+      { withFileTypes: true, },
+    );
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    if (('code' in error) && (error.code === 'ENOENT'))
+      return [];
+    throw error;
+  }
+}
+
+/**
  Clears key folders on this computer whose identifier no note names, once each
  folder is older than {@link MACHINE_KEY_FOLDER_GRACE_MS}: create makes a
  machine's key before its note, so a younger folder can still belong to a
@@ -231,20 +254,7 @@ export async function clearOrphanMachineKeyFolders({
   /**
    Entries standing in the keys folder.
    */
-  let entries: readonly Dirent[];
-  try {
-    entries = await readdir(
-      keysRoot,
-      { withFileTypes: true, },
-    );
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-    if (('code' in error) && (error.code === 'ENOENT'))
-      return;
-    throw error;
-  }
+  const entries = await readKeyFolderEntries(keysRoot,);
   /**
    Folders whose identifier no note names.
    */
