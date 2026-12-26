@@ -549,8 +549,12 @@ A start reads that list once and shares the read between the opening and the ser
 a list already held in memory answers without reading the file again.
 The start compares the walked rows with the kept list in one pass without a second list,
 and a song gone from the folder stays gone after a restart.
+Writing hashes each row while it writes it,
+and keeps the old file when the digest and sealing did not change.
+Reading fills packed rows from the stored document id and path without building and taking apart each address.
 `MusicFolderHeldListTest`,
 `MusicFolderHeldListPiecesTest`,
+`KeptListHeapTest`,
 `KeptListReadOnceTest`,
 `RestartFromKeptListHeapTest` and `FolderStartHeapTest` pin these rules.
 
