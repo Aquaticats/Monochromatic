@@ -147,7 +147,13 @@ the others that of 2026-12-25 13:20.
   `doctor` explained missing folders from those records:
   nine quiet lines became findings that speak of lost work.
   Nothing is lost.
-  An author mends it on `fix/git-policy-cli-doctor-still-knows-a-swept-cut-off-add`.
+  The next release leaves a mark for each,
+  `<slot>.swept`,
+  and `doctor` tells the truth from it.
+  The slots swept before have none:
+  `keep/slots-swept-without-a-mark.tsv` of the session's scratch folder holds what the service wrote about each.
+  After the install,
+  write the mark for exactly those and run `doctor`.
 - **The release after that** holds the two faster adds:
   - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
     an add takes its snapshot first and reads index,
