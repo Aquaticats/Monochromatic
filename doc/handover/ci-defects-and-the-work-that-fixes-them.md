@@ -424,12 +424,6 @@ so each gap is confirmed before a test is written.
   so loading it later would only make `--help` faster.
   Neither is being changed:
   each costs under a second of a command a person starts now and then.
-- **Four packages that read text have no growth or fuzz test**:
-  `css/cli`,
-  `done/variant-postcss`,
-  `linter/kotlin`,
-  `linter/monochromatic-lint-closure`.
-  In work for the two the review confirmed.
 
 ## Security
 
