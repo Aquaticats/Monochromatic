@@ -39,111 +39,22 @@ pub(super) fn capture_without_head_bytes(
     for commit in [old, head] {
         let output = session
             .run(&["ls-tree", "-r", "-z", "--full-tree", commit])
-            .map_err(|why| {
-                return GitStartFailure {
-                    why,
-                };
-            })?;
+            .map_err(git_start_failure)?;
         if !output.succeeded() {
             return Ok(Some(capture.clone()));
         }
         listings.push(output.stdout);
     }
-    return Ok(capture_without_entries(
+    return Ok(crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::capture_without_entries(
         capture,
         listings.first().map(Vec::as_slice).unwrap_or(&[]),
         listings.get(1).map(Vec::as_slice).unwrap_or(&[]),
     ));
 }
 
-/// What:
-///  The captured work with every layer equal to an old or new head entry removed,
-///  in one pass over each listing and one map lookup per listing entry.
-/// Why:
-///  A repository has many more entries than a capture has paths,
-///  so looking through every entry for each captured path is quadratic work.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const captureWithoutEntries = (capture, oldListing, headListing) => { const byPath = new Map(capture.paths.map((p, i) => [p.path, i])); for (const entry of records(oldListing).concat(records(headListing))) { const at = byPath.get(entry.path); if (at !== undefined) matchLayers(capture.paths[at], entry); } return capture; };
-/// ```
-pub(crate) fn capture_without_entries(
-    capture: &crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture,
-    old_listing: &[u8],
-    head_listing: &[u8],
-) -> Option<crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture>{
-    let mut by_path: std::collections::HashMap<&[u8], usize> = std::collections::HashMap::new();
-    for (at, path) in capture.paths.iter().enumerate() {
-        by_path.insert(path.path.as_slice(), at);
-    }
-    let mut worktree_matches: Vec<bool> = vec![false; capture.paths.len()];
-    let mut index_matches: Vec<bool> = vec![false; capture.paths.len()];
-    for listing in [old_listing, head_listing] {
-        for (path, before) in crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::records(listing) {
-            #[cfg(test)]
-            {
-                crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_capture::CAPTURE_LOOKUPS
-                    .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            }
-            let Some(at): Option<&usize> = by_path.get(path.as_slice()) else {
-                continue;
-            };
-            let mut words = before.split(|byte| return *byte == b' ');
-            let Some(mode): Option<&[u8]> = words.next() else {
-                continue;
-            };
-            let Some(_kind): Option<&[u8]> = words.next() else {
-                continue;
-            };
-            let Some(oid): Option<&[u8]> = words.next() else {
-                continue;
-            };
-            let captured = &capture.paths[*at];
-            if let Some(file) = &captured.worktree
-                && file.mode.as_bytes() == mode
-                && file.blob.as_bytes() == oid
-            {
-                worktree_matches[*at] = true;
-            }
-            if let Some(entry) = &captured.index
-                && entry.mode.as_bytes() == mode
-                && entry.oid.as_bytes() == oid
-            {
-                index_matches[*at] = true;
-            }
-        }
-    }
-    let mut paths = Vec::new();
-    for (at, captured) in capture.paths.iter().enumerate() {
-        let worktree = if worktree_matches[at] {
-            None
-        } else {
-            captured.worktree.clone()
-        };
-        let index = if index_matches[at] {
-            None
-        } else {
-            captured.index.clone()
-        };
-        if worktree.is_some() || index.is_some() {
-            paths.push(crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::CapturedPath {
-                path: captured.path.clone(),
-                worktree,
-                index,
-            });
-        }
-    }
-    if paths.is_empty() {
-        return None;
-    }
-    return Some(crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture {
-        commit: capture.commit.clone(),
-        reference: capture.reference.clone(),
-        paths,
-    });
+/// The failure a Git that could not start gives the saved merge's attempt.
+fn git_start_failure(why: String) -> GitStartFailure {
+    return GitStartFailure {
+        why,
+    };
 }
-
-/// How many listing entries the capture filter looked up in the test build.
-#[cfg(test)]
-pub(crate) static CAPTURE_LOOKUPS: std::sync::atomic::AtomicUsize =
-    std::sync::atomic::AtomicUsize::new(0);

@@ -184,15 +184,16 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
                 }
             }
             if !read_failed {
-                let filtered = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_capture::capture_without_entries(
+                let filtered = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::capture_without_entries(
                     capture,
                     listings[0].as_slice(),
                     listings[1].as_slice(),
                 );
-                if filtered
-                    .as_ref()
-                    .is_none_or(|kept| return kept.paths.is_empty())
-                {
+                let no_kept_paths: bool = match filtered.as_ref() {
+                    None => true,
+                    Some(kept) => kept.paths.is_empty(),
+                };
+                if no_kept_paths {
                     let mut without: MergeIntent = intent.clone();
                     without.carried = None;
                     if let Some(action) =

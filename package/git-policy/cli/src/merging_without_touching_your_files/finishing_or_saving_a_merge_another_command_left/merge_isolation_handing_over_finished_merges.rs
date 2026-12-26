@@ -115,10 +115,20 @@ pub(crate) fn owe_the_push_of_a_merge(
         None => true,
         Some(watch) => match the_moved_tip_or_why(&watch, tip.to_owned()) {
             Ok(_judged) => true,
-            Err(why) => matches!(
-                why.reason,
-                "upstream-config-unreadable" | "object-database-unopened"
-            ),
+            Err(why) => {
+                debug(
+                    "oweThePush",
+                    format!(
+                        "the merge on {branch} at {tip} owes no push: {} ({})",
+                        why.reason, why.detail
+                    )
+                    .as_str(),
+                );
+                matches!(
+                    why.reason,
+                    "upstream-config-unreadable" | "object-database-unopened"
+                )
+            }
         },
     };
     if !owed {

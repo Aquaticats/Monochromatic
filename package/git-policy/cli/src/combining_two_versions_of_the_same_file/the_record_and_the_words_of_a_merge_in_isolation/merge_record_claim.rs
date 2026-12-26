@@ -7,16 +7,13 @@
 //!  Two commands or a command and the service can read one saved merge record together:
 //!  both would make the merge again,
 //!  or both would install its files,
-//!  and the second install
-//!  meets files the first already put there (issue 7290,
+//!  and the second install meets files the first already put there (issue 7290,
 //!  the pull behind a held commit).
 //!  The claim covers one record and not the repository,
-//!  so two records of one worktree are
-//!  still worked on at once (`AGENTS.md`,
+//!  so two records of one worktree are still worked on at once (`AGENTS.md`,
 //!  rule NLK).
 //!  A claim whose owner was killed is taken over by the next finisher,
-//!  by the same owner
-//!  liveness rule the records carry;
+//!  by the same owner liveness rule the records carry;
 //!  a live holder is named and left alone.
 //!
 //! In TS you'd write (pseudocode):

@@ -378,15 +378,16 @@ pub(crate) async fn the_merge_commit_or_its_second_parent_is_in_the_branch_await
         return Ok(true);
     }
     let second: String = format!("{}^2", intent.new_oid);
-    let Some(second_parent) = resolve_commit_awaiting(place, root, second.as_str())
-        .await
-        .map_err(|error| {
-            return MergeRefusal {
+    let found: Option<String> = match resolve_commit_awaiting(place, root, second.as_str()).await {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(MergeRefusal {
                 error,
                 began: false,
-            };
-        })?
-    else {
+            });
+        }
+    };
+    let Some(second_parent) = found else {
         return Ok(false);
     };
     return is_ancestor_awaiting(place, root, second_parent.as_str(), head).await;
@@ -454,28 +455,28 @@ async fn capture_is_in_commit_awaiting(
         by_path.insert(path.path.as_slice(), at);
     }
     let mut entries: Vec<Option<(Vec<u8>, Vec<u8>)>> = vec![None; capture.paths.len()];
-    for field in listing.split(|byte| return *byte == 0) {
-        let Some(tab) = field.iter().position(|byte| return *byte == b'\t') else {
+    for field in listing.split(is_zero) {
+        let Some(tab) = field.iter().position(is_a_tab) else {
             continue;
         };
         let Some(&at) = by_path.get(&field[tab + 1..]) else {
             continue;
         };
-        let mut words = field[..tab].split(|byte| return *byte == b' ');
+        let mut words = field[..tab].split(is_a_space);
         let Some(mode) = words.next() else { continue };
         let Some(_kind) = words.next() else { continue };
         let Some(oid) = words.next() else { continue };
         entries[at] = Some((mode.to_vec(), oid.to_vec()));
     }
     for (at, captured) in capture.paths.iter().enumerate() {
-        let worktree = captured
-            .worktree
-            .as_ref()
-            .map(|file| return (file.mode.as_bytes(), file.blob.as_bytes()));
-        let index = captured
-            .index
-            .as_ref()
-            .map(|entry| return (entry.mode.as_bytes(), entry.oid.as_bytes()));
+        let worktree = match captured.worktree.as_ref() {
+            Some(file) => Some((file.mode.as_bytes(), file.blob.as_bytes())),
+            None => None,
+        };
+        let index = match captured.index.as_ref() {
+            Some(entry) => Some((entry.mode.as_bytes(), entry.oid.as_bytes())),
+            None => None,
+        };
         for layer in [worktree, index].into_iter().flatten() {
             let Some((mode, oid)) = entries[at].as_ref() else {
                 return Ok(false);
@@ -486,4 +487,19 @@ async fn capture_is_in_commit_awaiting(
         }
     }
     return Ok(true);
+}
+
+/// The separator of a `-z` listing.
+fn is_zero(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// The byte between a tree record's words and its path.
+fn is_a_tab(byte: &u8) -> bool {
+    return *byte == b'\t';
+}
+
+/// The byte between a tree record's words.
+fn is_a_space(byte: &u8) -> bool {
+    return *byte == b' ';
 }

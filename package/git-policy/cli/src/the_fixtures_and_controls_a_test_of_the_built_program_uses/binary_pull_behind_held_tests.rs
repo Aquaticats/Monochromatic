@@ -30,8 +30,7 @@ use std::path::{
 };
 
 /// What:
-///  A pull typed while an earlier commit of its branch is held
-///  waits behind that commit and lands after it,
+///  A pull typed while an earlier commit of its branch is held waits behind that commit and lands after it,
 ///  and one command after the lock goes shows both.
 /// Why:
 ///  A pull that landed first on the same file took the held commit out of the history.
@@ -274,8 +273,7 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
 ///  and the push the settle queued reconciles to one merge at the end.
 /// Why:
 ///  Two merges of the same parents under two ids are one piece of work;
-///  a reconcile that asks only whether one
-///  tip is an ancestor of the other publishes a third merge.
+///  a reconcile that asks only whether one tip is an ancestor of the other publishes a third merge.
 #[test]
 fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
     let fixture: Fixture = fixture("pull-saved-landed-one-merge");
@@ -359,14 +357,19 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
-    let settle_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut settle)
+    settle.env("MONOCHROMATIC_VERBOSE", "true");
+    let mut settle_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut settle)
         .expect("the settling command starts");
     let owed_began = std::time::Instant::now();
     while !markers_owed.join("merge-push-owed.reached").exists() {
+        if let Some(status) = settle_child.try_wait().expect("the settle's state") {
+            let output = crate::support_observation::supervised_wait(settle_child, &[], || {});
+            let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
+            panic!("the settle ended with {status} before the push it owes: {said}");
+        }
         assert!(
             owed_began.elapsed() < std::time::Duration::from_secs(60),
-            "the settle reaches the push it owes
-{}",
+            "the settle reaches the push it owes\n{}",
             evidence(&fixture, repo.as_path())
         );
         std::thread::sleep(std::time::Duration::from_millis(20));

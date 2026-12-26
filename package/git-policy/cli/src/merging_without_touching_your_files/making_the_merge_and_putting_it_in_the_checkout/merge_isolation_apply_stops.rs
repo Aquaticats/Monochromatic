@@ -59,6 +59,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed
     EngineFailureCode,
     render_engine_failure_with_hint,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::POLL_PAUSE;
 use std::path::{
     Path,
     PathBuf,
@@ -149,10 +151,8 @@ pub(crate) fn a_round_that_met_a_moved_branch(
     let began: std::time::Instant = std::time::Instant::now();
     let action: Result<MergeRecoveryAction, _> = loop {
         match settle_failed_merge(place, record, intent, &mut std::io::stderr()) {
-            Ok(MergeRecoveryAction::IndexHeld(_))
-                if began.elapsed() < crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING =>
-            {
-                std::thread::sleep(crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::HELD_LOCK_POLL_FIRST);
+            Ok(MergeRecoveryAction::IndexHeld(_)) if began.elapsed() < MERGE_LOCK_CEILING => {
+                std::thread::sleep(POLL_PAUSE);
             }
             other => break other,
         }

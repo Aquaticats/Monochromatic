@@ -218,7 +218,7 @@ fn a_persons_edit_in_the_same_file_and_another_file_stays_out_of_the_head_bytes_
         CapturedIndex,
         CapturedPath,
     };
-    use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_capture::capture_without_entries;
+    use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::capture_without_entries;
 
     let world: World = world("capture-filter-person-edit-same-and-other-file");
     let head: String = another_merge(&world);
