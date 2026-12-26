@@ -391,6 +391,7 @@ fn an_ordinary_add_copied_file_whose_folder_gained_a_name_is_unchanged() {
     );
     std::thread::sleep(Duration::from_millis(20));
     let moment: (i64, u32) = now_parts();
+    std::thread::sleep(Duration::from_millis(20));
     write(
         modules.join("sibling.txt").as_path(),
         "a later sibling
