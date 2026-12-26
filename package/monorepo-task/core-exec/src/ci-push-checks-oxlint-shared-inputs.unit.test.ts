@@ -6,10 +6,12 @@
  the measured-range cases, which read this checkout's own manifests, BUILD files and job programs.
  */
 
+import { Buffer, } from 'node:buffer';
 import { spawnSync, } from 'node:child_process';
 import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
+import { gunzipSync, } from 'node:zlib';
 
 import {
   describe,
@@ -24,6 +26,7 @@ import {
   OXLINT_MEASURED_RANGES,
   runProgram,
   selectOxlintPackages,
+  versionOnlyPackageManifestPathsOfRange,
   type ChangedPaths,
   type DependencyGraph,
   type LintableFolders,
@@ -31,7 +34,11 @@ import {
   type ProgramRun,
   type ProgramRunner,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
-import { packageInputsOf, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import {
+  packageInputsOf,
+  type CommitTextReader,
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import recordedVersionOnlyRanges from './ci-push-checks-oxlint-version-only-ranges/fixture.json' with { type: 'json', };
 
 //region Fixtures
 
@@ -171,6 +178,54 @@ function toolLockOf(rows: Readonly<Record<string, string>>,): string {
         return [name, { version, },];
       },),),
   },);
+}
+
+/**
+ One recorded range whose changed manifests hold texts at both commits.
+ */
+type RecordedVersionOnlyRange = {
+  readonly range: string;
+  readonly start: string;
+  readonly head: string;
+  readonly paths: readonly string[];
+  readonly lockImpact?: {
+    readonly all: true;
+    readonly reason: string;
+  } | {
+    readonly all: false;
+    readonly folders: readonly string[];
+  };
+  readonly manifestsGzipBase64: string;
+};
+
+/**
+ The manifest texts of one recorded range at both commits.
+
+ @param range - the recorded range
+
+ @returns each changed manifest by its path
+ */
+function manifestTextsOf(range: RecordedVersionOnlyRange,): Readonly<Record<string, { readonly before: string; readonly after: string; }>> {
+  return JSON.parse(gunzipSync(Buffer.from(range.manifestsGzipBase64, 'base64',)).toString('utf8',),) as Readonly<Record<string, { readonly before: string; readonly after: string; }>>;
+}
+
+/**
+ Reads the recorded manifest texts at each end of one range.
+
+ @param range - the recorded range
+
+ @returns the file reader for that range
+ */
+function manifestTextReaderOf(range: RecordedVersionOnlyRange,): CommitTextReader {
+  const texts = manifestTextsOf(range,);
+  return async function read({
+    commit,
+    path,
+  },): Promise<string> {
+    const text = texts[path];
+    if (text === undefined) throw new Error(`unexpected manifest read of ${commit}:${path}`,);
+    return commit === range.start ? text.before : text.after;
+  };
 }
 
 //endregion Fixtures
@@ -602,6 +657,96 @@ await describe({
               all: selection.all,
               packages: selection.packages,
             },).toStrictEqual(range.expected,);
+          },
+        },);
+      },),
+    },),
+    describe({
+      name: 'the recorded ranges whose plugin manifests changed only in version',
+      children: (recordedVersionOnlyRanges.ranges as readonly RecordedVersionOnlyRange[]).map(function rangeCase(range) {
+        return it({
+          name: `${range.range} reads its manifests by content and chooses no package for a version-only manifest`,
+          fn: async () => {
+            const jobFiles = await oxlintJobFilesOfCheckout();
+            const changed: ChangedPaths = {
+              start: range.start,
+              paths: new Set(range.paths,),
+            };
+            const textAt = manifestTextReaderOf(range,);
+            const versionOnly = await versionOnlyPackageManifestPathsOfRange({
+              changed,
+              headCommit: range.head,
+              textAt,
+            },);
+            for (const path of [
+              'package/config/oxlint/package.json',
+              'package/logger/core/package.json',
+              'package/oxlint-plugin/no-restricted-syntax/package.json',
+              'package/oxlint-plugin/prefer-readonly-parameter-type/package.json',
+              'package/oxlint-plugin/test-import/package.json',
+              'package/oxlint-plugin/test-support/package.json',
+            ]) expect({ path, versionOnly: versionOnly.has(path,), },).toStrictEqual({ path, versionOnly: true, },);
+            if (range.range === '76398543db7..20d27f093f1') {
+              for (const path of [
+                'package/upstream-fork/conf/package.json',
+                'package/upstream-fork/matcher/package.json',
+                'package/upstream-fork/p-map/package.json',
+                'package/upstream-fork/quick-lru/package.json',
+              ]) expect(versionOnly.has(path,),).toBe(false,);
+            }
+            const base = {
+              graph: REPOSITORY_GRAPH,
+              redPackages: [],
+              lintable: REPOSITORY_LINTABLE,
+              jobFiles,
+              ...(range.lockImpact === undefined ? {} : { lockImpact: range.lockImpact, }),
+            } as const;
+            const remaining = new Set([...range.paths,].filter(function isNotVersionOnly(path: string,): boolean {
+              return !versionOnly.has(path,);
+            },),);
+            expect(selectOxlintPackages({
+              ...base,
+              changed,
+              versionOnlyManifestPaths: versionOnly,
+            },),).toStrictEqual(selectOxlintPackages({
+              ...base,
+              changed: {
+                start: range.start,
+                paths: remaining,
+              },
+            },),);
+            expect(selectOxlintPackages({
+              ...base,
+              changed: {
+                start: range.start,
+                paths: new Set(versionOnly,),
+              },
+            },).all,).toBe(true,);
+            expect(selectOxlintPackages({
+              ...base,
+              changed: {
+                start: range.start,
+                paths: new Set(versionOnly,),
+              },
+              versionOnlyManifestPaths: versionOnly,
+            },),).toStrictEqual({
+              all: false,
+              packages: [],
+            },);
+            if (range.range === '20d27f093f1..b8b7b3a8504') {
+              expect(selectOxlintPackages({
+                ...base,
+                changed,
+                versionOnlyManifestPaths: versionOnly,
+              },).all,).toBe(false,);
+            }
+            else {
+              expect(selectOxlintPackages({
+                ...base,
+                changed,
+                versionOnlyManifestPaths: versionOnly,
+              },).all,).toBe(true,);
+            }
           },
         },);
       },),

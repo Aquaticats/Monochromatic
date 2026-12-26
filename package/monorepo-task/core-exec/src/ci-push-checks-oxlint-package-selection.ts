@@ -41,6 +41,9 @@ import {
   type RecordState,
 } from './ci-push-checks-types.ts';
 import {
+  versionOnlyPackageManifestPathsOfRange,
+} from './ci-push-checks-package-manifests-version-only.ts';
+import {
   pathsForSharedInputsOf,
   rootBuildOfRange,
   type RootBuildImpact,
@@ -122,6 +125,9 @@ function keptRedPackagesOf({
  @param toolLockChanged - whether the tool lock changed a tool that runs the lint, or nothing when it was not read, which
    selects every package
 
+ @param versionOnlyManifestPaths - the changed `package.json` paths whose two texts differ only in `version`, or nothing
+   when they were not read by content, which keeps every changed manifest a change
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -138,6 +144,7 @@ export function selectOxlintPackages({
   jobFiles,
   lockImpact,
   toolLockChanged,
+  versionOnlyManifestPaths,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -147,11 +154,17 @@ export function selectOxlintPackages({
   readonly jobFiles?: readonly string[];
   readonly lockImpact?: LockImpact;
   readonly toolLockChanged?: boolean;
+  readonly versionOnlyManifestPaths?: ReadonlySet<string>;
 },): OxlintSelection {
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths the Oxlint check can have changed, in the order the range listed them, leaving out a manifest whose
+   only change is its version when the range read it by content.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isNotVersionOnly(path: string,): boolean {
+    return !(versionOnlyManifestPaths
+      ?.has(path,)
+      ?? false);
+  },);
   /**
    The inputs that select every package.
    */
@@ -307,9 +320,9 @@ function everyLintedPackage({
 
  @param jobFilesFrom - reads the files the job runs, or nothing to keep all of the task folder a shared input
 
- @param headCommit - the commit under test, for reading the lock files' changes
+ @param headCommit - the commit under test, for reading the lock files' and manifests' changes
 
- @param textAt - reads one file at one commit, for reading the lock files' changes
+ @param textAt - reads one file at one commit, for reading the lock files' and manifests' changes
 
  @returns the check's decision, with its package list when it runs
 
@@ -382,6 +395,16 @@ export async function decideOxlintCheck({
             headCommit,
             textAt,
           },);
+        /**
+         The changed manifests whose two texts differ only in `version`, read only when the range has both ends.
+         */
+        const versionOnlyManifestPaths = (headCommit === undefined) || (textAt === undefined)
+          ? undefined
+          : await versionOnlyPackageManifestPathsOfRange({
+            changed,
+            headCommit,
+            textAt,
+          },);
         return selectOxlintPackages({
           changed,
           graph,
@@ -397,6 +420,7 @@ export async function decideOxlintCheck({
           },)),
           ...(lockImpact === undefined ? {} : { lockImpact, }),
           ...(toolLockChanged === undefined ? {} : { toolLockChanged, }),
+          ...(versionOnlyManifestPaths === undefined ? {} : { versionOnlyManifestPaths, }),
         },);
       },
     },
