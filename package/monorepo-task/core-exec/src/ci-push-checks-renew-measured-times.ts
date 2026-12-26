@@ -178,7 +178,7 @@ export async function renewedMeasuredTimeFiles({
          The item's middle measurement and spread.
          */
         const { median, spread, } = middleAndSpreadOf(measurements,);
-        if ((state.renewed.get(key,) === undefined) || (Math.abs(median - (state.renewed.get(key,) ?? 0)) >= spread)) state.renewed.set(key, median,);
+        if ((state.renewed.get(key,) === undefined) || (Math.abs(median - (state.renewed.get(key,) ?? 0)) > spread)) state.renewed.set(key, median,);
       }
     }
     if ((state.renewed.size === state.table.size) && [...state.table].every(function same([key, value,],) { return state.renewed.get(key,) === value; },)) continue;
