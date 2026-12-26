@@ -149,6 +149,7 @@ pub(crate) fn candidates_landed_by_merge(
                 before,
                 now,
             },
+            receiving_is_main,
         ) {
             continue;
         }
@@ -308,6 +309,7 @@ pub(crate) fn another_branch_took_the_tip(
     reference: &str,
     tip: &str,
     this_merge: ThisMerge<'_>,
+    receiving_is_main: bool,
 ) -> bool {
     for other in landed {
         if other.reference == reference {
@@ -321,8 +323,9 @@ pub(crate) fn another_branch_took_the_tip(
                 }),
                 false => None,
             };
-        // A branch whose tip went on past this tip contains only part of its history here: its work passed through.
-        if other.tip != tip {
+        // On a branch other than main, a branch whose tip went on past this tip contains only part of its history here:
+        // its work built on this branch.
+        if !receiving_is_main && other.tip != tip {
             return true;
         }
         if lineage.moved_onto(other.reference.as_str(), tip, merge_move) {
