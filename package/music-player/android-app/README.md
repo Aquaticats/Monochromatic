@@ -1575,6 +1575,37 @@ The permission is asked for once,
 when the first analysis starts while the app is on screen (D107),
 so a person who never saw an analysis was never asked.
 
+## A sound output lost while nobody touched the app
+
+The rules are D150 and D180 in [`design/decisions.md`](../design/decisions.md).
+Android reports a lost output in most cases,
+and a pulled headset pauses through Android's own broadcast.
+In one case nothing is reported:
+the system's audio service is away for longer than Android's own retries,
+and the stream stays open without ever asking for samples again.
+
+So the output's callback counts every time it is asked,
+with one relaxed atomic add,
+and the worker calls the output lost when the app is playing and that count stood still for a second.
+The way for every lost output then takes over:
+close,
+settle,
+open again with growing waits,
+tell once.
+A paused stream,
+one that plays out its last samples and one that waits for a slow drive are never called lost,
+because the first two are asked about by their own state
+and the third is still asked for samples and answers with silence.
+One second is **Written by Claude**.
+
+Closing the dead stream waits inside Android until the audio service is back,
+or for a minute;
+until then a press on Pause or Next waits too.
+
+What each case did in an emulator,
+before and after this,
+is in [the record of the trial](../../../doc/audit/music-player-android-a-sound-output-lost-in-an-emulator-2026-12-25.md).
+
 ## The read-only folder message
 
 The texts and situations for a folder the app cannot write to live in
