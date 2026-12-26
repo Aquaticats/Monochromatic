@@ -206,8 +206,6 @@ async function writeFixture({
 
  @param root - Temporary checkout root
 
- @param change - What to change about the inputs
-
  @param runner - Runner image to hash
 
  @param libraryVersions - Linked library versions to hash
@@ -221,12 +219,10 @@ async function writeFixture({
  */
 async function keyOfFixture({
   root,
-  change = {},
   runner = DEFAULT_RUNNER,
   libraryVersions = DEFAULT_LIBRARIES,
 }: {
   readonly root: string;
-  readonly change?: FixtureChange;
   readonly runner?: NestedCompositorRunnerImage;
   readonly libraryVersions?: Readonly<Record<string, string>>;
 },): Promise<NestedCompositorCacheKey> {
@@ -461,7 +457,7 @@ await describe({
       children: [
         it({
           name: 'finds path dependencies in every dependency table and ignores target and workspace tables',
-          fn: () => {
+          fn: async () => {
             /**
              A manifest exercising each dependency table shape.
              */
@@ -507,7 +503,7 @@ await describe({
       children: [
         it({
           name: 'reads the locked rust version and refuses a lock that names none',
-          fn: () => {
+          fn: async () => {
             expect(toolchainVersionOf({ lockText: JSON.stringify({ tools: { rust: { version: DEFAULT_TOOLCHAIN, }, }, },), },),)
               .toBe(DEFAULT_TOOLCHAIN,);
             expect(function refuses(): void {
@@ -522,7 +518,7 @@ await describe({
       children: [
         it({
           name: 'marks a library whose version pkg-config could not answer with a stable entry',
-          fn: () => {
+          fn: async () => {
             expect(unavailableLibraryVersionOf({ status: 127, },),).toBe('unavailable=127',);
           },
         },),
