@@ -628,27 +628,30 @@ await describe({
           expect(await utmScreenshot({ file: out, name: 'win-shot', },),).toBe(out,);
           const bytes = await readFile(out,);
           expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
+          expect([...bytes.subarray(- 8,),],).toEqual([73, 69, 78, 68, 174, 66, 96, 130,],);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const folder = notes[0]?.folder ?? '';
+          expect(
+            await pathStands(join(folder, 'screen.ppm',),),
+          ).toBe(false,);
+          expect(
+            await pathStands(join(folder, 'screen.png',),),
+          ).toBe(false,);
           await utmBackend.destroy({ by: 'name', word: 'win-shot', },);
         },);
       },
     },),
     it({
-      name: 'refuses an all-black Windows screen without writing a file',
+      name: 'saves an all-black Windows screen like any other picture',
       fn: async () => {
         const world = await makeWorld();
         await withWorld(world, async () => {
           await createMachine({ name: 'win-black', world, },);
           await writeFile(join(world.state, 'screen.json',), JSON.stringify({ mode: 'black', },),);
-          const refused = join(world.state, 'black.png',);
-          let black: unknown;
-          try {
-            await utmScreenshot({ file: refused, name: 'win-black', },);
-          }
-          catch (error: unknown) {
-            black = error;
-          }
-          expect(String(black,),).toContain('all black',);
-          expect(await pathStands(refused,),).toBe(false,);
+          const out = join(world.state, 'black.png',);
+          expect(await utmScreenshot({ file: out, name: 'win-black', },),).toBe(out,);
+          const bytes = await readFile(out,);
+          expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
           await utmBackend.destroy({ by: 'name', word: 'win-black', },);
         },);
       },
@@ -694,6 +697,50 @@ await describe({
           expect(String(noSocket,),).toContain('holds no QEMU monitor socket',);
           expect(await pathStands(refused,),).toBe(false,);
           await utmBackend.destroy({ by: 'name', word: 'win-nosock', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses when sips fails and quotes what sips said',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-sipsfail', world, },);
+          await writeFile(join(world.state, 'sips-mode',), 'fail\n',);
+          const refused = join(world.state, 'sipsfail.png',);
+          let sipsFailed: unknown;
+          try {
+            await utmScreenshot({ file: refused, name: 'win-sipsfail', },);
+          }
+          catch (error: unknown) {
+            sipsFailed = error;
+          }
+          expect(String(sipsFailed,),).toContain('sips could not turn',);
+          expect(String(sipsFailed,),).toContain('sips refused the picture',);
+          expect(await pathStands(refused,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-sipsfail', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a cut-off PNG from sips without writing a file',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-cut', world, },);
+          await writeFile(join(world.state, 'sips-mode',), 'cut\n',);
+          const refused = join(world.state, 'cut.png',);
+          let cut: unknown;
+          try {
+            await utmScreenshot({ file: refused, name: 'win-cut', },);
+          }
+          catch (error: unknown) {
+            cut = error;
+          }
+          expect(String(cut,),).toContain('not a whole PNG',);
+          expect(String(cut,),).toContain('end chunk missing',);
+          expect(await pathStands(refused,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'win-cut', },);
         },);
       },
     },),

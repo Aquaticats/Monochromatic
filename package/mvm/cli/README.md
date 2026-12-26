@@ -348,9 +348,13 @@ dollar signs and umlauts;
 `push` and `pull` carry base64 over SSH.
 `mvm --backend utm screenshot <name> <file>` gives a PNG of the Windows for Arm machine's screen:
 it asks QEMU's monitor socket in the attempt folder for a PPM picture without a window,
-refuses a missing socket,
-a QEMU refusal (`Display output is not active.`) or an all-black frame without writing a file,
-and encodes a drawn frame as PNG on this computer.
+has the Mac's `sips -s format png` turn the PPM into a PNG beside it,
+checks the PNG's signature and end chunk,
+and removes both files from the Mac afterwards;
+an all-black screen is saved like any other,
+while a missing socket,
+a QEMU refusal (`Display output is not active.`),
+a sips failure (quoted in the message) or a cut-off PNG writes no file.
 `--network none` is not made yet for a Windows machine:
 adding UTM's own virtio-serial guest-agent device (`virtserialport` name `org.qemu.guest_agent.0`) broke the start of a fresh copy of the kept Windows base,
 which came up in Automatic Repair ("Diagnosing your PC") on two runs;

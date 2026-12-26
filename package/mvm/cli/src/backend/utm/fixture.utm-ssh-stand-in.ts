@@ -463,6 +463,30 @@ process.stdout.write('(qemu) ')
 `,
     { mode: 0o755, },
   );
+  // sips stands in for the Mac's image converter: it writes a whole PNG from
+  // the state's sips-mode, or fails with sips's words, or writes a cut tail.
+  await writeFile(
+    join(
+      bin,
+      'sips',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const state = process.env.MVM_FAKE_SSH_STATE
+const args = process.argv.slice(2)
+let mode = ''
+try { mode = fs.readFileSync(path.join(state, 'sips-mode'), 'utf8').trim() } catch {}
+const out = args[args.indexOf('--out') + 1]
+if (mode === 'fail') {
+  process.stderr.write('Error: sips refused the picture\\n')
+  process.exit(1)
+}
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+fs.writeFileSync(out, mode === 'cut' ? png.subarray(0, 20) : png)
+`,
+    { mode: 0o755, },
+  );
   return bin;
 }
 

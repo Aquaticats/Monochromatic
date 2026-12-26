@@ -2274,14 +2274,26 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
 
 - **Windows for Arm:**
   `mvm --backend utm screenshot <name> <file>` asks QEMU's monitor socket in the attempt folder for `screendump`,
-  receives an 800x600 or 1024x768 P6 PPM without any window,
-  refuses a missing socket,
-  QEMU's `Display output is not active.` or an all-black frame without writing a file,
-  and encodes PNG on this computer.
+  receives a P6 PPM without any window,
+  has the Mac's `sips -s format png` turn it into PNG beside it,
+  checks the PNG's signature and end chunk,
+  and removes both files from the Mac afterwards;
+  it refuses a missing socket,
+  QEMU's `Display output is not active.` or a sips failure (quoting what sips said) without writing a file,
+  and saves an all-black frame like any other.
   On the real run,
-  `wscreen1` was created in 34.0 s,
-  its 1024x768 desktop PNG was saved in 1.27 s (1014032 bytes),
-  and it was destroyed in 10.9 s.
+  QEMU wrote a 1024x768 P6 PPM (2359312 bytes,
+  header `P6\n1024 768\n255\n`),
+  `sips -s format png` exited 0 with a 703766-byte PNG,
+  `sips -g pixelWidth -g pixelHeight` reported 1024 x 768 matching the PPM header,
+  and the retrieved picture (viewed) showed the Windows desktop with taskbar and icons.
+  Asked for `-f png` before the file name,
+  QEMU's monitor answered `invalid char '/' in expression` (help lists `screendump filename [-f format]` and says only png and ppm are supported);
+  UTM's QEMU is built without PNG support,
+  hence the sips step.
+  The earlier create of `wscreen1` took 34.0 s,
+  its screenshot 1.27 s (1014032 bytes before this change),
+  and its destroy 10.9 s.
   `--network none` is not made yet:
   adding UTM's own virtio-serial guest-agent device (`virtserialport` name `org.qemu.guest_agent.0`) broke the start of a fresh copy of the kept Windows base,
   which came up in Automatic Repair ("Diagnosing your PC") on two runs,

@@ -1,8 +1,9 @@
 /**
  Saves a picture of one UTM backend machine's screen on the Mac: a Windows for
- Arm machine's QEMU monitor gives a PPM picture without a window, which is
- refused when it is all black and encoded as PNG; a macOS or Linux machine is
- refused with what the framework and UTM's bundle offer.
+ Arm machine's QEMU monitor writes a PPM picture without a window, the Mac's
+ `sips` turns it into PNG beside it, and mvm brings the PNG over after checking
+ its signature and end chunk; a macOS or Linux machine is refused with what the
+ framework and UTM's bundle offer.
 
  @module
  */
@@ -23,32 +24,42 @@ import {
   notedMachine,
 } from './utm-host-lookup.ts';
 import { posixQuote, } from './utmctl.ts';
-import {
-  encodePng,
-  isAllBlack,
-  parsePpm,
-} from './screen-ppm-to-png.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
 
-/**
- Characters of QEMU's monitor reply shown in the no-display-output refusal.
- */
-const NO_OUTPUT_REPLY_CHARS = 200;
+//region Constants
 
 /**
- Characters of QEMU's monitor reply shown in the no-picture refusal.
+ Characters of a monitor or sips reply shown in a refusal.
  */
-const NO_PICTURE_REPLY_CHARS = 300;
+const REPLY_EXCERPT_CHARS = 600;
+
+/**
+ Signature at the start of every PNG file.
+ */
+const PNG_SIGNATURE = Buffer.from(
+  '89504e470d0a1a0a',
+  'hex',
+);
+
+/**
+ Final IEND chunk of every whole PNG file: zero length, `IEND` and its checksum.
+ */
+const PNG_IEND_CHUNK = Buffer.from(
+  '0000000049454e44ae426082',
+  'hex',
+);
+
+//endregion Constants
 
 //region Refusals
 
 /**
- Refuses a picture of a macOS machine: its screen is drawn only into a window
- the helper does not open and Virtualization.framework exposes no pixel readback.
+ Refuses a picture of a macOS machine: mvm's helper opens no window and Apple's
+ framework shows a screen in a VZVirtualMachineView.
 
  @param alias - SSH alias of the Mac
 
@@ -92,15 +103,16 @@ function linuxScreenshotRefusal({
 
 /**
  Runs the Mac script that asks QEMU's monitor socket of one attempt folder for
- a PPM picture and prints the picture as base64, or what QEMU answered instead.
+ a PPM picture, turns it into PNG with `sips`, prints the PNG as base64, and
+ removes both files from the Mac afterwards.
 
  @param alias - SSH alias of the Mac
 
  @param folder - attempt folder holding QEMU's monitor socket
 
- @returns script output: first line PICTURE with base64, NOSOCK, or NOPICTURE with the monitor reply
+ @returns script output: first line PICTURE with base64, NOSOCK, NOPICTURE with the monitor reply, or SIPSFAILED with what sips said
  */
-async function capturePpmOnMac({
+async function capturePngOnMac({
   alias,
   folder,
 }: {
@@ -112,32 +124,47 @@ async function capturePpmOnMac({
    */
   const socket = `${folder}/monitor.sock`;
   /**
-   Picture path QEMU writes.
+   PPM picture path QEMU writes.
    */
   const picture = `${folder}/screen.ppm`;
   /**
+   PNG picture path sips writes.
+   */
+  const png = `${folder}/screen.png`;
+  /**
    File QEMU's monitor replies into.
    */
-  const reply = `${folder}/monitor-reply.txt`;
+  const monitorReply = `${folder}/monitor-reply.txt`;
   /**
-   Script that empties the old picture, sends screendump and waits a bounded
-   moment for the file, writing QEMU's reply aside.
+   File sips replies into.
    */
-  const script = `sock=${posixQuote(socket,)}
-picture=${posixQuote(picture,)}
-reply=${posixQuote(reply,)}
-if [ ! -e "$sock" ]; then printf 'NOSOCK\\n'; exit 0; fi
-: > "$picture"
-printf 'screendump %s\\n' "$picture" | nc -U -w 1 "$sock" > "$reply" 2>&1 || true
+  const sipsReply = `${folder}/sips-reply.txt`;
+  /**
+   Script that empties the old picture, sends screendump, waits a bounded
+   moment for the file, runs sips, and prints the PNG or what failed.
+   */
+  const script = `if [ ! -e ${posixQuote(socket,)} ]; then printf 'NOSOCK\\n'; exit 0; fi
+: > ${posixQuote(picture,)}
+printf 'screendump %s\\n' ${posixQuote(picture,)} | nc -U -w 1 ${posixQuote(socket,)} > ${posixQuote(monitorReply,)} 2>&1 || true
 i=0
-while [ ! -s "$picture" ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
-if [ -s "$picture" ]; then
-  printf 'PICTURE\\n'
-  base64 < "$picture" | tr -d '\\n\\r'
-else
+while [ ! -s ${posixQuote(picture,)} ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+if [ ! -s ${posixQuote(picture,)} ]; then
   printf 'NOPICTURE\\n'
-  head -c 600 "$reply" 2>/dev/null
-fi`;
+  head -c ${String(REPLY_EXCERPT_CHARS,)} ${posixQuote(monitorReply,)} 2>/dev/null
+  rm -f -- ${posixQuote(picture,)} ${posixQuote(monitorReply,)}
+  exit 0
+fi
+sips -s format png ${posixQuote(picture,)} --out ${posixQuote(png,)} > ${posixQuote(sipsReply,)} 2>&1
+status=$?
+if [ "$status" -ne 0 ] || [ ! -s ${posixQuote(png,)} ]; then
+  printf 'SIPSFAILED\\n'
+  head -c ${String(REPLY_EXCERPT_CHARS,)} ${posixQuote(sipsReply,)} 2>/dev/null
+  rm -f -- ${posixQuote(picture,)} ${posixQuote(png,)} ${posixQuote(monitorReply,)} ${posixQuote(sipsReply,)}
+  exit 0
+fi
+printf 'PICTURE\\n'
+base64 < ${posixQuote(png,)} | tr -d '\\n\\r'
+rm -f -- ${posixQuote(picture,)} ${posixQuote(png,)} ${posixQuote(monitorReply,)} ${posixQuote(sipsReply,)}`;
   /**
    What the Mac answered.
    */
@@ -155,7 +182,8 @@ fi`;
 
 /**
  Saves the picture of a Windows for Arm machine from its QEMU monitor socket
- as PNG, refusing a missing socket, a QEMU refusal and an all-black frame.
+ as PNG, refusing a missing socket, a QEMU refusal, a sips failure and a PNG
+ that is not whole.
 
  @param alias - SSH alias of the Mac
 
@@ -167,7 +195,7 @@ fi`;
 
  @returns the picture's local absolute path
 
- @throws Error when the machine is not running, QEMU gives no picture, or the frame is all black
+ @throws Error when the machine is not running, QEMU gives no picture, sips fails, or the PNG is not whole
  */
 async function saveWindowsGuestScreenshot({
   alias,
@@ -188,69 +216,81 @@ async function saveWindowsGuestScreenshot({
     l,
   },);
   /**
-   Mac answer with the PPM in base64 or the monitor's refusal.
+   Mac answer with the PNG in base64 or the failure's words.
    */
-  const answer = await capturePpmOnMac({
+  const answer = await capturePngOnMac({
     alias,
     folder,
   },);
   /**
-   First line of the answer naming its kind.
+   End of the answer's first line.
    */
   const newline = answer.indexOf('\n',);
   /**
-   Word before the newline.
+   Word before the newline naming the answer's kind.
    */
-  const kind = (newline === (-1)) ? answer.trim() : answer.slice(
-    0,
-    newline,
-  )
-    .trim();
+  const kind = (newline === (-1))
+    ? answer.trim()
+    : answer.slice(
+      0,
+      newline,
+    )
+      .trim();
+  /**
+   Text after the first line, which is the base64 picture or the reply words.
+   */
+  const rest = (newline === (-1))
+    ? ''
+    : answer.slice(newline + 1,)
+      .trim();
   if (kind === 'NOSOCK') {
     throw new Error(`machine ${name} on host ${alias} is not running: its attempt folder ${folder} holds no QEMU monitor socket, so there is no screen to save`,);
   }
-  if (kind !== 'PICTURE') {
-    /**
-     Text QEMU's monitor answered, when the answer carried one.
-     */
-    const reply = (newline === (-1))
-      ? ''
-      : answer.slice(newline + 1,)
-        .trim();
-    if (reply.includes('not active',) || reply.includes('Display output',)) {
-      throw new Error(`machine ${name} on host ${alias} has no display output yet: QEMU's monitor answered "${reply.slice(
-        0,
-        NO_OUTPUT_REPLY_CHARS,
-      )}", so the machine may still be starting or has no display, and no file was written`,);
+  if (kind === 'NOPICTURE') {
+    if (rest.includes('not active',) || rest.includes('Display output',)) {
+      throw new Error(`machine ${name} on host ${alias} has no display output yet: QEMU's monitor answered "${rest}", so the machine may still be starting or has no display, and no file was written`,);
     }
-    throw new Error(`machine ${name} on host ${alias} gave no screen picture: QEMU's monitor answered "${reply.slice(
+    throw new Error(`machine ${name} on host ${alias} gave no screen picture: QEMU's monitor answered "${rest}"`,);
+  }
+  if (kind === 'SIPSFAILED') {
+    throw new Error(`sips could not turn QEMU's PPM picture of machine ${name} on host ${alias} into PNG: ${(rest === '') ? 'sips printed nothing' : rest}`,);
+  }
+  if (kind !== 'PICTURE') {
+    throw new Error(`machine ${name} on host ${alias} gave no screen picture: the Mac answered "${answer.slice(
       0,
-      NO_PICTURE_REPLY_CHARS,
+      REPLY_EXCERPT_CHARS,
     )}"`,);
   }
   /**
-   Base64 picture text after the first line.
+   Decoded PNG bytes the Mac sent.
    */
-  const encoded = answer.slice(newline + 1,);
-  /**
-   Decoded PPM bytes.
-   */
-  const ppm = Buffer.from(
-    encoded,
+  const pngBytes = Buffer.from(
+    rest,
     'base64',
   );
   /**
-   Parsed picture.
+   Whether the file starts with the PNG signature.
    */
-  const picture = parsePpm(ppm,);
-  if (isAllBlack(picture,)) {
-    throw new Error(`the screen of machine ${name} on host ${alias} is all black, so nothing is shown yet: the machine may still be starting or have no display, and no file was written`,);
+  const hasSignature = (pngBytes.length >= PNG_SIGNATURE.length)
+    && pngBytes.subarray(
+      0,
+      PNG_SIGNATURE.length,
+    )
+      .equals(PNG_SIGNATURE);
+  /**
+   Whether the file ends with a whole IEND chunk.
+   */
+  const hasEnd = (pngBytes.length >= PNG_IEND_CHUNK.length)
+    && pngBytes.subarray(pngBytes.length - PNG_IEND_CHUNK.length,)
+      .equals(PNG_IEND_CHUNK);
+  if ((!hasSignature) || (!hasEnd)) {
+    throw new Error(`the picture of machine ${name} on host ${alias} is not a whole PNG (${(!hasSignature) ? 'signature missing' : 'end chunk missing'}), so no file was written`,);
   }
   await writeFile(
     target,
-    await encodePng(picture,),
+    pngBytes,
   );
-  rl.info(`saved the screen of ${name} (${String(picture.width,)}x${String(picture.height,)}) to ${target}`,);
+  rl.info(`saved the screen of ${name} (${String(pngBytes.length,)} bytes) to ${target}`,);
   return target;
 }
 
@@ -267,7 +307,7 @@ async function saveWindowsGuestScreenshot({
 
  @returns the picture's local absolute path
 
- @throws Error when the machine is unknown, not running, has no display output, its screen is all black, or its kind cannot give a picture
+ @throws Error when the machine is unknown, not running, has no display output, sips fails, the PNG is not whole, or its kind cannot give a picture yet
 
  @example
  ```ts
@@ -299,7 +339,7 @@ export async function screenshot({
      */
     const kind = macGuestKindOfNote(note,);
     if (kind === 'macos')
-      macosScreenshotRefusal({
+      return macosScreenshotRefusal({
         alias,
         name,
       },);
