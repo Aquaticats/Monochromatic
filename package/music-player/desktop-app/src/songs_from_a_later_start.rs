@@ -52,24 +52,11 @@ use std::sync::Arc;
 use monochromatic_opened_files::{
     Holder,
     Opened,
-    Started,
     STEP_BOUND,
+    Started,
     hand_over_or_serve,
 };
 
-/// Import the command-line arguments structure.
-/// What:
-///     `Cli` holds `--start-playing`,
-///     `--licenses` and the named paths;
-///     `Cli::parse()` reads the process arguments.
-/// Why:
-///     The start helper returns the parsed command line to `main`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Cli } from 'music-player/cli';
-/// ```
-use music_player::cli::Cli;
 /// Import the clap parser trait on systems without the Windows color parser.
 /// What:
 ///     `clap::Parser` is the trait whose `parse()` method reads the process arguments into `Cli`.
@@ -83,6 +70,19 @@ use music_player::cli::Cli;
 /// ```
 #[cfg(not(windows))]
 use clap::Parser;
+/// Import the command-line arguments structure.
+/// What:
+///     `Cli` holds `--start-playing`,
+///     `--licenses` and the named paths;
+///     `Cli::parse()` reads the process arguments.
+/// Why:
+///     The start helper returns the parsed command line to `main`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Cli } from 'music-player/cli';
+/// ```
+use music_player::cli::Cli;
 
 /// Import the Windows COM drop-start helpers.
 /// What:
@@ -138,17 +138,6 @@ use music_player::command::Command;
 /// ```
 use music_player::engine::CommandSender;
 
-/// Import Slint's weak window handle.
-/// What:
-///     `slint::Weak<AppWindow>` is a reference to the window that does not keep it alive.
-/// Why:
-///     The helper thread and the delegate method must bring the window forward on its own thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Weak } from 'slint';
-/// ```
-use slint::Weak;
 /// Import the desktop window type.
 /// What:
 ///     `AppWindow` is Slint's generated window handle;
@@ -161,6 +150,17 @@ use slint::Weak;
 /// import type { AppWindow } from './app.slint';
 /// ```
 use crate::AppWindow;
+/// Import Slint's weak window handle.
+/// What:
+///     `slint::Weak<AppWindow>` is a reference to the window that does not keep it alive.
+/// Why:
+///     The helper thread and the delegate method must bring the window forward on its own thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Weak } from 'slint';
+/// ```
+use slint::Weak;
 
 /// Import the application's name.
 /// What:
@@ -328,7 +328,8 @@ pub(crate) fn parse_with_console_colors(colors: ConsoleColors) -> ParsedStart {
     // ```ts
     // const cli = parseWithColor(colors);
     // ```
-    let cli: Cli = music_player::cli::parse_with_color(music_player::console_color::cli_color(colors));
+    let cli: Cli =
+        music_player::cli::parse_with_color(music_player::console_color::cli_color(colors));
     // What:     Returns the parsed command line as an ordinary start.
     // Why:      Only `-Embedding` takes the COM server path.
     //

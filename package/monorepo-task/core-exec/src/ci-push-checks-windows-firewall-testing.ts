@@ -21,9 +21,11 @@ export {
 } from './cargo-fetch-locked-package.ts';
 export {
   jobBlockOf,
+  PUSH_CHECKS_WORKFLOW_PATH,
+} from './ci-push-checks-what-a-workflow-change-reaches.ts';
+export {
   jobChangeOf,
   jobToolsOf,
-  PUSH_CHECKS_WORKFLOW_PATH,
   WINDOWS_FIREWALL_JOB_ID,
   WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
 } from './ci-push-checks-windows-firewall-job-inputs.ts';

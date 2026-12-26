@@ -280,5 +280,36 @@ await describe({
         expect(result.notifications[0]?.body,).toContain('dependency locks',);
       },
     },),
+    it({
+      name: 'commits the plugin bundle files GitHub built for the update commit, at their explicit paths',
+      fn: async () => {
+        /**
+         Text the stand-in GitHub built for the environment launcher's committed bundle.
+         */
+        const builtBundle = '// rebuilt by the stand-in GitHub\n';
+        const result = await runWholePath({
+          cargoShadowSkipsLockWrite: false,
+          ghExitCode: 0,
+          hasGlobalToolchain: true,
+          pnpmSkipsLockfileWrite: false,
+          pluginBundles: {
+            conclusion: 'failure',
+            artifact: {
+              path: 'package/environment/launcher/bundle/node/bin.mjs',
+              text: builtBundle,
+            },
+          },
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.commitSubjects.slice(0, 3,),).toEqual([
+          'chore(*): daily update of the plugin bundle files GitHub built',
+          'chore(*): daily update of the pnpm and Cargo dependency locks',
+          'chore(toolchain): daily update of the repository toolchain lock',
+        ],);
+        expect(result.commits[0]?.files,).toEqual(['package/environment/launcher/bundle/node/bin.mjs',],);
+        expect(result.launcherBundleText,).toBe(builtBundle,);
+        expect(result.journal,).toContain('plugin bundles: committed package/environment/launcher/bundle/node/bin.mjs',);
+      },
+    },),
   ],
 },);

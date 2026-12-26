@@ -55,7 +55,18 @@ impl Controller {
         &mut self,
         spec: AudioSpec,
     ) {
-        let home = self.audio.new_ring(spec);
+        // What:     `spec.rate as usize * spec.channels as usize` is one second of interleaved samples.
+        //           `as usize` widens the counts for the ring's capacity.
+        // Why:      The desktop player sizes its ring to one second of the track's format.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const capacitySamples = spec.rate * spec.channels;
+        // ```
+        let capacity_samples: usize = spec.rate as usize * spec.channels as usize;
+        // What:     `self.audio.new_ring(capacity_samples)` builds the ring and returns its read end's home.
+        // Why:      One helper serves a normal load, a seek and an output attached after a load.
+        let home = self.audio.new_ring(capacity_samples);
         self.keeper.replace_ring(home, spec.rate, spec.channels);
     }
 
@@ -69,7 +80,9 @@ impl Controller {
             return;
         }
         self.new_ring(spec);
-        let notices = self.keeper.open_on_current_ring(Instant::now(), self.audio.is_playing());
+        let notices = self
+            .keeper
+            .open_on_current_ring(Instant::now(), self.audio.is_playing());
         self.apply_output_notices(notices);
     }
 
@@ -79,7 +92,9 @@ impl Controller {
         &mut self,
         now: Instant,
     ) {
-        let notices = self.keeper.ask_for_sound_output(now, self.audio.is_playing());
+        let notices = self
+            .keeper
+            .ask_for_sound_output(now, self.audio.is_playing());
         self.apply_output_notices(notices);
     }
 
@@ -115,7 +130,10 @@ impl Controller {
                     self.no_sound_output = false;
                     self.emit(Update::AudioOutputBack);
                 }
-                OutputNotice::Told { asked, reason } => {
+                OutputNotice::Told {
+                    asked,
+                    reason,
+                } => {
                     if asked {
                         self.no_sound_output = true;
                         self.emit(Update::PlayUnheard);

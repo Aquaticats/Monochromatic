@@ -8,6 +8,24 @@
 //! drive does not,
 //! and they must keep running on real Windows.
 
+/// Import the two Win32 calls that find out whether `ntdll` belongs to Wine.
+/// What:
+/// `GetModuleHandleW` gives the module of an already loaded DLL,
+/// and `GetProcAddress` gives the address of one of its functions.
+/// Why:
+/// Wine's `ntdll.dll` exports `wine_get_version`,
+/// and Windows' `ntdll.dll` does not,
+/// which is how the tests tell the two apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.report.getReport() names the platform, not the compatibility layer.
+/// ```
+#[cfg(windows)]
+use windows::Win32::System::LibraryLoader::{
+    GetModuleHandleW,
+    GetProcAddress,
+};
 /// Import the string loader and the question whether ntdll carries a symbol,
 /// only in a Windows build.
 /// What:
@@ -26,24 +44,6 @@
 use windows::core::{
     PCSTR,
     w,
-};
-/// Import the two Win32 calls that find out whether `ntdll` belongs to Wine.
-/// What:
-/// `GetModuleHandleW` gives the module of an already loaded DLL,
-/// and `GetProcAddress` gives the address of one of its functions.
-/// Why:
-/// Wine's `ntdll.dll` exports `wine_get_version`,
-/// and Windows' `ntdll.dll` does not,
-/// which is how the tests tell the two apart.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.report.getReport() names the platform, not the compatibility layer.
-/// ```
-#[cfg(windows)]
-use windows::Win32::System::LibraryLoader::{
-    GetModuleHandleW,
-    GetProcAddress,
 };
 
 /// What:

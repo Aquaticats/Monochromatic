@@ -27,9 +27,7 @@ use std::sync::{
 ///   try { return mutex.lock(); } catch (poisoned) { log.warn(poisoned); return poisoned.intoInner(); }
 /// }
 /// ```
-pub fn lock_recovering_from_poison<T>(
-    mutex: &Mutex<T>,
-) -> MutexGuard<'_, T> {
+pub fn lock_recovering_from_poison<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     return match mutex.lock() {
         Ok(guard) => guard,
         Err(poisoned) => {

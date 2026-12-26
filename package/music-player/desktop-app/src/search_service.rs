@@ -45,12 +45,6 @@ use std::thread::{
     JoinHandle,
 };
 
-/// Imports the parts-backed index that the service reads and publishes.
-use search_core::search_index_parts::SearchIndexParts;
-/// Imports the prepared batch that a feeder hands to the service.
-use search_core::search_index_batch::PreparedBatch;
-/// Imports the search state that an answer carries.
-use search_core::search_results::SearchState;
 /// Imports the stream thread's loop,
 /// request type and helpers.
 use crate::search_stream::{
@@ -67,6 +61,12 @@ use crate::search_worker::{
     Shared,
     work,
 };
+/// Imports the prepared batch that a feeder hands to the service.
+use search_core::search_index_batch::PreparedBatch;
+/// Imports the parts-backed index that the service reads and publishes.
+use search_core::search_index_parts::SearchIndexParts;
+/// Imports the search state that an answer carries.
+use search_core::search_results::SearchState;
 
 /// Re-exports the worker refresh interval and the answer type that callers of the service use.
 pub use crate::search_worker::{
@@ -187,7 +187,11 @@ impl SearchService {
         loop {
             // Take the next library number for the installed library.
             let generation: u64 = self.shared.take_next_generation();
-            if self.shared.index.replace_library_from_parts(generation, &fresh) {
+            if self
+                .shared
+                .index
+                .replace_library_from_parts(generation, &fresh)
+            {
                 // The complete library is live,
                 // so the scan is complete.
                 self.shared.complete.store(true, Ordering::Release);

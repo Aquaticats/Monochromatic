@@ -122,7 +122,10 @@ pub(crate) fn hash_of_a_track(below: &[u8]) -> String {
     // ```ts
     // return number.toString(16).padStart(16, '0');
     // ```
-    return format!("{:016x}", u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(below)))
+    return format!(
+        "{:016x}",
+        u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(below))
+    );
 }
 
 /// Set both template texts in the record.
@@ -131,7 +134,10 @@ pub(crate) fn hash_of_a_track(below: &[u8]) -> String {
 /// ```ts
 /// function setTemplates(session: Session, [trackRows, playing]: [string?, string?]): void
 /// ```
-fn set_templates(session: &mut Session, (track_rows, playing): (Option<String>, Option<String>)) {
+fn set_templates(
+    session: &mut Session,
+    (track_rows, playing): (Option<String>, Option<String>),
+) {
     session.track_rows_template = track_rows;
     session.playing_template = playing;
 }
@@ -142,7 +148,10 @@ fn set_templates(session: &mut Session, (track_rows, playing): (Option<String>, 
 /// ```ts
 /// function setAutoPlayOnSelect(session: Session, enabled: boolean): void
 /// ```
-fn set_auto_play_on_select(session: &mut Session, enabled: bool) {
+fn set_auto_play_on_select(
+    session: &mut Session,
+    enabled: bool,
+) {
     session.auto_play_on_select = enabled;
 }
 
@@ -152,7 +161,10 @@ fn set_auto_play_on_select(session: &mut Session, enabled: bool) {
 /// ```ts
 /// function setTextSizes(session: Session, sizes: TextSizes): void
 /// ```
-fn set_text_sizes(session: &mut Session, sizes: TextSizes) {
+fn set_text_sizes(
+    session: &mut Session,
+    sizes: TextSizes,
+) {
     session.text_sizes = sizes;
 }
 
@@ -162,7 +174,10 @@ fn set_text_sizes(session: &mut Session, sizes: TextSizes) {
 /// ```ts
 /// function setMemoryLimit(session: Session, chosen?: number): void
 /// ```
-fn set_memory_limit(session: &mut Session, chosen: Option<usize>) {
+fn set_memory_limit(
+    session: &mut Session,
+    chosen: Option<usize>,
+) {
     session.memory_limit_mb = chosen;
 }
 
@@ -305,7 +320,8 @@ impl Session {
         track_rows: Option<&str>,
         playing: Option<&str>,
     ) -> std::io::Result<()> {
-        let texts: (Option<String>, Option<String>) = (track_rows.map(str::to_string), playing.map(str::to_string));
+        let texts: (Option<String>, Option<String>) =
+            (track_rows.map(str::to_string), playing.map(str::to_string));
         Session::update_later("the template texts", texts, set_templates);
         return Ok(());
     }
@@ -330,7 +346,11 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_auto_play_on_select(enabled: bool) -> std::io::Result<()> {
-        Session::update_later("the Auto-play on select setting", enabled, set_auto_play_on_select);
+        Session::update_later(
+            "the Auto-play on select setting",
+            enabled,
+            set_auto_play_on_select,
+        );
         return Ok(());
     }
 

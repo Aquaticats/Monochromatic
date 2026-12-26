@@ -132,6 +132,23 @@ export type CheckEffects = {
     readonly to: string
   },) => Promise<readonly LandedCommit[]>;
   /**
+   Every repository-relative path two commits differ in.
+   */
+  readonly changedPathsBetween: (request: {
+    readonly from: string;
+    readonly to: string
+  },) => Promise<readonly string[]>;
+  /**
+   Every repository-relative path one commit changed against its parent.
+   */
+  readonly changedPathsOfCommit: (request: {
+    readonly commit: string
+  },) => Promise<readonly string[]>;
+  /**
+   Folder the temporary artifact download is extracted into.
+   */
+  readonly temporaryRoot: string;
+  /**
    What an earlier run recorded as waiting for GitHub.
    */
   readonly readCheckState: () => Promise<CheckState>;

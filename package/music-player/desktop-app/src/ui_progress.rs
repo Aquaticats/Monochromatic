@@ -438,7 +438,8 @@ fn window_hwnd(app: &AppWindow) -> Option<HWND> {
     // ```ts
     // return (app.window().withWinitWindow((w) => ...) ?? null);
     // ```
-    return app.window()
+    return app
+        .window()
         .with_winit_window(|w| {
             // What:     `match w.window_handle().ok()?.as_raw() { ... }`. `.window_handle()`
             //           returns `Result<WindowHandle, _>`; `.ok()?` yields the handle or
