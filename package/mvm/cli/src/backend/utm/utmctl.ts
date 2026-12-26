@@ -168,6 +168,23 @@ export async function runUtmctl({
   }
   catch (error: unknown) {
     if (error instanceof HostNoAnswerError) {
+      try {
+        await runOnHost({
+          alias,
+          deadlineMs,
+          words: [
+            'sh',
+            '-c',
+            posixQuote(`${[...utmctlCommand(), 'quit'].map(function quote(word,) {
+              return posixQuote(word,);
+            },).join(' ')}`,),
+          ],
+        },);
+      }
+      catch (quitError: unknown) {
+        if (!Error.isError(quitError,))
+          throw quitError;
+      }
       throw new UtmNoAnswerError({
         alias,
         timeoutMs: deadlineMs,

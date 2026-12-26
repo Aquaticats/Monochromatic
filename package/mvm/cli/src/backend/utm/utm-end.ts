@@ -17,6 +17,7 @@ import {
   type HostNote,
 } from '../hosts/index.ts';
 import { utmBaseFolder, } from './config.ts';
+import { utmDisplayName, } from './utm-bundle.ts';
 import { utmList, } from './utm-list.ts';
 import {
   posixQuote,
@@ -217,8 +218,8 @@ export async function endUtmMachine({
     /**
      Entry UTM lists under this identifier.
      */
-    const entry = rows.find(function sameUuid(row,) {
-      return row.uuid === uuid;
+    const entry = rows.find(function fittingName(row,) {
+      return row.name === utmDisplayName(note.name,);
     },);
     if (entry !== undefined) {
       if (entry.status !== 'stopped') {
@@ -229,7 +230,7 @@ export async function endUtmMachine({
           alias,
           args: [
             'stop',
-            uuid,
+            entry.uuid,
           ],
         },);
         if (stopped.status !== 0) {
@@ -250,7 +251,7 @@ export async function endUtmMachine({
         alias,
         args: [
           'delete',
-          uuid,
+          entry.uuid,
         ],
       },);
       if (deleted.status !== 0) {
