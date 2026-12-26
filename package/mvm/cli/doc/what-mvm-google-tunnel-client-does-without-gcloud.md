@@ -5,14 +5,17 @@ unapproved draft,
 written by a Pi run on 2026-12-25,
 not final.
 Checked:
-unit tests against a local stand-in tunnel server and the framework
+unit tests against a local stand-in tunnel server,
+one real trial
+against Google's service through the `ws` library,
+and the installed SDK
 sources it follows.
 Open:
-a real trial against Google's service,
-a program
-count for one `run-commit`,
-and the timeout of a tunnel server that never
-answers.
+close code 4004,
+the 100 MB each-way timing,
+the
+program count for one `run-commit`,
+and linter findings on the new files.
 
 ## What is wrong
 
@@ -27,7 +30,6 @@ one Python process per connection
 On 2026-12-25 at 19:57 this computer had a load of 78 with half its time
 waiting for the disk,
 and five of the ten busiest processes were `gcloud.py`.
-Each start loads the Python SDK.
 
 ## How Google's tunnel works
 
@@ -61,9 +63,10 @@ Read from the installed Google Cloud SDK 596.0.1 source:
 - `iap_tunnel_websocket_helper.py`:
   header `Authorization: Bearer <token>`,
   `Origin: bot:iap-tunneler`,
-  close code 4004 asks for a fresh connection,
-  4003 means the port refused,
-  handshake 401 or 403 means no permission.
+  close code 4003 means the backend refused,
+  4004 asks for reauthentication and is resumable,
+  close 4033 means not
+  authorized.
 - `surface/compute/start_iap_tunnel.py`:
   interface defaults to `nic0` when it
   connects before looking the instance up.
@@ -71,9 +74,9 @@ Read from the installed Google Cloud SDK 596.0.1 source:
 Google documents IAP TCP forwarding as a service,
 not this frame layout.
 The
-layout is defined by the SDK source and by other open clients;
-no open client
-was compared here in the time available.
+layout is defined by the SDK source and other open clients;
+no other open
+client was compared here.
 
 ## Options ranked
 
@@ -82,9 +85,9 @@ was compared here in the time available.
    one Node process
    per tunnel instead of `python3 gcloud.py`,
    reusing gcloud's cached token
-   and project configuration as the HTTPS reads do.
-   Breaks when Google changes
-   the frame layout or URLs:
+   and configuration as the HTTPS reads do.
+   Breaks when Google changes the
+   frame layout or URLs:
    the client refuses an unknown tag or a missing
    handshake answer,
    prints one masked line and runs `gcloud` instead.
@@ -92,9 +95,7 @@ was compared here in the time available.
    Keeps one process per machine rather than per connection,
    but needs a
    local socket server multiplexing sessions inside one WebSocket process,
-   and a protocol change breaks every connection through the shared process
-   at once.
-   More code for less benefit than option 1 in one hour.
+   and a protocol change breaks every connection through it at once.
 3. **gcloud as today** (third).
    Keeps Google's own code,
    breaks never,
@@ -114,11 +115,14 @@ the measured problem.
 
 - `src/backend/gcloud/iap-tunnel-protocol.ts`:
   URLs and frames.
+- `src/backend/gcloud/iap-tunnel-queue.ts`:
+  queued and unconfirmed bytes.
 - `src/backend/gcloud/iap-tunnel-websocket.ts`:
-  small RFC 6455 client over
-  `node:http`/`node:https`,
-  preserving the handshake status so a refused token
-  is named.
+  `ws` connection,
+  handshake
+  status from `unexpected-response`,
+  headers,
+  origin and subprotocol.
 - `src/backend/gcloud/iap-tunnel.ts`:
   connect,
   data both ways,
@@ -133,28 +137,71 @@ the measured problem.
   `mvm's own IAP tunnel could not connect (<reason>), so gcloud makes it`
   and runs `gcloud compute start-iap-tunnel --listen-on-stdin` on the same
   streams.
+  A connection that stood and broke is reconnected for a bounded
+  time,
+  then ends as gcloud's does;
+  it never falls back mid-stream.
 - `src/backend/gcloud/kept-ssh-connection-way.ts`:
   the IAP route's
-  `ProxyCommand` runs the hidden command,
-  except when `MVM_GCLOUD_COMMAND`
-  names a stand-in gcloud,
-  where the stand-in tunnel stays.
+  `ProxyCommand` runs the hidden command through `scriptOfTheMvmCommand()`,
+  except when `MVM_GCLOUD_COMMAND` names a stand-in gcloud or no mvm script
+  answers,
+  where gcloud's tunnel stays.
+  The kept opener logs the fallback line
+  as a warning when it appears in its standard error.
 
 Evidence level:
-the frame layout and URLs rest on the installed SDK source
-lines named here;
-the client's tests rest on a hand-written stand-in server
-(`fixture.iap-tunnel-server.ts`),
+frame layout and URLs rest on the installed SDK source;
+the
+real trial below rests on real invocations against one rented machine;
+unit
+tests rest on a hand-written stand-in server (`fixture.iap-tunnel-server.ts`),
 never on Google's service.
 
-## Tests run
+## What the real service answered on 2026-12-25
+
+- Connect answer SID frame tag `0x0001` with a 354-byte SID,
+  then the SSH
+  banner in a `0x0004` DATA frame of 43 bytes;
+  our ack `0x0007` was accepted.
+- A cut connection (a local TLS relay terminated both sockets after the first
+  DATA frame) reconnected at `/v4/reconnect?sid=...&ack=0`;
+  Google answered
+  tag `0x0002` with confirmed bytes 0 and the tunnel stayed open.
+- A wrong bearer token opened the WebSocket and then closed with code 4033
+  reason "not authorized";
+  no HTTP 401 was observed.
+- A port nothing listens on stayed silent on the WebSocket for about 30 s and
+  then closed with code 4003 reason "failed to connect to backend".
+- Close code 4004 was not triggered in this trial.
+
+First answer through `mvm exec`,
+three alternating runs with the kept
+connection ended between runs:
+gcloud 12338,
+13354,
+16675 ms;
+mvm's tunnel
+6792,
+7649,
+8176 ms. The 100 MB each-way timing was not run.
+
+Fallback line seen on a real `mvm exec` with the tunnel pointed at a dead
+local address:
+`[warn] ... [runOnGcloudMachine] mvm's own IAP tunnel could not
+connect (the tunnel handshake failed (the tunnel connection failed: connect
+ECONNREFUSED 127.0.0.1:9)), so gcloud makes it`.
+
+## Tests
 
 `src/backend/gcloud/iap-tunnel.unit.test.ts` against the stand-in server:
+frames and URLs,
 data both ways and large,
 a cut connection taken up again,
 a refused token,
 a server that never answers the connect,
-a process fallback on one masked
-line,
+process fallback on
+one masked line,
 and the tunnel process killed.
-Its last line printed `7 tests`.
+Its last line printed
+`7 tests`.
