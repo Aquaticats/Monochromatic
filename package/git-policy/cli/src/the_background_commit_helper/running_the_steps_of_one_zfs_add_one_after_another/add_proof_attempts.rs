@@ -39,11 +39,21 @@ use super::add_route_steps::{
     step_fill,
     step_mount,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::{
+    UnmountAskEnd,
+    origin_snapshot_mount_path,
+    unmount_the_origin_snapshot,
+};
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
 };
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_snapshot_and_capture::step_snapshot;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_snapshot_and_capture::{
+    step_capture_from_the_snapshot,
+    step_origin_snapshot_mount,
+    step_snapshot,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::read_capture;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -108,6 +118,34 @@ pub(crate) fn run_proof_attempts(
     loop {
         end_step_with(begin_step("zfsSnapshot"), step_snapshot(steps, record))?;
         end_step_with(begin_step("zfsClone"), step_clone(steps, record))?;
+        // What: the new order reads the capture from the snapshot the root half mounted read-only,
+        // after the clone exists because the mount request is a property on the clone.
+        // Why:  a standing capture means today's order already took it before its snapshot,
+        // and a fallback inside the mount step leaves the capture standing too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!captureStands) { await stepOriginSnapshotMount(steps, record); }
+        // if (!captureStands) { await stepCaptureFromTheSnapshot(steps, record); }
+        // ```
+        let capture_stands: bool = read_capture(steps.home_path, steps.route.slot.as_str())
+            .map_err(StepRefusal::refused)?
+            .is_some();
+        if !capture_stands {
+            end_step_with(
+                begin_step("zfsOriginSnapshotMount"),
+                step_origin_snapshot_mount(steps, record),
+            )?;
+            let capture_now: bool = read_capture(steps.home_path, steps.route.slot.as_str())
+                .map_err(StepRefusal::refused)?
+                .is_some();
+            if !capture_now {
+                end_step_with(
+                    begin_step("zfsCaptureFromSnapshot"),
+                    step_capture_from_the_snapshot(steps, record),
+                )?;
+            }
+        }
         end_step_with(begin_step("zfsMount"), step_mount(steps, record))?;
         // What: the control's hold between the first mount and the proof that may refuse it.
         // Why:  the holder arm starts a process in a mount namespace of its own while the clone is mounted,
@@ -126,6 +164,22 @@ pub(crate) fn run_proof_attempts(
             )),
             _filled => None,
         };
+        // What: the origin snapshot mount goes away once the capture and the proof are read.
+        // Why:  a failed or unanswered unmount is named in one line and never refuses the add.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (mountPath(nonce).isDirectory()) await unmountTheOriginSnapshot(steps, record);
+        // ```
+        if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() {
+            match end_step_with(
+                begin_step("zfsOriginSnapshotUnmount"),
+                unmount_the_origin_snapshot(steps, record),
+            )? {
+                UnmountAskEnd::Gone => {}
+                UnmountAskEnd::Left(line) => steps.out.borrow_mut().push(line),
+            }
+        }
         let refusal: StepRefusal = match filled {
             Some(Ok(trash)) => return Ok(AttemptEnd::Filled(trash)),
             Some(Err(refusal)) => refusal,

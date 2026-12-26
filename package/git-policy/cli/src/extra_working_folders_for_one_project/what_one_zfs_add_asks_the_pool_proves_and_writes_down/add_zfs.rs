@@ -361,6 +361,28 @@ impl OpenedDevice {
         };
     }
 
+    /// Write one add's origin snapshot mount or unmount request on its clone.
+    ///
+    /// # Errors
+    /// The kernel refused the property write.
+    pub(crate) fn request_the_origin_snapshot_mount(
+        &self,
+        clone: &str,
+        request: &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::OriginSnapshotMountRequest,
+    ) -> Result<(), String> {
+        let mut properties: NvList = NvList::new();
+        properties.add_str(
+            crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::ORIGIN_SNAPSHOT_MOUNT_PROPERTY,
+            crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::request_text(request),
+        );
+        return match self.device.set_prop(clone, &properties) {
+            Ok(_reply) => Ok(()),
+            Err(error) => Err(format!(
+                "the origin snapshot mount request on {clone} was refused ({error})"
+            )),
+        };
+    }
+
     /// Ask the handler for the clone's mount.
     ///
     /// # Errors

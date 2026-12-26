@@ -78,6 +78,9 @@ pub mod add_plan_stop;
 /// One step per phase.
 pub mod add_route_steps_facts_and_refusal;
 
+/// The add's request that the root half mount its origin snapshot read-only.
+pub(crate) mod add_route_origin_snapshot_mount;
+
 /// The pool's calls.
 pub mod add_zfs;
 

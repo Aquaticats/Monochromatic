@@ -51,6 +51,22 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is recording the source files and checking or taking the ZFS snapshot",
     ),
     ("zfsClone", "it is checking or creating the ZFS clone"),
+    (
+        "zfsOriginSnapshotMount",
+        "it is asking for the origin snapshot to be mounted read-only and waiting for that mount",
+    ),
+    (
+        "zfsOriginSnapshotFallback",
+        "it is taking the capture before a new snapshot because the root half did not mount the origin snapshot",
+    ),
+    (
+        "zfsCaptureFromSnapshot",
+        "it is recording the source files from the mounted snapshot",
+    ),
+    (
+        "zfsOriginSnapshotUnmount",
+        "it is asking for the origin snapshot mount to be taken away",
+    ),
     ("zfsMount", "it is checking or waiting for the clone mount"),
     (
         "zfsProofRetrySettle",
