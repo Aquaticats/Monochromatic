@@ -64,7 +64,7 @@ thread_local! {
 /// Why:
 ///  A declined ZFS attempt ends its own recorder without writing a line,
 ///  and the ordinary add's line must carry why no clone was made.
-pub fn set_no_clone_reason(reason: String) {
+pub(crate) fn set_no_clone_reason(reason: String) {
     PENDING_NO_CLONE_REASON.set(Some(reason));
 }
 
@@ -74,7 +74,7 @@ pub fn set_no_clone_reason(reason: String) {
 /// Why:
 ///  The next recorder consumes it once,
 ///  so a later add never inherits it.
-pub fn take_no_clone_reason() -> Option<String> {
+pub(crate) fn take_no_clone_reason() -> Option<String> {
     return PENDING_NO_CLONE_REASON.take();
 }
 
@@ -84,7 +84,7 @@ pub fn take_no_clone_reason() -> Option<String> {
 /// Why:
 ///  The record says whether the person typed the add in the main checkout or in a linked worktree,
 ///  without carrying a filesystem path into the record.
-pub fn typed_from_of(identity: &WorktreeIdentity) -> &'static str {
+pub(crate) fn typed_from_of(identity: &WorktreeIdentity) -> &'static str {
     return match identity {
         WorktreeIdentity::MainWorktree {
             ..

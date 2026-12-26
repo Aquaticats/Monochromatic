@@ -1707,6 +1707,14 @@ that this add copies the ignored files of the linked worktree one by one,
 that the same command for the main checkout clones in seconds with its ignored files and build folders,
 and the ready-to-paste command `git -C <main checkout> worktree add <the same words>`,
 with every word shell-quoted and the destination made absolute so the command names the same place.
+Without a commit-ish the command starts at the branch the typed worktree is on,
+or its commit when detached;
+a local commit-ish such as HEAD, @ or a Git-folder file is replaced by the commit it names,
+while branches,
+tags and commit ids stay as written,
+and a form without -b and without a commit-ish gains -b with the branch named after the path.
+When no command of the same meaning can be written,
+the note leaves the command away and says only the sentence.
 The note is absent for a quiet add,
 a destination elsewhere,
 and a computer where the main checkout has no ZFS route.
