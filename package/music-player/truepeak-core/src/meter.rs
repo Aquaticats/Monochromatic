@@ -394,18 +394,25 @@ fn filter_group(window: &[f32; TAPS + 3]) -> f32 {
         minus0 += difference * f32x4::from_array(MINUS_COEFFICIENTS[age][0]);
         minus1 += difference * f32x4::from_array(MINUS_COEFFICIENTS[age][1]);
     }
+    let phase0 = f32x4::from_array([
+        window[16],
+        window[17],
+        window[18],
+        window[19],
+    ]).to_array();
     let phase1 = (plus0 + minus0).to_array();
-    let phase5 = (plus0 - minus0).to_array();
     let phase2 = (plus1 + minus1).to_array();
-    let phase4 = (plus1 - minus1).to_array();
     let phase3 = plus2.to_array();
+    let phase4 = (plus1 - minus1).to_array();
+    let phase5 = (plus0 - minus0).to_array();
+    let phases: [[f32; 4]; PHASES] = [
+        phase0, phase1, phase2, phase3, phase4, phase5,
+    ];
     let mut peak = 0.0_f32;
-    for lane in 0..4 {
-        peak = peak.max(phase1[lane].abs());
-        peak = peak.max(phase2[lane].abs());
-        peak = peak.max(phase3[lane].abs());
-        peak = peak.max(phase4[lane].abs());
-        peak = peak.max(phase5[lane].abs());
+    for phase in phases {
+        for lane in 0..4 {
+            peak = peak.max(phase[lane].abs());
+        }
     }
     return peak;
 }
