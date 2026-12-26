@@ -747,15 +747,18 @@ await describe({
             /**
              The shard's crate folders.
              */
-            const folders = [
-              'package/a/core-rust',
-              'package/b/core-rust',
-              'package/c/core-rust',
-            ];
             /**
              The alone crate's folder.
              */
-            const aloneFolder = folders[1];
+            const aloneFolder = 'package/b/core-rust';
+            /**
+             The shard's crate folders.
+             */
+            const folders = [
+              'package/a/core-rust',
+              aloneFolder,
+              'package/c/core-rust',
+            ];
             /**
              What started and ended, in order.
              */

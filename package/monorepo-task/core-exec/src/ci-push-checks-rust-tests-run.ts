@@ -471,7 +471,7 @@ export async function testCrates({
    Meets a step two crates need once.
    */
   const runOnce = neededStepsMetOnce(runNeeded,);
-  return await runCratesInBoundedPool({
+  return await runCratesInBoundedPool<Omit<CrateTestOutcome, 'milliseconds'>>({
     folders,
     deadline,
     now,

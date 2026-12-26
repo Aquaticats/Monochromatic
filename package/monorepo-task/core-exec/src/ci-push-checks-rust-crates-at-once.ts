@@ -397,7 +397,7 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
     run: async function runOneCrate(
       folder: string,
       at: number,
-    ): Promise<Outcome> {
+    ): Promise<Outcome & { readonly milliseconds: number }> {
       if (now() >= deadline) return notLookedAt({ folder, },);
       /**
        Whether this crate must run while no other crate runs.

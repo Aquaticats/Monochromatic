@@ -157,7 +157,7 @@ export async function lintCrates({
     prerequisites,
     print,
   };
-  return await runCratesInBoundedPool({
+  return await runCratesInBoundedPool<Omit<CrateLintOutcome, 'milliseconds'>>({
     folders,
     deadline,
     now,
