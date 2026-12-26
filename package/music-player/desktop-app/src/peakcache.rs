@@ -147,6 +147,17 @@ pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
     };
 }
 
+/// Version token from the stamp the held file already took,
+/// without asking the drive.
+pub(crate) fn fingerprint_from_stamp(
+    path: &Path,
+    stamp: monochromatic_file_read_ahead::Stamp,
+) -> u64 {
+    let mtime_nanos: u128 = u128::try_from(stamp.modified_nanos).unwrap_or(0);
+    let path_text = path.to_string_lossy();
+    return track_fingerprint(&path_text, stamp.size, mtime_nanos);
+}
+
 /// Read size and time once for both the fingerprint and the facts stamp.
 /// Why:
 /// the measuring thread hands over the very metadata its fingerprint used.

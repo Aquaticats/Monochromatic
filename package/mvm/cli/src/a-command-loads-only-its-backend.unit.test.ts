@@ -53,6 +53,7 @@ const PROVIDER_BACKEND_FOLDERS: ReadonlySet<string> = new Set([
   'beam-container',
   'gcloud',
   'gcloud-run',
+  'hosts',
   'hetzner',
   'libvirt',
   'ovh',

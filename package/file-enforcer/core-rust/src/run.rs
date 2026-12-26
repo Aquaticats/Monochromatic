@@ -33,10 +33,12 @@ use crate::drift::{
 /// Imports `EventSink` from `crate::event`.
 use crate::event::EventSink;
 /// Imports `explain`,
-/// `normalize_target` from `crate::explain`.
+/// `normalize_target`,
+/// `outputs` from `crate::explain`.
 use crate::explain::{
     explain,
     normalize_target,
+    outputs,
 };
 /// Imports `OutputScope`,
 /// `select_drifts` from `crate::output_scope`.
@@ -136,7 +138,7 @@ const REPLAN_LIMIT: usize = 3;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RunMode = { kind: 'write' } | { kind: 'check'; expectedDir?: string } | { kind: 'explain'; path: string };
+/// type RunMode = { kind: 'write' } | { kind: 'check'; expectedDir?: string } | { kind: 'explain'; path: string } | { kind: 'outputs' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RunMode {
@@ -153,6 +155,8 @@ pub enum RunMode {
         /// The path as typed.
         path: String,
     },
+    /// List every generated path without writing.
+    Outputs,
 }
 
 /// What:
@@ -180,7 +184,7 @@ pub struct RunRequest {
     /// The command.
     pub mode: RunMode,
     /// Which outputs `write` and `check` cover;
-    /// `explain` ignores it.
+    /// `explain` and `outputs` ignore it.
     pub outputs: OutputScope,
 }
 
@@ -520,13 +524,13 @@ fn run_detailed_with_cache(
         }
     };
     let is_write = request.mode == RunMode::Write;
-    let outputs = if matches!(request.mode, RunMode::Explain { .. }) {
+    let scope = if matches!(request.mode, RunMode::Explain { .. } | RunMode::Outputs) {
         OutputScope::All
     } else {
         request.outputs
     };
     let (report, drifts) =
-        match plan_and_diff_with_cache(&request.root, &rules, is_write, outputs, cache) {
+        match plan_and_diff_with_cache(&request.root, &rules, is_write, scope, cache) {
             Ok(pair) => pair,
             Err(error) => {
                 emit_errors(sink, &[error]);
@@ -547,6 +551,12 @@ fn run_detailed_with_cache(
     } = &request.mode
     {
         for event in explain(&report, &normalize_target(&request.root, path)) {
+            sink.emit(event);
+        }
+        return EXIT_CLEAN;
+    }
+    if let RunMode::Outputs = &request.mode {
+        for event in outputs(&report) {
             sink.emit(event);
         }
         return EXIT_CLEAN;

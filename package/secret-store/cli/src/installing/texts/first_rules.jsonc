@@ -4,6 +4,9 @@
   // Write [.] for a dot. To see whether everything is right, type: secret check
   "secrets": {
     // A program gets a stand-in, and the real value is put in only on the way to these sites.
+    // A request has labelled lines on top, which are called headers. sentIn is the label of the line
+    // in which the site expects the secret. Most sites use authorization, and some use another one,
+    // such as x-api-key. The manual of the site says which. Anywhere else the stand-in stays as it is.
     // "GH_TOKEN": {
     //   "goesTo": ["api[.]github[.]com"],
     //   "sentIn": ["authorization"]

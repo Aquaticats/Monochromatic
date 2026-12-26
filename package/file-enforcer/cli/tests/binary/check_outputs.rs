@@ -109,6 +109,7 @@ fn outputs_rejects_unknown_words_repeats_and_the_user_commands_as_usage_errors()
         vec!["check", "--outputs"],
         vec!["write", "--outputs", "local", "--outputs", "committed"],
         vec!["explain", "--outputs", "local", "committed.txt"],
+        vec!["outputs", "--outputs", "local"],
         vec!["user", "check", "--outputs", "local"],
     ] {
         let (code, lines) = harness.run(&arguments);

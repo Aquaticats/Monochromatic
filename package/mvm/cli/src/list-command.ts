@@ -151,6 +151,10 @@ function showRows({
        */
       const provider = (vm.provider === undefined) ? '' : ` ${vm.provider}`;
       /**
+       Who made the machine, printed when the backend records it.
+       */
+      const owner = (vm.owner === undefined) ? '' : `  made by ${vm.owner}`;
+      /**
        Worktree whose record names this machine, empty when no record of this computer names it.
        */
       const worktree = worktrees.get(vm.name,);
@@ -158,9 +162,6 @@ function showRows({
        Clause naming the worktree whose record names this machine, empty when none does.
        */
       const fromWorktree = (worktree === undefined) ? '' : `  made in ${worktree}`;
-      /**
-       Name cell, padded in a wide terminal and one space wide in a narrow one.
-       */
       /**
        Machine name this row starts with.
        */
@@ -172,7 +173,7 @@ function showRows({
         ? `${name} `
         : name.padEnd(nameColWidth,);
       console.log(
-        `${nameCell}${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${fromWorktree}${identifier}`,
+        `${nameCell}${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${fromWorktree}${owner}${identifier}`,
       );
     },);
     if (listing.leftOut > 0) {
@@ -201,9 +202,11 @@ function showRows({
  */
 export async function printListing({
   backend,
+  host,
   prefix,
 }: {
   readonly backend: Backend;
+  readonly host?: string;
   readonly prefix?: string;
 },): Promise<void> {
   /**
@@ -233,7 +236,7 @@ export async function printListing({
   }
   try {
     showRows({
-      vms: await backend.list(),
+      vms: await backend.list(host === undefined ? {} : { host, },),
       ...filter,
       complete: true,
       worktrees,

@@ -385,6 +385,7 @@ await describe({
           },),
         ).toEqual([
           'list_vms',
+          'leftovers_vms',
           'create_vm',
           'destroy_vm',
           'exec_in_vm',
