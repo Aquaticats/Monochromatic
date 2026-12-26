@@ -41,7 +41,7 @@ import {
   requiredEnvironment,
   say,
 } from './github-actions-step-support.ts';
-import { syncWatchedSystemFolderTime, } from './namespace-machine-setup-file-times.ts';
+import { syncWatchedSystemFolderTime, } from './namespace-machine-setup-system-folder-time.ts';
 
 //region The bound and the files the step reads
 

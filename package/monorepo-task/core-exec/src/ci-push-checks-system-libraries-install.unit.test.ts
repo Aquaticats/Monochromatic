@@ -403,7 +403,7 @@ await describe({
              */
             const touches = (await recordedCallsOf(fixture, 'sudo-calls',))
               .filter(function isTouch(call: unknown,): boolean {
-                return Array.isArray(call,) && call[0] === 'touch';
+                return Array.isArray(call,) && (call[0] === 'touch');
               },);
             expect(touches.at(-1,),).toStrictEqual([
               'touch',
