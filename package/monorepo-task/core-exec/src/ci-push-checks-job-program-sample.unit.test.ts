@@ -199,7 +199,7 @@ await describe({
       children: [
         it({
           name: 'the Oxlint plan selects core-exec and one package of each build way, the cheapest by files',
-          fn: () => {
+          fn: async () => {
             /**
              The Oxlint check's answer.
              */
@@ -211,24 +211,39 @@ await describe({
             /**
              The selected package folders.
              */
-            const selected = decision?.packages
-              .split(' ',) ?? [];
+            const selected = (decision?.packages ?? '').split(' ',);
             expect(selected,).toContain('package/monorepo-task/core-exec',);
-            for (const way of INPUTS.oxlintSample.allWays) {
+            /**
+             The build ways the Oxlint sample derives.
+             */
+            const allWays = INPUTS.oxlintSample.allWays ?? [];
+            /**
+             The ways one folder fills.
+             */
+            const waysOf = INPUTS.oxlintSample.waysOf ?? function noWays(): readonly string[] {
+              return [];
+            };
+            /**
+             The cost of one folder.
+             */
+            const costOf = INPUTS.oxlintSample.costOf ?? function noCost(): number {
+              return 0;
+            };
+            for (const way of allWays) {
               /**
                The lintable packages the job treats this way.
                */
               const ofWay = [...INPUTS.lintedFolders,].filter(function isOfWay(folder: string,): boolean {
-                return INPUTS.oxlintSample.waysOf(folder,)
+                return waysOf(folder,)
                   .includes(way,);
               },);
               /**
                The cheapest folders of this way.
                */
               const cheapest = ofWay.filter(function isCheapest(folder: string,): boolean {
-                return (INPUTS.oxlintSample.costOf?.(folder,) ?? 0)
-                  === Math.min(...ofWay.map(function costOf(candidate: string,): number {
-                    return INPUTS.oxlintSample.costOf?.(candidate,) ?? 0;
+                return costOf(folder,)
+                  === Math.min(...ofWay.map(function costOfFolder(candidate: string,): number {
+                    return costOf(candidate,);
                   },),);
               },)
                 .toSorted();
@@ -246,7 +261,7 @@ await describe({
         },),
         it({
           name: 'the browser tests plan selects one suite of each kind, the one with the least measured time',
-          fn: () => {
+          fn: async () => {
             /**
              The browser tests check's answer.
              */
@@ -258,8 +273,7 @@ await describe({
             /**
              The selected suite folders.
              */
-            const selected = decision?.packages
-              .split(' ',) ?? [];
+            const selected = (decision?.packages ?? '').split(' ',);
             for (const kind of PLAYWRIGHT_TEST_KINDS) {
               /**
                The suites that hold a file of this kind.
