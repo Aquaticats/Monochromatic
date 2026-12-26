@@ -44,6 +44,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
     HolderScan,
     MAXIMUM_DETAIL_LINES,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use super::the_processes_standing_in_other_copies::{
@@ -136,9 +137,7 @@ fn scan_with_the_handlers_own_holders(
         Some(namespace) if !namespace.is_empty() => Some(namespace),
         _ => std::fs::read_link(records_root.join("self").join("ns").join("mnt"))
             .ok()
-            .map(|target| {
-                return target.to_string_lossy().into_owned();
-            }),
+            .map(the_text_of_a_link_target),
     };
     if let Some(namespace) = own_namespace.as_deref() {
         let mut mount_points: Vec<PathBuf> = Vec::with_capacity(scan.own_mounts.len());
@@ -154,9 +153,7 @@ fn scan_with_the_handlers_own_holders(
         {
             for line in table.lines() {
                 let fields: Vec<&str> = line.split(' ').collect();
-                let Some(separator) = fields.iter().position(|one| {
-                    return *one == "-";
-                }) else {
+                let Some(separator) = fields.iter().position(the_separator_field) else {
                     continue;
                 };
                 if fields.len() <= separator + 3 || fields[separator + 1] != "zfs" {
@@ -177,13 +174,7 @@ fn scan_with_the_handlers_own_holders(
                 if scan.own_mounts.is_empty() {
                     mount_points
                         .iter()
-                        .map(|point| {
-                            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount {
-                                mount_id: 0,
-                                root: PathBuf::from("/"),
-                                mount_point: point.clone(),
-                            };
-                        })
+                        .map(the_own_mount_of)
                         .collect()
                 } else {
                     scan.own_mounts.clone()
@@ -268,7 +259,37 @@ fn the_handlers_own_path_holders(
     return holders;
 }
 
+/// What:
+///  Text of a link's target path.
+/// Why:
+///  This process's own namespace is compared as text with the scan's names.
+fn the_text_of_a_link_target(target: PathBuf) -> String {
+    return target.to_string_lossy().into_owned();
+}
+
+/// What:
+///  Whether one mount table field separates the optional fields from the filesystem fields.
+/// Why:
+///  `mountinfo` writes one `-` between the two groups.
+fn the_separator_field(one: &&str) -> bool {
+    return *one == "-";
+}
+
+/// What:
+///  A synthetic own mount for one clone mount point read from this process's table.
+/// Why:
+///  The holder pass takes each mount from a list,
+///  and a scan with no own mounts has none.
+fn the_own_mount_of(point: &PathBuf) -> HeldMount {
+    return HeldMount {
+        mount_id: 0,
+        root: PathBuf::from("/"),
+        mount_point: point.clone(),
+    };
+}
+
 /// Controls stay out of the release executable.
+
 #[cfg(test)]
 #[path = "the_holders_after_a_busy_unmount_tests.rs"]
 mod tests;

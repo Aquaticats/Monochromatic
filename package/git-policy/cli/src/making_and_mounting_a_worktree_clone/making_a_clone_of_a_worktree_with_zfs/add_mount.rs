@@ -137,11 +137,35 @@ pub struct MountedHere {
 pub fn wait_for_the_mount(
     slot: &Path,
     clone: &str,
-    mut still_waiting: impl FnMut(Duration),
+    still_waiting: impl FnMut(Duration),
 ) -> Result<MountedHere, String> {
-    let bound: Duration = the_mount_wait();
+    return wait_for_the_mount_with(
+        slot,
+        clone,
+        still_waiting,
+        &TheRequestsLiveness::live(),
+        the_mount_wait(),
+    );
+}
+
+/// What:
+///  The wait over a given liveness probe and bound.
+/// Why:
+///  A control hands in a stand-in pool file and a short bound,
+///  so it sees the wait go on past its deadline while the round is open
+///  and end at it with the words that name both dead states.
+///
+/// # Errors
+/// The deadline passed while the request was dead,
+/// or the slot cannot be opened.
+pub(super) fn wait_for_the_mount_with(
+    slot: &Path,
+    clone: &str,
+    mut still_waiting: impl FnMut(Duration),
+    liveness: &TheRequestsLiveness<'_>,
+    bound: Duration,
+) -> Result<MountedHere, String> {
     let started: Instant = Instant::now();
-    let liveness: TheRequestsLiveness<'static> = TheRequestsLiveness::live();
     let mut told_why: bool = false;
     let mut last: String;
     loop {
@@ -161,7 +185,7 @@ pub fn wait_for_the_mount(
             && !told_why
             && let LivenessRead::Alive {
                 why,
-            } = read_the_requests_liveness(&liveness)
+            } = read_the_requests_liveness(liveness)
         {
             told_why = true;
             warn(
@@ -177,7 +201,7 @@ pub fn wait_for_the_mount(
         let pause: Duration = if elapsed < bound {
             POLL_INTERVAL.min(bound.saturating_sub(elapsed))
         } else {
-            match read_the_requests_liveness(&liveness) {
+            match read_the_requests_liveness(liveness) {
                 LivenessRead::Alive {
                     ..
                 } => POLL_INTERVAL,

@@ -5294,8 +5294,7 @@ A wait for an unmount receipt,
 its reversal's mount receipt or an add's origin snapshot receipt
 goes on past its 30 second deadline while the pool's open write round has run at least 0.5 seconds
 (its `/proc/spl/kstat/zfs/<pool>/txgs` file,
-readable with no privilege)
-or while a root process runs the installed root half.
+readable with no privilege) or while a root process runs the installed root half.
 The wait ends on the matching receipt.
 A dead root half with no open round still ends the wait at that deadline in words that say so.
 A pool record that cannot be read is named in the report and keeps no wait alive.

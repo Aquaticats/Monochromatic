@@ -13672,8 +13672,7 @@ namespace:
 its own `/proc/self/ns/mnt` and `/proc/self/mountinfo` name the namespace and the clone's mount points.
 So a process that holds only an open folder below the clone,
 such as `du`,
-is named with its program and process
-number rather than left as "a holder in another session".
+is named with its program and process number rather than left as "a holder in another session".
 
 A clear result is never proof that nothing holds the clone.
 The scan sees what a live thread's namespace file names:
