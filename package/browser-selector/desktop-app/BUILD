@@ -903,7 +903,7 @@ adhoc_tool(
         "ignored-only",
         "--success-output",
         "immediate",
-        "a_link",
+        "a_link_shows_its_window_within_the_budget",
     ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",

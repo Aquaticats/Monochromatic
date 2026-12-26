@@ -213,23 +213,23 @@ fn writing_and_reading_a_link_grows_with_its_length() {
             // writeMessage(message.written, message.request.toFields());
             // ```
             message.written.clear();
-            let fields = message.request.to_fields();
-            write_message(&mut message.written, &fields).expect("the request fits a message");
+            let lent_fields = message.request.to_fields();
+            write_message(&mut message.written, &lent_fields).expect("the request fits a message");
             // What:     `Cursor::new(&message.written[..])` reads over the bytes just written; `read_message`
             //           reads the fields; `Request::from_fields` turns them back into a request.
             // Why:      Reading the request is the other pass, and the server does it for every link.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const fields = readMessage(new Cursor(message.written));
-            // const request = Request.fromFields(fields);
+            // const received = readMessage(new Cursor(message.written));
+            // const request = Request.fromFields(received);
             // blackBox(request);
             // ```
             let mut reader = Cursor::new(message.written.as_slice());
-            let fields = read_message(&mut reader)
+            let received_fields = read_message(&mut reader)
                 .expect("the message reads")
                 .expect("the message is complete");
-            let request = Request::from_fields(fields).expect("the request fields decode");
+            let request = Request::from_fields(received_fields).expect("the request fields decode");
             black_box(request);
         },
     );

@@ -47,6 +47,29 @@ use crate::empty_slint_window::processor_time_of_an_empty_slint_window;
 /// import { requireAReleaseBuild } from './main.ts';
 /// ```
 use crate::require_a_release_build;
+/// How long KWin has to be idle before it draws at once.
+/// What:
+///     `KWIN_DRAWS_AT_ONCE_AFTER` of the hidden KWin session's crate.
+/// Why:
+///     Turns are this far apart,
+/// so no turn waits for the next refresh of the virtual screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KWIN_DRAWS_AT_ONCE_AFTER } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
+/// ```
+use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::kwin_for_a_test::KWIN_DRAWS_AT_ONCE_AFTER;
+/// The pause after a window closed.
+/// What:
+///     `CLOSING` of `main.rs`.
+/// Why:
+///     KWin's closing animation draws for a moment after the window is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CLOSING } from './main.ts';
+/// ```
+use crate::CLOSING;
 /// A folder of one test.
 /// What:
 ///     `TestFolder` of the nested session's crate.
@@ -275,6 +298,7 @@ impl TimeASide for TimedLinks<'_> {
         // ```ts
         // if (side === 'subject') { ... } else { ... }
         // ```
+        std::thread::sleep(KWIN_DRAWS_AT_ONCE_AFTER + CLOSING);
         match side {
             Side::Subject => {
                 // What:     Each turn gets its own link and its own fresh permission from KWin.

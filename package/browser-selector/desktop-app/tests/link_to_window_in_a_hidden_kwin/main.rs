@@ -257,7 +257,7 @@ const LINKS: usize = 15;
 /// How long after KWin would draw at once the next link waits,
 /// for the closing of the last window:
 /// KWin's closing animation draws for a moment after the window is gone.
-const CLOSING: Duration = Duration::from_millis(500);
+pub(crate) const CLOSING: Duration = Duration::from_millis(500);
 
 /// How many links with a running server are traced for their files.
 const TRACED_LINKS: usize = 3;
