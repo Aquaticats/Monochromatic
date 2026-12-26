@@ -36,6 +36,7 @@ make_bundle() {
 make_bundle 1
 make_bundle 2
 make_bundle 3
+make_bundle 4
 
 pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:build
 TOKEN=trial-write-token
@@ -148,13 +149,15 @@ echo "cut_status=$CUT_STATUS" | tee "$ROOT/publish-v3-cut.status"
 if [ "$CUT_STATUS" -eq 0 ]; then echo "expected the cut publish to fail"; exit 1; fi
 kill "$PROXY_PID" 2>/dev/null || true
 PROXY_PID=
-run_as oldclient flatpak update --user --noninteractive --no-deps --verbose > "$ROOT/oldclient-update-v2-after-cut.out" 2>&1
-marker_of oldclient | tee "$ROOT/oldclient-v2-after-cut.marker"
+run_as consumer flatpak update --user --noninteractive --no-deps --verbose > "$ROOT/consumer-update-v2-after-cut.out" 2>&1
+marker_of consumer | tee "$ROOT/consumer-v2-after-cut.marker"
 publish 3 http://127.0.0.1:8787 "$TOKEN" | tee "$ROOT/publish-v3-rerun.out"
 run_as consumer flatpak update --user --noninteractive --no-deps --verbose > "$ROOT/consumer-update-v3.out" 2>&1
 marker_of consumer | tee "$ROOT/consumer-v3.marker"
 run_as oldclient flatpak update --user --noninteractive --no-deps --verbose > "$ROOT/oldclient-update-v3.out" 2>&1
 marker_of oldclient | tee "$ROOT/oldclient-v3.marker"
+ostree --repo="$ROOT/pull-test" pull --mirror --depth=-1 trial app/dev.monochromatic.musicplayer/x86_64/stable
+ostree --repo="$ROOT/pull-test" rev-parse app/dev.monochromatic.musicplayer/x86_64/stable | tee "$ROOT/pull-test-v3.commit"
 
 publish 3 http://127.0.0.1:8787 "$TOKEN" | tee "$ROOT/publish-v3-again.out"
 grep -q "already holds" "$ROOT/publish-v3-again.out"
@@ -170,7 +173,7 @@ echo "wrongkey_status=$WRONG_STATUS" | tee "$ROOT/wrongkey.status"
 if [ "$WRONG_STATUS" -eq 0 ]; then echo "expected the wrong-key install to fail"; exit 1; fi
 
 set +e
-FLATPAK_BUNDLE="$ROOT/v3.flatpak" VERSION=3 FLATPAK_REPOSITORY_URL=http://127.0.0.1:8787 FLATPAK_WRITE_TOKEN=wrong FLATPAK_GPG_PRIVATE_KEY="$(cat "$ROOT/key-a.asc")" node package/monorepo-task/core-exec/src/music-player-flatpak-repository.ts > "$ROOT/wrong-token.out" 2>&1
+FLATPAK_BUNDLE="$ROOT/v4.flatpak" VERSION=4 FLATPAK_REPOSITORY_URL=http://127.0.0.1:8787 FLATPAK_WRITE_TOKEN=wrong FLATPAK_GPG_PRIVATE_KEY="$(cat "$ROOT/key-a.asc")" node package/monorepo-task/core-exec/src/music-player-flatpak-repository.ts > "$ROOT/wrong-token.out" 2>&1
 WRONG_TOKEN_STATUS=$?
 set -e
 echo "wrong_token_status=$WRONG_TOKEN_STATUS" | tee "$ROOT/wrong-token.status"
