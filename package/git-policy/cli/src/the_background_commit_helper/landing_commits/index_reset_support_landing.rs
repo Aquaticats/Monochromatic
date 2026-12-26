@@ -52,7 +52,9 @@ pub(crate) fn landing_reset(
     context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     repo: &Path,
     new: &str,
-    paths: crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths<'_>,
+    paths: crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths<
+        '_,
+    >,
 ) -> bool {
     return landing_reset_copy(context, repo, new, paths, false, None);
 }
@@ -63,7 +65,9 @@ pub(crate) fn landing_reset_carrying(
     context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     repo: &Path,
     new: &str,
-    paths: crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths<'_>,
+    paths: crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths<
+        '_,
+    >,
     staging: Option<&Path>,
 ) -> bool {
     return landing_reset_copy(context, repo, new, paths, false, staging);
@@ -77,7 +81,9 @@ pub(crate) fn landing_reset_copy(
     context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     repo: &Path,
     new: &str,
-    paths: crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths<'_>,
+    paths: crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths<
+        '_,
+    >,
     old_copy: bool,
     staging: Option<&Path>,
 ) -> bool {

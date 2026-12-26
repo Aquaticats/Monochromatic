@@ -1,0 +1,8 @@
+{
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/sweeping_the_cut_off_adds_with_nothing_left.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "sweeping_the_cut_off_adds_with_nothing_left",
+    "why": "It sweeps the records of cut-off adds whose clone, snapshot, registration, mount and folder are all gone, each under its own slot claim."
+  }
+}

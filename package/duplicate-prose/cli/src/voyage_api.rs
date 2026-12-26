@@ -1,19 +1,18 @@
 //! What:
 //!     The shared Voyage contract duplicate-prose uses:
-//!     the model names and prices,
+//!     the model name,
 //!     the request limits,
 //!     the HTTP transport with retries,
 //!     and the validation helpers both the embed and score commands read.
 //! Why:
-//!     One module owns every number and address that comes from Voyage,
-//!     so a changed model,
-//!     price or response shape is fixed in one place for embeddings and rerankers alike.
+//!     Embeddings and rerankers send their requests the same way,
+//!     so a changed limit or answer is fixed in one place for both.
+//!     The prices stand in `voyage_prices.rs` and are handed on from here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // voyageApi.ts
 //! export const VOYAGE_MODEL = 'voyage-4-large';
-//! export const MODEL_PRICES = [...];
 //! export class VoyageClient { sendWithRetries(body, key, parse): T }
 //! ```
 
@@ -204,6 +203,7 @@ pub const ESTIMATED_CHARS_PER_TOKEN: usize = 4;
 /// What:
 ///     How long the tool waits before its first retry after a 429,
 ///     5xx or lost connection.
+///     Later waits double.
 /// Why:
 ///     Chosen by Claude for this build:
 ///     long enough to let a brief rate limit clear and to be measurable in the retry test,
@@ -217,9 +217,10 @@ pub const ESTIMATED_CHARS_PER_TOKEN: usize = 4;
 pub const VOYAGE_FIRST_RETRY_WAIT: Duration = Duration::from_millis(200);
 
 /// What:
-///     The most times one request is tried after 429,
-///     5xx or transport failures,
+///     The most times one request is tried after 5xx or transport failures,
 ///     counting the first try.
+///     A rate limit has a bound of its own,
+///     `RATE_LIMIT_PATIENCE`.
 /// Why:
 ///     A bound stops a permanent outage from waiting forever;
 ///     chosen by Claude for this build with no provider measurement.
@@ -259,112 +260,34 @@ const VOYAGE_REQUEST_TIMEOUT_SECONDS: u64 = 120;
 /// ```
 const MAX_RESPONSE_BODY_BYTES: u64 = 64 * 1024 * 1024;
 
+/// Hand on the prices from their own file.
 /// What:
-///     The number of tokens in a million tokens,
-///     used to turn a per-million price into one request's dollars.
+///     `price_for` finds a model's `ModelPrice`,
+///     and `cost_us_dollars` turns the tokens of an answer into dollars.
+///     `pub use` imports a name and exports it again.
 /// Why:
-///     The price table states dollars per million tokens,
-///     and the conversion must not repeat the literal.
+///     Whoever sends a request also writes down its cost,
+///     so both come from this module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TOKENS_IN_A_MILLION = 1_000_000;
+/// export { costUsDollars, priceFor, type ModelPrice } from './voyage_prices.ts';
 /// ```
-const TOKENS_IN_A_MILLION: f64 = 1_000_000.0;
-
+pub(crate) use crate::voyage_prices::cost_us_dollars;
+/// Hand on the price lookup to the library's callers too.
 /// What:
-///     One model's price with the address and date it was read from.
+///     `ModelPrice` is one row of the price table and `price_for` finds it by the model's name.
 /// Why:
-///     One table entry keeps the model name,
-///     the dollar price and the source of that price together,
-///     and the date says when the source was read.
+///     The integration tests compute expected costs from the same table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ModelPrice = {
-///   model: string;
-///   usDollarsPerMillionTokens: number;
-///   sourceUrl: string;
-///   readOn: string;
-/// };
+/// export { priceFor, type ModelPrice } from './voyage_prices.ts';
 /// ```
-#[derive(Debug)]
-pub struct ModelPrice {
-    /// The Voyage model name this row prices.
-    pub model: &'static str,
-    /// The list price in US dollars for one million tokens.
-    pub us_dollars_per_million_tokens: f64,
-    /// The pricing page the price was read from.
-    pub source_url: &'static str,
-    /// The ISO date the pricing page was read.
-    pub read_on: &'static str,
-}
-
-/// What:
-///     Every model price this build knows.
-/// Why:
-///     One named table is the only place a price can be looked up,
-///     so a model with no row is refused instead of costing zero.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MODEL_PRICES: ModelPrice[] = [{
-///   model: 'voyage-4-large',
-///   usDollarsPerMillionTokens: 0.12,
-///   sourceUrl: 'https://docs.voyageai.com/docs/pricing',
-///   readOn: '2026-12-26',
-/// }];
-/// ```
-pub const MODEL_PRICES: &[ModelPrice] = &[
-    ModelPrice {
-        model: "voyage-4-large",
-        us_dollars_per_million_tokens: 0.12,
-        source_url: "https://docs.voyageai.com/docs/pricing",
-        read_on: "2026-12-26",
-    },
-    ModelPrice {
-        model: "rerank-3-lite",
-        us_dollars_per_million_tokens: 0.02,
-        source_url: "https://docs.voyageai.com/docs/pricing",
-        read_on: "2026-12-26",
-    },
-    ModelPrice {
-        model: "rerank-2.5",
-        us_dollars_per_million_tokens: 0.05,
-        source_url: "https://docs.voyageai.com/docs/pricing",
-        read_on: "2026-12-26",
-    },
-];
-
-/// What:
-///     Finds the price row for one model name.
-/// Why:
-///     Cost estimates and each stored request row need the model's price,
-///     and a model missing from the table must stop the run instead of being treated as free.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function priceFor(model: string, command: string): ModelPrice {
-///   const found = MODEL_PRICES.find((row) => row.model === model);
-///   if (!found) throw new Error(`no price is recorded for ${model}`);
-///   return found;
-/// }
-/// ```
-pub fn price_for(
-    model: &str,
-    command: &'static str,
-) -> Result<&'static ModelPrice, String> {
-    // `iter().find` visits the table and stops at the first row whose model matches.
-    if let Some(row) = MODEL_PRICES.iter().find(|row| return row.model == model) {
-        // `Ok(row)` wraps the found borrowed row as the success case.
-        return Ok(row);
-    }
-    // `format!` builds the refusal naming the model and what to do.
-    return Err(format!(
-        "{model}: no price is recorded for this model; add its price from https://docs.voyageai.com/docs/pricing to MODEL_PRICES, then run duplicate-prose {command} again"
-    ));
-}
-
+pub use crate::voyage_prices::{
+    ModelPrice,
+    price_for,
+};
 /// Import the refusal and retry helpers from their own file.
 /// What:
 ///     `is_too_large_refusal`,
@@ -381,6 +304,7 @@ use crate::voyage_refusals::{
     is_too_large_refusal,
     provider_message,
     retry_wait_after,
+    wait_after_rate_limit,
 };
 
 /// What:
@@ -402,25 +326,6 @@ pub(crate) fn estimated_tokens_for_text(text: &str) -> usize {
     let tokens: usize = characters.div_ceil(ESTIMATED_CHARS_PER_TOKEN);
     // `max(1)` gives even a tiny text one estimated token.
     return tokens.max(1);
-}
-
-/// What:
-///     Turns a token count into US dollars using one model price row.
-/// Why:
-///     Each request's cost row and both printed totals must use the same conversion.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function costUsDollars(tokens: number, price: ModelPrice): number {
-///   return (tokens * price.usDollarsPerMillionTokens) / TOKENS_IN_A_MILLION;
-/// }
-/// ```
-pub(crate) fn cost_us_dollars(
-    tokens: u64,
-    price: &ModelPrice,
-) -> f64 {
-    // `as f64` widens the token count for fractional dollar arithmetic.
-    return (tokens as f64) * price.us_dollars_per_million_tokens / TOKENS_IN_A_MILLION;
 }
 
 /// What:
@@ -458,8 +363,17 @@ enum PostOutcome {
     /// A refusal that says the batch was too large,
     /// to be split in halves.
     TooLarge,
-    /// A 429,
-    /// 5xx or transport failure that may be tried again after a wait;
+    /// A 429:
+    /// Voyage counts too many tokens or requests in this minute.
+    RateLimited {
+        /// The wait the answer asks for in its `retry-after` header,
+        /// when it has one.
+        asked_wait: Option<Duration>,
+        /// Voyage's own words,
+        /// or nothing when they would repeat the key.
+        message: String,
+    },
+    /// A 5xx or transport failure that may be tried again after a wait;
     /// the reason names the failure and the advice says what to check.
     Retryable {
         /// What failed,
@@ -600,6 +514,9 @@ impl VoyageClient {
     {
         // `retries_done` counts how many retry waits have already happened.
         let mut retries_done: usize = 0;
+        // Rate limits are counted apart, because waiting is all they need and they last up to a minute.
+        let mut rate_limits: usize = 0;
+        let mut waited_for_rate_limits: Duration = Duration::ZERO;
         loop {
             // `post_once` sends one HTTP request and returns its classified outcome.
             let outcome: PostOutcome = self.post_once(body, key, operation);
@@ -623,6 +540,26 @@ impl VoyageClient {
                     return Err(VoyageFailure::Stop {
                         message,
                     });
+                }
+                PostOutcome::RateLimited {
+                    asked_wait,
+                    message,
+                } => {
+                    // `None` says that the patience is used up.
+                    let Some(wait) =
+                        wait_after_rate_limit(rate_limits, asked_wait, waited_for_rate_limits)
+                    else {
+                        return Err(VoyageFailure::Stop {
+                            message: format!(
+                                "Voyage API still answers HTTP 429 after {} seconds of waiting: {message}; everything already stored stays, so wait until the rate limit clears or pass a lower --requests-at-once, then run duplicate-prose {} again",
+                                waited_for_rate_limits.as_secs(),
+                                self.command
+                            ),
+                        });
+                    };
+                    sleep(wait);
+                    waited_for_rate_limits += wait;
+                    rate_limits += 1;
                 }
                 PostOutcome::Retryable {
                     reason,
@@ -725,10 +662,35 @@ impl VoyageClient {
                 ),
             };
         }
-        if status == 429 || (500..=599).contains(&status) {
+        if status == 429 {
+            // Each step answers `None` when the header is missing, is no text or is no whole number of seconds.
+            let asked_wait: Option<Duration> = response
+                .headers()
+                .get("retry-after")
+                .and_then(|value| return value.to_str().ok())
+                .and_then(|text| return text.trim().parse::<u64>().ok())
+                .map(Duration::from_secs);
+            // `unwrap_or_default` makes an unreadable body an empty text, because the status says enough.
+            let refusal: String = response
+                .body_mut()
+                .with_config()
+                .limit(MAX_RESPONSE_BODY_BYTES)
+                .read_to_string()
+                .unwrap_or_default();
+            let words: String = provider_message(refusal.as_str());
+            return PostOutcome::RateLimited {
+                asked_wait,
+                message: if words.is_empty() || words.contains(key) {
+                    "no reason given".to_string()
+                } else {
+                    words
+                },
+            };
+        }
+        if (500..=599).contains(&status) {
             return PostOutcome::Retryable {
                 reason: format!("Voyage API answered HTTP {status}"),
-                advice: "wait for the rate limit or outage to clear".to_string(),
+                advice: "wait for the outage to clear".to_string(),
             };
         }
         // For every other refusal, read a bounded body to detect and explain the refusal.

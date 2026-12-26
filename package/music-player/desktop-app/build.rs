@@ -37,6 +37,11 @@ mod decoder_lock_hash;
 #[path = "src/app_name.rs"]
 mod app_name;
 
+/// Import the numeric Windows file version rule shared with the desktop library's tests.
+#[cfg(windows)]
+#[path = "src/windows_version_resource.rs"]
+mod windows_version_resource;
+
 /// Write `OUT_DIR/decoder_stack_id.rs` from this app's Cargo.lock decoder packages.
 /// What:
 ///     Reads the package lock,
@@ -243,6 +248,24 @@ fn embed_windows_icon() {
     // resource.set("FileDescription", APP_NAME);
     // ```
     resource.set("FileDescription", app_name::APP_NAME);
+
+    // What:     Set the binary FILEVERSION and PRODUCTVERSION words from Cargo's package version parts, with suffix 99
+    //           for a plain version and N for -alpha.N, so the numeric resource carries the alpha too.
+    // Why:      winresource's default words ignore the prerelease, which would give an alpha and its plain version the
+    //           same binary version. The string file version still carries the whole package version.
+    let version_words = windows_version_resource::windows_version_words(
+        &std::env::var("CARGO_PKG_VERSION_MAJOR")
+            .expect("cargo sets CARGO_PKG_VERSION_MAJOR for build scripts"),
+        &std::env::var("CARGO_PKG_VERSION_MINOR")
+            .expect("cargo sets CARGO_PKG_VERSION_MINOR for build scripts"),
+        &std::env::var("CARGO_PKG_VERSION_PATCH")
+            .expect("cargo sets CARGO_PKG_VERSION_PATCH for build scripts"),
+        &std::env::var("CARGO_PKG_VERSION_PRE").unwrap_or_default(),
+    )
+    .expect("the package version can be written as a Windows file version");
+    let version_value = windows_version_resource::packed_version(version_words);
+    resource.set_version_info(winresource::VersionInfo::FILEVERSION, version_value);
+    resource.set_version_info(winresource::VersionInfo::PRODUCTVERSION, version_value);
 
     // What:     `.compile()` runs the Windows resource compiler (rc.exe from the
     //           Windows SDK for the MSVC targets, `windres` from MinGW-w64 binutils

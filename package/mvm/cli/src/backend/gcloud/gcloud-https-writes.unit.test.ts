@@ -600,12 +600,17 @@ await describe({
       fn: async () => {
         await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
         const standIn = createGcloudHttpsWriteStandIn();
+        /**
+         Settles once the server has read the create's body and holds its answer back.
+         */
+        const createHeld = Promise.withResolvers<undefined>();
         await using server = await startGcloudHttpsServer(async function delayed(
           request,
           response,
           url,
         ) {
           if ((request.method === 'POST') && url.pathname.endsWith('/instances',)) {
+            createHeld.resolve(undefined,);
             await delay(100,);
             standIn.handler(
               request,
@@ -629,13 +634,13 @@ await describe({
             await runGcloud({
               args: ['compute', 'disks', 'create', 'mvm-wt-disk', `--zone=${ZONE}`, '--size=50GB', '--type=pd-balanced', '--image-family=ubuntu-2404-lts-amd64', '--image-project=ubuntu-os-cloud', '--labels=mvm=true',],
             },);
-            setTimeout(function abortIt() {
-              controller.abort();
-            }, 20,);
-            const cut = await runGcloud({
+            const cutRunning = runGcloud({
               args,
               signal: controller.signal,
             },);
+            await createHeld.promise;
+            controller.abort();
+            const cut = await cutRunning;
             expect(cut.timedOut || (cut.apiUnanswered === true),).toBe(true,);
             await delay(200,);
             const deleted = await runGcloud({

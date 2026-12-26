@@ -6,6 +6,7 @@
  @module
  */
 
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   runProgram,
   withoutTrailingLineBreaks,
@@ -95,11 +96,16 @@ export async function probeHttp(
   },
 ): Promise<HttpAnswer> {
   /**
-   What curl left.
+   The shared retry flags; loaded by source path, because the job may not have its packages installed.
+   */
+  const { curlExistenceRetryFlags, } = await loadDownloadRetry();
+  /**
+   What curl left. A connection that fails is tried again, and an HTTP answer such as a 404 comes back at once.
    */
   const run = await runProgram({
     file: 'curl',
     args: [
+      ...curlExistenceRetryFlags(),
       '--silent',
       '--show-error',
       '--location',
@@ -148,11 +154,16 @@ export async function downloadPublicFile(
   },
 ): Promise<HttpAnswer> {
   /**
-   What curl left.
+   The shared retry flags; loaded by source path, because the job may not have its packages installed.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
+  /**
+   What curl left. The caller checks the bytes, so every failed attempt is tried again.
    */
   const run = await runProgram({
     file: 'curl',
     args: [
+      ...curlDownloadRetryFlags(),
       '--fail',
       '--silent',
       '--show-error',

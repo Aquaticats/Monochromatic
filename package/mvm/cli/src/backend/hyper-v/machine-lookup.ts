@@ -4,7 +4,7 @@
 
 import { join, } from 'node:path';
 
-import type { HostNoteReady, } from '../hosts/host-note.ts';
+import type { HostNoteReady, } from '../hosts/host-note-json.ts';
 import { readHostText, } from '../hosts/host-files.ts';
 import {
   hyperVHostAlias,

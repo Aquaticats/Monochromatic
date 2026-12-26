@@ -302,7 +302,11 @@ pub(crate) fn write_correction_debts(
     }
     let mut debts: Vec<CorrectionDebt> = Vec::new();
     for record in records {
-        let after_digest: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(record.intended.as_ref(), format);
+        let after_digest: Vec<u8> =
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::blob_name::blob_name(
+                record.intended.as_ref(),
+                format,
+            );
         let after_oid: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(after_digest.as_slice());
         debts.push(CorrectionDebt {
             path: record.path.clone(),

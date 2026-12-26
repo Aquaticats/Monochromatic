@@ -13,8 +13,8 @@ import { hostRootFolder, } from '../hosts/host-files.ts';
 import {
   readHostNotes,
   removeHostNote,
-  type HostNote,
 } from '../hosts/host-note.ts';
+import type { HostNote, } from '../hosts/host-note-json.ts';
 import { endSandbox, } from './end-sandbox.ts';
 import { winappPath, } from './power-shell.ts';
 import { sandboxHostOf, } from './sandbox-host-context.ts';
@@ -82,7 +82,6 @@ async function destroyOnHost({
     alias,
     attempt: note.attempt,
     name: note.name,
-    notes,
     os: 'windows',
   },);
 }
@@ -187,10 +186,6 @@ export async function destroyAllWindowsSandboxes(): Promise<void> {
           alias: entry.alias,
           attempt: note.attempt,
           name: note.name,
-          notes: await readHostNotes({
-            alias: entry.alias,
-            os,
-          },),
           os,
         },);
       },

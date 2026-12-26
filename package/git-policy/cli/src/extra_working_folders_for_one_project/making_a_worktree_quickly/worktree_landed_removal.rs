@@ -116,8 +116,8 @@
 //!  a process that starts working in it and a commit a reference lock then holds are all read there again,
 //!  and a worktree that no longer meets a condition stays and is named in the repository's kept-worktree notices.
 //!  Nothing here can fail the merge that woke it.
-//!  The sweep is split across siblings because this file is over the line limit:
-//!  this one decides which candidates this merge landed and walks them,
+//!  The sweep is split across siblings because this file would be over the line limit:
+//!  `worktree_landed_removal_entry.rs` chooses the candidates and starts this walk,
 //!  `worktree_landed_removal_records.rs` holds what it is asked with and answers with,
 //!  `worktree_landed_removal_landed_branches.rs` decides which branches landed,
 //!  `worktree_landed_removal_one_candidate.rs` examines and removes one of them,
@@ -137,13 +137,15 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     RegisteredWorktree,
     registered_worktrees,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::{
-    candidates_landed_by_merge,
-    tip_of_branch,
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::tip_of_branch;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::{
+    a_branch_builds_on_tip,
+    finished_branches,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,
     examine_and_remove,
+    kept_for_a_builder,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::KeptWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace;
@@ -159,10 +161,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     record_examined,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_remembered_worktrees::retry_remembered;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
-    LandedCandidate,
-    LandedSweepRecord,
-};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::{
     KeptCommits,
@@ -183,120 +182,18 @@ use std::collections::{
 use std::path::PathBuf;
 
 /// What:
-///  The worktrees whose branch this merge landed,
-///  removed when every condition holds and left with their reason otherwise.
-/// Why:
-///   The event that ends a worktree's use is its branch landing,
-///  so the set is the branches contained in the new head and not those already contained in the head before the merge:
-///  a branch that merely sat on an older commit of the landed branch is not work this merge brought in,
-///  and neither is one that has never moved since it was made:
-///  the commits it points at came from another branch,
-///  which the merge brought in on its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// sweepLandedWorktrees(place, before, now, landedBranch)
-/// ```
-pub fn sweep_landed_worktrees(
-    place: &LandedPlace<'_>,
-    before: &str,
-    now: &str,
-    landed_branch: &str,
-) -> LandedSweep {
-    let mut sweep: LandedSweep = LandedSweep {
-        landed_branch: String::from(landed_branch),
-        ..LandedSweep::default()
-    };
-    // What: one reader remembers each branch's reflog for the whole sweep.
-    // Why:  the candidates and the walk of their worktrees ask about the same branches.
-    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
-    let landed: Vec<LandedCandidate> = match candidates_landed_by_merge(
-        place.context,
-        place.cwd,
-        place.common_dir,
-        before,
-        now,
-        landed_branch,
-        &lineage,
-    ) {
-        Ok(found) => {
-            let mut landed: Vec<LandedCandidate> = Vec::new();
-            for one in found.into_iter() {
-                landed.push(LandedCandidate {
-                    reference: one.reference,
-                    tip: one.tip,
-                });
-            }
-            landed
-        }
-        Err(reason) => {
-            sweep.failed = Some(reason);
-            return sweep;
-        }
-    };
-    return sweep_selected(
-        place,
-        &landed,
-        sweep,
-        &lineage,
-        &LandedSweepControl::none(),
-        None,
-    );
-}
-
-/// What:
-///  Sweep the worktrees of the candidate branches a merge recorded.
-/// Why:
-///   The merge has already chosen the branches it landed and the tips they held then,
-///  and the service reads those from the durable record when it runs.
-///  A branch whose tip is another commit now keeps its worktree,
-///  because somebody began to work in it again between the merge and this examination.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sweep = sweepLandedWorktreesForRecord(place, record);
-/// ```
-pub(crate) fn sweep_landed_worktrees_for_record(
-    place: &LandedPlace<'_>,
-    record: &LandedSweepRecord,
-    control: &LandedSweepControl,
-    sweep_id: Option<&str>,
-) -> LandedSweep {
-    let sweep: LandedSweep = LandedSweep {
-        landed_branch: record.landed_branch.clone(),
-        ..LandedSweep::default()
-    };
-    // What: keep only the candidates whose work the recorded branch received.
-    // Why:  a record an earlier release wrote can list a base that was only brought into a branch made from it
-    //       (issue 7271).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const candidates = record.candidates.filter((one) => lineage.landed(one.reference, receiving));
-    // ```
-    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
-    let receiving: String = format!("refs/heads/{}", record.landed_branch);
-    let mut candidates: Vec<LandedCandidate> = Vec::new();
-    for one in &record.candidates {
-        if lineage.landed(one.reference.as_str(), receiving.as_str()) {
-            candidates.push(one.clone());
-        }
-    }
-    return sweep_selected(place, &candidates, sweep, &lineage, control, sweep_id);
-}
-
-/// What:
 ///  Walk the registered worktrees of one candidate set and examine each one.
 /// Why:
 ///  Both the immediate and the recorded sweep need the landed tip.
 ///  One lookup checks membership and supplies the tip a later retry must still find.
-fn sweep_selected(
+pub(super) fn sweep_selected(
     place: &LandedPlace<'_>,
     candidates: &[LandedCandidate],
     mut sweep: LandedSweep,
     lineage: &Lineage<'_>,
     control: &LandedSweepControl,
     sweep_id: Option<&str>,
+    landing_commit: Option<&str>,
 ) -> LandedSweep {
     if candidates.is_empty() {
         return sweep;
@@ -365,6 +262,18 @@ fn sweep_selected(
             return sweep;
         }
     };
+    let finished: HashSet<String> = match finished_branches(
+        place.context,
+        place.cwd,
+        lineage,
+        sweep.landed_branch.as_str(),
+    ) {
+        Ok(found) => found,
+        Err(reason) => {
+            sweep.failed = Some(reason);
+            return sweep;
+        }
+    };
     let mut examined_this_sweep: HashSet<PathBuf> = HashSet::new();
     for one in &registered {
         if control.stop_if_requested(&mut sweep) {
@@ -393,6 +302,50 @@ fn sweep_selected(
         // What: `let destination` is the main branch's name when that branch holds the tip.
         // Why:  work that stands on the main branch landed there, whichever merge is looking (issue 7273).
         let on_main_branch: Option<&str> = on_main.destination_of(branch.as_str(), tip);
+        // What: `unwrap_or` takes the main branch's name or, without one, the merge's own branch; `to_owned` copies it.
+        // Why:  this is the branch whose checkout the ignored files are compared with.
+        let destination: String = on_main_branch
+            .unwrap_or(sweep_destination.as_str())
+            .to_owned();
+        // Another working branch that contains this tip is still built on, so its worktree stays and the reason names it.
+        match a_branch_builds_on_tip(
+            place.context,
+            place.cwd,
+            lineage,
+            branch.as_str(),
+            tip,
+            sweep.landed_branch.as_str(),
+            &finished,
+            landing_commit,
+        ) {
+            Ok(Some(builder)) => {
+                if destination != sweep_destination {
+                    sweep
+                        .landed_earlier_on
+                        .insert(one.worktree.clone(), destination.clone());
+                }
+                let why: String = kept_for_a_builder(
+                    place,
+                    one,
+                    branch.as_str(),
+                    tip,
+                    destination.as_str(),
+                    landing_commit,
+                    builder.as_str(),
+                );
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch,
+                    why,
+                });
+                continue;
+            }
+            Ok(None) => {}
+            Err(reason) => {
+                sweep.failed = Some(reason);
+                return sweep;
+            }
+        }
         // What: `is_none` and `if let Ok(..)`: only off the main branch is an earlier record asked, with the identity
         //       of the two folders standing now.
         // Why:  a worktree an earlier sweep kept is examined by the retry below, against the branch it landed on then.
@@ -444,11 +397,6 @@ fn sweep_selected(
                 continue;
             }
         };
-        // What: `unwrap_or` takes the main branch's name or, without one, the merge's own branch; `to_owned` copies it.
-        // Why:  this is the branch whose checkout the ignored files are compared with.
-        let destination: String = on_main_branch
-            .unwrap_or(sweep_destination.as_str())
-            .to_owned();
         if destination != sweep_destination {
             sweep
                 .landed_earlier_on
@@ -471,6 +419,7 @@ fn sweep_selected(
             branch: branch.clone(),
             destination,
             tip: tip.to_owned(),
+            landed_commit: landing_commit.map(str::to_owned),
             source_root: checkout,
         };
         let examined: Examined = examine_and_remove(

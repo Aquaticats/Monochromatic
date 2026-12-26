@@ -227,6 +227,78 @@ fn an_add_under_the_place_and_the_escape_hatch_land() {
     remove(&fixture);
 }
 
+/// An add typed inside a linked worktree is refused when its destination lies inside that linked worktree,
+/// its finding names the place and the accepted command,
+/// and the escape flag lets the same add land.
+#[test]
+fn an_add_inside_a_linked_worktree_is_refused_and_the_escape_flag_lands() {
+    let fixture: Fixture = fixture("worktree-place-inside-linked");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let place: PathBuf = repo.join(".claude/worktrees");
+    std::fs::create_dir_all(place.as_path()).expect("the place folder");
+    let linked: PathBuf = place.join("linked");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "linked",
+            linked.to_str().expect("path"),
+        ],
+    );
+    list_the_policy(linked.as_path());
+    let destination: PathBuf = linked.join(".claude/worktrees/nested");
+    let refused: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &[
+            "worktree",
+            "add",
+            "-b",
+            "nested",
+            destination.to_str().expect("path"),
+        ],
+    );
+    let stderr: String = stderr_of(&refused);
+    assert_eq!(refused.code, Some(1), "{stderr}");
+    assert!(
+        stderr.contains("worktree-place/inside-a-linked-worktree"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("worktrees belong under"), "{stderr}");
+    assert!(stderr.contains("git worktree add"), "{stderr}");
+    assert!(stderr.contains("--no-enforce-worktree-place"), "{stderr}");
+    assert!(!destination.exists(), "the refused destination exists");
+    assert_eq!(
+        worktrees(&fixture, repo.as_path()).len(),
+        2,
+        "the refused add made a registration"
+    );
+    let escaped: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--no-enforce-worktree-place",
+            "--no-worktree-copy",
+            "-b",
+            "nested",
+            destination.to_str().expect("path"),
+        ],
+    );
+    let escaped_stderr: String = stderr_of(&escaped);
+    assert_eq!(escaped.code, Some(0), "{escaped_stderr}");
+    assert!(
+        destination.join(".git").exists(),
+        "the escaped worktree is not there: {escaped_stderr}"
+    );
+    remove(&fixture);
+}
+
 /// A repository that does not list the policy refuses nothing,
 /// and a move to a destination outside the place is refused while one under the place lands.
 #[test]

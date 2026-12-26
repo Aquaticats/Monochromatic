@@ -7,7 +7,10 @@
 //!  `git push --dry-run --porcelain` reports each destination and ref update (`manual_push_porcelain`),
 //! the local objects come from that report or from one `rev-parse`,
 //! and `git ls-remote --refs` confirms each destination value.
-//!  A remote ref that changed between negotiation and confirmation stops the probe.
+//!  A remote ref that changed between negotiation and confirmation makes the probe ask again,
+//!  a bounded number of times,
+//!  because the commit service publishes earlier commits of the same branch while a person types `git push`;
+//!  one that never stands still stops the probe.
 //!  No program of ours is started for this,
 //! and no hook or shell text is written:
 //! an earlier version recorded Git's update lines with a shell hook (`doc/planning/cli-git-no-self-invocation.md`).
@@ -33,6 +36,10 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     OrderedRun,
     run_ordered,
 };
+/// The shared bound on how often one question is put to a remote.
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_connection_git_lost_before_data_moved::wait_after_failed_connection;
+/// The debug line that says why the remote is asked again.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The branches a destination reported,
 /// which the upload plan reads without a connection of its own.
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_destination_confirms_tracking_refs::DestinationHeads;
@@ -183,9 +190,67 @@ pub fn probe_manual_push_updates_on(
     };
 }
 
-/// `probe_manual_push_and_destination` with the host's resources chosen by the caller,
-/// so a control states a host of any size.
+/// The log tag of the line that says why the remote is asked again.
+const TAG: &str = "monochromatic-git-policy-cli";
+
+/// What:
+///  `probe_manual_push_and_destination` with the host's resources chosen by the caller,
+///  asking again while the remote moves between Git's dry run and the confirmation.
+/// Why:
+///  A control states a host of any size.
+///  Three merges made one after another are published by the commit service one after another,
+///  so on 2026-12-25 a push typed right after them met the remote at the second of its own three commits
+///  and was refused with the advice to run the same push again,
+///  which this function now does itself.
+///  Nothing was sent yet,
+///  so asking again is safe,
+///  and Git's own answer to a remote that moved elsewhere stays the answer.
+///  The bound is the one for a lost connection:
+///  a remote that moves at every look must not hold the push for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (let asked = 1; ; asked += 1) {
+///   try { return probeOnce({ host, git, args }); } catch (error) { if (error.cause !== 'remote-moved' || waitAfterFailedConnection(asked) === undefined) throw error; }
+/// }
+/// ```
 pub fn probe_manual_push_and_destination_on(
+    host: &HostResources,
+    git: &PushGit,
+    global_prefix: &[OsString],
+    post_subcommand: &[OsString],
+) -> Result<ProbedPush, ManualPushProbeError> {
+    // Count the look that is about to run, starting at the first.
+    // Why: The shared bound numbers its tries from one.
+    let mut asked: u32 = 1;
+    loop {
+        // Look once, and hand back every answer but a remote that moved meanwhile.
+        // Why: `Err(error)` with this one cause is the only failure a second look can answer differently;
+        //      the shared schedule says `None` when no further look is allowed.
+        let error: ManualPushProbeError =
+            match probe_once(host, git, global_prefix, post_subcommand) {
+                Err(moved) if moved.cause == ManualPushCause::RemoteMoved => moved,
+                answer => return answer,
+            };
+        if wait_after_failed_connection(asked).is_none() {
+            return Err(error);
+        }
+        debug(TAG, &format!("{error}; asking the remote again"));
+        asked = asked.saturating_add(1);
+    }
+}
+
+/// What:
+///  One look at what the push would send:
+///  Git's dry run and the confirmation of each destination.
+/// Why:
+///  The caller repeats it when the remote moved between the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function probeOnce({ host, git, args }): ProbedPush;
+/// ```
+fn probe_once(
     host: &HostResources,
     git: &PushGit,
     global_prefix: &[OsString],

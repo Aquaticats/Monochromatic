@@ -53,6 +53,18 @@ use rusqlite::{
 /// import type { VectorStore } from './vector_store.ts';
 /// ```
 use super::VectorStore;
+/// Import the set that answers whether a text was compared.
+/// What:
+///     `HashSet` keeps each value once with no order;
+///     its sibling `BTreeSet` keeps sorted order.
+/// Why:
+///     The report asks for every current passage whether its text is in the set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: new Set<string>().
+/// ```
+use std::collections::HashSet;
 
 /// What:
 ///     One directional reranker score ready to store.
@@ -212,6 +224,106 @@ impl VectorStore {
             path: self.path.clone(),
             command: self.command,
         }));
+    }
+
+    /// What:
+    ///     Hands over the averaged score of every two texts that a model scored in both directions.
+    /// Why:
+    ///     The report needs all of them once,
+    ///     which one ordered pass over the table answers in seconds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// visitAverageScores(model: string, instruction: string, visit: (first: Uint8Array, second: Uint8Array, average: number) => void): void
+    /// ```
+    pub(crate) fn visit_average_scores<Visit>(
+        &self,
+        model: &str,
+        instruction: &str,
+        mut visit: Visit,
+    ) -> Result<(), String>
+    where
+        // `FnMut` is a function that may change what it captured, here the caller's lists.
+        Visit: FnMut([u8; 32], [u8; 32], f64),
+    {
+        // Version 1 databases have no score table, so there is nothing to visit.
+        if self.schema_version_value < 2 {
+            return Ok(());
+        }
+        // One closure builds the message for each of the failures of this query.
+        let failed = |error: rusqlite::Error| -> String {
+            return format!(
+                "{}: cannot read the stored rerank scores: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                self.path.display(),
+                self.command
+            );
+        };
+        let mut statement = self
+            .connection
+            .prepare(
+                "SELECT forward.query_sha256, forward.document_sha256, (forward.score + backward.score) / 2
+                 FROM rerank_scores AS forward
+                 JOIN rerank_scores AS backward
+                   ON backward.model = forward.model
+                  AND backward.instruction = forward.instruction
+                  AND backward.query_sha256 = forward.document_sha256
+                  AND backward.document_sha256 = forward.query_sha256
+                 WHERE forward.model = ?1
+                   AND forward.instruction = ?2
+                   AND forward.query_sha256 < forward.document_sha256",
+            )
+            .map_err(failed)?;
+        let mut rows = statement
+            .query(params![model, instruction])
+            .map_err(failed)?;
+        while let Some(row) = rows.next().map_err(failed)? {
+            let first: [u8; 32] = row.get(0).map_err(failed)?;
+            let second: [u8; 32] = row.get(1).map_err(failed)?;
+            let average: f64 = row.get(2).map_err(failed)?;
+            visit(first, second, average);
+        }
+        return Ok(());
+    }
+
+    /// What:
+    ///     Answers which texts a model was asked about as the query.
+    /// Why:
+    ///     `score` asks about every passage it compares,
+    ///     so a text that is not in this set was never compared.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// queriesOf(model: string, instruction: string): Set<Uint8Array>
+    /// ```
+    pub(crate) fn queries_of(
+        &self,
+        model: &str,
+        instruction: &str,
+    ) -> Result<HashSet<[u8; 32]>, String> {
+        let mut queries: HashSet<[u8; 32]> = HashSet::new();
+        if self.schema_version_value < 2 {
+            return Ok(queries);
+        }
+        let failed = |error: rusqlite::Error| -> String {
+            return format!(
+                "{}: cannot read which texts have rerank scores: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                self.path.display(),
+                self.command
+            );
+        };
+        let mut statement = self
+            .connection
+            .prepare(
+                "SELECT DISTINCT query_sha256 FROM rerank_scores WHERE model = ?1 AND instruction = ?2",
+            )
+            .map_err(failed)?;
+        let mut rows = statement
+            .query(params![model, instruction])
+            .map_err(failed)?;
+        while let Some(row) = rows.next().map_err(failed)? {
+            queries.insert(row.get(0).map_err(failed)?);
+        }
+        return Ok(queries);
     }
 
     /// What:
