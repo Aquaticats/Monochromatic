@@ -42,8 +42,14 @@ and never run a part first when the whole runs anyway.
 `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml`
 have a `tests` job beside their builds.
 It runs `.github/actions/release-rust-tests/action.yml`,
-which tests the released product's Rust crates on an `ubuntu-latest` runner
-with the steps of the `rust-tests` job of `push-checks.yml` in the same order:
+which tests the released product's Rust crates on the Linux runner its caller gives it:
+`ubuntu-latest` for the music player,
+and a 16-processor,
+32 GiB Namespace Ubuntu 24.04 machine for the IDE,
+prepared by `.github/actions/namespace-machine-setup` with no cache volume and the privileged container feature
+(while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+the IDE uses `ubuntu-latest` too).
+The steps are those of the `rust-tests` job of `push-checks.yml` in the same order:
 the task setup,
 the step program that names the product's crates from the checked-out commit,
 the runner needs step,
@@ -274,6 +280,27 @@ so a release waits for the slower of its builds and its tests.
   ([run 51946334011](https://github.com/Aquaticats/Monochromatic/actions/runs/51946334011)).
   The old proof job took 29 minutes at worst,
   5 minutes longer than its builds alone.
+  With all three on Namespace machines,
+  in dry run
+  [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
+  the `tests` job took 11 min 23 s,
+  the x64 build 7 min 44 s and the arm64 build 19 min 40 s;
+  the whole run took 21 min 42 s against 38 min 34 s in trial run 51938422124,
+  16 min 52 s less and past the owner's twelve-minute bar.
+  The arm64 build set the release time.
+  At 16 units a minute the three jobs spent about 620 unit minutes.
+  So the arm64 build went back to GitHub's runner,
+  which took 20 min 3 s for it in run 51938422124:
+  building its images takes more than twice as long on the Namespace machine,
+  and the release comes no later for half the units.
+  The first Namespace dry run,
+  [52000722095](https://github.com/Aquaticats/Monochromatic/actions/runs/52000722095),
+  failed because the machine setup installed `passt` but not `slirp4netns`,
+  which podman build asks for;
+  `package/monorepo-task/core-exec/src/namespace-machine-setup-machine.ts` installs it now.
+  In that run one checkout took 17 minutes,
+  so the workflow sets `GIT_HTTP_LOW_SPEED_LIMIT` and `GIT_HTTP_LOW_SPEED_TIME`
+  and git starts a slow transfer again.
 - Music player:
   the measured Rust tests took 19 minutes
   ([run 51766589841](https://github.com/Aquaticats/Monochromatic/actions/runs/51766589841),

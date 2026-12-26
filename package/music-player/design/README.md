@@ -413,6 +413,18 @@ or verification result,
 update [`HANDOFF.md`](HANDOFF.md) immediately.
 Do not defer the handover update until the end of a session.
 
+## Checks at GitHub
+
+The push checks run this package's tests and its lint tasks that need only Node.
+A new lint task of that kind runs there by itself.
+
+GitHub's checkout holds pointers in place of the pictures,
+because the repository keeps them in Git LFS.
+A test or lint task that reads a picture needs that picture named in this package's `lfs:` entry in
+`package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts`.
+Without it the task finds the pointer's text there,
+not the picture.
+
 ## Historical source
 
 The imported archive remains represented by the original root documents,

@@ -30,6 +30,59 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## Format the configuration files once, or drop the check that wants them formatted
+
+Put here on 2026-12-26 by the session that sets up CI.
+**Written by Claude**.
+
+`dprint` is the program that gives TOML,
+JSON,
+YAML,
+CSS,
+HTML and SVG files one layout.
+The task `//:lint.dprint` says which files do not have it.
+No job has ever run that task,
+so nobody saw its answer:
+1,244 files on 2026-12-26,
+among them 563 drawings (SVG),
+221 JSON,
+138 TOML,
+130 HTML,
+42 YAML and 19 CSS files.
+Until this is answered the task stays as it is,
+named in the list of tasks no job runs.
+
+- **Format the configuration files once and check them from then on (recommended).**
+  TOML,
+  JSON,
+  YAML and CSS are formatted in one commit,
+  drawings and HTML pages are left out,
+  and every push that changes such a file is checked.
+  For it:
+  these are the files people and agents edit by hand,
+  and the check takes seconds.
+  Against it:
+  one commit changes about 420 files,
+  and branches that are being written then can conflict with it.
+- **Drop the check.**
+  `//:format` still formats when somebody runs it.
+  For it:
+  nothing to do and no conflicts.
+  Against it:
+  the layout of these files keeps drifting,
+  and no push says so.
+- **Format everything.**
+  For it:
+  one rule with no exception.
+  Against it:
+  693 drawings and pages change as well,
+  which nobody edits by hand line by line.
+
+Ranking:
+format the configuration files > drop the check > format everything,
+because a check on files people edit saves later noise for one commit's price,
+and changing the drawings buys nothing that dropping the check would lose.
+
 ## May GitHub ask before it runs a workflow for any outside contributor
 
 Put here on 2026-12-26 by the session that moves the push checks to Namespace machines.

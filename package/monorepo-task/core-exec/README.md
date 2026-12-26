@@ -1272,6 +1272,8 @@ A release workflow of another product can run these as they are:
   `tag` and `tag_exists`.
 - `src/check-runner-architecture.ts`,
   `src/free-runner-disk-space.ts` and `src/record-rust-toolchain-of-container-image.ts`.
+  `free-runner-disk-space.ts` removes only the named folders the machine has;
+  a folder it lacks is named and left alone.
 - `src/check-tracked-files-unchanged.ts`,
   `src/check-program-version-line.ts`,
   `src/check-shared-libraries-and-glibc-floor.ts` and `src/write-license-notices-of-program.ts`.
@@ -1455,7 +1457,8 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   installs `podman`,
   `crun`,
   `fuse-overlayfs`,
-  `uidmap` and `passt` beside the base packages `ninja-build` and `strace`,
+  `uidmap`,
+  `passt` and `slirp4netns` beside the base packages `ninja-build` and `strace`,
   creates
   `/dev/net/tun` as character device 10:200 with mode 0666,
   and prints one warning line naming
@@ -1938,6 +1941,7 @@ no reviewer from another vendor has read it.
   then runs the scan,
   the lint of the changed static files,
   the four drift checks,
+  the root lint tasks after the dependency preparation,
   `catalog-specifiers` when the plan selects it,
   and the container-limit ledger test,
   which reads every tracked file.
@@ -2716,7 +2720,9 @@ is read by its content instead,
 as "A change of the root `BUILD`" says.
 The daily run lints every package whatever changed.
 Of the changed packages and their dependents,
-only those whose `BUILD` file declares a `lint.oxlint` task are listed.
+only those whose `BUILD` file declares an Oxlint task,
+chosen by what its targets run,
+are listed.
 A red package that no longer declares it stays listed and stays red;
 one that left the tree is let go.
 A leg whose list names no package fails and records nothing,
@@ -2928,8 +2934,15 @@ check and verify task the package declares,
 one after another,
 after the unit tests
 (what a test task is:
-["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)).
+["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)),
+and every other lint task the package declares
+whose own targets all run Node and do no work with `cargo`,
+Oxlint,
+the repository linter or Podman,
+that a task it already runs does not cover,
+after those tests and before the window test.
 A task added later runs with nothing else changed.
+The Oxlint job runs every Oxlint task a package declares.
 Not run here:
 a task that does any of its work with `cargo`;
 the target named `test`,
@@ -3179,7 +3192,7 @@ and an unknown `types` entry).
 Only the type check reported an error in a file under a folder Oxlint ignores (`src/logs/`),
 and no tracked source file lay in such a folder that day.
 What the type check adds is therefore:
-packages with a `lint.types` target and no `lint.oxlint` one,
+packages with a `lint.types` target and no Oxlint task,
 files Oxlint ignores,
 diagnostics a dependency's source gets under its consumer's compiler options,
 and the package's own declared check run as it declares it.
@@ -5759,12 +5772,15 @@ the Android app's host checks (Clippy,
 Detekt and Android Lint),
 the Playwright tasks of the browser tests job and the drift checks' tasks;
 the type checks of the package tests job;
-the Oxlint tasks of each package whose `BUILD` file declares `lint.oxlint`;
+the Oxlint tasks of each package whose `BUILD` file declares one,
+chosen by what its targets run;
 the Rust lint job's Clippy tasks (`lint.clippy`,
 `lint.clippy.windows`,
 or `lint.types` where it runs Clippy),
 and every other lint task of such a crate that does nothing but `cargo check` or Clippy,
-which that Clippy covers (`ci-push-checks-lint-tasks-clippy-covers.ts`),
+does the same body work as a lint task a job runs,
+or whose inline Node script only runs Cargo `check` or `clippy` through `runCargo`,
+which that job's run covers (`ci-push-checks-lint-tasks-clippy-covers.ts`),
 its Clippy runs for the Windows and macOS code
 and its `format.rust.check` checks;
 the repository linter tasks whose name is `lint.monochromatic-lint`;
@@ -5829,6 +5845,37 @@ the error then names the missing target and not the line
 not in the plan step).
 On 2026-12-24 a line cut in one `BUILD` file left Pants unable to read that package,
 and no check named it.
+
+### The root lint tasks
+
+The quick job runs five root lint tasks through their Pants targets after `//:prepare.pnpm`:
+`//:lint.agents-rules`,
+`//:lint.chromapm-cache-folder-names`,
+`//:lint.forced-removal-record-amendments`,
+`//:lint.pnpm-overrides` and
+`//:lint.skills`.
+Each is a quick check in `src/ci-push-checks-catalogue.data.ts` with the paths its task reads,
+its own marker,
+one step,
+one record step and one quick-job output.
+`//:lint.skills` is a `run_shell_command` target,
+so its step runs `pants --no-pantsd run //:lint.skills`.
+`//:lint.chromapm-cache-folder-names` reads every tracked file and runs on every push.
+The others start when their reads change:
+`AGENTS.md`,
+the skills,
+package README and doc Markdown and `forbidden-strings.append.txt` for `//:lint.agents-rules`;
+the two decision records and the two build files for `//:lint.forced-removal-record-amendments`;
+`pnpm-workspace.yaml`,
+`pnpm-lock.yaml` and `**/package.json` for `//:lint.pnpm-overrides`;
+and `.agents/skills/` for `//:lint.skills`.
+
+Two root lint tasks run in no job,
+each with its reason in `src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
+`//:lint.dprint`,
+which is red over files nobody has decided to format,
+and `//:lint.oxlint`,
+the sweep over the whole tree for a changed rule.
 
 ### The semantics markers
 
@@ -6260,6 +6307,12 @@ and `.github/actions/release-rust-tests/action.yml` runs the steps of the push c
 in the same order,
 saving no cache and writing no record step.
 
+- The IDE release's `tests` job and both legs of its `build` job run on Namespace machines of 16 processors and 32 GiB,
+  Ubuntu 24.04 with the privileged container feature and no cache volume or cache label,
+  and every run stays on GitHub's runner while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
+  `.github/actions/namespace-machine-setup` prepares each machine with `caches: 'false'` and `containers: 'true'`.
+  The container bound follows the machine through `package/ide/app/bin/container-bounds-for-ci-runner.ts`.
+  The music player's `tests` job stays on `ubuntu-latest`.
 - The IDE release tests `package/ide/app` and every crate it reaches;
   the music player release tests `package/music-player/desktop-app`,
   `package/music-player/android-app` and every crate they reach.

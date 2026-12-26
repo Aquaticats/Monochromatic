@@ -1143,12 +1143,12 @@ await describe({
       name: 'this repository\'s own root BUILD',
       children: [
         it({
-          name: 'counts a package\'s other test tasks among what its run reaches',
+          name: 'counts a package\'s other test tasks and other lint tasks among what its run reaches',
           fn: async () => {
             const [first,] = TESTABLE.tested
               .values();
             if (first === undefined) throw new Error('the repository holds no package the check tests',);
-            expect(packageTestStartsOf({
+            const starts = packageTestStartsOf({
               folder: 'package/demo/one',
               testable: {
                 ...TESTABLE,
@@ -1157,10 +1157,13 @@ await describe({
                   {
                     ...first,
                     testTasks: ['//package/demo/one:test:scripts',],
+                    lintTasks: ['//package/demo/one:lint:cover',],
                   },
                 ],],),
               },
-            },),).toContain('//package/demo/one:test.scripts',);
+            },);
+            expect(starts,).toContain('//package/demo/one:test.scripts',);
+            expect(starts,).toContain('//package/demo/one:lint.cover',);
           },
         },),
         it({

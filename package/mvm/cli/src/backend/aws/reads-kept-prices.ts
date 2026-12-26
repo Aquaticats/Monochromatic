@@ -43,7 +43,7 @@ import {
   onDemandPricesOf,
   type AwsOnDemandPrice,
 } from './records-on-demand.ts';
-import { runAws, } from './runner.ts';
+import { readAws, } from './read-aws.ts';
 
 //region Constants
 
@@ -161,7 +161,7 @@ export async function readSpotPrices({
     /**
      What Amazon answered now.
      */
-    const prices = spotPricesOf(await runAws({
+    const prices = spotPricesOf(await readAws({
       args: [
         'ec2',
         'describe-spot-price-history',
@@ -313,7 +313,7 @@ export async function readOnDemandPrices({
     /**
      The prices Amazon answered now.
      */
-    const prices = onDemandPricesOf(await runAws({
+    const prices = onDemandPricesOf(await readAws({
       args: [
         'pricing',
         'get-products',
