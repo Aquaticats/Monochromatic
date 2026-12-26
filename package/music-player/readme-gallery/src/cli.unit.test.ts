@@ -77,7 +77,7 @@ registerHooks({
   },
 });
 process.on('exit', function writeLoaded() {
-  writeFileSync(process.env.${LOADED_MODULES_ENV}, loaded.join('\n'));
+  writeFileSync(process.env.${LOADED_MODULES_ENV}, loaded.join('\\n'));
 });
 `;
 
@@ -94,6 +94,11 @@ const REFUSALS = [
     name: 'an unknown first word',
     args: ['no-such-word',],
     expected: ['no-such-word',],
+  },
+  {
+    name: '--help',
+    args: ['--help',],
+    expected: ["Unknown option '--help'",],
   },
   {
     name: 'a wrong option',
@@ -135,7 +140,7 @@ await describe({
       },
     },),
     it({
-      name: 'the words it takes, an unknown first word and a wrong option load no command module',
+      name: 'the words it takes, an unknown first word, --help and a wrong option load no command module',
       fn: async () => {
         await using folder = await usingTempDirectory({ prefix: 'gallery-refusals-loaded-modules-', },);
         /**
