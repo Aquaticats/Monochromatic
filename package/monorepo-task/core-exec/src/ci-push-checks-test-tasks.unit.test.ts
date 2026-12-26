@@ -866,8 +866,9 @@ run_shell_command(
               tasks: [
                 '//package/*/*:test.wayland',
                 '//package/a/b:test.{one,two.three}',
-                { task: '//package/a/b:inspect.bundle', needs: 'slint-viewer', },
+                '//package/a/b:inspect.bundle',
               ],
+              needs: { '//package/a/b:inspect.bundle': 'slint-viewer', },
             },];
             const programs = [{
               task: '//package/a/b:test.sweep',

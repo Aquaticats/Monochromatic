@@ -32,22 +32,6 @@ export const TEST_TASK_LIST_PATHS: readonly string[] = [
 //region Shapes
 
 /**
- One member of a group of tasks no job runs: an address or glob, or an address with what it would need to run.
- */
-export type TestTaskNoJobRun =
-  | string
-  | {
-    /**
-     The Pants address or glob over addresses.
-     */
-    readonly task: string;
-    /**
-     What the task would need to run in a job: the tools and time a record gives.
-     */
-    readonly needs: string;
-  };
-
-/**
  Test, lint and inspection tasks that one thing keeps out of every job.
  */
 export type TestTasksNoJobRuns = {
@@ -57,9 +41,12 @@ export type TestTasksNoJobRuns = {
   readonly reason: string;
   /**
    Pants addresses, as `//package/a/b:test.x`, or globs over them. A `*` does not cross a `/`, and `{a,b}` is either.
-   A member of the group whose reason is that no job runs it yet also says what it would need.
    */
-  readonly tasks: readonly TestTaskNoJobRun[];
+  readonly tasks: readonly string[];
+  /**
+   What each member would need to run in a job, by member, for the group whose reason is that no job runs it yet.
+   */
+  readonly needs?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -140,10 +127,10 @@ export function isListedTestTask({
     return program.task === address;
   },) || groups.some(function namesIt(group: TestTasksNoJobRuns,): boolean {
     return group.tasks
-      .some(function names(member: TestTaskNoJobRun,): boolean {
+      .some(function names(member: string,): boolean {
         return isNamedBy({
           address,
-          member: typeof member === 'string' ? member : member.task,
+          member,
         },);
       },);
   },);

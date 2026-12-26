@@ -21,7 +21,6 @@ import {
   isListedTestTask,
   isNamedBy,
   TEST_TASK_LIST_PATH,
-  type TestTaskNoJobRun,
   type TestTaskRunAsAProgram,
   type TestTasksNoJobRuns,
 } from './ci-push-checks-test-tasks-no-job-runs.ts';
@@ -292,11 +291,7 @@ export async function checkTestTasks({
    */
   const ofGroups = groups.flatMap(function findingsOfGroup(group: TestTasksNoJobRuns,): readonly TestTaskFinding[] {
     return group.tasks
-      .flatMap(function findingsOfMember(memberEntry: TestTaskNoJobRun,): readonly TestTaskFinding[] {
-        /**
-         The address or glob the member spells.
-         */
-        const member = typeof memberEntry === 'string' ? memberEntry : memberEntry.task;
+      .flatMap(function findingsOfMember(member: string,): readonly TestTaskFinding[] {
         /**
          The tasks the member names.
          */

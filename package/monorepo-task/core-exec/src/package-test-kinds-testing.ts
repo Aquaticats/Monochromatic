@@ -29,7 +29,6 @@ export {
   isNamedBy,
   TEST_TASK_LIST_PATH,
   TEST_TASK_LIST_PATHS,
-  type TestTaskNoJobRun,
   type TestTaskRunAsAProgram,
   type TestTasksNoJobRuns,
 } from './ci-push-checks-test-tasks-no-job-runs.ts';

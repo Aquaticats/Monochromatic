@@ -271,7 +271,9 @@ export function tasksJobsRun({
   /**
    What the Rust lint job runs: each crate's Clippy targets, Windows Clippy target included, and its format check.
    */
-  const rustLintTasks = [...cargoFolders,].filter(isRustLintCrateFolder,)
+  const rustLintTasks = [...cargoFolders,].filter(function isRustLintCrate(folder: string,): boolean {
+    return isRustLintCrateFolder(folder,);
+  },)
     .flatMap(function lintTargetsOfCrate(folder: string,): readonly string[] {
       /**
        The lint targets of the crate's `BUILD` file.

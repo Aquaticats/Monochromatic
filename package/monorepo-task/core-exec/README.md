@@ -5778,7 +5778,7 @@ A member is a Pants address or a glob over addresses
 (`*` does not cross a `/`,
 `{a,b}` is either),
 so a group found by name or folder takes a new task of the same kind without an edit.
-A member of the group `no job runs it yet` also names what it would need to run in a job:
+The group `no job runs it yet` keeps a `needs` entry for each member saying what it would need to run in a job:
 its tools,
 and its time where a record gives one.
 The crate test tasks `ci-push-checks-rust-tests-exemptions.data.ts` leaves out count as listed.
