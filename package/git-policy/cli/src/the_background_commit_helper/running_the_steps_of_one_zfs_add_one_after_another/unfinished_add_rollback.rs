@@ -254,7 +254,17 @@ pub(super) fn roll_back_the_unfinished_add(
             Err(reason) => return Err(reason),
         }
     };
-    destroy_the_adds_origin_snapshot(&device, &record)?;
+    if let Err(reason) = destroy_the_adds_origin_snapshot(&device, &record) {
+        let mount_path: PathBuf = crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path(record.nonce.as_str());
+        if mount_path.is_dir() {
+            return Err(format!(
+                "the origin snapshot `{}` is held by its mount at {}, and the next sweep takes that mount away; after it runs, the next `git worktree add` or `git worktree remove` finishes the snapshot's destroy ({reason})",
+                record.origin_snapshot,
+                mount_path.display()
+            ));
+        }
+        return Err(reason);
+    }
     let registration: PathBuf = record.registration_path().unwrap_or_default();
     match (clone_guid_for_proof, registration.is_dir()) {
         (Some(guid), true) => {
@@ -312,7 +322,7 @@ pub(super) fn roll_back_the_unfinished_add(
     }
     remove_capture(home_path, slot.as_str());
     remove_kept_path(home_path, slot.as_str());
-    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::remove_lists_for_slot(home_path, slot.as_str());
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(home_path, slot.as_str());
     remove_settle_marker(home_path, slot.as_str())?;
     let to: RemovalsToMake<'_> = RemovalsToMake {
         common_dir,

@@ -207,6 +207,16 @@ pub(crate) fn say_falling_back_to_the_older_way(
 }
 
 /// What:
+///  Whether the pool said a named clone or snapshot does not exist.
+/// Why:
+///  Below phase `mounted`,
+///  a recorded clone or snapshot the pool says does not exist is one not made yet,
+///  so the moment between a destroy and the record's next write is read as that.
+pub(crate) fn the_pool_says_the_object_is_not_there(reason: &str) -> bool {
+    return reason.contains("ENOENT") || reason.contains("No such file or directory");
+}
+
+/// What:
 ///  Persist one phase of the record and flush it.
 /// Why:
 ///  Every write of this record is flushed,

@@ -106,6 +106,9 @@
 //!   the folder,
 //!   the four name forms and the plan folder.
 //!
+//! - `leave_out_list_names.rs`:
+//!   the name scheme and removal of the leave-out lists kept beside a slot's binding.
+//!
 //! - `add_state_commands.rs`:
 //!   the command each state names.
 //!
@@ -240,6 +243,8 @@ pub mod record_refusal;
 pub mod registration_finder;
 
 pub mod registration_home;
+
+pub mod leave_out_list_names;
 
 pub mod registration_recipe;
 

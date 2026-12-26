@@ -18,25 +18,32 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     ChangedPath,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+    mode_is_folder,
+    write_kept_list_atomically,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
     LEAVE_OUT_RULES_VERSION,
     KeptLeftOut,
     KeptList,
     ObjectIdentity,
-    SnapshotIdentity,
     decode_kept_list,
     encode_kept_list,
-    mode_is_folder,
     read_kept_list,
-    write_kept_list_atomically,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    SnapshotIdentity,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
+    leave_outs_from_kept_list_and_changes,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::{
     LeaveOutAnswer,
     LeaveOutWork,
     LeftOutFolder,
     ListedChild,
     TreeOfTheSnapshot,
-    leave_outs_from_kept_list_and_changes,
 };
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_leave_outs::list_route_is_used;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::collections::{
@@ -491,6 +498,59 @@ struct ModelTree<'a> {
     tree: &'a SnapshotTree,
 }
 
+/// A model tree whose moved left-out folders are already gone from a resumed clone.
+struct PrunedModelTree<'a> {
+    /// The whole model.
+    inner: ModelTree<'a>,
+    /// The left-out paths this clone already lost to the earlier add's moves.
+    hidden: BTreeSet<Vec<u8>>,
+}
+
+impl TreeOfTheSnapshot for PrunedModelTree<'_> {
+    fn children_of(
+        &mut self,
+        relative: &[u8],
+    ) -> Result<Vec<ListedChild>, String> {
+        return self.inner.children_of(relative);
+    }
+
+    fn contains_folder(
+        &mut self,
+        relative: &[u8],
+    ) -> Result<bool, String> {
+        for hidden in &self.hidden {
+            if relative == hidden.as_slice() || below(relative, hidden.as_slice()) {
+                return Ok(false);
+            }
+        }
+        return self.inner.contains_folder(relative);
+    }
+
+    fn identity_of(
+        &mut self,
+        relative: &[u8],
+    ) -> Result<ObjectIdentity, String> {
+        return self.inner.identity_of(relative);
+    }
+}
+
+/// What the seeded random rounds covered.
+#[derive(Default)]
+struct MoveCounts {
+    /// Moves out of `.git`.
+    out_of_git: usize,
+    /// Moves out of the trash.
+    out_of_trash: usize,
+    /// Moves into `.git`.
+    into_git: usize,
+    /// Moves into the trash.
+    into_trash: usize,
+    /// Registrations removed while their folder stayed.
+    registration_gone: usize,
+    /// Simulated killed and resumed adds checked against the complete list.
+    resumed_add: usize,
+}
+
 impl TreeOfTheSnapshot for ModelTree<'_> {
     fn children_of(
         &mut self,
@@ -664,14 +724,41 @@ fn random_name(
     return random.pick(names).as_bytes().to_vec();
 }
 
+/// A hidden path the random rounds never move or remove by another kind of change.
+fn is_protected_hidden(path: &[u8]) -> bool {
+    let trash: &[u8] = b".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    return path == b".git"
+        || path == b".git/objects"
+        || path == b".git/worktrees"
+        || path == b".git/worktrees/registered"
+        || path == b".claude"
+        || path == b".claude/cli-git-trash"
+        || path == trash
+        || path == b".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/d0/.gradle";
+}
+
+/// Whether a folder holds a descendant the rule leaves out.
+fn holds_a_rule_named_descendant(
+    tree: &SnapshotTree,
+    path: &[u8],
+) -> bool {
+    for node in tree.nodes.keys() {
+        if below(node.as_slice(), path) && Prune::main_checkout().skips_path(node.as_slice()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// Apply one random change to the tree.
 fn one_change(
     tree: &mut SnapshotTree,
     random: &mut Random,
     _tracked: &HashSet<Vec<u8>>,
+    counts: &mut MoveCounts,
 ) {
     let folders: Vec<Vec<u8>> = tree.folders();
-    match random.below(10) {
+    match random.below(13) {
         0 => {
             let parent: Vec<u8> = random.pick(folders.as_slice()).clone();
             let name: Vec<u8> = random_name(random, false);
@@ -696,7 +783,15 @@ fn one_change(
             }
         }
         3 => {
-            let nodes: Vec<Vec<u8>> = tree.nodes.keys().cloned().collect();
+            let nodes: Vec<Vec<u8>> = tree
+                .nodes
+                .keys()
+                .filter(|path| return !is_protected_hidden(path.as_slice()))
+                .cloned()
+                .collect();
+            if nodes.is_empty() {
+                return;
+            }
             let path: Vec<u8> = random.pick(nodes.as_slice()).clone();
             tree.remove_path(path.as_slice());
         }
@@ -713,24 +808,34 @@ fn one_change(
             if tree.nodes.contains_key(new.as_slice()) || new.as_slice() == old.as_slice() {
                 return;
             }
-            if old == b".git" || old == b".claude" {
+            if is_protected_hidden(old.as_slice()) {
                 return;
             }
             tree.rename_path(old.as_slice(), new.as_slice());
         }
         5 => {
-            let folders2: Vec<Vec<u8>> = tree.folders();
-            let path: Vec<u8> = random.pick(folders2.as_slice()).clone();
-            if !path.is_empty() {
-                tree.replace_folder(path.as_slice(), false);
+            let folders2: Vec<Vec<u8>> = tree
+                .folders()
+                .into_iter()
+                .filter(|path| return !path.is_empty() && !is_protected_hidden(path.as_slice()))
+                .collect();
+            if folders2.is_empty() {
+                return;
             }
+            let path: Vec<u8> = random.pick(folders2.as_slice()).clone();
+            tree.replace_folder(path.as_slice(), false);
         }
         6 => {
-            let folders2: Vec<Vec<u8>> = tree.folders();
-            let path: Vec<u8> = random.pick(folders2.as_slice()).clone();
-            if !path.is_empty() {
-                tree.replace_folder(path.as_slice(), true);
+            let folders2: Vec<Vec<u8>> = tree
+                .folders()
+                .into_iter()
+                .filter(|path| return !path.is_empty() && !is_protected_hidden(path.as_slice()))
+                .collect();
+            if folders2.is_empty() {
+                return;
             }
+            let path: Vec<u8> = random.pick(folders2.as_slice()).clone();
+            tree.replace_folder(path.as_slice(), true);
         }
         7 => {
             let files: Vec<Vec<u8>> = tree
@@ -758,11 +863,147 @@ fn one_change(
                 tree.touch(path.as_slice());
             }
         }
-        _ => {
+        9 => {
             let folders2: Vec<Vec<u8>> = tree.folders();
             let path: Vec<u8> = random.pick(folders2.as_slice()).clone();
             if !path.is_empty() {
                 tree.touch(path.as_slice());
+            }
+        }
+        10 => {
+            let from_git: bool = counts.out_of_git <= counts.out_of_trash;
+            let hidden_parent: Vec<u8> = if from_git {
+                b".git/objects".to_vec()
+            } else {
+                b".claude/cli-git-trash".to_vec()
+            };
+            let mut hidden: Vec<Vec<u8>> = tree
+                .folders()
+                .into_iter()
+                .filter(|path| {
+                    let hidden_side: bool = if from_git {
+                        below(path.as_slice(), b".git")
+                    } else {
+                        below(path.as_slice(), b".claude/cli-git-trash")
+                    };
+                    return hidden_side && holds_a_rule_named_descendant(tree, path.as_slice());
+                })
+                .collect();
+            if hidden.is_empty() {
+                if !tree.nodes.contains_key(hidden_parent.as_slice()) {
+                    return;
+                }
+                let folder: Vec<u8> = join_bytes(
+                    hidden_parent.as_slice(),
+                    format!("hidden-{}", random.below(1_000)).as_bytes(),
+                );
+                if tree.nodes.contains_key(folder.as_slice()) {
+                    return;
+                }
+                tree.make_folder(folder.clone());
+                tree.make_folder(join_bytes(folder.as_slice(), b".gradle"));
+                hidden.push(folder);
+            }
+            let visible: Vec<Vec<u8>> = tree
+                .folders()
+                .into_iter()
+                .filter(|path| {
+                    return path.as_slice() != b".git"
+                        && path.as_slice() != b".claude/cli-git-trash"
+                        && !below(path.as_slice(), b".git")
+                        && !below(path.as_slice(), b".claude/cli-git-trash");
+                })
+                .collect();
+            if visible.is_empty() {
+                return;
+            }
+            let old: Vec<u8> = random.pick(hidden.as_slice()).clone();
+            let parent: Vec<u8> = random.pick(visible.as_slice()).clone();
+            if parent == old || below(parent.as_slice(), old.as_slice()) {
+                return;
+            }
+            let new: Vec<u8> = join_bytes(
+                parent.as_slice(),
+                format!("restored-{}", random.below(1_000)).as_bytes(),
+            );
+            if tree.nodes.contains_key(new.as_slice()) {
+                return;
+            }
+            tree.rename_path(old.as_slice(), new.as_slice());
+            if from_git {
+                counts.out_of_git += 1;
+            } else {
+                counts.out_of_trash += 1;
+            }
+        }
+        11 => {
+            let into_git: bool = counts.into_git <= counts.into_trash;
+            let mut visible: Vec<Vec<u8>> = tree
+                .folders()
+                .into_iter()
+                .filter(|path| {
+                    return !path.is_empty()
+                        && path.as_slice() != b".claude"
+                        && path.as_slice() != b".git"
+                        && path.as_slice() != b".claude/cli-git-trash"
+                        && !below(path.as_slice(), b".git")
+                        && !below(path.as_slice(), b".claude/cli-git-trash")
+                        && holds_a_rule_named_descendant(tree, path.as_slice());
+                })
+                .collect();
+            if visible.is_empty() {
+                let folder: Vec<u8> = format!("visible-{}", random.below(1_000)).into_bytes();
+                if tree.nodes.contains_key(folder.as_slice()) {
+                    return;
+                }
+                tree.make_folder(folder.clone());
+                tree.make_folder(join_bytes(folder.as_slice(), b".gradle"));
+                visible.push(folder);
+            }
+            let hidden_parents: Vec<Vec<u8>> = tree
+                .folders()
+                .into_iter()
+                .filter(|path| {
+                    let side: bool = if into_git {
+                        path.as_slice() == b".git"
+                            || path.as_slice() == b".git/objects"
+                            || path.as_slice() == b".git/worktrees"
+                    } else {
+                        path.as_slice() == b".claude/cli-git-trash"
+                            || below(path.as_slice(), b".claude/cli-git-trash")
+                    };
+                    return side && !path.is_empty();
+                })
+                .collect();
+            if hidden_parents.is_empty() {
+                return;
+            }
+            let old: Vec<u8> = random.pick(visible.as_slice()).clone();
+            let parent: Vec<u8> = random.pick(hidden_parents.as_slice()).clone();
+            if parent == old || below(parent.as_slice(), old.as_slice()) {
+                return;
+            }
+            let new: Vec<u8> = join_bytes(
+                parent.as_slice(),
+                format!("hidden-{}", random.below(1_000)).as_bytes(),
+            );
+            if tree.nodes.contains_key(new.as_slice()) {
+                return;
+            }
+            tree.rename_path(old.as_slice(), new.as_slice());
+            if into_git {
+                counts.into_git += 1;
+            } else {
+                counts.into_trash += 1;
+            }
+        }
+        _ => {
+            if tree
+                .nodes
+                .contains_key(b".git/worktrees/registered".as_slice())
+            {
+                tree.remove_path(b".git/worktrees/registered");
+                counts.registration_gone += 1;
             }
         }
     }
@@ -776,7 +1017,7 @@ fn one_change(
 #[test]
 fn random_changed_trees_always_give_what_the_full_walk_gives() {
     const SEED: u64 = 0x1eaf_2026_1226;
-    const ROUNDS: usize = 80;
+    const ROUNDS: usize = 240;
     println!("SEED={SEED}");
     let root: PathBuf = fixture("leave-out-kept-list-random");
     let mut tree: SnapshotTree = SnapshotTree::new(root.as_path());
@@ -805,6 +1046,16 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
         "deep/a",
         "deep/b",
         "deep/c",
+        ".git",
+        ".git/objects",
+        ".git/objects/pack",
+        ".git/objects/saved",
+        ".git/worktrees",
+        ".git/worktrees/registered",
+        ".claude/cli-git-trash",
+        ".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        ".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/d0",
+        "registered",
     ];
     for folder in starting_folders {
         let path: Vec<u8> = folder.as_bytes().to_vec();
@@ -816,6 +1067,11 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
     tree.make_file(b"pkg/Cargo.toml".to_vec(), b"[package]\n");
     tree.make_file(b"tracked.txt".to_vec(), b"tracked\n");
     tree.make_file(b"other/.git".to_vec(), b"gitdir: x\n");
+    tree.make_file(b"registered/.git".to_vec(), b"gitdir: x\n");
+    tree.make_folder(b".git/objects/saved/.gradle".to_vec());
+    tree.make_folder(
+        b".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/d0/.gradle".to_vec(),
+    );
     let mut tracked: HashSet<Vec<u8>> = HashSet::new();
     tracked.insert(b"tracked.txt".to_vec());
     tracked.insert(b"src".to_vec());
@@ -827,11 +1083,12 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
         full_list(&tree, &tracked, snapshot);
     let mut from_list: usize = 0;
     let mut walked: usize = 0;
+    let mut counts: MoveCounts = MoveCounts::default();
     for round in 0..ROUNDS {
         let old_nodes: BTreeMap<Vec<u8>, Node> = tree.nodes.clone();
         let changes_count: usize = 1 + random.below(3);
         for _index in 0..changes_count {
-            one_change(&mut tree, &mut random, &tracked);
+            one_change(&mut tree, &mut random, &tracked, &mut counts);
         }
         let changes: Vec<ChangedPath> = tree.changes_from(&old_nodes);
         let next_snapshot: SnapshotIdentity = SnapshotIdentity {
@@ -887,11 +1144,82 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
             }
         }
         snapshot = next_snapshot;
+        if !list.entries.is_empty() {
+            let lost: Vec<u8> = list.entries[random.below(list.entries.len())]
+                .relative
+                .clone();
+            let mut hidden: BTreeSet<Vec<u8>> = BTreeSet::new();
+            hidden.insert(lost);
+            if list_route_is_used(true, true) {
+                let mut pruned: PrunedModelTree<'_> = PrunedModelTree {
+                    inner: ModelTree {
+                        tree: &tree,
+                    },
+                    hidden,
+                };
+                let resumed: LeaveOutAnswer = leave_outs_from_kept_list_and_changes(
+                    &list,
+                    snapshot,
+                    snapshot,
+                    &[],
+                    false,
+                    &tracked,
+                    Prune::main_checkout(),
+                    &mut pruned,
+                );
+                match resumed {
+                    LeaveOutAnswer::FromList(found) => {
+                        assert_eq!(
+                            found.list.entries, list.entries,
+                            "seed {SEED} round {round}: a resumed add dropped an entry the complete list keeps"
+                        );
+                    }
+                    LeaveOutAnswer::Walk(reason) => {
+                        panic!(
+                            "seed {SEED} round {round}: a resumed add walked instead of keeping the list: {reason}"
+                        )
+                    }
+                }
+            }
+            counts.resumed_add += 1;
+        }
     }
-    println!("SEED={SEED} from_list={from_list} walked={walked}");
+    println!(
+        "SEED={SEED} from_list={from_list} walked={walked} out_of_git={} out_of_trash={} into_git={} into_trash={} registration_gone={} resumed_add={}",
+        counts.out_of_git,
+        counts.out_of_trash,
+        counts.into_git,
+        counts.into_trash,
+        counts.registration_gone,
+        counts.resumed_add,
+    );
     assert!(
         from_list >= 20,
         "seed {SEED}: only {from_list} rounds used the kept list"
+    );
+    assert!(
+        counts.out_of_git > 0,
+        "the seeded rounds move a folder out of .git"
+    );
+    assert!(
+        counts.out_of_trash > 0,
+        "the seeded rounds move a folder out of the trash"
+    );
+    assert!(
+        counts.into_git > 0,
+        "the seeded rounds move a folder into .git"
+    );
+    assert!(
+        counts.into_trash > 0,
+        "the seeded rounds move a folder into the trash"
+    );
+    assert!(
+        counts.registration_gone > 0,
+        "the seeded rounds remove a registration"
+    );
+    assert!(
+        counts.resumed_add > 0,
+        "the seeded rounds check a resumed add"
     );
     remove(root.as_path());
 }
@@ -1122,6 +1450,202 @@ fn a_list_entry_gone_from_the_clone_is_dropped_and_a_present_one_stays() {
                     .collect::<Vec<Vec<u8>>>(),
                 vec![b".claude/worktrees/pool-list-b".to_vec()],
                 "the new list drops the folder the clone already lost"
+            );
+        }
+    }
+    remove(root.as_path());
+}
+
+/// A folder moved out of `.git` or the trash is walked at its new path,
+/// and a folder moved into either is not walked there.
+#[test]
+fn folders_moved_out_of_and_into_git_or_the_trash_follow_the_walk() {
+    let root: PathBuf = fixture("leave-out-moved-out-of-hidden");
+    let mut tree: SnapshotTree = SnapshotTree::new(root.as_path());
+    let trash_name: String = "a".repeat(40);
+    let trash_entry: String = format!(".claude/cli-git-trash/{trash_name}/d0");
+    tree.make_folder(b".git".to_vec());
+    tree.make_folder(b".git/objects".to_vec());
+    tree.make_folder(b".git/objects/saved".to_vec());
+    tree.make_folder(b".git/objects/saved/.gradle".to_vec());
+    tree.make_folder(b".claude".to_vec());
+    tree.make_folder(b".claude/cli-git-trash".to_vec());
+    tree.make_folder(format!(".claude/cli-git-trash/{trash_name}").into_bytes());
+    tree.make_folder(trash_entry.clone().into_bytes());
+    tree.make_folder(format!("{trash_entry}/.gradle").into_bytes());
+    let tracked: HashSet<Vec<u8>> = HashSet::new();
+    let from: SnapshotIdentity = SnapshotIdentity {
+        guid: 21,
+        creation_txg: 30,
+    };
+    let (_left, list, _folders): (Vec<LeftOutFolder>, KeptList, usize) =
+        full_list(&tree, &tracked, from);
+    let old_nodes: BTreeMap<Vec<u8>, Node> = tree.nodes.clone();
+    tree.rename_path(b".git/objects/saved", b"restored-from-git");
+    tree.rename_path(trash_entry.as_bytes(), b"restored-from-trash");
+    let changes: Vec<ChangedPath> = tree.changes_from(&old_nodes);
+    let to: SnapshotIdentity = SnapshotIdentity {
+        guid: 21,
+        creation_txg: 31,
+    };
+    let mut view: ModelTree<'_> = ModelTree {
+        tree: &tree,
+    };
+    let answer: LeaveOutAnswer = leave_outs_from_kept_list_and_changes(
+        &list,
+        from,
+        to,
+        changes.as_slice(),
+        false,
+        &tracked,
+        Prune::main_checkout(),
+        &mut view,
+    );
+    match answer {
+        LeaveOutAnswer::Walk(reason) => {
+            panic!("moving out of hidden folders should not walk: {reason}")
+        }
+        LeaveOutAnswer::FromList(found) => {
+            let mut paths: Vec<Vec<u8>> = found
+                .left_out
+                .iter()
+                .map(|entry| return entry.relative.clone())
+                .collect();
+            paths.sort();
+            assert_eq!(
+                paths,
+                vec![
+                    b"restored-from-git/.gradle".to_vec(),
+                    b"restored-from-trash/.gradle".to_vec(),
+                ],
+                "the folders moved out are walked at their new paths"
+            );
+        }
+    }
+    remove(root.as_path());
+}
+
+/// A folder moved into `.git` or the trash is not walked there.
+#[test]
+fn folders_moved_into_git_or_the_trash_are_not_walked_there() {
+    let root: PathBuf = fixture("leave-out-moved-into-hidden");
+    let mut tree: SnapshotTree = SnapshotTree::new(root.as_path());
+    let trash_name: String = "b".repeat(40);
+    tree.make_folder(b".git".to_vec());
+    tree.make_folder(b"visible-git".to_vec());
+    tree.make_folder(b"visible-git/.gradle".to_vec());
+    tree.make_folder(b"visible-trash".to_vec());
+    tree.make_folder(b"visible-trash/.gradle".to_vec());
+    tree.make_folder(b".claude".to_vec());
+    tree.make_folder(b".claude/cli-git-trash".to_vec());
+    tree.make_folder(format!(".claude/cli-git-trash/{trash_name}").into_bytes());
+    let tracked: HashSet<Vec<u8>> = HashSet::new();
+    let from: SnapshotIdentity = SnapshotIdentity {
+        guid: 22,
+        creation_txg: 40,
+    };
+    let (_left, list, _folders): (Vec<LeftOutFolder>, KeptList, usize) =
+        full_list(&tree, &tracked, from);
+    let old_nodes: BTreeMap<Vec<u8>, Node> = tree.nodes.clone();
+    tree.rename_path(b"visible-git", b".git/moved-git");
+    tree.rename_path(
+        b"visible-trash",
+        format!(".claude/cli-git-trash/{trash_name}/moved-trash").as_bytes(),
+    );
+    let changes: Vec<ChangedPath> = tree.changes_from(&old_nodes);
+    let to: SnapshotIdentity = SnapshotIdentity {
+        guid: 22,
+        creation_txg: 41,
+    };
+    let mut view: ModelTree<'_> = ModelTree {
+        tree: &tree,
+    };
+    let answer: LeaveOutAnswer = leave_outs_from_kept_list_and_changes(
+        &list,
+        from,
+        to,
+        changes.as_slice(),
+        false,
+        &tracked,
+        Prune::main_checkout(),
+        &mut view,
+    );
+    match answer {
+        LeaveOutAnswer::Walk(reason) => {
+            panic!("moving into hidden folders should not walk: {reason}")
+        }
+        LeaveOutAnswer::FromList(found) => {
+            assert!(
+                found.left_out.is_empty(),
+                "nothing is walked inside .git or the trash: {:?}",
+                found.left_out
+            );
+        }
+    }
+    remove(root.as_path());
+}
+
+/// A file replaced by a folder with a rule name at the same path and reused object number
+/// is left out as the walk leaves it out.
+#[test]
+fn a_folder_with_a_rule_name_reusing_an_object_number_is_left_out() {
+    let root: PathBuf = fixture("leave-out-reused-object-rule-name");
+    let mut tree: SnapshotTree = SnapshotTree::new(root.as_path());
+    tree.make_folder(b"app".to_vec());
+    tree.make_file(b"app/.gradle".to_vec(), b"a file\n");
+    let tracked: HashSet<Vec<u8>> = HashSet::new();
+    let from: SnapshotIdentity = SnapshotIdentity {
+        guid: 23,
+        creation_txg: 50,
+    };
+    let (_left, list, _folders): (Vec<LeftOutFolder>, KeptList, usize) =
+        full_list(&tree, &tracked, from);
+    let old_nodes: BTreeMap<Vec<u8>, Node> = tree.nodes.clone();
+    let old_node: Node = *old_nodes
+        .get(b"app/.gradle".as_slice())
+        .expect("the file node");
+    tree.remove_path(b"app/.gradle");
+    std::fs::create_dir(tree.real(b"app/.gradle").as_path()).expect("the folder takes the name");
+    tree.nodes.insert(
+        b"app/.gradle".to_vec(),
+        Node {
+            kind: NodeKind::Folder,
+            identity: ObjectIdentity {
+                object: old_node.identity.object,
+                generation: old_node.identity.generation,
+                mode: 0o040_755,
+            },
+        },
+    );
+    tree.touched.insert(b"app/.gradle".to_vec());
+    let changes: Vec<ChangedPath> = tree.changes_from(&old_nodes);
+    let to: SnapshotIdentity = SnapshotIdentity {
+        guid: 23,
+        creation_txg: 51,
+    };
+    let mut view: ModelTree<'_> = ModelTree {
+        tree: &tree,
+    };
+    let answer: LeaveOutAnswer = leave_outs_from_kept_list_and_changes(
+        &list,
+        from,
+        to,
+        changes.as_slice(),
+        false,
+        &tracked,
+        Prune::main_checkout(),
+        &mut view,
+    );
+    match answer {
+        LeaveOutAnswer::Walk(reason) => panic!("one folder change should not walk: {reason}"),
+        LeaveOutAnswer::FromList(found) => {
+            assert_eq!(
+                found.left_out,
+                vec![LeftOutFolder {
+                    relative: b"app/.gradle".to_vec(),
+                    checkout: false,
+                }],
+                "the rule-named folder is left out even with the old object number"
             );
         }
     }

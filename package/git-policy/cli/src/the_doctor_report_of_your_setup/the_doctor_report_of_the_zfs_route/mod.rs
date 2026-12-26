@@ -117,6 +117,9 @@
 //!   how a required permission was met,
 //!   and the `zfs allow` and `zfs unallow` commands that move a grant.
 //!
+//! - `diff_permission_hint.rs`:
+//!   the doctor's hint about the optional diff permission and the command that grants it.
+//!
 //! - `delegation_checks_narrowing.rs`:
 //!   the wider grants a person narrows,
 //!   and the lines that name them.

@@ -16,5 +16,11 @@
     "folder": "the_record_and_the_lock_the_zfs_clone_route_keeps",
     "file": "given_up_clone_records",
     "why": "It names where the records of a clone an add gave up are kept, which the add writes and the commit service, the notices and a later add read."
+  },
+  "native/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/leave_out_list_names.rs": {
+    "crate": "cli",
+    "folder": "the_record_and_the_lock_the_zfs_clone_route_keeps",
+    "file": "leave_out_list_names",
+    "why": "It names and removes the leave-out lists kept beside a slot binding record."
   }
 }

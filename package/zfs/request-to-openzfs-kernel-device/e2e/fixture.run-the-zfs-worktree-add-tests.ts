@@ -155,6 +155,7 @@ export const asRoot = [
   'leave_out_pool::the_pool_difference_agrees_with_the_full_walk_for_each_change',
   'leave_out_pool::a_small_tree_takes_the_walk_and_says_a_full_search_is_quicker',
   'leave_out_pool::a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change',
+  'leave_out_pool::a_resumed_add_keeps_the_list_written_before_its_moves',
 ] as const;
 
 /**

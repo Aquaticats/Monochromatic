@@ -12,12 +12,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `add_fill_input_and_result.rs`:
-//!   what one fill reads and what a filled clone hands back.
-//! - `add_fill_check.rs`:
-//!   the check of the filled worktree.
-//! - `add_source_the_restore_cannot_prove.rs`:
-//!   the source shapes the fill's restore would refuse.
 //! - `add_zfs_pool_answers.rs`:
 //!   what the pool answered,
 //!   read back and refused:
@@ -28,6 +22,12 @@
 //!   the device opened behind the gate,
 //!   and the snapshot,
 //!   the clone and the mount request it sends.
+//! - `add_fill_input_and_result.rs`:
+//!   what one fill reads and what a filled clone hands back.
+//! - `add_fill_check.rs`:
+//!   the check of the filled worktree.
+//! - `add_source_the_restore_cannot_prove.rs`:
+//!   the source shapes the fill's restore would refuse.
 //! - `add_zfs_own_destroy.rs`:
 //!   destroying the clone and the origin snapshot an add itself made,
 //!   after proving each is the object the record names.

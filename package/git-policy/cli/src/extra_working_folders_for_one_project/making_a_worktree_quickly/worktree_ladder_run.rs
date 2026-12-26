@@ -204,11 +204,29 @@ pub fn begin_ladder_holding(
         .as_str(),
     );
     note_timing("route", chosen);
+    let clone_made: bool = matches!(&rung, Rung::Clone(..));
+    note_timing("cloneMade", if clone_made { "yes" } else { "no" });
     if let Some(route) = slow.as_ref() {
         note_timing(
             "slowRoute",
             format!("{}: {}", route.word(), route.detail()).as_str(),
         );
+    }
+    if !clone_made {
+        let ladder_why: String = match slow.as_ref() {
+            Some(route) => format!("{}: {}", route.word(), route.detail()),
+            None => format!("the add took the rung named {chosen}, which is not a clone"),
+        };
+        let earlier = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note_value("whyNoClone");
+        let why: String = match earlier {
+            Some(prior) if !prior.is_empty() && prior != ladder_why => {
+                format!("{prior}; {ladder_why}")
+            }
+            _ => ladder_why,
+        };
+        note_timing("whyNoClone", why.as_str());
+    } else {
+        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::remove_note("whyNoClone");
     }
     return Ladder {
         plan: Some(planned.clone()),

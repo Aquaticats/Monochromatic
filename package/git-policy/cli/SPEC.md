@@ -1701,6 +1701,25 @@ why,
 the size and count of the ignored files that will be copied from which source
 (counted by the copy's own selection and leave-out rule),
 and the form that is cloned.
+An add typed in a linked worktree whose destination is a slot under the main checkout's `.claude/worktrees`
+and that the main checkout would serve as a ZFS clone writes one note at the start on standard error:
+that this add copies the ignored files of the linked worktree one by one,
+that the same command for the main checkout clones in seconds with its ignored files and build folders,
+and the ready-to-paste command `git -C <main checkout> worktree add <the same words>`,
+with every word shell-quoted,
+the destination made absolute so the command names the same place,
+and `--` before the destination and its start.
+Without a commit-ish the command starts at the branch the typed worktree is on,
+or its commit when detached;
+a local commit-ish such as HEAD, @ or a Git-folder file is replaced by the commit it names,
+while branches,
+tags and commit ids stay as written,
+and a form without -b and without a commit-ish gains -b with the branch named after the path.
+When no command of the same meaning can be written,
+the note leaves the command away and says only the sentence.
+The note is absent for a quiet add,
+a destination elsewhere,
+and a computer where the main checkout has no ZFS route.
 The copy of a plain add is the same selection the clone way gives:
 ignored build folders are copied
 (owner's decision of 2026-11-02,
@@ -7013,6 +7032,15 @@ the second clone's record at `<slot>.compare-clone` while a recovery compares th
 and the second clone's destruction plan under the clone's GUID while its unmount is requested and until it is destroyed,
 and the proof settle's `<slot>.settle` marker beside them while a settle is running,
 whose `next=fill` names a clone kept mounted for the worktree after another mount namespace held its unmount.
+A kept leave-out list of an earlier add sits beside its slot's binding record at `<slot>.leave-out-list.<guid>.<txg>`,
+keyed by the origin snapshot's GUID and creation transaction group.
+It records the folders the earlier full leave-out walk left out,
+how many folders it walked and how long it took.
+A later add follows the newest matching list while the time spent asking the pool about changed objects stays under a quarter of the recorded walk time;
+a refused `diff` permission makes it walk every folder and print one timing note.
+Asking needs the `diff` permission on the snapshots of the checkout dataset,
+granted with `zfs allow -d -u <account> diff <dataset>`;
+`doctor` reports it as the hint `diff-permission` when the device opens and the nine decided grants stand.
 A record this release cannot read,
 a record of another add at this slot,
 and a record whose phase is ahead of the live facts all refuse and change nothing.
@@ -7082,7 +7110,9 @@ whose slot shows no mount and no folder,
 and whose slot claim no living command holds:
 it publishes `<slot>.swept` in place of the records it takes,
 then those records go with one line each saying so,
-so `doctor` tells the slot apart from a folder a person deleted by hand,
+so `doctor` tells the slot apart from a folder a person deleted by hand;
+the next add that registers that slot name removes the mark,
+whichever route copies the worktree.
 and any other record gets its reason written once into its attempt record for `doctor` to show.
 An add at `snapshotted`,
 `cloned`,
@@ -23372,7 +23402,8 @@ the command that started it;
 that is an enhancement,
 and a machine with no manager commits as well as any other.
 A commit service with no client ends by itself at its idle bound (three hours with nothing to do),
-and asks once a minute whether its worktree is gone and ends when it is.
+and asks once a minute whether its worktree is gone and ends when the filesystem proves it,
+including a repository deleted from a folder left empty while the drive is still mounted.
 A service a test fixture starts directly without a service manager lands in the cgroup of the process that started it;
 in a check's scope it belongs to that check's work and ends with the scope when the check's command ends.
 No unit file is written and the release sets no resource limits of its own
@@ -23395,10 +23426,20 @@ the administrative directory is missing and the repository that held it is prove
 (a linked worktree's common Git directory is there,
 or a main checkout's folder is there and holds something,
 or the nearest directory above the Git directory that exists is the root of a mounted filesystem or holds other entries
-and is not one that drives are mounted in;
+and is not one that drives are mounted in,
+or it is empty and the note records the device number and unique mount number of the filesystem the Git directory stood on
+and the empty directory is on the same local disk filesystem instance,
+whose mount table type is in the one list of local file systems;
 a repository on a drive that is not mounted,
 whose mount point holds nothing,
-proves nothing),
+proves nothing,
+and a remounted filesystem with another number,
+a reused device number,
+a bind mount or a remote or user-space mount whose storage is gone (mergerfs,
+sshfs,
+virtiofs) keeps waiting),
+while the retry plans and the state-folder cleaning keep the old proof,
+so a repository its owner moved away from a folder left empty keeps its waiting pushes),
 and the note the service wrote beside its socket,
 or the `gitdir=` records of the service's own journal,
 names that directory and hashes to the instance.
@@ -24053,7 +24094,15 @@ and the log says once which entry and why.
 A worktree whose Git directory is missing and not proven gone may be on a drive that comes back.
 It is not proven gone when the nearest directory above it that exists is empty,
 which is how a mount point looks while its drive is not mounted,
-or is `/`,
+unless the instance's note records the device number and unique mount number of the filesystem the Git directory stood on
+and that empty directory is on the same local disk filesystem instance,
+which proves the drive is still mounted and only the repository is gone;
+a remote or user-space filesystem type (mergerfs,
+sshfs,
+virtiofs) keeps waiting even on the same mount;
+and the retry plans and the state-folder cleaning use the old proof without the remembered filesystem,
+so a moved repository keeps its waiting pushes;
+or when the nearest directory is `/`,
 `/mnt`,
 `/run`,
 `/media`,
@@ -24572,6 +24621,10 @@ so it must not run beside the relink of the same worktree,
 nor beside that worktree's trash emptying,
 its snapshot ahead,
 or the delete of its subvolume.
+A filling whose worktree has a relink record pending,
+claimed or being recovered stays pending without spending a try;
+a relink claim whose holder process is gone is taken back at once,
+so the filling does not wait for a dead process's lease.
 The prewarm of another worktree runs beside it.
 The filling holds its worktree's turn for its whole run,
 and the relink,
@@ -29430,6 +29483,14 @@ Work handed to the service can continue after the add returns.
 The record covers only the work done before that return.
 A decline ends the progress notice and discards the attempted route's measurements before the ordinary route begins.
 Only the route that answers writes a timing line.
+Every add's line says `notes.cloneMade`,
+`yes` or `no`,
+and `notes.typedFrom`,
+`main checkout` or `linked worktree`,
+naming no path.
+When no clone was made,
+`notes.whyNoClone` gives the reason,
+including a decline of the ZFS route that handed the add to the ordinary route.
 
 The ordinary route records the steps it reaches in order.
 They include `recover`,

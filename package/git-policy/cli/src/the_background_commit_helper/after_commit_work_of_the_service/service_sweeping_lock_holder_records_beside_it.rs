@@ -437,11 +437,13 @@ async fn sweep_finished_once(
                 }
             };
             sweep = handed_back;
-            log(format!(
-                "finished work records swept: {} entries, {} opens, {} stats, {} removals",
-                slice.entries, slice.opens, slice.stats, slice.removals
-            )
-            .as_str());
+            if slice.entries > 0 || slice.removals > 0 {
+                log(format!(
+                    "finished work records swept: {} entries, {} opens, {} stats, {} removals",
+                    slice.entries, slice.opens, slice.stats, slice.removals
+                )
+                .as_str());
+            }
             if slice.ended {
                 break;
             }
@@ -485,11 +487,13 @@ async fn sweep_failed_once(
             }
         };
         sweep = handed_back;
-        log(format!(
-            "failed work records swept: {} entries, {} opens, {} stats, {} removals",
-            slice.entries, slice.opens, slice.stats, slice.removals
-        )
-        .as_str());
+        if slice.entries > 0 || slice.removals > 0 {
+            log(format!(
+                "failed work records swept: {} entries, {} opens, {} stats, {} removals",
+                slice.entries, slice.opens, slice.stats, slice.removals
+            )
+            .as_str());
+        }
         if slice.ended {
             break;
         }
@@ -526,7 +530,6 @@ async fn sweep_once_if_due(
     else {
         return;
     };
-    log("a sweep of the lock-holder records begins");
     let mut read: usize = 0;
     let mut removed: usize = 0;
     let mut unjudged: BTreeMap<String, usize> = BTreeMap::new();
@@ -555,6 +558,9 @@ async fn sweep_once_if_due(
             }
         };
         sweep = handed_back;
+        if read == 0 && removed == 0 && (slice.read > 0 || slice.removed > 0) {
+            log("a sweep of the lock-holder records begins");
+        }
         read += slice.read;
         removed += slice.removed;
         // What: `.entry(boot).or_insert(0)` is the counter of that boot, made at zero when new; `*` writes through it.
@@ -574,10 +580,12 @@ async fn sweep_once_if_due(
     }
     sweep.note_done();
     // The line that says the sweep ended, with what it read, so the log answers what a sweep cost.
-    log(
-        format!("lock-holder records of ended processes removed: {removed}, records read: {read}")
-            .as_str(),
-    );
+    if read > 0 || removed > 0 {
+        log(format!(
+            "lock-holder records of ended processes removed: {removed}, records read: {read}"
+        )
+        .as_str());
+    }
     // What: `.iter().take(n)` walks at most the first `n` pairs.
     // Why:  Tell a person which boot keeps records and how to state that it is over.
     //
