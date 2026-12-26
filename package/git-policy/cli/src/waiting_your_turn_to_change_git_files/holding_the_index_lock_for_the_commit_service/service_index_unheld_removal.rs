@@ -485,7 +485,7 @@ fn remove_when(
     } else {
         None
     };
-    let proof: Proof = Proof {
+    let mut proof: Proof = Proof {
         lock: lock.clone(),
         disuse,
         gone_pid,
@@ -523,15 +523,13 @@ fn remove_when(
             return Unheld::Kept;
         }
     }
-    let mut set_aside: Vec<PathBuf> = vec![lock_aside];
-    if let Some(pid_aside) = pid_aside {
-        match (platform.rename)(lock_pid_path(index).as_path(), pid_aside.as_path()) {
-            Ok(()) => set_aside.push(pid_aside),
-            Err(_) => {}
+    proof.set_aside.push(lock_aside);
+    if let Some(pid_aside_path) = pid_aside {
+        if let Ok(()) = (platform.rename)(lock_pid_path(index).as_path(), pid_aside_path.as_path())
+        {
+            proof.set_aside.push(pid_aside_path);
         }
     }
-    let mut proof: Proof = proof;
-    proof.set_aside = set_aside;
     return Unheld::Removed(proof);
 }
 
@@ -549,7 +547,7 @@ fn aside_of(
     let name: String = format!(
         "{}-set-aside-{}-inode-{inode}",
         path.file_name()
-            .map(|n| n.to_string_lossy().into_owned())
+            .map(|n| return n.to_string_lossy().into_owned())
             .unwrap_or_default(),
         nanos
     );
@@ -581,7 +579,7 @@ fn no_live_git_process_started_at_or_before(lock_ctime_ms: i64) -> bool {
             let Some(text) = name.to_str() else {
                 continue;
             };
-            if !text.bytes().all(|b| b.is_ascii_digit()) {
+            if !text.bytes().all(|b| return b.is_ascii_digit()) {
                 continue;
             }
             let Ok(pid) = text.parse::<i64>() else {
@@ -697,8 +695,8 @@ pub fn told_words(proof: &Proof) -> String {
         proof
             .set_aside
             .first()
-            .map(|p| p.display().to_string())
-            .unwrap_or_else(|| String::from("no path"))
+            .map(|p| return p.display().to_string())
+            .unwrap_or_else(|| return String::from("no path"))
     );
 }
 

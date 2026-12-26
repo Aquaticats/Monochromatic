@@ -1073,7 +1073,7 @@ fn an_empty_lock_beside_an_older_dead_pid_file_is_set_aside_with_it() {
     assert!(!lock.exists());
     assert!(!pid_path.exists(), "the dead leftover PID file goes too");
     assert_eq!(proof.set_aside.len(), 2);
-    assert!(proof.set_aside.iter().all(|p| p.exists()));
+    assert!(proof.set_aside.iter().all(|p| return p.exists()));
     let told: String = told_words(&proof);
     assert!(told.contains("set aside at"), "{told}");
     remove(root.as_path());
@@ -1107,7 +1107,7 @@ fn a_pid_file_naming_a_number_reused_after_the_lock_does_not_keep_the_lock() {
     std::fs::write(&lock, "").expect("empty lock");
     std::thread::sleep(Duration::from_millis(30));
     let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
-        &mut std::process::Command::new("sleep").arg("120"),
+        std::process::Command::new("sleep").arg("120"),
     )
     .expect("a later process");
     std::fs::write(pid_path.as_path(), format!("pid {}\n", child.id())).expect("a PID file");
@@ -1127,8 +1127,10 @@ fn two_removals_of_one_dead_lock_at_once_set_aside_one_file_once() {
     std::fs::write(&lock, "").expect("empty lock");
     let first: PathBuf = index.clone();
     let second: PathBuf = index.clone();
-    let one = std::thread::spawn(move || remove_if_unowned(&SYSTEM, &first, &complete_and_empty));
-    let two = std::thread::spawn(move || remove_if_unowned(&SYSTEM, &second, &complete_and_empty));
+    let one =
+        std::thread::spawn(move || return remove_if_unowned(&SYSTEM, &first, &complete_and_empty));
+    let two =
+        std::thread::spawn(move || return remove_if_unowned(&SYSTEM, &second, &complete_and_empty));
     let a: Unheld = one.join().expect("thread one");
     let b: Unheld = two.join().expect("thread two");
     let removed: usize = [&a, &b]
