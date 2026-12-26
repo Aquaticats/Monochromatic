@@ -30,6 +30,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
     KeptList,
+    LEAVE_OUT_RULES_VERSION,
     ObjectIdentity,
     encode_kept_list,
     read_kept_list,
@@ -60,7 +61,10 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::cell::Cell;
-use std::collections::HashMap;
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 use std::path::PathBuf;
 
 /// A pool stand-in answering the standing snapshots and one difference answer.

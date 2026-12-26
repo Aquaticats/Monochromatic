@@ -23,7 +23,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     Reconciler,
     drop_removed_subtrees,
     inside_left_out,
-    is_at_or_below,
     is_below,
     parent_of,
     present_list_entries,
