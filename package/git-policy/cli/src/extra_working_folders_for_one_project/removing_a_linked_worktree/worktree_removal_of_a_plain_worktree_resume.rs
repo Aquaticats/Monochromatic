@@ -77,6 +77,21 @@ pub(crate) fn resume_a_recorded_plain_removal(
     let target: &Path = request.plan.target.as_path();
     let (record_path, record): (PathBuf, PlainRecord) =
         record_of_removal(request.common_dir, target)?;
+    let recorded_admin: PathBuf = request
+        .common_dir
+        .join("worktrees")
+        .join(record.id.as_str());
+    if matches!(identity_of_path(recorded_admin.as_path()), Ok(found) if found != record.admin) {
+        // What: a registration of the recorded name stands and is another one.
+        // Why:  the old one was pruned and a new worktree was made at its place,
+        //       so this record says nothing about it and the ordinary removal judges the new worktree.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (registration !== record.registration) { forget(record); return undefined; }
+        // ```
+        forget_plain_record(request.common_dir, target);
+        return None;
+    }
     if record.destroyed {
         return Some(finish_a_plain_registration(
             request.common_dir,
@@ -228,6 +243,13 @@ fn finish_a_plain_registration(
     match identity_of(&admin) {
         Ok(found) if found == record.admin => {}
         Ok(_other) => {
+            // What: the record goes, the registration stays.
+            // Why:  a record of a registration that is gone would speak for every later one of that name.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // forget(record);
+            // ```
+            forget_plain_record(common_dir, target);
             return RemoveOutcome::Incomplete(format!(
                 "monochromatic-git-policy-cli: {} is not the registration the removal was proven against, so it was left untouched.",
                 admin_path.display()
@@ -307,7 +329,7 @@ pub(crate) fn finish_recorded_plain_removals(common_dir: &Path) {
         if !record.destroyed && std::fs::symlink_metadata(record.target.as_path()).is_ok() {
             continue;
         }
-        if !record.destroyed && owner_may_be_running(record.owner.as_ref()) {
+        if owner_may_be_running(record.owner.as_ref()) {
             continue;
         }
         let _outcome = finish_a_plain_registration(common_dir, record.target.as_path(), &record);
