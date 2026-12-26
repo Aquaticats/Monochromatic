@@ -75,6 +75,8 @@ fn new_ring_holds_a_write_end_and_hands_the_read_end_home() {
 #[test]
 fn a_full_ring_keeps_the_unpushed_tail_and_finishes_it_next_push() {
     let mut producer = RingProducer::new();
+    // The format says how many samples make a frame.
+    producer.set_spec(spec());
     let mut consumer = start_with_ring(&mut producer);
     // What:     A chunk of ten samples into an eight-sample ring leaves two waiting.
     // Why:      The carryover holds exactly the tail.
@@ -147,21 +149,37 @@ fn a_staged_song_returns_to_the_previous_level_and_format_on_a_seek() {
         producer.audible_spec().map(|spec| return spec.channels),
         Some(1)
     );
+    // `producer.return_to_previous(0)` restores the format and the level saved before staging.
+    let previous = producer.return_to_previous(0).expect("a song was staged");
+    assert_eq!(previous.channels, 1);
+    assert_eq!(producer.spec().map(|spec| return spec.channels), Some(1));
+    assert!(!producer.has_staged());
+    assert!((producer.current_gain() - moving).abs() < 1e-3);
+}
+
+#[test]
+fn a_staged_song_that_became_audible_is_the_one_a_later_seek_returns_to() {
+    let mut producer = RingProducer::new();
+    producer.set_spec(spec());
+    let stereo = AudioSpec {
+        rate: 8,
+        channels: 2,
+        duration_secs: 2.0,
+    };
+    let saved = producer.clone_gain_change();
+    assert!(producer.stage_next(7, stereo, saved));
     // `producer.take_staged_crossing()` hands the ticket and format back once.
     let crossing = producer.take_staged_crossing().expect("a song was staged");
     assert_eq!(crossing.song, 7);
     assert_eq!(crossing.spec.channels, 2);
     assert!(!producer.has_staged());
-    // Stage again to check the seek return.
+    // What:     A third song in the first format is staged behind the stereo one.
+    // Why:      What is heard now is the stereo song, so a seek goes back to its format and not to the first one's.
     let saved_again = producer.clone_gain_change();
-    assert!(producer.stage_next(8, next_spec, saved_again));
-    // `producer.return_to_previous(0)` restores the previous format and level.
+    assert!(producer.stage_next(8, spec(), saved_again));
     let previous = producer.return_to_previous(0).expect("a song was staged");
-    assert_eq!(previous.channels, 1);
-    assert_eq!(producer.spec().map(|spec| return spec.channels), Some(1));
-    assert!(!producer.has_staged());
-    // The restored level is the one saved before staging.
-    assert!((producer.current_gain() - moving).abs() < 1e-3);
+    assert_eq!(previous.channels, 2);
+    assert_eq!(producer.spec().map(|spec| return spec.channels), Some(2));
 }
 
 #[test]
