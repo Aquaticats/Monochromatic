@@ -39,6 +39,25 @@ internal enum class MusicFolderPlace {
     GONE,
 }
 
+/**
+ * What can be left to run at a folder's first answer.
+ *
+ * The keeper of the list and the measuring both wait for that answer. A large folder answers so late that both
+ * are waiting at once, so each has a place of its own.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type AtFirstAnswer = 'keepTheList' | 'startMeasuring';
+ * ```
+ */
+internal enum class AtFirstAnswer {
+    /** The folder's list is written down for the next start. */
+    KEEP_THE_LIST,
+
+    /** Measuring asks again whether there is work. */
+    START_MEASURING,
+}
+
 // What:     `internal class KnownTrack(...)` declares a class. Its parameters may be null (`?`) and
 //           are not fields themselves: the two `private val ...Held` lines store them as plain
 //           numbers, `Float` (32-bit) and `Double` (64-bit), with `NaN` standing for none. A
@@ -893,8 +912,8 @@ internal class MusicFolderKnownLevels(
         }
     }
 
-    /** Runs [action] once [asked]'s looks are answered; a later call for the same folder replaces it. */
-    fun atFirstAnswer(asked: String, action: () -> Unit) {
+    /** Runs [action] once [asked]'s looks are answered; a later call for the same [what] and folder replaces it. */
+    fun atFirstAnswer(asked: String, what: AtFirstAnswer, action: () -> Unit) {
         synchronized(lock) {
             if (asked == folder && ready(null)) {
                 later(action)
