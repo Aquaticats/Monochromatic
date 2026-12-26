@@ -20578,7 +20578,13 @@ and again until nothing is held,
 with the same settlement and `Clearing::Proved`,
 so no second way to land exists
 (`src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_service_settling.rs`).
-Several held commits stay in batch order.
+Several held commits stay in batch order:
+while an earlier one of a branch waits for a lock,
+the later ones of that branch wait with it,
+also when the lock goes between the two looks.
+The branch and the index move together:
+when another program takes the index lock after the look,
+the commit waits for that lock too.
 The service watches the locks that can refuse the write and the branch with inotify
 (`held_commit_lock_watch.rs`);
 where no watch can be set it looks again after a growing pause from `HELD_LOCK_POLL_FIRST` to `HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH`,
