@@ -166,6 +166,13 @@ impl SoundOutput for crate::output::Output {
 
     /// Whether a moved default left the old device present and the new one ready.
     fn take_default_ready(&mut self) -> bool {
-        return crate::output::Output::take_default_ready(self);
+        #[cfg(target_os = "windows")]
+        {
+            return crate::output::Output::take_default_ready(self);
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            return false;
+        }
     }
 }
