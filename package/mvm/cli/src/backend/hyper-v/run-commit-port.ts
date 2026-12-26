@@ -11,7 +11,10 @@
  @module
  */
 
-import { validateName, } from '../../config.ts';
+import {
+  validateName,
+  VM_PREFIX,
+} from '../../config.ts';
 import { createHostRunCommitPort, } from '../host-run-commit/port.ts';
 import type { RunCommitPort, } from '../run-commit/port.ts';
 import { endOneNotedMachine, } from './destroy.ts';
@@ -104,7 +107,7 @@ export function createHyperVRunCommitPort({
 } = {},): RunCommitPort {
   return createHostRunCommitPort({
     fullNameOf(name: string,): string {
-      return `mvm-${name}`;
+      return `${VM_PREFIX}${name}`;
     },
     kind: 'hyper-v',
     label: 'Hyper-V',
