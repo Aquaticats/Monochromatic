@@ -205,7 +205,7 @@ The times are scaled up from a few passages for each thread.
 the tool keeps whole vectors in a binary file and uses four threads unless told otherwise,
 because a full comparison is rare and a check of a change compares only the changed passages.
 Vectors are never kept as JSON:
-all of them would be about 900 MB of text,
+all of them would be about 1.3 GB of text,
 which is more than one string can hold in Node.
 A test holds the peak memory at full size.
 
