@@ -218,11 +218,11 @@ fn a_hostile_name_adds_no_element_and_ends_no_attribute() {
         key: hostile.to_string(),
         label: hostile.to_string(),
     }];
-    let xml = notice_xml(&with_button, true, None, "tag");
+    let xml = notice_xml(&with_button, true, None);
     assert_eq!(xml.matches("<text>").count(), 2, "{xml}");
     assert_eq!(xml.matches("<action ").count(), 1, "{xml}");
     assert_eq!(xml.matches("<audio").count(), 0, "{xml}");
-    let bar = progress_xml(hostile, Some((hostile, hostile)), "tag");
+    let bar = progress_xml(hostile, Some((hostile, hostile)));
     assert_eq!(bar.matches("<text>").count(), 1, "{bar}");
     assert_eq!(bar.matches("<action ").count(), 1, "{bar}");
 }
@@ -231,7 +231,7 @@ fn a_hostile_name_adds_no_element_and_ends_no_attribute() {
 fn a_cut_keeps_whole_characters_and_is_marked() {
     let long = notice("ééééé", "👍👍👍👍👍👍");
     assert_eq!(longest_text(&long), 6);
-    let xml = notice_xml(&long, false, Some(3), "tag");
+    let xml = notice_xml(&long, false, Some(3));
     // What:
     //     `assert_eq!(a, b)` fails the test when the two differ; `assert!(x)` when `x` is false.
     // Why:
@@ -245,7 +245,7 @@ fn a_cut_keeps_whole_characters_and_is_marked() {
         xml.contains("<text>ééé…</text><text>👍👍👍…</text>"),
         "{xml}"
     );
-    let whole = notice_xml(&long, false, Some(longest_text(&long)), "tag");
+    let whole = notice_xml(&long, false, Some(longest_text(&long)));
     assert!(!whole.contains('…'), "{whole}");
 }
 
@@ -256,12 +256,12 @@ fn silence_an_empty_body_and_unheard_buttons_are_written_as_asked() {
         key: "k".to_string(),
         label: "l".to_string(),
     }];
-    let unheard = notice_xml(&plain, false, None, "tag");
+    let unheard = notice_xml(&plain, false, None);
     assert_eq!(unheard.matches("<text>").count(), 1, "{unheard}");
     assert!(!unheard.contains("<audio"), "{unheard}");
     assert!(!unheard.contains("<action"), "{unheard}");
     plain.sound = Sound::Silent;
-    let heard = notice_xml(&plain, true, None, "tag");
+    let heard = notice_xml(&plain, true, None);
     assert!(heard.contains("<audio silent=\"true\"/>"), "{heard}");
     assert!(heard.contains("activationType=\"background\""), "{heard}");
 }
@@ -269,7 +269,6 @@ fn silence_an_empty_body_and_unheard_buttons_are_written_as_asked() {
 #[test]
 fn only_a_button_reports_a_key() {
     assert_eq!(pressed_key("button:pause"), Some("pause"));
-    assert_eq!(pressed_key("button:pause|123-1"), Some("pause"));
     assert_eq!(pressed_key("body"), None);
     assert_eq!(pressed_key(""), None);
 }
