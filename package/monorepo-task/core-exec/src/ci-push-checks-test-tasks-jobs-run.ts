@@ -28,8 +28,11 @@ import {
   leftOutAddressesOf,
   packageTasksOf,
 } from './ci-push-checks-package-tests-targets.ts';
+import { declaresOxlintTask, } from './ci-push-checks-oxlint-program.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
+import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
+import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
 import {
   CRATE_WINDOW_TEST_TARGET_NAME,
@@ -251,6 +254,52 @@ export function tasksJobsRun({
       },);
   },);
   /**
+   What the Oxlint job lints: each package folder whose `BUILD` file declares its Oxlint task.
+   */
+  const oxlintTasks = [...packageBuildTexts,].filter(function isOxlintPackage([folder, text,]: readonly [
+    string,
+    string,
+  ],): boolean {
+    return declaresOxlintTask(text,);
+  },)
+    .map(function addressOfOxlint([folder,]: readonly [
+      string,
+      string,
+    ],): string {
+      return `//${folder}:lint.oxlint`;
+    },);
+  /**
+   What the Rust lint job runs: each crate's Clippy targets, Windows Clippy target included, and its format check.
+   */
+  const rustLintTasks = [...cargoFolders,].filter(isRustLintCrateFolder,)
+    .flatMap(function lintTargetsOfCrate(folder: string,): readonly string[] {
+      /**
+       The lint targets of the crate's `BUILD` file.
+       */
+      const lintTargets = crateLintTargetsOf({
+        folder,
+        buildText: buildTexts.get(folder,) ?? '',
+      },);
+      return [
+        ...lintTargets.clippyTasks,
+        ...(lintTargets.formatTask === '' ? [] : [lintTargets.formatTask,]),
+      ].map(function addressOfTask(task: string,): string {
+        return pantsTargetAddressOf({ task, },);
+      },);
+    },);
+  /**
+   The repository linter tasks the lint and closure jobs run: each task whose name says it is the repository linter.
+   */
+  const repositoryLinterTasks = [...buildTexts,].flatMap(function linterTasksOfFile([folder, text,]: readonly [
+    string,
+    string,
+  ],): readonly string[] {
+    return targetsIn(text,)
+      .has('lint.monochromatic-lint',)
+      ? [`//${folder}:lint.monochromatic-lint`,]
+      : [];
+  },);
+  /**
    The empty graph: which crates the Rust tests job runs does not depend on who depends on whom.
    */
   const noGraph = {
@@ -302,6 +351,9 @@ export function tasksJobsRun({
     ...workflowTexts.flatMap(addressesNamedIn,),
     ...addressesNamedByPrograms(),
     ...packageTasks,
+    ...oxlintTasks,
+    ...rustLintTasks,
+    ...repositoryLinterTasks,
     ...crates,
     ...containerTasks.tested
       .keys(),
