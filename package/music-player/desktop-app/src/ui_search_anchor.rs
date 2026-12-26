@@ -34,6 +34,14 @@ use search_core::search_results::{
 pub const SEARCH_ROW_HEIGHT_PX: f32 = 72.0;
 
 /// What:
+///      `pub const SEARCH_VISIBLE_ROWS: usize = 12`.
+///  How many result rows the anchor scan looks through.
+/// Why:
+///      twelve rows of `SEARCH_ROW_HEIGHT_PX` cover the result pane of a 900 px tall window,
+/// so the anchor is found on screen and never on a row below the fold.
+pub const SEARCH_VISIBLE_ROWS: usize = 12;
+
+/// What:
 /// `result_key` names a result so that the same track or folder is recognized in a later list.
 /// Why:
 /// a track is identified by its position in the library,
@@ -76,12 +84,11 @@ pub fn anchored_offset(
     for (position, key) in new_keys.iter().enumerate() {
         new_positions.insert(key.as_str(), position);
     }
-    let visible_rows: usize = 12;
     for (old_position, old_key) in old_keys
         .iter()
         .enumerate()
         .skip(first_visible)
-        .take(visible_rows)
+        .take(SEARCH_VISIBLE_ROWS)
     {
         if let Some(new_position) = new_positions.get(old_key.as_str()) {
             let old_screen_top: f32 = old_position as f32 * row_height_px - offset;
