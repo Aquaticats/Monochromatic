@@ -63,7 +63,14 @@ cleanup() {
   kill "$WRANGLER_PID" 2>/dev/null || true
   rm --force -- package/config/flatpak-r2-worker/.dev.vars
 }
+on_error() {
+  echo "TRIAL-ERROR status=$?"
+  tail -80 "$ROOT/wrangler.log" 2>/dev/null || true
+  tail -80 "$ROOT/proxy.log" 2>/dev/null || true
+  tail -120 "$ROOT/http.log" 2>/dev/null || true
+}
 trap cleanup EXIT
+trap on_error ERR
 WORKER_READY=0
 for _ in $(seq 1 90); do
   if curl --silent --output /dev/null http://127.0.0.1:8787/music-player.flatpakrepo; then WORKER_READY=1; break; fi
@@ -78,6 +85,10 @@ node --input-type=module -e '
 import { createServer } from "node:http";
 import { appendFileSync, readFileSync } from "node:fs";
 const logFile = "/root/round3/http.log";
+process.on("uncaughtException", (error) => {
+  appendFileSync("/root/round3/proxy.log", `UNCAUGHT ${String(error)}\n${error.stack}\n`);
+  process.exit(1);
+});
 let puts = 0;
 createServer((request, response) => {
   const chunks = [];
