@@ -542,13 +542,13 @@ await describe({
       name: 'the job that tries the published release',
       children: [
         it({
-          name: 'runs only after a real release and its published Flatpak repository, and is skipped on a dry run',
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
           fn: async function publishedReleaseGate() {
             const verify = flattened('verify-published',);
             expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
             expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
             expect(verify,).toContain("needs.release.result == 'success'",);
-            expect(verify,).toContain("needs.publish-flatpak.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
             expect(verify,).toContain('!cancelled()',);
           },
         },),

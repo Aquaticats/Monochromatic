@@ -131,7 +131,8 @@ The GitHub environment `music-player-flatpak` holds the secrets
 restores or rotates them.
 A failure in that job never fails the run or touches the GitHub release.
 
-After a real release is public and `publish-flatpak` succeeded,
+After a real release is public and `publish-flatpak` has ended,
+also when that failed,
 the workflow's last job `verify-published` tries those public files as a stranger would:
 every release file downloaded from its public address,
 `SHA256SUMS` compared,
