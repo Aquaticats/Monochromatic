@@ -299,9 +299,10 @@ The changed unit is `package/config/mount-860/mount-860.service`.
 It posts through a command of the notification package,
 `package/desktop-notification/core/src/bin/post-notification.ts`,
 which any script or unit can use.
-Installing it needs the owner's `sudo`,
-and `package/config/mount-860/README.md` holds the one command;
-until then the installed unit still starts `notify-send`.
+It was installed on 2026-12-25 at 21:35 with the owner's key,
+and `package/config/mount-860/README.md` holds the one command for a later change.
+A sample posted right after it went to the real Plasma,
+which created the channel.
 
 Tried on 2026-12-25 in a container with systemd,
 with stand-ins for `cryptsetup`,
@@ -326,5 +327,5 @@ with stand-ins for `cryptsetup`,
   the failure and "the desktop could not be told" stand in the journal,
   and the unit ends with 1.
 
-The installed unit ended the same way in the same cases.
-The real drive and the real unit were not touched.
+The unit that was installed before ended the same way in the same cases.
+The real drive was not touched by these trials.

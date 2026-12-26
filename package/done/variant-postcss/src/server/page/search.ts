@@ -64,17 +64,18 @@ export async function searchPage({
    */
   const listTags = readers.listTags ?? listAllTags;
   /**
-   Query string lifted from the `?q=` parameter; defaults to empty for the landing view.
+   URL search-param query text; empty string when omitted.
    */
   const query = url.searchParams
     .get('q',)
     ?? '';
   /**
-   Search results and all tags, started together because neither read needs the other.
+   FTS results and, only on the empty-query screen that shows them, all tags, started together because neither read
+   needs the other; a query's results use no quick-pick tags.
    */
   const [results, availableTags,] = await Promise.all([
     search(query,),
-    listTags(),
+    query.length === 0 ? listTags() : Promise.resolve<string[]>([],),
   ]);
 
   /**

@@ -41,9 +41,11 @@ import {
   testToolsOf,
   typeCheckTargetOf,
   leftOutAddressesOf,
+  MEASURED_RANGES,
   packageTasksOf,
   targetsIn,
   type CommitTextReader,
+  type MeasuredRange,
   type PackageSelection,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { declaredInputsOf, } from './ci-push-checks-declared-task-inputs-fixture.ts';
@@ -260,6 +262,14 @@ const TOOL_INPUTS: readonly string[] = targetsIn(textOf('BUILD',),).get('sandbox
   ?? [];
 
 /**
+ The root files the root `BUILD` gives every test, which generated targets list as cache inputs rather than as files
+ their program opens.
+ */
+const ROOT_INPUTS: readonly string[] = targetsIn(textOf('BUILD',),).get('sandbox_root_inputs',)
+  ?.inputs
+  ?? [];
+
+/**
  Every path Git tracks in this checkout.
  */
 const TRACKED: readonly string[] = spawnSync(
@@ -459,6 +469,41 @@ async function selectionOf({
 }
 
 /**
+ The packages one measured range of a push run selects.
+
+ @param range - the measured range, with its changed paths and its content-read files' texts
+
+ @returns the selection
+
+ @example
+ ```ts
+ await selectionOfRange(MEASURED_RANGES[0]);
+ ```
+ */
+async function selectionOfRange(range: MeasuredRange,): Promise<PackageSelection> {
+  return await selectTestedPackages({
+    changed: {
+      start: range.start,
+      paths: new Set(range.paths,),
+    },
+    redPackages: [],
+    graph: GRAPH,
+    testable: TESTABLE,
+    headCommit: range.head,
+    textAt: async function textAt({ commit, path, },): Promise<string> {
+      /**
+       The content-read input's text at both ends, when this range changed it.
+       */
+      const held = range.texts[path];
+      if (held === undefined) return '';
+      if (commit === range.start) return held.before;
+      if (commit === range.head) return held.after;
+      return '';
+    },
+  },);
+}
+
+/**
  A package of this checkout that holds a manifest and declares no unit test target.
  */
 const UNTESTED = [...GRAPH.folderOfName
@@ -570,6 +615,14 @@ await describe({
                */
               const [sample,] = firstReadableTrackedMatching(glob,);
               if (sample === undefined) continue;
+              // The root files the root BUILD gives every test are Pants cache inputs, not files these tasks open; one
+              // entry of this check's own input list decides each of them.
+              if (ROOT_INPUTS.some(function matchesRootInput(pattern: string,): boolean {
+                return pathMatches({
+                  path: sample,
+                  pattern,
+                },);
+              },)) continue;
               samples.set(
                 sample,
                 new Set([
@@ -748,7 +801,6 @@ await describe({
             for (const path of [
               'pants.toml',
               'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
-              'unit_test_exempt_packages.json',
               '.browserslistrc',
             ]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
@@ -833,8 +885,204 @@ await describe({
             expect(selection.packages,).toStrictEqual([UNTESTED,],);
           },
         },),
+        it({
+          name: 'selects every package for each input the check shares with every package',
+          fn: async () => {
+            for (const path of [
+              'BUILD',
+              'pants.toml',
+              '.browserslistrc',
+              'browserslist-data.lock.json',
+              'package/config/typescript/tsconfig.options.json',
+              'package/pnpm-override/shim-katex/package.json',
+            ]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
+              expect({ path, all: (await selectionOf({ paths: [path,], },)).all, },).toStrictEqual({ path, all: true, },);
+            }
+          },
+        },),
+        it({
+          name: 'selects no package, or only the package that declares it, for a root file the check\'s programs and tools do not open',
+          fn: async () => {
+            for (const [path, packages,] of [
+              ['.gitignore', [],],
+              ['oxlint.config.ts', [],],
+              // Only this package's tasks declare it as their own input.
+              ['chromapm.plan.jsonc', ['package/wg/cli-quicker',],],
+              ['speed_test_entries.json', [],],
+            ] as const) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
+              expect({ path, selection: await selectionOf({ paths: [path,], },), },).toStrictEqual({
+                path,
+                selection: {
+                  all: false,
+                  packages,
+                },
+              },);
+            }
+          },
+        },),
+        it({
+          name: 'reads unit_test_exempt_packages.json by its entries, selecting the package whose entry changed',
+          fn: async () => {
+            /**
+             The list before the range.
+             */
+            const before = JSON.stringify({ 'package/dom/core': { 'own-tests': 'no unit test yet', }, },);
+            /**
+             The list after the range.
+             */
+            const after = JSON.stringify({ 'package/dom/core': { 'own-tests': 'still no unit test', }, },);
+            expect(await selectionOf({
+              paths: ['unit_test_exempt_packages.json',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? before : after;
+              },
+            },),).toStrictEqual({
+              all: false,
+              packages: ['package/dom/core',],
+            },);
+          },
+        },),
+        it({
+          name: 'reads sandbox-deps.json by its entries, selecting the package whose entry changed',
+          fn: async () => {
+            /**
+             The manifest before the range.
+             */
+            const before = JSON.stringify({
+              packages: { 'package/dom/core': { dep: { kind: 'store', version: '1.0.0', }, }, },
+            },);
+            /**
+             The manifest after the range.
+             */
+            const after = JSON.stringify({
+              packages: { 'package/dom/core': { dep: { kind: 'store', version: '2.0.0', }, }, },
+            },);
+            /**
+             The packages whose tasks declare they read the manifest, which the job's sandbox setup opens for them.
+             */
+            const declaring = [...TESTABLE.tested.values(),]
+              .filter(function declaresIt(target,): boolean {
+                return target.outsideReads.includes('sandbox-deps.json',);
+              },)
+              .map(function folderOfTarget(target,): string {
+                return target.folder;
+              },);
+            expect(await selectionOf({
+              paths: ['sandbox-deps.json',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? before : after;
+              },
+            },),).toStrictEqual({
+              all: false,
+              packages: [...new Set([
+                ...declaring,
+                'package/dom/core',
+              ],),].toSorted(function byPath(left: string, right: string,): number {
+                return left.localeCompare(right,);
+              },),
+            },);
+          },
+        },),
+        it({
+          name: 'reads a pnpm-workspace catalog entry by its name, selecting the packages that declare that tool from the catalog',
+          fn: async () => {
+            /**
+             The workspace file before the range.
+             */
+            const before = "catalog:\n  'tinytool': '>=1.0.0'\n";
+            /**
+             The workspace file after the range.
+             */
+            const after = "catalog:\n  'tinytool': '>=2.0.0'\n";
+            /**
+             The lock at the head, with one importer declaring the changed tool from the catalog.
+             */
+            const lock = [
+              "lockfileVersion: '9.0'",
+              '',
+              'importers:',
+              '  package/dom/core:',
+              '    devDependencies:',
+              '      tinytool:',
+              "        specifier: 'catalog:'",
+              '        version: 1.0.0',
+              '',
+            ].join('\n',);
+            expect(await selectionOf({
+              paths: ['pnpm-workspace.yaml',],
+              textAt: async function textAt({ commit, path, },): Promise<string> {
+                if (path === 'pnpm-workspace.yaml') return commit === BASE ? before : after;
+                return lock;
+              },
+            },),).toStrictEqual({
+              all: false,
+              packages: ['package/dom/core',],
+            },);
+          },
+        },),
+        it({
+          name: 'selects every package when pnpm-workspace.yaml changes outside its catalog',
+          fn: async () => {
+            /**
+             The workspace file before the range.
+             */
+            const before = "catalog:\n  'tinytool': '>=1.0.0'\nhoist: false\n";
+            /**
+             The workspace file after the range.
+             */
+            const after = "catalog:\n  'tinytool': '>=1.0.0'\nhoist: true\n";
+            expect((await selectionOf({
+              paths: ['pnpm-workspace.yaml',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? before : after;
+              },
+            },)).all,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'selects the packages the three measured ranges reach, from fixtures of their changed paths',
+          fn: async () => {
+            /**
+             Each measured range by its run number.
+             */
+            const byRun = new Map(MEASURED_RANGES.map(function entryOf(range: MeasuredRange,) {
+              return [range.run, range,] as const;
+            },),);
+            /**
+             The range of run 51843381525.
+             */
+            const first = byRun.get('51843381525',);
+            if (first === undefined) throw new Error('the fixture holds no run 51843381525',);
+            /**
+             The range of run 51848198654.
+             */
+            const second = byRun.get('51848198654',);
+            if (second === undefined) throw new Error('the fixture holds no run 51848198654',);
+            /**
+             The range of run 51858781061.
+             */
+            const third = byRun.get('51858781061',);
+            if (third === undefined) throw new Error('the fixture holds no run 51858781061',);
+            // Run 51843381525 changed the job's own programs, so every package's tests run.
+            expect((await selectionOfRange(first,)).all,).toBe(true,);
+            // Run 51848198654 changed lock and sandbox-deps entries of nine packages, so those and their dependents run.
+            /**
+             What the range of run 51848198654 selects.
+             */
+            const secondSelection = await selectionOfRange(second,);
+            expect(secondSelection.all,).toBe(false,);
+            expect(secondSelection.packages,).toContain('package/dom/core',);
+            expect(secondSelection.packages
+              .length,).toBeLessThan(TESTABLE.tested
+                .size,);
+            // Run 51858781061 changed the root importer's rolldown dependency in the lock, which reaches every package.
+            expect((await selectionOfRange(third,)).all,).toBe(true,);
+          },
+        },),
       ],
-    },),
+    }),
     describe({
       name: typeCheckTargetOf.name,
       children: [
