@@ -33,7 +33,7 @@ import {
  The owner's brief asks for a small fixed number of times; three retries give four attempts in all, enough to step past
  a broken mirror while keeping a build that meets only bad mirrors bounded.
  */
-export const PACMAN_MIRROR_RETRY_COUNT = 0;
+export const PACMAN_MIRROR_RETRY_COUNT = 3;
 
 /**
  Where the wrapper is mounted in every build container, ahead of `/usr/bin/pacman` on the image's `PATH`.
