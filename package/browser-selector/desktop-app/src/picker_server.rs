@@ -18,6 +18,8 @@
 //! each using only files listed before it
 //! (the whole folder's list is in `lib.rs`):
 //!
+//! - `picker_server_open_request_actions.rs`:
+//!   connecting one window's actions to its request.
 //! - `picker_server_open_requests.rs`:
 //!   the windows that are open and what happens to each.
 //! - `picker_server_conversations.rs`:

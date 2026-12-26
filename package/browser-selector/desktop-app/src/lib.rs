@@ -77,6 +77,8 @@
 //! - `holding_file_pages_on_linux.rs`:
 //!   locking the files the server names
 //!   (the whole work of the helper program).
+//! - `picker_server_open_request_actions.rs`:
+//!   connecting one window's actions to its request.
 //! - `picker_server_open_requests.rs`:
 //!   the server's windows (part of the server's program,
 //!   not of the library).

@@ -8,6 +8,10 @@
 //! so no lock is needed.
 //! Other threads hand their events over with `slint::invoke_from_event_loop`.
 
+/// Connecting one window's actions to its request.
+#[path = "picker_server_open_request_actions.rs"]
+mod picker_server_open_request_actions;
+
 /// A value changed through a shared reference,
 /// checked while the program runs.
 /// What:
@@ -508,7 +512,7 @@ impl Server {
                 .permissions
                 .make_window(&focus_permission, || {
                     let picker = picker_window::new_picker(&content)?;
-                    connect_actions(&picker, number);
+                    picker_server_open_request_actions::connect_actions(&picker, number);
                     picker.show()?;
                     return Ok::<Picker, slint::PlatformError>(picker);
                 });
@@ -855,51 +859,4 @@ impl Server {
 fn end_when_idle() {
     write_line("picker server: idle for too long: ending");
     with_server(|server| server.end());
-}
-
-/// What:
-///     Connects the actions of one window to the events of its request:
-///     choosing a row,
-///     Escape and the close button.
-///     `&Picker` lends the window.
-/// Why:
-///     Each window reports with its own request's number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function connectActions(picker: Picker, number: number): void;
-/// ```
-fn connect_actions(
-    picker: &Picker,
-    number: u64,
-) {
-    // What:     `on_open_choice(move |index| ...)` stores an arrow function the window calls with the row number
-    //           (an `i32`); `move` copies `number` into it. `let Ok(row) = usize::try_from(index) else
-    //           { return; };` converts to the type lists are indexed with, or leaves when negative.
-    // Why:      The action names the request and the row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // picker.onOpenChoice((index) => server.choose(number, index));
-    // ```
-    picker.on_open_choice(move |index| {
-        let Ok(row) = usize::try_from(index) else {
-            return;
-        };
-        with_server(|server| server.choose(number, row));
-    });
-    // Escape.
-    picker.on_cancel(move || with_server(|server| server.cancel(number)));
-    // What:     `.window().on_close_requested(...)` runs when the desktop asks the window to close; its answer
-    //           `HideWindow` lets it close.
-    // Why:      Closing is cancelling.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // picker.onCloseRequested(() => { server.cancel(number); return 'hide'; });
-    // ```
-    picker.window().on_close_requested(move || {
-        with_server(|server| server.cancel(number));
-        return slint::CloseRequestResponse::HideWindow;
-    });
 }

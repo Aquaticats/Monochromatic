@@ -35,6 +35,8 @@
 //!   what needs no window.
 //! - `the_client.rs`:
 //!   how a link travels through the real client and server.
+//! - `the_client_ends.rs`:
+//!   cancelling the real client and a killed client.
 //! - `server_replacements.rs`:
 //!   what the client does when it cannot use the server it meets.
 
@@ -76,6 +78,8 @@ mod server_lifetime;
 mod server_replacements;
 /// The real client with the real server.
 mod the_client;
+/// The real client's ending.
+mod the_client_ends;
 /// The picker that runs on its own.
 mod the_picker_on_its_own;
 /// The windows of requests.
