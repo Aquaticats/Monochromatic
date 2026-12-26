@@ -38,14 +38,20 @@ use super::*;
 #[test]
 fn first_call_is_spaced_and_window_exhausts_at_five_seconds() {
     let mut retry = KeystoreRetry::start(Duration::ZERO);
-    assert!(matches!(retry.step(Duration::from_millis(999)), KeystoreRetryStep::Wait));
+    assert!(matches!(
+        retry.step(Duration::from_millis(999)),
+        KeystoreRetryStep::Wait
+    ));
     let first = retry.step(KEYSTORE_RETRY_SPACING);
     assert!(matches!(first, KeystoreRetryStep::Call(1)));
     assert!(retry.accepts(1));
     assert!(!retry.accepts(2));
     assert!(retry.wake_at().is_none());
     retry.finish_attempt(KEYSTORE_RETRY_SPACING);
-    assert!(matches!(retry.step(KEYSTORE_RETRY_WINDOW), KeystoreRetryStep::Exhausted));
+    assert!(matches!(
+        retry.step(KEYSTORE_RETRY_WINDOW),
+        KeystoreRetryStep::Exhausted
+    ));
 }
 
 /// A manual clock reads the time another thread sets and never returns a production instant.

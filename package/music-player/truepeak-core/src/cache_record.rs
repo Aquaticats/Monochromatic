@@ -349,7 +349,9 @@ impl StoredDecision {
     /// Return whether this entry is final (nothing can replace it except an explicit invalidation).
     pub fn is_final(self) -> bool {
         match self {
-            StoredDecision::Present(decision) => return decision.kind != DecisionKind::ProbeEstimate,
+            StoredDecision::Present(decision) => {
+                return decision.kind != DecisionKind::ProbeEstimate;
+            }
             StoredDecision::Forgotten => return true,
         }
     }
@@ -438,7 +440,10 @@ pub fn read_stat(value: &[u8]) -> (u128, Option<StoredDecision>) {
     if value[16] == EMPTY_DECISION_BYTE {
         return (content, None);
     }
-    return (content, StoredDecision::from_bytes(&value[16..16 + DECISION_LEN]));
+    return (
+        content,
+        StoredDecision::from_bytes(&value[16..16 + DECISION_LEN]),
+    );
 }
 
 /// Encode a `Name` record payload (16-byte little-endian content ID).

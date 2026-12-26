@@ -5,6 +5,41 @@
 //! It lives apart from `ReadAhead` so each file stays within the code-line budget.
 
 /// What:
+///      `use super::read_ahead_memory::{MEASURING, heard_held_bytes, room_bytes};`.
+///  The parent module's memory accounting:
+///  `MEASURING` counts the measured bytes in use,
+///  `heard_held_bytes` gives what the heard files hold,
+///  and `room_bytes` gives the chosen budget.
+/// Why:
+///      A measured source reserves room here and gives it back on drop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MEASURING, heardHeldBytes, roomBytes } from "./read_ahead_memory";
+/// ```
+use super::read_ahead_memory::{
+    MEASURING,
+    heard_held_bytes,
+    room_bytes,
+};
+/// Both measuring jobs' turns:
+/// what is heard holds them back,
+/// and measuring reads take them.
+/// What:
+///      The turn types and the lookup of this thread's turns in the measuring module.
+/// Why:
+///      A held read takes its turn behind what is heard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ReadingTurns, TakingTurns, turnsOfThisThread } from "./measuring_reads_take_turns";
+/// ```
+use crate::measuring_reads_take_turns::{
+    ReadingTurns,
+    TakingTurns,
+    turns_of_this_thread,
+};
+/// What:
 ///      `use monochromatic_file_read_ahead::{Drive, HeldFile, HeldReader, RaiseSign};`.
 ///  From the shared file-read-ahead crate:
 ///  `Drive` is the thing bytes are read from,
@@ -25,38 +60,6 @@ use monochromatic_file_read_ahead::{
     HeldReader,
     RaiseSign,
 };
-/// Both measuring jobs' turns:
-/// what is heard holds them back,
-/// and measuring reads take them.
-/// What:
-///      The turn types and the lookup of this thread's turns in the measuring module.
-/// Why:
-///      A held read takes its turn behind what is heard.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ReadingTurns, TakingTurns, turnsOfThisThread } from "./measuring_reads_take_turns";
-/// ```
-use crate::measuring_reads_take_turns::{
-    ReadingTurns,
-    TakingTurns,
-    turns_of_this_thread,
-};
-/// The decoder's view of where bytes come from:
-/// something to read and seek in that knows its length.
-/// What:
-///      `use symphonia::core::io::MediaSource;`.
-///  Symphonia's interface for a stream of bytes:
-///  reading,
-///  seeking and reporting its length.
-/// Why:
-///      A held file must present that interface to the decoder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { MediaSource } from "symphonia/io";
-/// ```
-use symphonia::core::io::MediaSource;
 /// Rust's reading and seeking interfaces.
 /// What:
 ///      `use std::io::{Read, Seek, SeekFrom};`.
@@ -84,24 +87,21 @@ use std::io::{
 /// // Built in: JS Atomics operations also take an ordering argument.
 /// ```
 use std::sync::atomic::Ordering;
+/// The decoder's view of where bytes come from:
+/// something to read and seek in that knows its length.
 /// What:
-///      `use super::read_ahead_memory::{MEASURING, heard_held_bytes, room_bytes};`.
-///  The parent module's memory accounting:
-///  `MEASURING` counts the measured bytes in use,
-///  `heard_held_bytes` gives what the heard files hold,
-///  and `room_bytes` gives the chosen budget.
+///      `use symphonia::core::io::MediaSource;`.
+///  Symphonia's interface for a stream of bytes:
+///  reading,
+///  seeking and reporting its length.
 /// Why:
-///      A measured source reserves room here and gives it back on drop.
+///      A held file must present that interface to the decoder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MEASURING, heardHeldBytes, roomBytes } from "./read_ahead_memory";
+/// import type { MediaSource } from "symphonia/io";
 /// ```
-use super::read_ahead_memory::{
-    MEASURING,
-    heard_held_bytes,
-    room_bytes,
-};
+use symphonia::core::io::MediaSource;
 
 /// The decoder's side of a held file.
 pub(crate) struct HeldSource {
@@ -163,11 +163,7 @@ fn held_from(
     raise_sign: RaiseSign,
 ) -> HeldFile {
     // `move` hands `drive` to the reading thread, which "opens" it by taking it.
-    return HeldFile::start(
-        Box::new(move || return Ok(drive)),
-        room,
-        raise_sign,
-    );
+    return HeldFile::start(Box::new(move || return Ok(drive)), room, raise_sign);
 }
 
 /// [`start_held`] for a test that gives a length the decoder is told.
@@ -188,7 +184,10 @@ pub(crate) fn hold_drive(
 /// else the file itself.
 /// On a measuring thread of either job its reads take turns behind what is heard.
 pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
-    let length = file.metadata().ok().and_then(|found| return usize::try_from(found.len()).ok());
+    let length = file
+        .metadata()
+        .ok()
+        .and_then(|found| return usize::try_from(found.len()).ok());
     // What:     `if let Some(turns) = ...` runs the block only when there is a value, and names it.
     // Why:      only measuring threads have turns to take.
     //

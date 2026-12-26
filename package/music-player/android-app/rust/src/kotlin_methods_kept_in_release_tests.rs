@@ -57,13 +57,18 @@ fn named_classes(source: &str) -> Vec<String> {
 #[test]
 fn the_release_build_keeps_every_kotlin_method_and_class_that_rust_reaches() {
     let crate_folder: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let rules: String = fs::read_to_string(crate_folder.join("../app/proguard-rules.pro")).expect("the R8 rules");
+    let rules: String =
+        fs::read_to_string(crate_folder.join("../app/proguard-rules.pro")).expect("the R8 rules");
     let mut found: Vec<String> = Vec::new();
     let mut classes: Vec<String> = Vec::new();
     for entry in fs::read_dir(crate_folder.join("src")).expect("the crate's sources") {
         let path = entry.expect("a source file").path();
         let is_test: bool = path.to_string_lossy().ends_with("_tests.rs");
-        if is_test || path.extension().is_none_or(|extension| return extension != "rs") {
+        if is_test
+            || path
+                .extension()
+                .is_none_or(|extension| return extension != "rs")
+        {
             continue;
         }
         let source: String = fs::read_to_string(&path).expect("readable source");
@@ -74,13 +79,25 @@ fn the_release_build_keeps_every_kotlin_method_and_class_that_rust_reaches() {
             }
         }
     }
-    assert!(found.contains(&"loadQuietly".to_owned()), "the search finds the calls: {found:?}");
+    assert!(
+        found.contains(&"loadQuietly".to_owned()),
+        "the search finds the calls: {found:?}"
+    );
     for name in &found {
-        assert!(rules.contains(&format!(" {name}(")), "app/proguard-rules.pro keeps no method named {name}");
+        assert!(
+            rules.contains(&format!(" {name}(")),
+            "app/proguard-rules.pro keeps no method named {name}"
+        );
     }
-    assert!(classes.contains(&"dev.monochromatic.musicplayer.MusicFolderEventResult".to_owned()), "the search finds the classes: {classes:?}");
+    assert!(
+        classes.contains(&"dev.monochromatic.musicplayer.MusicFolderEventResult".to_owned()),
+        "the search finds the classes: {classes:?}"
+    );
     for class_name in &classes {
-        assert!(rules.contains(&format!("class {class_name}")), "app/proguard-rules.pro keeps no class named {class_name}");
+        assert!(
+            rules.contains(&format!("class {class_name}")),
+            "app/proguard-rules.pro keeps no class named {class_name}"
+        );
     }
     for result_name in [
         "dev.monochromatic.musicplayer.MusicFolderListResult",

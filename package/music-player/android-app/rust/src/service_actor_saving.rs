@@ -8,13 +8,13 @@
 //! writes persist about two seconds after the last change and at most ten seconds after the first,
 //! and moving these methods out of `service_actor.rs` keeps that file under its line budget.
 
-/// Import shared encrypted peak-cache types from `truepeak-core`.
-use truepeak_core::PrivacyCacheLibrary;
 /// Import the duration and instant types the save debounce uses.
 use std::time::{
     Duration,
     Instant,
 };
+/// Import shared encrypted peak-cache types from `truepeak-core`.
+use truepeak_core::PrivacyCacheLibrary;
 
 /// Import the actor state these operations extend.
 use super::ActorState;

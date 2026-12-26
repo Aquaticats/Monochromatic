@@ -26,10 +26,10 @@ use std::time::{
 };
 
 /// Imports the conversion from a frame count to seconds.
-use crate::playback::frames_to_secs;
+use crate::playback_math::frames_to_secs;
 
 /// What:
-///      `pub(crate) const POSITION_EMIT_INTERVAL_SECS: f64 = 0.1;`.
+///      `pub const POSITION_EMIT_INTERVAL_SECS: f64 = 0.1;`.
 ///  Minimum seconds of audible progress between two `Position` updates.
 ///  `f64` matches the time contract.
 /// Why:
@@ -39,10 +39,10 @@ use crate::playback::frames_to_secs;
 /// ```ts
 /// const POSITION_EMIT_INTERVAL_SECS = 0.1;
 /// ```
-pub(crate) const POSITION_EMIT_INTERVAL_SECS: f64 = 0.1;
+pub const POSITION_EMIT_INTERVAL_SECS: f64 = 0.1;
 
 /// What:
-///      `pub(crate) struct PlaybackClock { ... }`.
+///      `pub struct PlaybackClock { ... }`.
 ///  The counters behind the audible position of the current ring buffer.
 ///  `Copy` because it is a handful of small numbers.
 /// Why:
@@ -54,7 +54,7 @@ pub(crate) const POSITION_EMIT_INTERVAL_SECS: f64 = 0.1;
 /// type PlaybackClock = { baseFrames: number; pushedFrames: number; consumedOffset: number; boundaryFrames: number | null; lastEmitFrames: number; drainedSince: number | null; draining: boolean };
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct PlaybackClock {
+pub struct PlaybackClock {
     /// What:
     ///      `base_frames: u64`.
     ///  The track frame that the first frame of the current ring stands for (zero for a fresh track,
@@ -143,7 +143,7 @@ pub(crate) struct PlaybackClock {
 }
 
 /// What:
-///      `pub(crate) fn frames_of_samples(samples: usize, channels: u16) -> u64`.
+///      `pub fn frames_of_samples(samples: usize, channels: u16) -> u64`.
 ///  Convert a count of interleaved samples (pushed,
 /// or still waiting in the ring) into whole frames,
 ///  returning zero for an unknown channel count.
@@ -158,7 +158,7 @@ pub(crate) struct PlaybackClock {
 ///   return channels === 0 ? 0 : Math.floor(samples / channels);
 /// }
 /// ```
-pub(crate) fn frames_of_samples(
+pub fn frames_of_samples(
     samples: usize,
     channels: u16,
 ) -> u64 {
@@ -171,7 +171,7 @@ pub(crate) fn frames_of_samples(
 /// Methods of `PlaybackClock` that record pushed and drained frames and read the audible position.
 impl PlaybackClock {
     /// What:
-    ///      `pub(crate) fn new() -> PlaybackClock`.
+    ///      `pub fn new() -> PlaybackClock`.
     ///  A clock at the start of a track with nothing pushed.
     /// Why:
     ///       The controller starts with no track loaded.
@@ -180,7 +180,7 @@ impl PlaybackClock {
     /// ```ts
     /// static create(): PlaybackClock { return { baseFrames: 0, pushedFrames: 0, consumedOffset: 0, boundaryFrames: null, lastEmitFrames: 0, drainedSince: null, draining: false }; }
     /// ```
-    pub(crate) fn new() -> PlaybackClock {
+    pub fn new() -> PlaybackClock {
         return PlaybackClock {
             base_frames: 0,
             pushed_frames: 0,
@@ -193,7 +193,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn restart(&mut self, base_frames: u64)`.
+    ///      `pub fn restart(&mut self, base_frames: u64)`.
     ///  Start counting for a new,
     /// empty ring whose first frame is track frame `base_frames`.
     ///  Clears the pushed count,
@@ -207,7 +207,7 @@ impl PlaybackClock {
     /// ```ts
     /// restart(baseFrames: number): void { ... }
     /// ```
-    pub(crate) fn restart(
+    pub fn restart(
         &mut self,
         base_frames: u64,
     ) {
@@ -221,7 +221,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn record_pushed(&mut self, frames: u64)`.
+    ///      `pub fn record_pushed(&mut self, frames: u64)`.
     ///  Count frames the decoder just wrote into the ring.
     /// Why:
     ///       The consumed count is derived from this total.
@@ -230,7 +230,7 @@ impl PlaybackClock {
     /// ```ts
     /// recordPushed(frames: number): void { this.pushedFrames += frames; }
     /// ```
-    pub(crate) fn record_pushed(
+    pub fn record_pushed(
         &mut self,
         frames: u64,
     ) {
@@ -238,7 +238,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn audible_frames(&self, queued_frames: u64) -> u64`.
+    ///      `pub fn audible_frames(&self, queued_frames: u64) -> u64`.
     ///  The track frame the listener hears now:
     ///  the track frame at the start of the ring plus the frames the output consumed since the current track began,
     ///  where consumed is pushed minus `queued_frames` (never below zero).
@@ -253,7 +253,7 @@ impl PlaybackClock {
     ///   return this.baseFrames + Math.max(0, consumed - this.consumedOffset);
     /// }
     /// ```
-    pub(crate) fn audible_frames(
+    pub fn audible_frames(
         &self,
         queued_frames: u64,
     ) -> u64 {
@@ -262,7 +262,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn audible_secs(&self, queued_frames: u64, rate: u32) -> f64`.
+    ///      `pub fn audible_secs(&self, queued_frames: u64, rate: u32) -> f64`.
     ///  The audible position in seconds (zero for an unknown rate).
     /// Why:
     ///       The session snapshot and the `Position` updates both want seconds.
@@ -271,7 +271,7 @@ impl PlaybackClock {
     /// ```ts
     /// audibleSecs(queuedFrames: number, rate: number): number { return framesToSecs(this.audibleFrames(queuedFrames), rate); }
     /// ```
-    pub(crate) fn audible_secs(
+    pub fn audible_secs(
         &self,
         queued_frames: u64,
         rate: u32,
@@ -280,7 +280,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn position_to_emit(&mut self, queued_frames: u64, rate: u32) -> Option<f64>`.
+    ///      `pub fn position_to_emit(&mut self, queued_frames: u64, rate: u32) -> Option<f64>`.
     ///  The audible position when at least `POSITION_EMIT_INTERVAL_SECS` of progress has accumulated since the
     ///  last update,
     ///  remembering it as the new baseline;
@@ -292,7 +292,7 @@ impl PlaybackClock {
     /// ```ts
     /// positionToEmit(queuedFrames: number, rate: number): number | null { ... }
     /// ```
-    pub(crate) fn position_to_emit(
+    pub fn position_to_emit(
         &mut self,
         queued_frames: u64,
         rate: u32,
@@ -310,7 +310,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn mark_boundary(&mut self)`.
+    ///      `pub fn mark_boundary(&mut self)`.
     ///  Record that the next track's first frame is the next frame the decoder pushes.
     /// Why:
     ///       The decoder moves straight on to the next track inside the same ring,
@@ -321,12 +321,12 @@ impl PlaybackClock {
     /// ```ts
     /// markBoundary(): void { this.boundaryFrames = this.pushedFrames; }
     /// ```
-    pub(crate) fn mark_boundary(&mut self) {
+    pub fn mark_boundary(&mut self) {
         self.boundary_frames = Some(self.pushed_frames);
     }
 
     /// What:
-    ///      `pub(crate) fn has_boundary(&self) -> bool`.
+    ///      `pub fn has_boundary(&self) -> bool`.
     ///  Whether a next track is queued behind the current one and not yet audible.
     /// Why:
     ///       A second join must not be marked before the first one was crossed.
@@ -335,12 +335,12 @@ impl PlaybackClock {
     /// ```ts
     /// hasBoundary(): boolean { return this.boundaryFrames !== null; }
     /// ```
-    pub(crate) fn has_boundary(&self) -> bool {
+    pub fn has_boundary(&self) -> bool {
         return self.boundary_frames.is_some();
     }
 
     /// What:
-    ///      `pub(crate) fn queued_frames_before_boundary(&self, queued_frames: u64) -> Option<u64>`.
+    ///      `pub fn queued_frames_before_boundary(&self, queued_frames: u64) -> Option<u64>`.
     ///  Frames pushed before the next track's join that the output has not consumed yet,
     ///  or `None` when no join is marked.
     ///  `queued_frames` is the ring's current queued frame count;
@@ -359,7 +359,7 @@ impl PlaybackClock {
     ///   return Math.max(0, this.boundaryFrames - consumed);
     /// }
     /// ```
-    pub(crate) fn queued_frames_before_boundary(
+    pub fn queued_frames_before_boundary(
         &self,
         queued_frames: u64,
     ) -> Option<u64> {
@@ -394,7 +394,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn boundary_reached(&self, queued_frames: u64) -> bool`.
+    ///      `pub fn boundary_reached(&self, queued_frames: u64) -> bool`.
     ///  Whether the output consumed every frame before the join,
     /// so the next track is audible now.
     /// Why:
@@ -404,7 +404,7 @@ impl PlaybackClock {
     /// ```ts
     /// boundaryReached(queuedFrames: number): boolean { return this.boundaryFrames !== null && this.pushedFrames - queuedFrames >= this.boundaryFrames; }
     /// ```
-    pub(crate) fn boundary_reached(
+    pub fn boundary_reached(
         &self,
         queued_frames: u64,
     ) -> bool {
@@ -416,7 +416,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn cross_boundary(&mut self)`.
+    ///      `pub fn cross_boundary(&mut self)`.
     ///  The next track became audible:
     ///  count its position from its first frame,
     /// and forget the join.
@@ -428,7 +428,7 @@ impl PlaybackClock {
     /// ```ts
     /// crossBoundary(): void { ... }
     /// ```
-    pub(crate) fn cross_boundary(&mut self) {
+    pub fn cross_boundary(&mut self) {
         let Some(boundary) = self.boundary_frames.take() else {
             return;
         };
@@ -438,7 +438,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn begin_drain(&mut self) -> bool`.
+    ///      `pub fn begin_drain(&mut self) -> bool`.
     ///  Mark the decoder as finished so the ring is played out;
     ///  returns whether this call started the drain (false when it was already draining).
     /// Why:
@@ -448,14 +448,14 @@ impl PlaybackClock {
     /// ```ts
     /// beginDrain(): boolean { const started = !this.draining; this.draining = true; return started; }
     /// ```
-    pub(crate) fn begin_drain(&mut self) -> bool {
+    pub fn begin_drain(&mut self) -> bool {
         let started = !self.draining;
         self.draining = true;
         return started;
     }
 
     /// What:
-    ///      `pub(crate) fn finish_drain(&mut self)`.
+    ///      `pub fn finish_drain(&mut self)`.
     ///  Clear the drain flag and the drain hold once the track-end handoff was taken.
     /// Why:
     ///       When no further track loads (end of queue,
@@ -466,13 +466,13 @@ impl PlaybackClock {
     /// ```ts
     /// finishDrain(): void { this.drainedSince = null; this.draining = false; }
     /// ```
-    pub(crate) fn finish_drain(&mut self) {
+    pub fn finish_drain(&mut self) {
         self.drained_since = None;
         self.draining = false;
     }
 
     /// What:
-    ///      `pub(crate) fn is_draining(&self) -> bool`.
+    ///      `pub fn is_draining(&self) -> bool`.
     ///  Whether the decoder reached the end of the track and the ring is being played out.
     /// Why:
     ///       Pumping stops while draining.
@@ -481,12 +481,12 @@ impl PlaybackClock {
     /// ```ts
     /// isDraining(): boolean { return this.draining; }
     /// ```
-    pub(crate) fn is_draining(&self) -> bool {
+    pub fn is_draining(&self) -> bool {
         return self.draining;
     }
 
     /// What:
-    ///      `pub(crate) fn drain_finished(&mut self, queued_frames: u64, now: Instant, hold: Duration) -> bool`.
+    ///      `pub fn drain_finished(&mut self, queued_frames: u64, now: Instant, hold: Duration) -> bool`.
     ///  Whether a drain is in progress,
     /// the output consumed every pushed frame,
     /// and `hold` has passed since the ring was first seen empty.
@@ -500,7 +500,7 @@ impl PlaybackClock {
     /// ```ts
     /// drainFinished(queuedFrames: number, now: number, hold: number): boolean { ... }
     /// ```
-    pub(crate) fn drain_finished(
+    pub fn drain_finished(
         &mut self,
         queued_frames: u64,
         now: Instant,
@@ -518,7 +518,7 @@ impl PlaybackClock {
     }
 
     /// What:
-    ///      `pub(crate) fn drain_wait(&self, now: Instant, hold: Duration) -> Option<Duration>`.
+    ///      `pub fn drain_wait(&self, now: Instant, hold: Duration) -> Option<Duration>`.
     ///  The time left of the hold after the ring was seen empty,
     /// or `None` when no hold is running.
     /// Why:
@@ -529,7 +529,7 @@ impl PlaybackClock {
     /// ```ts
     /// drainWait(now: number, hold: number): number | null { ... }
     /// ```
-    pub(crate) fn drain_wait(
+    pub fn drain_wait(
         &self,
         now: Instant,
         hold: Duration,

@@ -11,13 +11,13 @@ import {
   setStrokeWidth,
 } from './drawing-config.ts';
 import { clearStrokes, } from './drawing.ts';
-import { exportAsPdf, } from './export-pdf.ts';
 import { exportAsPng, } from './export-png.ts';
 import { exportAsSvg, } from './export-svg.ts';
 import type {
   ExportDeps,
   ExportFormat,
 } from './export.ts';
+import { exportAsPdfWhenAsked, } from './pdf-export-on-demand.ts';
 import { clearTextEntries, } from './text.ts';
 
 /**
@@ -46,7 +46,7 @@ function isExportFormat(value: string,): value is ExportFormat {
 /**
  Runs the exporter matching the format.
  
- {@link exportAsPdf} and {@link exportAsPng} rasterize the canvas
+ {@link exportAsPdfWhenAsked} and {@link exportAsPng} rasterize the canvas
  asynchronously, so they are awaited; {@link exportAsSvg} serializes
  vector markup synchronously, so it is invoked directly. A uniform
  `Promise<void>`-returning interface keeps the dispatch free of a
@@ -64,7 +64,7 @@ async function runExport({
   readonly deps: ExportDeps;
 },): Promise<void> {
   if (format === 'pdf') {
-    await exportAsPdf(deps,);
+    await exportAsPdfWhenAsked(deps,);
     return;
   }
   if (format === 'png') {

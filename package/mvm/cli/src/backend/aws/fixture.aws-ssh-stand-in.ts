@@ -449,15 +449,33 @@ async function main(): Promise<void> {
         guestFolder,
         'bin',
       );
-      await answerStandInGuestCommand({
-        // The guest script resets PATH to the fixed tool folders; its own bin
-        // folder goes first so the stand-in `git` wins over the host's.
-        command: command.replaceAll(
-          'export PATH=/usr/local/bin',
-          `export PATH=${guestBin}:/usr/local/bin`,
-        ),
-        folder: guestFolder,
-      },);
+      if (command.includes('mvm-aws-bake-clear',))
+        await writeFile(
+          join(
+            stateDirectory,
+            'aws-clearing-ran',
+          ),
+          '',
+        );
+      else if (command.includes('/opt/mvm-dev-tools/manifest',))
+        await writeFile(
+          join(
+            stateDirectory,
+            'aws-bake-recipe-ran',
+          ),
+          '',
+        );
+      else {
+        await answerStandInGuestCommand({
+          // The guest script resets PATH to the fixed tool folders; its own bin
+          // folder goes first so the stand-in `git` wins over the host's.
+          command: command.replaceAll(
+            'export PATH=/usr/local/bin',
+            `export PATH=${guestBin}:/usr/local/bin`,
+          ),
+          folder: guestFolder,
+        },);
+      }
     }
     else {
       /**

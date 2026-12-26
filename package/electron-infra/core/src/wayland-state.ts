@@ -195,6 +195,8 @@ function stateMatches(
  
  @param expected - Expected shallow state entries.
  
+ @param pollEveryMs - Milliseconds between two reads, the boundary test's poll interval unless a timed test needs a closer look.
+ 
  @param statePath - State file path written by Electron main process.
  
  @example
@@ -205,9 +207,11 @@ function stateMatches(
 export async function waitForObservedState(
   {
     expected,
+    pollEveryMs = pollIntervalMs,
     statePath,
   }: {
     readonly expected: ExpectedObservedState;
+    readonly pollEveryMs?: number;
     readonly statePath: string;
   },
 ): Promise<void> {
@@ -230,7 +234,7 @@ export async function waitForObservedState(
       return;
 
     // oxlint-disable-next-line eslint/no-await-in-loop -- sequential polling must delay between state reads.
-    await wait(pollIntervalMs,);
+    await wait(pollEveryMs,);
   }
 
   throw new Error(`Timed out waiting for observed state ${JSON.stringify(expected,)}`,

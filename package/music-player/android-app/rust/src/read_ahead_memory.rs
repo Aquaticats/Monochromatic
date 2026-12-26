@@ -22,18 +22,6 @@ use monochromatic_file_read_ahead::{
     HeldFile,
     WeakHeldFile,
 };
-/// The rule that turns a memory limit into room for passing use.
-/// What:
-///      `use truepeak_core::cache_budget;`.
-///  The shared rule that turns a memory limit into room for passing use.
-/// Why:
-///      This crate uses the desktop player's memory budget rather than a second formula of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { cacheBudget } from "./cache_budget";
-/// ```
-use truepeak_core::cache_budget;
 /// Numbers that threads change together without a lock.
 /// What:
 ///      `use std::sync::atomic::{AtomicUsize, Ordering};`.
@@ -70,6 +58,18 @@ use std::sync::{
     Mutex,
     PoisonError,
 };
+/// The rule that turns a memory limit into room for passing use.
+/// What:
+///      `use truepeak_core::cache_budget;`.
+///  The shared rule that turns a memory limit into room for passing use.
+/// Why:
+///      This crate uses the desktop player's memory budget rather than a second formula of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { cacheBudget } from "./cache_budget";
+/// ```
+use truepeak_core::cache_budget;
 
 /// The chosen memory limit in bytes,
 /// or zero while it is the automatic one.

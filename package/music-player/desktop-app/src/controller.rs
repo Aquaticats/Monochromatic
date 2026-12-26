@@ -141,16 +141,17 @@ use crate::sweep_report::{
 use std::sync::Arc;
 
 /// What:
-///      `use crate::sound_output::SoundOutput;`.
-///  What the controller asks of an output.
+///      `use monochromatic_sound_engine::SoundOutput;`.
+///  What the controller asks of an output,
+///  from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       The `output` field and `new`'s parameter name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { SoundOutput } from "./sound_output";
+/// import type { SoundOutput } from "monochromatic-sound-engine";
 /// ```
-use crate::sound_output::SoundOutput;
+use monochromatic_sound_engine::SoundOutput;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
@@ -185,16 +186,17 @@ use crate::peak_swap::{
 use truepeak_core::LateGainChange;
 
 /// What:
-///      `use crate::playback_clock::PlaybackClock;`.
-///  The audible-position counters.
+///      `use monochromatic_sound_engine::PlaybackClock;`.
+///  The audible-position counters,
+///  from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       The `clock` field and `Controller::new` name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlaybackClock } from "./playbackClock";
+/// import { PlaybackClock } from "monochromatic-sound-engine";
 /// ```
-use crate::playback_clock::PlaybackClock;
+use monochromatic_sound_engine::PlaybackClock;
 
 /// What:
 ///      `use crate::controller_audio::StagedTrack;`.

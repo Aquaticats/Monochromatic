@@ -190,7 +190,8 @@ impl ActorState {
         // const wait = KEYSTORE_RETRY_SPACING * 2 ** Math.min(this.resealFailures, RESEAL_LONGEST_DOUBLINGS);
         // this.resealFailures += 1;
         // ```
-        let wait: Duration = KEYSTORE_RETRY_SPACING * 2_u32.pow(self.reseal_failures.min(RESEAL_LONGEST_DOUBLINGS));
+        let wait: Duration =
+            KEYSTORE_RETRY_SPACING * 2_u32.pow(self.reseal_failures.min(RESEAL_LONGEST_DOUBLINGS));
         self.reseal_failures = self.reseal_failures.saturating_add(1);
         tracing::warn!(
             sealed = false,

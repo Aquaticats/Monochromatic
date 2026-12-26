@@ -68,7 +68,7 @@ async function windowsReply(socketPath: string,): Promise<string> {
  await waitForNoWindow('/tmp/nws.sock');
  ```
  */
-async function waitForNoWindow(socketPath: string,): Promise<void> {
+export async function waitForNoWindow(socketPath: string,): Promise<void> {
   /**
    When waiting must fail.
    */
@@ -136,10 +136,10 @@ async function endProcessGroup(child: ChildProcess,): Promise<void> {
 
  @example
  ```ts
- await using running = startedApp({ electron, args, env, output: log.fd, });
+ await using running = startedElectronProcess({ electron, args, env, output: log.fd, });
  ```
  */
-function startedApp(
+export function startedElectronProcess(
   {
     electron,
     args,
@@ -247,7 +247,7 @@ export async function millisecondsToFirstWindow(
   /**
    The app, ended when this turn is over.
    */
-  await using running = startedApp({
+  await using running = startedElectronProcess({
     electron,
     args,
     env,
