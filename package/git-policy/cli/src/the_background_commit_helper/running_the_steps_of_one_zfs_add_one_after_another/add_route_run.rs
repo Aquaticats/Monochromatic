@@ -279,6 +279,9 @@ fn run_the_route(
         Some(found) => resume_the_record(route, plan, arguments, found, generation)?,
         None => fresh_the_record(route, plan, arguments, &preflight, &home, generation)?,
     };
+    // The slot has a record of its own again, so the mark of an earlier cut-off add no longer speaks for it. Here every
+    // way the add can end is still ahead: finished, resumed, or handed to Git's own checkout.
+    crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::clear_the_slots_swept_mark(route.common_dir.as_path(), route.destination.as_path());
     let names: AddNames = AddNames {
         nonce: record.nonce.clone(),
         origin_snapshot: record.origin_snapshot.clone(),

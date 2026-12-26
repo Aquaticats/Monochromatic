@@ -141,6 +141,8 @@ impl ClaimExpiry for LeaseRanOut<'_> {
         // What: `match` picks one answer per variant of `Claimant`.
         // Why:  A gone holder frees a push at once, and anything else waits the lease. That holds for a push that still
         //       runs too: nothing ends one that hangs, a second push of the same commit does no harm, and none at all does.
+        //       A gone holder's relink waits the lease: its `pnpm` can outlive it, no record names that program, and a
+        //       second install beside it would write into the same `node_modules`.
         return match holder_of_a_push(self.work_dir, claim) {
             Claimant::Gone => true,
             Claimant::PushRuns | Claimant::Runs | Claimant::Unjudged => {

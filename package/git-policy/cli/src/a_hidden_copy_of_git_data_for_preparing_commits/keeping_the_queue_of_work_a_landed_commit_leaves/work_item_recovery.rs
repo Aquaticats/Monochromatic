@@ -37,10 +37,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     id_of_entry,
     state_directory,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     entries_oldest_first,
     new_generation,
-    parse_claim_name,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 /// Import the judgement of a claim's holder and the lease's remainder.
@@ -62,8 +62,6 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     ClaimExpiry,
     LeaseRanOut,
     forget_the_records_of_ended_claimants,
-    holder_of_a_push,
-    lease_left,
 };
 /// Import the judgement's answers and the writer of this process's record.
 /// What:
@@ -77,10 +75,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 /// ```ts
 /// import { Claimant, announceClaimant } from './claimant_record_and_its_push_programs';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
-    Claimant,
-    announce_claimant,
-};
+use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant;
 /// Import the kinds of queued work.
 /// What:
 ///     `WorkKind` lists the kinds,
@@ -92,30 +87,20 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_
 /// ```ts
 /// import { WorkKind } from './work_item_kinds_and_their_names';
 /// ```
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use std::path::{
     Path,
     PathBuf,
 };
+use super::claim_expiry_and_temporary_names::stamp_of_entry;
 use std::time::{
     Duration,
     SystemTime,
 };
 
-/// The most a stray temporary file of a recovery may age before a recovery removes it.
-/// Measured:
-/// the longest wrapper command in the commit timing log (1,051 commits,
-/// 2026-11-02T09:01:37Z to 2026-11-03T15:10:12Z) took 750.6 s and the longest worktree add in the
-///  add timing log (48 adds,
-/// 2026-11-03T08:55Z to 15:06Z) 539.7 s,
-/// so a day is about a hundred times the longest.
-/// Kept as the coordinator's pick under the owner's delegation,
-/// open to the owner's veto (`doc/planning/cli-git-shipped-limits-audit.md`,
-/// "Sizes and ages of the service's own housekeeping").
-pub const STRAY_TEMPORARY_AGE: Duration = Duration::from_secs(24 * 60 * 60);
-
-/// The end of the name of a recovery's temporary file.
-pub const TEMPORARY_SUFFIX: &str = ".retry";
+use super::claim_expiry_and_temporary_names::{
+    STRAY_TEMPORARY_AGE,
+    TEMPORARY_SUFFIX,
+};
 
 /// What:
 ///  Return claims whose lease ran out to `pending` with one more try,
@@ -247,61 +232,6 @@ pub(crate) fn requeue_claims_matching_at_start(
 }
 
 /// What:
-///  How long until the first claim that is still held runs out its lease,
-/// or nothing when no claim is held.
-/// Why:
-///   An instance that finds claims it may not take yet has nothing to wake it when they run out,
-/// so the service asks when to look again;
-/// without this,
-/// work whose holder died would wait for the next commit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Math.min(...claimed.map((c) => lease - now.elapsedSince(c.stamp)))
-/// ```
-pub fn next_claim_expiry(
-    work_dir: &Path,
-    now: &ClaimTime,
-    lease: Duration,
-) -> Option<Duration> {
-    // The least of what every held claim has left; the temporary files of a recovery are not claims.
-    let mut least: Option<Duration> = None;
-    for state in [CLAIMED, RECOVERING] {
-        for (name, modified) in entries_oldest_first(work_dir, state) {
-            if name.ends_with(TEMPORARY_SUFFIX) {
-                continue;
-            }
-            // What: `match` picks by what can be told about the holder.
-            // Why:  A gone holder's push, and the push a gone holder's program still sends, are looked at again after the
-            //  short pause a look takes for no time left, rather than at the end of the lease.
-            let left: Duration = match holder_of_a_push(work_dir, name.as_str()) {
-                Claimant::Gone | Claimant::PushRuns => Duration::ZERO,
-                Claimant::Runs | Claimant::Unjudged => {
-                    lease_left(now, &stamp_of_entry(name.as_str(), modified), lease)
-                }
-            };
-            least = Some(match least {
-                Some(known) => known.min(left),
-                None => left,
-            });
-        }
-    }
-    return least;
-}
-
-/// The reading in a claim's file name,
-/// or for a claim by an earlier release the wall-clock time of its last stamp.
-fn stamp_of_entry(
-    name: &str,
-    modified: SystemTime,
-) -> ClaimTime {
-    return match parse_claim_name(name) {
-        Some((_token, stamp)) => stamp,
-        None => ClaimTime::from_wall(modified),
-    };
-}
-
-/// What:
 ///  Take each claim whose reading `expired` accepts,
 /// by renaming the exact file name that was looked at into `recovering` under a generation of its own,
 /// then return it to `pending` with one more try,
@@ -401,7 +331,9 @@ fn recover(
 ) -> Option<Option<WorkItem>> {
     let id: &str = id_of_entry(name);
     // Each take is by a process that may hold the claim for a moment, so it is written down like a claim's taker.
-    if id.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
+    if id.starts_with(format!("{}-", WorkKind::Push.name()).as_str())
+        || id.starts_with(format!("{}-", WorkKind::Relink.name()).as_str())
+    {
         announce_claimant(work_dir);
     }
     // A claim by an earlier release was not checked when it was queued;
