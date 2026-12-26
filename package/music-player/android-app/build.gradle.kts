@@ -15,13 +15,13 @@ buildscript {
         // ```ts
         // build.pluginClasspath.add("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21");
         // ```
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
     }
 }
 
 plugins {
     id("com.android.application") version "9.5.3" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" apply false
+    alias(libs.plugins.kotlin.compose) apply false
     // Checks the license of every library the app ships against an allow-list and lists them for the license
     // notices (doc/decision/music-player-third-party-licenses.md). 1.14.1 is the newest release (2025-10-09); it was
     // run against this build's AGP 9.5.3 and Gradle 9.9.3 before adoption.
