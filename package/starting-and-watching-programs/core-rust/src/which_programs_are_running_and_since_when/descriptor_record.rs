@@ -337,6 +337,50 @@ pub fn mount_id_in(text: &str) -> Option<u64> {
 }
 
 /// What:
+///  The access flags in the `flags:` line of a descriptor's record,
+///  read as an octal number.
+/// Why:
+///   The kernel writes the open flags there as an octal number,
+///  whose last digit is the access mode:
+///  `0` read only,
+///  `1` write only and `2` read and write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// parseInt(text.split('\n').filter(l => l.startsWith('flags:')).at(-1)?.slice(6).trim() ?? '', 8)
+/// ```
+pub fn flags_in(text: &str) -> Option<u32> {
+    let mut found: Option<u32> = None;
+    for line in text.lines() {
+        if let Some(value) = line.strip_prefix("flags:") {
+            found = u32::from_str_radix(value.trim(), 8).ok();
+        }
+    }
+    return found;
+}
+
+/// What:
+///  Whether a descriptor with the record `text` was opened for writing.
+/// Why:
+///   Whoever makes a lock has it open for writing,
+///  while a judge opens it read-only,
+///  so a descriptor without write access is no holder.
+///  When the record carries no readable `flags:` line,
+///  only evidence that a process uses the lock keeps it,
+///  so the descriptor counts as no holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const flags = flagsIn(text);
+/// flags !== undefined && (flags & 3) !== 0
+/// ```
+pub fn descriptor_is_open_for_writing(text: &str) -> bool {
+    return flags_in(text).is_some_and(|flags| {
+        return flags & 3 != 0;
+    });
+}
+
+/// What:
 ///  The number of the last line of `text` that begins with `prefix`.
 /// Why:
 ///   Every line of a record is `<key>:\t<value>`,

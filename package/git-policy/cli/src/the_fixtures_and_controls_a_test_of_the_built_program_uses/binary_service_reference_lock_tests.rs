@@ -94,7 +94,10 @@ const PATIENCE: Duration = Duration::from_secs(60);
 const SETTLE_BOUND_SECONDS: &str = "300";
 
 /// The longest a control waits for a settlement on a shared host.
-const SETTLE_PATIENCE: Duration = Duration::from_secs(600);
+///  It ends before the runner ends the control (`.config/nextest.toml`,
+///  five minutes),
+///  so a settlement that never comes is told with what the service said.
+const SETTLE_PATIENCE: Duration = Duration::from_secs(200);
 
 /// The file the commits change.
 const FILE: &str = "f.txt";
@@ -131,7 +134,7 @@ fn scene(name: &str) -> (Fixture, PathBuf, FixtureService) {
 
 /// Wait for a condition,
 /// at most `PATIENCE`.
-fn wait_for(
+pub(super) fn wait_for(
     what: &str,
     condition: impl Fn() -> bool,
 ) {
@@ -148,6 +151,33 @@ fn wait_for_at_most(
     let began: Instant = Instant::now();
     while !condition() {
         assert!(began.elapsed() < patience, "never happened: {what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Wait for a settlement,
+/// at most `SETTLE_PATIENCE`,
+/// and tell what is still held and what the service said when it does not come.
+fn wait_for_a_settlement(
+    fixture: &Fixture,
+    repo: &Path,
+    what: &str,
+    condition: impl Fn() -> bool,
+) {
+    let began: Instant = Instant::now();
+    while !condition() {
+        if began.elapsed() >= SETTLE_PATIENCE {
+            let held: Vec<PathBuf> =
+                std::fs::read_dir(repo.join(".git/monochromatic-git-policy-cli/held-commits"))
+                    .map(|entries| {
+                        return entries.flatten().map(|entry| return entry.path()).collect();
+                    })
+                    .unwrap_or_default();
+            panic!(
+                "never happened: {what}; still held: {held:?}; {}",
+                service_log(fixture.root.as_path())
+            );
+        }
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -225,7 +255,7 @@ fn commit_paths(
 /// Why:
 ///  The record is what a settlement reads and what names the side reference,
 ///  so a control that asks about a held commit keeps the question to the state the wrapper left.
-fn held_record_of(repo: &Path) -> git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held{
+pub(super) fn held_record_of(repo: &Path) -> git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held{
     let (records, damaged) =
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
     assert_eq!(damaged, Vec::<PathBuf>::new(), "every held record reads");
@@ -333,8 +363,8 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
         "the lock it waits for is named: {said}"
     );
     assert!(
-        said.contains("moves the branch"),
-        "what the next command does is said: {said}"
+        said.contains("lands by itself as soon as the lock is gone"),
+        "what becomes of the commit is said: {said}"
     );
     assert!(
         said.contains("rm -- "),
@@ -366,17 +396,17 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
         told.contains("has not moved yet"),
         "the next command says the branch has not moved: {told}"
     );
-    // The lock goes, and the next command moves the branch, once, with the bytes the commit captured.
+    // The lock goes, and the service lands the held commit by itself, once, with the bytes the commit captured.
     std::fs::remove_file(&lock).expect("the holder lets go");
+    wait_for_a_settlement(&fixture, repo.as_path(), "the held commit to land", || {
+        return head_subject(&fixture, repo.as_path()) == "held behind the lock\n";
+    });
     let (moved, said_now) = command(&fixture, repo.as_path(), &["status"]);
     assert_eq!(
         moved,
         Some(0),
         "the command that resumes the commit runs: {said_now}"
     );
-    wait_for_at_most("the held commit to land", SETTLE_PATIENCE, || {
-        return head_subject(&fixture, repo.as_path()) == "held behind the lock\n";
-    });
     assert_eq!(
         git_text(&fixture, &repo, &["show", format!("HEAD:{FILE}").as_str()]),
         "the edit\n",
@@ -391,7 +421,8 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
     assert_eq!(
         git_text(&fixture, &repo, &["status", "--porcelain=v1"]),
         "",
-        "the index caught up, and the commit's bytes are what the branch and the index hold"
+        "the index caught up, and the commit's bytes are what the branch and the index hold: {}",
+        service_log(fixture.root.as_path())
     );
     let (after, said_after) = command(
         &fixture,
@@ -443,8 +474,20 @@ fn a_held_commit_lands_on_the_branch_another_session_moved() {
     std::fs::write(repo.join(FILE), "the edit\n").expect("the edit");
     let (code, said) = commit(&fixture, repo.as_path(), "held behind the lock");
     assert_eq!(code, Some(0), "the commit is made and held: {said}");
-    // The lock goes, and another program moves the branch before any command of the wrapper finds that out:
+    // Stop the service while another program moves the branch, so the branch moves before the held commit settles:
     //  the branch can move at any instant, and a held commit must carry its change onto it.
+    let service_pid: i32 = {
+        let held_service = fixture.service.lock().expect("the fixture's service");
+        let running = held_service
+            .as_ref()
+            .expect("the service the command started");
+        let children = running.children.lock().expect("the fixture's services");
+        let key: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the repository key");
+        i32::try_from(children.get(&key).expect("the repository's service").id())
+            .expect("a process id fits")
+    };
+    // SAFETY: the signal goes to the fixture service this control holds in `service`.
+    assert_eq!(unsafe { libc::kill(service_pid, libc::SIGSTOP) }, 0);
     std::fs::remove_file(&lock).expect("the holder lets go");
     std::fs::write(repo.join("other.txt"), "the other edit\n").expect("another session's file");
     git(&fixture, &repo, &["add", "--", "other.txt"]);
@@ -453,6 +496,8 @@ fn a_held_commit_lands_on_the_branch_another_session_moved() {
         &repo,
         &["commit", "--quiet", "--message=another session"],
     );
+    // SAFETY: the signal goes to the fixture service this control holds in `service`.
+    assert_eq!(unsafe { libc::kill(service_pid, libc::SIGCONT) }, 0);
     let (resumed, said_now) = command(&fixture, repo.as_path(), &["status"]);
     assert_eq!(
         resumed,
@@ -537,10 +582,15 @@ fn two_held_commits_wait_beside_each_other_and_both_land_in_order() {
         Some(0),
         "the command that resumes them runs: {said_now}"
     );
-    wait_for_at_most("both held commits to land", SETTLE_PATIENCE, || {
-        return git_text(&fixture, &repo, &["log", "--format=%s", "-3"])
-            == "held second\nheld first\nbase\n";
-    });
+    wait_for_a_settlement(
+        &fixture,
+        repo.as_path(),
+        "both held commits to land",
+        || {
+            return git_text(&fixture, &repo, &["log", "--format=%s", "-3"])
+                == "held second\nheld first\nbase\n";
+        },
+    );
     assert_eq!(
         git_text(&fixture, &repo, &["show", format!("HEAD:{FILE}").as_str()]),
         "the first edit\n",
@@ -613,7 +663,7 @@ fn a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_pru
         Some(0),
         "the command that settles the commit runs: {said_now}"
     );
-    wait_for_at_most("the held commit to land", SETTLE_PATIENCE, || {
+    wait_for_a_settlement(&fixture, repo.as_path(), "the held commit to land", || {
         return head_subject(&fixture, repo.as_path()) == "held behind the lock\n";
     });
     assert_eq!(

@@ -233,6 +233,7 @@ fn process_task(
         document_texts.as_slice(),
         task.model,
         instruction,
+        task.shorten,
         key,
     ) {
         Ok(parsed) => {
@@ -273,10 +274,21 @@ fn process_task(
         }
         Err(VoyageFailure::TooLarge) => {
             if task.document_passages.len() <= 1 {
-                return Err(
-                    "Voyage API refused reranking one document against one query as too large even alone; shorten the passages or raise the model's request limit, then run duplicate-prose score again"
-                        .to_string(),
-                );
+                if task.shorten {
+                    let position = &index.positions[task.query_passage];
+                    return Err(format!(
+                        "{}: Voyage API refused the passage at line {} as too large even when it may shorten it; split that passage, then run duplicate-prose score again",
+                        index.paths[position.path_id], position.start_line
+                    ));
+                }
+                // The estimate of the tokens was too low for this query, so it is asked once more in the short form.
+                // One long passage must not end a run over all the others.
+                let mut guard = queue.lock().expect("lock the score task queue");
+                guard.push_front(RerankTask {
+                    shorten: true,
+                    ..task
+                });
+                return Ok(());
             }
             // `middle` splits the refused document list into two halves.
             let middle: usize = task.document_passages.len() / 2;
@@ -288,12 +300,14 @@ fn process_task(
                 instruction: task.instruction,
                 query_passage: task.query_passage,
                 document_passages: second_half,
+                shorten: task.shorten,
             });
             guard.push_front(RerankTask {
                 model: task.model,
                 instruction: task.instruction,
                 query_passage: task.query_passage,
                 document_passages: first_half,
+                shorten: task.shorten,
             });
             return Ok(());
         }

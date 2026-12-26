@@ -23,6 +23,19 @@
 /// import * as voyageApi from './voyage_api.ts';
 /// ```
 use super::*;
+/// What:
+///     `RATE_LIMIT_LONGEST_WAIT` bounds one wait and `RATE_LIMIT_PATIENCE` all waits of a request.
+/// Why:
+///     The rate-limit test compares against the named settings and not against numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RATE_LIMIT_LONGEST_WAIT, RATE_LIMIT_PATIENCE } from './voyage_refusals.ts';
+/// ```
+use crate::voyage_refusals::{
+    RATE_LIMIT_LONGEST_WAIT,
+    RATE_LIMIT_PATIENCE,
+};
 
 /// What:
 ///     Checks the price table has the model's row with its source and read date.
@@ -148,4 +161,51 @@ fn retry_waits_double_from_the_first_wait() {
     assert_eq!(retry_wait_after(0), VOYAGE_FIRST_RETRY_WAIT);
     assert_eq!(retry_wait_after(1), VOYAGE_FIRST_RETRY_WAIT * 2);
     assert_eq!(retry_wait_after(2), VOYAGE_FIRST_RETRY_WAIT * 4);
+}
+
+/// What:
+///     Checks waits after a rate limit double up to the longest one,
+///     keep a wait Voyage asks for,
+///     and end when the patience is used up.
+/// Why:
+///     Voyage counts its limits per minute,
+///     so the waits together must outlast one,
+///     and a limit that never clears must still end the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('waits after a rate limit outlast a minute and end at last', () => { ... });
+/// ```
+#[test]
+fn waits_after_a_rate_limit_outlast_a_minute_and_end_at_last() {
+    let minute: Duration = Duration::from_secs(60);
+    assert_eq!(
+        wait_after_rate_limit(0, None, Duration::ZERO),
+        Some(VOYAGE_FIRST_RETRY_WAIT)
+    );
+    assert_eq!(
+        wait_after_rate_limit(1, None, Duration::ZERO),
+        Some(VOYAGE_FIRST_RETRY_WAIT * 2)
+    );
+    assert_eq!(
+        wait_after_rate_limit(usize::MAX, None, Duration::ZERO),
+        Some(RATE_LIMIT_LONGEST_WAIT)
+    );
+    assert_eq!(
+        wait_after_rate_limit(0, Some(minute), Duration::ZERO),
+        Some(minute)
+    );
+    assert_eq!(
+        wait_after_rate_limit(0, Some(Duration::ZERO), Duration::ZERO),
+        Some(VOYAGE_FIRST_RETRY_WAIT)
+    );
+    let mut refusals: usize = 0;
+    let mut waited: Duration = Duration::ZERO;
+    // The loop waits as a request does, only without sleeping.
+    while let Some(wait) = wait_after_rate_limit(refusals, None, waited) {
+        waited += wait;
+        refusals += 1;
+    }
+    assert!(waited > minute, "gave up after {waited:?}");
+    assert!(waited <= RATE_LIMIT_PATIENCE, "waited {waited:?}");
 }

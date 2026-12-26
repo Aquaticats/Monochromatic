@@ -20,16 +20,10 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// A transaction identifier of the record.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-/// The platform whose unlink removes the lock.
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
 /// Removing an index lock a gone process left,
-/// on the commit service's proof of disuse.
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
-    Unheld,
-    remove_if_the_owner_is_gone,
-};
-/// Scanning every readable process for a descriptor on that lock.
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+/// on the commit service's proof of disuse,
+/// with the line that says it is gone.
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_dead_lock_before_a_command_begins::remove_a_dead_lock_and_say_so;
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::look_at_the_index_before_a_merge;
 /// Waiting for any program's hold on the index lock before the checkout changes,
 /// and what the wait proved.
@@ -148,14 +142,11 @@ fn why_the_checkout_is_not_written_now(git_dir: &Path) -> Option<WhyTheMergeIsSa
             // A lock a gone process left is removed on the proof the commit service acts on, so a merge repairs what a commit
             //  repairs (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`, finding 3). A lock that proof does
             //  not cover (it holds content, it stands behind a service's marker, a process has it open) stays where it is.
-            if !matches!(
-                remove_if_the_owner_is_gone(
-                    &SYSTEM,
-                    git_dir.join("index").as_path(),
-                    &the_bounded_holder_scan
-                ),
-                Unheld::Removed(_)
-            ) {
+            let gone: bool = remove_a_dead_lock_and_say_so(
+                git_dir.join("index").as_path(),
+                &mut std::io::stderr(),
+            );
+            if !gone {
                 why = Some(WhyTheMergeIsSaved::NotTheCommandsToClear);
             }
         }

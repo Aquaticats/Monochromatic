@@ -646,6 +646,11 @@ mod merge_never_fails;
 #[path = "binary_dead_index_lock_tests.rs"]
 mod dead_index_lock;
 
+/// An empty `index.lock` that stands without a living Git of this checkout,
+/// met by the real commit service and by forwarded commands while it runs.
+#[path = "binary_dead_index_lock_while_the_service_lands_tests.rs"]
+mod dead_index_lock_while_the_service_lands;
+
 /// The lines a merge prints about a path it kept whole,
 /// and the commands in them,
 /// run as the person's shell reads them.
@@ -1167,6 +1172,13 @@ mod service_sweeps_lock_holder_records;
 /// named with the command that clears it.
 #[path = "binary_service_reference_lock_tests.rs"]
 mod service_reference_lock;
+
+/// A held commit that lands later keeps what the person did meanwhile:
+/// staged index entries,
+/// a detached HEAD moved away,
+/// and a change already on the branch.
+#[path = "binary_held_settlement_keeps_person_work_tests.rs"]
+mod held_settlement_keeps_person_work;
 
 /// A backup push the service made after a commit returned and the remote refused,
 /// shown by the next wrapper command.
