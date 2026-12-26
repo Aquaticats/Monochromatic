@@ -424,7 +424,7 @@ await describe({
               ),
               'utf8',
             ), },);
-            if (paths.length !== 0) {
+            if (paths.length > 0) {
               throw new Error(`the nested compositor release build now names path dependencies (${paths.join('; ',)}); the cache key must then hash that folder too`,);
             }
             expect(paths,).toEqual([],);
