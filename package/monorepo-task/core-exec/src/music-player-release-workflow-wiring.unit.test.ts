@@ -476,7 +476,7 @@ await describe({
         const kindStep = lines.slice(kindIndex - 2, kindIndex + 4,)
           .join('\n',);
         expect(kindStep,).toContain(`if: \${{ runner.os == 'macOS' }}`,);
-        expect(kindStep,).toContain('suffix=-\${{ fromJSON(inputs.platform).runner }}',);
+        expect(kindStep,).toContain(`suffix=-\${{ fromJSON(inputs.platform).runner }}`,);
         const keyIndex = lines.findIndex(function isCacheKey(line: string,): boolean {
           return line.trim()
             .startsWith('key: music-player-desktop-v1-',);
@@ -484,17 +484,17 @@ await describe({
         expect(keyIndex,).toBeGreaterThan(kindIndex,);
         const cacheKey = lines[keyIndex] ?? '';
         expect(cacheKey,).toContain(
-          '\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-',
+          `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
         );
         const restoreIndex = lines.findIndex(function isRestoreKeys(line: string,): boolean {
           return line.trim() === 'restore-keys: |';
         },);
         const restoreLine = lines[restoreIndex + 1] ?? '';
         expect(restoreLine,).toContain(
-          '\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-',
+          `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
         );
       },
-    },
+    },),
 
     //endregion The matrix jobs
 
