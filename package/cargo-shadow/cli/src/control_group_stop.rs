@@ -532,7 +532,12 @@ impl ControlGroup {
             None
         } else {
             match write_text(&self.directory.join("cgroup.kill"), "1") {
-                Ok(()) => None,
+                Ok(()) => {
+                    // Diagnostic hold: lets the kernel empty the scope after the kill write, before the stop reads population.
+                    #[cfg(test)]
+                    std::thread::sleep(Duration::from_millis(200));
+                    None
+                }
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     self.absence_is_verified()?;
                     #[cfg(test)]
