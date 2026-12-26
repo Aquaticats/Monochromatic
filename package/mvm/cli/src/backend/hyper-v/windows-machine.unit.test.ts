@@ -73,6 +73,7 @@ const {
   hostNotesPath,
   hyperVBackend,
   isWindowsMachineFolder,
+  NOT_WINDOWS_EXEC_RESULT,
   parseWindowsExecResult,
   parseWindowsGuestFileFacts,
   parseWindowsMachineMarker,
@@ -369,7 +370,7 @@ await describe({
         expect(longOne.length,).toBeLessThanOrEqual(15,);
         expect(longTwo.length,).toBeLessThanOrEqual(15,);
         expect(longOne,).not.toBe(longTwo,);
-        expect(longOne,).toMatch(/^mvm-/,);
+        expect(longOne.startsWith('mvm-',),).toBe(true,);
       },
       timeout: 60_000,
     },),
@@ -455,7 +456,7 @@ await describe({
         expect(parsed?.exitCode,).toBe(7,);
         expect(parsed?.stdout.toString('utf8',),).toBe('hi',);
         expect(parsed?.stderr.toString('utf8',),).toBe('er',);
-        expect(parseWindowsExecResult('nothing\n',),).toBeUndefined();
+        expect(parseWindowsExecResult('nothing\n',),).toBe(NOT_WINDOWS_EXEC_RESULT,);
         expect(parseWindowsGuestFileFacts('GUEST_SHA256 AB\nGUEST_SIZE 3\n',),).toEqual({
           sha256: 'ab',
           size: 3,
@@ -538,10 +539,10 @@ await describe({
               return note.name;
             },),).toEqual(['win-1', 'win-2',],);
             const listed = await hyperVBackend.list({ host: 'x13-win', },);
-            expect(listed.map(function row(row,) {
+            expect(listed.map(function rowOf(row,) {
               return row.name;
             },),).toEqual(['win-1', 'win-2',],);
-            expect(listed.map(function row(row,) {
+            expect(listed.map(function rowOf(row,) {
               return row.state;
             },),).toEqual(['running', 'running',],);
             await world.setWorld({},);
@@ -621,8 +622,9 @@ await describe({
             expect((await standInVms(world.state,)).map(function name(vm,) {
               return vm.name;
             },),).toEqual(['mvm-win-2',],);
-            expect(await pathStands(windowsMachineFolder({ name: 'win-1', },),),).toBe(false,);
-            expect((await hyperVBackend.list({ host: 'x13-win', },)).map(function row(row,) {
+            const oldFolder = windowsMachineFolder({ name: 'win-1', },);
+            expect(await pathStands(oldFolder,),).toBe(false,);
+            expect((await hyperVBackend.list({ host: 'x13-win', },)).map(function rowOf(row,) {
               return row.name;
             },),).toEqual(['win-2',],);
             await hyperVBackend.destroy({
@@ -794,7 +796,7 @@ await describe({
               name: 'win-own',
               vcpus: 2,
             },);
-            const ownNote = (await readHostNotes({ alias: 'x13-win', os: 'windows', },))[0];
+            const [ownNote] = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
             expect(ownNote?.state,).toBe('ready',);
             const ownId = ownNote?.state === 'ready' ? ownNote.machineId : '';
             const foreignId = 'ffffffff-ffff-ffff-ffff-ffffffffffff';

@@ -1,7 +1,7 @@
 /**
  Facts about a Windows machine made from the read-only Windows base under
  Hyper-V: the marker file its attempt folder carries, the unique computer name
- it takes, and the deadline its waiting pictures use.
+ it takes, and the lines its scripts print.
 
  @module
  */
@@ -72,6 +72,7 @@ export function windowsMachineComputerName(name: string,): string {
       return NAME_ALPHABET.includes(character,) ? character : '-';
     },)
     .join('',)
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- anchored strip of leading and trailing hyphens on one machine name
     .replace(/^-+|-+$/g, '');
   /**
    Plain name when it fits.
@@ -99,11 +100,20 @@ export function windowsMachineComputerName(name: string,): string {
   /**
    Shortened readable part without a trailing hyphen.
    */
-  const head = readable.slice(
+  const shortHead = readable.slice(
     0,
     room,
-  )
-    .replace(/-+$/g, '') || 'm';
+  );
+  /**
+   Head as a name accepts it.
+   */
+  const head = (function trimmedHead(): string {
+    for (let end = shortHead.length; end > 0; end -= 1) {
+      if (shortHead.charAt(end - 1,) !== '-')
+        return shortHead.slice(0, end,);
+    }
+    return 'm';
+  })();
   return `${COMPUTER_NAME_PREFIX}${head}-${digest}`;
 }
 
@@ -125,7 +135,7 @@ export type WindowsMachineMarker = {
 };
 
 /**
- Builds the marker text of one Windows machine's attempt folder.
+ Builds the marker object of one Windows machine's attempt folder.
 
  @param computerName - unique computer name the machine takes
 
@@ -170,15 +180,18 @@ export const NOT_WINDOWS_MACHINE_MARKER: unique symbol = Symbol('the text is not
  */
 export function parseWindowsMachineMarker(text: string,): WindowsMachineMarker | typeof NOT_WINDOWS_MACHINE_MARKER {
   /**
-   Parsed text, or undefined when it is not JSON.
+   Parsed text, or the sentinel when it is not JSON.
    */
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text,);
-  }
-  catch {
-    return NOT_WINDOWS_MACHINE_MARKER;
-  }
+  const parsed: unknown = (function parseJson(): unknown {
+    try {
+      return JSON.parse(text,);
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return NOT_WINDOWS_MACHINE_MARKER;
+    }
+  })();
   if (((typeof parsed) !== 'object') || (parsed === null))
     return NOT_WINDOWS_MACHINE_MARKER;
   if ((!('computerName' in parsed)) || ((typeof parsed.computerName) !== 'string')
@@ -198,12 +211,18 @@ export function parseWindowsMachineMarker(text: string,): WindowsMachineMarker |
 //region Parsing command output
 
 /**
+ Unique sentinel a parse answers when the host script printed no complete
+ command result.
+ */
+export const NOT_WINDOWS_EXEC_RESULT: unique symbol = Symbol('the host script printed no exit code, output and error markers',);
+
+/**
  Reads the exit code, standard output and standard error a Windows exec script
  printed as marker lines with base64 streams.
 
  @param stdout - host script output
 
- @returns exit code and both streams as bytes, or undefined when a line is absent
+ @returns exit code and both streams as bytes, or the sentinel when a line is absent
 
  @example
  ```ts
@@ -214,19 +233,19 @@ export function parseWindowsExecResult(stdout: string,): {
   readonly exitCode: number;
   readonly stderr: Buffer;
   readonly stdout: Buffer;
-} | undefined {
+} | typeof NOT_WINDOWS_EXEC_RESULT {
   /**
-   Exit code found, undefined until its line stands.
+   Lines read so far.
    */
-  let exitCode: number | undefined;
-  /**
-   Base64 standard output found so far.
-   */
-  let out = '';
-  /**
-   Base64 standard error found so far.
-   */
-  let err = '';
+  const found: {
+    exitCode: number | typeof NOT_WINDOWS_EXEC_RESULT;
+    out: string;
+    err: string;
+  } = {
+    err: '',
+    exitCode: NOT_WINDOWS_EXEC_RESULT,
+    out: '',
+  };
   for (const line of stdout.split('\n',)) {
     /**
      Line without its carriage return.
@@ -239,36 +258,42 @@ export function parseWindowsExecResult(stdout: string,): {
       const parsed = Number(clean.slice('MVM_EXIT '.length,)
         .trim(),);
       if (Number.isInteger(parsed,))
-        exitCode = parsed;
+        found.exitCode = parsed;
     }
     else if (clean.startsWith('MVM_OUT '))
-      out += clean.slice('MVM_OUT '.length,)
+      found.out += clean.slice('MVM_OUT '.length,)
         .trim();
     else if (clean.startsWith('MVM_ERR '))
-      err += clean.slice('MVM_ERR '.length,)
+      found.err += clean.slice('MVM_ERR '.length,)
         .trim();
   }
-  if (exitCode === undefined)
-    return undefined;
+  if (found.exitCode === NOT_WINDOWS_EXEC_RESULT)
+    return NOT_WINDOWS_EXEC_RESULT;
   return {
-    exitCode,
+    exitCode: found.exitCode,
     stderr: Buffer.from(
-      err,
+      found.err,
       'base64',
     ),
     stdout: Buffer.from(
-      out,
+      found.out,
       'base64',
     ),
   };
 }
 
 /**
+ Unique sentinel a parse answers when the host script printed no guest hash and
+ byte count.
+ */
+export const NOT_WINDOWS_GUEST_FILE_FACTS: unique symbol = Symbol('the host script printed no guest SHA-256 and byte count',);
+
+/**
  Reads the guest SHA-256 hash and byte count a file transfer script printed.
 
  @param stdout - host script output
 
- @returns hash and size, or undefined when either line is absent
+ @returns hash and size, or the sentinel when either line is absent
 
  @example
  ```ts
@@ -278,22 +303,24 @@ export function parseWindowsExecResult(stdout: string,): {
 export function parseWindowsGuestFileFacts(stdout: string,): {
   readonly sha256: string;
   readonly size: number;
-} | undefined {
+} | typeof NOT_WINDOWS_GUEST_FILE_FACTS {
   /**
-   Hash found, empty until its line stands.
+   Values read so far.
    */
-  let sha256 = '';
-  /**
-   Size found, undefined until its line stands.
-   */
-  let size: number | undefined;
+  const found: {
+    sha256: string;
+    size: number;
+  } = {
+    sha256: '',
+    size: -1,
+  };
   for (const line of stdout.split('\n',)) {
     /**
      Trimmed line.
      */
     const trimmed = line.trim();
     if (trimmed.startsWith('GUEST_SHA256 '))
-      sha256 = trimmed.slice('GUEST_SHA256 '.length,)
+      found.sha256 = trimmed.slice('GUEST_SHA256 '.length,)
         .trim()
         .toLowerCase();
     else if (trimmed.startsWith('GUEST_SIZE ')) {
@@ -303,14 +330,14 @@ export function parseWindowsGuestFileFacts(stdout: string,): {
       const parsed = Number(trimmed.slice('GUEST_SIZE '.length,)
         .trim(),);
       if (Number.isInteger(parsed,) && (parsed >= 0))
-        size = parsed;
+        found.size = parsed;
     }
   }
-  if ((sha256 === '') || (size === undefined))
-    return undefined;
+  if ((found.sha256 === '') || (found.size < 0))
+    return NOT_WINDOWS_GUEST_FILE_FACTS;
   return {
-    sha256,
-    size,
+    sha256: found.sha256,
+    size: found.size,
   };
 }
 
@@ -331,28 +358,30 @@ export function parseWindowsPictureLines(stdout: string,): {
   readonly pictureFailed?: string;
 } {
   /**
-   Picture path found, when any.
+   Picture lines read so far.
    */
-  let picturePath: string | undefined;
-  /**
-   Failure reason found, when any.
-   */
-  let pictureFailed: string | undefined;
+  const found: {
+    picturePath: string;
+    pictureFailed: string;
+  } = {
+    pictureFailed: '',
+    picturePath: '',
+  };
   for (const line of stdout.split('\n',)) {
     /**
      Trimmed line.
      */
     const trimmed = line.trim();
     if (trimmed.startsWith('PICTURE '))
-      picturePath = trimmed.slice('PICTURE '.length,)
+      found.picturePath = trimmed.slice('PICTURE '.length,)
         .trim();
     else if (trimmed.startsWith('PICTURE_FAILED '))
-      pictureFailed = trimmed.slice('PICTURE_FAILED '.length,)
+      found.pictureFailed = trimmed.slice('PICTURE_FAILED '.length,)
         .trim();
   }
   return {
-    ...((picturePath === undefined) ? {} : { picturePath, }),
-    ...((pictureFailed === undefined) ? {} : { pictureFailed, }),
+    ...((found.pictureFailed === '') ? {} : { pictureFailed: found.pictureFailed, }),
+    ...((found.picturePath === '') ? {} : { picturePath: found.picturePath, }),
   };
 }
 

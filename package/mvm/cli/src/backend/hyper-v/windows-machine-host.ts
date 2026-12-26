@@ -15,6 +15,8 @@ import type { HostNoteReady, } from '../hosts/host-note.ts';
 import { readHostText, } from '../hosts/host-files.ts';
 import { runHostPowerShell, } from './operations.ts';
 import {
+  NOT_WINDOWS_EXEC_RESULT,
+  NOT_WINDOWS_GUEST_FILE_FACTS,
   NOT_WINDOWS_MACHINE_MARKER,
   parseWindowsExecResult,
   parseWindowsGuestFileFacts,
@@ -22,13 +24,13 @@ import {
   type WindowsMachineMarker,
 } from './windows-machine-facts.ts';
 import { windowsMachineMarkerPath, } from './windows-machine-paths.ts';
+import { windowsGuestHostScript, } from './windows-machine-scripts.ts';
+import { windowsMachineExecScript, } from './windows-machine-guest-scripts.ts';
 import {
   dataLinesText,
-  windowsGuestHostScript,
-  windowsMachineExecScript,
   windowsMachinePullScript,
   windowsMachinePushScript,
-} from './windows-machine-scripts.ts';
+} from './windows-machine-transfer-scripts.ts';
 
 //region Marker
 
@@ -183,7 +185,7 @@ export async function windowsMachineExec({
    Parsed command result, absent when the host script printed no complete lines.
    */
   const result = parseWindowsExecResult(answer.stdout,);
-  if (result === undefined) {
+  if (result === NOT_WINDOWS_EXEC_RESULT) {
     throw new Error(`PowerShell Direct in Windows machine ${name} on host ${alias} printed no complete result with status ${String(answer.status,)}: ${answer.stderr
       .trim()} ${answer.stdout
       .trim()}`,);
@@ -273,7 +275,7 @@ export async function windowsMachinePushFile({
    Guest file hash and size the script printed.
    */
   const facts = parseWindowsGuestFileFacts(answer.stdout,);
-  if ((answer.status !== 0) || (facts === undefined)) {
+  if ((answer.status !== 0) || (facts === NOT_WINDOWS_GUEST_FILE_FACTS)) {
     throw new Error(`copying ${hostPath} into Windows machine ${name} at ${guestPath} failed with status ${String(answer.status,)}: ${answer.stderr
       .trim()} ${answer.stdout
       .trim()}`,);
@@ -346,7 +348,7 @@ export async function windowsMachinePullFile({
    Guest file hash and size the script printed.
    */
   const facts = parseWindowsGuestFileFacts(answer.stdout,);
-  if (facts === undefined) {
+  if (facts === NOT_WINDOWS_GUEST_FILE_FACTS) {
     throw new Error(`reading ${guestPath} from Windows machine ${name} printed no guest hash: ${answer.stderr
       .trim()} ${answer.stdout
       .trim()}`,);

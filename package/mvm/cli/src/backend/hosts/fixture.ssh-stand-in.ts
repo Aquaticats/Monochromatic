@@ -1155,8 +1155,8 @@ type StandInHyperVVM = {
   readonly folder: string;
   readonly diskPath: string;
   readonly parentPath: string;
-  state: string;
-  computerName: string;
+  readonly state: string;
+  readonly computerName: string;
   readonly mac: string;
 };
 
@@ -1193,19 +1193,22 @@ async function readHyperVVms(alias: string,): Promise<StandInHyperVVM[]> {
     ),);
     if (!Array.isArray(parsed,))
       return [];
-    return parsed.filter(isJsonValue,)
-      .map(function toMachine(value,) {
-        return {
-          computerName: textOf(value.computerName,),
-          diskPath: textOf(value.diskPath,),
-          folder: textOf(value.folder,),
-          id: textOf(value.id,),
-          mac: textOf(value.mac,),
-          name: textOf(value.name,),
-          parentPath: textOf(value.parentPath,),
-          state: textOf(value.state,),
-        };
+    const vms: StandInHyperVVM[] = [];
+    for (const value of parsed) {
+      if (!isJsonValue(value,))
+        continue;
+      vms.push({
+        computerName: textOf(value.computerName,),
+        diskPath: textOf(value.diskPath,),
+        folder: textOf(value.folder,),
+        id: textOf(value.id,),
+        mac: textOf(value.mac,),
+        name: textOf(value.name,),
+        parentPath: textOf(value.parentPath,),
+        state: textOf(value.state,),
       },);
+    }
+    return vms;
   }
   catch (error: unknown) {
     if (!Error.isError(error,))
@@ -1270,6 +1273,7 @@ function standInGuestFile(guestPath: string,): string {
       ':',
       '',
     )
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- stand-in leading slash strip of a made-up guest path
     .replace(
       /^\/+/,
       '',
@@ -1296,76 +1300,115 @@ function emulateWindowsCommandBody(body: string,): {
   readonly stdout: string;
 } {
   /**
+   Lowercased words of the body.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- splitting a short PowerShell body on whitespace
+  const words = body.split(/\s+/u,)
+    .filter(Boolean,);
+  /**
    Exit status the body names.
    */
-  const exitMatch = /\bexit\s+(-?\d+)/i.exec(body,);
+  const exitAt = words.findIndex(function exitWord(word,) {
+    return word === 'exit';
+  },);
   /**
    Status answered.
    */
-  const status = (exitMatch === null) ? 0 : Number(exitMatch[1],);
+  const status = (exitAt === (-1)) ? 0 : Number(words[exitAt + 1] ?? '0',);
   /**
-   Standard output collected.
+   Streams collected.
    */
-  let stdout = '';
-  /**
-   Standard error collected.
-   */
-  let stderr = '';
+  const streams: {
+    stdout: string;
+    stderr: string;
+  } = {
+    stderr: '',
+    stdout: '',
+  };
   /**
    cmd /c argument the body names.
    */
-  const cmdMatch = /'\/c'\s+'((?:''|[^'])*)'/s.exec(body,);
-  if (cmdMatch !== null) {
+  const cmdMarker = "'/c' ";
+  const cmdAt = body.indexOf(cmdMarker,);
+  if (cmdAt !== (-1)) {
     /**
-     cmd command line with quotes restored.
+     Opening quote of the cmd command line.
      */
-    const cmdLine = (cmdMatch[1] ?? '').replaceAll(
-      "''",
-      "'",
-    );
+    const open = body.indexOf("'", cmdAt + cmdMarker.length,);
+    /**
+     Unquoted cmd command line.
+     */
+    const cmdLine = (open === (-1))
+      ? ''
+      : readQuoted({
+        open,
+        text: body,
+      },).text;
     for (const part of cmdLine.split('&',)) {
       /**
        Trimmed command piece.
        */
       const piece = part.trim();
-      if (!/^echo\s+/i.test(piece,))
+      if (!piece.toLowerCase()
+        .startsWith('echo ',))
         continue;
       /**
        Echoed text without its redirection.
        */
-      const text = piece.replace(
-        /^echo\s+/i,
-        '',
-      );
+      const text = piece.slice(5,);
       if (text.includes('1>&2',))
-        stderr += `${text.replace(/\s*1>&2\s*$/, '',)}\n`;
+        streams.stderr += `${text.replace('1>&2', '',)
+          .trim()}\n`;
       else
-        stdout += `${text}\n`;
+        streams.stdout += `${text}\n`;
     }
   }
   else {
-    for (const match of body.matchAll(/Write-Output\s+(?:'((?:''|[^'])*)'|"([^"]*)"|([^\r\n]+))/g,)) {
+    /**
+     Position scanned so far.
+     */
+    let at = 0;
+    while (at < body.length) {
       /**
-       Written text with doubled quotes restored.
+       Next Write-Output occurrence.
        */
-      const text = (match[1] ?? match[2] ?? match[3] ?? '').replaceAll(
-        "''",
-        "'",
-      );
-      stdout += `${text.trim()}\n`;
+      const found = body.indexOf('Write-Output ', at,);
+      if (found === (-1))
+        break;
+      /**
+       End of that line.
+       */
+      const lineEnd = body.indexOf('\n', found,);
+      /**
+       Written text.
+       */
+      const raw = body.slice(found + 'Write-Output '.length, (lineEnd === (-1)) ? body.length : lineEnd,)
+        .trim();
+      /**
+       Unquoted text.
+       */
+      const text = (raw.startsWith("'") && raw.endsWith("'"))
+        ? raw.slice(1, -1,)
+        : raw;
+      streams.stdout += `${text.replaceAll("''", "'",)}\n`;
+      at = (lineEnd === (-1)) ? body.length : lineEnd + 1;
     }
   }
   return {
-    status,
-    stderr,
-    stdout,
+    status: Number.isFinite(status,) ? status : 0,
+    stderr: streams.stderr,
+    stdout: streams.stdout,
   };
 }
 
 /**
  Emulates one guest script wrapped by the host's credentials-file wrapper.
 
- @param args - guest script, forwarded standard input and alias world
+ @param forwarded - standard input after the password line
+
+ @param inner - guest script text
+
+ @param world - alias world flags
 
  @returns exit status and both streams
  */
@@ -1474,13 +1517,16 @@ async function runWindowsGuestInner({
      Machine records of this alias.
      */
     const vms = await readHyperVVms(alias,);
-    for (const vm of vms) {
-      if (vm.id === machineId)
-        vm.computerName = newName;
-    }
     await writeHyperVVms({
       alias,
-      vms,
+      vms: vms.map(function renamed(vm,) {
+        return (vm.id === machineId)
+          ? {
+            ...vm,
+            computerName: newName,
+          }
+          : vm;
+      },),
     },);
     return {
       status: 0,
@@ -1896,10 +1942,16 @@ async function runPowerShellScript({
         stderr: `Get-VM: machine ${machineId} not found\n`,
         stdout: '',
       };
-    vm.state = 'Running';
     await writeHyperVVms({
       alias,
-      vms,
+      vms: vms.map(function started(entry,) {
+        return (entry.id === machineId)
+          ? {
+            ...entry,
+            state: 'Running',
+          }
+          : entry;
+      },),
     },);
     return {
       status: 0,
@@ -1982,16 +2034,21 @@ async function runPowerShellScript({
       }
       else if (line.includes('Write-Output ("STATE "')) {
         /**
-         Attempt identifier on this line.
-         */
-        const attemptMatch = /\+ '((?:''|[^'])*)'/.exec(line,);
-        /**
          Attempt identifier.
          */
-        const attempt = (attemptMatch?.[1] ?? '').replaceAll(
-          "''",
-          "'",
-        );
+        const attempt = (function attemptOf(): string {
+          const marker = 'Write-Output ("STATE " + ';
+          const markerAt = line.indexOf(marker,);
+          if (markerAt === (-1))
+            return '';
+          const open = line.indexOf("'", markerAt + marker.length,);
+          if (open === (-1))
+            return '';
+          return readQuoted({
+            open,
+            text: line,
+          },).text;
+        })();
         /**
          Matching machine.
          */

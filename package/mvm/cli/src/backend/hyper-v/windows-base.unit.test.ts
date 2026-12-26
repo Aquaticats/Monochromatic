@@ -179,7 +179,7 @@ function envOf({
       SSH_STAND_IN,
     ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
-    ...(extra ?? {}),
+    ...(extra === undefined ? {} : extra),
   };
 }
 
@@ -380,16 +380,16 @@ await describe({
       fn: async () => {
         const password = makeWindowsBasePassword();
         expect(password,).toHaveLength(24,);
-        expect([...password].some(function upper(character,) {
+        expect(password.split('').some(function upper(character,) {
           return (character >= 'A') && (character <= 'Z');
         },),).toBe(true,);
-        expect([...password].some(function lower(character,) {
+        expect(password.split('').some(function lower(character,) {
           return (character >= 'a') && (character <= 'z');
         },),).toBe(true,);
-        expect([...password].some(function digit(character,) {
+        expect(password.split('').some(function digit(character,) {
           return (character >= '0') && (character <= '9');
         },),).toBe(true,);
-        expect([...password].some(function symbol(character,) {
+        expect(password.split('').some(function symbol(character,) {
           return (character === '-') || (character === '_');
         },),).toBe(true,);
         expect(password,).not.toBe(makeWindowsBasePassword(),);

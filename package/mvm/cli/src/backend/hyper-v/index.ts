@@ -154,6 +154,12 @@ export {
   waitWindowsDirectScript,
 } from './windows-base-scripts.ts';
 export {
+  parseWindowsDirectLook,
+  parseWindowsStallLines,
+  type WindowsDirectLook,
+  type WindowsStallLines,
+} from './windows-direct-look.ts';
+export {
   HYPERV_WINDOWS_DIRECT_MILLISECONDS,
   DIRECT_LOOK_MILLISECONDS,
   WINDOWS_BASE_COMPUTER_NAME,
@@ -162,17 +168,15 @@ export {
   WINDOWS_STALL_SECONDS,
   keepStallPicture,
   makeWindowsBase,
-  parseWindowsDirectLook,
-  parseWindowsStallLines,
   readHostFileBytes,
-  type WindowsDirectLook,
-  type WindowsStallLines,
 } from './windows-base-making.ts';
 export {
   listWindowsBaseCandidates,
   windowsBaseOf,
 } from './windows-base.ts';
 export {
+  NOT_WINDOWS_EXEC_RESULT,
+  NOT_WINDOWS_GUEST_FILE_FACTS,
   NOT_WINDOWS_MACHINE_MARKER,
   parseWindowsExecResult,
   parseWindowsGuestFileFacts,
@@ -191,24 +195,28 @@ export {
   windowsMachineMarkerPath,
 } from './windows-machine-paths.ts';
 export {
-  dataLinesText,
   windowsGuestHostScript,
   windowsMachineCommandBody,
   windowsMachineCreateScript,
-  windowsMachineDirectScript,
-  windowsMachineExecScript,
-  windowsMachinePullScript,
-  windowsMachinePushScript,
-  windowsMachineRenameScript,
   windowsMachineStartScript,
 } from './windows-machine-scripts.ts';
 export {
-  createWindowsHyperVMachine,
+  windowsMachineDirectScript,
+  windowsMachineExecScript,
+  windowsMachineRenameScript,
+} from './windows-machine-guest-scripts.ts';
+export {
+  dataLinesText,
+  windowsMachinePullScript,
+  windowsMachinePushScript,
+} from './windows-machine-transfer-scripts.ts';
+export { createWindowsHyperVMachine, } from './windows-machine.ts';
+export {
   HYPERV_WINDOWS_DIRECT_TIMEOUT_ENV,
-  registerMachineDeadline,
   waitForWindowsMachineDirect,
   windowsMachineDirectBoundMilliseconds,
-} from './windows-machine.ts';
+} from './windows-machine-wait.ts';
+export { registerMachineDeadline, } from './windows-machine-deadline.ts';
 export {
   windowsMachineExec,
   windowsMachineMarkerOf,
