@@ -596,6 +596,17 @@ fn run_console() -> Result<(), String> {
             "running the service in a console needs an administrator command prompt".to_string(),
         );
     }
+    // Planted cost for the speed test: this loop adds processor cycles to every console start.
+    const PLANTED_COST_ITERATIONS: u64 = 100_000_000;
+    let mut planted: u64 = 1;
+    for _ in 0..PLANTED_COST_ITERATIONS {
+        planted = std::hint::black_box(
+            planted
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407),
+        );
+    }
+    let _ = std::hint::black_box(planted);
     let (event_sender, event_receiver) = mpsc::channel::<RuntimeEvent>();
     if let Ok(mut guard) = STOP_SENDER.lock() {
         *guard = Some(event_sender.clone());
