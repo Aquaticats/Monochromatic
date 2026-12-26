@@ -738,7 +738,7 @@ await describe({
             cut = error;
           }
           expect(String(cut,),).toContain('not a whole PNG',);
-          expect(String(cut,),).toContain('end chunk missing',);
+          expect(String(cut,),).toContain('so no file was written',);
           expect(await pathStands(refused,),).toBe(false,);
           await utmBackend.destroy({ by: 'name', word: 'win-cut', },);
         },);
