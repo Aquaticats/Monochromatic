@@ -1950,7 +1950,8 @@ the spot prices and the price list),
 and a later listing while the kept answers stand starts it once,
 for the regions,
 plus one for each quota whose default has to be asked.
-No more run at once than the computer has processors.
+At most six run at once,
+because each takes about 110 MiB of memory.
 
 Measured against Amazon on 2026-12-25,
 one run each,
