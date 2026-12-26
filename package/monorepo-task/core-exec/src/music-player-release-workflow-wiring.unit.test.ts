@@ -780,6 +780,15 @@ await describe({
           },
         },),
         it({
+          name: 'sets up the pinned node before it runs a program, because the runner brings an older one that cannot read ours',
+          fn: async function publishedReleaseNode() {
+            const verify = flattened('verify-published',);
+            const setUp = verify.indexOf('uses: ./.github/actions/pants-setup',);
+            expect(setUp,).toBeGreaterThan(-1,);
+            expect(setUp,).toBeLessThan(verify.indexOf('run: node ',),);
+          },
+        },),
+        it({
           name: 'is the last job of the workflow',
           fn: async function publishedReleaseLast() {
             expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
