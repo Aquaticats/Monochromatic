@@ -187,15 +187,6 @@ fn ask(
 }
 
 /// What:
-/// Says whether a window list reply names at least one window.
-/// Why:
-/// `ok 0` is the compositor's answer for no window;
-/// an unanswered request is empty text and names none.
-fn lists_a_window(reply: &str) -> bool {
-    return reply.starts_with("ok ") && reply != "ok 0";
-}
-
-/// What:
 /// Says whether the player's log says its first songs were put into the window.
 /// Why:
 /// Both 0.1.21 and this build print one of these lines once the folder's list is projected;
@@ -377,8 +368,7 @@ impl PlayerArms {
             if rows_are_drawn(&text) {
                 break started.elapsed();
             }
-            let ended: Option<ExitStatus> =
-                child.try_wait().expect("ask whether the player ended");
+            let ended: Option<ExitStatus> = child.try_wait().expect("ask whether the player ended");
             assert!(
                 ended.is_none(),
                 "the player ended ({ended:?}) before its first songs showed:\n{text}"

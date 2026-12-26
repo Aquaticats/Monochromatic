@@ -221,7 +221,10 @@ fn the_desktop_player_is_as_fast_as_the_last_release() {
     let measures: [(&str, usize); 3] = [
         ("until the first songs are on the screen", UNTIL_SONGS),
         ("from the click until the player says it plays", UNTIL_PLAYS),
-        ("from closing the window until the process is gone", UNTIL_GONE),
+        (
+            "from closing the window until the process is gone",
+            UNTIL_GONE,
+        ),
     ];
     for (arm, running_arm) in running.arms.iter().enumerate() {
         for (what, measure) in measures {
@@ -231,8 +234,7 @@ fn the_desktop_player_is_as_fast_as_the_last_release() {
     for (what, measure) in measures {
         println!(
             "SPEED music-player | this-build-again against this-build | {what} | ratio {:.3}",
-            Figure::Middle.of(&turns.of(3, measure))
-                / Figure::Middle.of(&turns.of(1, measure))
+            Figure::Middle.of(&turns.of(3, measure)) / Figure::Middle.of(&turns.of(1, measure))
         );
         judge(&turns, measure, &which, limits()).expect_within(&format!(
             "SPEED music-player | this build against the last release | {what}"
