@@ -80,7 +80,7 @@ export function waitWindowsDirectScript({
     '          Write-Output ("DIRECT_READY " + $mvmName)',
     '          exit 0',
     '        }',
-    '      } else {
+    '      } else {',
     '        Stop-Job -Job $mvmJob -ErrorAction SilentlyContinue',
     '        Remove-Job -Job $mvmJob -Force -ErrorAction SilentlyContinue',
     '        $mvmJob = $null',
