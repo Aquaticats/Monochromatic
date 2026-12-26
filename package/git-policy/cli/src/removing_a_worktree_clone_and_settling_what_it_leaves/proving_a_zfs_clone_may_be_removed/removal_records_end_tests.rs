@@ -28,6 +28,10 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     clean_removes_name,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    SnapshotIdentity,
+    leave_out_list_file_name,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     clone_inventory_name,
@@ -50,6 +54,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_records_end::{
     RecordsGone,
     WhichCloneThisRunDestroyed,
+    remove_the_binding_and_inventories_keeping_the_plan,
     remove_the_removal_records,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
@@ -208,6 +213,53 @@ fn the_removal_ends_every_proof_record_the_slot_left() {
             "`{name}` is gone"
         );
     }
+}
+
+/// Write one kept leave-out list of `slot` into the wrapper's home and give its path.
+fn a_kept_list(
+    home: &std::path::Path,
+    slot: &str,
+) -> PathBuf {
+    let path: PathBuf = home.join(leave_out_list_file_name(
+        slot,
+        SnapshotIdentity {
+            guid: 7,
+            creation_txg: 11,
+        },
+    ));
+    std::fs::write(path.as_path(), b"a kept leave-out list\n").expect("the kept list");
+    return path;
+}
+
+#[test]
+fn both_ends_of_a_removal_take_the_slots_kept_leave_out_list_and_no_other_slots() {
+    let (fixture, plan) = a_fixture("records-end-kept-list");
+    let home: PathBuf = home_folder(fixture.common());
+    let own: PathBuf = a_kept_list(home.as_path(), SLOT);
+    let other: PathBuf = a_kept_list(home.as_path(), "another-slot");
+    remove_the_removal_records(
+        fixture.common(),
+        SLOT,
+        &plan,
+        None,
+        WhichCloneThisRunDestroyed::TheRecordsOwn,
+    )
+    .expect("the records go");
+    assert!(
+        !stands(own.as_path()),
+        "the removed slot's list is gone, so no sweep reads it as a cut-off add"
+    );
+    assert!(stands(other.as_path()), "another slot's list stands");
+
+    let (keeping, kept_plan) = a_fixture("records-end-kept-list-with-the-plan");
+    let keeping_home: PathBuf = home_folder(keeping.common());
+    let its_own: PathBuf = a_kept_list(keeping_home.as_path(), SLOT);
+    remove_the_binding_and_inventories_keeping_the_plan(keeping.common(), SLOT, &kept_plan)
+        .expect("the binding and inventories go");
+    assert!(
+        !stands(its_own.as_path()),
+        "the way that keeps the plan takes the list too"
+    );
 }
 
 #[test]
