@@ -177,6 +177,11 @@ cargo clippy --all-targets --target x86_64-pc-windows-gnu -- --deny warnings
 
 `build.rs` compiles `ui/pop-up.slint` only for Windows targets.
 
+The speed test in `tests/how_fast_the_popup_shows_its_question.rs`
+times a Windows `wfwc-popup` showing its question in turns against an empty Slint window of the same size and renderer built from this package,
+counts their processor cycles as Windows reports them,
+and holds the pop-up to a bound set from five measurements on GitHub's Windows runner.
+
 ## Measurements
 
 On Windows Server 2025 Standard Evaluation in a four-vCPU virtual machine:

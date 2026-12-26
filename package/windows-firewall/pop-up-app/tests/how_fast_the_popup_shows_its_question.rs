@@ -1,7 +1,8 @@
 //! What:
 //!     How many processor cycles the built `wfwc-popup` uses from its start until
 //!     its window is visible with the question's words and an answer given to it is taken,
-//!     as a multiple of what an empty Slint window of the same size and renderer uses.
+//!     as a multiple of what an empty Slint window of the same size,
+//!     frame settings and renderer uses.
 //! Why:
 //!     A person sees this window while a program waits for its answer.
 //!     The pop-up and the empty window take turns in one run,
@@ -384,37 +385,36 @@ const COUNTED_ROUNDS_AT_MOST: usize = 15;
 ///     with half the digits,
 ///     and the whole-number types).
 /// Why:
-///     Placeholder before the five measurements on GitHub's Windows runner.
+///     Measured 2026-12-26 on GitHub's `windows-latest` runner (run 51880750825),
+///     five measurements in one run:
+///     the control's two arms differed by 1.001 to 1.044.
+///     One and a half times the highest spread is 1.566,
+///     and a quarter is above the highest spread and below any slowdown a person notices.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_SPREAD_OF_THE_EMPTY_WINDOW = 1000;
+/// const MOST_SPREAD_OF_THE_EMPTY_WINDOW = 1.25;
 /// ```
-const MOST_SPREAD_OF_THE_EMPTY_WINDOW: f64 = 1000.0;
+const MOST_SPREAD_OF_THE_EMPTY_WINDOW: f64 = 1.25;
 
 /// What:
 ///     Most processor cycles the pop-up may use until its question can be answered,
 ///     as a multiple of what the empty Slint window uses.
 /// Why:
-///     Placeholder before the five measurements on GitHub's Windows runner.
+///     Measured 2026-12-26 on GitHub's `windows-latest` runner (run 51880750825),
+///     five measurements in one run:
+///     ratios 1.768,
+///     1.777,
+///     1.838,
+///     1.786 and 1.851.
+///     One and a half times the highest 1.851 is 2.7765,
+///     rounded up to a tenth is 2.8.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_OF_AN_EMPTY_WINDOW = 1000;
+/// const MOST_TIMES_OF_AN_EMPTY_WINDOW = 2.8;
 /// ```
-const MOST_TIMES_OF_AN_EMPTY_WINDOW: f64 = 1000.0;
-
-/// What:
-///     The number of measurements the temporary run takes.
-/// Why:
-///     Five measurements come from one GitHub run,
-///     as the brief asks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MEASUREMENTS = 5;
-/// ```
-const MEASUREMENTS: usize = 5;
+const MOST_TIMES_OF_AN_EMPTY_WINDOW: f64 = 2.8;
 
 /// What:
 ///     `fn question_line() -> String` builds the one JSON line the service sends,
@@ -1238,10 +1238,14 @@ fn time_a_turn(side: Side) -> (Duration, String) {
         // saw += ` | answer ${answerLine} | stderr ${JSON.stringify(stderr)}`;
         // ```
         saw_line.push_str(&format!(" | answer {answer_line}"));
-        // TEMP PHASES: show the temporary phase log from the app.
-        if !stderr.is_empty() {
-            println!("PHASES | {stderr}");
-        }
+        // What: Require the pop-up to print nothing on standard error.
+        // Why: Errors are the only thing it writes there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(stderr).toBe('');
+        // ```
+        assert_eq!(stderr, "", "the pop-up wrote on standard error");
     } else {
         // What: Require the control to print nothing on either stream.
         // Why: An empty window has no question or answer to write.
@@ -1352,56 +1356,45 @@ impl TimeASide for PopupAndAnEmptyWindow {
 /// ```
 #[test]
 fn the_pop_up_shows_its_question_about_as_soon_as_an_empty_slint_window() {
-    // What: Take five measurements in one run.
-    // Why: The bound is set from five measurements on GitHub's Windows runner.
+    // What: Make the value the comparison asks for turns.
+    // Why: The shared comparison needs a value it can ask for each arm's turn.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let measurement = 0; measurement < MEASUREMENTS; measurement += 1) { ... }
+    // const programs = new PopupAndAnEmptyWindow();
     // ```
-    for measurement in 0..MEASUREMENTS {
-        // What: Make the value the comparison asks for turns.
-        // Why: Every measurement starts its own comparison.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const programs = new PopupAndAnEmptyWindow();
-        // ```
-        let mut programs = PopupAndAnEmptyWindow {
-            printed_subject: false,
-            printed_control: false,
-        };
-        // What: Compare the pop-up against the empty window.
-        // Why: Its report carries every counted turn, the ratio and the control's spread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const judged = compareTwoPrograms(programs, rounds, bounds);
-        // ```
-        let judged = compare_two_programs(
-            &mut programs,
-            Rounds {
-                warm_up: WARM_UP_ROUNDS,
-                at_least: COUNTED_ROUNDS,
-                at_most: COUNTED_ROUNDS_AT_MOST,
-            },
-            Bounds {
-                figure: Figure::Fastest,
-                most_times: MOST_TIMES_OF_AN_EMPTY_WINDOW,
-                most_control_spread: MOST_SPREAD_OF_THE_EMPTY_WINDOW,
-            },
-        );
-        // What: Print this measurement's line.
-        // Why: The run's log keeps the numbers the final bound is set from.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // console.log(`MEASUREMENT ${measurement + 1} | ${judged.line(...)}`);
-        // ```
-        println!(
-            "MEASUREMENT {} | {}",
-            measurement + 1,
-            judged.line("SPEED wfwc-popup | question window against an empty Slint window | processor cycles"),
-        );
-    }
+    let mut programs = PopupAndAnEmptyWindow {
+        printed_subject: false,
+        printed_control: false,
+    };
+    // What: Compare the pop-up against the empty window.
+    // Why: Its report carries every counted turn, the ratio and the control's spread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const judged = compareTwoPrograms(programs, rounds, bounds);
+    // ```
+    let judged = compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: WARM_UP_ROUNDS,
+            at_least: COUNTED_ROUNDS,
+            at_most: COUNTED_ROUNDS_AT_MOST,
+        },
+        Bounds {
+            figure: Figure::Fastest,
+            most_times: MOST_TIMES_OF_AN_EMPTY_WINDOW,
+            most_control_spread: MOST_SPREAD_OF_THE_EMPTY_WINDOW,
+        },
+    );
+    // What: Print the report line and stop the test unless the pop-up is within its bound.
+    // Why: A pass leaves every counted turn in the log, so the bound can be set again from those lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // judged.expectWithin('SPEED wfwc-popup | question window against an empty Slint window | processor cycles');
+    // ```
+    judged.expect_within(
+        "SPEED wfwc-popup | question window against an empty Slint window | processor cycles",
+    );
 }
