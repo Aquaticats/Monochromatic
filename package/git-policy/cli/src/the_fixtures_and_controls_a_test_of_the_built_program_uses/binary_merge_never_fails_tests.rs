@@ -1068,7 +1068,14 @@ fn a_saved_merge_that_carries_an_edit_leaves_no_ref_and_no_record_behind() {
 /// ```
 #[test]
 fn a_merge_lands_after_an_earlier_held_commit_of_its_branch() {
-    let fixture: Fixture = fixture("merge-behind-held-commit");
+    for round in 0..10 {
+        a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round);
+    }
+}
+
+/// One round of the merge-behind-a-held-commit control.
+fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
+    let fixture: Fixture = fixture(format!("merge-behind-held-commit-{round}").as_str());
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
     git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
