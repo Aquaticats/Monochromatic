@@ -173,7 +173,7 @@ pub(super) fn write_record(
         record.dataset_guid.file_name(),
         std::process::id()
     ));
-    if let Err(error) = write_record_staging(places, record, staging.as_path(), path.as_path()) {
+    if let Err(error) = write_record_staging(record, staging.as_path(), path.as_path()) {
         let _stale: std::io::Result<()> = std::fs::remove_file(staging.as_path());
         return Err(format!(
             "the origin snapshot mount record {} could not be written ({error})",
@@ -190,7 +190,7 @@ pub(super) fn write_record(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeRecordStaging(places, record, staging, path): void {
+/// function writeRecordStaging(record, staging, path): void {
 ///   const file = openExclusive(staging, 0o600);
 ///   file.setPermissions(0o600);
 ///   grantAccountAccess(file, 0o6, record.account, 0o4);
@@ -199,7 +199,6 @@ pub(super) fn write_record(
 /// }
 /// ```
 fn write_record_staging(
-    places: &OriginSnapshotMountPlaces,
     record: &OriginSnapshotMountRecord,
     staging: &Path,
     path: &Path,
