@@ -70,34 +70,37 @@ function runnerImageOf(): NestedCompositorRunnerImage {
  ```
  */
 async function libraryVersionsOf({ cwd, }: { readonly cwd: string; },): Promise<Readonly<Record<string, string>>> {
-  /**
-   The versions found so far, by pkg-config module.
-   */
-  const versions: Record<string, string> = {};
-  for (const moduleName of NESTED_COMPOSITOR_LINKED_LIBRARY_MODULES) {
-    /**
-     What pkg-config answered for this module.
-     */
-    const answer = await runProgram({
-      file: 'pkg-config',
-      args: [
-        '--modversion',
+  return Object.fromEntries(await Promise.all(NESTED_COMPOSITOR_LINKED_LIBRARY_MODULES.map(
+    async function versionOf(moduleName: string,): Promise<readonly [
+      string,
+      string,
+    ]> {
+      /**
+       What pkg-config answered for this module.
+       */
+      const answer = await runProgram({
+        file: 'pkg-config',
+        args: [
+          '--modversion',
+          moduleName,
+        ],
+        cwd,
+        captureStdout: true,
+        captureStderr: true,
+        reportStartFailure: false,
+      },);
+      /**
+       What the module's version is, or why it could not be read.
+       */
+      const version = answer.stdout.trim();
+      return [
         moduleName,
-      ],
-      cwd,
-      captureStdout: true,
-      captureStderr: true,
-      reportStartFailure: false,
-    },);
-    /**
-     What the module's version is, or why it could not be read.
-     */
-    const version = answer.stdout.trim();
-    versions[moduleName] = (answer.status === 0) && (version !== '')
-      ? version
-      : unavailableLibraryVersionOf({ status: answer.startErrorCode ?? answer.status, },);
-  }
-  return versions;
+        (answer.status === 0) && (version !== '')
+          ? version
+          : unavailableLibraryVersionOf({ status: answer.startErrorCode ?? answer.status, },),
+      ];
+    },
+  ),),);
 }
 
 /**

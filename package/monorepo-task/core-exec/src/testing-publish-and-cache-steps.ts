@@ -20,8 +20,11 @@ export {
   unavailableLibraryVersionOf,
   type NestedCompositorCacheKey,
   type NestedCompositorCacheParts,
-  type NestedCompositorFileDigest,
   type NestedCompositorRunnerImage,
 } from './ci-push-checks-nested-compositor-cache-key-rules.ts';
+export {
+  type NestedCompositorFileDigest,
+  type NestedCompositorPathDependency,
+} from './ci-push-checks-nested-compositor-cache-key-files.ts';
 export * from './kotlin-linter-release-rules.ts';
 export * from './npm-package-test-runs.ts';

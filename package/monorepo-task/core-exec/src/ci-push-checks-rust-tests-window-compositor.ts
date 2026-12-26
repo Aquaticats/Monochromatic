@@ -100,27 +100,36 @@ function compositorIdentityOf({ manifestText, }: { readonly manifestText: string
   readonly version: string;
 } {
   /**
+   The manifest's lines, trimmed.
+   */
+  const lines = manifestText.split('\n',)
+    .map(function trimmed(line: string,): string {
+      return line.trim();
+    },);
+  /**
+   Where the `[package]` table starts, or -1 when there is none.
+   */
+  const packageStart = lines.indexOf('[package]',);
+  /**
+   Where the table after it starts, or the end of the manifest.
+   */
+  const nextTable = lines.findIndex(function afterPackage(line: string, at: number,): boolean {
+    return (at > packageStart) && line.startsWith('[',) && line.endsWith(']',);
+  },);
+  /**
+   The lines of the `[package]` table, empty when it is absent.
+   */
+  const packageLines = packageStart === (-1)
+    ? []
+    : lines.slice(
+      packageStart + 1,
+      nextTable === (-1) ? undefined : nextTable,
+    );
+  /**
    The values found so far, by manifest key.
    */
   const fields = new Map<string, string>();
-  /**
-   Whether the current table is `[package]`.
-   */
-  let inPackage = false;
-  for (const rawLine of manifestText.split('\n',)) {
-    /**
-     The line without surrounding whitespace.
-     */
-    const line = rawLine.trim();
-    if (line.startsWith('[',) && line.endsWith(']',)) {
-      inPackage = line.slice(
-        1,
-        -1,
-      )
-        .trim() === 'package';
-      continue;
-    }
-    if (!inPackage) continue;
+  for (const line of packageLines) {
     for (const key of [
       'name',
       'version',

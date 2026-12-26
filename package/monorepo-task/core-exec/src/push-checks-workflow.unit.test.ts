@@ -1919,7 +1919,7 @@ await describe({
             },);
             expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
             expect(restoreLines,).toContain('path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session',);
-            expect(restoreLines,).toContain('key: \${{ steps.compositor-cache.outputs.key }}',);
+            expect(restoreLines,).toContain(`key: \${{ steps.compositor-cache.outputs.key }}`,);
             // No restore-key prefix: a changed part must never restore an older build.
             expect(restoreLines.some(function isPrefix(line: string,): boolean {
               return line.startsWith('restore-keys:',);
@@ -1939,7 +1939,7 @@ await describe({
             },);
             expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
             expect(saveLines,).toContain('path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session',);
-            expect(saveLines,).toContain('key: \${{ steps.compositor-cache.outputs.key }}',);
+            expect(saveLines,).toContain(`key: \${{ steps.compositor-cache.outputs.key }}`,);
           },
         },),
       ],

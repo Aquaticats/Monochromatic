@@ -215,7 +215,7 @@ export async function testCrateWindows({
   runWindow = runWindowTask,
   drawing = drawingLinesOf,
   verifyCompositor = cachedCompositorVerdictOf,
-  noteCompositor = function ignoreCompositor() {},
+  noteCompositor,
   keep = keepWindowEvidence,
   clear = clearTestEvidence,
   print = say,
@@ -285,7 +285,7 @@ export async function testCrateWindows({
     verify: verifyCompositor,
     print,
   },);
-  noteCompositor(prepared,);
+  if (noteCompositor !== undefined) noteCompositor(prepared,);
   /**
    Why no window test can run, or an empty string.
    */

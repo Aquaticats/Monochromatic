@@ -211,7 +211,7 @@ async function runRustTestsStep(): Promise<void> {
   /**
    Whether this leg built a fresh nested compositor for its window tests.
    */
-  let compositorBuilt = false;
+  const compositorState = { built: false, };
   /**
    The window tests of the crates that have one, after every crate's tests.
    */
@@ -221,7 +221,7 @@ async function runRustTestsStep(): Promise<void> {
     cwd,
     deadline: startDeadlineOf(startedAt,),
     noteCompositor: function recordCompositor(prepared,): void {
-      compositorBuilt = prepared.built;
+      compositorState.built = prepared.built;
     },
   },);
   /**
@@ -241,7 +241,7 @@ async function runRustTestsStep(): Promise<void> {
     .map(function folderOfOutcome(outcome: PackageTestOutcome,): string {
       return outcome.folder;
     },);
-  await publishCompositorBuilt(compositorBuilt,);
+  await publishCompositorBuilt(compositorState.built,);
   await publishRedState({
     redPackages: red,
     shard,
