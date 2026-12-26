@@ -338,6 +338,8 @@ internal class MusicFolderTestProvider : ContentProvider() {
     var nullDisplayName: Boolean = false
     /** Number of query calls received so far. */
     var queryCallCount: Int = 0
+    /** Number of child-folder queries received so far, which are the lookups by file or folder name. */
+    var childQueryCallCount: Int = 0
     /** Whether creation is refused regardless of flags. */
     var refuseCreate: Boolean = false
     /** Name the next created document is given instead of the asked name. */
@@ -467,6 +469,7 @@ internal class MusicFolderTestProvider : ContentProvider() {
             return cursor
         }
         if (isChildren(uri)) {
+            childQueryCallCount += 1
             for (child in documents.values.filter { it.parentId == id }) {
                 addRow(cursor, columns, child)
             }
@@ -907,13 +910,15 @@ class MusicFolderCacheTest {
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun aProviderThatLeavesColumnsOutStillListsAndOpensTheFiles() {
         addCacheFolder("primary:Music")
-        /** Store over the hidden cache. */
-        val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
-        createAndClose(opened, "a.tmp")
+        /** Store over the hidden cache used to create the file. */
+        val creator = store("primary:Music", listOf(writeGrant("primary:Music")))
+        createAndClose(creator, "a.tmp")
         provider.returnedColumns = listOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
         )
+        /** Fresh store with no remembered file id, over the hidden cache. */
+        val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
         /** Listing without size, time and type. */
         val result = opened.list()
         assertEquals(MUSIC_FOLDER_ERROR_NONE, result.errorCode)
@@ -930,9 +935,11 @@ class MusicFolderCacheTest {
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun aProviderThatLeavesTheNameOutAnswersAnErrorAndNoCrash() {
         addCacheFolder("primary:Music")
-        /** Store over the hidden cache. */
+        /** Store over the hidden cache used to create the file. */
+        val creator = store("primary:Music", listOf(writeGrant("primary:Music")))
+        createAndClose(creator, "a.tmp")
+        /** Fresh store with no remembered file id, over the hidden cache. */
         val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
-        createAndClose(opened, "a.tmp")
         provider.returnedColumns = listOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
         assertEquals(MUSIC_FOLDER_ERROR_IO, opened.list().errorCode)
         assertEquals(-MUSIC_FOLDER_ERROR_IO.toLong(), opened.openRead("a.tmp"))
@@ -972,6 +979,71 @@ class MusicFolderCacheTest {
         ParcelFileDescriptor.adoptFd(appendFd.toInt()).close()
     }
 
+    /** Opening and deleting one file asks the provider for its child row once. */
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun aFileLookupIsAskedOnceAndItsIdKeptForLaterCalls() {
+        addCacheFolder("primary:Music")
+        /** Store that made the file. */
+        val creator = store("primary:Music", listOf(writeGrant("primary:Music")))
+        createAndClose(creator, "a.tmp")
+        /** Store with no remembered file id. */
+        val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
+        provider.childQueryCallCount = 0
+        /** Descriptor from read-only open. */
+        val readFd: Long = opened.openRead("a.tmp")
+        assertTrue("read open returns a descriptor", readFd >= 0)
+        ParcelFileDescriptor.adoptFd(readFd.toInt()).close()
+        /** Descriptor from read-write open. */
+        val appendFd: Long = opened.openAppend("a.tmp")
+        assertTrue("append open returns a descriptor", appendFd >= 0)
+        ParcelFileDescriptor.adoptFd(appendFd.toInt()).close()
+        assertEquals(1, provider.childQueryCallCount)
+        assertEquals(MUSIC_FOLDER_ERROR_NONE, opened.deleteFile("a.tmp"))
+        assertEquals(1, provider.childQueryCallCount)
+    }
+
+    /** Creating then renaming a file asks the provider for one child row, and its new name remembers the id. */
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun aCreatedFileRenamesWithOneLookupAndRemembersTheNewId() {
+        addCacheFolder("primary:Music")
+        /** Store over the hidden cache. */
+        val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
+        provider.childQueryCallCount = 0
+        /** Descriptor of the newly created file. */
+        val createdFd: Long = opened.createFile("new.tmp")
+        assertTrue("create returns a descriptor", createdFd >= 0)
+        ParcelFileDescriptor.adoptFd(createdFd.toInt()).close()
+        assertEquals(0, provider.childQueryCallCount)
+        assertEquals(MUSIC_FOLDER_ERROR_NONE, opened.renameFile("new.tmp", "final.tmp"))
+        assertEquals(1, provider.childQueryCallCount)
+        /** Descriptor of the renamed file opened for reading. */
+        val readFd: Long = opened.openRead("final.tmp")
+        assertTrue("renamed file opens for reading", readFd >= 0)
+        ParcelFileDescriptor.adoptFd(readFd.toInt()).close()
+        /** Descriptor of the renamed file opened for appending. */
+        val appendFd: Long = opened.openAppend("final.tmp")
+        assertTrue("renamed file opens for appending", appendFd >= 0)
+        ParcelFileDescriptor.adoptFd(appendFd.toInt()).close()
+        assertEquals(1, provider.childQueryCallCount)
+    }
+
+    /** A remembered id that the provider no longer has is forgotten, so the next call looks again. */
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun aRememberedFileIdIsForgottenWhenTheProviderNoLongerHasTheFile() {
+        addCacheFolder("primary:Music")
+        /** Store over the hidden cache. */
+        val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
+        createAndClose(opened, "a.tmp")
+        /** Document row of the file that disappears behind the store's back. */
+        val doc: FakeDocument = provider.documents.values.single { it.name == "a.tmp" }
+        provider.documents.remove(doc.id)
+        provider.childQueryCallCount = 0
+        assertEquals(-MUSIC_FOLDER_ERROR_REFUSED_WRITE.toLong(), opened.openRead("a.tmp"))
+        assertEquals(0, provider.childQueryCallCount)
+        assertEquals(-MUSIC_FOLDER_ERROR_MISSING_FILE.toLong(), opened.openRead("a.tmp"))
+        assertEquals(1, provider.childQueryCallCount)
+    }
+
     /** Opening without a cache or file answers the missing-file code. */
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun openingWithoutCacheOrFileIsMissingFile() {
@@ -990,9 +1062,11 @@ class MusicFolderCacheTest {
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun openingSurfacesLookupAndDescriptorFailures() {
         addCacheFolder("primary:Music")
-        /** Store over the hidden cache. */
+        /** Store over the hidden cache used to create the file. */
+        val creator = store("primary:Music", listOf(writeGrant("primary:Music")))
+        createAndClose(creator, "a.tmp")
+        /** Fresh store with no remembered file id, over the hidden cache. */
         val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
-        createAndClose(opened, "a.tmp")
         provider.queryFailure = SecurityException("denied")
         assertEquals(
             -MUSIC_FOLDER_ERROR_REFUSED_WRITE.toLong(),
@@ -1120,9 +1194,11 @@ class MusicFolderCacheTest {
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun renameSurfacesLookupAndProviderFailures() {
         addCacheFolder("primary:Music")
-        /** Store over the hidden cache. */
+        /** Store over the hidden cache used to create the file. */
+        val creator = store("primary:Music", listOf(writeGrant("primary:Music")))
+        createAndClose(creator, "a.tmp")
+        /** Fresh store with no remembered file id, over the hidden cache. */
         val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
-        createAndClose(opened, "a.tmp")
         provider.queryFailure = SecurityException("denied")
         assertEquals(MUSIC_FOLDER_ERROR_REFUSED_WRITE, opened.renameFile("a.tmp", "b.tmp"))
         provider.failQueryAtCall = provider.queryCallCount + 2
