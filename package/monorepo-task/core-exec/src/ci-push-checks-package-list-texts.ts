@@ -272,21 +272,6 @@ export async function changedFoldersOfListTexts({
 }
 
 /**
- The package folders a changed linter configuration block names in its `files` patterns, or nothing when any changed block
- names no single package.
-
- @param before - the configuration at the start of the range
-
- @param after - the configuration at the commit under test
-
- @returns each folder once, or nothing when a version cannot be read or a changed block names no package
-
- @example
- ```ts
- changedFoldersOfLinterConfigTexts({ before: '[]', after: '[{"files":["package/a/core/**\/*.rs"]}]' });
- ```
- */
-/**
  One configuration's blocks as canonical JSON text.
 
  @param text - the configuration's text
@@ -323,13 +308,28 @@ function filesOfBlock(block: string,): readonly unknown[] {
   /**
    Its files entries.
    */
-  const files = value.files;
+  const { files, } = value;
   if (!Array.isArray(files,)) return [];
   return files.map(function asUnknown(item: unknown,): unknown {
     return item;
   },);
 }
 
+/**
+ The package folders a changed linter configuration block names in its `files` patterns, or nothing when any changed block
+ names no single package.
+
+ @param before - the configuration at the start of the range
+
+ @param after - the configuration at the commit under test
+
+ @returns each folder once, or nothing when a version cannot be read or a changed block names no package
+
+ @example
+ ```ts
+ changedFoldersOfLinterConfigTexts({ before: '[]', after: '[{"files":["package/a/core/**\/*.rs"]}]' });
+ ```
+ */
 export function changedFoldersOfLinterConfigTexts({
   before,
   after,
@@ -341,8 +341,17 @@ export function changedFoldersOfLinterConfigTexts({
     /**
      The changed blocks.
      */
+    /**
+     The blocks at the start of the range.
+     */
     const earlier = new Set(blocksOfText(before,),);
+    /**
+     The blocks at the commit under test.
+     */
     const later = new Set(blocksOfText(after,),);
+    /**
+     The blocks only one version holds.
+     */
     const changed = earlier.symmetricDifference(later,);
     /**
      The package folders each changed block names in its files patterns.

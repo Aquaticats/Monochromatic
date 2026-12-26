@@ -86,7 +86,7 @@ export type PackageListChanges = {
 function isReadList(path: string,): boolean {
   return PACKAGE_LIST_DATA_PATHS.includes(path,)
     || path.endsWith(MEASURED_TIMES_END,)
-    || path === LINTER_CONFIGURATION_NAME
+    || (path === LINTER_CONFIGURATION_NAME)
     || path.endsWith(`/${LINTER_CONFIGURATION_NAME}`,);
 }
 

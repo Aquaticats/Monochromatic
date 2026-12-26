@@ -453,18 +453,34 @@ export function rootImpactReadersOf({
      Where the check's own task runs, or nothing for a check that runs no Pants target.
      */
     const place = taskPlaceOf(check);
+    if (place.present) {
+      const {
+        folder: taskFolder,
+        address: taskAddress,
+      } = place.value;
+      readers.set(
+        check.id,
+        readerOf({
+          job: check.job,
+          readsOwnTexts: false,
+          foldersToRead: [...new Set([
+            ...folders,
+            taskFolder,
+          ],),],
+          startsOf: function startsOfTask(folder: string,): readonly string[] {
+            return folder === taskFolder ? [taskAddress,] : [];
+          },
+        },),
+      );
+      continue;
+    }
     readers.set(
       check.id,
       readerOf({
         job: check.job,
         readsOwnTexts: false,
-        foldersToRead: place.present ? [...new Set([
-          ...folders,
-          place.value.folder,
-        ],),] : folders,
-        startsOf: place.present ? function startsOfTask(folder: string,): readonly string[] {
-          return folder === place.value.folder ? [place.value.address,] : [];
-        } : noTargets,
+        foldersToRead: folders,
+        startsOf: noTargets,
       },),
     );
   }

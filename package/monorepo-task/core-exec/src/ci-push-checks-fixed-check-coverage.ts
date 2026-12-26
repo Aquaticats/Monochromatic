@@ -105,7 +105,17 @@ function checkRunsFolder({
 /**
  The changed lists of one range, or an empty answer when a list cannot be read or compared.
 
- @param options - the paths, patterns, range ends and file reader
+ @param paths - the changed paths of the range
+
+ @param sharedPatterns - the shared input patterns of the check
+
+ @param jobFiles - the files the check's job runs
+
+ @param start - the commit the range starts at
+
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
 
  @returns the compared lists and the folders their changed entries name
 
@@ -153,7 +163,13 @@ async function listChangesOfRange({
 /**
  Whether the changed root `BUILD` reaches a target one fixed check runs.
 
- @param options - the check, the graph, the range's start and the root `BUILD` reader
+ @param check - the fixed check
+
+ @param graph - the dependency graph
+
+ @param start - the commit the range starts at
+
+ @param rootBuildImpactFrom - reads what the root `BUILD`'s change reaches
 
  @returns whether the root `BUILD` counts for the check
 
