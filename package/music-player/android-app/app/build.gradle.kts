@@ -487,6 +487,10 @@ val collectAndroidLibraryNotices = tasks.register("collectAndroidLibraryNotices"
  * MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true (the release workflow) a missing notice file fails the build;
  * otherwise a local build packages a short note saying how to write the notices.
  */
+// Heading prefix that package/third-party-notices/core/src/android-section.ts renders and its unit test pins; keep
+// this check in step with that producer.
+private const val ANDROID_LIBRARIES_HEADING_PREFIX: String = "Android libraries ("
+
 abstract class ThirdPartyLicensesAssetTask : DefaultTask() {
     /** The notice file the notices task writes; it may be absent in a development build. */
     @get:InputFiles
@@ -515,7 +519,7 @@ abstract class ThirdPartyLicensesAssetTask : DefaultTask() {
                 "Release builds include them: run `pants --no-pantsd export-codegen //package/music-player/android-app:notices` before the\n" +
                 "release build. Every release also ships them as a separate file next to the APK.\n"
             )
-        if (source != null && !text.contains("Android libraries (")) {
+        if (source != null && !text.contains(ANDROID_LIBRARIES_HEADING_PREFIX)) {
             throw GradleException("$source lists no Android library, so it is not a notice file of the notices task.")
         }
         val directory = outputDirectory.get().asFile
