@@ -238,7 +238,9 @@ type AliasWorld = {
   readonly delayMs?: number;
   readonly execStatus?: number;
   readonly execStderr?: string;
+  readonly execStderrBase64?: string;
   readonly execStdout?: string;
+  readonly execStdoutBase64?: string;
   readonly mode?: string;
   readonly pauseContains?: string;
   readonly pauseReached?: string;
@@ -946,7 +948,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
 
    @param stdout - standard output text to write
 
-   @param stderr - standard error text to write
+   @param stderr - standard error bytes or text to write
 
    @returns the task done answer
    */
@@ -956,8 +958,8 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     stdout,
   }: {
     readonly status: number;
-    readonly stderr: string;
-    readonly stdout: string;
+    readonly stderr: string | Uint8Array;
+    readonly stdout: string | Uint8Array;
   },): Promise<{
     readonly status: number;
     readonly stderr: string;
@@ -1183,8 +1185,18 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     if (kind === 'exec') {
       return await finish({
         status: world.execStatus ?? 0,
-        stderr: world.execStderr ?? '',
-        stdout: world.execStdout ?? '',
+        stderr: world.execStderrBase64 === undefined
+          ? (world.execStderr ?? '')
+          : Buffer.from(
+            world.execStderrBase64,
+            'base64',
+          ),
+        stdout: world.execStdoutBase64 === undefined
+          ? (world.execStdout ?? '')
+          : Buffer.from(
+            world.execStdoutBase64,
+            'base64',
+          ),
       },);
     }
     /**
@@ -1982,6 +1994,12 @@ async function runPowerShellScript({
     }
   }
   if (script.includes('[IO.File]::Move(',)) {
+    if (script.includes(', $true)',))
+      return {
+        status: 1,
+        stderr: 'Cannot find an overload for "Move" and the argument count: "3".\n',
+        stdout: '',
+      };
     /**
      Temporary path written first.
      */
@@ -2049,7 +2067,7 @@ async function runPowerShellScript({
     /**
      Whether the move overwrites a standing file.
      */
-    const overwrite = script.includes(', $true)',);
+    const overwrite = script.includes('[IO.File]::Replace(',);
     try {
       await writeFile(
         path,
@@ -2241,6 +2259,33 @@ async function runPowerShellScript({
       };
     }
   }
+  if (script.includes('[IO.File]::ReadAllBytes(')
+    && script.includes('[Convert]::ToBase64String(')) {
+    /**
+     Read path.
+     */
+    const path = quotedAfter({
+      marker: 'Test-Path -LiteralPath ',
+      script,
+    },);
+    try {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: (await readFile(path,))
+          .toString('base64',),
+      };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
+  }
   if (script.includes('Get-Content',)) {
     /**
      Read path.
@@ -2253,10 +2298,8 @@ async function runPowerShellScript({
       return {
         status: 0,
         stderr: '',
-        stdout: await readFile(
-          path,
-          'utf8',
-        ),
+        stdout: (await readFile(path,))
+          .toString('utf8',),
       };
     }
     catch (error: unknown) {
