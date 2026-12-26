@@ -127,20 +127,22 @@ impl ServiceCore {
             .iter()
             .map(|before| return &before.path)
             .collect();
-        // What:     A second set remembers the paths already marked new today,
+        // What:     A second set owns the paths already marked new today,
         //           and the loop below adds each new path to both this set and the list.
-        // Why:      Asking the list whether a path was new today scanned it for every file.
+        // Why:      Asking the list whether a path was new today scanned it for every file,
+        //           and owning the paths lets the loop push onto the list without borrowing it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const newPaths = new Set(newProgramsToday);
         // ```
-        let mut new_paths: HashSet<&WindowsPath> = self.data.new_programs_today.iter().collect();
+        let mut new_paths: HashSet<WindowsPath> =
+            self.data.new_programs_today.iter().cloned().collect();
         for file in files {
             if known_paths.contains(&file.path) {
                 continue;
             }
-            if new_paths.insert(&file.path) {
+            if new_paths.insert(file.path.clone()) {
                 self.data.new_programs_today.push(file.path.clone());
             }
         }
