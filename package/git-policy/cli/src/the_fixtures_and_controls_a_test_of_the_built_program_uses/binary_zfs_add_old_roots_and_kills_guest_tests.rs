@@ -1300,9 +1300,9 @@ fn leave_a_retry_settle_stopped_between_its_writes(
         format!("write for {name}").as_str(),
     );
     let mut second: Command = fixture.add_command(name, Some("retry-clone-forgotten"));
-    let child: Child = spawn_owned(&mut second).expect("the resumed add starts");
-    fixture.serve_the_real_handler_until_end(&child);
-    let stopped: Output = output_of_the_started_child(child);
+    let resumed_child: Child = spawn_owned(&mut second).expect("the resumed add starts");
+    fixture.serve_the_real_handler_until_end(&resumed_child);
+    let stopped: Output = output_of_the_started_child(resumed_child);
     assert_eq!(
         stopped.status.signal(),
         Some(libc::SIGKILL),
