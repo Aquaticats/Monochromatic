@@ -739,6 +739,7 @@ jobs:
     # here never fails the run or touches the release: continue-on-error keeps the job visible while green.
     if: ${{ !cancelled() && needs.detect.outputs.dry_run == 'false' && needs.release.result == 'success' }}
     continue-on-error: true
+    environment: music-player-flatpak
     runs-on: ubuntu-24.04
     # Not measured yet: the first run records this job's time. The release job took at most 0.6 minutes over 9 runs.
     timeout-minutes: 15
@@ -764,8 +765,8 @@ jobs:
         LIBRARIES: flatpak ostree gnupg
       run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
 
-    # The program says plainly when the repository secrets are absent, and uploads changed files in the safe order:
-    # content-addressed files first, repo/summary.idx last among repository files, and repository-index.json after all.
+    # The program says plainly when the repository secrets are absent, pulls the published ref over HTTP, and uploads
+    # only new or changed files in the safe order with repo/summary.idx last.
     - name: Publish the Flatpak repository
       env:
         VERSION: ${{ needs.detect.outputs.version }}

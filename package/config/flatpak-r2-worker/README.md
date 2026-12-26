@@ -11,10 +11,8 @@ A domain of our own is not possible there now.
   stream the bucket object under `<path>` (anonymous).
   Paths are the repository's own file names:
   `repo/...` for the OSTree repository,
-  `music-player.flatpakrepo` and `music-player.flatpakref` at the root,
-  and `repository-index.json`,
-  the list of immutable repository files the release step reads to rebuild its
-  local copy of the published tree.
+  `music-player.flatpakrepo` and `music-player.flatpakref` at the root.
+  Any other path is `404`.
   An object that is not there is `404`;
   a path that is empty,
   has an empty segment,
@@ -51,15 +49,12 @@ Any other method on a valid path is `405` with `Allow: GET, HEAD, PUT`.
 - Everything else the repository publishes (`config`,
   `refs/...`,
   `music-player.flatpakrepo`,
-  `music-player.flatpakref`,
-  `repository-index.json`) carries `Cache-Control: no-cache`,
+  `music-player.flatpakref`) carries `Cache-Control: no-cache`,
   so a cached copy is revalidated each time.
 
 `music-player.flatpakrepo`,
-`music-player.flatpakref`,
-`config` and
-`.json` files are served as `text/plain; charset=utf-8` or
-`application/json`;
+`music-player.flatpakref` and
+`config` are served as `text/plain; charset=utf-8`;
 every other file is `application/octet-stream`.
 No HTTP Range handling is implemented:
 the trial on Flatpak 1.14.6 recorded no Range request

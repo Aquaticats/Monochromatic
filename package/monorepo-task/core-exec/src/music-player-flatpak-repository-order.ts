@@ -1,15 +1,10 @@
 /**
- Path names and the upload order of the Flatpak repository the release step
- publishes.
+ Path names and upload order of the Flatpak repository.
 
- Everything new that a client might read is uploaded before the summary that
- names it:
- content-addressed files first,
- then configuration, refs and the two root description files,
- then the legacy summary pair and the summary index signature,
- and `repo/summary.idx` last among the repository files.
- The index `repository-index.json`, which only the release step reads, is
- uploaded after everything else.
+ Everything new a client may read is uploaded before the summary that names
+ it: content-addressed files first, then configuration, refs and the two root
+ description files, then the legacy summary pair and summary index signature,
+ and `repo/summary.idx` last.
 
  @module
  */
@@ -20,19 +15,12 @@
 export const REPOSITORY_PREFIX = 'repo/';
 
 /**
- Bucket key of the list of published files the release step reads and writes.
- */
-export const REPOSITORY_INDEX_PATH = 'repository-index.json';
-
-/**
- Bucket key of the summary index that tells modern Flatpak clients the current
- summary.
+ Bucket key of the summary index modern Flatpak clients read.
  */
 export const SUMMARY_INDEX_PATH = 'repo/summary.idx';
 
 /**
- Prefixes of content-addressed repository files: their name is their content,
- so a URL never changes meaning.
+ Prefixes of content-addressed files: their name is their content.
  */
 export const IMMUTABLE_PREFIXES: readonly string[] = [
   'repo/objects/',
@@ -42,8 +30,7 @@ export const IMMUTABLE_PREFIXES: readonly string[] = [
 ];
 
 /**
- Legacy summary files in the order they are uploaded, before
- {@link SUMMARY_INDEX_PATH}.
+ Legacy summary files, before {@link SUMMARY_INDEX_PATH}.
  */
 export const LEGACY_SUMMARY_PATHS: readonly string[] = [
   'repo/summary',
@@ -52,16 +39,15 @@ export const LEGACY_SUMMARY_PATHS: readonly string[] = [
 ];
 
 /**
- Whether a repository path is content-addressed.
+ Whether a path is content-addressed.
 
- @param path - bucket key of a repository file
+ @param path - bucket key
 
- @returns `true` for a file under one of {@link IMMUTABLE_PREFIXES}
+ @returns `true` under {@link IMMUTABLE_PREFIXES}
 
  @example
  ```ts
  isImmutableRepositoryPath('repo/objects/ab/cdef.filez'); // true
- isImmutableRepositoryPath('repo/summary.idx'); // false
  ```
  */
 export function isImmutableRepositoryPath(path: string,): boolean {
@@ -71,17 +57,16 @@ export function isImmutableRepositoryPath(path: string,): boolean {
 }
 
 /**
- Whether a repository path is a mutable file: under `repo/` but not
- content-addressed (the summary files, `config` and the refs).
+ Whether a path is a mutable repository file: under `repo/` but not
+ content-addressed.
 
- @param path - bucket key of a repository file
+ @param path - bucket key
 
- @returns `true` for a mutable repository file
+ @returns `true` for summary files, `config` and refs
 
  @example
  ```ts
  isMutableRepositoryPath('repo/summary'); // true
- isMutableRepositoryPath('repo/objects/ab/cdef.filez'); // false
  ```
  */
 export function isMutableRepositoryPath(path: string,): boolean {
@@ -89,45 +74,38 @@ export function isMutableRepositoryPath(path: string,): boolean {
 }
 
 /**
- Rank of the content-addressed files, which go first.
+ Rank of content-addressed files, uploaded first.
  */
 const RANK_IMMUTABLE = 0;
 
 /**
- Rank of configuration, refs and the root description files.
+ Rank of configuration, refs and root description files.
  */
 const RANK_OTHER = 1;
 
 /**
- Rank of the legacy summary pair and summary index signature.
+ Rank of legacy summary files.
  */
 const RANK_LEGACY_SUMMARY = 2;
 
 /**
- Rank of `repo/summary.idx`, last among the repository files.
+ Rank of `repo/summary.idx`, uploaded last.
  */
 const RANK_SUMMARY_INDEX = 3;
 
 /**
- Rank of `repository-index.json`, after every repository file.
- */
-const RANK_REPOSITORY_INDEX = 4;
-
-/**
  Ordering rank of one changed path.
 
- @param path - bucket key of a changed file
+ @param path - bucket key
 
  @returns smaller numbers upload earlier
 
  @example
  ```ts
  uploadRankOf('repo/objects/ab/cdef.filez'); // 0
- uploadRankOf('repository-index.json'); // 4
  ```
  */
 function uploadRankOf(path: string,): number {
-  if (path === REPOSITORY_INDEX_PATH) return RANK_REPOSITORY_INDEX;
   if (path === SUMMARY_INDEX_PATH) return RANK_SUMMARY_INDEX;
   if (LEGACY_SUMMARY_PATHS.includes(path,)) return RANK_LEGACY_SUMMARY;
   if (isImmutableRepositoryPath(path,)) return RANK_IMMUTABLE;
@@ -137,12 +115,9 @@ function uploadRankOf(path: string,): number {
 /**
  Order changed paths so the repository is never seen half-updated.
 
- Content-addressed files go first,
- then configuration, refs and the root description files,
- then the legacy summary files,
- then `repo/summary.idx`,
- and `repository-index.json` last.
- Paths of the same rank are sorted, so the order is deterministic.
+ Content-addressed files first, then configuration, refs and root description
+ files, then legacy summary files, then `repo/summary.idx` last. Same-rank
+ paths are sorted for a deterministic order.
 
  @param paths - changed bucket keys
 

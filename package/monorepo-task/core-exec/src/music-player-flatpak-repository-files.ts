@@ -12,7 +12,7 @@ import { join, } from 'node:path';
 import { REPOSITORY_PREFIX, } from './music-player-flatpak-repository-order.ts';
 
 /**
- Directory, relative to the repository root, that holds the two description
+ Directory, relative to the repository root, holding the two description
  templates.
  */
 export const DESCRIPTION_TEMPLATE_DIRECTORY = 'package/music-player/desktop-app/flatpak';
@@ -28,8 +28,7 @@ export const FLATPAKREPO_FILE_NAME = 'music-player.flatpakrepo';
 export const FLATPAKREF_FILE_NAME = 'music-player.flatpakref';
 
 /**
- Text in both templates that the release step replaces with the base64 encoded
- public signing keys.
+ Text in both templates replaced with the base64 encoded public signing keys.
  */
 export const GPG_KEY_PLACEHOLDER = '@MUSIC_PLAYER_FLATPAK_GPG_KEY@';
 
@@ -44,12 +43,7 @@ const OSTREE_LOCK_FILE_NAME = '.lock';
 const UNCOMPRESSED_CACHE_DIRECTORY_NAME = 'uncompressed-objects-cache';
 
 /**
- Base of the strings every repository object hash uses.
- */
-const HASH_ENCODING = 'hex';
-
-/**
- One file as listed in the repository index.
+ One published file with its hash and size.
  */
 export interface RepositoryFileEntry {
   readonly path: string;
@@ -58,22 +52,10 @@ export interface RepositoryFileEntry {
 }
 
 /**
- The list of published files the release step reads and writes.
+ One local repository file with its hash, size and absolute path.
  */
-export interface RepositoryIndex {
-  readonly version: string;
-  readonly commit: string;
-  readonly files: readonly RepositoryFileEntry[];
-}
-
-/**
- One local repository file with its hash and size.
- */
-export interface LocalRepositoryFile {
-  readonly path: string;
+export interface LocalRepositoryFile extends RepositoryFileEntry {
   readonly absolutePath: string;
-  readonly sha256: string;
-  readonly size: number;
 }
 
 /**
@@ -89,7 +71,7 @@ export interface LocalRepositoryFile {
  ```
  */
 export function sha256OfBytes(bytes: Buffer,): string {
-  return createHash('sha256',).update(bytes,).digest(HASH_ENCODING,);
+  return createHash('sha256',).update(bytes,).digest('hex',);
 }
 
 /**
@@ -103,7 +85,6 @@ export function sha256OfBytes(bytes: Buffer,): string {
  @example
  ```ts
  isLocalRepositoryState('.lock'); // true
- isLocalRepositoryState('objects/ab/cdef.filez'); // false
  ```
  */
 function isLocalRepositoryState(relativePath: string,): boolean {
@@ -122,7 +103,7 @@ function isLocalRepositoryState(relativePath: string,): boolean {
 
  @example
  ```ts
- const files = await localRepositoryFiles('/tmp/work/repo');
+ const files = await localRepositoryFiles({ repositoryDirectory: '/tmp/work/repo' });
  ```
  */
 export async function localRepositoryFiles({
@@ -131,7 +112,7 @@ export async function localRepositoryFiles({
   readonly repositoryDirectory: string;
 }): Promise<readonly LocalRepositoryFile[]> {
   /**
-   Paths still to visit, as paths relative to the repository directory.
+   Paths still to visit, relative to the repository directory.
    */
   const pending = [''];
   /**
@@ -224,131 +205,52 @@ export async function renderedTemplate({
 }
 
 /**
- Serialize the repository index the way the release step stores it.
+ Index files by bucket key for comparison.
 
- @param index - index to serialize
+ @param files - files to index
 
- @returns pretty JSON ending in a newline
-
- @example
- ```ts
- const text = repositoryIndexText({ version: '1.0.0', commit: 'abc', files: [] });
- ```
- */
-export function repositoryIndexText(index: RepositoryIndex,): string {
-  return `${JSON.stringify(index, null, 2,)}\n`;
-}
-
-/**
- Parse an index read from the bucket.
-
- @param text - JSON text read from `repository-index.json`
-
- @returns the parsed index
-
- @throws {@link Error} When the JSON or one of its fields is missing or has the wrong type
+ @returns entries by path
 
  @example
  ```ts
- const index = parseRepositoryIndex('{"version":"1.0.0","commit":"abc","files":[]}');
+ const byPath = filesByPath(files);
  ```
  */
-export function parseRepositoryIndex(text: string,): RepositoryIndex {
-  /**
-   Parsed JSON value.
-   */
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text,) as unknown;
-  }
-  catch (error) {
-    throw new Error(`repository-index.json is not valid JSON (${String(error,)}). Restore it from a backup or delete it to let the release step publish a fresh repository index on the next run. The bucket keeps its files either way.`,);
-  }
-  if (((typeof parsed) !== 'object') || (parsed === null)) {
-    throw new Error('repository-index.json is not a JSON object. Restore it from a backup or delete it to let the release step publish a fresh repository index on the next run.',);
-  }
-  /**
-   Value read as a record.
-   */
-  const record = parsed as Record<string, unknown>;
-  /**
-   Version field.
-   */
-  const version = record.version;
-  /**
-   Commit field.
-   */
-  const commit = record.commit;
-  /**
-   Files field.
-   */
-  const files = record.files;
-  if (((typeof version) !== 'string') || ((typeof commit) !== 'string') || (!Array.isArray(files,))) {
-    throw new Error('repository-index.json must have string fields version and commit and an array field files. Restore it from a backup or delete it to let the release step publish a fresh repository index on the next run.',);
-  }
-  return {
-    version,
-    commit,
-    files: files.map(function readEntry(entry: unknown,): RepositoryFileEntry {
-      if (((typeof entry) !== 'object') || (entry === null)) {
-        throw new Error('An entry in repository-index.json files is not an object. Restore the file from a backup or delete it to let the release step publish a fresh repository index on the next run.',);
-      }
-      /**
-       Entry read as a record.
-       */
-      const entryRecord = entry as Record<string, unknown>;
-      if (
-        ((typeof entryRecord.path) !== 'string')
-        || ((typeof entryRecord.sha256) !== 'string')
-        || ((typeof entryRecord.size) !== 'number')
-      ) {
-        throw new Error('An entry in repository-index.json files needs string path and sha256 fields and a number size field. Restore the file from a backup or delete it to let the release step publish a fresh repository index on the next run.',);
-      }
-      return {
-        path: entryRecord.path,
-        sha256: entryRecord.sha256,
-        size: entryRecord.size,
-      };
-    },),
-  };
-}
-
-/**
- Bucket keys whose bytes or presence differ between the previous index and the
- new file list.
-
- @param previous - index read from the bucket, or `undefined` on first publish
-
- @param next - files that will be published after this run
-
- @returns changed paths, sorted
-
- @example
- ```ts
- changedRepositoryPaths(previous, next);
- ```
- */
-export function changedRepositoryPaths({
-  previous,
-  next,
-}: {
-  readonly previous: RepositoryIndex | undefined;
-  readonly next: readonly RepositoryFileEntry[];
-}): readonly string[] {
-  /**
-   Known previous entries by path.
-   */
-  const previousByPath = new Map(
-    (previous?.files ?? []).map(function byPath(entry: RepositoryFileEntry,): [string, RepositoryFileEntry] {
+export function filesByPath(files: readonly RepositoryFileEntry[],): ReadonlyMap<string, RepositoryFileEntry> {
+  return new Map(
+    files.map(function byPath(entry: RepositoryFileEntry,): [string, RepositoryFileEntry] {
       return [entry.path, entry,];
     },),
   );
-  return next
+}
+
+/**
+ Bucket keys that are new or whose bytes changed against the pulled tree.
+
+ @param pulled - files present in the pulled repository, by path
+
+ @param after - files in the local repository after the update
+
+ @returns paths present after and absent or different in `pulled`, sorted
+
+ @example
+ ```ts
+ changedRepositoryPaths({ pulled, after });
+ ```
+ */
+export function changedRepositoryPaths({
+  pulled,
+  after,
+}: {
+  readonly pulled: ReadonlyMap<string, RepositoryFileEntry>;
+  readonly after: readonly RepositoryFileEntry[];
+}): readonly string[] {
+  return after
     .filter(function differs(entry: RepositoryFileEntry,): boolean {
       /**
-       Entry from the previous index, when it exists.
+       Entry from the pulled tree, when it existed.
        */
-      const old = previousByPath.get(entry.path,);
+      const old = pulled.get(entry.path,);
       if (old === undefined) return true;
       return (old.sha256 !== entry.sha256) || (old.size !== entry.size);
     },)

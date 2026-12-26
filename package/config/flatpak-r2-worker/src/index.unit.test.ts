@@ -141,14 +141,13 @@ await describe({
           },
         },),
         it({
-          name: 'serves configuration, the root description files and the index with no-cache and their media types',
+          name: 'serves configuration and the root description files with no-cache and their media types',
           fn: async () => {
             const others: readonly { readonly path: string; readonly type: string; }[] = [
               { path: 'repo/config', type: 'text/plain; charset=utf-8', },
               { path: 'repo/refs/heads/app/dev.monochromatic.musicplayer/x86_64/stable', type: 'application/octet-stream', },
               { path: 'music-player.flatpakrepo', type: 'text/plain; charset=utf-8', },
               { path: 'music-player.flatpakref', type: 'text/plain; charset=utf-8', },
-              { path: 'repository-index.json', type: 'application/json', },
             ];
             await Promise.all(others.map(async function answer({ path, type, },): Promise<void> {
               const store = createMemoryObjectStore({ [path]: OBJECT_BYTES, },);
@@ -217,6 +216,8 @@ await describe({
               '/repo/../summary.idx',
               '/repo/%2e%2e/summary.idx',
               '/repo/summary.idx/',
+              '/repository-index.json',
+              '/epoch-1',
             ];
             await Promise.all(paths.map(async function answer(path: string,): Promise<void> {
               const response = await handleRequest({

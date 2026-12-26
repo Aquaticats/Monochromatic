@@ -1,25 +1,21 @@
 #!/usr/bin/env node
 
 /**
- The release step program that publishes the desktop player's Flatpak
- repository to its Cloudflare Worker and R2 bucket.
+ Release step program publishing the desktop player's Flatpak repository to its
+ Cloudflare Worker and R2 bucket.
 
- It takes the finished single file (`FLATPAK_BUNDLE`),
- imports the new version into a local copy of the published OSTree repository,
- signs it with the workflow's GPG key,
- generates static deltas,
- keeps the latest two versions,
- and uploads changed files in the safe order from
- {@link flatpakRepositoryUploadOrder}:
- everything new first,
- `repo/summary.idx` last among repository files,
- and `repository-index.json` after all of it.
- A run interrupted mid-upload leaves the old summary in place, so the old
- version keeps working.
- A rerun of an already published version uploads nothing.
+ It initializes an empty OSTree archive repository, pulls the published ref and
+ its history over HTTP when a summary exists, imports the finished single file
+ (`FLATPAK_BUNDLE`), signs it with the workflow's GPG key, regenerates the
+ summary with static deltas, and uploads exactly the files that are new or
+ changed against the pulled tree, in the safe order of
+ {@link flatpakRepositoryUploadOrder} with `repo/summary.idx` last.
+ Nothing is pruned or deleted in the bucket.
+ A rerun of an already published commit uploads nothing; a run cut mid-upload
+ leaves the old summary in place and the next run finishes the job.
 
- When either workflow secret is absent,
- the step prints that the Flatpak repository update was left out and succeeds.
+ When either workflow secret is absent the step says plainly that the update
+ was left out and succeeds.
 
  Environment:
  - `MUSIC_PLAYER_FLATPAK_WRITE_TOKEN` mapped to `FLATPAK_WRITE_TOKEN` (secret)
@@ -27,8 +23,7 @@
    (secret, armored private key without a passphrase)
  - `VERSION` (product version)
  - `FLATPAK_BUNDLE` (path to the finished `.flatpak` single file)
- - `FLATPAK_REPOSITORY_URL` (optional Worker origin; defaults to the deployed
-   Worker)
+ - `FLATPAK_REPOSITORY_URL` (optional Worker origin)
 
  @example
  ```bash
@@ -36,7 +31,6 @@
  ```
  */
 
-import { existsSync, } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile, } from 'node:fs/promises';
 import { tmpdir, } from 'node:os';
 import { join, } from 'node:path';
@@ -52,12 +46,10 @@ import {
   DESCRIPTION_TEMPLATE_DIRECTORY,
   FLATPAKREPO_FILE_NAME,
   FLATPAKREF_FILE_NAME,
+  filesByPath,
   type LocalRepositoryFile,
   localRepositoryFiles,
-  type RepositoryFileEntry,
-  repositoryIndexText,
   renderedTemplate,
-  sha256OfBytes,
 } from './music-player-flatpak-repository-files.ts';
 import {
   importReleaseKeys,
@@ -65,14 +57,12 @@ import {
   stopGnupgAgent,
 } from './music-player-flatpak-repository-gpg.ts';
 import {
-  downloadRepositoryFiles,
-  fetchRepositoryIndex,
+  pullRepository,
+  readPublishedFile,
+  repositoryHasSummary,
   uploadRepositoryFile,
 } from './music-player-flatpak-repository-http.ts';
-import {
-  flatpakRepositoryUploadOrder,
-  REPOSITORY_INDEX_PATH,
-} from './music-player-flatpak-repository-order.ts';
+import { flatpakRepositoryUploadOrder, } from './music-player-flatpak-repository-order.ts';
 
 /**
  Application id the single file and ref use.
@@ -115,22 +105,12 @@ const REPOSITORY_DESCRIPTION = 'Updates for the desktop music player';
 const REPOSITORY_HOMEPAGE = 'https://aquati.cat';
 
 /**
- Number of previous versions kept beside the latest one.
-
- The trial on the planning page measured that `--prune-depth=1` keeps both
- versions on a two-version repository while `--prune-depth=0` keeps only the
- latest; keeping one previous version lets a client that already has the
- previous version update through a small delta.
- */
-const REPOSITORY_PRUNE_DEPTH = 1;
-
-/**
  Prefix mkdtemp adds to its directory name.
  */
 const TEMP_DIRECTORY_PREFIX = 'music-player-flatpak-repository-';
 
 /**
- Remove trailing slashes from a base URL without a regular expression.
+ Remove trailing slashes from a base URL.
 
  @param url - base URL as given
 
@@ -155,16 +135,16 @@ function stripTrailingSlashes(url: string,): string {
 
  @param repositoryDirectory - local repository directory
 
- @returns commit id text
+ @returns commit id, or `undefined` when the ref does not exist yet
 
- @throws {@link Error} When the ref file is missing or blank
+ @throws {@link Error} When the ref file exists and is blank
 
  @example
  ```ts
  const commit = await readPublishedCommit('/tmp/work/repo');
  ```
  */
-async function readPublishedCommit(repositoryDirectory: string,): Promise<string> {
+async function readPublishedCommit(repositoryDirectory: string,): Promise<string | undefined> {
   /**
    Path of the ref file OSTree writes for the app branch.
    */
@@ -176,14 +156,23 @@ async function readPublishedCommit(repositoryDirectory: string,): Promise<string
     BRANCH,
   );
   /**
-   Ref file text.
+   Ref file text, absent before the first import.
    */
-  const commit = (await readFile(
-    refPath,
-    'utf8',
-  )).trim();
+  let commit: string;
+  try {
+    commit = (await readFile(
+      refPath,
+      'utf8',
+    )).trim();
+  }
+  catch (error) {
+    if (((typeof error) === 'object') && (error !== null) && ('code' in error) && (error.code === 'ENOENT')) {
+      return undefined;
+    }
+    throw new Error(`The ref file ${refPath} could not be read (${String(error,)}). Rebuild the single file and rerun the release step.`,);
+  }
   if (commit === '') {
-    throw new Error(`${refPath} is empty after importing the Flatpak single file, so the commit id cannot be read. Rebuild the single file and rerun the release step.`,);
+    throw new Error(`${refPath} is empty, so the commit id cannot be read. Rebuild the single file and rerun the release step.`,);
   }
   return commit;
 }
@@ -242,7 +231,7 @@ async function publishFlatpakRepository(): Promise<void> {
    */
   const gnupgHome = join(workDirectory, 'gnupg',);
   /**
-   Local copy of the published OSTree repository.
+   Local OSTree archive repository, empty until pulled.
    */
   const repositoryDirectory = join(workDirectory, 'repo',);
   await mkdir(
@@ -268,8 +257,7 @@ async function publishFlatpakRepository(): Promise<void> {
       publicKeyFiles.push(publicKeyPath,);
     }
     /**
-     Base64 of the concatenated binary public keys, as the description files
-     carry it.
+     Base64 of the concatenated binary public keys for the description files.
      */
     const publicKeyBase64 = Buffer.concat(keys.publicKeys,).toString('base64',);
     /**
@@ -297,24 +285,30 @@ async function publishFlatpakRepository(): Promise<void> {
         ),
       ],
     ],);
+    await runProgramOrEnd({
+      file: 'ostree',
+      args: [`--repo=${repositoryDirectory}`, 'init', '--mode=archive',],
+      cwd: process.cwd(),
+    },);
     /**
-     Index published before this run, or `null` on the first publish.
+     Whether the Worker already has a published summary.
      */
-    const fetched = await fetchRepositoryIndex(baseUrl,);
-    if (fetched !== null) {
-      await downloadRepositoryFiles({
-        baseUrl,
-        index: fetched.index,
-        repositoryDirectory,
-      },);
+    const hasSummary = await repositoryHasSummary(baseUrl,);
+    if (hasSummary) {
+      await pullRepository({ baseUrl, repositoryDirectory, },);
     }
-    if (!existsSync(join(repositoryDirectory, 'config',))) {
-      await runProgramOrEnd({
-        file: 'ostree',
-        args: ['--repo', repositoryDirectory, 'init', '--mode=archive',],
-        cwd: process.cwd(),
-      },);
-    }
+    /**
+     Files present in the pulled repository, by bucket key.
+     */
+    const pulledFiles = hasSummary
+      ? await localRepositoryFiles({ repositoryDirectory, },)
+      : [];
+    /**
+     Commit the published ref points at, before importing the new file.
+     */
+    const publishedCommit = hasSummary
+      ? await readPublishedCommit(repositoryDirectory,)
+      : undefined;
     await runProgramOrEnd({
       file: 'flatpak',
       args: [
@@ -333,11 +327,7 @@ async function publishFlatpakRepository(): Promise<void> {
      Commit id of the imported version.
      */
     const commit = await readPublishedCommit(repositoryDirectory,);
-    if (
-      (fetched !== null)
-      && (fetched.index.commit === commit)
-      && (fetched.index.version === version)
-    ) {
+    if ((commit !== undefined) && (commit === publishedCommit)) {
       say(`Flatpak repository already holds version ${version} (commit ${commit}); nothing was uploaded.`,);
       return;
     }
@@ -353,8 +343,6 @@ async function publishFlatpakRepository(): Promise<void> {
         },),
         `--gpg-homedir=${gnupgHome}`,
         '--generate-static-deltas',
-        '--prune',
-        `--prune-depth=${String(REPOSITORY_PRUNE_DEPTH,)}`,
         `--title=${REPOSITORY_TITLE}`,
         `--comment=${REPOSITORY_COMMENT}`,
         `--description=${REPOSITORY_DESCRIPTION}`,
@@ -365,80 +353,64 @@ async function publishFlatpakRepository(): Promise<void> {
       cwd: process.cwd(),
     },);
     /**
-     Local repository files, hashed and sorted by key.
+     Local repository files after the update, hashed and sorted by key.
      */
-    const repositoryFiles = await localRepositoryFiles({ repositoryDirectory, },);
+    const afterFiles = await localRepositoryFiles({ repositoryDirectory, },);
     /**
-     New index entries: repository files plus the two description files.
-     */
-    const nextEntries: readonly RepositoryFileEntry[] = [
-      ...repositoryFiles.map(function toEntry(file: LocalRepositoryFile,): RepositoryFileEntry {
-        return { path: file.path, sha256: file.sha256, size: file.size, };
-      },),
-      ...[...descriptionFiles.entries()].map(function toEntry(
-        [path, bytes,]: [string, Buffer,],
-      ): RepositoryFileEntry {
-        return { path, sha256: sha256OfBytes(bytes,), size: bytes.byteLength, };
-      },),
-    ].toSorted(function byPath(left: RepositoryFileEntry, right: RepositoryFileEntry,): number {
-      return left.path < right.path ? -1 : (left.path > right.path ? 1 : 0);
-    },);
-    /**
-     Bucket keys whose bytes changed since the previous index.
+     Repository keys new or changed against the pulled tree.
      */
     const changed = changedRepositoryPaths({
-      previous: fetched?.index,
-      next: nextEntries,
+      pulled: filesByPath(pulledFiles,),
+      after: afterFiles,
     },);
     /**
      Absolute local path of each repository file, by bucket key.
      */
     const absoluteByPath = new Map(
-      repositoryFiles.map(function byPath(file: LocalRepositoryFile,): [string, string] {
+      afterFiles.map(function byPath(file: LocalRepositoryFile,): [string, string] {
         return [file.path, file.absolutePath,];
       },),
     );
     /**
-     Text of the index this run publishes.
+     Description keys whose stored bytes differ or are absent.
      */
-    const indexText = repositoryIndexText({ version, commit, files: nextEntries, },);
+    const changedDescriptions: string[] = [];
+    for (const [path, bytes,] of descriptionFiles) {
+      /**
+       Copy already stored in the bucket.
+       */
+      const existing = await readPublishedFile({ baseUrl, path, },);
+      if ((existing === null) || (!existing.equals(bytes,))) changedDescriptions.push(path,);
+    }
     /**
-     Every key this run uploads: changed files plus the index.
+     Every key this run uploads, in safe order with `repo/summary.idx` last.
      */
     const pathsToUpload = flatpakRepositoryUploadOrder([
       ...changed,
-      REPOSITORY_INDEX_PATH,
+      ...changedDescriptions,
     ],);
     for (const path of pathsToUpload) {
+      /**
+       Rendered description file bytes, when this key is one of them.
+       */
+      const descriptionBytes = descriptionFiles.get(path,);
       /**
        Bytes to upload for this key.
        */
       let body: Buffer;
-      if (path === REPOSITORY_INDEX_PATH) {
-        body = Buffer.from(indexText, 'utf8',);
+      if (descriptionBytes === undefined) {
+        const absolutePath = absoluteByPath.get(path,);
+        if (absolutePath === undefined) {
+          throw new Error(`The release step tried to upload ${path}, which is not in the local repository copy. This is an internal error in the upload order; rerun the step.`,);
+        }
+        body = await readFile(absolutePath,);
       }
       else {
-        /**
-         Rendered description file bytes, when this key is one of them.
-         */
-        const descriptionBytes = descriptionFiles.get(path,);
-        if (descriptionBytes !== undefined) {
-          body = descriptionBytes;
-        }
-        else {
-          /**
-           Local path of this repository file.
-           */
-          const absolutePath = absoluteByPath.get(path,);
-          if (absolutePath === undefined) {
-            throw new Error(`The release step tried to upload ${path}, which is neither in the repository copy nor one of the description files. This is an internal error in the upload order; rerun the step.`,);
-          }
-          body = await readFile(absolutePath,);
-        }
+        body = descriptionBytes;
       }
       await uploadRepositoryFile({ baseUrl, path, body, writeToken, },);
     }
-    say(`Flatpak repository now serves version ${version} (commit ${commit}); uploaded ${String(pathsToUpload.length,)} file(s), skipped ${String(nextEntries.length - changed.length,)} unchanged.`,);
+    say(`Flatpak repository now serves version ${version} (commit ${String(commit,)}); uploaded ${String(pathsToUpload.length,)} file(s), skipped ${String(afterFiles.length - changed.length,)} unchanged repository file(s).`,);
   }
   finally {
     await stopGnupgAgent(gnupgHome,);

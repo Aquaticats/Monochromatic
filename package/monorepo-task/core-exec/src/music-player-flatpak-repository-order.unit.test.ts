@@ -17,7 +17,6 @@ import {
   flatpakRepositoryUploadOrder,
   isImmutableRepositoryPath,
   isMutableRepositoryPath,
-  REPOSITORY_INDEX_PATH,
   SUMMARY_INDEX_PATH,
 } from '../dist/final/node/testing-release-step-programs.mjs';
 
@@ -82,7 +81,6 @@ const SUMMARY_INDEX_SIGNATURE_PATH = 'repo/summary.idx.sig';
  Every kind of changed path, deliberately not in upload order.
  */
 const CHANGED_PATHS: readonly string[] = [
-  REPOSITORY_INDEX_PATH,
   SUMMARY_INDEX_PATH,
   SUMMARY_INDEX_SIGNATURE_PATH,
   FLATPAKREF_PATH,
@@ -101,7 +99,6 @@ const CHANGED_PATHS: readonly string[] = [
  Only the two summary files and the index, for the last-file checks.
  */
 const SUMMARY_AND_INDEX: readonly string[] = [
-  REPOSITORY_INDEX_PATH,
   SUMMARY_INDEX_PATH,
   SUMMARY_PATH,
 ];
@@ -154,7 +151,7 @@ await describe('the Flatpak repository upload order', async () => {
       return path.startsWith('repo/',);
     },);
     expect(repositoryPaths.at(-1,),).toBe(SUMMARY_INDEX_PATH,);
-    expect(ordered.at(-1,),).toBe(REPOSITORY_INDEX_PATH,);
+    expect(ordered.at(-1,),).toBe(SUMMARY_INDEX_PATH,);
   },);
 
   it('uploads the legacy summary files in their declared order before the summary index', async () => {
@@ -165,14 +162,12 @@ await describe('the Flatpak repository upload order', async () => {
     expect(ordered,).toEqual([
       SUMMARY_PATH,
       SUMMARY_INDEX_PATH,
-      REPOSITORY_INDEX_PATH,
     ],);
     expect(
       flatpakRepositoryUploadOrder([
         SUMMARY_INDEX_SIGNATURE_PATH,
         SUMMARY_SIGNATURE_PATH,
         SUMMARY_PATH,
-        REPOSITORY_INDEX_PATH,
         SUMMARY_INDEX_PATH,
       ],),
     ).toEqual([
@@ -180,7 +175,6 @@ await describe('the Flatpak repository upload order', async () => {
       SUMMARY_SIGNATURE_PATH,
       SUMMARY_INDEX_SIGNATURE_PATH,
       SUMMARY_INDEX_PATH,
-      REPOSITORY_INDEX_PATH,
     ],);
   },);
 
@@ -219,7 +213,6 @@ await describe('the Flatpak repository upload order', async () => {
      Subset in worst-case input order.
      */
     const subset = flatpakRepositoryUploadOrder([
-      REPOSITORY_INDEX_PATH,
       SUMMARY_INDEX_PATH,
       DELTA_PATH,
       OBJECT_PATH,
@@ -228,7 +221,6 @@ await describe('the Flatpak repository upload order', async () => {
       OBJECT_PATH,
       DELTA_PATH,
       SUMMARY_INDEX_PATH,
-      REPOSITORY_INDEX_PATH,
     ],);
     expect(flatpakRepositoryUploadOrder([OBJECT_PATH,],),).toEqual([OBJECT_PATH,],);
     expect(flatpakRepositoryUploadOrder([],),).toEqual([],);
