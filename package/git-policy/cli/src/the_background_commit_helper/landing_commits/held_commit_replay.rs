@@ -250,7 +250,7 @@ fn is_ancestor(
     );
     let output: Option<GitOutput> = run_git(git, &request).ok();
     return match output {
-        Some(output) => output.succeeded(),
+        Some(answer) => answer.succeeded(),
         None => false,
     };
 }
