@@ -131,6 +131,9 @@ fn detail_of(answer: &CoverageAnswer) -> &str {
         | CheckOutcome::Finding {
             detail,
             ..
+        }
+        | CheckOutcome::Hint {
+            detail,
         } => detail.as_str(),
         CheckOutcome::Unknown {
             reason,

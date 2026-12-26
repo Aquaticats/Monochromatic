@@ -119,10 +119,10 @@ const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_ADD_GUEST";
 const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_ADD_ROOT";
 
 /// The pool the driver made.
-const POOL_VARIABLE: &str = "CLI_GIT_ZFS_ADD_POOL";
+pub(super) const POOL_VARIABLE: &str = "CLI_GIT_ZFS_ADD_POOL";
 
 /// The OpenZFS userspace the arm's own reads use.
-const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SBIN";
+pub(super) const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SBIN";
 
 /// The stop switch the kills use.
 const STOP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_STOP_AFTER";
@@ -526,9 +526,9 @@ pub(super) struct Fixture {
     /// The checkout root.
     pub(super) root: PathBuf,
     /// The pool's name.
-    pool: String,
+    pub(super) pool: String,
     /// The OpenZFS userspace.
-    sbin: String,
+    pub(super) sbin: String,
     /// Both the Git command and its root handler must use the selected program.
     pub(super) wrapper: PathBuf,
 }
@@ -906,7 +906,7 @@ impl Fixture {
 
     /// The fixture paths before it touches the pool,
     /// for the halves that must import the pool before they can read or write anything on it.
-    fn bare() -> Fixture {
+    pub(super) fn bare() -> Fixture {
         let root: PathBuf = PathBuf::from(required(ROOT_VARIABLE));
         let pool: String = required(POOL_VARIABLE);
         let sbin: String = required(SBIN_VARIABLE);
@@ -1117,7 +1117,7 @@ impl Fixture {
     }
 
     /// Run one `zfs` command and answer its output.
-    fn zfs(
+    pub(super) fn zfs(
         &self,
         arguments: &[&str],
     ) -> Output {
@@ -1530,11 +1530,11 @@ impl Fixture {
                 std::fs::create_dir_all(nonce_folder.as_path()).expect("the private folder");
                 std::fs::set_permissions(
                     nonce_folder.as_path(),
-                    std::fs::Permissions::from_mode(0o700),
+                    std::fs::Permissions::from_mode(0o711),
                 )
                 .expect("the private folder's mode");
                 std::fs::create_dir(private.as_path()).expect("the snapshot mount point");
-                std::fs::set_permissions(private.as_path(), std::fs::Permissions::from_mode(0o700))
+                std::fs::set_permissions(private.as_path(), std::fs::Permissions::from_mode(0o711))
                     .expect("the mount point's mode");
                 let mut mount: Command = Command::new("/usr/bin/mount");
                 mount.args([
@@ -1691,7 +1691,22 @@ impl Fixture {
             let _unmounted: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
                 .expect("the cleanup unmount runs and answers within the arm's ceiling");
         }
-        let _destroyed: Output = self.zfs(&["destroy", clone.as_str()]);
+        // A clone the control killed may be in a service try's proof: ask the try to give way and
+        // retry its destroy while the try lets the temporary snapshot go.
+        let home: PathBuf = self.home();
+        let _made: std::io::Result<()> = std::fs::create_dir_all(home.as_path());
+        let give_way: PathBuf = home.join(format!("{name}.give-way"));
+        std::fs::write(give_way.as_path(), format!("pid={}\n", std::process::id()))
+            .expect("the give-way word is written");
+        let mut destroyed: Output = self.zfs(&["destroy", "-r", "-f", clone.as_str()]);
+        for _try_number in 0..200 {
+            if destroyed.status.success() || !self.dataset_stands(clone.as_str()) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            destroyed = self.zfs(&["destroy", "-r", "-f", clone.as_str()]);
+        }
+        let _removed_word: std::io::Result<()> = std::fs::remove_file(give_way.as_path());
         let snapshots: Output = self.zfs(&[
             "list",
             "-H",
@@ -7199,3 +7214,9 @@ mod origin_snapshot_mount;
 /// the given-up attempt's own objects and the new order's kills run inside the add suite.
 #[path = "binary_zfs_add_old_roots_and_kills_guest_tests.rs"]
 mod old_roots_and_kills;
+
+/// The leave-out list route against the real pool:
+/// one snapshot pair per change,
+/// compared with a full walk of the same snapshot.
+#[path = "binary_zfs_leave_out_pool_guest_tests.rs"]
+mod leave_out_pool;

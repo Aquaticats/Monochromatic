@@ -16,5 +16,53 @@
     "folder": "making_a_worktree_quickly",
     "file": "worktree_landed_kept_retry",
     "why": "It is one of the files the folder holds: The rungs that make a new worktree: snapshot, clone, slow route, trash handling."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_kept_list.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_kept_list",
+    "why": "It keeps the left-out folders of one snapshot with that snapshot and each folder identity, and writes and reads them whole."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_changed_since_the_kept_list.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_changed_since_the_kept_list",
+    "why": "It names one path that changed between two snapshots and what reading that difference cost."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_outs_from_kept_list_and_changes.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_outs_from_kept_list_and_changes",
+    "why": "It works out the new leave-out list from the kept list and the changes, or says the full walk must run."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_pool_changes.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_pool_changes",
+    "why": "It turns the pool's object-number ranges and object facts into changed paths, and says walk when the ranges name more objects than the walk's folders."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_outs_follow_a_list.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_outs_follow_a_list",
+    "why": "It follows the kept list an earlier add wrote beside its slot's record, or answers the walk when no list can serve or asking costs too long."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_outs_live_pool.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_outs_live_pool",
+    "why": "It checks a kept list's earlier snapshot against the pool and opens the snapshot pair for its difference request."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_outs_mounted_tree.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_outs_mounted_tree",
+    "why": "It lists the mounted clone's folders and gives each folder its ZFS identity for the reconciliation."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_trash_protected_paths.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_trash_protected_paths",
+    "why": "It names the snapshot's tracked paths and refuses a registered nested worktree that holds tracked content before the leave-out moves anything."
   }
 }

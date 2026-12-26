@@ -321,6 +321,7 @@ pub(super) fn remove_the_adds_records(steps: &Steps<'_>) -> Result<(), StepRefus
         steps.home_path,
         binding_name(steps.route.slot.as_str()).as_str(),
     )?;
+    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::remove_lists_for_slot(steps.home_path, steps.route.slot.as_str());
     return Ok(());
 }
 

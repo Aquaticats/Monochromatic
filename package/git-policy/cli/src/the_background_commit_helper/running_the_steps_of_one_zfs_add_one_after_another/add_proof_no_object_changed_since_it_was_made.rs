@@ -59,6 +59,7 @@ use super::add_proof_watching_every_folder::ChangeTime;
 /// import { testOnlySwitches } from './test_only_switches';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
 
 /// The switch a guest control sets so that the pool is not asked and the walk answers.
 const NO_OBJECT_LIST_SWITCH: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_ASKS_NO_OBJECT_LIST";
@@ -88,6 +89,9 @@ pub(super) fn what_the_objects_say(
     let mut asked: u64 = 0;
     for (first, last) in objects.ranges_rewritten()? {
         for object in first..=last {
+            if asked.is_multiple_of(64) {
+                give_way_if_asked()?;
+            }
             asked += 1;
             let Some(facts) = objects.facts_of(object)? else {
                 continue;
