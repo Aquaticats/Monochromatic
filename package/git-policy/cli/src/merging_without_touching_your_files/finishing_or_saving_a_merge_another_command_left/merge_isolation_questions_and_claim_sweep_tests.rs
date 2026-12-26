@@ -204,6 +204,117 @@ async fn landed_over_carried_work_owes_a_push_but_its_record_does_not_go() {
 }
 
 /// What:
+///  The capture filter removes head bytes only;
+///  a person's edit in the same file and in another file stays.
+/// Why:
+///  A person's edit differs from both the old and the moved head's entry for its path,
+///  so making the saved merge again over head bytes can never discard it.
+#[test]
+fn a_persons_edit_in_the_same_file_and_another_file_stays_out_of_the_head_bytes_removed() {
+    use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::{
+        Capture,
+        CapturedFile,
+        CapturedIndex,
+        CapturedPath,
+    };
+    use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_capture::capture_without_entries;
+
+    let world: World = world("capture-filter-person-edit-same-and-other-file");
+    let head: String = another_merge(&world);
+    git(
+        world.repo.as_path(),
+        &["update-ref", "refs/heads/main", head.as_str()],
+    );
+    std::fs::write(world.repo.join("f.txt"), b"f.txt the person's edit\n")
+        .expect("edit in the same file");
+    std::fs::write(world.repo.join("u.txt"), b"u.txt another edit\n")
+        .expect("edit in another file");
+    let f_blob: String = git_text(world.repo.as_path(), &["hash-object", "-w", "--", "f.txt"]);
+    let u_blob: String = git_text(world.repo.as_path(), &["hash-object", "-w", "--", "u.txt"]);
+    let old_listing: String = git_text(
+        world.repo.as_path(),
+        &["ls-tree", "-r", "--full-tree", world.old_oid.as_str()],
+    );
+    let head_listing: String = git_text(
+        world.repo.as_path(),
+        &["ls-tree", "-r", "--full-tree", head.as_str()],
+    );
+    let capture = Capture {
+        commit: String::from("capture"),
+        reference: None,
+        paths: vec![
+            CapturedPath {
+                path: b"f.txt".to_vec(),
+                worktree: Some(CapturedFile {
+                    mode: String::from("100644"),
+                    raw: f_blob.clone(),
+                    blob: f_blob.clone(),
+                    permissions: None,
+                }),
+                index: Some(CapturedIndex {
+                    mode: String::from("100644"),
+                    oid: f_blob.clone(),
+                }),
+            },
+            CapturedPath {
+                path: b"u.txt".to_vec(),
+                worktree: Some(CapturedFile {
+                    mode: String::from("100644"),
+                    raw: u_blob.clone(),
+                    blob: u_blob.clone(),
+                    permissions: None,
+                }),
+                index: Some(CapturedIndex {
+                    mode: String::from("100644"),
+                    oid: u_blob.clone(),
+                }),
+            },
+        ],
+    };
+    let kept = capture_without_entries(
+        &capture,
+        old_listing.replace('\n', "\0").as_bytes(),
+        head_listing.replace('\n', "\0").as_bytes(),
+    )
+    .expect("the person's edits remain in the capture");
+    assert_eq!(kept.paths.len(), 2, "both edited paths stay");
+    assert_eq!(kept.paths[0].path.as_slice(), b"f.txt".as_slice());
+    assert_eq!(
+        kept.paths[0]
+            .worktree
+            .as_ref()
+            .expect("same file worktree edit")
+            .blob,
+        f_blob
+    );
+    assert_eq!(
+        kept.paths[0]
+            .index
+            .as_ref()
+            .expect("same file index edit")
+            .oid,
+        f_blob
+    );
+    assert_eq!(kept.paths[1].path.as_slice(), b"u.txt".as_slice());
+    assert_eq!(
+        kept.paths[1]
+            .worktree
+            .as_ref()
+            .expect("other file worktree edit")
+            .blob,
+        u_blob
+    );
+    assert_eq!(
+        kept.paths[1]
+            .index
+            .as_ref()
+            .expect("other file index edit")
+            .oid,
+        u_blob
+    );
+}
+
+/// What:
 ///  Claims and clearing names are never records,
 ///  and a dead claim whose record is gone is removed while a record's claim stays.
 /// Why:

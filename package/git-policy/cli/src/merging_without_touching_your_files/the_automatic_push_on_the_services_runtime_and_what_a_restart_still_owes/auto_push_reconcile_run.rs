@@ -228,14 +228,17 @@ impl Reconciling {
             );
             return Ok(ReconcileStep::Done(Ok(Integrated::Finished(refusal))));
         }
-        // What: whether the local tip is a merge whose two parents are both in the remote tip the merge would replace.
+        // What: whether the local tip is a merge whose two parents are both in the remote tip the merge would replace
+        //       and whose tree is the same tree as the remote tip's.
         // Why:  two commands can make the same merge under two commit ids; the remote then already holds the work,
         //       and merging those two ids would add a second merge that does nothing.
+        //       Both parents in the remote is not enough when the trees differ: a conflict resolved by a person,
+        //       or a file changed while merging, is work of its own and must not be passed over as the same merge.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // let localMergeInRemote = false;
-        // if (!explicit) { const second = revParse(`${local}^2`); const first = revParse(`${local}^1`); localMergeInRemote = bothAncestorsOf(first, second, remoteTip); }
+        // if (!explicit) { const second = revParse(`${local}^2`); const first = revParse(`${local}^1`); localMergeInRemote = bothAncestorsOf(first, second, remoteTip) && treesEqual(local, remoteTip); }
         // ```
         let mut local_merge_in_remote: bool = false;
         if !self.plan.explicit {
@@ -256,8 +259,28 @@ impl Reconciling {
                 let first_tip: String = String::from_utf8_lossy(first.stdout.as_slice())
                     .trim()
                     .to_owned();
-                local_merge_in_remote = false;
-                let _ = (&first_tip, &second_tip);
+                let trees = run_query_awaiting(
+                    &self.git,
+                    &argv(&[
+                        "rev-parse",
+                        &format!("{local}^{{tree}}"),
+                        &format!("{remote_tip}^{{tree}}"),
+                    ]),
+                )
+                .await?;
+                let tree_lines: Vec<String> = String::from_utf8_lossy(trees.stdout.as_slice())
+                    .lines()
+                    .map(str::trim)
+                    .filter(|line| return !line.is_empty())
+                    .map(str::to_owned)
+                    .collect();
+                local_merge_in_remote = trees.code == Some(0)
+                    && tree_lines.len() == 2
+                    && tree_lines[0] == tree_lines[1]
+                    && is_ancestor_awaiting(&self.git, &first_tip, &remote_tip).await?
+                        == Some(true)
+                    && is_ancestor_awaiting(&self.git, &second_tip, &remote_tip).await?
+                        == Some(true);
             }
         }
         match (
@@ -288,6 +311,16 @@ impl Reconciling {
                     signal: None,
                     output: format!(
                         "{}{}/{short} already contains {local}; nothing to push.",
+                        wording.line_prefix, destination.remote
+                    ),
+                }))));
+            }
+            (Some(false), Some(false)) if local_merge_in_remote => {
+                return Ok(ReconcileStep::Done(Ok(Integrated::Finished(PushAttempt {
+                    exit_code: 0,
+                    signal: None,
+                    output: format!(
+                        "{}{}/{short} already contains the work of {local}; nothing to push.",
                         wording.line_prefix, destination.remote
                     ),
                 }))));

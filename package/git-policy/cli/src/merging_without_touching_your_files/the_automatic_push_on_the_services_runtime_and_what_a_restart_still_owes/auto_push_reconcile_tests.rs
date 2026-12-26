@@ -2303,6 +2303,99 @@ fn two_ids_for_one_merge_leave_one_merge_on_a_reconcile() {
     remove(&s.root);
 }
 
+/// A person's resolution in a merge whose tree differs from the remote's merge of the same parents survives.
+/// Without the tree question the reconcile passes it over as the same merge and the resolution never reaches the remote.
+#[test]
+fn a_persons_resolution_in_a_merge_of_the_same_parents_is_not_passed_over() {
+    let s = scenario("ar-different-tree-same-parents");
+    advance_remote(&s, "a.txt", "remote\n");
+    let local_tip = commit_local(&s, "b.txt", "local\n");
+    git(&s.local, &["fetch", "--quiet", "origin"]);
+    let remote_tip = text_of(&s.local, &["rev-parse", "origin/main"]);
+    let tree = text_of(
+        &s.local,
+        &["merge-tree", "--write-tree", &local_tip, &remote_tip],
+    );
+    let remote_merge = text_of(
+        &s.local,
+        &[
+            "commit-tree",
+            &tree,
+            "-p",
+            &local_tip,
+            "-p",
+            &remote_tip,
+            "-m",
+            "Merge origin/main into main",
+        ],
+    );
+    git(
+        &s.local,
+        &["merge", "--quiet", "--no-commit", "--no-ff", &remote_tip],
+    );
+    std::fs::write(s.local.join("resolution.txt"), "the person's resolution\n")
+        .expect("resolution file");
+    git(&s.local, &["add", "--", "resolution.txt"]);
+    git(
+        &s.local,
+        &[
+            "commit",
+            "--quiet",
+            "--no-edit",
+            "--message=person resolution",
+        ],
+    );
+    let local_merge = text_of(&s.local, &["rev-parse", "HEAD"]);
+    git(
+        &s.local,
+        &[
+            "push",
+            "--quiet",
+            "--force",
+            "origin",
+            &format!("{remote_merge}:refs/heads/main"),
+        ],
+    );
+    let mut pushes: u32 = 0;
+    let mut pushed: String = String::new();
+    let mut push_merge =
+        |_destination: &Destination, merge_oid: &str| -> Result<PushAttempt, SingleFlightError> {
+            pushes += 1;
+            pushed = merge_oid.to_owned();
+            git(
+                &s.local,
+                &[
+                    "push",
+                    "--quiet",
+                    "origin",
+                    &format!("{merge_oid}:refs/heads/main"),
+                ],
+            );
+            return Ok(PushAttempt {
+                exit_code: 0,
+                signal: None,
+                output: String::new(),
+            });
+        };
+    let attempt = finished(integrate(&s, &local_merge, false, &mut push_merge));
+    assert_eq!(
+        pushes, 1,
+        "the reconcile made a merge of its own rather than passing the resolution over: {}",
+        attempt.output
+    );
+    let published = text_of(
+        &s.local,
+        &["rev-parse", &format!("{pushed}:resolution.txt")],
+    );
+    assert_eq!(
+        text_of(&s.local, &["cat-file", "blob", &published]),
+        "the person's resolution",
+        "the person's resolution is in the published merge: {}",
+        attempt.output
+    );
+    remove(&s.root);
+}
+
 /// Run the shared reconcile loop for the repository under test with a caller-supplied merge push.
 fn integrate(
     scenario: &Scenario,

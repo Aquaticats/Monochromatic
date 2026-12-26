@@ -160,6 +160,10 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
         }
         // A saved merge behind a held commit whose branch moved after the pass ran is made again here when the capture
         //  holds only bytes of the old or new head, so the command that settled the held commit also lands the merge.
+        //  The bytes removed are exactly the cached layers whose mode and blob equal the entry for that path in the old
+        //  head or the moved head: those bytes are committed in a head now. A person's uncommitted edit in the same file
+        //  differs from both head entries of that file, and an edit in another file differs from the head entry for that
+        //  other file, so neither can be removed here; the capture still holds them and no merge is made again.
         if intent.typed_ref.is_some()
             && let Some(capture) = intent.carried.as_ref()
         {

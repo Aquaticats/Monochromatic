@@ -78,8 +78,9 @@ use std::path::Path;
 ///  the service pushes it whatever becomes of this command.
 ///   The judgement is the trigger's own,
 ///  without its question about `HEAD`:
-///  a branch already on its upstream,
-///  diverged from it or with nowhere to go owes nothing.
+///  a branch already on its upstream or diverged from it owes nothing.
+///  A merge that landed over carried work owes its push even where the settings name no remote,
+///  because the person's uncommitted bytes stayed in the checkout and the merge that landed must still be handed over.
 ///  Settings or a repository that cannot be read say nothing either way,
 ///  so the record is written and the service decides.
 ///
@@ -116,10 +117,12 @@ pub(crate) fn owe_the_push_of_a_merge(
         None => true,
         Some(watch) => match the_moved_tip_or_why(&watch, tip.to_owned()) {
             Ok(_judged) => true,
-            Err(why) => matches!(
-                why.reason,
-                "upstream-config-unreadable" | "object-database-unopened"
-            ),
+            Err(why) => {
+                matches!(
+                    why.reason,
+                    "upstream-config-unreadable" | "object-database-unopened"
+                ) || (why.reason == "no-push-remote" && intent.carried.is_some())
+            }
         },
     };
     if !owed {
