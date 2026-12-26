@@ -57,7 +57,23 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+use crate::converting_the_main_checkout::single_owner_claim::{
+    ClaimOutcome,
+    OwnerClaim,
+    live_owner_of,
+    take_claim,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+    Attempt,
+    AttemptState,
+    give_way_if_asked,
+    watch_for_the_word,
+    write_attempt,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    claim_prefix,
+    home_folder,
+};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::record_at;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
@@ -780,4 +796,247 @@ fn a_slot_left_settling_without_its_registration_is_not_sent_to_the_removal() {
     );
     let listed: String = said_with("/");
     assert!(listed.contains("git worktree remove"), "{listed}");
+}
+
+/// A fake try to settle an add holds `slot`'s claim and watches for the word that asks it to give way.
+/// The handle joins the try,
+/// the receiver answers once the try holds the claim,
+/// and
+/// the try lingers after the word stands for `linger` so a second add can meet it too.
+fn a_try_holding(
+    slot: &str,
+    home: &std::path::Path,
+    linger: std::time::Duration,
+) -> (
+    std::thread::JoinHandle<()>,
+    std::sync::mpsc::Receiver<()>,
+) {
+    let home_path: PathBuf = home.to_path_buf();
+    let slot_name: String = String::from(slot);
+    let (ready, ready_rx) = std::sync::mpsc::channel::<()>();
+    let holder = std::thread::spawn(move || {
+        let taken = take_claim(
+            home_path.as_path(),
+            claim_prefix(slot_name.as_str()).as_os_str(),
+        )
+        .expect("the claim folder answers");
+        let claim = match taken {
+            ClaimOutcome::Held(claim) => claim,
+            ClaimOutcome::Busy(owner) => {
+                panic!("the try takes the claim, not process {}", owner.pid)
+            }
+        };
+        let running = Attempt {
+            state: AttemptState::Running,
+            pid: std::process::id(),
+            seen: String::new(),
+            said: String::new(),
+            tries: 0,
+        };
+        write_attempt(home_path.as_path(), slot_name.as_str(), "any", &running)
+            .expect("the try's record writes");
+        watch_for_the_word(Some((home_path.as_path(), slot_name.as_str())));
+        ready.send(()).expect("the test waits for the try");
+        let began: std::time::Instant = std::time::Instant::now();
+        while give_way_if_asked().is_ok() {
+            assert!(
+                began.elapsed() < std::time::Duration::from_secs(10),
+                "the try was not asked to give way"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        if !linger.is_zero() {
+            std::thread::sleep(linger);
+        }
+        watch_for_the_word(None);
+        // The test process has one process number for every thread, so this fake try removes its record
+        // before giving the claim back; a real service has its own number and the same refusal follows.
+        let _removed: std::io::Result<()> =
+            std::fs::remove_file(home_path.join(format!("{slot_name}.attempt")));
+        drop(claim);
+    });
+    return (holder, ready_rx);
+}
+
+/// An add over a running try takes the claim,
+/// finishes its work and leaves the word to give way gone.
+#[test]
+fn an_add_takes_the_claim_from_a_running_try_finishes_and_removes_the_word() {
+    let root: PathBuf = fixture("add-claim-over-running-try");
+    let home: PathBuf = root.join("records");
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let (holder, ready) = a_try_holding("topic", home.as_path(), std::time::Duration::ZERO);
+    ready.recv().expect("the try holds the claim");
+    let mut claim: OwnerClaim =
+        super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
+            .expect("the add takes the claim from the running try");
+    assert!(
+        std::fs::symlink_metadata(home.join("topic.give-way")).is_err(),
+        "the word to give way is gone once the add holds the claim"
+    );
+    holder.join().expect("the try ends");
+    let result: PathBuf = root.join("the-add-finished");
+    std::fs::write(result.as_path(), b"finished\n").expect("the add writes its result");
+    claim.release().expect("the add releases the claim when it finishes");
+    assert_eq!(
+        std::fs::read(result.as_path()).expect("the add's result"),
+        b"finished\n"
+    );
+    assert!(
+        live_owner_of(home.as_path(), claim_prefix("topic").as_os_str())
+            .expect("the claim folder answers")
+            .is_none(),
+        "the finished add left no live claim"
+    );
+    remove(root.as_path());
+}
+
+/// An add over another add is refused in the words of today and leaves no word to give way.
+#[test]
+fn an_add_over_another_add_is_refused_in_the_words_of_today() {
+    let root: PathBuf = fixture("add-claim-over-another-add");
+    let home: PathBuf = root.join("records");
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let mut first: OwnerClaim =
+        super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
+            .expect("the first add takes the claim");
+    let refused = match super::super::add_route_claim::take_the_claim(home.as_path(), "topic") {
+        Ok(_) => panic!("the second add must be refused"),
+        Err(refusal) => refusal,
+    };
+    let expected = format!(
+        "another command holds the claim on topic (process {}), so this add changed nothing. Ways forward: wait for that command to end, or stop it if it is not running",
+        std::process::id()
+    );
+    assert_eq!(refused.message, expected);
+    assert!(
+        std::fs::symlink_metadata(home.join("topic.give-way")).is_err(),
+        "the refusal left no word to give way"
+    );
+    first.release().expect("the first add finishes");
+    remove(root.as_path());
+}
+
+/// Two adds that ask the same try leave one add going on and refuse the other in the words of today.
+#[test]
+fn two_adds_asking_one_try_leave_one_going_on_and_refuse_the_other_as_today() {
+    let root: PathBuf = fixture("two-adds-asking-one-try");
+    let home: PathBuf = root.join("records");
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let (holder, ready) = a_try_holding(
+        "topic",
+        home.as_path(),
+        std::time::Duration::from_millis(150),
+    );
+    ready.recv().expect("the try holds the claim");
+    let (start_a, wait_a) = std::sync::mpsc::channel::<()>();
+    let (start_b, wait_b) = std::sync::mpsc::channel::<()>();
+    let home_a: PathBuf = home.clone();
+    let home_b: PathBuf = home.clone();
+    let add_a = std::thread::spawn(move || {
+        wait_a.recv().expect("the first add starts");
+        return super::super::add_route_claim::take_the_claim(home_a.as_path(), "topic");
+    });
+    let add_b = std::thread::spawn(move || {
+        wait_b.recv().expect("the second add starts");
+        return super::super::add_route_claim::take_the_claim(home_b.as_path(), "topic");
+    });
+    start_a.send(()).expect("the first add starts");
+    start_b.send(()).expect("the second add starts");
+    let result_a = add_a.join().expect("the first add ends");
+    let result_b = add_b.join().expect("the second add ends");
+    holder.join().expect("the try ends");
+    let mut held: Option<OwnerClaim> = None;
+    let mut refusals: Vec<crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal> = Vec::new();
+    for result in [result_a, result_b] {
+        match result {
+            Ok(claim) => held = Some(claim),
+            Err(refusal) => refusals.push(refusal),
+        }
+    }
+    assert!(held.is_some(), "one add takes the claim");
+    assert_eq!(refusals.len(), 1, "the other add is refused");
+    let expected = format!(
+        "another command holds the claim on topic (process {}), so this add changed nothing. Ways forward: wait for that command to end, or stop it if it is not running",
+        std::process::id()
+    );
+    assert_eq!(refusals[0].message, expected);
+    assert!(
+        std::fs::symlink_metadata(home.join("topic.give-way")).is_err(),
+        "the word to give way is gone afterwards"
+    );
+    held.expect("the winner holds the claim")
+        .release()
+        .expect("the winner finishes");
+    remove(root.as_path());
+}
+
+/// A try works through many folders,
+/// and the add waits for one folder rather than for the whole try.
+#[test]
+fn an_add_waits_for_one_folder_of_a_try_and_not_for_the_whole_try() {
+    let root: PathBuf = fixture("add-claim-waits-one-folder");
+    let home: PathBuf = root.join("records");
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let folders: u32 = 20;
+    let folder_time: std::time::Duration = std::time::Duration::from_millis(100);
+    let home_for_try: PathBuf = home.clone();
+    let (ready, ready_rx) = std::sync::mpsc::channel::<()>();
+    let holder = std::thread::spawn(move || {
+        let taken = take_claim(home_for_try.as_path(), claim_prefix("topic").as_os_str())
+            .expect("the claim folder answers");
+        let claim = match taken {
+            ClaimOutcome::Held(claim) => claim,
+            ClaimOutcome::Busy(owner) => {
+                panic!("the try takes the claim, not process {}", owner.pid)
+            }
+        };
+        let running = Attempt {
+            state: AttemptState::Running,
+            pid: std::process::id(),
+            seen: String::new(),
+            said: String::new(),
+            tries: 0,
+        };
+        write_attempt(home_for_try.as_path(), "topic", "any", &running)
+            .expect("the try's record writes");
+        watch_for_the_word(Some((home_for_try.as_path(), "topic")));
+        ready.send(()).expect("the test waits for the try");
+        let mut visited: u32 = 0;
+        for _folder in 0..folders {
+            std::thread::sleep(folder_time);
+            visited += 1;
+            if give_way_if_asked().is_err() {
+                break;
+            }
+        }
+        watch_for_the_word(None);
+        let _removed: std::io::Result<()> =
+            std::fs::remove_file(home_for_try.join("topic.attempt"));
+        drop(claim);
+        return visited;
+    });
+    ready_rx.recv().expect("the try holds the claim");
+    let began: std::time::Instant = std::time::Instant::now();
+    let taken = super::super::add_route_claim::take_the_claim(home.as_path(), "topic");
+    let lasted: std::time::Duration = began.elapsed();
+    let visited: u32 = holder.join().expect("the try ends");
+    let mut claim: OwnerClaim = match taken {
+        Ok(claim) => claim,
+        Err(refusal) => panic!("the add takes the claim: {}", refusal.message),
+    };
+    assert!(
+        visited < folders,
+        "the try stopped after {visited} of {folders} folders"
+    );
+    assert!(
+        lasted >= std::time::Duration::from_millis(25),
+        "the add waited on purpose: {lasted:?}"
+    );
+    assert!(
+        lasted < std::time::Duration::from_millis(1000),
+        "the add waited for one folder, not the whole try: {lasted:?}"
+    );
+    claim.release().expect("the add finishes");
+    remove(root.as_path());
 }

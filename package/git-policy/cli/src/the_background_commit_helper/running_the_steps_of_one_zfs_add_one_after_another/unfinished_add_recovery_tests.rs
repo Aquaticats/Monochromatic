@@ -542,3 +542,103 @@ fn a_cut_off_add_nudges_a_sweep_and_a_live_add_does_not() {
     let _slot: &str = slot.to_str().unwrap_or("topic");
     remove(root.as_path());
 }
+
+/// A try that gave way to an add is not remembered as a failed try,
+/// and no try starts again while the add holds the slot.
+#[test]
+fn a_try_gives_way_to_an_add_without_staying_and_waits_while_the_add_runs() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-gives-way-to-add");
+    let home: PathBuf = home_folder(common.as_path());
+    let release: PathBuf = root.join("release");
+    let step_variable = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::HOLD_STEP_VARIABLE;
+    let until_variable = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::HOLD_UNTIL_VARIABLE;
+    unsafe {
+        std::env::set_var(step_variable, "unfinished-attempt");
+        std::env::set_var(until_variable, release.as_path().as_os_str());
+    }
+    let common_for_try: PathBuf = common.clone();
+    let service = std::thread::spawn(move || {
+        let mut nudges: Vec<String> = Vec::new();
+        let lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+            common_for_try.as_path(),
+            Path::new("/nonexistent-real-git"),
+            &mut |clone: &str| {
+                nudges.push(String::from(clone));
+                return Ok(());
+            },
+        );
+        return (lines, nudges);
+    });
+    let waiting: PathBuf = release.with_extension("waiting");
+    let began: std::time::Instant = std::time::Instant::now();
+    while !waiting.exists() {
+        assert!(
+            began.elapsed() < std::time::Duration::from_secs(10),
+            "the try reaches its hold"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let taken = super::super::add_route_claim::take_the_claim(home.as_path(), "topic");
+    if taken.is_err() {
+        let _released: std::io::Result<()> = std::fs::write(release.as_path(), b"release\n");
+    }
+    let (lines, nudges) = service.join().expect("the service try ends");
+    unsafe {
+        std::env::remove_var(step_variable);
+        std::env::remove_var(until_variable);
+    }
+    let mut claim = match taken {
+        Ok(claim) => claim,
+        Err(refusal) => panic!("the add takes the claim: {}", refusal.message),
+    };
+    assert_eq!(
+        lines,
+        Vec::<String>::new(),
+        "a try that gave way says no failure line"
+    );
+    assert!(
+        nudges.is_empty(),
+        "the add's live claim is not nudged: {nudges:?}"
+    );
+    assert!(
+        read_attempt(home.as_path(), "topic", Some(NONCE)).is_none(),
+        "the try that gave way is not remembered as a failed try"
+    );
+    assert!(
+        std::fs::symlink_metadata(home.join("topic.give-way")).is_err(),
+        "the word to give way is gone"
+    );
+    let done = Attempt {
+        state: AttemptState::Done,
+        pid: 1,
+        seen: String::new(),
+        said: String::from("finished\n"),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), "topic", NONCE, &done).expect("an earlier try's line is written");
+    let mut second_nudges: Vec<String> = Vec::new();
+    let second: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            second_nudges.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert!(
+        second.is_empty(),
+        "no try starts while the add holds the claim: {second:?}"
+    );
+    assert!(
+        second_nudges.is_empty(),
+        "a running add is not nudged: {second_nudges:?}"
+    );
+    assert_eq!(
+        read_attempt(home.as_path(), "topic", Some(NONCE)),
+        Some(done),
+        "the running add left the earlier line whole"
+    );
+    claim.release().expect("the add finishes");
+    remove(root.as_path());
+}

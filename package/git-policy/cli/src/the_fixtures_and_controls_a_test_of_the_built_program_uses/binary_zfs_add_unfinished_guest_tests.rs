@@ -1,7 +1,7 @@
 //! What:
-//!  Two guest arms of an add that was cut off:
+//!  Three guest arms of an add that was cut off:
 //!  one cut off after its own clean step settles by itself,
-//!  and a removal a person types succeeds while the service's try is held open.
+//!  and a removal or an add a person types succeeds while the service's try is held open.
 //! Why:
 //!  The clean removes an empty folder of the checkout,
 //!  which once counted as somebody's edit for good,
@@ -132,5 +132,50 @@ fn a_typed_removal_succeeds_while_a_try_to_settle_is_held_open() {
     let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
     assert!(removed.status.success(), "{said}");
     assert!(fixture.binding(name).is_none(), "{said}");
+    fixture.clear_the_slot(name);
+}
+
+/// An add a person types succeeds,
+/// finishes and exits 0 while the service's try is held open.
+#[test]
+fn a_typed_add_takes_the_claim_from_a_held_try_and_finishes() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "unfinished-add-wins";
+    fixture.clear_the_slot(name);
+    an_add_killed_after(&fixture, name, "index");
+    fixture.select_recovery_program();
+    let release: PathBuf = a_release(name);
+    let asked: Output =
+        fixture.a_command_that_wakes_the_service("recovery-comparison", release.as_path());
+    assert!(asked.status.success());
+    fixture.serve_the_real_handler_until("the held try", &|| {
+        return release.with_extension("waiting").exists();
+    });
+    let mut command: Command = fixture.add_command(name, None);
+    let child: Child = spawn_owned(&mut command).expect("the typed add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let finished: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    assert_eq!(
+        finished.status.code(),
+        Some(0),
+        "the typed add finishes and exits 0: {said}"
+    );
+    let record = fixture
+        .binding(name)
+        .expect("the finished add has a binding");
+    assert_eq!(
+        record.phase,
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase::Filled,
+        "the add resumed from its record and finished"
+    );
+    assert!(
+        std::fs::symlink_metadata(fixture.home().join(format!("{name}.give-way"))).is_err(),
+        "the word to give way is gone afterwards"
+    );
     fixture.clear_the_slot(name);
 }
