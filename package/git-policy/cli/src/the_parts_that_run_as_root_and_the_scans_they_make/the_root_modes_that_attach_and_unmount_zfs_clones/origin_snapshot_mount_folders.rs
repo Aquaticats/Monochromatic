@@ -109,7 +109,7 @@ pub(super) fn prepare_base(
             places.base.display()
         );
     })?;
-    if let Some(account) = account {
+    if let Some(wanted_account) = account {
         let records_folder: File = rustix::fs::openat(
             &base,
             OsStr::new("records"),
@@ -126,7 +126,7 @@ pub(super) fn prepare_base(
                 records.display()
             );
         })?;
-        grant_account_access(&records_folder, 0o7, account, 0o5)?;
+        grant_account_access(&records_folder, 0o7, wanted_account, 0o5)?;
     }
     return Ok(base);
 }
