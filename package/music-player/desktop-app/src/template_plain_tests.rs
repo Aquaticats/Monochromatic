@@ -162,6 +162,21 @@ fn no_line_keeps_a_developer_prefix() {
     }
 }
 
+// What: `fn an_unmapped_note_still_reads_as_a_plain_sentence(...)` passes a note the table does not know.
+// Why: a note added later must still reach the page as a plain sentence, never with the developer note after a colon.
+#[test]
+fn an_unmapped_note_still_reads_as_a_plain_sentence() {
+    let error = crate::template_model::TemplateError {
+        subject: "mi".to_string(),
+        message: "a note added later".to_string(),
+        at: 0,
+    };
+    assert_eq!(
+        plain_sentence(&error),
+        "mi needs a fix. Check its fields, brackets and quotation marks."
+    );
+}
+
 // What: `fn lines_follow_template_order(...)` checks two formulas that each misuse a call.
 // Why: the editor lists problems where they sit in the template, so the user reads them top down.
 #[test]

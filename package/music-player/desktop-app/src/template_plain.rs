@@ -144,7 +144,9 @@ fn plain_sentence(error: &TemplateError) -> String {
         "cut needs a length, as in tc(cut, text, 10)" => {
             String::from("tc needs a length to cut to, as in tc(cut, text, 10).")
         }
-        other => format!("{subject}: {other}."),
+        _ => format!(
+            "{subject} needs a fix. Check its fields, brackets and quotation marks."
+        ),
     };
 }
 
