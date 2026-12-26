@@ -274,7 +274,11 @@ export async function askEc2(
   /**
    Optional bounds handed to the request layer.
    */
-  const { credentials, pause, signal, } = options.options;
+  const {
+    credentials,
+    pause,
+    signal,
+  } = options.options;
   /**
    Signed 2xx answer.
    */
@@ -330,7 +334,11 @@ export async function askJson(
   /**
    Optional bounds handed to the request layer.
    */
-  const { credentials, pause, signal, } = options.options;
+  const {
+    credentials,
+    pause,
+    signal,
+  } = options.options;
   /**
    Signed 2xx answer.
    */

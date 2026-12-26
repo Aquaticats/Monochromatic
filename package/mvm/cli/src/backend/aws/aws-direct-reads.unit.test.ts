@@ -19,7 +19,6 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import {
   describe,
   expect,
@@ -119,6 +118,31 @@ type LocalServer = AsyncDisposable & {
   readonly requests: ServerRequest[];
   readonly url: string;
 };
+
+/**
+ One recorded request at the given index.
+
+ @param index - zero-based index in the server's records
+
+ @param server - local server
+
+ @returns the recorded request
+
+ @throws when the server recorded no request at that index
+ */
+function requestAt({
+  index,
+  server,
+}: {
+  readonly index: number;
+  readonly server: LocalServer;
+},): ServerRequest {
+  const request = server.requests.at(index,);
+  if (request === undefined) {
+    throw new Error('the local server recorded no request at that index',);
+  }
+  return request;
+}
 
 /**
  Starts a local server answering each request from one function.
@@ -762,7 +786,7 @@ await describe({
         /**
          Recorded request.
          */
-        const request = nonNullishOrThrow(server.requests[0],);
+        const request = requestAt({ index: 0, server, },);
         expect(request.method,).toBe('POST',);
         expect(request.url,).toBe('/servicequotas/us-east-1',);
         expect(request.body,).toBe('{"ServiceCode":"ec2"}',);
@@ -1208,7 +1232,7 @@ await describe({
             ],
           },);
         },);
-        expect(nonNullishOrThrow(server.requests[0],).body,).toBe('Action=DescribeRegions&Version=2016-11-15',);
+        expect(requestAt({ index: 0, server, },).body,).toBe('Action=DescribeRegions&Version=2016-11-15',);
       },
     },),
 
@@ -1272,8 +1296,8 @@ await describe({
           expect(record.NextToken,).toBeUndefined();
         },);
         expect(server.requests,).toHaveLength(2,);
-        expect(nonNullishOrThrow(server.requests[0],).body,).toContain('IncludeUnsupportedInRegion=true',);
-        expect(nonNullishOrThrow(server.requests[1],).body,).toContain('NextToken=page-2',);
+        expect(requestAt({ index: 0, server, },).body,).toContain('IncludeUnsupportedInRegion=true',);
+        expect(requestAt({ index: 1, server, },).body,).toContain('NextToken=page-2',);
       },
     },),
 
@@ -1315,7 +1339,7 @@ await describe({
             ],
           },);
         },);
-        expect(nonNullishOrThrow(server.requests[0],).body,).toBe('Action=DescribeSpotPriceHistory&Version=2016-11-15&StartTime=2026-12-26T12%3A00%3A00.000Z&ProductDescription.1=Linux%2FUNIX&InstanceType.1=m7i.large',);
+        expect(requestAt({ index: 0, server, },).body,).toBe('Action=DescribeSpotPriceHistory&Version=2016-11-15&StartTime=2026-12-26T12%3A00%3A00.000Z&ProductDescription.1=Linux%2FUNIX&InstanceType.1=m7i.large',);
       },
     },),
 
@@ -1362,21 +1386,32 @@ await describe({
           /**
            The one machine.
            */
-          const machine = nonNullishOrThrow(nonNullishOrThrow(record.Reservations[0],).Instances[0],);
+          const reservation = record.Reservations.at(0,);
+          if (reservation === undefined) {
+            throw new Error('answer held no reservation',);
+          }
+          const machine = reservation.Instances.at(0,);
+          if (machine === undefined) {
+            throw new Error('reservation held no instance',);
+          }
           expect(machine.CpuOptions,).toEqual({
             CoreCount: 1,
             ThreadsPerCore: 2,
           },);
           expect(machine.LaunchTime,).toBe('2026-12-26T10:00:00+00:00',);
-          expect(nonNullishOrThrow(machine.Tags.find(function named(tag,) {
+          const narrowTag = machine.Tags.find(function named(tag,) {
             return tag.Key === 'mvm:narrow';
-          },),).Value,).toBe('true',);
-          expect(nonNullishOrThrow(nonNullishOrThrow(record.Reservations[0],).Instances[0],).Tags,).toHaveLength(2,);
+          },);
+          if (narrowTag === undefined) {
+            throw new Error('machine held no narrow tag',);
+          }
+          expect(narrowTag.Value,).toBe('true',);
+          expect(machine.Tags,).toHaveLength(2,);
         },);
         /**
          First recorded request.
          */
-        const request = nonNullishOrThrow(server.requests[0],);
+        const request = requestAt({ index: 0, server, },);
         expect(request.body,).toContain('Filter.1.Name=tag%3Amvm',);
         expect(request.body,).toContain('Filter.1.Value.1=true',);
         expect(request.body,).toContain('Filter.2.Value.2=running',);
@@ -1486,12 +1521,12 @@ await describe({
           },);
         },);
         expect(server.requests,).toHaveLength(5,);
-        expect(String(nonNullishOrThrow(server.requests[0],).headers['x-amz-target'],),).toBe('ServiceQuotasV20190624.ListServiceQuotas',);
-        expect(nonNullishOrThrow(server.requests[1],).body,).toContain('"NextToken":"quota-page-2"',);
+        expect(String(requestAt({ index: 0, server, },).headers['x-amz-target'],),).toBe('ServiceQuotasV20190624.ListServiceQuotas',);
+        expect(requestAt({ index: 1, server, },).body,).toContain('"NextToken":"quota-page-2"',);
         /**
          Pricing request.
          */
-        const pricing = nonNullishOrThrow(server.requests[3],);
+        const pricing = requestAt({ index: 3, server, },);
         expect(String(pricing.headers['x-amz-target'],),).toBe('AWSPriceListService.GetProducts',);
         expect(pricing.body,).toBe('{"Filters":[{"Field":"regionCode","Type":"TERM_MATCH","Value":"us-east-1"}],"ServiceCode":"AmazonEC2"}',);
         await using cutServer = await startLocalServer(function answer() {

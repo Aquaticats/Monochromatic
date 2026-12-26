@@ -130,10 +130,17 @@ async function signedFetch({
     url,
   },)
     .sign();
+  /**
+   Signed body, which must be the string text sent.
+   */
+  const signedBody = signed.body;
+  if ((typeof signedBody) !== 'string') {
+    throw new Error('the signed request has no string body',);
+  }
   return await fetch(
     signed.url,
     {
-      body: signed.body,
+      body: signedBody,
       headers: signed.headers,
       method: signed.method,
       signal,
