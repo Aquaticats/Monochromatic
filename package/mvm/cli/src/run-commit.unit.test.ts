@@ -99,6 +99,7 @@ import {
   fixtureCloudRunPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
 import { probeWithOnlyTheDiskBusy, } from './backend/fixture.probe-with-only-the-disk-busy.ts';
+import { copyGitRepository, } from './fixture.git-repository.ts';
 import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import {
   it,
@@ -194,8 +195,9 @@ function gitIn({
 }
 
 /**
- Makes a checkout whose configured remote is an HTTPS-shaped URL rewritten to a
- local bare repository, with one pushed commit.
+ Copies the process's shared pushed repository into one case's sandbox: a checkout whose configured remote is an
+ HTTPS-shaped URL rewritten to a local bare repository, with one pushed commit and, for a case that needs one the
+ remote does not hold, a second commit that is not pushed.
  */
 async function gitFixture({
   sandbox,
@@ -207,96 +209,26 @@ async function gitFixture({
   readonly pushed?: boolean;
 },): Promise<GitFixture> {
   /**
-   Directory holding both the checkout and the bare remote.
+   The copied checkout, its bare remote and the pushed commit.
    */
-  const root = join(
-    sandbox.home,
-    label,
-  );
-  await mkdir(
-    join(
-      root,
-      'bare.git',
+  const copied = await copyGitRepository({
+    root: join(
+      sandbox.home,
+      label,
     ),
-    { recursive: true, },
-  );
-  await mkdir(
-    join(
-      root,
-      'work',
-    ),
-    { recursive: true, },
-  );
+  },);
+  if (pushed)
+    return copied;
   /**
-   Bare repository path.
+   The copied checkout, which gets the commit its remote does not hold.
    */
-  const bare = join(
-    root,
-    'bare.git',
-  );
-  /**
-   Checkout path.
-   */
-  const work = join(
-    root,
-    'work',
-  );
-  /**
-   HTTPS-shaped configured remote, rewritten locally to the bare repository.
-   */
-  const remoteUrl = 'https://example.invalid/owner/repo.git';
-  execFileSync(
-    standingGitProgram,
-    ['init', '--bare', '--quiet', bare,],
-    {
-      encoding: 'utf8',
-      env: {
-        ...fixtureGitEnvironment(),
-        GIT_CONFIG_GLOBAL: '/dev/null',
-        GIT_CONFIG_NOSYSTEM: '1',
-        HOME: sandbox.home,
-      },
-    },
-  );
-  execFileSync(
-    standingGitProgram,
-    ['init', '--quiet', work,],
-    {
-      encoding: 'utf8',
-      env: {
-        ...fixtureGitEnvironment(),
-        GIT_CONFIG_GLOBAL: '/dev/null',
-        GIT_CONFIG_NOSYSTEM: '1',
-        HOME: sandbox.home,
-      },
-    },
-  );
-  gitIn({
-    args: ['config', 'user.email', 'test@example.invalid',],
-    sandbox,
-    work,
-  },);
-  gitIn({
-    args: ['config', 'user.name', 'Test',],
-    sandbox,
-    work,
-  },);
-  gitIn({
-    args: ['remote', 'add', 'origin', remoteUrl,],
-    sandbox,
-    work,
-  },);
-  gitIn({
-    args: ['config', `url.${bare}.insteadOf`, remoteUrl,],
-    sandbox,
-    work,
-  },);
+  const { work, } = copied;
   await writeFile(
     join(
       work,
       'file.txt',
     ),
-    'one\n',
+    'two\n',
   );
   gitIn({
     args: ['add', 'file.txt',],
@@ -304,54 +236,17 @@ async function gitFixture({
     work,
   },);
   gitIn({
-    args: ['commit', '--quiet', '--message', 'first', '--', 'file.txt',],
+    args: ['commit', '--quiet', '--message', 'second', '--', 'file.txt',],
     sandbox,
     work,
   },);
-  gitIn({
-    args: ['branch', '--move', 'main',],
-    sandbox,
-    work,
-  },);
-  if (pushed) {
-    gitIn({
-      args: ['push', '--quiet', 'origin', 'main',],
-      sandbox,
-      work,
-    },);
-  }
-  if (!pushed) {
-    gitIn({
-      args: ['push', '--quiet', 'origin', 'main',],
-      sandbox,
-      work,
-    },);
-    await writeFile(
-      join(
-        work,
-        'file.txt',
-      ),
-      'two\n',
-    );
-    gitIn({
-      args: ['add', 'file.txt',],
-      sandbox,
-      work,
-    },);
-    gitIn({
-      args: ['commit', '--quiet', '--message', 'second', '--', 'file.txt',],
-      sandbox,
-      work,
-    },);
-  }
   return {
-    bare,
+    ...copied,
     commit: gitIn({
       args: ['rev-parse', 'HEAD',],
       sandbox,
       work,
     },),
-    work,
   };
 }
 
