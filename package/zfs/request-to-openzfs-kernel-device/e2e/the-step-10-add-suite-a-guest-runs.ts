@@ -31,6 +31,7 @@ import {
 import type { Options, } from './the-options-a-guest-run-names.ts';
 import { worktreeAddModuleStep, } from './which-loaded-module-a-worktree-add-checks.ts';
 import { installZfsAddTestsBuild, } from './what-the-add-tests-build-installs.ts';
+import { detachedGuest, } from './running-a-detached-step-on-the-guest.ts';
 
 //region The step 10 pool and add suite
 
@@ -120,23 +121,19 @@ export async function step10Pool({
 
  @param role - whether to hand ownership to the delegated account
 
- @param guest - the guest runner the suite script is sent through
-
  @throws Error when the suite script fails in the guest
 
  @example
  ```ts
- await runAddTests({ options, role: 'checkout', guest, });
+ await runAddTests({ options, role: 'checkout' });
  ```
  */
 async function runAddTests({
   options,
   role,
-  guest,
 }: {
   readonly options: Options;
   readonly role: 'checkout' | 'account';
-  readonly guest: GuestRunner;
 },): Promise<void> {
   /**
    Where this run's add tests enter, which environment they read and which runner starts them.
@@ -156,7 +153,7 @@ async function runAddTests({
       run.runner,
     ),
   ].join('\n',);
-  await guest({
+  await detachedGuest({
     options,
     script,
     log: role === 'account' ? 'step10-account.log' : 'step10-suite.log',
@@ -212,7 +209,6 @@ export async function step10Arms({
   await runAddTests({
     options,
     role: 'checkout',
-    guest,
   },);
 }
 
@@ -249,7 +245,6 @@ export async function step10Account({
   await runAddTests({
     options,
     role: 'account',
-    guest,
   },);
 }
 

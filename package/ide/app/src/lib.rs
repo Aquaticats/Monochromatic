@@ -242,5 +242,21 @@ pub mod source_typography;
 
 /// Registers the unit-test scratch root,
 /// placed in the build directory instead of `/tmp`.
-#[cfg(test)]
 mod test_scratch;
+
+/// What:
+///  `fn test_scratch_root() -> PathBuf` returns the folder disposable test fixtures are made in,
+///  below the build directory or the home cache when a repository above the build directory would
+///  change what a fixture sees.
+/// Why:
+///  Integration tests link this library without `cfg(test)`,
+///  and the fixture folder must not sit
+///  under a checkout where Helix would find the checkout's `.git` above the fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function testScratchRoot(): string { return scratchRoot(); }
+/// ```
+pub fn test_scratch_root() -> std::path::PathBuf {
+    return test_scratch::scratch_root();
+}

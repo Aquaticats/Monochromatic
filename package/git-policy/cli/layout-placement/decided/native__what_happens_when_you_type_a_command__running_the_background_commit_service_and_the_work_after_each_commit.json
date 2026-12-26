@@ -1,0 +1,26 @@
+{
+  "native/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_lock_watch.rs": {
+    "crate": "cli",
+    "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+    "file": "held_commit_lock_watch",
+    "why": "It watches the locks and branch of a held commit and waits on that watch beside the service's queue, which the serving loop does."
+  },
+  "native/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_service_settling.rs": {
+    "crate": "cli",
+    "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+    "file": "held_commit_service_settling",
+    "why": "It lets the serving loop settle its worktree's held commits by itself, with the clearing a service may do and the push each landed commit owes."
+  },
+  "native/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_service_watch_and_push.rs": {
+    "crate": "cli",
+    "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+    "file": "held_commit_service_watch_and_push",
+    "why": "It holds the fingerprint and watch directories of a held commit and promotes the push each landed held commit owes, the parts of the service's settlement."
+  },
+  "native/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_service_tasks.rs": {
+    "crate": "cli",
+    "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+    "file": "held_commit_service_tasks",
+    "why": "It carries the serving loop's held commit state and its wait between looks, so the loop starts it once and looks again with one call after each batch."
+  }
+}

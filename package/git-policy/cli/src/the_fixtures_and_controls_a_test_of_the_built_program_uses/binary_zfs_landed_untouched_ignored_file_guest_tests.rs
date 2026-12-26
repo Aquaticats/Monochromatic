@@ -196,13 +196,31 @@ fn settle_while_the_handler_serves(fixture: &Fixture) {
 fn land_a_worktree(
     fixture: &Fixture,
     name: &str,
-    after_the_add: impl FnOnce(&Path, &Path),
+    after_the_add: impl FnOnce(&Fixture, &Path, &Path),
 ) -> (PathBuf, String) {
     let slot: PathBuf = fixture.slot(name);
     fixture.clear_the_slot(name);
     std::fs::write(fixture.common().join("info").join("exclude"), "*.secret\n")
         .expect("the ignore rule of this repository");
-    let secret: PathBuf = fixture.root.join(format!("{name}.secret"));
+    let folder: String = format!("{name}-dir");
+    std::fs::create_dir_all(fixture.root.join(&folder)).expect("the main checkout's folder");
+    // What: a tracked file keeps Git listing the ignored files inside the folder one by one.
+    // Why:  a whole ignored folder is never read by the proof, so a file inside one alone would never be judged.
+    let tracked_in_folder: PathBuf = fixture.root.join(&folder).join("tracked.txt");
+    std::fs::write(&tracked_in_folder, "tracked\n").expect("a tracked file in the folder");
+    let _added = served(
+        fixture,
+        Path::new("/usr/bin/git"),
+        fixture.root.as_path(),
+        &["add", "--", &format!("{folder}/tracked.txt")],
+    );
+    let _committed = served(
+        fixture,
+        Path::new("/usr/bin/git"),
+        fixture.root.as_path(),
+        &["commit", "--quiet", "--message", &format!("{name} folder")],
+    );
+    let secret: PathBuf = fixture.root.join(&folder).join(format!("{name}.secret"));
     std::fs::write(&secret, "as at the add\n").expect("the main checkout's ignored file");
     std::thread::sleep(PAST_THE_NEXT_SECOND);
     let mut add: Command = fixture.add_command_making_a_branch(name, name);
@@ -212,7 +230,13 @@ fn land_a_worktree(
     let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
     assert!(added.status.success(), "the add failed: {said}");
     assert!(said.contains("ZFS clone"), "the add made no clone: {said}");
-    after_the_add(secret.as_path(), slot.as_path());
+    // What: a sibling name joins the folder in both checkouts after the add, as a package relink does.
+    // Why:  it moves the folder's change time after the add, which kept the worktree before the repair.
+    let sibling: PathBuf = slot.join(&folder).join("sibling.secret");
+    std::fs::write(&sibling, "a later sibling\n").expect("the worktree's sibling");
+    std::fs::write(secret.with_file_name("sibling.secret"), "a later sibling\n")
+        .expect("the main checkout's sibling");
+    after_the_add(fixture, secret.as_path(), slot.as_path());
     let tracked: String = format!("{name}.txt");
     std::fs::write(slot.join(&tracked), "work\n").expect("the branch's own file");
     let real_git: &Path = Path::new("/usr/bin/git");
@@ -276,6 +300,19 @@ fn assert_kept(
     );
 }
 
+fn assert_stays(
+    fixture: &Fixture,
+    slot: &Path,
+    name: &str,
+    said: &str,
+) {
+    assert!(slot.exists(), "the worktree stays: {said}");
+    assert!(
+        fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the clone stays: {said}"
+    );
+}
+
 #[test]
 fn a_clone_whose_file_only_main_changed_after_the_add_is_removed() {
     if !guest() {
@@ -283,7 +320,7 @@ fn a_clone_whose_file_only_main_changed_after_the_add_is_removed() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-only-main-changed";
-    let (slot, said) = land_a_worktree(&fixture, name, |secret, _slot| {
+    let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, _slot| {
         change_mains(secret);
     });
     assert!(!slot.exists(), "the worktree goes: {said}");
@@ -300,8 +337,8 @@ fn a_clone_whose_file_was_changed_in_it_with_its_time_set_back_stays() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-changed-in-the-worktree";
-    let file: String = format!("{name}.secret");
-    let (slot, said) = land_a_worktree(&fixture, name, |secret, slot| {
+    let file: String = format!("{name}-dir/{name}.secret");
+    let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, slot| {
         change_mains(secret);
         let own: PathBuf = slot.join(&file);
         std::fs::write(&own, "the person's own\n").expect("the worktree's file changes");
@@ -322,8 +359,8 @@ fn a_clone_holding_the_last_copy_of_a_file_stays() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-last-copy";
-    let file: String = format!("{name}.secret");
-    let (slot, said) = land_a_worktree(&fixture, name, |secret, _slot| {
+    let file: String = format!("{name}-dir/{name}.secret");
+    let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, _slot| {
         std::fs::remove_file(secret).expect("the main checkout drops its file");
     });
     assert_kept(&fixture, slot.as_path(), name, file.as_str(), said.as_str());
@@ -336,10 +373,26 @@ fn a_clone_with_a_file_the_add_did_not_bring_stays() {
     }
     let fixture: Fixture = prepared();
     let name: &str = "landed-file-added-later";
-    let file: String = format!("{name}-later.secret");
-    let (slot, said) = land_a_worktree(&fixture, name, |secret, slot| {
-        std::fs::write(secret.with_file_name(&file), "main's\n").expect("main's file");
+    let new_name: String = format!("{name}-later.secret");
+    let folder: String = format!("{name}-dir");
+    let file: String = format!("{folder}/{new_name}");
+    let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, slot| {
+        std::fs::write(secret.with_file_name(&new_name), "main's\n").expect("main's file");
         std::fs::write(slot.join(&file), "the worktree's\n").expect("the worktree's file");
     });
     assert_kept(&fixture, slot.as_path(), name, file.as_str(), said.as_str());
+}
+
+#[test]
+fn a_clone_whose_proof_cannot_be_read_stays() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = prepared();
+    let name: &str = "landed-proof-unreadable";
+    let (slot, said) = land_a_worktree(&fixture, name, |add_fixture, secret, _slot| {
+        add_fixture.zfs_ok(&["promote", add_fixture.clone(name).as_str()]);
+        change_mains(secret);
+    });
+    assert_stays(&fixture, slot.as_path(), name, said.as_str());
 }

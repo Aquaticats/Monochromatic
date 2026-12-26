@@ -130,8 +130,73 @@ pub(crate) fn is_too_large_refusal(
 }
 
 /// What:
-///     The wait before retry number `retries_done` after a 429,
-///     5xx or lost connection.
+///     The longest wait between two tries while Voyage answers 429 without naming a wait.
+/// Why:
+///     Voyage counts tokens and requests per minute
+///     (<https://docs.voyageai.com/docs/rate-limits>,
+///     read on 2026-12-26),
+///     so four tries in each minute find the moment the limit clears without asking all the time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RATE_LIMIT_LONGEST_WAIT = 15_000; // milliseconds
+/// ```
+pub(crate) const RATE_LIMIT_LONGEST_WAIT: Duration = Duration::from_secs(15);
+
+/// What:
+///     How long one request waits in all while Voyage answers 429.
+/// Why:
+///     A limit counted per minute clears within one minute,
+///     and five of them leave room for the other requests of the same run.
+///     The first version gave up after three seconds,
+///     which ended a run over the whole repository on 2026-12-26.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RATE_LIMIT_PATIENCE = 300_000; // milliseconds
+/// ```
+pub(crate) const RATE_LIMIT_PATIENCE: Duration = Duration::from_secs(300);
+
+/// What:
+///     The wait after a 429,
+///     or `None` when the request has waited long enough in all.
+/// Why:
+///     A rate limit needs only time,
+///     so a run slows down for it and does not end.
+///     A wait that Voyage asks for is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitAfterRateLimit(refusals: number, askedWait: number | undefined, waitedSoFar: number): number | undefined
+/// ```
+pub(crate) fn wait_after_rate_limit(
+    refusals: usize,
+    asked_wait: Option<Duration>,
+    waited_so_far: Duration,
+) -> Option<Duration> {
+    let wait: Duration = match asked_wait {
+        // `max` keeps a wait of zero seconds from asking again without any pause.
+        Some(asked) => asked.max(VOYAGE_FIRST_RETRY_WAIT),
+        None => {
+            let mut doubled: Duration = VOYAGE_FIRST_RETRY_WAIT;
+            for _ in 0..refusals {
+                // Stopping at the longest wait keeps the number from growing without end.
+                if doubled >= RATE_LIMIT_LONGEST_WAIT {
+                    break;
+                }
+                doubled *= 2;
+            }
+            doubled.min(RATE_LIMIT_LONGEST_WAIT)
+        }
+    };
+    if waited_so_far + wait > RATE_LIMIT_PATIENCE {
+        return None;
+    }
+    return Some(wait);
+}
+
+/// What:
+///     The wait before retry number `retries_done` after a 5xx or lost connection.
 /// Why:
 ///     The waits double on each retry so a busy provider gets more room,
 ///     and one named function keeps the growth rule in one place for the tests.

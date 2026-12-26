@@ -56,6 +56,7 @@ export {
 export {
   createHostFileExclusively,
   HOST_ROOT_FOLDER_ENV,
+  hostFolderChildPath,
   hostHoldPath,
   hostNotesPath,
   hostRootFolder,
@@ -66,6 +67,12 @@ export {
   removeHostFileIfMatches,
   writeHostText,
 } from './host-files.ts';
+export {
+  hostNotePath,
+  hostNotesFolderPath,
+  readHostNoteFiles,
+  writeHostFileWhole,
+} from './host-note-files.ts';
 export {
   describeGiB,
   hostAvailableMemoryBytes,
@@ -82,15 +89,17 @@ export {
 } from './host-maker-process.ts';
 export {
   markHostNoteReady,
-  parseHostNotes,
   readHostNotes,
   removeHostNote,
   writeHostNoteBeforeMachine,
+} from './host-note.ts';
+export {
+  parseHostNotes,
   type HostNote,
   type HostNoteBase,
   type HostNoteMaking,
   type HostNoteReady,
-} from './host-note.ts';
+} from './host-note-json.ts';
 export {
   acquireHostHold,
   HOST_HOLD_WAIT_ENV,

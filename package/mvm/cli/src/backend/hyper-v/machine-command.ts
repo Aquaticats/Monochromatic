@@ -3,7 +3,7 @@
  */
 
 import type { ExecResult, } from '../../exec.ts';
-import type { HostNoteReady, } from '../hosts/host-note.ts';
+import type { HostNoteReady, } from '../hosts/host-note-json.ts';
 import { HYPER_V_GUEST_USER, } from './guest-user.ts';
 import {
   guestCommandLine,

@@ -10,6 +10,11 @@
       "session": true,
       "manual": true
     },
+    "test:gate-image": {
+      "workspace": true,
+      "session": true,
+      "manual": true
+    },
     "test:tooling": {
       "workspace": true,
       "session": true,
