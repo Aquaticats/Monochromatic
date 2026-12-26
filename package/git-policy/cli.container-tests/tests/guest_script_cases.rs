@@ -26,3 +26,6 @@ mod log_files;
 
 #[path = "guest_script_cases/await_script.rs"]
 mod await_script;
+
+#[path = "guest_script_cases/machine_gone_wait.rs"]
+mod machine_gone_wait;

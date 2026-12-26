@@ -53,15 +53,13 @@ impl IndexSnapshot {
         query: &str,
     ) -> SearchState {
         // Split the query into terms or return the early state for empty input.
-        let (terms, joined): (Vec<String>, String) =
-            match start_query(query, self.track_count) {
-                QueryStart::Finished(state) => return state,
-                QueryStart::Ready(terms, joined) => (terms, joined),
-            };
+        let (terms, joined): (Vec<String>, String) = match start_query(query, self.track_count) {
+            QueryStart::Finished(state) => return state,
+            QueryStart::Ready(terms, joined) => (terms, joined),
+        };
         // This helper is called with one-character queries only.
-        let character: char =
-            crate::search_index_query_scan::single_character_query(&terms)
-                .expect("search_held_answers expects a one-character query");
+        let character: char = crate::search_index_query_scan::single_character_query(&terms)
+            .expect("search_held_answers expects a one-character query");
         // Read the held candidates and finish the same folder merge and row build as production.
         let (candidates, track_total): (Vec<Ranked>, usize) = self.answer_candidates(character);
         return finish_track_query(self, query, &terms, &joined, candidates, track_total);
@@ -75,9 +73,7 @@ impl SearchIndexParts {
     /// `from_snapshot_for_test` wraps an existing snapshot in a fresh index so one write can be timed from it.
     /// Why:
     /// the measurements repeat one write against the same baseline snapshot without rebuilding the library.
-    pub(crate) fn from_snapshot_for_test(
-        snapshot: Arc<IndexSnapshot>,
-    ) -> SearchIndexParts {
+    pub(crate) fn from_snapshot_for_test(snapshot: Arc<IndexSnapshot>) -> SearchIndexParts {
         return SearchIndexParts {
             snapshot: arc_swap::ArcSwap::from(snapshot),
             merge_set_size: None,
@@ -134,9 +130,7 @@ impl SearchIndexParts {
     ) -> bool {
         // Read one snapshot and build the swapped part list through production's builder.
         let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
-        let Some(parts) =
-            prepare_replace_paths_parts(&read, expected_generation, new_paths)
-        else {
+        let Some(parts) = prepare_replace_paths_parts(&read, expected_generation, new_paths) else {
             return false;
         };
         let next: IndexSnapshot = IndexSnapshot::from_parts_base(read.generation, parts);
@@ -182,11 +176,11 @@ impl SearchIndexParts {
         // Load one snapshot for the whole query.
         let snapshot = self.snapshot.load();
         // Split the query into terms or return the early state.
-        let (terms, joined): (Vec<String>, String) =
-            match start_query(query, snapshot.track_count) {
-                QueryStart::Finished(state) => return state,
-                QueryStart::Ready(terms, joined) => (terms, joined),
-            };
+        let (terms, joined): (Vec<String>, String) = match start_query(query, snapshot.track_count)
+        {
+            QueryStart::Finished(state) => return state,
+            QueryStart::Ready(terms, joined) => (terms, joined),
+        };
         // Scan the parts one after another through production's part scan and query finish.
         let (candidates, track_total): (Vec<Ranked>, usize) =
             crate::search_index_parts::scan_parts_group(
@@ -196,13 +190,6 @@ impl SearchIndexParts {
                 crate::search_index_query::PARALLEL_SCAN_FROM,
             );
         // Merge folders, select rows and build the state on the snapshot view.
-        return finish_track_query(
-            &**snapshot,
-            query,
-            &terms,
-            &joined,
-            candidates,
-            track_total,
-        );
+        return finish_track_query(&**snapshot, query, &terms, &joined, candidates, track_total);
     }
 }

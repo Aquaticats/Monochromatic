@@ -1,0 +1,104 @@
+=== remote-add-v1.access.log: requests=4 bytes_sent_all=4662 bytes_sent_200=4662 statuses={200: 4}
+  200      1784 GET /music-player.flatpakrepo
+  200      1713 GET /repo/summary.idx
+  200       592 GET /repo/summaries/198549bc2988ca1515ee20966acea2a3184e47402a6cf025d1d635ca0a330c8e.idx.sig
+  200       573 GET /repo/summaries/0b5cef27da660a7f7a3a1addaee6ca66c97f19fcbb502a04f5e4968c827b2b6d.gz
+=== run-v1.access.log: requests=8 bytes_sent_all=17927338 bytes_sent_200=17927338 statuses={200: 8}
+  200      1713 GET /repo/summary.idx
+  200      1809 GET /repo/config
+  200       141 GET /repo/delta-indexes/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA.index
+  200      3095 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/superblock
+  200     90125 GET /repo/objects/b4/a6bee92ad7ed2aee59875511d8487b06b6e7d5871f3ba8bbbfc820589d5f11.filez
+  200     71041 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/0
+  200  17758822 GET /repo/objects/8a/eb11f6a62a00830e9bbb15980746abfc2ad295607710095c10c32f4bb56446.filez
+  200       592 GET /repo/objects/8b/1bb3cec78d4b0b0e9c98cba2cb8939e7ee86275c45cf5eebb1afce2845a170.commitmeta
+=== update-v2.log: requests=8 bytes_sent_all=39931 bytes_sent_200=39931 statuses={200: 8}
+  200      1753 GET /repo/summary.idx
+  200       592 GET /repo/summaries/48425f2c6bcc2e4d0d1d06154d7c70dcef644199f589b7f0c61d15ee8e13263a.idx.sig
+  200       390 GET /repo/summaries/0b5cef27da660a7f7a3a1addaee6ca66c97f19fcbb502a04f5e4968c827b2b6d-67a08a92d8b8f755fcaceb41e9694bcc9c38796c568c3ef7091adbff2d98a26c.delta
+  200      1809 GET /repo/config
+  200       322 GET /repo/delta-indexes/4a/1bMzQSAGwpokb3TyzcMzI9Im5OGoRhN9ASS0dAD9g.index
+  200      2068 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA-4a1bMzQSAGwpokb3TyzcMzI9Im5OGoRhN9ASS0dAD9g/superblock
+  200     32405 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA-4a1bMzQSAGwpokb3TyzcMzI9Im5OGoRhN9ASS0dAD9g/0
+  200       592 GET /repo/objects/e1/ad5b333412006c29a246f74f2cdc33323d226e4e1a846137d0124b47400fd8.commitmeta
+=== update-v3-overlap.log: requests=8 bytes_sent_all=44620 bytes_sent_200=44620 statuses={200: 8}
+  200      2949 GET /repo/summary.idx
+  200      1160 GET /repo/summaries/92de973da3630db20436a85daca1f6d65a30f450ef7b06aeb94f32d741546c3c.idx.sig
+  200       571 GET /repo/summaries/aa85fd0455d4f26c722921029f1e0bad6699249e805ae1c14d4d6396f28accea.gz
+  200      3361 GET /repo/config
+  200       322 GET /repo/delta-indexes/tp/OIca6fpxLP4j8ZYa05QMY0RWoUliGGY2jRw4aX1q8.index
+  200      2644 GET /repo/deltas/4a/1bMzQSAGwpokb3TyzcMzI9Im5OGoRhN9ASS0dAD9g-tpOIca6fpxLP4j8ZYa05QMY0RWoUliGGY2jRw4aX1q8/superblock
+  200     32453 GET /repo/deltas/4a/1bMzQSAGwpokb3TyzcMzI9Im5OGoRhN9ASS0dAD9g-tpOIca6fpxLP4j8ZYa05QMY0RWoUliGGY2jRw4aX1q8/0
+  200      1160 GET /repo/objects/b6/938871ae9fa712cfe23f1961ad3940c634456a149621866368d1c38697d6af.commitmeta
+=== update-v4-b-only.log: requests=8 bytes_sent_all=40273 bytes_sent_200=40273 statuses={200: 8}
+  200      1817 GET /repo/summary.idx
+  200       592 GET /repo/summaries/651ca14db25bce0c6e82669085a5030172356610f19e6a62dd3d05fa22b7124d.idx.sig
+  200       572 GET /repo/summaries/91c6f56a42975265d01f51c156cf3871a814bf20e25994bc1ad9ab519bfbab3e.gz
+  200      1809 GET /repo/config
+  200       322 GET /repo/delta-indexes/eX/vENNFaUAynlKAFwV7y5kI0KeoKTojqrUe+Rni4vF0.index
+  200      2076 GET /repo/deltas/tp/OIca6fpxLP4j8ZYa05QMY0RWoUliGGY2jRw4aX1q8-eXvENNFaUAynlKAFwV7y5kI0KeoKTojqrUe+Rni4vF0/superblock
+  200     32493 GET /repo/deltas/tp/OIca6fpxLP4j8ZYa05QMY0RWoUliGGY2jRw4aX1q8-eXvENNFaUAynlKAFwV7y5kI0KeoKTojqrUe+Rni4vF0/0
+  200       592 GET /repo/objects/79/7bc434d15a500ca794a005c15ef2e6423429ea0a4e88eaad47be4678b8bc5d.commitmeta
+=== safe-half.log: requests=9 bytes_sent_all=12882 bytes_sent_200=12882 statuses={200: 9}
+  200      1713 GET /repo/summary.idx
+  200       592 GET /repo/summaries/198549bc2988ca1515ee20966acea2a3184e47402a6cf025d1d635ca0a330c8e.idx.sig
+  200       573 GET /repo/summaries/0b5cef27da660a7f7a3a1addaee6ca66c97f19fcbb502a04f5e4968c827b2b6d.gz
+  200      1713 GET /repo/summary.idx
+  200      1809 GET /repo/config
+  200       141 GET /repo/delta-indexes/4d/ccgnC4t2fzxWgQHtwK0zmM9Lm_Kl4StuRyP+50De4.index
+  200      1364 GET /repo/deltas/4d/ccgnC4t2fzxWgQHtwK0zmM9Lm_Kl4StuRyP+50De4/superblock
+  200      4385 GET /repo/deltas/4d/ccgnC4t2fzxWgQHtwK0zmM9Lm_Kl4StuRyP+50De4/0
+  200       592 GET /repo/objects/e1/d71c8270b8b767f3c568101edc0ad3398cf4b9bf2a5e12b6e4723fee740dee.commitmeta
+=== half-a.log: requests=6 bytes_sent_all=4958 bytes_sent_200=4690 statuses={200: 4, 404: 2}
+  200      1753 GET /repo/summary.idx
+  404       134 GET /repo/summaries/48425f2c6bcc2e4d0d1d06154d7c70dcef644199f589b7f0c61d15ee8e13263a.idx.sig
+  200       592 GET /repo/summary.idx.sig
+  200      1753 GET /repo/summary.idx
+  404       134 GET /repo/summaries/48425f2c6bcc2e4d0d1d06154d7c70dcef644199f589b7f0c61d15ee8e13263a.idx.sig
+  200       592 GET /repo/summary.idx.sig
+=== half-b.log: requests=7 bytes_sent_all=5030 bytes_sent_200=4544 statuses={200: 4, 404: 3}
+  200      1753 GET /repo/summary.idx
+  200       592 GET /repo/summaries/48425f2c6bcc2e4d0d1d06154d7c70dcef644199f589b7f0c61d15ee8e13263a.idx.sig
+  200       390 GET /repo/summaries/0b5cef27da660a7f7a3a1addaee6ca66c97f19fcbb502a04f5e4968c827b2b6d-67a08a92d8b8f755fcaceb41e9694bcc9c38796c568c3ef7091adbff2d98a26c.delta
+  200      1809 GET /repo/config
+  404       162 GET /repo/delta-indexes/4a/1bMzQSAGwpokb3TyzcMzI9Im5OGoRhN9ASS0dAD9g.index
+  404       162 GET /repo/objects/e1/ad5b333412006c29a246f74f2cdc33323d226e4e1a846137d0124b47400fd8.commitmeta
+  404       162 GET /repo/objects/e1/ad5b333412006c29a246f74f2cdc33323d226e4e1a846137d0124b47400fd8.commit
+=== wrongkey.access.log: requests=3 bytes_sent_all=3995 bytes_sent_200=3995 statuses={200: 3}
+  200      1690 GET /wrongkey.flatpakrepo
+  200      1713 GET /repo/summary.idx
+  200       592 GET /repo/summaries/198549bc2988ca1515ee20966acea2a3184e47402a6cf025d1d635ca0a330c8e.idx.sig
+=== wrongkey-after.access.log: requests=2 bytes_sent_all=2305 bytes_sent_200=2305 statuses={200: 2}
+  200      1713 GET /repo/summary.idx
+  200       592 GET /repo/summaries/198549bc2988ca1515ee20966acea2a3184e47402a6cf025d1d635ca0a330c8e.idx.sig
+=== short-truncated-after.access.log: requests=14 bytes_sent_all=17857489 bytes_sent_200=17857489 statuses={200: 14}
+  200      1713 GET /repo/summary.idx
+  200       592 GET /repo/summaries/198549bc2988ca1515ee20966acea2a3184e47402a6cf025d1d635ca0a330c8e.idx.sig
+  200      1809 GET /repo/config
+  200       141 GET /repo/delta-indexes/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA.index
+  200      3095 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/superblock
+  200     90125 GET /repo/objects/b4/a6bee92ad7ed2aee59875511d8487b06b6e7d5871f3ba8bbbfc820589d5f11.filez
+  200       100 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/0
+  200       100 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/0
+  200  17758822 GET /repo/objects/8a/eb11f6a62a00830e9bbb15980746abfc2ad295607710095c10c32f4bb56446.filez
+  200       100 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/0
+  200       592 GET /repo/objects/8b/1bb3cec78d4b0b0e9c98cba2cb8939e7ee86275c45cf5eebb1afce2845a170.commitmeta
+  200       100 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/0
+  200       100 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/0
+  200       100 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/0
+=== short-restored.access.log: requests=5 bytes_sent_all=77799 bytes_sent_200=77799 statuses={200: 5}
+  200      1713 GET /repo/summary.idx
+  200      1809 GET /repo/config
+  200       141 GET /repo/delta-indexes/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA.index
+  200      3095 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/superblock
+  200     71041 GET /repo/deltas/ix/uzzseNSwsOnJjLosuJOefuhidcRc9e67GvzihFoXA/0
+=== update-repo-missing.log: requests=3 bytes_sent_all=402 bytes_sent_200=0 statuses={404: 3}
+  404       134 GET /repo/summary.idx
+  404       134 GET /repo/summary.sig
+  404       134 GET /repo/summary
+
+=== v1/v2 repo summary
+70 files
+18027994	/srv/publish/repo
+103 files
+79004042	/srv/publish/repo

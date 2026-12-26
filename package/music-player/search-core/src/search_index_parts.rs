@@ -33,13 +33,22 @@ use std::collections::HashMap;
 /// Imports the shared reference that lets old and new snapshots share immutable parts.
 use std::sync::Arc;
 
-/// Imports the prepared batch that one append turns into one part.
-use crate::search_index_batch::PreparedBatch;
 /// Imports the listed-folder iterator and its builder for the snapshot's merged folder table.
 use crate::search_index::{
     ListedFolders,
     listed_folders_of,
 };
+/// Imports the prepared batch that one append turns into one part.
+use crate::search_index_batch::PreparedBatch;
+/// Imports the snapshot answer map and the append merge rule.
+use crate::search_index_parts_answers::{
+    AnswerMap,
+    answers_after_appended_tracks,
+};
+/// Imports the append rule that merges trailing small parts once they reach the set size.
+use crate::search_index_parts_merging::append_next_merging;
+/// Imports the parallel parts scan that shares candidate work among threads.
+use crate::search_index_parts_parallel_scan::scan_parts_in_parallel;
 /// Imports the shared query functions and the parallel scan threshold.
 use crate::search_index_query::{
     PARALLEL_SCAN_FROM,
@@ -53,21 +62,12 @@ use crate::search_index_query_scan::{
     single_character_query,
     track_matches,
 };
-/// Imports the parallel parts scan that shares candidate work among threads.
-use crate::search_index_parts_parallel_scan::scan_parts_in_parallel;
 /// Imports the ranked candidate type and the result view trait.
 use crate::search_index_rank::Ranked;
-/// Imports the snapshot answer map and the append merge rule.
-use crate::search_index_parts_answers::{
-    AnswerMap,
-    answers_after_appended_tracks,
-};
-/// Imports the immutable storage of one part.
-use crate::search_index_storage::PartStorage;
-/// Imports the append rule that merges trailing small parts once they reach the set size.
-use crate::search_index_parts_merging::append_next_merging;
 /// Imports the folder record type for the snapshot's merged folder table.
 use crate::search_index_records::FolderRecord;
+/// Imports the immutable storage of one part.
+use crate::search_index_storage::PartStorage;
 /// Imports the result view that ordering and row building read from a snapshot.
 use crate::search_index_view::ResultView;
 /// Imports the search state that a query returns.
@@ -292,12 +292,7 @@ impl IndexSnapshot {
         // Build the part and folder assembly before attaching answers against its paths.
         let mut next: IndexSnapshot = self.with_part_base(Arc::clone(&part));
         // Take the appended contribution only from library positions at the old track count and later.
-        next.answers = answers_after_appended_tracks(
-            &next,
-            &self.answers,
-            &part,
-            self.track_count,
-        );
+        next.answers = answers_after_appended_tracks(&next, &self.answers, &part, self.track_count);
         // Return the immutable next snapshot.
         return next;
     }
@@ -322,7 +317,6 @@ impl IndexSnapshot {
             answers: self.answers.clone(),
         };
     }
-
 
     /// What:
     /// `part_for_position` finds the part holding library position and its local position.
@@ -549,11 +543,11 @@ impl SearchIndexParts {
         // Load one snapshot for the whole query.
         let snapshot = self.snapshot.load();
         // Decide the early states or split the query into terms.
-        let (terms, joined): (Vec<String>, String) =
-            match start_query(query, snapshot.track_count) {
-                QueryStart::Finished(state) => return state,
-                QueryStart::Ready(terms, joined) => (terms, joined),
-            };
+        let (terms, joined): (Vec<String>, String) = match start_query(query, snapshot.track_count)
+        {
+            QueryStart::Finished(state) => return state,
+            QueryStart::Ready(terms, joined) => (terms, joined),
+        };
         // Find every matching track, or read the held one-character answer.
         let (candidates, track_total): (Vec<Ranked>, usize) =
             matching_candidates(&snapshot, &terms, &joined, parallel_from);

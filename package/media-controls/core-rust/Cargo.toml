@@ -46,7 +46,7 @@ objc2-media-player = { workspace = true, default-features = false, features = [
 # The private session bus of the tests, the client that reads it, and the printing of the warnings they count.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 futures-util = { workspace = true }
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }
 tracing-subscriber = { workspace = true }
 zbus = { workspace = true }
 

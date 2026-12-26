@@ -248,7 +248,10 @@ fn a_job_server_that_never_says_who_it_is_gets_every_text_as_it_is_after_one_ste
         .close(&ProgressEnd::Failed(REASON_WITH.to_string()))
         .expect("closed");
     let spent = afterwards.elapsed();
-    assert!(spent < DBUS_STEP_BOUND, "the rest of the job took {spent:?}");
+    assert!(
+        spent < DBUS_STEP_BOUND,
+        "the rest of the job took {spent:?}"
+    );
     assert_eq!(
         read_texts(&handed),
         texts(TITLE_WITH, COUNT_WITH, REASON_WITH)

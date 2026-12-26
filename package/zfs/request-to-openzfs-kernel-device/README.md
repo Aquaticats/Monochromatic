@@ -426,6 +426,37 @@ Nothing is vendored:
 this crate links no C library,
 loads no CDDL code and starts no `zfs` program.
 
+## Speed tests
+
+`tests/time_grows_linearly.rs` times the codec and the name check through
+`assert_time_grows_linearly` from `package/time-growth-with-input-size/core-rust`:
+writing a list of many pairs through the builders and packing it,
+reading a packed list of many pairs,
+checking a long valid `zc_value` name,
+and writing and reading a list of embedded lists.
+All inputs are made in memory;
+no test opens `/dev/zfs` or starts `zfs`.
+The helper's bound is 8 (one pass lands near 4,
+work for every pair near 16).
+
+Measured on a rented Google Cloud `n2-highcpu-4` (4 vCPUs,
+4 GiB) over five green runs,
+how many times as long the larger input took for four times the input,
+lowest to highest:
+
+- reading a list:
+  4.87 to 5.22
+- writing a list:
+  4.71 to 5.11
+- lists inside lists:
+  5.25 to 5.84
+- checking a long name:
+  3.78 to 3.98
+
+Before `NvList::push` kept its name-to-position map,
+writing a list measured 16.28 and 16.82 and lists inside lists 14.11 and 13.59,
+and both failed the bound.
+
 ## The gate image of step 2
 
 `gate.Containerfile` is the image this package's merge checks run in,

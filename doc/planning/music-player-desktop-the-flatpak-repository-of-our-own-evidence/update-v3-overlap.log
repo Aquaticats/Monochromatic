@@ -1,0 +1,8 @@
+127.0.0.1 [26/Dec/2026:01:00:08 +0000] "GET /repo/summary.idx HTTP/1.1" 200 2949 range="-" ua="Flatpak 1.14.6"
+127.0.0.1 [26/Dec/2026:01:00:08 +0000] "GET /repo/summaries/92de973da3630db20436a85daca1f6d65a30f450ef7b06aeb94f32d741546c3c.idx.sig HTTP/1.1" 200 1160 range="-" ua="Flatpak 1.14.6"
+127.0.0.1 [26/Dec/2026:01:00:08 +0000] "GET /repo/summaries/aa85fd0455d4f26c722921029f1e0bad6699249e805ae1c14d4d6396f28accea.gz HTTP/1.1" 200 571 range="-" ua="Flatpak 1.14.6"
+127.0.0.1 [26/Dec/2026:01:00:08 +0000] "GET /repo/config HTTP/1.1" 200 3361 range="-" ua="libostree/2024.5 flatpak/1.14.6"
+127.0.0.1 [26/Dec/2026:01:00:08 +0000] "GET /repo/delta-indexes/tp/OIca6fpxLP4j8ZYa05QMY0RWoUliGGY2jRw4aX1q8.index HTTP/1.1" 200 322 range="-" ua="libostree/2024.5 flatpak/1.14.6"
+127.0.0.1 [26/Dec/2026:01:00:08 +0000] "GET /repo/deltas/4a/1bMzQSAGwpokb3TyzcMzI9Im5OGoRhN9ASS0dAD9g-tpOIca6fpxLP4j8ZYa05QMY0RWoUliGGY2jRw4aX1q8/superblock HTTP/1.1" 200 2644 range="-" ua="libostree/2024.5 flatpak/1.14.6"
+127.0.0.1 [26/Dec/2026:01:00:08 +0000] "GET /repo/deltas/4a/1bMzQSAGwpokb3TyzcMzI9Im5OGoRhN9ASS0dAD9g-tpOIca6fpxLP4j8ZYa05QMY0RWoUliGGY2jRw4aX1q8/0 HTTP/1.1" 200 32453 range="-" ua="libostree/2024.5 flatpak/1.14.6"
+127.0.0.1 [26/Dec/2026:01:00:08 +0000] "GET /repo/objects/b6/938871ae9fa712cfe23f1961ad3940c634456a149621866368d1c38697d6af.commitmeta HTTP/1.1" 200 1160 range="-" ua="libostree/2024.5 flatpak/1.14.6"

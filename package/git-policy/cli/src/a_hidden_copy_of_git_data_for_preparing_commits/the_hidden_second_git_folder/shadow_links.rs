@@ -55,6 +55,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+// Copies bytes by reading and writing so no block clone waits for a write round.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
 
 /// What:
 ///  The entries of the repository's common Git directory a commit's shadow shares,
@@ -211,7 +213,7 @@ fn share_entry(
         if directory {
             return std::os::windows::fs::symlink_dir(source, destination);
         }
-        return std::fs::copy(source, destination).map(|_| ());
+        return copy_file_bytes_by_reading_and_writing(source, destination).map(|_| ());
     }
 }
 
@@ -582,7 +584,10 @@ pub fn link_shadow_entries(
     link_directory_entries(entries.as_slice(), shadow)?;
     let worktree_config: PathBuf = git_dir.join("config.worktree");
     if regular_file_exists(worktree_config.as_path())? {
-        std::fs::copy(&worktree_config, shadow.join("config.worktree"))?;
+        let _copied = copy_file_bytes_by_reading_and_writing(
+            &worktree_config,
+            shadow.join("config.worktree").as_path(),
+        )?;
     }
     if !mixed_info {
         make_the_store_a_filter_writes_into(common_dir);
@@ -601,7 +606,10 @@ pub fn link_shadow_entries(
     };
     link_directory_entries(shared.as_slice(), shadow_info.as_path())?;
     let per_worktree_sparse: PathBuf = git_dir.join("info").join("sparse-checkout");
-    std::fs::copy(&per_worktree_sparse, shadow_info.join("sparse-checkout"))?;
+    let _copied = copy_file_bytes_by_reading_and_writing(
+        &per_worktree_sparse,
+        shadow_info.join("sparse-checkout").as_path(),
+    )?;
     make_the_store_a_filter_writes_into(common_dir);
     return Ok(());
 }

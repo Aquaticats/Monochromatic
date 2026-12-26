@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T20:08-05:00.
+as of 2026-12-25T21:06-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -76,16 +76,32 @@ Being worked on:
   The daily update moves the bundler and builds nothing on the owner's computer,
   so it left nine bundles behind on 2026-12-25;
   it calls that command next.
+- `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
+  the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
+  A writer divides the files of such a package over machines by their measured times,
+  agreed with the session that owns the package.
+- `perf/push-checks-the-typescript-tests-look-at-the-packages-that-import-a-changed-file`:
+  the tests run for every user of a changed package,
+  over any number of steps,
+  so one new helper file in `test-harness/core` runs those of 248 of 265 packages.
+  By the files a package imports,
+  a rough count over nine ranges of `main` gives a median of 57 packages where it is 249 today
+  (highest 226,
+  lowest 9).
+  A writer builds it.
+- two follow-ups of the three narrow lists,
+  which start by themselves once those are on `main`:
+  a new version number in the `package.json` of a lint plugin no longer makes Oxlint check all 227 packages,
+  which it did in at least five of ten ranges,
+  and a change of `push-checks.yml` counts for a check only when it touches the check's own job.
 - speed tests,
   one writer for each:
-  `done/variant-postcss`,
   `file-manager/variant-electron`,
   `ide/app`,
-  `plasma/systemtray-two-rows`,
-  `gradle/switch-library-sites`,
+  `plasma/systemtray-two-rows` (landing),
   `windows-firewall/service-app` together with `windows-access-rust`,
-  and `windows-firewall/pop-up-app`.
-  `zfs/request-to-openzfs-kernel-device` is written and lands when its run is green.
+  `windows-firewall/pop-up-app`,
+  and both packages of `browser-selector`.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -173,41 +189,42 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51864025345 (commit of 2026-12-25T18:25-05:00),
-  four jobs of 26 where the run before had nine:
-  - nine committed plugin bundles were not what their sources build,
-    since the daily update moved the bundler;
-    they are built again and in the queue of landings;
-  - `music-player/truepeak-core`,
-    whose tests did not compile for Windows,
-    and `opened-files/core-rust`,
-    not formatted;
-    both are with the music player's session;
-  - files over 300 lines of code:
-    those of the Git wrapper are with its session,
-    `music-player/desktop-app/src/main.rs` with the music player's.
-- **A whole push run of `main` takes 35 minutes** (51828763379),
-  where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
-  What it waits for,
-  measured in that run:
-  - the first job,
-    5.1 minutes,
-    of which the plan everything waits for needs two;
-    a writer makes the plan a job of its own;
+  by its run 51875693465 (commit of 2026-12-25T20:11-05:00),
+  three jobs of 27,
+  none for work of this register:
+  - `mvm/cli`,
+    stopped at its limit;
+  - `opened-files/core-rust` and one place of `sound-engine/core-rust`,
+    not formatted,
+    and one file of `music-player/desktop-app` and two of `truepeak-core` for the repository lint:
+    all with the music player's session;
+  - two findings about the order of files in the Git wrapper,
+    which its session mends on `main`.
+- **A whole push run of `main` takes 30 minutes** from its first job to its last (51872324308),
+  where the one before it took 52 (51858781061),
+  the others of that day 35 to 50,
+  and those of the night before 60 to 80.
+  It is the first with the plan as a job of its own:
+  21 of its 25 jobs started within a minute and all within seven,
+  where jobs of the run before waited up to 18.
+  How long a run waits also hangs on what else runs:
+  all sessions share the account's 20 machines.
+  What it spends,
+  309 machine-minutes in all:
+  - the TypeScript tests,
+    107 in six jobs,
+    the longest 21 minutes,
+    of which `mvm/cli` takes about 15 by itself;
+  - the closure rule,
+    59,
+    and Oxlint,
+    32,
+    both over every package,
+    which the narrow lists end;
   - the Android checks,
-    28.5 minutes,
-    seven tasks one after another;
-    a writer divides them over two machines;
-  - a free machine,
-    8 to 10 minutes for the jobs that started last:
-    the run has 25 jobs and 307 minutes of work,
-    the account 20 machines,
-    and every session's runs share them;
-  - the tests of `mvm/cli`,
-    15 minutes by themselves,
-    which is the shortest the package tests can take.
-  At 14:47 that day nine of the 20 machines worked and nothing waited,
-  so the order of the jobs held the run up more than the number of machines.
+    28 in one job,
+    the last to end;
+    on `main` since 2026-12-25T19:47-05:00 they are two of 14 and 17.
   Pushes that arrive meanwhile wait,
   and only the newest of them gets a run:
   193 of the newest 200 runs were replaced that way without starting.
@@ -321,11 +338,10 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **15 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T20:08-05:00.
-  Each of them has a writer,
-  or belongs to work of another session:
-  both of `browser-selector`,
+- **12 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T21:06-05:00.
+  Eight have a writer or a landing,
+  and four belong to work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,
   and `music-player/design` and `music-player/search-core`.

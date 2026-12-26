@@ -4,12 +4,12 @@
 //!
 //! The signal listener is in `signal_listener.rs`.
 
+/// Imports the connection of the D-Bus client.
+use zbus::Connection;
 /// Imports the bus-daemon proxy through which the module asks the bus about a service.
 use zbus::fdo::DBusProxy;
 /// Imports the bus name type that addresses the services the module calls.
 use zbus::names::BusName;
-/// Imports the connection of the D-Bus client.
-use zbus::Connection;
 
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
 use crate::linux::dbus_step_bound::step;

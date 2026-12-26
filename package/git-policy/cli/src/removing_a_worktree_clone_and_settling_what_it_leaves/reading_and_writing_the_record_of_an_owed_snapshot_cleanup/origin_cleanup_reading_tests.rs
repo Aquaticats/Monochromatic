@@ -23,6 +23,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     an_existing_cleanup_record,
+    file_identity_of,
     is_a_record_name,
     list_the_origin_cleanups,
     origin_cleanups_folder,
@@ -77,6 +78,38 @@ fn a_listing_separates_records_from_foreign_and_staging_names() {
     assert_eq!(listing.foreign, vec![String::from("foreign.txt")]);
     assert_eq!(listing.staging.len(), 1);
     assert_eq!(origin_cleanups_folder(common.as_path()), folder.path());
+}
+
+/// What:
+///  Other bytes behind the same inode are another file.
+/// Why:
+///  A file system may hand the inode of a removed record to the record another command publishes next.
+///  Writing in place keeps the inode on every file system,
+///  so the control needs no luck with the reuse.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(fileIdentityOf(after)).not.toEqual(fileIdentityOf(before));
+/// ```
+#[test]
+fn other_bytes_behind_the_same_inode_are_another_file() {
+    use std::os::unix::fs::MetadataExt;
+    let common: PathBuf = a_common_dir("same-inode");
+    let path: PathBuf = common.join("record");
+    std::fs::write(path.as_path(), b"the listed record").expect("the listed bytes");
+    let listed: std::fs::Metadata =
+        std::fs::symlink_metadata(path.as_path()).expect("the listed file stands");
+    std::fs::write(path.as_path(), b"the record another command published")
+        .expect("the newer bytes");
+    let newer: std::fs::Metadata =
+        std::fs::symlink_metadata(path.as_path()).expect("the newer file stands");
+    assert_eq!(listed.ino(), newer.ino(), "the case is one inode");
+    assert_ne!(file_identity_of(&listed), file_identity_of(&newer));
+    assert_eq!(
+        file_identity_of(&newer),
+        file_identity_of(&std::fs::symlink_metadata(path.as_path()).expect("the same file")),
+        "the same file read twice is one file"
+    );
 }
 
 #[test]

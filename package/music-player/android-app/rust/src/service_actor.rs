@@ -7,32 +7,16 @@
 //! All methods run only on the actor thread,
 //! so no lock protects this state.
 
-/// Import the bounded queue sender held by selection wait replies.
-use std::sync::mpsc::SyncSender;
 /// Import the hash map that holds the dirty read-your-writes overlay and registered views.
 use std::collections::HashMap;
+/// Import the bounded queue sender held by selection wait replies.
+use std::sync::mpsc::SyncSender;
 /// Import the instant and elapsed-duration types for save timestamps and request wait deadlines.
-use std::time::{Duration, Instant};
-
-/// Import shared encrypted peak-cache types from `truepeak-core`.
-use truepeak_core::{
-    Decision,
-    GainsOfTracksHeldInMemory,
-    GainsOfTracksReader,
-    KeystoreAnswer,
-    gain_ranking::GainRanking,
-    KeystoreRetry,
-    KeystoreRetryClock,
-    PrivacyCacheLibrary,
-    PrivacyCacheListed,
-    cache_flow::{
-        Opened,
-        Track,
-    },
+use std::time::{
+    Duration,
+    Instant,
 };
-/// Import the decision kind host tests build for seeded records.
-#[cfg(test)]
-use truepeak_core::DecisionKind;
+
 /// Import the queued write and forget payloads host tests pass to the actor directly.
 #[cfg(test)]
 use crate::service::{
@@ -44,47 +28,37 @@ use crate::service_keystore::{
     KeystoreAnswerSink,
     KeystoreSource,
 };
+/// Import the decision kind host tests build for seeded records.
+#[cfg(test)]
+use truepeak_core::DecisionKind;
+/// Import shared encrypted peak-cache types from `truepeak-core`.
+use truepeak_core::{
+    Decision,
+    GainsOfTracksHeldInMemory,
+    GainsOfTracksReader,
+    KeystoreAnswer,
+    KeystoreRetry,
+    KeystoreRetryClock,
+    PrivacyCacheLibrary,
+    PrivacyCacheListed,
+    cache_flow::{
+        Opened,
+        Track,
+    },
+    gain_ranking::GainRanking,
+};
 
 /// Import the selected-open state the actor holds for waiting requests.
 use crate::service::SelectedOpenState;
 /// Import the registered view's actor-side state.
 use crate::service_views::UnitView;
 
-/// View registration and lock operations for the actor.
-#[path = "service_actor_views.rs"]
-mod views;
-/// View registration,
-/// relocking and observation for the actor.
-#[path = "service_actor_view_registration.rs"]
-mod view_registration;
-/// Page lookups for the actor.
-#[path = "service_actor_pages.rs"]
-mod pages;
-/// The read-ahead window around one screen.
-#[path = "service_actor_read_ahead_window.rs"]
-mod read_ahead_window;
-/// Read-ahead window work for the actor.
-#[path = "service_actor_read_ahead.rs"]
-mod read_ahead;
-/// Quiet keystore asks,
-/// retries and answer handling for the actor.
-#[path = "service_actor_keystore.rs"]
-mod keystore;
-/// Reseal worker scheduling and completion for lock-recovered cache secrets.
-#[path = "service_actor_keystore_reseal.rs"]
-mod keystore_reseal;
-/// Save scheduling and flushing for the actor.
-#[path = "service_actor_saving.rs"]
-mod saving;
-/// Applying a new memory limit to the open cache and gain table.
-#[path = "service_actor_memory_limit.rs"]
-mod memory_limit;
 /// Construction of the actor state.
 #[path = "service_actor_construction.rs"]
 mod construction;
-/// Selected-track opening and unlock waits for the actor.
-#[path = "service_actor_selection.rs"]
-mod selection;
+/// Attempting finished folders' time locks while Android lists the library.
+#[path = "service_actor_folder_locks.rs"]
+mod folder_locks;
 /// Filling and maintaining the in-memory table of track gains.
 #[path = "service_actor_gain_table.rs"]
 mod gain_table;
@@ -99,14 +73,43 @@ mod gain_table_library;
 /// view maintenance and startable key derivation for the gain table.
 #[path = "service_actor_gain_table_updates.rs"]
 mod gain_table_updates;
-/// Attempting finished folders' time locks while Android lists the library.
-#[path = "service_actor_folder_locks.rs"]
-mod folder_locks;
+/// Quiet keystore asks,
+/// retries and answer handling for the actor.
+#[path = "service_actor_keystore.rs"]
+mod keystore;
+/// Reseal worker scheduling and completion for lock-recovered cache secrets.
+#[path = "service_actor_keystore_reseal.rs"]
+mod keystore_reseal;
+/// Applying a new memory limit to the open cache and gain table.
+#[path = "service_actor_memory_limit.rs"]
+mod memory_limit;
+/// Page lookups for the actor.
+#[path = "service_actor_pages.rs"]
+mod pages;
+/// Read-ahead window work for the actor.
+#[path = "service_actor_read_ahead.rs"]
+mod read_ahead;
+/// The read-ahead window around one screen.
+#[path = "service_actor_read_ahead_window.rs"]
+mod read_ahead_window;
 /// Cache record reads,
 /// writes,
 /// and dirty-overlay mutations on the actor thread.
 #[path = "service_actor_records.rs"]
 mod records;
+/// Save scheduling and flushing for the actor.
+#[path = "service_actor_saving.rs"]
+mod saving;
+/// Selected-track opening and unlock waits for the actor.
+#[path = "service_actor_selection.rs"]
+mod selection;
+/// View registration,
+/// relocking and observation for the actor.
+#[path = "service_actor_view_registration.rs"]
+mod view_registration;
+/// View registration and lock operations for the actor.
+#[path = "service_actor_views.rs"]
+mod views;
 
 /// Stable in-memory key for the dirty overlay (never persisted to disk).
 fn dirty_key(listed: &PrivacyCacheListed) -> String {
@@ -290,27 +293,27 @@ impl ActorState {
     }
 }
 
-/// Host tests of the Android service's lock recovery.
-#[cfg(test)]
-#[path = "service_locks_tests.rs"]
-mod tests;
-/// Host tests of the Android service's page reads.
-#[cfg(test)]
-#[path = "service_page_tests.rs"]
-mod page_tests;
-/// Host tests of the Android service's quiet keystore retries.
-#[cfg(test)]
-#[path = "service_keystore_tests.rs"]
-mod keystore_tests;
-/// Host tests of the Android service's selected-track opening waits.
-#[cfg(test)]
-#[path = "service_selection_tests.rs"]
-mod selection_tests;
-/// Host tests of the Android service's in-memory table of track gains.
-#[cfg(test)]
-#[path = "service_gain_table_tests.rs"]
-mod gain_table_tests;
 /// Host tests of the Android service's early folder time-lock attempts.
 #[cfg(test)]
 #[path = "service_folder_locks_tests.rs"]
 mod folder_lock_tests;
+/// Host tests of the Android service's in-memory table of track gains.
+#[cfg(test)]
+#[path = "service_gain_table_tests.rs"]
+mod gain_table_tests;
+/// Host tests of the Android service's quiet keystore retries.
+#[cfg(test)]
+#[path = "service_keystore_tests.rs"]
+mod keystore_tests;
+/// Host tests of the Android service's page reads.
+#[cfg(test)]
+#[path = "service_page_tests.rs"]
+mod page_tests;
+/// Host tests of the Android service's selected-track opening waits.
+#[cfg(test)]
+#[path = "service_selection_tests.rs"]
+mod selection_tests;
+/// Host tests of the Android service's lock recovery.
+#[cfg(test)]
+#[path = "service_locks_tests.rs"]
+mod tests;

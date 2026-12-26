@@ -1,0 +1,27 @@
++ sudo --non-interactive --user=consumer --set-home -- env HOME=/home/consumer XDG_RUNTIME_DIR=/home/consumer/runtime XDG_DATA_HOME=/home/consumer/.local/share XDG_CACHE_HOME=/home/consumer/.cache XDG_CONFIG_HOME=/home/consumer/.config cat /home/consumer/.local/share/flatpak/repo/config
+[core]
+repo_version=1
+mode=bare-user-only
+min-free-space-size=500MB
+xa.pinned=runtime/org.freedesktop.Platform/x86_64/26.08
+
+[remote "flathub"]
+url=https://dl.flathub.org/repo/
+xa.title=Flathub
+gpg-verify=true
+gpg-verify-summary=true
+xa.comment=Central repository of Flatpak applications
+xa.description=Central repository of Flatpak applications
+xa.icon=https://dl.flathub.org/repo/logo.svg
+xa.homepage=https://flathub.org/
+
+[remote "music-player"]
+url=http://127.0.0.1:8080/repo/
+xa.title=Music Player test repository
+xa.default-branch=stable
+gpg-verify=true
+gpg-verify-summary=true
+xa.comment=Throwaway test repository
+xa.description=Throwaway test repository for the music player
+xa.homepage=https://aquati.cat
+xa.gpg-keys-hash=c09ed052801d23eec21dc6eb0fdc604242e9a41a7773595a78d44f2050e8e88d

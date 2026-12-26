@@ -17,13 +17,13 @@
 /// Imports the atomic snapshot pointer that every new index starts with.
 use arc_swap::ArcSwap;
 
-/// Imports the set size every production index uses for tail merging.
-use crate::search_index_parts_merging::MERGE_SET_SIZE;
 /// Imports the snapshot and parts index types that the constructors build.
 use crate::search_index_parts::{
     IndexSnapshot,
     SearchIndexParts,
 };
+/// Imports the set size every production index uses for tail merging.
+use crate::search_index_parts_merging::MERGE_SET_SIZE;
 
 /// Methods of `SearchIndexParts` that create an empty library.
 impl SearchIndexParts {

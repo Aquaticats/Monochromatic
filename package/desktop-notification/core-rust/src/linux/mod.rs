@@ -18,6 +18,7 @@
 //! `files_written_whole`,
 //! `switching_a_pop_up_off`,
 //! `creating_a_channel`,
+//! `notification_calls`,
 //! `poster`,
 //! `progress_messages`,
 //! `progress_calls`,
@@ -28,67 +29,69 @@
 //! `recording_server`,
 //! `recording_job_server`.
 
-/// What a failed bus step means to the caller.
-mod bus_errors;
-/// The time bound on every D-Bus step a synchronous thread takes.
-pub mod dbus_step_bound;
-/// The bus names and signals of the notification service and of Plasma's job server.
-pub mod freedesktop;
-/// The thread that reads a subscription's signals.
-mod signal_listener;
-/// A channel's name and what its file holds.
-mod channel_file;
-/// The hints of one `Notify` call.
-mod hints_of_a_notify_call;
-/// What the server can do,
-/// and the form a body and a job view's texts take for it.
-mod what_the_server_can_do;
-/// Where a person's channels are kept.
-mod channel_folders;
-/// KConfig's lock of a configuration file.
-mod config_lock;
-/// A file that appears whole or not at all.
-mod files_written_whole;
-/// A channel starts without a pop-up.
-mod switching_a_pop_up_off;
-/// A channel is there before its first notification.
-mod creating_a_channel;
-/// Post,
-/// replace and withdraw.
-mod poster;
-/// The messages of a job's progress.
-mod progress_messages;
-/// The calls on the job view and on the progress notification.
-mod progress_calls;
-/// The progress of a running job.
-mod progress;
 /// Tests of a click on a notification itself and of a failed job.
 #[cfg(test)]
 mod body_click_tests;
 /// Tests of what a notification's body looks like on the bus.
 #[cfg(test)]
 mod body_markup_tests;
+/// What a failed bus step means to the caller.
+mod bus_errors;
+/// A channel's name and what its file holds.
+mod channel_file;
+/// Where a person's channels are kept.
+mod channel_folders;
+/// KConfig's lock of a configuration file.
+mod config_lock;
+/// A channel is there before its first notification.
+mod creating_a_channel;
+/// The time bound on every D-Bus step a synchronous thread takes.
+pub mod dbus_step_bound;
+/// A file that appears whole or not at all.
+mod files_written_whole;
+/// The bus names and signals of the notification service and of Plasma's job server.
+pub mod freedesktop;
+/// The hints of one `Notify` call.
+mod hints_of_a_notify_call;
 /// Tests of what the texts of a job view look like on the bus.
 #[cfg(test)]
 mod job_view_text_tests;
-/// A stand-in for a job server,
-/// for tests.
-#[cfg(test)]
-mod recording_job_server;
+/// The notification service's calls and its button signals.
+mod notification_calls;
+/// Post,
+/// replace and withdraw.
+mod poster;
 /// A `dbus-daemon` of its own on a private socket,
 /// for tests.
 #[cfg(any(test, feature = "recording-server"))]
 pub mod private_bus;
+/// The progress of a running job.
+mod progress;
+/// The calls on the job view and on the progress notification.
+mod progress_calls;
+/// The messages of a job's progress.
+mod progress_messages;
 /// One call as a recording service keeps it.
 #[cfg(any(test, feature = "recording-server"))]
 mod recorded_call;
 /// What makes a recording service stand for a desktop.
 #[cfg(any(test, feature = "recording-server"))]
 mod recording_desktop;
+/// A stand-in for a job server,
+/// for tests.
+#[cfg(test)]
+mod recording_job_server;
 /// A private bus and a recording notification service,
 /// for tests.
 #[cfg(any(test, feature = "recording-server"))]
 pub mod recording_server;
+/// The thread that reads a subscription's signals.
+mod signal_listener;
+/// A channel starts without a pop-up.
+mod switching_a_pop_up_off;
+/// What the server can do,
+/// and the form a body and a job view's texts take for it.
+mod what_the_server_can_do;
 
 /// Offers where channels are kept,
 /// for a test that gives folders of its own.

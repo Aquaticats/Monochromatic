@@ -4,6 +4,19 @@
 //!  adapt an Android file descriptor to the shared `ReadAt` trait,
 //!  and resolve one track's gain through the encrypted cache.
 
+/// Import the held file type.
+/// What:
+///     `HeldFile` is a file in memory that the engine reads ahead;
+///     its sibling `HeldReader` has a place of its own in it.
+/// Why:
+///     A descriptor adapter keeps the held file of the same open file,
+///     so its reads take the held bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { HeldFile } from "monochromatic-file-read-ahead";
+/// ```
+use monochromatic_file_read_ahead::HeldFile;
 /// Import `File` for the owned duplicate of a borrowed Android file descriptor.
 use std::fs::File;
 /// Import I/O result and error types,
@@ -36,19 +49,6 @@ use std::os::fd::{
 };
 /// Import positional-read helpers for the owned descriptor.
 use std::os::unix::fs::FileExt;
-/// Import the held file type.
-/// What:
-///     `HeldFile` is a file in memory that the engine reads ahead;
-///     its sibling `HeldReader` has a place of its own in it.
-/// Why:
-///     A descriptor adapter keeps the held file of the same open file,
-///     so its reads take the held bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { HeldFile } from "monochromatic-file-read-ahead";
-/// ```
-use monochromatic_file_read_ahead::HeldFile;
 
 /// Import JNI helpers for reading Java strings through a borrowed environment.
 use crate::jni_call::{
@@ -62,6 +62,8 @@ use crate::{
     decode,
     truepeak,
 };
+/// Import the JNI environment wrapper used by the metadata reader.
+use jni::EnvUnowned;
 /// Import the JNI string wrapper used by the metadata reader.
 use jni::objects::JString;
 /// Import the JNI primitive types used by the metadata and content helpers.
@@ -69,8 +71,6 @@ use jni::sys::{
     jint,
     jlong,
 };
-/// Import the JNI environment wrapper used by the metadata reader.
-use jni::EnvUnowned;
 /// Import shared policy,
 ///  content ID and decision types.
 use truepeak_core::{
@@ -130,10 +130,7 @@ impl FdReadAt {
     ) -> io::Result<FdReadAt> {
         let owned = unsafe { BorrowedFd::borrow_raw(fd) }.try_clone_to_owned()?;
         let file = File::from(owned);
-        let size = file
-            .metadata()
-            .map(metadata_len)
-            .unwrap_or(hint_size);
+        let size = file.metadata().map(metadata_len).unwrap_or(hint_size);
         let effective = if size == 0 && hint_size > 0 {
             hint_size
         } else {
@@ -251,7 +248,8 @@ pub(crate) fn content_id_from_fd(
     let reader = FdReadAt::from_borrowed_fd(fd as RawFd, size).ok()?;
     let format = ContentFormat::from_name(name);
     // The content identity reads parts of the file, so on a measuring thread it takes a turn.
-    let _turn = crate::measuring_reads_take_turns::turns_of_this_thread().map(|turns| return turns.take());
+    let _turn =
+        crate::measuring_reads_take_turns::turns_of_this_thread().map(|turns| return turns.take());
     let pair = content_id(&reader, format).ok()?;
     return Some(pair.0);
 }
@@ -303,7 +301,11 @@ pub(crate) fn probe_inputs_from_fd(
     // ```ts
     // return probeInputsFromReader(reader, held, defaultPolicy());
     // ```
-    return crate::read_ahead_held_file::probe_inputs_from_reader(&reader, held.as_ref(), &default_policy());
+    return crate::read_ahead_held_file::probe_inputs_from_reader(
+        &reader,
+        held.as_ref(),
+        &default_policy(),
+    );
 }
 
 /// Resolve foreground or warming gain using the encrypted cache.
@@ -337,7 +339,10 @@ pub(crate) fn resolve_and_cache(
         return CEILING;
     }
     let Some(cid) = content_id_from_fd(fd, &listed.name, listed.size) else {
-        tracing::warn!(fd, "could not compute content id for fd; using ceiling gain");
+        tracing::warn!(
+            fd,
+            "could not compute content id for fd; using ceiling gain"
+        );
         return CEILING;
     };
     let source = match decode::open_borrowed_fd(fd as RawFd) {

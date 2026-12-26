@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  Stand-in for curl in the README recordings: answers only the crates.io
- version request the scenarios make, and says so on standard error. crates.io
- holds no such version until the gh stand-in was asked about the publish run,
- and answers with an invented publish time from then on.
+ version request and the crates.io index request the scenarios make, and says
+ so on standard error. crates.io holds no such version until the gh stand-in
+ was asked about the publish run, and answers with an invented publish time
+ from then on. The index offers that version and the one before it.
 
  @module
  */
@@ -22,6 +23,11 @@ const args: readonly string[] = process.argv
  Address the tool asks crates.io about the released version.
  */
 const RELEASE_URL = 'https://crates.io/api/v1/crates/example-tool/0.2.1';
+
+/**
+ Address of the index file that lists every version of the invented crate.
+ */
+const INDEX_URL = 'https://index.crates.io/ex/am/example-tool';
 
 /**
  The invented home folder, which holds the stand-ins.
@@ -68,6 +74,14 @@ if (args.at(-1,) === RELEASE_URL) {
     .write(published
       ? '{"version":{"num":"0.2.1","created_at":"2026-11-11T01:30:00+00:00"}}\n'
       : '{"errors":[{"detail":"crate `example-tool` does not have a version `0.2.1`"}]}\n',);
+}
+else if ((args.at(-1,) === INDEX_URL) && published) {
+  process.stderr
+    .write('curl (stand-in): sample answer for the crates.io index request\n',);
+  process.stdout
+    .write(`{"name":"example-tool","vers":"0.2.0","deps":[],"yanked":false}
+{"name":"example-tool","vers":"0.2.1","deps":[],"yanked":false}
+`,);
 }
 else {
   process.stderr
