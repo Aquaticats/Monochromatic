@@ -41,6 +41,23 @@ The timing record notes `leaveOutWay`,
 `leaveOutFoldersListed`,
 `leaveOutEntriesListed` and
 `leaveOutEntryLookups`.
+When the recorded walk was too short for a quarter of it to be a whole millisecond,
+the walk reason says that a full search is quicker here,
+not that asking passed 0 ms.
+
+## The capture from the snapshot and the leave-out list
+
+The capture is read from the add's own origin snapshot,
+mounted read-only by the root half at the nonce's private path.
+The leave-out list route compares the earlier add's origin snapshot,
+named by its kept list and its slot's binding,
+with this add's own origin snapshot.
+Both the capture and the pool difference therefore describe the same origin snapshot of this add.
+The walk that writes a new list walks the mounted clone at the add's destination,
+which is a clone of that origin snapshot,
+and asks the pool for each left-out folder's identity in the add's own origin snapshot.
+A kept list found and followed writes no walk;
+the new list is the old list reconciled with the changed paths.
 
 ## The kept list
 
