@@ -237,6 +237,10 @@ fn a_write_while_the_drive_is_leaving_keeps_the_gain_and_stores_nothing() {
     let path = fixture.paths[0].clone();
     let key = key_of_path(&path);
     fixture.actor.record_measured_gain(&path, 0.5);
+    fixture
+        .actor
+        .refreshed_listings
+        .insert(path.clone(), listed_row(&path));
     let decision = Decision {
         gain: 0.9,
         kind: DecisionKind::FullScanExact,
@@ -259,6 +263,10 @@ fn a_write_while_the_drive_is_leaving_keeps_the_gain_and_stores_nothing() {
         "a write while the drive is leaving stored nothing"
     );
     assert!(
+        fixture.actor.refreshed_listings.contains_key(&path),
+        "a write while the drive is leaving kept the fresh listing"
+    );
+    assert!(
         fixture.actor.relock_changed.is_empty(),
         "a write while the drive is leaving touched no lock"
     );
@@ -277,6 +285,10 @@ fn a_called_off_eject_goes_on_storing_its_measured_levels() {
     let path = fixture.paths[0].clone();
     let key = key_of_path(&path);
     fixture.actor.record_measured_gain(&path, 0.5);
+    fixture
+        .actor
+        .refreshed_listings
+        .insert(path.clone(), listed_row(&path));
     let parked = Decision {
         gain: 0.9,
         kind: DecisionKind::FullScanExact,
@@ -293,6 +305,10 @@ fn a_called_off_eject_goes_on_storing_its_measured_levels() {
         fixture.actor.gains.reader().gain(key),
         Some(0.5),
         "the called-off eject lost the gain kept through it"
+    );
+    assert!(
+        fixture.actor.refreshed_listings.contains_key(&path),
+        "the called-off eject kept the fresh listing"
     );
     let next = Decision {
         gain: 0.7,
