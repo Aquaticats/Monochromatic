@@ -10,13 +10,11 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import type {
-  CliResult,
-  Sandbox,
-} from '../../fixture.cli-harness.ts';
 import {
   createSandbox,
   runCli,
+  type CliResult,
+  type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import {
   startAwsDirectServer,
@@ -38,6 +36,11 @@ import {
  @param vcpus - value
 
  @returns the quotas
+
+ @example
+ ```ts
+ bothQuotas(32); // { 'L-1216C47A': 32, 'L-34B43A08': 32 }
+ ```
  */
 export function bothQuotas(vcpus: number,): Readonly<Record<string, number>> {
   return {
@@ -52,9 +55,15 @@ export function bothQuotas(vcpus: number,): Readonly<Record<string, number>> {
 export const WORLD: AwsWorld = {
   regions: {
     'us-east-1': {
-      onDemand: { 'm7i.xlarge': '0.2016000000', },
+      onDemand: {
+        'm7i.xlarge': '0.2016000000',
+      },
       quotas: bothQuotas(32,),
-      spot: [{ type: 'm7i.xlarge', usd: '0.0800', zone: 'us-east-1a', },],
+      spot: [{
+        type: 'm7i.xlarge',
+        usd: '0.0800',
+        zone: 'us-east-1a',
+      },],
       types: [{
         memoryMiB: 16_384,
         name: 'm7i.xlarge',
@@ -85,6 +94,11 @@ export const CREDENTIAL_CALL: readonly string[] = [
  the stand-in `aws` is replaced by `MVM_AWS_COMMAND`
 
  @returns the case
+
+ @example
+ ```ts
+ await using testCase = await directCase();
+ ```
  */
 export async function directCase(options: {
   readonly answerOverride?: DirectServerOverride;
@@ -95,7 +109,10 @@ export async function directCase(options: {
   };
 } = {},): Promise<AsyncDisposable & {
   readonly dataDir: string;
-  readonly mvm: (args: readonly string[], env?: Readonly<Record<string, string>>,) => Promise<CliResult>;
+  readonly mvm: (
+    args: readonly string[],
+    env?: Readonly<Record<string, string>>,
+  ) => Promise<CliResult>;
   readonly programs: () => Promise<readonly (readonly string[])[]>;
   readonly sandbox: Sandbox;
   readonly server: DirectServer;
@@ -147,13 +164,24 @@ export async function directCase(options: {
     mvm: async function mvm(
       args,
       env = {},
-    ) {
+    ): Promise<CliResult> {
       return await runCli({
         args,
-        backendWords: ['--backend', 'aws',],
+        backendWords: [
+          '--backend',
+          'aws',
+        ],
         env: {
           ...((options.commandIsStandIn === true)
-            ? { MVM_AWS_COMMAND: JSON.stringify([process.execPath, join(import.meta.dirname, 'fixture.aws-cli-stand-in.ts',),]), }
+            ? {
+              MVM_AWS_COMMAND: JSON.stringify([
+                process.execPath,
+                join(
+                  import.meta.dirname,
+                  'fixture.aws-cli-stand-in.ts',
+                ),
+              ],),
+            }
             : {}),
           MVM_AWS_API_URL: server.apiUrl,
           MVM_AWS_DATA_DIR: dataDir,

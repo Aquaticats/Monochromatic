@@ -270,7 +270,11 @@ function productsAnswer({
   /**
    On-demand prices the case gives the region.
    */
-  const listed = world.regions[region]?.onDemand ?? {};
+  const priced = world.regions[region];
+  /**
+   On-demand prices of the region.
+   */
+  const listed = priced?.onDemand ?? {};
   return {
     body: JSON.stringify({
       FormatVersion: 'aws_v1',
@@ -468,7 +472,8 @@ async function serve({
     service: parts[0] ?? '',
     target,
   };
-  options.requests.push(recorded,);
+  options.requests
+    .push(recorded,);
   /**
    Answer the override chose, when it chose one.
    */
@@ -663,10 +668,14 @@ export async function writeAwsDirectCommand({
   },);
   return async function programs(): Promise<readonly (readonly string[])[]> {
     try {
-      return (await readFile(
+      /**
+       Text of the call record.
+       */
+      const printed = await readFile(
         programsFile,
         'utf8',
-      )).split('\n',)
+      );
+      return printed.split('\n',)
         .filter(function notEmpty(line,) {
           return line !== '';
         },)
@@ -683,7 +692,8 @@ export async function writeAwsDirectCommand({
         },);
     }
     catch (error: unknown) {
-      if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+      if (Error.isError(error,) && ('code' in error)
+        && (error.code === 'ENOENT'))
         return [];
       throw error;
     }
