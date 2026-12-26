@@ -6,6 +6,7 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import { contentInputsImpactOfRange, } from './ci-push-checks-package-tests-content-inputs.ts';
 import {
   lockImpactOfRange,
   movesAToolThatRunsTests,
@@ -16,6 +17,9 @@ import {
   sharedPatternsOfPackageTests,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
+import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
+
+export { graphWithTaskEdges, };
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 import type {
@@ -72,55 +76,6 @@ export type CommitTextReader = (request: {
 //endregion Reading the lock files of a range
 
 //region Selecting the packages one range tests
-
-/**
- The dependency graph with the edges the packages' own declarations add: a package that runs another package's task reads
- it, and so does one whose `tsconfig.json` names a file of it.
-
- @param graph - the manifests' own graph
-
- @param tested - the packages the check runs
-
- @returns the graph with both kinds of edges
-
- @example
- ```ts
- graphWithTaskEdges({ graph, tested });
- ```
- */
-export function graphWithTaskEdges({
-  graph,
-  tested,
-}: {
-  readonly graph: DependencyGraph;
-  readonly tested: ReadonlyMap<string, PackageTestTarget>;
-},): DependencyGraph {
-  /**
-   Each folder's declarations, the test targets' included.
-   */
-  const declares = new Map(graph.declares,);
-  for (const target of tested.values()) {
-    /**
-     The packages this one reads that its manifest need not declare.
-     */
-    const added = [
-      ...target.taskDependencyFolders,
-      ...target.tsconfigFolders,
-    ];
-    if (added.length === 0) continue;
-    declares.set(
-      target.folder,
-      orderedFoldersOf([
-        ...(declares.get(target.folder,) ?? []),
-        ...added,
-      ],),
-    );
-  }
-  return {
-    folderOfName: graph.folderOfName,
-    declares,
-  };
-}
 
 /**
  The red packages a selection must keep: one that no longer declares a unit test target stays red until its tests run
@@ -219,6 +174,9 @@ export function readersOf({
  @param rootBuild - what the range's change of the root `BUILD` reaches, or nothing when it was not read by content, which
    leaves that file a shared input
 
+ @param rootInputsShared - whether the inputs the root `BUILD` gives every test select every package, which the browser
+   tests check keeps and this check no longer does
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -235,6 +193,7 @@ export async function selectTestedPackages({
   textAt,
   rootBuild,
   sharedInputPatterns = PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
+  rootInputsShared = false,
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -244,6 +203,7 @@ export async function selectTestedPackages({
   readonly textAt: CommitTextReader;
   readonly rootBuild?: RootBuildImpact;
   readonly sharedInputPatterns?: readonly string[];
+  readonly rootInputsShared?: boolean;
 },): Promise<PackageSelection> {
   /**
    The changed paths, in the order the range listed them.
@@ -264,6 +224,7 @@ export async function selectTestedPackages({
     sharedInputPatterns,
     testable,
     catalogueWasRead: catalogue.retasked !== undefined,
+    rootInputsShared,
   },);
   if ((changed.start === WHOLE_TREE_START)
     || pathsForSharedInputsOf({
@@ -320,12 +281,29 @@ export async function selectTestedPackages({
     };
   }
   /**
+   What the check's content-read inputs reach in this range.
+   */
+  const content = await contentInputsImpactOfRange({
+    changed,
+    headCommit,
+    textAt,
+    rootInputsShared,
+  },);
+  if (content.all) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${content.reason}, so it tests every package`,
+    };
+  }
+  /**
    Every folder a change reaches through the dependency graph, the testable ones among them or not.
    */
   const reached = withDependentsOf({
     folders: [
       ...changedFoldersOf(paths,),
       ...impact.folders,
+      ...content.reached,
       ...(rootBuild?.reached ?? []),
     ],
     graph: graphWithTaskEdges({
@@ -343,6 +321,7 @@ export async function selectTestedPackages({
           tested: testable.tested,
         },),
         ...(rootBuild?.listed ?? []),
+        ...content.listed,
         ...(catalogue.retasked ?? []),
       ].filter(function isTested(folder: string,): boolean {
         return testable.tested
