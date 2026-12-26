@@ -346,10 +346,12 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     // const live = planned.find(([, , liveness]) => liveness === 'alive');
     // if (live) { debug('recoverInterruptedMerges', `the owner of ${live[0]} still runs`); return []; }
     // ```
-    if let Some((record, _, _)) = planned
+    let live: Vec<(PathBuf, MergeIntent, OwnerLiveness)> = planned
         .iter()
-        .find(|(_, _, liveness)| return *liveness == OwnerLiveness::Alive)
-    {
+        .filter(|(_, _, liveness)| return *liveness == OwnerLiveness::Alive)
+        .map(|(record, intent, liveness)| return (record.clone(), intent.clone(), *liveness))
+        .collect();
+    if let Some((record, _, _)) = live.first() {
         debug(
             "recoverInterruptedMerges",
             format!(
@@ -358,7 +360,12 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
             )
             .as_str(),
         );
-        return Ok(Vec::new());
+        return Ok(live
+            .iter()
+            .map(|(record, intent, _)| {
+                return the_outcome_of(record.clone(), intent, MergeRecoveryAction::OwnerActive);
+            })
+            .collect());
     }
     sweep_kept_copies_awaiting(place, running.as_slice(), out).await;
     // What: the worktree's one install mark, held while the records of dead merges are settled.
