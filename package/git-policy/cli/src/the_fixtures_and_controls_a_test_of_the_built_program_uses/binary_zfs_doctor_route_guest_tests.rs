@@ -1500,6 +1500,7 @@ fn the_helpers_route_facts(
         backup: the_machines_facts().route.backup,
         sanoid: the_machines_facts().route.sanoid,
         settling: the_machines_facts().route.settling,
+        origin_snapshot_mounts: Vec::new(),
     };
 }
 

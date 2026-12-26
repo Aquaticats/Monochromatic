@@ -599,7 +599,8 @@ fn full_list(
         folders_walked: 100,
         entries,
     };
-    return (left_out, list, list.folders_walked as usize);
+    let folders_walked: usize = list.folders_walked as usize;
+    return (left_out, list, folders_walked);
 }
 
 /// Pick a name a rule may know or an ordinary one.
@@ -633,7 +634,7 @@ fn random_name(
 fn one_change(
     tree: &mut SnapshotTree,
     random: &mut Random,
-    tracked: &HashSet<Vec<u8>>,
+    _tracked: &HashSet<Vec<u8>>,
 ) {
     let folders: Vec<Vec<u8>> = tree.folders();
     match random.below(10) {
