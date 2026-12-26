@@ -18,6 +18,7 @@
 //! ```
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::{
     Stamp,
     stamp_modification_time,
@@ -30,6 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
+    DONE,
     FAILED,
     PENDING,
     claim_file_name,
@@ -220,10 +222,20 @@ pub fn settle_named(
     state: &str,
 ) -> Result<(), String> {
     let id: &str = id_of_entry(name);
-    return match std::fs::rename(
-        state_directory(work_dir, CLAIMED).join(name),
-        state_directory(work_dir, state).join(id),
-    ) {
+    let from: PathBuf = state_directory(work_dir, CLAIMED).join(name);
+    // What: a finished record carries the clock reading it was settled by.
+    // Why:  its file time is the time it was queued, and its age is judged from when its work finished,
+    //       on the monotonic clock so a wall clock that jumps removes nothing it should not.
+    // In TS: `if (state === 'done') stampFile(from);`
+    if state == DONE
+        && let Ok(text) = read_plain_text(from.as_path())
+    {
+        let stamped: String = WorkItem::with_settled_reading(text.as_str(), &ClaimTime::read());
+        // A reading that cannot be written leaves the record judged by its file time, which costs it nothing.
+        let _stamped: std::io::Result<()> =
+            replace_private_file_unsynced(from.as_path(), stamped.as_bytes());
+    }
+    return match std::fs::rename(from.as_path(), state_directory(work_dir, state).join(id)) {
         Ok(()) => Ok(()),
         Err(error) => Err(format!("moving {id} to {state} failed: {error}")),
     };

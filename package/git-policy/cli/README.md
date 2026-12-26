@@ -3633,6 +3633,14 @@ A record counts as lately while it is younger than the time a finished record is
 `A_FINISHED_RECORD_IS_READ`.
 The exit status never depends on it.
 
+The commit service also removes finished work records from the queue's `done` folder
+once no reader of their kind still needs them:
+each kind's age is named with its reason in
+`src/the_background_commit_helper/after_commit_work_of_the_service/finished_work_records_that_go_in_time.rs`,
+a slice of a few thousand records at a time with a lowered disk priority,
+and a record settled in this boot is aged on the monotonic clock reading it carries,
+so a wall clock that steps forward removes nothing a command still waits for.
+
 The doctor also reports each push this worktree queued and no service has claimed,
 with the same words a command prints for it,
 read from the queue and its claims without waking a service,

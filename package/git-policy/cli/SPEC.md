@@ -4900,6 +4900,10 @@ whose target path is proven gone,
 at once,
 and otherwise removes it once it is older than `A_FINISHED_RECORD_IS_READ`,
 the same time a finished record is kept;
+a service also removes a finished record from `done` once it is older than the age its kind names
+(`age_of_finished_record` in `src/the_background_commit_helper/after_commit_work_of_the_service/finished_work_records_that_go_in_time.rs`),
+one bounded slice at a time with a lowered disk priority,
+judged on the monotonic clock reading the record was settled with so a wall clock that jumps removes nothing it should not;
 a whole-worktree removal an earlier release refused,
 which a person's command can still queue again,
 stays until that time as well.
