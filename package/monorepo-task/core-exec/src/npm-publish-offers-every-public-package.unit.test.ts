@@ -171,7 +171,7 @@ await describe({
     it({
       name: 'offers every public package and nothing else, each once',
       fn: async () => {
-        expect(faultsOfTheChoices({ choices: input.options, packages, },),).toStrictEqual([],);
+        expect(faultsOfTheChoices({ choices: input.options, packages, },).join('\n',),).toBe('',);
       },
     },),
     it({

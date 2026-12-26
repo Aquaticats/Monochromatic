@@ -186,7 +186,9 @@ impl Controller {
                 Some(idx) => {
                     self.queue.play_index(idx);
                     let ok = self.load_current();
-                    self.set_playing(play && ok);
+                    if !self.open_given_up {
+                        self.set_playing(play && ok);
+                    }
                 }
                 None => {
                     self.queue.clear_selection();
@@ -197,7 +199,9 @@ impl Controller {
             None => {
                 if play && self.queue.current_path().is_some() {
                     let ok = self.load_current();
-                    self.set_playing(ok);
+                    if !self.open_given_up {
+                        self.set_playing(ok);
+                    }
                 } else {
                     self.queue.clear_selection();
                     self.emit_no_track();

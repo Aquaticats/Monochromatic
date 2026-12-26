@@ -96,6 +96,17 @@ use rustix::process::getuid;
 use crate::places_on_this_computer::the_folder_of_a_person::ADMINISTRATOR;
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// It says what `sudo` is about to ask for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Where `sudo` is.
 /// Why:
 /// Another program with this name must not take its place.
@@ -122,7 +133,8 @@ pub fn is_the_administrator() -> bool {
 /// What:
 /// Makes sure that the administrator does the rest.
 /// `program` is this command,
-/// and `arguments` is what was typed after it.
+/// `arguments` is what was typed after it,
+/// and `allows` says what the person allows with it.
 /// Why:
 /// For the administrator it returns at once.
 /// For everyone else this program becomes `sudo`,
@@ -131,42 +143,145 @@ pub fn is_the_administrator() -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function continueAsTheAdministrator(program: string, args: string[]): void
+/// function continueAsTheAdministrator(program: string, args: string[], allows: string): void
 /// ```
 pub fn continue_as_the_administrator(
     program: &Path,
     arguments: &[OsString],
+    allows: &str,
 ) -> Result<(), String> {
     if is_the_administrator() {
         return Ok(());
     }
-    let problem: io::Error = through_sudo(program, arguments)?.exec();
+    let mut sudo: ThroughSudo = ThroughSudo::prepare(program, arguments)?;
+    sudo.explain(allows);
+    let problem: io::Error = sudo.command.exec();
     return Err(no_sudo(&problem));
 }
 
 /// What:
-/// Prepares starting this command again through `sudo`,
-/// without starting it.
+/// This command,
+/// ready to be started again through `sudo`.
 /// Why:
-/// Before the installation there is nothing to start,
-/// and a person should hear that before they type a value.
+/// `sudo` asks for a password or a touch,
+/// and does not say what for.
+/// Every way to start it from here needs those words,
+/// so none can be forgotten.
+/// A question of `sudo` without them comes from something else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function throughSudo(program: string, args: string[]): string[]
+/// class ThroughSudo { static prepare(program: string, args: string[]): ThroughSudo; wait(allows: string): number }
 /// ```
-pub fn through_sudo(
-    program: &Path,
-    arguments: &[OsString],
-) -> Result<Command, String> {
-    if !program.exists() {
-        return Err(String::from(
-            "it is not installed yet; in the folder with this program, type: ./secret install",
+#[derive(Debug)]
+pub struct ThroughSudo {
+    /// `sudo` with everything behind it.
+    command: Command,
+}
+
+/// What:
+/// Preparing it and starting it.
+/// Why:
+/// The words come right before the question,
+/// and preparing can be much earlier.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ThroughSudo { /* ... */ }
+/// ```
+impl ThroughSudo {
+    /// What:
+    /// Prepares the start without starting anything.
+    /// Why:
+    /// Before the installation there is nothing to start,
+    /// and a person should hear that before they type a value.
+    /// `sudo` normally remembers an answer for a while,
+    /// and any program in this terminal could use that.
+    /// With `--reset-timestamp` it neither uses such an answer nor remembers this one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static prepare(program: string, args: string[]): ThroughSudo
+    /// ```
+    pub fn prepare(
+        program: &Path,
+        arguments: &[OsString],
+    ) -> Result<ThroughSudo, String> {
+        if !program.exists() {
+            return Err(String::from(
+                "it is not installed yet; in the folder with this program, type: ./secret install",
+            ));
+        }
+        let mut command: Command = Command::new(place_of_sudo());
+        command
+            .args(["--reset-timestamp", "--"])
+            .arg(program)
+            .args(arguments);
+        return Ok(ThroughSudo {
+            command,
+        });
+    }
+
+    /// What:
+    /// Says what the person allows,
+    /// starts it and waits for its end.
+    /// The answer is its exit code.
+    /// Why:
+    /// Something is left to do for the person afterwards,
+    /// which the administrator should not do.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wait(allows: string): number
+    /// ```
+    pub fn wait(
+        mut self,
+        allows: &str,
+    ) -> Result<i32, String> {
+        self.explain(allows);
+        return match self.command.status() {
+            Ok(ended) => Ok(ended.code().unwrap_or(1)),
+            Err(problem) => Err(no_sudo(&problem)),
+        };
+    }
+
+    /// What:
+    /// The same,
+    /// and hands it `input`.
+    /// Why:
+    /// Input is seen by nobody else,
+    /// while everyone can see the arguments of a program.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitWithInput(allows: string, input: Uint8Array): number
+    /// ```
+    pub fn wait_with_input(
+        mut self,
+        allows: &str,
+        input: &[u8],
+    ) -> Result<i32, String> {
+        self.explain(allows);
+        return start_with_input(&mut self.command, input);
+    }
+
+    /// What:
+    /// Writes the words.
+    /// Why:
+    /// They fit a password and a touch alike.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// #explain(allows: string): void
+    /// ```
+    fn explain(
+        &self,
+        allows: &str,
+    ) {
+        remark(&format!(
+            "Next, sudo asks whether it is you. With that you allow: {allows}."
         ));
     }
-    let mut command: Command = Command::new(place_of_sudo());
-    command.arg("--").arg(program).args(arguments);
-    return Ok(command);
 }
 
 /// What:
@@ -181,7 +296,7 @@ pub fn through_sudo(
 /// ```ts
 /// const startWithInput = (command: string[], input: Uint8Array) => spawnSync(command[0], command.slice(1), { input }).status ?? 1;
 /// ```
-pub fn start_with_input(
+fn start_with_input(
     command: &mut Command,
     input: &[u8],
 ) -> Result<i32, String> {
@@ -210,7 +325,7 @@ pub fn start_with_input(
 /// What:
 /// Says that `sudo` did not start.
 /// Why:
-/// Two functions here need the same words.
+/// Several functions here need the same words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

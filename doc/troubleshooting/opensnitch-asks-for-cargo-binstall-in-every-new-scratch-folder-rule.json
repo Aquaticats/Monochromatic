@@ -1,0 +1,40 @@
+{
+  "created": "2026-12-26T03:30:44-05:00",
+  "updated": "2026-12-26T03:30:44-05:00",
+  "name": "000-allow-cargo-binstall-in-agent-scratch-to-crates-io-and-github",
+  "description": "cargo-binstall, unpacked by a rehearsal of .github/actions/repo-tools-setup in an agent run's scratch folder, looks a crate up on crates.io and downloads its release archive from GitHub. Each run unpacks it at a new path, so OpenSnitch asked for every copy and the prompt of 2026-12-26 became a deny.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "data": "",
+    "sensitive": false,
+    "list": [
+      {
+        "type": "regexp",
+        "operand": "process.path",
+        "data": "^/home/[^/]+/temp/agent/[^/]+/.+/cargo-binstall$",
+        "sensitive": true,
+        "list": []
+      },
+      {
+        "type": "regexp",
+        "operand": "dest.host",
+        "data": "^((index|static)\\.crates\\.io|crates\\.io|(api\\.)?github\\.com|[a-z0-9.-]+\\.githubusercontent\\.com)$",
+        "sensitive": false,
+        "list": []
+      },
+      {
+        "type": "simple",
+        "operand": "dest.port",
+        "data": "443",
+        "sensitive": false,
+        "list": []
+      }
+    ]
+  },
+  "enabled": true,
+  "precedence": true,
+  "nolog": false
+}

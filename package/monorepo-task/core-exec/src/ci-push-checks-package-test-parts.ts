@@ -2,23 +2,31 @@
  Dividing one package's unit test files into parts: how many parts its measured file times need, which files each part
  holds, and the check that every file is in exactly one part.
 
- A package whose measured file times stay under the target stays whole, so the check treats all other packages as
- before. A package over the target is packed longest first, each file at its last known time or, when no time is known
- for it, at the average file time of its package, and no part holds more measured file time than the slowest file or the
- target, whichever is more.
+ Every file time is in one unit, the seconds the file runs; a file without a known time counts as the average of its
+ package's known files. A package whose file times stay under the target stays whole, so the
+ check treats all other packages as before. A package over the target is packed longest first, and no part holds more
+ measured file time than the slowest file or the target, whichever is more. A part's time on the clock is the greater of
+ its slowest file and its file sum divided by how many files the discovery program runs at a time on the job's machine,
+ plus what the package has beside its unit test files when the first part runs that.
 
  @module
  */
 
+import {
+  PACKAGE_TESTS_RUNNER_PROCESSORS,
+  unitTestFilesAtATime,
+} from './root-unit-test-discovery-workers.ts';
+
 //region Constants
 
 /**
- The wall time one part of a package's unit test files aims for: 8 minutes. Measured on 2026-12-25, the slowest
- `package/mvm/cli` files took 324 s and 320 s on GitHub's four-processor runners and the package's 213 files took about
- 1,450 processor seconds, so eight minutes a part divides that package into parts no longer than its slowest file while
- leaving smaller packages whole.
+ The sum of file run seconds one part of a package's unit test files aims for: 16 minutes, which are four on the clock of
+ GitHub's four-processor runners. Measured on 2026-12-25 in run 51901013856, the 213 files of `package/mvm/cli` took
+ about 1,860 processor seconds and the slowest of them 93 s, so that package runs in parts of at most four minutes. The
+ 226 files of `package/monorepo-task/core-exec` took 596 s and stay whole, because every part builds what the package needs
+ once more, which took that package as long as its tests.
  */
-export const PACKAGE_PART_TARGET_MILLISECONDS: number = 480_000;
+export const PACKAGE_PART_TARGET_MILLISECONDS: number = 960_000;
 
 //endregion Constants
 
@@ -89,8 +97,9 @@ export type PackageTestPart = {
    */
   readonly includesOtherWork: boolean;
   /**
-   The part's estimated time for the machine that runs it: its files' time plus what the package has beside them when
-   this part runs that, in milliseconds.
+   The part's estimated time for the machine that runs it: the greater of its slowest file's time and its files' time
+   divided by how many files the discovery program runs at a time, plus what the package has beside its unit test files
+   when this part runs that, in milliseconds.
    */
   readonly milliseconds: number;
 };
@@ -124,7 +133,9 @@ export type PackageTestPartition = {
 
  @param nonFileMilliseconds - what the package has beside its unit test files, added to the first part's time
 
- @param targetMilliseconds - the wall time one part aims for
+ @param targetMilliseconds - the file time one part aims for
+
+ @param filesAtATime - processors the discovery program may use on the job's machine
 
  @returns the parts, or a partition that is not split
 
@@ -145,12 +156,14 @@ export function partitionOfPackageTestFiles({
   fileMillisecondsOf,
   nonFileMilliseconds,
   targetMilliseconds,
+  filesAtATime = PACKAGE_TESTS_RUNNER_PROCESSORS,
 }: {
   readonly folder: string;
   readonly files: readonly string[];
   readonly fileMillisecondsOf: (file: string,) => number;
   readonly nonFileMilliseconds: number;
   readonly targetMilliseconds: number;
+  readonly filesAtATime?: number;
 },): PackageTestPartition {
   if (files.length < 2) return {
     split: false,
@@ -312,6 +325,20 @@ export function partitionOfPackageTestFiles({
        Whether this part runs what the package has beside its unit test files.
        */
       const includesOtherWork = index === 1;
+      /**
+       How many of this part's files the discovery program runs at a time.
+       */
+      const workers = unitTestFilesAtATime({
+        processors: filesAtATime,
+        fileCount: partFiles.length,
+      },);
+      /**
+       The part's estimated time on the clock from its files, never less than its slowest file.
+       */
+      const clockMilliseconds = Math.max(
+        longest?.milliseconds ?? 0,
+        bin.load / workers,
+      );
       return {
         folder,
         index,
@@ -321,7 +348,7 @@ export function partitionOfPackageTestFiles({
         longestFile: longest?.file ?? '',
         longestFileMilliseconds: longest?.milliseconds ?? 0,
         includesOtherWork,
-        milliseconds: bin.load + (includesOtherWork ? nonFileMilliseconds : 0),
+        milliseconds: clockMilliseconds + (includesOtherWork ? nonFileMilliseconds : 0),
       };
     },),
   };

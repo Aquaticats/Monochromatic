@@ -120,6 +120,27 @@ async function publishRepeatCommands(outcomes: readonly PackageTestOutcome[],): 
 }
 
 /**
+ Writes whether this leg built a fresh nested compositor, which the save step of the workflow checks before it stores the
+ binary.
+
+ @param built - whether a fresh build of the compositor succeeded in this leg
+
+ @example
+ ```ts
+ await publishCompositorBuilt(false);
+ ```
+ */
+async function publishCompositorBuilt(built: boolean,): Promise<void> {
+  if ((process.env
+    .GITHUB_OUTPUT
+    ?? '') === '') return;
+  await appendToRunnerFile({
+    variable: 'GITHUB_OUTPUT',
+    text: `compositor-built=${String(built,)}\n`,
+  },);
+}
+
+/**
  Tests this leg's crates, writing the state its record step carries even when some crate is red.
 
  @throws {@link StepExitError} With status 1 when a crate is red
@@ -188,6 +209,10 @@ async function runRustTestsStep(): Promise<void> {
   ),);
   await giveRuntimeFolder();
   /**
+   Whether this leg built a fresh nested compositor for its window tests.
+   */
+  const compositorState = { built: false, };
+  /**
    The window tests of the crates that have one, after every crate's tests.
    */
   const windows = await testCrateWindows({
@@ -195,6 +220,9 @@ async function runRustTestsStep(): Promise<void> {
     outcomes: tried,
     cwd,
     deadline: startDeadlineOf(startedAt,),
+    noteCompositor: function recordCompositor(prepared,): void {
+      compositorState.built = prepared.built;
+    },
   },);
   /**
    Each crate with its window test in it.
@@ -213,6 +241,7 @@ async function runRustTestsStep(): Promise<void> {
     .map(function folderOfOutcome(outcome: PackageTestOutcome,): string {
       return outcome.folder;
     },);
+  await publishCompositorBuilt(compositorState.built,);
   await publishRedState({
     redPackages: red,
     shard,

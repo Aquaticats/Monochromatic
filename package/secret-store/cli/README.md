@@ -16,9 +16,8 @@ It needs Linux with systemd.
 # in any folder
 secret set GH_TOKEN      # asks for the value and does not show it
 secret rules             # opens your editor
-secret shell             # starts a shell with stand-ins
-gh pr list               # works as usual in there
-exit
+secret init              # gives every new terminal stand-ins
+gh pr list               # works as usual in a new terminal
 ```
 
 - `secret list` shows the names of your secrets and where each may go.
@@ -32,12 +31,62 @@ exit
 - `secret set NAME` asks for the value first.
   `sudo` comes after it,
   and with that you confirm the change.
+- Before `sudo` asks,
+  `secret` always says what you are about to allow.
+  A question without such a line does not come from `secret`.
 - For a value with several lines,
   type `secret set NAME < file`.
 
+## In every terminal
+
+```sh
+# in any folder
+secret init
+```
+
+It shows fish,
+bash and zsh,
+if they are on your computer,
+and you tick the ones that should have stand-ins in every new terminal.
+All of them are ticked at first,
+and one that you turned down stays without a tick.
+You then type programs as usual.
+The installation shows the same list.
+A tick adds one line at the end of the file that the shell reads,
+and taking the tick away removes it again.
+To see that line,
+type `secret init fish`.
+
+- Changed rules count from the next command on,
+  also in terminals that are already open.
+  In bash it is the next prompt.
+- A rule with `inFolders` counts in these folders and in everything inside them.
+  Its variables are there after `cd` into one,
+  and gone after `cd` out of it.
+  In bash that counts from the next prompt,
+  and not yet in `cd project && program`.
+- A program that needs `secret run` is typed as usual too,
+  if its rule names one path.
+  fish cannot send such a program into the background with `&`.
+- `secret` is always the installed one,
+  whatever `PATH` says.
+- The Tab key completes the commands and the names of your secrets.
+- When something is wrong,
+  a message says so once and the terminal is an ordinary one.
+- A terminal without any stand-in is left as it is.
+- In a terminal with one,
+  every program sends its connections to websites through the service.
+  Those to sites without a rule are passed on unopened.
+  A firewall that asks about each program sees `/usr/local/bin/secret` for all of them.
+- The service stays for as long as such a terminal is open.
+
+Any other shell can use `secret shell`.
+Where everything is there already,
+that says so and starts nothing.
+
 ## Seeing it in the prompt
 
-`secret shell` starts your own shell and sets `SECRET_SHELL` in it.
+A shell with stand-ins has `SECRET_SHELL` in it.
 Your prompt can show that.
 
 ```fish
@@ -97,6 +146,14 @@ Write `[.]` for a dot.
   So a secret does not end up in a text that the site keeps.
 - `alsoCalled`:
   more variables with the same stand-in.
+- `inFolders`:
+  the folders in which the secret counts,
+  such as `~/work/customer-a`.
+  Without it the secret counts everywhere.
+  Two secrets may share a name in `alsoCalled` if both have `inFolders`,
+  and the folder further in decides.
+  This is for order and not for protection:
+  any of your programs can go to that folder and ask.
 - `realValueFor`:
   programs that get the real value and can only reach the sites in `goesTo`.
   Start them with `secret run`.
@@ -179,6 +236,8 @@ If a folder comes first in which your programs can write,
 one of them could put a false `secret` there and get what you type.
 `secret check` names the folder,
 and the line that puts `/usr/local/bin` in front.
+In a terminal that `secret init` prepared this cannot happen,
+so nothing is said there.
 That line has to stay below every other line that changes `PATH`.
 
 ## When a program does not work
@@ -195,8 +254,8 @@ That line has to stay below every other line that changes `PATH`.
   All of its connections then lead to the service,
   so it can only reach websites.
 - A firewall that asks about each program asks about `/usr/local/bin/secret`:
-  in a secret shell the service makes the connections to websites.
-  What you allow there counts for every program in such a shell.
+  the service makes the connections to websites for every shell with stand-ins.
+  What you allow there counts for every program in it.
 
 ## What it does not protect against
 
@@ -227,7 +286,7 @@ That line has to stay below every other line that changes `PATH`.
 ```sh
 # in the folder with the program
 ./secret install         # asks for your password
-secret uninstall         # takes everything away but your secrets
+secret uninstall         # takes everything away but your secrets, also from the files of your shells
 ```
 
 - `~/.config/secret/` belongs to the administrator.
@@ -235,7 +294,8 @@ secret uninstall         # takes everything away but your secrets
   the secrets,
   the rules and a folder for app passwords in it.
   A backup of your home folder copies all of it but the key.
-  Keep a copy of the key elsewhere.
+  `secret key` shows the key,
+  so that you can keep a copy elsewhere.
 - The secrets are in the format of [age](https://age-encryption.org/v1).
   `age --decrypt --identity key secrets/NAME.age` opens one without this program.
   It takes a recent `age`:
@@ -244,6 +304,7 @@ secret uninstall         # takes everything away but your secrets
   The service gives real values only to a program with that group.
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.
   The service ends after three hours without work.
+  An open connection and an open terminal with stand-ins count as work.
 
 Every choice behind this is in
 [the decision about the first version](../../../doc/decision/secret-store-first-version.md).

@@ -219,6 +219,9 @@ fn run_request_of(
                 path: path.to_string(),
             }
         }
+        // `Some("outputs")` constructs the presence variant of `Option<&str>` holding the mode word
+        // (its sibling is `None`); matching it starts the branch that builds the outputs run mode.
+        Some("outputs") => RunMode::Outputs,
         _ => return Err("the run request has an unknown mode".to_string()),
     };
     let outputs = match params["outputs"].as_str() {

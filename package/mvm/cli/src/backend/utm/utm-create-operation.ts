@@ -41,6 +41,7 @@ import {
 } from './utm-delete-after.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { utmAliasOf, } from './utm-host-lookup.ts';
+import { askUtmAndMacosMachineStates, } from './utm-macos-listing-states.ts';
 import { createMacosMachine, } from './utm-macos-machine.ts';
 import {
   ensureKeypair,
@@ -126,6 +127,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
   validateName(args.name,);
   if (args.image === 'macos') {
     return await createMacosMachine({
+      askStates: askUtmAndMacosMachineStates,
       ...(args.deleteAfter === undefined ? {} : { deleteAfter: args.deleteAfter, }),
       ...(args.host === undefined ? {} : { host: args.host, }),
       ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
@@ -196,6 +198,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
    A note written before anything starts: `machineId` is already the UUID.
    */
   const made = await beginHostMachine({
+    askStates: askUtmAndMacosMachineStates,
     backend: 'utm',
     endMachine: endUtmMachine,
     folder,

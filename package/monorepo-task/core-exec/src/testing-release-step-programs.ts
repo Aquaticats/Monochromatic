@@ -11,10 +11,13 @@
  */
 
 export * from './elf-needs-from-objdump.ts';
+export * from './ide-release-install-text.ts';
 export * from './ide-release-layout.ts';
 export * from './music-player-flatpak-repository-order.ts';
 export * from './ide-release-notes.ts';
+export * from './product-release-layout.ts';
 export * from './release-decision.ts';
 export * from './shell-word-as-printf-q.ts';
 export * from './site-publish-build-id.ts';
 export * from './site-publish-origin-wait.ts';
+export * from './system-monitor-release-install-text.ts';

@@ -276,7 +276,7 @@ impl Controller {
             return;
         }
         let was_playing: bool = self.audio.is_playing();
-        let seconds: f64 = self.audible_secs();
+        let seconds: f64 = self.place_to_save();
         if was_playing {
             // Pausing also writes the place.
             self.set_playing(false);

@@ -115,6 +115,11 @@ impl Rule for ConcatRule {
         return "concat";
     }
 
+    /// Writes the whole output file from its parts.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// What:
     ///  Evaluate each part to text and write the joined bytes.
     /// Why:
@@ -138,8 +143,17 @@ impl Rule for ConcatRule {
             content: joined.into_bytes(),
             mode: self.mode,
         };
+        // What: `self.output.clone()` copies the configured output path into a fresh owned `String`.
+        // Why: the plan owns its list of output paths past this call, while the rule only lends its field.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const outputs = [self.output];
+        // ```
+        let outputs = vec![self.output.clone()];
         return Ok(RulePlan {
             changes: vec![change],
+            outputs,
             warnings: Vec::new(),
             errors: Vec::new(),
         });

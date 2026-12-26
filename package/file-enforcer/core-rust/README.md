@@ -104,7 +104,7 @@ because a home directory has no ignore policy).
 - The ignore files are read through the `View`,
   after the drift is computed and before `write` revalidates,
   so a changed ignore file replans the run and `watch` watches it.
-  `explain` ignores the scope.
+  `explain` and `outputs` ignore the scope.
 - The filter acts on drift only.
   Planning,
   rule failures and warnings are unaffected;
@@ -148,7 +148,11 @@ registry.register("browserslist", Box::new(MyBuilder));
   which is what revalidation,
   `watch` and `explain` use,
   so a rule cannot hide an input and does not declare its inputs.
-- `plan` returns `RulePlan { changes, warnings }`.
+- `plan` returns `RulePlan { changes, outputs, warnings, errors }`.
+  `outputs` names every path the rule owns,
+  whether or not a change was planned,
+  so `outputs` lists conforming and missing files.
+  The rule's `whole_file` method says whether it writes the whole content of those paths.
   `Change` is `Write { path, content, mode }` (a `mode` of `None` keeps an existing file's mode),
   `Remove { path }`,
   `SetMode { path, mode }` or `RemoveDirectory { path }`.
@@ -364,7 +368,8 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
 - Requests are JSON-RPC 2.0 lines.
   `run` takes `mode` (`write`,
   `check`,
-  `explain`),
+  `explain`,
+  `outputs`),
   `configPath`,
   and `expectedDir` or `path`;
   an `explain` run requires a string `path`,
@@ -539,7 +544,8 @@ not by a time window.
 A watch connection keeps a cache between rounds;
 while a watch is attached,
 a client `check`,
-`write` or `explain` request shares that cache under the run lock,
+`write`,
+`explain` or `outputs` request shares that cache under the run lock,
 so a no-op write validates stamps instead of replanning every rule.
 In the repository's main checkout on 2026-12-21,
 with the watch attached,

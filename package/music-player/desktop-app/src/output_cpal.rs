@@ -949,10 +949,6 @@ mod windows;
 /// ```
 #[path = "output_cpal_judging.rs"]
 mod judging;
-/// The note code for an unavailable device,
-/// used on Windows and by the tests.
-#[cfg(any(target_os = "windows", test))]
-use judging::DEVICE_NOT_AVAILABLE;
 /// The Windows judging rules,
 /// re-exported for the Windows helpers and their tests.
 #[cfg(any(target_os = "windows", test))]
@@ -961,11 +957,17 @@ use judging::{
     default_output_changed,
     service_restarted,
 };
+/// The note codes for an unavailable device and for a stream whose output is another one now,
+/// used by name on Windows and by the tests.
+#[cfg(any(target_os = "windows", test))]
+use judging::{
+    DEVICE_NOT_AVAILABLE,
+    ROUTE_ENDED,
+};
 /// The judging rules that hold on every system,
 /// re-exported for this module.
 use judging::{
     NOTHING,
-    ROUTE_ENDED,
     ends_stream,
     note_for,
     pulled_out,

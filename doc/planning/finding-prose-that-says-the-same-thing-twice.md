@@ -168,17 +168,112 @@ for a new package that only reports and never blocks a commit.
 decided while starting the build:
 
 - The package is `package/duplicate-prose/cli`,
-  in TypeScript,
+  a Rust crate,
   and its command is `duplicate-prose`.
-  The owner reads TypeScript,
-  and it is fast enough:
-  comparing all 104969 passages by whole vectors on one thread would take about two hours,
-  and by the first 256 numbers of each vector on twelve threads about 3.5 minutes.
-  The forty nearest by those 256 numbers held 98 percent of the true five nearest,
-  which the whole vectors then pick out.
+  TypeScript was chosen first,
+  on the time of the search alone and because the owner reads it best.
+  The owner asked about memory and said that they read Rust too,
+  "just not as proficient".
+  Rust then did better on both counts,
+  as "Memory and time of the neighbour search" shows.
 - `file-enforcer` gets a command that lists every path it generates.
   Asking `file-enforcer explain` took about 0.2 seconds for each file with twelve calls at once,
   which is eight minutes for the live Markdown.
+
+### Memory and time of the neighbour search
+
+Measured on 2026-12-26 with 104969 vectors
+(the real ones of the test,
+repeated)
+and four threads,
+on a computer that was busy with other work.
+The times are scaled up from a few passages for each thread.
+
+- Rust,
+  every number of a vector kept as one byte,
+  all of it in memory:
+  108 to 109 MB at the peak,
+  1.6 to 2.3 minutes when built for this processor
+  and 3.1 to 3.6 minutes when built for any x86-64 processor.
+  It finds 99.5 percent of the true five nearest.
+- Rust,
+  the first 256 numbers in memory and whole vectors read from disk:
+  105 to 112 MB,
+  1.5 to 15.5 minutes.
+  The search itself takes under three of them;
+  the rest is reading,
+  which depends on how busy the disk is.
+- TypeScript,
+  in the same way:
+  247 to 250 MB,
+  6.9 to 14.7 minutes.
+
+**Written by Claude**:
+the tool keeps one byte for each number and never reads a vector from disk during the search.
+It uses four threads unless told otherwise.
+A test holds the peak memory at full size.
+
+### File format
+
+The owner asked for a standard format for the vectors.
+
+**Written by Claude**:
+everything that was paid for (vectors,
+reranker scores and the cost of each request) is kept in one SQLite file,
+as slopo does.
+A vector is a blob with one signed byte for each number,
+which is how [sqlite-vec](https://alexgarcia.xyz/sqlite-vec/api-reference.html) reads `int8` vectors,
+so common tools can open and search the file.
+
+- SQLite grows by a few passages at a time,
+  finds a vector by the hash of its text,
+  and survives a run that is cut off.
+  Reading whole vectors through it took 5 to 7 MB more memory than a plain file.
+- [safetensors](https://github.com/huggingface/safetensors) is a header followed by one block of numbers without gaps.
+  It suits a finished set of vectors:
+  adding one changes the header,
+  and it has nowhere to look up a text.
+
+### Which score decides
+
+**Written by Claude**,
+measured on 2026-12-26 with the 108 judged pairs.
+The averaged score of `rerank-2.5`,
+asked with the instruction,
+decides what is shown.
+The score of `rerank-3-lite` only picks what the second model reads.
+
+- The report on everything shows pairs from 0.72 up.
+  Of the 84 judged pairs that come from the repository it shows 18,
+  15 of them real,
+  and finds 15 of the 22 real ones.
+  Of the twelve hand-made rewordings it finds eight.
+  With `rerank-3-lite` from 0.8 up it would be 14 of 16,
+  14 of 22,
+  and one of twelve.
+- The check of a change shows pairs from 0.62 up:
+  29 pairs,
+  20 of them real,
+  and eleven of the twelve rewordings.
+
+The judged pairs were drawn in equal numbers from each band of scores,
+and low bands hold far more pairs,
+so the share of false pairs in real use will be higher than this near the cut-off.
+Claude judged one of these pairs differently on two readings,
+which shows how firm the labels are.
+
+### First real run
+
+On 2026-12-26 `duplicate-prose embed` gave all 95065 different texts of the repository a vector:
+98 requests,
+6879783 tokens,
+0.83 US dollars at list price,
+533 seconds.
+The file took 446 MB,
+because the table was declared `WITHOUT ROWID` and each row spilled into a page of its own.
+An ordinary table with an index takes 136 MB,
+measured with rows of the same size;
+the next schema version changes to it.
 
 ## Open
 

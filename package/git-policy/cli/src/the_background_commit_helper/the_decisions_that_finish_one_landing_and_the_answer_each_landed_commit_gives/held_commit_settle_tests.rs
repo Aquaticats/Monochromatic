@@ -974,9 +974,43 @@ fn held_pushes(git_dir: &Path) -> usize {
 fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs() {
     let (root, repo, context) = repository("held-settle-loser-keeps-records");
     let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
+<<<<<<< HEAD
     let moved_repo: PathBuf = repo.clone();
     let winner: String = held.new.clone();
     std::thread::scope(|_scope| {
+=======
+    let inside: GitContext = context.clone();
+    let record: Held = held.clone();
+    let (ready_sender, ready) = mpsc::channel::<()>();
+    let (let_go, let_go_wait) = mpsc::channel::<()>();
+    let (done_sender, done) = mpsc::channel::<()>();
+    let second_settled: std::sync::Arc<std::sync::Mutex<Option<Settled>>> =
+        std::sync::Arc::new(std::sync::Mutex::new(None));
+    let second_result = std::sync::Arc::clone(&second_settled);
+    std::thread::scope(|scope| {
+        let second = scope.spawn(move || {
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+                "held-after-readiness",
+                std::rc::Rc::new(move || {
+                    let _ = ready_sender.send(());
+                    let _ = let_go_wait.recv_timeout(Wait::from_secs(20));
+                }),
+            );
+            // This one stands for a settlement of an earlier release, which moves the branch without the index lock.
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::fail_at(
+                "held-waits-for-the-index-lock",
+            );
+            let settled: Settled = one(&inside, &record, Clearing::Never);
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear_failures();
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+            *second_result.lock().expect("the second result") = Some(settled);
+            let _ = done_sender.send(());
+        });
+        ready
+            .recv_timeout(Wait::from_secs(20))
+            .expect("the second settlement passed readiness");
+        let (go_sender, go_wait) = mpsc::channel::<()>();
+>>>>>>> 14169bef87a
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
             "held-before-the-branch-write",
             std::rc::Rc::new(move || {

@@ -126,24 +126,36 @@ const world = JSON.parse(fs.readFileSync(file, 'utf8'))
 if (world.silent) { setTimeout(() => {}, 300000) } else {
   const rows = world.rows ?? []
   const cmd = args[0]
+  const uuid = args[1]
   if (cmd === 'list') {
     let text = 'UUID                                 Status   Name\\n'
     for (const row of rows) text += row.uuid + ' ' + row.status + ' ' + row.name + '\\n'
     process.stdout.write(text)
+  } else if (cmd === 'start') {
+    const row = rows.find((r) => r.uuid === uuid)
+    if (world.failStart) { process.stderr.write('start refused by stand-in\\n'); process.exitCode = 1 } else if (!row) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
+      row.status = 'started'
+      fs.writeFileSync(file, JSON.stringify(world))
+    }
+  } else if (cmd === 'status') {
+    const row = rows.find((r) => r.uuid === uuid)
+    if (!row) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
+      process.stdout.write(row.status + '\\n')
+    }
   } else if (cmd === 'stop') {
-    const row = rows.find((r) => r.uuid === args[1])
+    const row = rows.find((r) => r.uuid === uuid)
     if (!row) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
       row.status = 'stopped'
       fs.writeFileSync(file, JSON.stringify(world))
     }
   } else if (cmd === 'delete') {
-    const at = rows.findIndex((r) => r.uuid === args[1])
+    const at = rows.findIndex((r) => r.uuid === uuid)
     if (world.failDelete) { process.stderr.write('delete refused by stand-in\\n'); process.exitCode = 1 } else if (at === -1) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
       rows.splice(at, 1)
       fs.writeFileSync(file, JSON.stringify(world))
     }
   } else if (cmd === 'ip-address') {
-    process.stdout.write('192.0.2.10\\n')
+    process.stdout.write((world.address ?? '192.0.2.10') + '\\n')
   }
 }
 `;
@@ -155,12 +167,32 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
     utmctl,
     { mode: 0o755, },
   );
+  // open registers the bundle's plist identity in the stand-in list, as UTM does.
   await writeFile(
     join(
       bin,
       'open',
     ),
-    '#!/bin/sh\nexit 0\n',
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const state = process.env.MVM_FAKE_SSH_STATE
+const args = process.argv.slice(2)
+const bundle = args[args.length - 1]
+try {
+  const plist = fs.readFileSync(path.join(bundle, 'config.plist'), 'utf8')
+  const uuid = (plist.match(/<key>UUID<\\/key><string>([^<]+)<\\/string>/) || [])[1]
+  const name = (plist.match(/<key>Name<\\/key><string>([^<]+)<\\/string>/) || [])[1]
+  if (uuid) {
+    const file = path.join(state, 'utm.json')
+    const world = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const rows = world.rows ?? []
+    if (!rows.some((r) => r.uuid === uuid)) rows.push({ uuid, status: 'stopped', name: name || 'mvm-base' })
+    world.rows = rows
+    fs.writeFileSync(file, JSON.stringify(world))
+  }
+} catch {}
+`,
     { mode: 0o755, },
   );
   await writeFile(
@@ -171,12 +203,79 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
     '#!/bin/sh\nexit 0\n',
     { mode: 0o755, },
   );
+  // hdiutil makes the requested output file, as makehybrid -o writes its ISO.
   await writeFile(
     join(
       bin,
       'hdiutil',
     ),
-    '#!/bin/sh\nexit 0\n',
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+const at = args.indexOf('-o')
+if (at !== -1 && args[at + 1]) {
+  const out = args[at + 1]
+  fs.mkdirSync(path.dirname(out), { recursive: true })
+  fs.writeFileSync(out, 'iso')
+}
+`,
+    { mode: 0o755, },
+  );
+  // shasum prints the sha256 the image file holds, as shasum -a 256 does.
+  await writeFile(
+    join(
+      bin,
+      'shasum',
+    ),
+    `#!/usr/bin/env node
+const crypto = require('node:crypto')
+const fs = require('node:fs')
+const args = process.argv.slice(2)
+const file = args[args.length - 1]
+const hash = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+process.stdout.write(hash + '  ' + file + '\\n')
+`,
+    { mode: 0o755, },
+  );
+  // clang builds the qemu-img helper stand-in, which writes the converted disk image.
+  await writeFile(
+    join(
+      bin,
+      'clang',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const args = process.argv.slice(2)
+const at = args.indexOf('-o')
+if (at === -1) process.exit(2)
+fs.writeFileSync(args[at + 1], "#!/bin/sh\\nfor last; do :; done\\nmkdir -p \\"$(dirname \\"$last\\")\\"\\nprintf disk > \\"$last\\"\\n", { mode: 0o755 })
+`,
+    { mode: 0o755, },
+  );
+  // curl answers Canonical's image and checksum files so the build script runs offline.
+  await writeFile(
+    join(
+      bin,
+      'curl',
+    ),
+    `#!/usr/bin/env node
+const crypto = require('node:crypto')
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+const out = args[args.indexOf('-o') + 1]
+const url = args[args.length - 1]
+fs.mkdirSync(path.dirname(out), { recursive: true })
+if (url.endsWith('SHA256SUMS')) {
+  const image = path.join(path.dirname(out), 'noble-server-cloudimg-arm64.img')
+  const bytes = fs.existsSync(image) ? fs.readFileSync(image) : Buffer.from('fake-image')
+  const hash = crypto.createHash('sha256').update(bytes).digest('hex')
+  fs.writeFileSync(out, hash + '  noble-server-cloudimg-arm64.img\\n')
+} else {
+  fs.writeFileSync(out, 'fake-image')
+}
+`,
     { mode: 0o755, },
   );
   // cp ignores macOS's -c clone flag and copies recursively, so a maker script
@@ -270,7 +369,8 @@ try {
 `,
     { mode: 0o755, },
   );
-  // swiftc writes an executable stand-in helper that runs the helper fixture.
+  // swiftc writes an executable stand-in helper that runs the helper fixture,
+  // or the EFI variable store helper stand-in when its source is efi-store.swift.
   await writeFile(
     join(
       bin,
@@ -283,7 +383,9 @@ const args = process.argv.slice(2)
 const out = args[args.indexOf('-o') + 1]
 fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'swiftc-calls.jsonl'), JSON.stringify(args) + '\\n')
 const newline = String.fromCharCode(10)
-const script = ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' "$@"'].join(newline) + newline
+const script = args.includes('efi-store.swift')
+  ? ['#!/bin/sh', 'mkdir -p "$(dirname "$1")"', 'printf efi > "$1"'].join(newline) + newline
+  : ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' "$@"'].join(newline) + newline
 fs.writeFileSync(out, script, { mode: 0o755 })
 `,
     { mode: 0o755, },

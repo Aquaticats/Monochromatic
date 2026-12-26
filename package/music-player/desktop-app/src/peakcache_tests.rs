@@ -43,13 +43,14 @@ fn exact(gain: f32) -> Decision {
 }
 
 // What:     `fn wait_for_decision(cache: &CacheHandle, key: u64) -> Option<Decision>`. Poll the
-//           cache until the key appears, up to ~2s.
+//           cache until the key appears or the wait counts as a hang.
 // Why:      `upsert` is fire-and-forget, so the row may not be committed on the first read.
 fn wait_for_decision(
     cache: &CacheHandle,
     path: &std::path::Path,
 ) -> Option<Decision> {
-    for _ in 0..100 {
+    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    while std::time::Instant::now() < hang {
         if let Some(decision) = cache.get_path(path) {
             return Some(decision);
         }

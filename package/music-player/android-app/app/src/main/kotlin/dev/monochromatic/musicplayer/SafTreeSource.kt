@@ -411,7 +411,7 @@ object SafTreeSource {
         onBatch = onBatch,
         listed = listed,
         startDocumentId = startDocumentId,
-        askers = FOLDER_ASKERS,
+        askers = folderAskersOf(treeUri),
     )
 
     /**

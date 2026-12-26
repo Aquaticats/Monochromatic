@@ -12,6 +12,7 @@
 //! - `becoming_the_administrator.rs`
 //! - `asking_the_service.rs`
 //! - `starting_a_shell.rs`
+//! - `settling_into_a_terminal.rs`
 //! - `running_a_program.rs`
 //! - `looking_at_the_store.rs`
 //! - `whether_another_secret_comes_first.rs`
@@ -19,6 +20,9 @@
 //! - `reading_a_hidden_value.rs`
 //! - `changing_a_secret.rs`
 //! - `changing_the_rules.rs`
+//! - `choosing_from_a_list.rs`
+//! - `settings_files_of_shells.rs`
+//! - `offering_to_every_shell.rs`
 //! - `who_started_this.rs`
 //! - `secrets_for_apps.rs`
 //! - `command_line.rs`
@@ -31,6 +35,7 @@
 //! export * from './becoming_the_administrator';
 //! export * from './asking_the_service';
 //! export * from './starting_a_shell';
+//! export * from './settling_into_a_terminal';
 //! export * from './running_a_program';
 //! export * from './looking_at_the_store';
 //! export * from './whether_another_secret_comes_first';
@@ -38,6 +43,9 @@
 //! export * from './reading_a_hidden_value';
 //! export * from './changing_a_secret';
 //! export * from './changing_the_rules';
+//! export * from './choosing_from_a_list';
+//! export * from './settings_files_of_shells';
+//! export * from './offering_to_every_shell';
 //! export * from './who_started_this';
 //! export * from './secrets_for_apps';
 //! export * from './command_line';
@@ -60,6 +68,10 @@ pub mod asking_the_service;
 /// `secret shell`.
 pub mod starting_a_shell;
 
+/// `secret init fish`,
+/// and the same for other shells.
+pub mod settling_into_a_terminal;
+
 /// `secret run`.
 pub mod running_a_program;
 
@@ -81,6 +93,15 @@ pub mod changing_a_secret;
 
 /// `secret rules`.
 pub mod changing_the_rules;
+
+/// A list in which a person ticks what they want.
+pub mod choosing_from_a_list;
+
+/// The files that shells read when a terminal opens.
+pub mod settings_files_of_shells;
+
+/// `secret init`.
+pub mod offering_to_every_shell;
 
 /// Which program started this command.
 pub mod who_started_this;

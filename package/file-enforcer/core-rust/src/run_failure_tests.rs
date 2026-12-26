@@ -85,6 +85,11 @@ impl Rule for ChurningRule {
         return "concat";
     }
 
+    /// The churning rule writes its whole output.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// Read the input,
     /// then change it so the engine's revalidation sees a different file.
     fn plan(
@@ -102,6 +107,7 @@ impl Rule for ChurningRule {
         };
         return Ok(RulePlan {
             changes: vec![change],
+            outputs: vec!["copy.txt".to_string()],
             warnings: Vec::new(),
             errors: Vec::new(),
         });

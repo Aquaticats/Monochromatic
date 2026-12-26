@@ -47,7 +47,7 @@ export type MutantStatus =
  Candidate replacement produced by one operator for one AST node,
  before identity assignment.
  
- Offsets are UTF-16 string indices as returned by yuku-parser's JS
+ Offsets are UTF-16 string indices as returned by yuku's JS
  bindings (probe-verified on astral characters), so
  `source.slice(start, end)` is exact.
  */

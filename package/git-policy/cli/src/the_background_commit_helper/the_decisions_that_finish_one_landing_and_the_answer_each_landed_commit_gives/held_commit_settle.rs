@@ -277,10 +277,11 @@ fn one_for(
     //  nothing can stage between that look and the installation (`index_lock_of`).
     let mut lock: Option<crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock> =
         index_lock_of(held, &intent);
-    if lock.is_none() {
+    // A control lets a settlement go on without the lock here, as one of an earlier release does.
+    if lock.is_none() && !crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::fails("held-waits-for-the-index-lock") {
         // Another program took the index lock since the readiness look. The branch and the index move together or not
         //  at all: a branch that moved alone would show the person their own commit as a staged change back.
-        let index_lock: PathBuf = lock_path_of(held.index.as_path());
+        let index_lock: PathBuf = lock_path_of(intent.index.as_path());
         if index_lock.symlink_metadata().is_ok() {
             return Settled::WaitsForLocks(vec![index_lock]);
         }
