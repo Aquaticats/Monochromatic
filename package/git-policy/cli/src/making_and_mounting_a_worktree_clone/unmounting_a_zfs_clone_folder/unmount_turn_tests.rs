@@ -26,6 +26,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     StagingCall,
     StagingCallRefusal,
 };
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_control::RecordingCalls;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_checks::ExpectedMount;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn::unmount_the_clone;
@@ -694,4 +695,448 @@ fn a_preflight_that_refuses_stops_the_turn_before_the_unmount() {
         "{outcome:?}"
     );
     assert!(!calls.ran(StagingCall::Unmount));
+}
+
+/// The real staging calls,
+/// with the slot exchanged between the pre-call table read and the unmount.
+struct SwapAtPreCall {
+    slot_path: PathBuf,
+    moved_path: PathBuf,
+    other_path: PathBuf,
+    expected_mount_id: u64,
+    kind: SwapKind,
+    tables_read: std::cell::Cell<usize>,
+}
+
+/// What the control does to the slot after the pre-call table read.
+#[derive(Clone, Copy)]
+enum SwapKind {
+    LinkToOther,
+    FolderOnly,
+    AnotherMount,
+}
+
+fn mount_tmpfs(
+    source: &str,
+    target: &Path,
+) {
+    use std::os::unix::ffi::OsStrExt;
+    let source_text: std::ffi::CString =
+        std::ffi::CString::new(source).expect("the source holds no NUL");
+    let target_text: std::ffi::CString =
+        std::ffi::CString::new(target.as_os_str().as_bytes()).expect("the target holds no NUL");
+    let filesystem: std::ffi::CString =
+        std::ffi::CString::new("tmpfs").expect("the type holds no NUL");
+    // SAFETY: every pointer is this call's own and outlives it, and the mount lives only in this namespace.
+    let mounted: libc::c_int = unsafe {
+        libc::mount(
+            source_text.as_ptr(),
+            target_text.as_ptr(),
+            filesystem.as_ptr(),
+            libc::MS_NOSUID | libc::MS_NODEV,
+            std::ptr::null(),
+        )
+    };
+    assert_eq!(
+        mounted,
+        0,
+        "the control's tmpfs mounts at {}: {}",
+        target.display(),
+        std::io::Error::last_os_error()
+    );
+}
+
+fn move_mount_path(
+    from: &Path,
+    to: &Path,
+) {
+    use std::os::unix::ffi::OsStrExt;
+    let from_text: std::ffi::CString =
+        std::ffi::CString::new(from.as_os_str().as_bytes()).expect("the source holds no NUL");
+    let to_text: std::ffi::CString =
+        std::ffi::CString::new(to.as_os_str().as_bytes()).expect("the target holds no NUL");
+    // SAFETY: both paths outlive the call and name entries of this namespace.
+    let moved: libc::c_long = unsafe {
+        libc::syscall(
+            libc::SYS_move_mount,
+            libc::AT_FDCWD,
+            from_text.as_ptr(),
+            libc::AT_FDCWD,
+            to_text.as_ptr(),
+            0,
+        )
+    };
+    assert_eq!(
+        moved,
+        0,
+        "the control moves the mount from {} to {}: {}",
+        from.display(),
+        to.display(),
+        std::io::Error::last_os_error()
+    );
+}
+
+fn detach_mount(path: &Path) {
+    use std::os::unix::ffi::OsStrExt;
+    let text: std::ffi::CString =
+        std::ffi::CString::new(path.as_os_str().as_bytes()).expect("the path holds no NUL");
+    // SAFETY: the path outlives the call; a detach only takes this namespace's mount away.
+    let _detached: libc::c_int = unsafe { libc::umount2(text.as_ptr(), libc::MNT_DETACH) };
+}
+
+impl SwapAtPreCall {
+    fn exchange_the_slot(&self) {
+        move_mount_path(self.slot_path.as_path(), self.moved_path.as_path());
+        match self.kind {
+            SwapKind::LinkToOther => {
+                std::fs::remove_dir(self.slot_path.as_path())
+                    .expect("the moved mount's folder is removed");
+                std::os::unix::fs::symlink(self.other_path.as_path(), self.slot_path.as_path())
+                    .expect("the link to the other mount stands at the slot");
+            }
+            SwapKind::FolderOnly => {}
+            SwapKind::AnotherMount => {
+                mount_tmpfs("other/clone", self.slot_path.as_path());
+            }
+        }
+    }
+}
+
+impl StagingCalls for SwapAtPreCall {
+    fn bind_the_folder(
+        &self,
+        folder: &std::fs::File,
+        cache: &std::fs::File,
+        name: &std::ffi::OsStr,
+    ) -> Result<std::fs::File, StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.bind_the_folder(folder, cache, name);
+    }
+
+    fn make_private(
+        &self,
+        bind: &std::fs::File,
+    ) -> Result<(), StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.make_private(bind);
+    }
+
+    fn move_clone(
+        &self,
+        clone: &std::fs::File,
+        bind: &std::fs::File,
+    ) -> Result<(), StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.move_clone(clone, bind);
+    }
+
+    fn unmount_top(
+        &self,
+        held: &std::fs::File,
+    ) -> Result<(), StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.unmount_top(held);
+    }
+
+    fn unmount_at_slot(
+        &self,
+        parent: &std::fs::File,
+        slot: &str,
+    ) -> Result<(), StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.unmount_at_slot(parent, slot);
+    }
+
+    fn name_handle(
+        &self,
+        folder: &std::fs::File,
+    ) -> Result<(i32, Vec<u8>), StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.name_handle(folder);
+    }
+
+    fn open_from_handle(
+        &self,
+        cache: &std::fs::File,
+        handle_type: i32,
+        handle: &[u8],
+    ) -> Result<std::fs::File, StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.open_from_handle(cache, handle_type, handle);
+    }
+
+    fn open_by_name(
+        &self,
+        cache: &std::fs::File,
+        name: &std::ffi::OsStr,
+    ) -> Result<std::fs::File, StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.open_by_name(cache, name);
+    }
+
+    fn mount_id(
+        &self,
+        file: &std::fs::File,
+    ) -> Result<u64, StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.mount_id(file);
+    }
+
+    fn observed_path(
+        &self,
+        file: &std::fs::File,
+    ) -> Result<PathBuf, StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.observed_path(file);
+    }
+
+    fn mount_facts(
+        &self,
+        mount_id: u64,
+    ) -> Result<MountFacts, StagingCallRefusal> {
+        let mut facts: MountFacts = super::staging_calls::LiveStagingCalls.mount_facts(mount_id)?;
+        if facts.mount_id == self.expected_mount_id {
+            facts.filesystem_type = String::from("zfs");
+        }
+        return Ok(facts);
+    }
+
+    fn mount_table(&self) -> Result<Vec<MountFacts>, StagingCallRefusal> {
+        let table: Vec<MountFacts> = super::staging_calls::LiveStagingCalls.mount_table()?;
+        let read: usize = self.tables_read.get();
+        self.tables_read.set(read + 1);
+        if read == 0 {
+            self.exchange_the_slot();
+        }
+        return Ok(table);
+    }
+
+    fn namespace_pair(&self) -> Result<(u64, u64), StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.namespace_pair();
+    }
+
+    fn boot(&self) -> Result<String, StagingCallRefusal> {
+        return super::staging_calls::LiveStagingCalls.boot();
+    }
+}
+
+/// The real turn over a tmpfs clone whose slot is exchanged before its unmount call.
+fn run_the_exchanged_slot(
+    name: &str,
+    kind: SwapKind,
+) -> (UnmountOutcome, Fixture, PathBuf, PathBuf, u64) {
+    let fixture: Fixture = fixture(name);
+    let slot_path: PathBuf = fixture.expected.canonical_slot.clone();
+    let parent_path: PathBuf = slot_path
+        .parent()
+        .expect("the slot hangs in the worktrees folder")
+        .to_path_buf();
+    let moved_path: PathBuf = parent_path.join("moved");
+    let other_path: PathBuf = fixture.checkout.join("other");
+    std::fs::create_dir_all(moved_path.as_path()).expect("the moved folder is made");
+    std::fs::create_dir_all(other_path.as_path()).expect("the other folder is made");
+    mount_tmpfs("pool/clones/one", slot_path.as_path());
+    mount_tmpfs("other/clone", other_path.as_path());
+    let slot_file: std::fs::File =
+        std::fs::File::open(slot_path.as_path()).expect("the mounted slot opens");
+    let parent_file: std::fs::File =
+        std::fs::File::open(parent_path.as_path()).expect("the worktrees folder opens");
+    let calls_for_reads: super::staging_calls::LiveStagingCalls =
+        super::staging_calls::LiveStagingCalls;
+    let mount_id: u64 = calls_for_reads
+        .mount_id(&slot_file)
+        .expect("the clone mount's number reads");
+    let parent_mount_id: u64 = calls_for_reads
+        .mount_id(&parent_file)
+        .expect("the parent's mount number reads");
+    let facts: std::fs::Metadata = slot_file.metadata().expect("the slot's metadata reads");
+    let table: Vec<MountFacts> = calls_for_reads
+        .mount_table()
+        .expect("the real mount table reads");
+    let canonical_slot: PathBuf = table
+        .iter()
+        .find(|row| return row.mount_id == mount_id)
+        .map(|row| return row.mount_point.clone())
+        .expect("the clone mount's row is in the real table");
+    let other_id: u64 = {
+        let other_file: std::fs::File =
+            std::fs::File::open(other_path.as_path()).expect("the other mount opens");
+        calls_for_reads
+            .mount_id(&other_file)
+            .expect("the other mount's number reads")
+    };
+    let mut expected: ExpectedMount = fixture.expected.clone();
+    expected.mount_id = mount_id;
+    expected.parent_mount_id = parent_mount_id;
+    expected.device = {
+        use std::os::unix::fs::MetadataExt;
+        facts.dev()
+    };
+    expected.inode = {
+        use std::os::unix::fs::MetadataExt;
+        facts.ino()
+    };
+    expected.canonical_slot = canonical_slot.clone();
+    expected.source = String::from("pool/clones/one");
+    let calls: SwapAtPreCall = SwapAtPreCall {
+        slot_path: slot_path.clone(),
+        moved_path: moved_path.clone(),
+        other_path: other_path.clone(),
+        expected_mount_id: mount_id,
+        kind,
+        tables_read: std::cell::Cell::new(0),
+    };
+    let walk = super::slot_walk_calls::LiveSlotWalk;
+    let guids = FakeGuids {
+        guid: guid(),
+    };
+    let outcome: UnmountOutcome = unmount_the_clone(&UnmountRequest {
+        checkout: fixture.checkout.as_path(),
+        slot: "one",
+        nonce: &the_nonce(),
+        expected: &expected,
+        slot_identity: &fixture.slot_identity,
+        pin: &fixture.pin,
+        cache: &fixture.cache,
+        cache_path: fixture.cache_path.as_path(),
+        boot: "this-boot",
+        calls: &calls,
+        walk: &walk,
+        guids: &guids,
+        force: None,
+        preflight: None,
+    });
+    return (outcome, fixture, moved_path, other_path, other_id);
+}
+
+/// The real unmount refuses a link at the slot,
+/// names what stands there and where the clone is,
+/// and the other mount stands.
+/// Without `UMOUNT_NOFOLLOW` the kernel follows the link and unmounts it.
+#[test]
+fn the_slot_link_to_another_mount_is_refused_and_the_other_mount_stands() {
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
+        "CLI_GIT_UNMOUNT_TURN_LINK_ROOT",
+        "making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn::tests::the_slot_link_to_another_mount_is_refused_and_the_other_mount_stands",
+    ) {
+        return;
+    }
+    let (outcome, _fixture, moved_path, other_path, other_id): (
+        UnmountOutcome,
+        Fixture,
+        PathBuf,
+        PathBuf,
+        u64,
+    ) = run_the_exchanged_slot("unmount-turn-real-link", SwapKind::LinkToOther);
+    let other_file: std::fs::File =
+        std::fs::File::open(other_path.as_path()).expect("the other mount opens");
+    let calls: super::staging_calls::LiveStagingCalls = super::staging_calls::LiveStagingCalls;
+    let other_after: u64 = calls
+        .mount_id(&other_file)
+        .expect("the other mount's number reads");
+    assert_eq!(
+        other_after, other_id,
+        "the other mount stands after the call"
+    );
+    match &outcome {
+        UnmountOutcome::Retained {
+            step,
+            errno,
+            said,
+            ..
+        } => {
+            assert_eq!(step, "unmount", "{outcome:?}");
+            assert_eq!(*errno, libc::EINVAL, "{outcome:?}");
+            assert!(
+                said.contains("Nothing was unmounted"),
+                "the turn says nothing was unmounted: {said}"
+            );
+            assert!(
+                said.contains("symbolic link"),
+                "the turn says a link stands at the slot: {said}"
+            );
+            assert!(
+                said.contains(&moved_path.display().to_string()),
+                "the turn says where the clone's mount is: {said}"
+            );
+        }
+        other => panic!("a link at the slot is refused by the unmount, and this is {other:?}"),
+    }
+    detach_mount(other_path.as_path());
+    detach_mount(moved_path.as_path());
+}
+
+/// The real unmount refuses a plain folder the account put at the slot while the clone mount stands elsewhere.
+#[test]
+fn a_swapped_folder_at_the_slot_is_refused_and_names_what_stands_there() {
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
+        "CLI_GIT_UNMOUNT_TURN_FOLDER_ROOT",
+        "making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn::tests::a_swapped_folder_at_the_slot_is_refused_and_names_what_stands_there",
+    ) {
+        return;
+    }
+    let (outcome, _fixture, moved_path, other_path, _other_id): (
+        UnmountOutcome,
+        Fixture,
+        PathBuf,
+        PathBuf,
+        u64,
+    ) = run_the_exchanged_slot("unmount-turn-real-folder", SwapKind::FolderOnly);
+    match &outcome {
+        UnmountOutcome::Retained {
+            step,
+            errno,
+            said,
+            ..
+        } => {
+            assert_eq!(step, "unmount", "{outcome:?}");
+            assert_eq!(*errno, libc::EINVAL, "{outcome:?}");
+            assert!(
+                said.contains("Nothing was unmounted"),
+                "the turn says nothing was unmounted: {said}"
+            );
+            assert!(
+                said.contains("a folder"),
+                "the turn says a folder stands at the slot: {said}"
+            );
+            assert!(
+                said.contains(&moved_path.display().to_string()),
+                "the turn says where the clone's mount is: {said}"
+            );
+        }
+        other => panic!("a swapped folder is refused by the unmount, and this is {other:?}"),
+    }
+    detach_mount(other_path.as_path());
+    detach_mount(moved_path.as_path());
+}
+
+/// Another mount on the slot after the table read is caught by the check after the call,
+/// never reported as the clone unmounted.
+#[test]
+fn another_mount_at_the_slot_after_the_read_is_not_reported_as_unmounted() {
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
+        "CLI_GIT_UNMOUNT_TURN_OTHER_ROOT",
+        "making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn::tests::another_mount_at_the_slot_after_the_read_is_not_reported_as_unmounted",
+    ) {
+        return;
+    }
+    let (outcome, _fixture, moved_path, other_path, _other_id): (
+        UnmountOutcome,
+        Fixture,
+        PathBuf,
+        PathBuf,
+        u64,
+    ) = run_the_exchanged_slot("unmount-turn-real-other", SwapKind::AnotherMount);
+    match &outcome {
+        UnmountOutcome::Retained {
+            step,
+            said,
+            ..
+        } => {
+            assert_eq!(step, "post-unmount", "{outcome:?}");
+            assert!(
+                said.contains("Nothing is reported as unmounted"),
+                "the turn refuses the answer it cannot confirm: {said}"
+            );
+            assert!(
+                said.contains(&moved_path.display().to_string()),
+                "the turn says where the clone's mount still stands: {said}"
+            );
+        }
+        other => {
+            panic!("another mount at the slot is caught after the call, and this is {other:?}")
+        }
+    }
+    detach_mount(other_path.as_path());
+    detach_mount(moved_path.as_path());
 }

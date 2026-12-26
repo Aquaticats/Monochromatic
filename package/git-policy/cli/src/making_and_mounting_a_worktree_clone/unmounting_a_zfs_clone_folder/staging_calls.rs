@@ -222,8 +222,11 @@ impl StagingCalls for LiveStagingCalls {
         slot: &str,
     ) -> Result<(), StagingCallRefusal> {
         let named: CString = slot_descriptor_path(parent, slot)?;
+        // The last component is the account's slot name, so the kernel follows a symbolic link there
+        // unless `UMOUNT_NOFOLLOW` is passed; with the flag a link at the slot stays in place and
+        // `umount2` answers `EINVAL` because the link is not a mount root (`fs/namespace.c`).
         // SAFETY: `named` outlives the call, and no flag asks for force or lazy detach.
-        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), 0) };
+        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), libc::UMOUNT_NOFOLLOW) };
         return if taken == 0 {
             Ok(())
         } else {
