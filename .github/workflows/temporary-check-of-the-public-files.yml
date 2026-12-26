@@ -1,0 +1,44 @@
+name: temporary-check-of-the-public-files
+
+# The job verify-published of music-player-release.yml alone, against the release that is already public.
+# Deleted before the change lands.
+
+on:
+  push:
+    branches:
+      - fix/music-player-release-the-check-of-the-public-files-runs-on-our-node
+
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  verify-published:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: '0.2.0'
+      TAG: music-player-v0.2.0
+      REPO: ${{ github.repository }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    # The runner's own node is older than the pinned one and stops at `await using` in the check's programs, as the first
+    # release with this job showed (run 51951776237).
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+
+    - name: Install Flatpak, a headless compositor and GnuPG
+      env:
+        LIBRARIES: flatpak weston dbus dbus-user-session gnupg ca-certificates curl
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+    - name: Check the published release
+      run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts
