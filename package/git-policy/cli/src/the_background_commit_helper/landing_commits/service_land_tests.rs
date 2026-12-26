@@ -4455,7 +4455,7 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
             world.repo.as_path(),
             &["show", format!("HEAD~1:{file}").as_str()]
         ),
-        "first\n",
+        "first",
         "the first commit keeps its own content"
     );
     assert_eq!(
@@ -4463,7 +4463,7 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
             world.repo.as_path(),
             &["show", format!("HEAD:{file}").as_str()]
         ),
-        "first\nsecond\n",
+        "first\nsecond",
         "the second commit keeps its own content"
     );
     remove(world.root.as_path());
