@@ -494,6 +494,60 @@ fn a_moved_directory_matching_the_manifest_is_accepted_and_its_edits_keep_the_tr
     remove(root.as_path());
 }
 
+/// What:
+///  A manifest somebody changed after the leave-out record was published keeps the tree.
+/// Why:
+///  The record binds the manifest's bytes by their SHA-256 hash,
+///  so a manifest rewritten after the leave-out is refused before its identities are believed.
+#[test]
+fn a_changed_manifest_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-changed-manifest");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    let trash_name = String::from("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+    let trash_path = clone.join(".claude/cli-git-trash").join(trash_name.as_str());
+    std::fs::create_dir_all(trash_path.as_path()).expect("trash");
+    let fresh_identity = identity_at(
+        &open_root(fresh.as_path()).expect("fresh opens"),
+        std::ffi::OsStr::new("dir"),
+    )
+    .expect("fresh dir identity");
+    std::fs::rename(clone.join("dir").as_path(), trash_path.join("d0"))
+        .expect("move dir into trash");
+    let trash_dir_identity = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(
+        &std::fs::File::open(trash_path.as_path()).expect("trash opens"),
+    )
+    .expect("trash identity");
+    let manifest = TrashManifest {
+        name: trash_name.clone(),
+        trash: trash_dir_identity,
+        entries: vec![fresh_identity],
+        kept: true,
+        copied_git: None,
+        inherited: 0,
+    };
+    worktree_trash_own_manifest::write(clone.as_path(), &manifest).expect("manifest");
+    publish_left_out_changes(
+        home.as_path(),
+        "topic",
+        &nonce,
+        clone.as_path(),
+        Some(&manifest),
+    )
+    .expect("left-out record");
+    let manifest_path = trash_path.join(".manifest");
+    let mut changed = std::fs::read(manifest_path.as_path()).expect("manifest bytes");
+    changed.push(b';');
+    std::fs::write(manifest_path.as_path(), changed.as_slice()).expect("changed manifest");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a changed manifest keeps the tree");
+    assert!(
+        refused.contains("changed since the leave-out recorded it"),
+        "{refused}"
+    );
+    remove(root.as_path());
+}
+
 /// A restore record names a written path and its recorded stat data.
 #[test]
 fn a_restore_record_accepts_only_the_recorded_path_and_stat() {
