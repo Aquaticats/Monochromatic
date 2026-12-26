@@ -713,8 +713,8 @@ object MediaStoreSource {
     // What:     `internal fun mediaStoreTrackName(rawName: String?): String?` declares a
     //           module-visible helper. `String?` means a `String` or null; the return is also
     //           nullable so the caller can use one Elvis `?: continue` for every unusable row.
-    // Why:      Keep the cursor loop to one jump statement while still dropping missing names and
-    //           AppleDouble `._` sidecars before track construction.
+    // Why:      Keep the cursor loop to one jump statement while still dropping missing, blank and
+    //           AppleDouble `._` sidecar names before track construction.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -722,7 +722,7 @@ object MediaStoreSource {
     //   // ...body below...
     // }
     // ```
-    /** Clean MediaStore display name, or null when the row should be skipped. */
+    /** Clean MediaStore display name, or null when the row has no usable name and should be skipped. */
     internal fun mediaStoreTrackName(rawName: String?): String? {
         // What:     `if (rawName == null) { return null }` checks for a missing display name.
         // Why:      Rows without names cannot produce display paths or sidecar decisions.
@@ -732,6 +732,16 @@ object MediaStoreSource {
         // if (rawName === null) return null;
         // ```
         if (rawName == null) {
+            return null
+        }
+        // What:     `if (rawName.isBlank()) { return null }` drops empty and whitespace-only names.
+        // Why:      A blank name would make a display path end in a separator, which the path splitters read as a folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (rawName.trim() === "") return null;
+        // ```
+        if (rawName.isBlank()) {
             return null
         }
         // What:     `if (isAppleDoubleSidecar(rawName)) { return null }` calls the shared

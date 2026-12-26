@@ -97,4 +97,11 @@ class MediaStoreSourceTest {
         // ```
         assertEquals("song.mp3", MediaStoreSource.mediaStoreTrackName("song.mp3"))
     }
+
+    /** A blank or whitespace-only display name names no file, so the row is skipped like a missing name. */
+    @Test
+    fun mediaStoreTrackNameDropsBlankNames() {
+        assertNull(MediaStoreSource.mediaStoreTrackName(""))
+        assertNull(MediaStoreSource.mediaStoreTrackName("   "))
+    }
 }
