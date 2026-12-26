@@ -522,7 +522,7 @@ pub fn leave_outs_from_kept_list_and_changes(
         }
         match change.kind {
             ChangeKind::Created => new_roots.push(change.relative.clone()),
-            ChangeKind::Renamed => {}
+            ChangeKind::Renamed => new_roots.push(change.relative.clone()),
             ChangeKind::Modified | ChangeKind::Removed => {}
         }
     }
