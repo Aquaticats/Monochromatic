@@ -4732,7 +4732,7 @@ impl Fixture {
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
         let child: Child = spawn_owned(&mut command).expect("the add starts");
-        let _held: String = wait_for_waiting_change(self, &child, release.as_path(), "");
+        let _held: String = wait_for_waiting_change(self, &fixture, &child, release.as_path(), "");
         self.save_and_commit_the_proof_retry_file(
             format!("written before the refused settle at {slot}\n").as_bytes(),
             format!("write before a refused settle at {slot}").as_str(),
