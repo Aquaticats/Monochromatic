@@ -72,7 +72,9 @@ suspend fun <Step> runPassPerStep(
                     synchronized(lock) {
                         /** Step already waiting, or [NoStep] when the next pass may start at once. */
                         val waiting: Any = pending
-                        pending = if (waiting === NoStep) step else combine(waiting as Step, step)
+                        /** Step to hold for the next pass. */
+                        val chosen: Any = if (waiting === NoStep) step else combine(waiting as Step, step)
+                        pending = chosen
                     }
                     wake.trySend(Unit)
                 }
@@ -90,22 +92,22 @@ suspend fun <Step> runPassPerStep(
             }
             if (next !== NoStep) {
                 pass(next as Step)
-                continue
-            }
-            /** Whether the collector signalled another step or the end of the flow. */
-            val signalled: Boolean = wake.receiveCatching().isSuccess
-            if (!signalled) {
-                /** Step that arrived together with the end of the flow. */
-                val last: Any = synchronized(lock) {
-                    /** Step removed from the waiting slot. */
-                    val taken: Any = pending
-                    pending = NoStep
-                    taken
+            } else {
+                /** Whether the collector signalled another step or the end of the flow. */
+                val signalled: Boolean = wake.receiveCatching().isSuccess
+                if (!signalled) {
+                    /** Step that arrived together with the end of the flow. */
+                    val last: Any = synchronized(lock) {
+                        /** Step removed from the waiting slot. */
+                        val taken: Any = pending
+                        pending = NoStep
+                        taken
+                    }
+                    if (last === NoStep) {
+                        break
+                    }
+                    pass(last as Step)
                 }
-                if (last === NoStep) {
-                    break
-                }
-                pass(last as Step)
             }
         }
         collector.join()

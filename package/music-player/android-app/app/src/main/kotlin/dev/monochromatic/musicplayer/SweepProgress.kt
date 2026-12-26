@@ -281,7 +281,10 @@ object SweepProgress {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // async function* measureSteps() { yield {}; for await (const _ of changes(stepVersion)) yield takeStep() ?? null; }
+    // async function* measureSteps() {
+    //   yield {};
+    //   for await (const _ of changes(stepVersion)) yield takeStep() ?? null;
+    // }
     // ```
     /**
      * Returns the flow of steps for the page measure refresh: one unnamed step at collection start, then each batch

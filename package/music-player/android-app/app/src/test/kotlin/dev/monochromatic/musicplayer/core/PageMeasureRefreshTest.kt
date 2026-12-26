@@ -426,7 +426,9 @@ class PageMeasureRefreshTest {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("page song off screen reads", async () => { /* send step for "e" while "a" is visible; expect one read */ });
+    // test("page song off screen reads", async () => {
+    //   /* send step for "e" while "a" is visible; expect one read */
+    // });
     // ```
     /** One step naming a song of the page that is not visible reads and publishes the page as before. */
     @Test
