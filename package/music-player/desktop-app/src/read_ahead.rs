@@ -301,10 +301,8 @@ pub(super) fn fresh_for(
         // const metadata = metadataWhileTheDriveStays(path);
         // return metadata === undefined ? undefined : Stamp.of(metadata);
         // ```
-        None => match crate::peakcache::metadata_while_the_drive_stays(path) {
-            Some(metadata) => Some(Stamp::of(&metadata)),
-            None => None,
-        },
+        None => crate::peakcache::metadata_while_the_drive_stays(path)
+            .map(|metadata| return Stamp::of(&metadata)),
     };
     return match now {
         Some(current) if current == stamp => Freshness::Fresh,
