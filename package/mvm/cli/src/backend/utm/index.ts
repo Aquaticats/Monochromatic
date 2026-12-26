@@ -21,17 +21,19 @@ export {
   utmctlTimeoutMs,
 } from './config.ts';
 export {
-  assertUtmDeleteAfterFitsCalendar,
   deleteAgentLabel,
+  stopAgentLabel,
+  utmAgentPlist,
+  utmDeleteAfterLine,
+  type UtmCalendarTime,
+} from './utm-delete-after-agent.ts';
+export {
+  assertUtmDeleteAfterFitsCalendar,
   parseMacCalendarFields,
   readMacCalendar,
   readMacClockSeconds,
   scheduleUtmDeleteAfter,
-  stopAgentLabel,
-  utmAgentPlist,
-  utmDeleteAfterLine,
   utmDeleteTimes,
-  type UtmCalendarTime,
 } from './utm-delete-after.ts';
 export {
   basePrepareCommand,
