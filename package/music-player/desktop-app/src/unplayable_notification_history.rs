@@ -40,7 +40,7 @@ fn file() -> Option<PathBuf> {
 /// Why:
 /// recovery and forget read the list only when one may lie there.
 pub(super) fn exists() -> bool {
-    return file().is_some_and(|path| path.exists());
+    return file().is_some_and(|path| return path.exists());
 }
 
 /// Resolve the 32-byte key used to domain-separate persisted notice entry IDs.

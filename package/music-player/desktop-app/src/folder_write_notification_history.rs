@@ -122,7 +122,7 @@ fn file() -> Option<PathBuf> {
 /// function exists(): boolean { const path = file(); return path ? fs.existsSync(path) : false; }
 /// ```
 pub(super) fn exists() -> bool {
-    return file().is_some_and(|path| path.exists());
+    return file().is_some_and(|path| return path.exists());
 }
 
 /// What:
