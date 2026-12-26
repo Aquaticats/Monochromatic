@@ -63,10 +63,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::{
-    OTHER_SLOW_KINDS,
-    PREWARM_KINDS,
     SLOW_KINDS,
     Wake,
 };
@@ -104,13 +101,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// class SlowLane { ask(wake: Wake): void }
 /// ```
 pub struct SlowLane {
-    /// Where the lane takes its slow work;
+    /// Where the lane takes its work;
     /// dropped with the lane,
     /// which ends the task.
     inbox: UnboundedSender<Wake>,
-    /// Where the lane takes its prewarm work,
-    /// in a task of its own so a filling starts without waiting behind it.
-    prewarm_inbox: UnboundedSender<Wake>,
 }
 
 impl SlowLane {
@@ -163,31 +157,12 @@ impl SlowLane {
     ) -> SlowLane {
         let (inbox, taken): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
             unbounded_channel::<Wake>();
-        let (prewarm_inbox, prewarm_taken): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
-            unbounded_channel::<Wake>();
         let owned: GitHandlers =
             handlers.for_round(std::collections::HashMap::<PathBuf, ReviewKey>::new());
-        let prewarm_owned: GitHandlers =
-            handlers.for_round(std::collections::HashMap::<PathBuf, ReviewKey>::new());
-        let _running: tokio::task::JoinHandle<()> = tokio::spawn(run_awaiting(
-            taken,
-            owned,
-            Arc::clone(&busy),
-            housekeeping,
-            lease,
-            OTHER_SLOW_KINDS,
-        ));
-        let _running_prewarm: tokio::task::JoinHandle<()> = tokio::spawn(run_awaiting(
-            prewarm_taken,
-            prewarm_owned,
-            busy,
-            housekeeping,
-            lease,
-            PREWARM_KINDS,
-        ));
+        let _running: tokio::task::JoinHandle<()> =
+            tokio::spawn(run_awaiting(taken, owned, busy, housekeeping, lease));
         return SlowLane {
             inbox,
-            prewarm_inbox,
         };
     }
 
@@ -198,10 +173,7 @@ impl SlowLane {
         &self,
         wake: Wake,
     ) {
-        let _asked: Result<(), tokio::sync::mpsc::error::SendError<Wake>> =
-            self.inbox.send(wake.clone());
-        let _prewarm: Result<(), tokio::sync::mpsc::error::SendError<Wake>> =
-            self.prewarm_inbox.send(wake);
+        let _asked: Result<(), tokio::sync::mpsc::error::SendError<Wake>> = self.inbox.send(wake);
     }
 }
 
@@ -301,7 +273,6 @@ async fn run_awaiting(
     busy: Arc<AtomicUsize>,
     housekeeping: Duration,
     lease: Duration,
-    kinds: &'static [WorkKind],
 ) {
     loop {
         let Some(first) = inbox.recv().await else {
@@ -331,13 +302,12 @@ async fn run_awaiting(
                 // Why:  a look can run for minutes, and a reading taken before it began can be wrong by the time its
                 //       last batch starts; a control reaches the same batches by stating a host of its own
                 //       (issue 6567).
-                if let Some(wait) = a_look_that_may_panic(drain_the_slow_work_of_kinds_awaiting(
+                if let Some(wait) = a_look_that_may_panic(drain_the_slow_work_awaiting(
                     git_dir.as_path(),
                     &handlers.for_round(keys),
                     housekeeping,
                     lease,
                     TheHostOfABatch::TheMachinesOwn,
-                    kinds,
                 ))
                 .await
                 {
@@ -402,28 +372,8 @@ pub(crate) async fn drain_the_slow_work_awaiting<H: WorkHandlers + Sync + ?Sized
     lease: Duration,
     host: TheHostOfABatch,
 ) -> Option<Duration> {
-    return drain_the_slow_work_of_kinds_awaiting(
-        git_dir,
-        handlers,
-        housekeeping,
-        lease,
-        host,
-        SLOW_KINDS,
-    )
-    .await;
-}
-
-/// The same look for the kinds one lane claims.
-pub(crate) async fn drain_the_slow_work_of_kinds_awaiting<H: WorkHandlers + Sync + ?Sized>(
-    git_dir: &Path,
-    handlers: &H,
-    housekeeping: Duration,
-    lease: Duration,
-    host: TheHostOfABatch,
-    kinds: &'static [WorkKind],
-) -> Option<Duration> {
     let own: Option<Duration> =
-        drain_the_slow_kinds_awaiting(git_dir, handlers, housekeeping, lease, host, kinds).await;
+        drain_the_slow_kinds_awaiting(git_dir, handlers, housekeeping, lease, host).await;
     let Some(common) = common_directory_of(git_dir) else {
         return own;
     };
@@ -434,8 +384,7 @@ pub(crate) async fn drain_the_slow_work_of_kinds_awaiting<H: WorkHandlers + Sync
         return own;
     }
     let shared: Option<Duration> =
-        drain_the_slow_kinds_awaiting(common.as_path(), handlers, housekeeping, lease, host, kinds)
-            .await;
+        drain_the_slow_kinds_awaiting(common.as_path(), handlers, housekeeping, lease, host).await;
     return match (own, shared) {
         (Some(one), Some(other)) => Some(one.min(other)),
         (one, other) => one.or(other),
@@ -466,7 +415,6 @@ async fn drain_the_slow_kinds_awaiting<H: WorkHandlers + Sync + ?Sized>(
     housekeeping: Duration,
     lease: Duration,
     host: TheHostOfABatch,
-    kinds: &'static [WorkKind],
 ) -> Option<Duration> {
     let mut nothing_to_plan: Replanning = Replanning {
         first: None,
@@ -480,7 +428,7 @@ async fn drain_the_slow_kinds_awaiting<H: WorkHandlers + Sync + ?Sized>(
         lease,
         Renewal::Timed,
         &mut nothing_to_plan,
-        kinds,
+        SLOW_KINDS,
         housekeeping,
         host,
     )
