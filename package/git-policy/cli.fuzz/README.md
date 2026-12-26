@@ -620,8 +620,25 @@ and a 4,096-byte input limit
 The containers that compile and lint the targets take more memory than the shared 2 GiB,
 because cargo-fuzz asks for one code generator for the whole wrapper library:
 the AddressSanitizer build of every target peaked at 4.71 GiB,
-and at 2 GiB the kernel killed the compiler of `monochromatic-git-policy-cli`
-(`BUILD_MEMORY` in the same file is the size it chose).
+and at 2 GiB the kernel killed the compiler of `monochromatic-git-policy-cli`.
+On 2026-12-25 an ordinary test build of that crate alone took 12.28 GiB on a rented machine,
+so `BUILD_MEMORY` in the same file is 13g:
+it holds one instrumented compiler with its Cargo driver,
+and leaves the rest of GitHub's 16 GiB machine for the runner itself.
+The build image sets `CARGO_BUILD_JOBS` to four (`BUILD_JOBS` in the same file),
+build containers get four CPUs (`BUILD_CPUS`),
+`cargo fuzz build` gets 16 codegen units (`BUILD_CODEGEN_UNITS`),
+Clippy runs with `--no-deps` so it lints the fuzz crate alone,
+and dependency crates build with `debug = false` through `[profile.release.package."*"]` in this package's `Cargo.toml`.
+One job left each rustc one codegen thread and used one of the runner's four processors;
+an 82-minute run ended on a full 20 GB disk with no green verdict.
+On 2026-12-25 the whole smoke check ended green in 39 minutes on a rented machine of GitHub's size
+(4 processors,
+16 GiB):
+the instrumented build took 17 of them.
+The machine used at most 6.3 GiB,
+and the check added 7 GB to its disk.
+GitHub's job for it may take 180 minutes (`timeout-minutes` of `fuzz` in `.github/workflows/push-checks.yml`).
 The containers that run a target keep the shared bound,
 which the manifest's `memory` records beside `buildMemory`.
 A target must exit 0 and report at least one executed unit.

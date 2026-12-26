@@ -7,16 +7,13 @@
 //! so its calls must leave the caller's thread,
 //! own the main and cache actor threads.
 
-/// Import the owned file type wrapped as the record-file handle.
-use std::fs::File;
-/// Import the owned name type.
-use std::ffi::OsString;
-/// Import the I/O result and error kinds.
-use std::io;
-/// Import the channel types for jobs sent to the dedicated provider thread.
-use std::sync::mpsc;
-/// Import the join handle of the dedicated provider thread.
-use std::thread::JoinHandle;
+/// Import the error-code mapping helper.
+use crate::music_folder_cache_folders::{
+    CaughtException,
+    error_with_exception,
+};
+/// Import the convenience value type for reading object fields.
+use jni::objects::JValueOwned;
 /// Import the JNI environment types used by the calls.
 use jni::{
     Env,
@@ -32,17 +29,20 @@ use jni::{
     },
     sys::jint,
 };
-/// Import the convenience value type for reading object fields.
-use jni::objects::JValueOwned;
+/// Import the owned name type.
+use std::ffi::OsString;
+/// Import the owned file type wrapped as the record-file handle.
+use std::fs::File;
+/// Import the I/O result and error kinds.
+use std::io;
+/// Import the channel types for jobs sent to the dedicated provider thread.
+use std::sync::mpsc;
+/// Import the join handle of the dedicated provider thread.
+use std::thread::JoinHandle;
 /// Import the shared record-file trait.
 use truepeak_core::appended_records::RecordFile;
 /// Import the shared cache entry shape.
 use truepeak_core::music_folder_library::CacheFileEntry;
-/// Import the error-code mapping helper.
-use crate::music_folder_cache_folders::{
-    CaughtException,
-    error_with_exception,
-};
 
 /// A record file over a real file that maps a failed sync to the full-card error kind.
 pub(crate) struct SyncMappedFile {
@@ -122,7 +122,10 @@ impl ProviderExecutor {
     }
 
     /// Run one job on the provider thread and wait for its answer.
-    pub(crate) fn run<F, R>(&self, job: F) -> io::Result<R>
+    pub(crate) fn run<F, R>(
+        &self,
+        job: F,
+    ) -> io::Result<R>
     where
         F: FnOnce() -> io::Result<R> + Send + 'static,
         R: Send + 'static,
@@ -150,7 +153,8 @@ impl Drop for ProviderExecutor {
     /// Close the job channel and join the provider thread.
     fn drop(&mut self) {
         let (sender, _) = mpsc::channel::<Box<dyn FnOnce() + Send + 'static>>();
-        let old: mpsc::Sender<Box<dyn FnOnce() + Send + 'static>> = std::mem::replace(&mut self.sender, sender);
+        let old: mpsc::Sender<Box<dyn FnOnce() + Send + 'static>> =
+            std::mem::replace(&mut self.sender, sender);
         drop(old);
         // Detach rather than join: a provider call that hangs must not make closing the app wait.
         self.join.take();
@@ -180,8 +184,7 @@ impl JniKotlinStore {
                 reason = "JavaVM::attach_current_thread takes a callable that carries the JNI body; see doc/closure-lint-suppressions.md"
             )
         )]
-        let outcome: jni::errors::Result<R> =
-            self.vm.attach_current_thread(|env| return body(env));
+        let outcome: jni::errors::Result<R> = self.vm.attach_current_thread(|env| return body(env));
         return match outcome {
             Ok(value) => Ok(value),
             Err(error) => {
@@ -193,26 +196,32 @@ impl JniKotlinStore {
 
     /// The error of one failed Kotlin call,
     /// with the exception Kotlin caught during it.
-    pub(crate) fn failed(&self, code: i32) -> io::Error {
+    pub(crate) fn failed(
+        &self,
+        code: i32,
+    ) -> io::Error {
         return error_with_exception(code, self.take_caught_failure());
     }
 
     /// Ask Kotlin for the exception it caught in the call that just failed.
     fn take_caught_failure(&self) -> Option<CaughtException> {
-        let taken = self.with_env("takeCaughtFailure", |env| -> jni::errors::Result<Option<Global<JObject<'static>>>> {
-            let thrown: JObject = env
-                .call_method(
-                    self.store.as_obj(),
-                    jni_str!("takeCaughtFailure"),
-                    jni_sig!("()Ljava/lang/Throwable;"),
-                    &[],
-                )?
-                .l()?;
-            if thrown.is_null() {
-                return Ok(None);
-            }
-            return Ok(Some(env.new_global_ref(&thrown)?));
-        });
+        let taken = self.with_env(
+            "takeCaughtFailure",
+            |env| -> jni::errors::Result<Option<Global<JObject<'static>>>> {
+                let thrown: JObject = env
+                    .call_method(
+                        self.store.as_obj(),
+                        jni_str!("takeCaughtFailure"),
+                        jni_sig!("()Ljava/lang/Throwable;"),
+                        &[],
+                    )?
+                    .l()?;
+                if thrown.is_null() {
+                    return Ok(None);
+                }
+                return Ok(Some(env.new_global_ref(&thrown)?));
+            },
+        );
         // A Kotlin call that cannot be asked was logged already; the code still stands.
         let exception: Global<JObject<'static>> = taken.ok()??;
         return Some(std::sync::Arc::new(exception));
@@ -272,42 +281,56 @@ impl JniKotlinStore {
 
     /// A track address's path below the opened folder,
     /// or nothing when it lies outside.
-    pub(crate) fn opened_path_of_track_uri(&self, track_uri: &str) -> io::Result<Option<String>> {
+    pub(crate) fn opened_path_of_track_uri(
+        &self,
+        track_uri: &str,
+    ) -> io::Result<Option<String>> {
         return self.text_of("openedPathOfTrackUri", Some(track_uri));
     }
 
     /// Call the Kotlin list method and convert its result fields.
     pub(crate) fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
-        let outcome = self.with_env("list", |env| -> jni::errors::Result<Result<Vec<CacheFileEntry>, i32>> {
-            let result_value: JValueOwned = env.call_method(
-                self.store.as_obj(),
-                jni_str!("list"),
-                jni_sig!("()Ldev/monochromatic/musicplayer/MusicFolderListResult;"),
-                &[],
-            )?;
-            let result: JObject = result_value.l()?;
-            let code: jint = env.get_field(&result, jni_str!("errorCode"), jni_sig!("I"))?.i()?;
-            if code != 0 {
-                return Ok(Err(i32::from(code)));
-            }
-            let names_box: JObject = env.get_field(&result, jni_str!("names"), jni_sig!("[Ljava/lang/String;"))?.l()?;
-            let sizes_box: JObject = env.get_field(&result, jni_str!("sizes"), jni_sig!("[J"))?.l()?;
-            let modified_box: JObject = env.get_field(&result, jni_str!("modifiedNanos"), jni_sig!("[J"))?.l()?;
-            let names = read_string_array(env, names_box)?;
-            let sizes = read_long_array(env, sizes_box)?;
-            let modified = read_long_array(env, modified_box)?;
-            let mut entries: Vec<CacheFileEntry> = Vec::with_capacity(names.len());
-            for (index, name) in names.iter().enumerate() {
-                let size_value: i64 = sizes.get(index).copied().unwrap_or(0);
-                let modified_value: i64 = modified.get(index).copied().unwrap_or(0);
-                entries.push(CacheFileEntry {
-                    name: OsString::from(name.clone()),
-                    size: u64::try_from(size_value).unwrap_or(0),
-                    modified_nanos: i128::from(modified_value),
-                });
-            }
-            return Ok(Ok(entries));
-        });
+        let outcome = self.with_env(
+            "list",
+            |env| -> jni::errors::Result<Result<Vec<CacheFileEntry>, i32>> {
+                let result_value: JValueOwned = env.call_method(
+                    self.store.as_obj(),
+                    jni_str!("list"),
+                    jni_sig!("()Ldev/monochromatic/musicplayer/MusicFolderListResult;"),
+                    &[],
+                )?;
+                let result: JObject = result_value.l()?;
+                let code: jint = env
+                    .get_field(&result, jni_str!("errorCode"), jni_sig!("I"))?
+                    .i()?;
+                if code != 0 {
+                    return Ok(Err(i32::from(code)));
+                }
+                let names_box: JObject = env
+                    .get_field(&result, jni_str!("names"), jni_sig!("[Ljava/lang/String;"))?
+                    .l()?;
+                let sizes_box: JObject = env
+                    .get_field(&result, jni_str!("sizes"), jni_sig!("[J"))?
+                    .l()?;
+                let modified_box: JObject = env
+                    .get_field(&result, jni_str!("modifiedNanos"), jni_sig!("[J"))?
+                    .l()?;
+                let names = read_string_array(env, names_box)?;
+                let sizes = read_long_array(env, sizes_box)?;
+                let modified = read_long_array(env, modified_box)?;
+                let mut entries: Vec<CacheFileEntry> = Vec::with_capacity(names.len());
+                for (index, name) in names.iter().enumerate() {
+                    let size_value: i64 = sizes.get(index).copied().unwrap_or(0);
+                    let modified_value: i64 = modified.get(index).copied().unwrap_or(0);
+                    entries.push(CacheFileEntry {
+                        name: OsString::from(name.clone()),
+                        size: u64::try_from(size_value).unwrap_or(0),
+                        modified_nanos: i128::from(modified_value),
+                    });
+                }
+                return Ok(Ok(entries));
+            },
+        );
         return match outcome {
             Ok(Ok(entries)) => Ok(entries),
             Ok(Err(code)) => Err(self.failed(code)),

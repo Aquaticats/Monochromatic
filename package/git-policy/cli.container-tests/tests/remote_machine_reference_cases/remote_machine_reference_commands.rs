@@ -192,6 +192,7 @@ fn replay_follow(
     };
     let mut wait = |_milliseconds: i64| {};
     let result = follow_guest_log_with(
+        "mvm-zh-fixture",
         FIXTURE_LOG,
         finish_timeout,
         &mut write,

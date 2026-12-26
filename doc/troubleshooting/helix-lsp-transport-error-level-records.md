@@ -434,60 +434,91 @@ with the change it passes,
 and the enforced test passes;
 with the change reverted it fails again.
 
-Decision:
-fileable after a human has read the trace and rerun the command.
-Not filed.
-Filing is the poster's decision.
-Posting puts a real person's account in front of trust and blocklist systems that can close or lock reports from unvouched accounts;
-a maintainer can denounce the poster,
-and that judgement can follow the person to other projects.
-An agent-written report judged low-effort is the case those systems exist for;
-the reproduction and source trace lower that risk and do not remove it.
+Checked again on 2026-12-25:
+
+- The released editor,
+  25.07.1,
+  shows the fault without any program of ours:
+  after `:lsp-stop` the log holds `[ERROR] vscode-json-language-server err: <- StreamClosed`,
+  after `:lsp-restart` the same line and one about a broken pipe.
+- `master` at `ffcec2edeb` has the same code.
+  With the prototype the line is gone after `:lsp-stop`,
+  and `cargo test --package helix-lsp` passes.
+  A server ended with `kill -9` is still told,
+  by two errors of `send`.
+  `master` also logs `Could not close request on a closed channel` as an error on `:lsp-stop`,
+  with the prototype and without it.
+- The line misleads readers of bug reports:
+  of the first 100 issues that a search for `StreamClosed` returned that day,
+  88 quote it,
+  most of them about something else.
+- Helix's rules that day:
+  the form `bug_report.yaml`,
+  no rule about AI in `docs/CONTRIBUTING.md` or the forms.
+- The searches of that day found no report about the line itself and no pull request.
+- [The reproduction](https://github.com/Aquaticat/helix-stopped-language-server-is-logged-as-an-error-reproduction) fails in two runs at the step "Expected" and nowhere else.
+- A DeepSeek model,
+  another vendor than the writer's,
+  looked for rules the text breaks;
+  what it found was weighed and worked in.
+
+Posting puts the owner's account in front of strangers,
+and a maintainer can hold a report they find careless against it;
+whether to post is the owner's decision.
+
+#### Text to post
 
 ~~~md
-Title: helix-lsp: stderr reader logs `StreamClosed` at error level on every language server exit
-
-Labels: C-bug, A-language-server
+Title: Stopping a language server is logged as an error: `err: <- StreamClosed`
 
 ### Summary
 
-When a language server process exits, `Transport::err` logs `<name> err: <- StreamClosed` with `error!`.
-This happens for every exit, including after `:lsp-stop`, `:lsp-restart`, and a normal `shutdown`/`exit`.
-`Transport::recv` already treats the same value as a normal end of stream and logs nothing for it.
+Whenever a language server stops, Helix logs `err: <- StreamClosed` at error level, also when I stopped it myself with `:lsp-stop`.
 
-### Source
+People who report other problems paste that line: today, 88 of the first 100 issues that a search for `StreamClosed` finds have it in their log, among them reports about highlighting and key maps.
 
-`helix-lsp/src/transport.rs` at ba40e547426b0f9896c8bdc699a4ab11f2b37dbc:
+[`recv`](https://github.com/helix-editor/helix/blob/ffcec2edeb/helix-lsp/src/transport.rs#L319-L325) already leaves the message out for `StreamClosed`. [`err`](https://github.com/helix-editor/helix/blob/ffcec2edeb/helix-lsp/src/transport.rs#L356-L372), which reads the standard error of the server, does not. With the same exception in `err`, the line is gone on `master` at ffcec2edeb, and a server ended with `kill -9` is still reported by [`send`](https://github.com/helix-editor/helix/blob/ffcec2edeb/helix-lsp/src/transport.rs#L487-L489). The other error that `master` logs on `:lsp-stop`, `Could not close request on a closed channel`, stays.
 
-- `recv_server_error` (line 159) returns `Err(Error::StreamClosed)` when `read_line` returns 0.
-- `err` (line 355) logs every `Err` with `error!("{} err: <- {err:?}", transport.name)`.
-- `recv` (line 315) skips the log with `if !matches!(err, Error::StreamClosed)`.
+### Reproduction Steps
 
-### Reproduction
+I tried this:
 
-Start any language server, stop it (`:lsp-stop`), and open the log (`:log-open`):
+1. `hx --log hx.log a.json`, where `a.json` holds `{ "a": 1 }` and `vscode-json-language-server` is installed
+2. `:lsp-stop`
+
+I expected this to happen: the stop is not logged as an error.
+
+Instead, this happened: the line under "Helix log".
+
+Workflow that shows it: https://github.com/Aquaticat/helix-stopped-language-server-is-logged-as-an-error-reproduction/actions/runs/51877635912
+
+### Helix log
+
+<details><summary>hx.log</summary>
 
 ```
-[ERROR] rust-analyzer err: <- StreamClosed
+2026-12-26T01:01:50.832 helix_lsp::transport [ERROR] vscode-json-language-server err: <- StreamClosed
 ```
 
-### Suggested fix
+</details>
 
-Mirror `recv` in `err`:
+### Platform
 
-```diff
-                 Ok(_) => {}
-+                Err(Error::StreamClosed) => break,
-                 Err(err) => {
-                     error!("{} err: <- {err:?}", transport.name);
-                     break;
-```
+Linux (container)
 
-### Disclosure
+### Terminal Emulator
 
-This report was prepared with AI assistance. The source trace and the patch were checked against the pinned
-revision by building an embedder against a patched clone: a test that fails on the record without the change
-passes with it and fails again when the change is reverted. A human has reviewed: (to be filled in before filing).
+tmux
+
+### Installation Method
+
+releases page
+
+### Helix Version
+
+helix 25.07.1 (a05c151b)
+
+This report was prepared with Claude Code (claude-opus-5-6).
 ~~~
 
 ### Standard-error lines at ERROR

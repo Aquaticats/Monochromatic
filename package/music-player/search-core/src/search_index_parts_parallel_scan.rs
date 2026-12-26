@@ -19,6 +19,8 @@ use std::sync::Arc;
 /// Imports the thread module whose scope shares a snapshot's parts among workers.
 use std::thread;
 
+/// Imports the immutable part type whose storage and library offset a share reads.
+use crate::search_index_parts::Part;
 /// Imports the thread count and range tiering that scan one part's candidate work without changing matching.
 use crate::search_index_query_scan::{
     SCAN_THREADS,
@@ -26,8 +28,6 @@ use crate::search_index_query_scan::{
 };
 /// Imports the ranked candidate type that each share returns.
 use crate::search_index_rank::Ranked;
-/// Imports the immutable part type whose storage and library offset a share reads.
-use crate::search_index_parts::Part;
 
 /// What:
 /// `ScanSlice` is one consecutive range of candidate work inside the part at `part_index`.

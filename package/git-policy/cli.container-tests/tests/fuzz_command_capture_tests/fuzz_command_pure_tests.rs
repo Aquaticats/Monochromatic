@@ -45,8 +45,16 @@ use git_policy_cli_container_tests::fuzz_command_process::{
 };
 use git_policy_cli_container_tests::fuzz_command_run::executed_units_in;
 use git_policy_cli_container_tests::fuzz_command_runtime::FuzzCommandRuntime;
-use git_policy_cli_container_tests::fuzz_options_images::FuzzImages;
+use git_policy_cli_container_tests::fuzz_options_images::{
+    BUILD_MEMORY,
+    FuzzImages,
+};
 use git_policy_cli_container_tests::fuzz_verification_inputs::VERIFICATION_CRATE_ENTRIES;
+use git_policy_cli_container_tests::gate_proof::{
+    ExecutionLimits,
+    limits_at_least,
+};
+use git_policy_cli_container_tests::remote_verdict_memory::both_containers_fit;
 use git_policy_cli_container_tests::source_snapshot_nextest::{
     NEXTEST_SHA256,
     NextestArchiveSource,
@@ -88,6 +96,71 @@ fn generated_containerfiles_match_capture() {
     assert_eq!(
         run_image_containerfile_text(),
         texts[1].as_str().expect("run Containerfile")
+    );
+}
+
+/// The memory an ordinary test build of `monochromatic-git-policy-cli` alone peaked at on 2026-12-25,
+/// 12.28 GiB,
+/// written as whole bytes:
+/// 12.28 times 1,073,741,824,
+/// rounded up.
+const MEASURED_CLI_BUILD_PEAK_BYTES: &str = "13184780780b";
+/// The memory GitHub's runner machine holds,
+/// sixteen gibibytes.
+const GITHUB_RUNNER_MEMORY_BYTES: u64 = 16 * 1024 * 1024 * 1024;
+/// The part of the GitHub runner's memory left to its own system and Podman,
+/// two gibibytes.
+const RUNNER_SYSTEM_RESERVE: &str = "2g";
+/// The number of processors a GitHub runner has,
+/// four.
+const GITHUB_RUNNER_PROCESSORS: u32 = 4;
+
+#[test]
+fn the_build_image_uses_the_runner_processors_inside_a_bound_that_fits_the_runner() {
+    let containerfile: String = build_image_containerfile_text();
+    let jobs_line: &str = containerfile
+        .lines()
+        .find(|line| return line.starts_with("ENV CARGO_BUILD_JOBS="))
+        .expect("the build image names its Cargo job count");
+    let jobs: &str = jobs_line
+        .trim_start_matches("ENV CARGO_BUILD_JOBS=")
+        .split_whitespace()
+        .next()
+        .expect("the job count is a token");
+    assert_eq!(
+        jobs,
+        GITHUB_RUNNER_PROCESSORS.to_string().as_str(),
+        "the build image's Cargo jobs cover every runner processor"
+    );
+    let project = make_project("runner-bounds");
+    let environment = environment_for(&project, &Value::Null);
+    let bounds = fuzz_command_bounds(&environment);
+    let cpu_argument: String = format!("--cpus={GITHUB_RUNNER_PROCESSORS}");
+    assert!(
+        bounds
+            .build_limits
+            .iter()
+            .any(|argument| return argument == &cpu_argument),
+        "the compile and lint containers may use every runner processor: {:?}",
+        bounds.build_limits
+    );
+    both_containers_fit(
+        BUILD_MEMORY,
+        RUNNER_SYSTEM_RESERVE,
+        Some(GITHUB_RUNNER_MEMORY_BYTES),
+    )
+    .expect("the build bound leaves the GitHub runner its system memory");
+    let build = ExecutionLimits {
+        memory: String::from(BUILD_MEMORY),
+        pids_limit: 512,
+    };
+    let measured_peak = ExecutionLimits {
+        memory: String::from(MEASURED_CLI_BUILD_PEAK_BYTES),
+        pids_limit: 1,
+    };
+    assert!(
+        limits_at_least(&build, &measured_peak).expect("both memory bounds parse"),
+        "the build bound {BUILD_MEMORY} covers the measured compiler peak"
     );
 }
 

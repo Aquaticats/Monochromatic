@@ -1,33 +1,53 @@
 diff --git a/internal/llm/client.go b/internal/llm/client.go
-index e0b7aa9..d3d6203 100644
+index ea0c6da..a0fad47 100644
 --- a/internal/llm/client.go
 +++ b/internal/llm/client.go
-@@ -16,6 +16,7 @@ import (
+@@ -17,6 +17,7 @@ import (
+ 	"fmt"
+ 	"io"
+ 	"maps"
++	"math"
+ 	"net/http"
+ 	"os"
+ 	"strings"
+@@ -66,7 +67,8 @@ var httpClientWithHeaderTimeout = func(timeout time.Duration) *http.Client {
+ 	}
+ 	t = t.Clone()
+ 	if timeout > 0 {
+-		t.ResponseHeaderTimeout = timeout + responseHeaderTimeoutMargin
++		// The sum of a timeout near the maximum and the margin overflows; keep the longest duration then.
++		t.ResponseHeaderTimeout = min(timeout, math.MaxInt64-responseHeaderTimeoutMargin) + responseHeaderTimeoutMargin
+ 	}
+ 	return &http.Client{Transport: t}
+ }
+diff --git a/internal/llm/retry_boundary_test.go b/internal/llm/retry_boundary_test.go
+index 963058d..89b889e 100644
+--- a/internal/llm/retry_boundary_test.go
++++ b/internal/llm/retry_boundary_test.go
+@@ -9,6 +9,7 @@ import (
  	"errors"
  	"fmt"
  	"io"
 +	"math"
  	"net/http"
- 	"os"
- 	"strings"
-@@ -71,7 +72,19 @@ var httpClientWithHeaderTimeout = func(timeout time.Duration) *http.Client {
+ 	"net/http/httptest"
+ 	"sync/atomic"
+@@ -796,3 +797,18 @@ func TestConstructorsInstallHeaderTimeoutClient(t *testing.T) {
+ 		})
  	}
- 	t = t.Clone()
- 	if timeout > 0 {
--		t.ResponseHeaderTimeout = timeout + responseHeaderTimeoutMargin
-+		headerTimeout := timeout + responseHeaderTimeoutMargin
-+		if headerTimeout < timeout {
-+			// The sum overflowed int64 nanoseconds: ValidateTimeoutSec accepts
-+			// up to 9223372036s, and adding the margin to values near that
-+			// maximum wraps negative. Go's HTTP/2 transport arms its header
-+			// timer on `d != 0`, so a negative duration fires immediately and
-+			// every request fails with "http2: timeout awaiting response
-+			// headers"; the HTTP/1 transport checks `d > 0` and would silently
-+			// drop the cap instead. Saturate to keep the intended ordering
-+			// (context deadline first) at every accepted timeout.
-+			headerTimeout = time.Duration(math.MaxInt64)
-+		}
-+		t.ResponseHeaderTimeout = headerTimeout
- 	}
- 	return &http.Client{Transport: t}
  }
++
++func TestHTTPClientWithHeaderTimeoutAtTheAcceptedMaximum(t *testing.T) {
++	maxSec := int(math.MaxInt64 / int64(time.Second))
++	timeout, err := ValidateTimeoutSec(maxSec)
++	if err != nil {
++		t.Fatalf("ValidateTimeoutSec(%d): %v", maxSec, err)
++	}
++	tr, ok := httpClientWithHeaderTimeout(timeout).Transport.(*http.Transport)
++	if !ok {
++		t.Fatal("Transport is not *http.Transport")
++	}
++	if tr.ResponseHeaderTimeout < timeout {
++		t.Fatalf("ResponseHeaderTimeout = %v, must not be shorter than the request timeout %v", tr.ResponseHeaderTimeout, timeout)
++	}
++}

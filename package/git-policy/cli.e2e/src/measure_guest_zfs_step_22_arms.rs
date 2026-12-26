@@ -172,6 +172,18 @@ use crate::measure_guest_zfs_step_22_detached_step::{
     readers_of_one_run,
 };
 
+/// Import the shell words that set a guest build's jobs and codegen units.
+/// What:
+///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
+///     its sibling fixed `CARGO_BUILD_JOBS=1` kept a large guest on one processor.
+/// Why:
+///     the crate build script prefixes those words to its compiler command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBuildWords } from './guest-build-shell-words.ts';
+/// ```
+use crate::guest_build_shell_words::guest_build_words;
 /// What:
 ///  The hostname rule including the virtual provider's record.
 /// Why:
@@ -226,8 +238,9 @@ pub fn crate_build_script() -> String {
             "if ! swapon --show | grep --quiet /swapfile; then fallocate --length {SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi"
         ),
         String::from("free"),
-        String::from(
-            "CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1",
+        format!(
+            "{} cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1",
+            guest_build_words()
         ),
         String::from("tail --lines=3 /root/step22-build.log"),
     ];

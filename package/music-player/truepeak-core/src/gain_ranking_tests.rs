@@ -42,13 +42,20 @@ fn count(bytes: isize) {
 
 // SAFETY: every call is passed to the system allocator unchanged.
 unsafe impl GlobalAlloc for CountingAllocator {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+    unsafe fn alloc(
+        &self,
+        layout: Layout,
+    ) -> *mut u8 {
         count(layout.size() as isize);
         // SAFETY: the caller's contract is the system allocator's contract.
         return unsafe { System.alloc(layout) };
     }
 
-    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
+    unsafe fn dealloc(
+        &self,
+        pointer: *mut u8,
+        layout: Layout,
+    ) {
         count(-(layout.size() as isize));
         // SAFETY: the pointer came from the system allocator with this layout.
         unsafe { System.dealloc(pointer, layout) };
@@ -78,7 +85,13 @@ fn what_is_known_of_a_million_tracks_fits_the_gain_tables_share() {
     let mut ranking = GainRanking::new();
     for index in 0..LEVELS_GIVEN {
         // The shape of a library whose levels stand in the music folder.
-        ranking.record(&mut gains, key(index), 0.5, DecisionKind::FullScanExact, true);
+        ranking.record(
+            &mut gains,
+            key(index),
+            0.5,
+            DecisionKind::FullScanExact,
+            true,
+        );
     }
     let held: isize = LIVE_BYTES.with(Cell::get) - before;
     println!(
@@ -86,7 +99,10 @@ fn what_is_known_of_a_million_tracks_fits_the_gain_tables_share() {
         gains.entry_count()
     );
     assert_eq!(gains.entry_count(), MILLION_TRACKS);
-    assert!(held as usize <= share, "{held} bytes held against a share of {share}");
+    assert!(
+        held as usize <= share,
+        "{held} bytes held against a share of {share}"
+    );
 }
 
 #[test]
@@ -114,10 +130,16 @@ fn measure_reading_each_of_a_million_keys() {
     gains.record_batch(&batch);
     let reader = gains.reader();
     let started = std::time::Instant::now();
-    let found = keys.iter().filter(|track| return reader.gain(**track).is_some()).count();
+    let found = keys
+        .iter()
+        .filter(|track| return reader.gain(**track).is_some())
+        .count();
     let elapsed = started.elapsed();
     assert_eq!(found, MILLION_TRACKS);
-    println!("a read in a table of a million: {} ns", elapsed.as_nanos() / MILLION_TRACKS as u128);
+    println!(
+        "a read in a table of a million: {} ns",
+        elapsed.as_nanos() / MILLION_TRACKS as u128
+    );
 }
 
 #[test]

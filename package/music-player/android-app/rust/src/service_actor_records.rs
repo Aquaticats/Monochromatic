@@ -11,24 +11,22 @@
 //! The cache record path shares the dirty overlay and the unlock step,
 //! and moving these methods out of `service_actor.rs` keeps that file under its line budget.
 
-/// Import shared encrypted peak-cache types from `truepeak-core`.
+/// Import the actor state and dirty-overlay helpers these operations extend.
 /// What:
-///     `Decision` is one stored gain decision;
-///     `DecisionKind` distinguishes a probe estimate from a final measurement;
-///     `PrivacyCacheListed` is one listed audio file's metadata;
-///     `Track` is a looked-up cache record.
+///     `ActorState` holds the dirty overlay and cache library;
+///     `dirty_key` builds one overlay key;
+///     `track_measured` extracts a record's measured decision.
 /// Why:
-///     Lookups read their measured decision and writes compare the existing and new decision kinds.
+///     These operations extend the actor in place and reuse the shared key and record helpers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Decision, DecisionKind, PrivacyCacheListed, Track } from 'truepeak-core';
+/// // class ActorState { ... } and helper functions in service_actor.ts
 /// ```
-use truepeak_core::{
-    Decision,
-    DecisionKind,
-    PrivacyCacheListed,
-    cache_flow::Track,
+use super::{
+    ActorState,
+    dirty_key,
+    track_measured,
 };
 /// Import the queued mutation types produced by the service handle.
 /// What:
@@ -47,22 +45,24 @@ use crate::service::{
     Mutation,
     Write,
 };
-/// Import the actor state and dirty-overlay helpers these operations extend.
+/// Import shared encrypted peak-cache types from `truepeak-core`.
 /// What:
-///     `ActorState` holds the dirty overlay and cache library;
-///     `dirty_key` builds one overlay key;
-///     `track_measured` extracts a record's measured decision.
+///     `Decision` is one stored gain decision;
+///     `DecisionKind` distinguishes a probe estimate from a final measurement;
+///     `PrivacyCacheListed` is one listed audio file's metadata;
+///     `Track` is a looked-up cache record.
 /// Why:
-///     These operations extend the actor in place and reuse the shared key and record helpers.
+///     Lookups read their measured decision and writes compare the existing and new decision kinds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // class ActorState { ... } and helper functions in service_actor.ts
+/// import type { Decision, DecisionKind, PrivacyCacheListed, Track } from 'truepeak-core';
 /// ```
-use super::{
-    ActorState,
-    dirty_key,
-    track_measured,
+use truepeak_core::{
+    Decision,
+    DecisionKind,
+    PrivacyCacheListed,
+    cache_flow::Track,
 };
 
 /// Cache record and dirty-overlay operations performed on the actor thread.

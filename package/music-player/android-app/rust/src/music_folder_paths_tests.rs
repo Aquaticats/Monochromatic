@@ -32,6 +32,9 @@ fn sibling_with_prefix_name_is_outside_the_opened_folder() {
     let prefix = b"Artist";
     assert_eq!(to_opened_path(prefix, b"Artist2/1.flac"), None);
     assert_eq!(to_opened_path(prefix, b"Other/1.flac"), None);
-    assert_eq!(to_opened_path(prefix, b"Artist/1.flac"), Some(b"1.flac".to_vec()));
+    assert_eq!(
+        to_opened_path(prefix, b"Artist/1.flac"),
+        Some(b"1.flac".to_vec())
+    );
     assert_eq!(to_opened_path(prefix, b"Artist"), Some(Vec::new()));
 }

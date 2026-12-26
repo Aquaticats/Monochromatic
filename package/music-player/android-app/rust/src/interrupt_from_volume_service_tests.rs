@@ -99,7 +99,11 @@ fn passes_in_a_child(test_name: &str) {
         .env(CHILD, "1")
         .status()
         .expect("the child starts");
-    assert!(status.success(), "the child ended with {status}, by signal {:?}", status.signal());
+    assert!(
+        status.success(),
+        "the child ended with {status}, by signal {:?}",
+        status.signal()
+    );
 }
 
 /// The order of the audit:
@@ -128,7 +132,10 @@ fn an_interrupt_leaves_the_process_alive_and_its_files_on_the_card_closed() {
         thread.join().expect("the closing ends");
     }
     let now = target_of(open.as_raw_fd()).expect("the number still names something");
-    assert!(!now.starts_with(&card), "the file is let go, but the number names {now:?}");
+    assert!(
+        !now.starts_with(&card),
+        "the file is let go, but the number names {now:?}"
+    );
     std::fs::remove_dir_all(&card).expect("the card folder goes");
 }
 
@@ -136,15 +143,25 @@ fn an_interrupt_leaves_the_process_alive_and_its_files_on_the_card_closed() {
 #[test]
 fn an_earlier_handler_of_the_interrupt_still_runs() {
     if std::env::var_os(CHILD).is_none() {
-        return passes_in_a_child("interrupt_from_volume_service::tests::an_earlier_handler_of_the_interrupt_still_runs");
+        return passes_in_a_child(
+            "interrupt_from_volume_service::tests::an_earlier_handler_of_the_interrupt_still_runs",
+        );
     }
     // SAFETY: the handler only stores a flag, which a handler may do.
-    unsafe { libc::signal(libc::SIGINT, earlier_handler as extern "C" fn(libc::c_int) as libc::sighandler_t) };
+    unsafe {
+        libc::signal(
+            libc::SIGINT,
+            earlier_handler as extern "C" fn(libc::c_int) as libc::sighandler_t,
+        )
+    };
     // SAFETY: `alarm` takes one integer and arms a timer of this process.
     unsafe { libc::alarm(CHILD_LIMIT_SEC) };
     assert!(take_interrupts(), "the handler is in place");
     // SAFETY: as in the test above.
     unsafe { libc::raise(libc::SIGINT) };
     assert!(wait_for_interrupt(), "the signal is told");
-    assert!(EARLIER_HEARD.load(Ordering::SeqCst), "the earlier handler ran");
+    assert!(
+        EARLIER_HEARD.load(Ordering::SeqCst),
+        "the earlier handler ran"
+    );
 }

@@ -110,7 +110,10 @@ fn searched(index: &SharedSearchIndex) -> String {
         // `.to_string()` copies the borrowed text into an owned string, which the method takes.
         let answer = index.search(query.to_string());
         // `elapsed().as_secs_f64()` is the time since, in seconds; `{:.1}` prints one decimal.
-        println!("    search {query:?} {:.1} ms", start.elapsed().as_secs_f64() * 1000.0);
+        println!(
+            "    search {query:?} {:.1} ms",
+            start.elapsed().as_secs_f64() * 1000.0
+        );
         // `format!("{answer:?}")` writes the whole answer out as text; `&` lends it to `push_str`.
         answers.push_str(&format!("{answer:?}"));
     }
@@ -143,7 +146,10 @@ fn intake_time_of_one_call_against_batches() {
             let start: Instant = Instant::now();
             // `assert!` fails the test when false.
             assert!(old.replace_library(1, whole));
-            println!("{count} round {round} one call {:.1} ms", start.elapsed().as_secs_f64() * 1000.0);
+            println!(
+                "{count} round {round} one call {:.1} ms",
+                start.elapsed().as_secs_f64() * 1000.0
+            );
             let old_answers: String = searched(&old);
             // `drop` frees the index now, so the other way does not run beside it.
             drop(old);

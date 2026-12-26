@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T19:55-05:00.
+as of 2026-12-25T20:52-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -63,7 +63,8 @@ Being worked on:
   Clippy has a narrow list of its own and took 12.
   Each has such a list now,
   together on `perf/push-checks-the-closure-rule-looks-at-the-crates-a-change-reaches`,
-  which lands by itself when green.
+  all tests green (run 51873312694);
+  a writer clears 224 findings of style.
   For the range of that run they choose 4 of 75 crates,
   116 of 227 packages for Oxlint and 121 of 233 for the tests;
   `speed_test_entries.json` alone had chosen all of the last.
@@ -75,22 +76,20 @@ Being worked on:
   The daily update moves the bundler and builds nothing on the owner's computer,
   so it left nine bundles behind on 2026-12-25;
   it calls that command next.
+- `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
+  the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
+  A writer divides the files of such a package over machines by their measured times,
+  agreed with the session that owns the package.
 - speed tests,
-  one writer for each group:
-  - `doodle-widget/app`,
-    `syllable-break-demo/app` and `terminal-recording/player-page` are written and land when their common run is green;
-    the doodle page loads its PDF writer at the first export now,
-    and no longer with each opening;
-  - `done/variant-postcss`,
-    after the model of `done/app`;
-  - `zfs/request-to-openzfs-kernel-device`;
-  - `electron-infra/app-counter`,
-    the model for the Electron windows;
-  - `windows-firewall/command-app`,
-    the model for the Windows programs;
-  - `ide/app`,
-    `plasma/systemtray-two-rows` and `gradle/switch-library-sites`,
-    one writer each.
+  one writer for each:
+  `done/variant-postcss`,
+  `file-manager/variant-electron`,
+  `ide/app`,
+  `plasma/systemtray-two-rows`,
+  `gradle/switch-library-sites`,
+  `windows-firewall/service-app` together with `windows-access-rust`,
+  `windows-firewall/pop-up-app`,
+  and both packages of `browser-selector`.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -178,41 +177,42 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51864025345 (commit of 2026-12-25T18:25-05:00),
-  four jobs of 26 where the run before had nine:
-  - nine committed plugin bundles were not what their sources build,
-    since the daily update moved the bundler;
-    they are built again and in the queue of landings;
-  - `music-player/truepeak-core`,
-    whose tests did not compile for Windows,
-    and `opened-files/core-rust`,
-    not formatted;
-    both are with the music player's session;
-  - files over 300 lines of code:
-    those of the Git wrapper are with its session,
-    `music-player/desktop-app/src/main.rs` with the music player's.
-- **A whole push run of `main` takes 35 minutes** (51828763379),
-  where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
-  What it waits for,
-  measured in that run:
-  - the first job,
-    5.1 minutes,
-    of which the plan everything waits for needs two;
-    a writer makes the plan a job of its own;
+  by its run 51875693465 (commit of 2026-12-25T20:11-05:00),
+  three jobs of 27,
+  none for work of this register:
+  - `mvm/cli`,
+    stopped at its limit;
+  - `opened-files/core-rust` and one place of `sound-engine/core-rust`,
+    not formatted,
+    and one file of `music-player/desktop-app` and two of `truepeak-core` for the repository lint:
+    all with the music player's session;
+  - two findings about the order of files in the Git wrapper,
+    which its session mends on `main`.
+- **A whole push run of `main` takes 30 minutes** from its first job to its last (51872324308),
+  where the one before it took 52 (51858781061),
+  the others of that day 35 to 50,
+  and those of the night before 60 to 80.
+  It is the first with the plan as a job of its own:
+  21 of its 25 jobs started within a minute and all within seven,
+  where jobs of the run before waited up to 18.
+  How long a run waits also hangs on what else runs:
+  all sessions share the account's 20 machines.
+  What it spends,
+  309 machine-minutes in all:
+  - the TypeScript tests,
+    107 in six jobs,
+    the longest 21 minutes,
+    of which `mvm/cli` takes about 15 by itself;
+  - the closure rule,
+    59,
+    and Oxlint,
+    32,
+    both over every package,
+    which the narrow lists end;
   - the Android checks,
-    28.5 minutes,
-    seven tasks one after another;
-    a writer divides them over two machines;
-  - a free machine,
-    8 to 10 minutes for the jobs that started last:
-    the run has 25 jobs and 307 minutes of work,
-    the account 20 machines,
-    and every session's runs share them;
-  - the tests of `mvm/cli`,
-    15 minutes by themselves,
-    which is the shortest the package tests can take.
-  At 14:47 that day nine of the 20 machines worked and nothing waited,
-  so the order of the jobs held the run up more than the number of machines.
+    28 in one job,
+    the last to end;
+    on `main` since 2026-12-25T19:47-05:00 they are two of 14 and 17.
   Pushes that arrive meanwhile wait,
   and only the newest of them gets a run:
   193 of the newest 200 runs were replaced that way without starting.
@@ -326,18 +326,13 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **20 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T19:25-05:00.
-  Ten have a writer or wait to land.
-  Six belong to work of other sessions:
-  both of `browser-selector`,
+- **14 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T20:16-05:00.
+  Ten have a writer,
+  and four belong to work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,
   and `music-player/design` and `music-player/search-core`.
-  Four wait for the writer of their model:
-  `file-manager/variant-electron`,
-  as do the pop-up,
-  the service and `windows-access-rust` of `windows-firewall`.
   On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,

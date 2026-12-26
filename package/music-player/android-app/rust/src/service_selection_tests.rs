@@ -195,7 +195,10 @@ fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
     );
     let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
     actor.await_unlocked_request(unlock_tx);
-    assert!(unlock_rx.try_recv().is_err(), "the unlock waiter is pending too");
+    assert!(
+        unlock_rx.try_recv().is_err(),
+        "the unlock waiter is pending too"
+    );
     feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
     let opened = open_rx
         .recv_timeout(Duration::from_secs(2))
@@ -203,16 +206,22 @@ fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
     match opened {
         SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
         SelectedOpenState::Locked => panic!("the unlocked cache reported its selection as locked"),
-        SelectedOpenState::Unusable => panic!("the unlocked cache could not open its own sealed selection"),
+        SelectedOpenState::Unusable => {
+            panic!("the unlocked cache could not open its own sealed selection")
+        }
     }
     assert!(
-        unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
+        unlock_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the unlock waiter is answered"),
         "the unlock waiter learns the cache is unlocked"
     );
     let (after_tx, after_rx) = mpsc::sync_channel(1);
     actor.await_unlocked_request(after_tx);
     assert!(
-        after_rx.try_recv().expect("a waiter after unlock answers true at once"),
+        after_rx
+            .try_recv()
+            .expect("a waiter after unlock answers true at once"),
         "a later unlock waiter answers true at once"
     );
     let (after_open_tx, after_open_rx) = mpsc::sync_channel(1);
@@ -225,7 +234,10 @@ fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
         "plain bytes after unlock answer unusable without waiting"
     );
     assert!(
-        matches!(actor.selected_open_state(SEALED_PLAINTEXT), SelectedOpenState::Unusable),
+        matches!(
+            actor.selected_open_state(SEALED_PLAINTEXT),
+            SelectedOpenState::Unusable
+        ),
         "plain bytes no generation sealed are the unusable answer once unlocked"
     );
 }
@@ -250,7 +262,9 @@ fn a_keystore_that_settles_lost_answers_waiting_requests_locked() {
         "the cache stayed locked after the final answer"
     );
     assert!(
-        !unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
+        !unlock_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the unlock waiter is answered"),
         "the open waiter's unlock answer is false after the final lost answer"
     );
     let (later_tx, later_rx) = mpsc::sync_channel(1);
@@ -258,11 +272,16 @@ fn a_keystore_that_settles_lost_answers_waiting_requests_locked() {
     let later = later_rx
         .try_recv()
         .expect("a request after the final answer ends at once");
-    assert!(matches!(later, SelectedOpenState::Locked), "a settled locked cache answers locked at once");
+    assert!(
+        matches!(later, SelectedOpenState::Locked),
+        "a settled locked cache answers locked at once"
+    );
     let (settled_tx, settled_rx) = mpsc::sync_channel(1);
     actor.await_unlocked_request(settled_tx);
     assert!(
-        !settled_rx.try_recv().expect("an unlock waiter after the final answer ends at once"),
+        !settled_rx
+            .try_recv()
+            .expect("an unlock waiter after the final answer ends at once"),
         "an unlock waiter after the final answer answers false at once"
     );
 }
@@ -306,7 +325,9 @@ fn an_exhausted_retry_window_answers_waiting_requests_locked() {
         "the later request also ends locked at the window end"
     );
     assert!(
-        !unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
+        !unlock_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the unlock waiter is answered"),
         "the open waiter's unlock answer is false after the retry window ends"
     );
 }
@@ -323,7 +344,10 @@ fn a_non_waiting_open_reports_locked_at_once() {
     let state = open_rx
         .try_recv()
         .expect("a non-waiting open request answers immediately");
-    assert!(matches!(state, SelectedOpenState::Locked), "the locked cache reports locked at once");
+    assert!(
+        matches!(state, SelectedOpenState::Locked),
+        "the locked cache reports locked at once"
+    );
 }
 
 /// A gain lookup before any view registers waits for unlock,
@@ -342,14 +366,22 @@ fn a_gain_lookup_before_any_view_finds_the_cached_gain_after_unlock() {
     );
     feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
     assert!(
-        wait_rx.recv_timeout(Duration::from_secs(2)).expect("the keystore answer releases the gain lookup"),
+        wait_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the keystore answer releases the gain lookup"),
         "the gain lookup learns the cache unlocked"
     );
-    assert!(actor.views.is_empty(), "no library view registered before the gain lookup");
+    assert!(
+        actor.views.is_empty(),
+        "no library view registered before the gain lookup"
+    );
     let found = actor
         .get(UNIT, &one_row())
         .expect("the cache lookup before any view finds the measured track");
-    assert_eq!(found.gain, TEST_DECISION.gain, "the cached gain answers the start while its file opens");
+    assert_eq!(
+        found.gain, TEST_DECISION.gain,
+        "the cached gain answers the start while its file opens"
+    );
 }
 
 /// A start's gain lookup waits on the service handle for unlock,
@@ -386,7 +418,10 @@ fn a_measured_saved_track_fills_after_the_first_view_registers() {
     let _sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, true);
     let (mut actor, _clock) = locked_actor(&cache_root);
     feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
-    assert!(actor.unlocked, "the keystore answer unlocked the seeded generation");
+    assert!(
+        actor.unlocked,
+        "the keystore answer unlocked the seeded generation"
+    );
     let saved_address: String = "content://invented/beta/3".to_owned();
     actor.set_startable_request(StartableRequest {
         saved: Some(saved_address.clone()),
@@ -699,7 +734,9 @@ fn an_unlock_just_before_the_window_ends_answers_waiters_unlocked() {
     match opened {
         SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
         SelectedOpenState::Locked => panic!("an unlock before the window must not answer locked"),
-        SelectedOpenState::Unusable => panic!("the unlocked generation could not open its own selection"),
+        SelectedOpenState::Unusable => {
+            panic!("the unlocked generation could not open its own selection")
+        }
     }
     assert!(
         unlock_rx
@@ -750,7 +787,9 @@ fn an_unlock_after_the_window_ends_still_unlocks_and_later_requests_answer_at_on
     actor.poll_keystore_retry();
     assert!(
         matches!(
-            open_rx.recv_timeout(Duration::from_secs(2)).expect("the open request answered locked at the window"),
+            open_rx
+                .recv_timeout(Duration::from_secs(2))
+                .expect("the open request answered locked at the window"),
             SelectedOpenState::Locked
         ),
         "the first open request answered locked before the late answer"
@@ -774,7 +813,9 @@ fn an_unlock_after_the_window_ends_still_unlocks_and_later_requests_answer_at_on
     match later_open {
         SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
         SelectedOpenState::Locked => panic!("the unlocked cache answered a later request locked"),
-        SelectedOpenState::Unusable => panic!("the unlocked cache could not open its sealed selection"),
+        SelectedOpenState::Unusable => {
+            panic!("the unlocked cache could not open its sealed selection")
+        }
     }
     let (later_unlock_tx, later_unlock_rx) = mpsc::sync_channel(1);
     actor.await_unlocked_request(later_unlock_tx);
@@ -851,7 +892,10 @@ fn a_slow_keystore_call_keeps_the_selection_waiting_and_opens_it_when_answered()
     assert!(!actor.register_view(payload));
     let (open_tx, open_rx) = mpsc::sync_channel(1);
     actor.open_selected_request(sealed, true, open_tx);
-    assert!(open_rx.try_recv().is_err(), "the request waits while the slow call runs");
+    assert!(
+        open_rx.try_recv().is_err(),
+        "the request waits while the slow call runs"
+    );
     clock.set_manual(KEYSTORE_RETRY_SPACING);
     actor.poll_keystore_retry();
     let retry = answer_rx
@@ -866,11 +910,22 @@ fn a_slow_keystore_call_keeps_the_selection_waiting_and_opens_it_when_answered()
     }
     clock.set_manual(KEYSTORE_RETRY_WINDOW);
     actor.poll_keystore_retry();
-    assert_eq!(generation_count(&cache_root), 1, "no new generation past the window while the call runs");
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "no new generation past the window while the call runs"
+    );
     assert!(!actor.unlocked);
-    assert!(open_rx.try_recv().is_err(), "the saved-track request still waits past the window");
+    assert!(
+        open_rx.try_recv().is_err(),
+        "the saved-track request still waits past the window"
+    );
     let _ = actor.get(UNIT, &rows[0]);
-    assert_eq!(generation_count(&cache_root), 1, "a lookup past the window rolls nothing while the call runs");
+    assert_eq!(
+        generation_count(&cache_root),
+        1,
+        "a lookup past the window rolls nothing while the call runs"
+    );
     actor.poll_keystore_retry();
     let late = answer_rx
         .recv_timeout(Duration::from_secs(2))
@@ -883,15 +938,22 @@ fn a_slow_keystore_call_keeps_the_selection_waiting_and_opens_it_when_answered()
         _ => panic!("a late answer was expected"),
     }
     assert!(actor.unlocked, "the late Opened answer unlocks the cache");
-    assert_eq!(actor.opened, Some(truepeak_core::PrivacyCacheOpened::Keystore));
+    assert_eq!(
+        actor.opened,
+        Some(truepeak_core::PrivacyCacheOpened::Keystore)
+    );
     assert_eq!(generation_count(&cache_root), 1, "nothing was rolled");
     let opened = open_rx
         .recv_timeout(Duration::from_secs(2))
         .expect("the late answer answers the waiting saved-track request");
     match opened {
         SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
-        SelectedOpenState::Locked => panic!("the saved-track request was answered Locked too early"),
-        SelectedOpenState::Unusable => panic!("the unlocked cache could not open its own sealed selection"),
+        SelectedOpenState::Locked => {
+            panic!("the saved-track request was answered Locked too early")
+        }
+        SelectedOpenState::Unusable => {
+            panic!("the unlocked cache could not open its own sealed selection")
+        }
     }
     assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
 }
@@ -913,7 +975,9 @@ fn a_retry_answer_after_the_window_still_unlocks_the_cache() {
     actor.poll_keystore_retry();
     assert!(
         matches!(
-            open_rx.recv_timeout(Duration::from_secs(2)).expect("the open request answered locked at the window"),
+            open_rx
+                .recv_timeout(Duration::from_secs(2))
+                .expect("the open request answered locked at the window"),
             SelectedOpenState::Locked
         ),
         "the open request answered locked before the retry answer returned"

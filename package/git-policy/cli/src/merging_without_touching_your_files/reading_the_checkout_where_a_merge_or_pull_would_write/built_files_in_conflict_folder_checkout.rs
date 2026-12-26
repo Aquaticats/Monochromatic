@@ -176,7 +176,10 @@ fn copy_the_index_for_each_worker(
     copies: &[PathBuf],
 ) -> Result<(), String> {
     for copy in copies {
-        if let Err(error) = std::fs::copy(index, copy.as_path()) {
+        if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
+            index,
+            copy.as_path(),
+        ) {
             remove_the_worker_indexes(copies);
             return Err(format!(
                 "the checkout index copy could not be made: {error}"
