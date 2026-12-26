@@ -215,7 +215,7 @@ pub(crate) fn answer_origin_snapshot_request(
     // What: an ended add's property with no record left is answered with nothing.
     // Why:  the property stays on the clone after the add finishes, and a refusal receipt for it would warn on every later sweep and spend the pass budget.
     if !owner_still_runs(request.owner_pid, request.owner_birth.as_str())
-        && read_record(places, verified.dataset)?.is_none()
+        && read_record(places, verified.dataset)?.is_some()
     {
         return Ok(None);
     }
