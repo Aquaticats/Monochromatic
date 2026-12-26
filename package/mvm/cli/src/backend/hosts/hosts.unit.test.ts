@@ -53,6 +53,16 @@ const SSH_STAND_IN = join(
 );
 
 /**
+ Stand-in `utmctl` the tests point the UTM backend at: the listing these notes
+ name, with the machine identifier the test notes carry.
+ */
+const UTMCTL_STAND_IN = JSON.stringify([
+  process.execPath,
+  '-e',
+  String.raw`process.stdout.write("UUID Status Name\nmachine-1 started mvm-mac-1\n")`,
+],);
+
+/**
  Builds the environment pointing mvm at the stand-in ssh and a throwaway state.
  */
 function standInEnv({
@@ -79,6 +89,7 @@ function standInEnv({
       process.execPath,
       SSH_STAND_IN,
     ],),
+    MVM_UTMCTL_COMMAND: UTMCTL_STAND_IN,
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };
 }

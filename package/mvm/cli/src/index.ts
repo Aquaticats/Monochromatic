@@ -591,7 +591,4 @@ export * from './shut-down-a-windows-bake-machine.ts';
 
  @internal
  */
-export {
-  virsh,
-  VIRSH_DEADLINE_MS,
-} from './virsh.ts';
+export * from './virsh-exports.ts';
