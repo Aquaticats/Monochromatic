@@ -198,6 +198,8 @@ async function writeShareWorld({
 
  @param destroyRefusal - what the stand-in's destroy answers instead of removing the machine, or empty text
 
+ @param backendKind - backend the share's guest is made on, Beam when none is named
+
  @returns the share result and the stand-in's calls and remaining machines
 
  @example
@@ -210,11 +212,13 @@ export async function runAOneGuestShareWithStandIn({
   name,
   ending,
   destroyRefusal = '',
+  backendKind = 'beam',
 }: {
   readonly folder: string;
   readonly name: string;
   readonly ending: 'ends' | 'prepare-fails';
   readonly destroyRefusal?: string;
+  readonly backendKind?: 'beam' | 'gcloud';
 },): Promise<StandInShareAnswer> {
   /**
    The folder this scenario keeps its stand-in state and logs in.
@@ -366,7 +370,7 @@ export async function runAOneGuestShareWithStandIn({
       image: 'Ubuntu 24.04',
       kernelRelease: '6.8.0-147-generic',
     } : {}),
-    backend: GUEST_BACKENDS.beam,
+    backend: GUEST_BACKENDS[backendKind],
   };
   /**
    The share result after the share ends or fails.

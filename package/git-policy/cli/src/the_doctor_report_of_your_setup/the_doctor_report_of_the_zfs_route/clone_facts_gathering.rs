@@ -80,7 +80,7 @@ use super::removal_plan_checks::{
     recorded_outcomes,
 };
 /// The facts every report is built from.
-use super::route_checks::CloneFacts;
+use super::route_checks_facts::CloneFacts;
 /// The staging folder's live binds.
 use super::staging_folder_checks::staging_binds;
 /// What a read of one object answered.

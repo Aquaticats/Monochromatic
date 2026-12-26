@@ -137,6 +137,7 @@ pub fn usage() -> String {
         String::from("                       the person's acts, and this mode writes files and runs no other program"),
         String::from("  --help               print this text"),
         String::from("  --version            print this build's version"),
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::help_lines(),
         format!("Every mode with a word is reached through the words `{ROOT_MODE_FILE_PLACEHOLDER} {named} <mode>`,"),
         format!("with `{ROOT_MODE_FILE_PLACEHOLDER}` the root-owned file."),
         format!("Plan step 19's setup installs `{ROOT_MODE_FILE_PLACEHOLDER}` as {ROOT_MODE_INSTALL_PATH}"),

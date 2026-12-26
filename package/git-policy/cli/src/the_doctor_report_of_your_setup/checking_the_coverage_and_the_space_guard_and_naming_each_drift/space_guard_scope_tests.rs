@@ -42,6 +42,9 @@ fn detail_of(answer: &ScopeAnswer) -> &str {
         | CheckOutcome::Finding {
             detail,
             ..
+        }
+        | CheckOutcome::Hint {
+            detail,
         } => detail.as_str(),
         CheckOutcome::Unknown {
             reason,

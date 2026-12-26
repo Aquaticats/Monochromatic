@@ -166,8 +166,20 @@ pub struct ChecksAnswerLines {
 /// ```
 const TEST_UNIT_NAME: &str = "test.unit";
 
-/// The name of the one check that is no part of `test.unit`.
-const TYPE_CHECK_NAME: &str = "lint.types";
+/// The suffix of every check that is no part of `test.unit`.
+///
+/// What:
+///  `&str` borrows the target suffix shared by the wrapper and its sidecar type checks;
+///  `String` would allocate it on every call.
+/// Why:
+///  the wrapper and its sidecars each run a check named `lint.types`,
+///  and none of them belongs to `test.unit`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const typeCheckSuffix = ':lint.types';
+/// ```
+const TYPE_CHECK_TASK_SUFFIX: &str = ":lint.types";
 
 /// The last status a check's mark carries.
 ///
@@ -250,7 +262,7 @@ pub fn checks_answer_lines_of(
         let name: String = check_source_name_of(task);
         let last_status: Option<&str> = last_status_of(&marks, &name);
         // A red status stays once taken; a missing one gives way to a red one.
-        if name != TYPE_CHECK_NAME && matches!(test_unit_status, None | Some("0")) {
+        if !task.ends_with(TYPE_CHECK_TASK_SUFFIX) && matches!(test_unit_status, None | Some("0")) {
             // What:     `matches!` asks whether a value has one of the listed shapes; `|` is "or".
             // Why:      a passing part must not turn a missing answer back into a passed one.
             //
