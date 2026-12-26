@@ -950,7 +950,16 @@ fn move_the_folder(
 fn away_and_back(rig: &Rig) {
     let root: PathBuf = rig.tree.root.join("library");
     let away: PathBuf = rig.tree.root.join("away");
-    std::fs::rename(&root, &away).expect("the folder is away");
+    let deadline = Instant::now() + PATIENCE;
+    loop {
+        match std::fs::rename(&root, &away) {
+            Ok(()) => break,
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied && Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(error) => panic!("the folder is away: {error:?}"),
+        }
+    }
     std::fs::rename(&away, &root).expect("the folder is back at its path");
 }
 

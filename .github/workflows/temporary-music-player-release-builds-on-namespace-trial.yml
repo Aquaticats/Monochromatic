@@ -76,7 +76,9 @@ jobs:
 
   linux-x64:
     name: Desktop (nscloud-ubuntu-24.04-amd64-16x32)
-    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    runs-on:
+      - nscloud-ubuntu-24.04-amd64-16x32-with-features
+      - namespace-features:container.privileged=true
     timeout-minutes: 90
     steps:
       - name: Machine facts at start
@@ -115,7 +117,7 @@ jobs:
       - name: Build the native target
         uses: ./.github/actions/music-player-desktop
         with:
-          platform: '{"os":"linux","arch":"x64","target":"x86_64-unknown-linux-gnu","runner":"nscloud-ubuntu-24.04-amd64-16x32"}'
+          platform: '{"os":"linux","arch":"x64","target":"x86_64-unknown-linux-gnu","runner":"nscloud-ubuntu-24.04-amd64-16x32-with-features"}'
           dry_run: 'true'
           save_cache: 'true'
           alpha: 'false'
@@ -127,7 +129,7 @@ jobs:
       - name: Build Alpine in isolated containers
         uses: ./.github/actions/music-player-alpine
         with:
-          platform: '{"arch":"x64","alpine_host":"x86_64-alpine-linux-musl","runner":"nscloud-ubuntu-24.04-amd64-16x32","smoke_arch":"x86_64"}'
+          platform: '{"arch":"x64","alpine_host":"x86_64-alpine-linux-musl","runner":"nscloud-ubuntu-24.04-amd64-16x32-with-features","smoke_arch":"x86_64"}'
           dry_run: 'true'
           alpha: 'false'
         env:
@@ -143,7 +145,9 @@ jobs:
 
   linux-arm64:
     name: Desktop (nscloud-ubuntu-24.04-arm64-16x32)
-    runs-on: nscloud-ubuntu-24.04-arm64-16x32
+    runs-on:
+      - nscloud-ubuntu-24.04-arm64-16x32-with-features
+      - namespace-features:container.privileged=true
     timeout-minutes: 90
     steps:
       - name: Machine facts at start
@@ -167,6 +171,10 @@ jobs:
           run-id: 51931393706
           github-token: ${{ github.token }}
 
+      - name: Remove the OSS4 ALSA shim that conflicts with libasound
+        shell: bash
+        run: sudo apt-get remove --yes liboss4-salsa-asound2
+
       - name: Install what the Namespace Linux image lacks
         shell: bash
         run: |
@@ -182,7 +190,7 @@ jobs:
       - name: Build the native target
         uses: ./.github/actions/music-player-desktop
         with:
-          platform: '{"os":"linux","arch":"arm64","target":"aarch64-unknown-linux-gnu","runner":"nscloud-ubuntu-24.04-arm64-16x32"}'
+          platform: '{"os":"linux","arch":"arm64","target":"aarch64-unknown-linux-gnu","runner":"nscloud-ubuntu-24.04-arm64-16x32-with-features"}'
           dry_run: 'true'
           save_cache: 'true'
           alpha: 'false'
@@ -194,7 +202,7 @@ jobs:
       - name: Build Alpine in isolated containers
         uses: ./.github/actions/music-player-alpine
         with:
-          platform: '{"arch":"arm64","alpine_host":"aarch64-alpine-linux-musl","runner":"nscloud-ubuntu-24.04-arm64-16x32","smoke_arch":"aarch64"}'
+          platform: '{"arch":"arm64","alpine_host":"aarch64-alpine-linux-musl","runner":"nscloud-ubuntu-24.04-arm64-16x32-with-features","smoke_arch":"aarch64"}'
           dry_run: 'true'
           alpha: 'false'
         env:
