@@ -33,60 +33,54 @@ function sessionOpen({ machineId, }: { readonly machineId: string; },): readonly
 }
 
 /**
- PowerShell that writes the base64 file content read from standard input into
- the guest through PowerShell Direct in chunks, then prints the guest file's
- SHA-256 hash and byte count.
+ PowerShell that copies a file already uploaded to the host into the guest
+ through PowerShell Direct, then prints the guest file's SHA-256 hash and byte
+ count.
 
  @param machineId - Hyper-V identifier of the machine
 
  @param guestPath - destination path in the guest
 
+ @param hostPath - source file path on the host
+
  @returns PowerShell statements
 
  @example
  ```ts
- windowsMachinePushScript({ machineId: 'abc', guestPath: 'C:\\Temp\\in.bin' });
+ windowsMachinePushScript({ machineId: 'abc', guestPath: 'C:\\Temp\\in.bin', hostPath: 'C:\\b\\in.bin' });
  ```
  */
 export function windowsMachinePushScript({
   machineId,
   guestPath,
+  hostPath,
 }: {
   readonly machineId: string;
   readonly guestPath: string;
+  readonly hostPath: string;
 },): string {
   return [
     '# mvm-windows-push',
     '$ErrorActionPreference = \'Stop\'',
     ...sessionOpen({ machineId, },),
-    '$mvmForwarded = [Console]::In.ReadToEnd().Trim()',
     `$mvmPath = ${powerShellSingleQuoted(guestPath,)}`,
+    `$mvmHost = ${powerShellSingleQuoted(hostPath,)}`,
     'try {',
     '  Invoke-Command -Session $mvmSession -ArgumentList $mvmPath -ScriptBlock {',
     '    param($Path)',
     '    $parent = Split-Path -Parent $Path',
     '    if ($parent) { if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null } }',
     '  }',
-    '$mvmFirst = $true',
-    '$mvmStart = 0',
-    'do {',
-    '  $mvmChunk = \'\'',
-    '  if ($mvmStart -lt $mvmForwarded.Length) { $mvmChunk = $mvmForwarded.Substring($mvmStart, [Math]::Min(24000, $mvmForwarded.Length - $mvmStart)) }',
-    '  Invoke-Command -Session $mvmSession -ArgumentList $mvmPath, $mvmChunk, $mvmFirst -ScriptBlock {',
-    '    param($Path, $Chunk, $First)',
-    '    $bytes = [Convert]::FromBase64String($Chunk)',
-    '    $mode = [System.IO.FileMode]::Create',
-    '    if (-not $First) { $mode = [System.IO.FileMode]::Append }',
-    '    $stream = New-Object System.IO.FileStream($Path, $mode, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)',
-    '    try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }',
+    '  Copy-Item -LiteralPath $mvmHost -Destination $mvmPath -ToSession $mvmSession -Force -ErrorAction Stop',
+    '  $mvmFacts = Invoke-Command -Session $mvmSession -ArgumentList $mvmPath -ScriptBlock {',
+    '    param($Path)',
+    '    $h = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash',
+    '    $s = (Get-Item -LiteralPath $Path).Length',
+    '    return ($h + \' \' + $s)',
     '  }',
-    '  $mvmFirst = $false',
-    '  $mvmStart += 24000',
-    '} while ($mvmStart -lt $mvmForwarded.Length)',
-    '  $mvmHash = Invoke-Command -Session $mvmSession -ArgumentList $mvmPath -ScriptBlock { param($Path) (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }',
-    '  $mvmSize = Invoke-Command -Session $mvmSession -ArgumentList $mvmPath -ScriptBlock { param($Path) (Get-Item -LiteralPath $Path).Length }',
-    '  Write-Output ("GUEST_SHA256 " + $mvmHash)',
-    '  Write-Output ("GUEST_SIZE " + $mvmSize)',
+    '  $mvmParts = ([string]$mvmFacts).Split(\' \')',
+    '  Write-Output ("GUEST_SHA256 " + $mvmParts[0])',
+    '  Write-Output ("GUEST_SIZE " + $mvmParts[1])',
     '} finally {',
     '  Remove-PSSession $mvmSession -ErrorAction SilentlyContinue | Out-Null',
     '}',
@@ -96,32 +90,37 @@ export function windowsMachinePushScript({
 }
 
 /**
- PowerShell that reads one guest file through PowerShell Direct in chunks and
- prints its SHA-256 hash, byte count and base64 content lines.
+ PowerShell that copies one guest file to a host file through PowerShell
+ Direct, prints its SHA-256 hash, byte count and base64 content lines.
 
  @param machineId - Hyper-V identifier of the machine
 
  @param guestPath - source path in the guest
 
+ @param hostPath - destination file path on the host
+
  @returns PowerShell statements
 
  @example
  ```ts
- windowsMachinePullScript({ machineId: 'abc', guestPath: 'C:\\Temp\\out.bin' });
+ windowsMachinePullScript({ machineId: 'abc', guestPath: 'C:\\Temp\\out.bin', hostPath: 'C:\\b\\out.bin' });
  ```
  */
 export function windowsMachinePullScript({
   machineId,
   guestPath,
+  hostPath,
 }: {
   readonly machineId: string;
   readonly guestPath: string;
+  readonly hostPath: string;
 },): string {
   return [
     '# mvm-windows-pull',
     '$ErrorActionPreference = \'Stop\'',
     ...sessionOpen({ machineId, },),
     `$mvmPath = ${powerShellSingleQuoted(guestPath,)}`,
+    `$mvmHost = ${powerShellSingleQuoted(hostPath,)}`,
     'try {',
     '  $mvmInfo = Invoke-Command -Session $mvmSession -ArgumentList $mvmPath -ScriptBlock {',
     '    param($Path)',
@@ -134,23 +133,13 @@ export function windowsMachinePullScript({
     '  $mvmParts = ([string]$mvmInfo).Split(\' \')',
     '  Write-Output ("GUEST_SHA256 " + $mvmParts[0])',
     '  Write-Output ("GUEST_SIZE " + $mvmParts[1])',
-    '  $mvmSize = [long]$mvmParts[1]',
+    '  Copy-Item -LiteralPath $mvmPath -Destination $mvmHost -FromSession $mvmSession -Force -ErrorAction Stop',
+    '  $mvmBase64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($mvmHost))',
     '  $mvmOffset = 0',
-    '  while ($mvmOffset -lt $mvmSize) {',
-    '    $mvmChunkText = Invoke-Command -Session $mvmSession -ArgumentList $mvmPath, $mvmOffset, 18000 -ScriptBlock {',
-    '      param($Path, $Offset, $Length)',
-    '      $stream = New-Object System.IO.FileStream($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)',
-    '      try {',
-    '        $stream.Seek($Offset, [System.IO.SeekOrigin]::Begin) | Out-Null',
-    '        $buffer = New-Object byte[] $Length',
-    '        $read = $stream.Read($buffer, 0, $Length)',
-    '        if ($read -le 0) { return \'\' }',
-    '        if ($read -lt $Length) { $buffer = $buffer[0..($read - 1)] }',
-    '        return [Convert]::ToBase64String($buffer)',
-    '      } finally { $stream.Dispose() }',
-    '    }',
-    '    Write-Output ("DATA " + $mvmChunkText)',
-    '    $mvmOffset += 18000',
+    '  while ($mvmOffset -lt $mvmBase64.Length) {',
+    '    $mvmLength = [Math]::Min(18000, $mvmBase64.Length - $mvmOffset)',
+    '    Write-Output ("DATA " + $mvmBase64.Substring($mvmOffset, $mvmLength))',
+    '    $mvmOffset += $mvmLength',
     '  }',
     '} finally {',
     '  Remove-PSSession $mvmSession -ErrorAction SilentlyContinue | Out-Null',

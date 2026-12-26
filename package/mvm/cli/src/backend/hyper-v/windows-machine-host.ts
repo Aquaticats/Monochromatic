@@ -7,7 +7,7 @@
  @module
  */
 
-import { createHash, } from 'node:crypto';
+import { createHash, randomUUID, } from 'node:crypto';
 import { readFile, } from 'node:fs/promises';
 
 import type { ExecResult, } from '../../exec.ts';
@@ -22,9 +22,16 @@ import {
   parseWindowsMachineMarker,
   type WindowsMachineMarker,
 } from './windows-machine-facts.ts';
-import { windowsMachineMarkerPath, } from './windows-machine-paths.ts';
+import {
+  windowsMachineChildPath,
+  windowsMachineMarkerPath,
+} from './windows-machine-paths.ts';
+import { writeHostBinary, } from './create-local-files.ts';
 import { windowsGuestHostScript, } from './windows-machine-scripts.ts';
-import { runWindowsMachineHostScript, } from './windows-machine-host-script.ts';
+import {
+  cleanWindowsMachineHostFile,
+  runWindowsMachineHostScript,
+} from './windows-machine-host-script.ts';
 import { windowsMachineExecScript, } from './windows-machine-guest-scripts.ts';
 import {
   dataLinesText,
@@ -260,18 +267,34 @@ export async function windowsMachinePushFile({
     .digest('hex',)
     .toLowerCase();
   /**
+   Uploaded copy of the file in the machine's folder on the host.
+   */
+  const uploadedPath = windowsMachineChildPath({
+    file: `mvm-machine-push-${randomUUID()}.bin`,
+    folder: note.folder,
+  },);
+  await writeHostBinary({
+    alias,
+    bytes,
+    path: uploadedPath,
+  },);
+  await using _uploadedCleanup = cleanWindowsMachineHostFile({
+    alias,
+    path: uploadedPath,
+  },);
+  /**
    What the host script answered.
    */
   const answer = await runWindowsMachineHostScript({
     alias,
     folder: note.folder,
-    input: bytes.toString('base64',),
     label: 'push',
     script: windowsGuestHostScript({
       credentialsPath: marker.credentialsPath,
       innerScript: windowsMachinePushScript({
-        machineId: note.machineId,
         guestPath,
+        hostPath: uploadedPath,
+        machineId: note.machineId,
       },),
     },),
   },);
@@ -330,6 +353,17 @@ export async function windowsMachinePullFile({
     folder: note.folder,
   },);
   /**
+   Host file the guest file is copied into before reading it back.
+   */
+  const downloadedPath = windowsMachineChildPath({
+    file: `mvm-machine-pull-${randomUUID()}.bin`,
+    folder: note.folder,
+  },);
+  await using _downloadedCleanup = cleanWindowsMachineHostFile({
+    alias,
+    path: downloadedPath,
+  },);
+  /**
    What the host script answered.
    */
   const answer = await runWindowsMachineHostScript({
@@ -339,8 +373,9 @@ export async function windowsMachinePullFile({
     script: windowsGuestHostScript({
       credentialsPath: marker.credentialsPath,
       innerScript: windowsMachinePullScript({
-        machineId: note.machineId,
         guestPath,
+        hostPath: downloadedPath,
+        machineId: note.machineId,
       },),
     },),
   },);

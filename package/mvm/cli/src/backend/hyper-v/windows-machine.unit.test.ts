@@ -412,12 +412,14 @@ await describe({
             words: ['Write-Output', 'hi'],
           },),
           windowsMachinePushScript({
-            machineId: '11111111-2222-3333-4444-555555555555',
             guestPath: String.raw`C:\Temp\in.bin`,
+            hostPath: String.raw`C:\Temp\in.bin`,
+            machineId: '11111111-2222-3333-4444-555555555555',
           },),
           windowsMachinePullScript({
-            machineId: '11111111-2222-3333-4444-555555555555',
             guestPath: String.raw`C:\Temp\out.bin`,
+            hostPath: String.raw`C:\Temp\out.bin`,
+            machineId: '11111111-2222-3333-4444-555555555555',
           },),
         ];
         for (const script of scripts) {
@@ -425,6 +427,12 @@ await describe({
           expect(script,).not.toContain('New-PSSession -VMName',);
           expect(script,).toContain('[Console]::In.ReadLine()',);
         }
+        expect(scripts[0],).toContain('Wait-Job -Job $mvmJob -Timeout 8',);
+        expect(scripts[2],).toContain('Copy-Item -LiteralPath $mvmHost',);
+        expect(scripts[2],).toContain('-ToSession $mvmSession',);
+        expect(scripts[2],).not.toContain('24000',);
+        expect(scripts[3],).toContain('-FromSession $mvmSession',);
+        expect(scripts[3],).not.toContain('18000',);
         const host = windowsGuestHostScript({
           credentialsPath: String.raw`C:\ProgramData\mvm\base\windows-credentials.json`,
           innerScript: scripts[1] ?? '',
@@ -620,6 +628,18 @@ await describe({
             }
             expect(String(refusedPull,),).toContain('did not match',);
             await world.setWorld({},);
+            let missingPull: unknown;
+            try {
+              await hyperVBackend.pullFile({
+                guestPath: String.raw`C:\Temp\missing.bin`,
+                name: 'win-1',
+              },);
+            }
+            catch (error: unknown) {
+              missingPull = error;
+            }
+            expect(String(missingPull,),).toContain('GUEST_MISSING',);
+            expect(String(missingPull,),).not.toContain('#< CLIXML',);
             await hyperVBackend.destroy({
               by: 'name',
               word: 'win-1',

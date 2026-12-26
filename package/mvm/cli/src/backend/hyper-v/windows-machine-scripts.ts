@@ -43,7 +43,11 @@ export function windowsGuestHostScript({
    Encoded inner script, UTF-16LE base64 as PowerShell's encoded command takes.
    */
   const inner = Buffer.from(
-    innerScript,
+    [
+      '$ProgressPreference = \'SilentlyContinue\'',
+      innerScript,
+    ]
+      .join('\n',),
     'utf16le',
   )
     .toString('base64',);
@@ -276,9 +280,9 @@ export function windowsMachineCommandBody({ words, }: { readonly words: readonly
     },)
       .join(' ',)}`;
   return [
+    '$ProgressPreference = \'SilentlyContinue\'',
     '$OutputEncoding = New-Object System.Text.UTF8Encoding($false)',
     '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)',
-    '$ProgressPreference = \'SilentlyContinue\'',
     '$ErrorActionPreference = \'Stop\'',
     'try {',
     body,

@@ -21,6 +21,48 @@ import { runOnHost, } from '../hosts/ssh-command-run.ts';
 const l = tagged({ tag: 'mvm', },);
 
 /**
+ Removes one uploaded host file when the surrounding `await using` scope ends,
+ logging a failure without hiding the call's own answer.
+
+ @param alias - SSH alias of the host
+
+ @param path - file path on the host
+
+ @returns an async disposable that removes the file
+
+ @example
+ ```ts
+ await using cleanup = cleanWindowsMachineHostFile({ alias: 'win-host', path: 'C:\\b\\x.bin' });
+ ```
+ */
+export function cleanWindowsMachineHostFile({
+  alias,
+  path,
+}: {
+  readonly alias: string;
+  readonly path: string;
+},): { [Symbol.asyncDispose](): Promise<void>; } {
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      try {
+        await removeHostFile({
+          alias,
+          os: 'windows',
+          path,
+        },);
+      }
+      catch (error: unknown) {
+        tagged({
+          tag: cleanWindowsMachineHostFile.name,
+          l,
+        },)
+          .debug(`removing host file ${path} on ${alias} failed: ${caughtValueText(error,)}`,);
+      }
+    },
+  };
+}
+
+/**
  Uploads one PowerShell script into the machine's folder, runs it with
  `powershell -File` and an unquoted path, and removes the script afterwards.
 
@@ -77,30 +119,22 @@ export async function runWindowsMachineHostScript({
   await writeHostBinary({
     alias,
     bytes: new TextEncoder()
-      .encode(script,),
+      .encode(
+        [
+          '$ProgressPreference = \'SilentlyContinue\'',
+          script,
+        ]
+          .join('\n',),
+      ),
     path: scriptPath,
   },);
   /**
    Cleanup removing the uploaded script when the call ends.
    */
-  await using _cleanup = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      try {
-        await removeHostFile({
-          alias,
-          os: 'windows',
-          path: scriptPath,
-        },);
-      }
-      catch (error: unknown) {
-        tagged({
-          tag: runWindowsMachineHostScript.name,
-          l,
-        },)
-          .debug(`removing host script ${scriptPath} on ${alias} failed: ${caughtValueText(error,)}`,);
-      }
-    },
-  };
+  await using _cleanup = cleanWindowsMachineHostFile({
+    alias,
+    path: scriptPath,
+  },);
   return await runOnHost({
     alias,
     ...(deadlineMs === undefined ? {} : { deadlineMs, }),

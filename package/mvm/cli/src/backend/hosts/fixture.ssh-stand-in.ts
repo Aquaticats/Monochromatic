@@ -51,6 +51,12 @@ const SILENT_HOLD_MS = 86_400_000;
 const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
 
 /**
+ Progress text a guest PowerShell writes to standard error when
+ `$ProgressPreference` is not set before the first statement.
+ */
+const WINDOWS_GUEST_PROGRESS_TEXT = '#< CLIXML\n<Objs Version="1.1.0.1"><Obj S="progress"><AV>Preparing modules for first use.</AV></Obj></Objs>\n';
+
+/**
  Longest a paused call waits for its release file, in milliseconds.
  */
 const PAUSE_RELEASE_TIMEOUT_MS = 30_000;
@@ -1767,7 +1773,7 @@ async function runWindowsGuestInner({
     return {
       status: 0,
       stderr: '',
-      stdout: `DIRECT_READY ${vm.computerName}\n`,
+      stdout: `DIRECT_READY ${vm.computerName.toUpperCase()}\n`,
     };
   }
   if (inner.includes('# mvm-windows-machine-rename')) {
@@ -1859,9 +1865,11 @@ async function runWindowsGuestInner({
      */
     const stdout = overridden ? (world.execStdout ?? '') : emulated.stdout;
     /**
-     Standard error reported.
+     Standard error reported, with the startup progress banner when the body
+     does not silence progress before its first statement.
      */
-    const stderr = overridden ? (world.execStderr ?? '') : emulated.stderr;
+    const stderr = (overridden ? (world.execStderr ?? '') : emulated.stderr)
+      + (body.startsWith('$ProgressPreference = \'SilentlyContinue\'\n',) ? '' : WINDOWS_GUEST_PROGRESS_TEXT);
     return {
       status: 0,
       stderr: '',
@@ -1879,12 +1887,16 @@ async function runWindowsGuestInner({
       script: inner,
     },);
     /**
-     Bytes the caller forwarded on standard input.
+     Host file the script copies from.
      */
-    const bytes = Buffer.from(
-      forwarded.trim(),
-      'base64',
-    );
+    const hostPath = quotedAfter({
+      marker: '$mvmHost = ',
+      script: inner,
+    },);
+    /**
+     Bytes uploaded to the host.
+     */
+    const bytes = await readFile(hostPath,);
     /**
      Stand-in guest file path.
      */
@@ -2060,11 +2072,19 @@ async function runPowerShellScript({
         ?? '',
       root: state,
     },);
-    return await runWindowsGuestInner({
+    /**
+     What the guest script answered.
+     */
+    const guestAnswer = await runWindowsGuestInner({
       forwarded,
       inner,
       world,
     },);
+    return {
+      ...guestAnswer,
+      stderr: (script.startsWith('$ProgressPreference = \'SilentlyContinue\'\n',) ? '' : WINDOWS_GUEST_PROGRESS_TEXT)
+        + guestAnswer.stderr,
+    };
   }
   if (script.includes('# mvm-windows-machine-create')) {
     /**
