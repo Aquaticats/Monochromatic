@@ -903,12 +903,12 @@ fn mount_for_request(
             // removeDir(base, nonce); removeRecord(dataset);
             // ```
             let base_id: Option<u64> = calls.mount_id(&base).ok();
-            let mounted: bool = match calls.mount_id(&folder) {
+            let mount_stands: bool = match calls.mount_id(&folder) {
                 Ok(folder_id) => base_id != Some(folder_id),
                 Err(_unreadable) => true,
             };
             let mut unmount_failed: Option<String> = None;
-            if mounted {
+            if mount_stands {
                 match open_standing_parent(&base, request.nonce.as_str()) {
                     Ok(Some(parent)) => {
                         if let Err((_errno, why)) = calls.unmount(&parent, MOUNT_POINT_NAME) {
@@ -1312,7 +1312,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
             // if (mounted === undefined) continue; // wait for the next sweep
             // if (mounted === 0) { removeRecord(); removeDir(); continue; }
             // ```
-            let mounted_id: Option<u64> = match parent.as_ref() {
+            let recorded_mount_id: Option<u64> = match parent.as_ref() {
                 None => Some(0),
                 Some(held) => match open_mount_point(held) {
                     Ok(None) => Some(0),
@@ -1330,7 +1330,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
                     }
                 },
             };
-            let Some(mounted_id) = mounted_id else {
+            let Some(mounted_id) = recorded_mount_id else {
                 continue;
             };
             if mounted_id == 0 {

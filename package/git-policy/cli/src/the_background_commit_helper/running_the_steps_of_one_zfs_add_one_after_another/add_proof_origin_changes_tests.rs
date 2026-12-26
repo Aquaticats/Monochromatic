@@ -505,7 +505,9 @@ fn a_changed_manifest_keeps_the_tree() {
     let nonce = RequestNonce::fresh().expect("nonce");
     let home = root.join("home");
     let trash_name = String::from("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
-    let trash_path = clone.join(".claude/cli-git-trash").join(trash_name.as_str());
+    let trash_path = clone
+        .join(".claude/cli-git-trash")
+        .join(trash_name.as_str());
     std::fs::create_dir_all(trash_path.as_path()).expect("trash");
     let fresh_identity = identity_at(
         &open_root(fresh.as_path()).expect("fresh opens"),
