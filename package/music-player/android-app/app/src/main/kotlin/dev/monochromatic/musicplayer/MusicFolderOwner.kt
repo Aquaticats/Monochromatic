@@ -563,6 +563,18 @@ internal class MusicFolderOwner(
         if (answer.failed) {
             current.ended = true
         }
+        // Every run carries the last place, so whoever waits need not wait for every row of the opening. Where the
+        // provider's addresses follow no path, its song has a name only once the kept list stands beside this
+        // opening: the next run after that answers. A later complete on the same value is harmless.
+        if (!answer.failed && !current.place.isCompleted) {
+            /** The last place with its track's address, when this run names one. */
+            val place: FolderPlace? = answer.lastPlace?.let { last ->
+                last.copy(trackUri = current.facade.trackUriOf(last.path))
+            }
+            if (place != null && place.trackUri != null) {
+                current.place.complete(place)
+            }
+        }
         /** What the runs so far have made. */
         val reading: OpeningRead = current.reading ?: run {
             // What:     `wholeListOf(current)` picks the whole list the app shows, never a part shown before it.

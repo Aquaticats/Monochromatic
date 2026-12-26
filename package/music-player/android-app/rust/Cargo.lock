@@ -829,12 +829,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-sound-engine"
+version = "0.1.0"
+dependencies = [
+ "ringbuf",
+ "sound-output-recovery",
+ "tracing",
+ "truepeak-core",
+]
+
+[[package]]
 name = "musicplayer-native"
 version = "0.1.21"
 dependencies = [
  "jni",
  "libc",
  "monochromatic-file-read-ahead",
+ "monochromatic-sound-engine",
  "ndk",
  "opus",
  "paired-text",

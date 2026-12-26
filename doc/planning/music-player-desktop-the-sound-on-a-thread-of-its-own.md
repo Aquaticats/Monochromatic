@@ -1086,14 +1086,16 @@ all on the same thread:
 `new`,
 `is_playing` and `set_playing`,
 `spec` and `set_spec` and `clear_track`,
-`new_ring` returning `RingHome`,
+`new_ring` taking a capacity in samples and returning `RingHome`,
 `set_producer` and `drop_producer` and `has_producer`,
 `queued_frames`,
 `pending_unpushed_frames`,
 `unheard_frames`,
 `record_pushed`,
 `has_pending`,
-`push_pending` and `push_chunk` returning `RingPush { pushed_samples, ring_is_full }`,
+`push_pending` returning `RingPush { pushed_samples, ring_is_full }`,
+`level_chunk` applying the running level and clamp to a chunk,
+`push_chunk` writing a chunk as it is and returning `RingPush { pushed_samples, ring_is_full }`,
 `start_track`,
 `set_measured_gain`,
 `set_target`,
@@ -1107,7 +1109,8 @@ all on the same thread:
 `return_to_previous`.
 No trait one type implements and no event system:
 the player decodes from its own `Source`,
-hands the chunk to `push_chunk`,
+levels the chunk with `level_chunk`,
+hands it to `push_chunk`,
 and records the pushed frames in its own `PlaybackClock`.
 
 Moved in round 4:
@@ -1117,7 +1120,7 @@ the carryover,
 the play gate,
 the staged next song and the late gain state are in the crate's `ring_producer.rs`;
 the plain records are in `ring_producer_records.rs`;
-the gain and clamp of every pushed chunk,
+the gain and clamp of a desktop chunk (`level_chunk`),
 the carryover push and the staged return moved with them;
 `AudioSpec` is in the crate's `audio_spec.rs` and desktop `decode.rs` re-exports it.
 What stayed in desktop is the player's part:
@@ -1137,34 +1140,35 @@ and `Update` messages.
 The desktop lost-output and gain tests that only needed the crate's own state moved to the crate's tests where they fit without a player.
 
 Android,
-read again and not changed (`package/music-player/android-app/rust/src/engine_worker*.rs`):
-- Fits as it is:
-  `engine_worker.rs:1223` to `:1310` (`pump`'s carryover push and clear) maps to `has_pending` and `push_pending`;
-  `engine_worker.rs:1467` to `:1487` (stashing the tail) maps to `push_chunk`;
-  `engine_worker_state.rs:218` to `:253` (`prod`,
-  `pending`,
-  `pending_pos`) map to `RingProducer`'s fields;
-  `engine_worker_new_ring.rs:111` to `:176` (ring split) maps to `new_ring` with its `MIN_RING` floor still Android's own size;
-  `engine_worker_load_output.rs:255` to `:263` and
-  `engine_worker.rs:899` to `:908` (clearing the carryover on load and seek) map to `clear_track` and a seek clear;
-  `engine_worker_late_gain.rs:574` to `:701` (the `LateGainChange` start,
-  target and process) maps to `start_track`,
-  `set_measured_gain` and `push_chunk`'s gain stage.
-- Stands against:
-  Android applies its late gain on the callback side in `CallbackGain`
-  (`engine_worker_late_gain.rs:448` to `:463`),
-  with the shared atoms in `Control`,
-  while this part applies the gain on the producer side in `push_chunk`;
-  that difference is the existing design split and not a shape of this interface.
-  Android's `pump` returns `bool` work done from two sources (carryover and a fresh chunk) where `push_pending` and `push_chunk` each return `RingPush`;
-  the bool is `pushed_samples > 0`.
-  Android's `new_ring` also closes its stream
-  (`engine_worker_new_ring.rs:125`),
-  which stays Android's adapter,
-  and its ring has an `8192` sample floor where desktop sizes one second;
-  `new_ring` should take a capacity in samples (or a floor) added by the Android piece.
-- No song is staged in Android's worker files read,
-  so `stage_next` and its ticket are unused there until the clock and boundary move over.
+moved in round 5 **Written by Claude** at 2026-12-25T23:17:31-05:00
+(`package/music-player/android-app/rust/src/engine_worker*.rs`):
+- Shared now:
+  `WorkerState` holds `producer: RingProducer` in place of `prod`,
+  `pending` and `pending_pos` (`engine_worker_state.rs`);
+  `pump` uses `has_pending`,
+  `push_pending` and `push_chunk` (`engine_worker.rs`);
+  `handle_seek` clears the carryover with `clear_pending`,
+  a load's `close_old_output` forgets it with `clear_track`,
+  and a failed output start drops the write end with `drop_producer`;
+  `new_ring` calls `RingProducer::new_ring` with Android's capacity
+  and stores the returned `RingHome` (`engine_worker_new_ring.rs`).
+- The interface changed for both players:
+  `new_ring` takes a capacity in samples from its caller:
+  desktop passes one second of the format (`controller_lost_output.rs`),
+  Android passes one second with its own `8192` sample floor;
+  `push_chunk` writes a chunk as it is without a level or clamp,
+  and desktop calls `level_chunk` first (`controller_audio_playback.rs`).
+- Stayed Android's:
+  the late gain in the audio callback's `CallbackGain` and the shared atoms in `Control`,
+  so the worker sends raw chunks and what is heard changes in the callback;
+  `new_ring` closing the stream and counting callback asks for the lost output;
+  the `pump` bool remains `pushed_samples > 0` from one or both pushes;
+  and no song is staged there,
+  so `stage_next` and its ticket remain unused until the clock and boundary move over.
+- Android's five changed worker files shrank by 282 lines (90 added,
+  372 removed),
+  its tests included;
+  the audio callback file was not touched.
 
 ## Pieces in order
 
