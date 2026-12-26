@@ -71,7 +71,7 @@ export const PHONE_AVD_NAME = 'Nexus5_GalleryCaptures';
 /**
  The device definition the landscape phone is made from, which is 1080 by 2400 at 420 dpi.
  */
-export const LANDSCAPE_PHONE_DEVICE_DEFINITION = 'Pixel 8';
+export const LANDSCAPE_PHONE_DEVICE_DEFINITION = 'pixel_8';
 
 /**
  The name of the usual-height phone AVD the landscape captures drive.

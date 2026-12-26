@@ -50,7 +50,10 @@ import type {
   EmulatorRequest,
 } from './emulator-types.ts';
 import { stopUnit, } from './emulator-stop.ts';
-import type { AndroidAvd, AndroidDevice, } from './setups.ts';
+import type {
+  AndroidAvd,
+  AndroidDevice,
+} from './setups.ts';
 
 /**
  Starts one emulator as its own systemd user unit, from the private AVD copy, and waits until the guest has booted.

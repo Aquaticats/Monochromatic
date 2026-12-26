@@ -394,6 +394,7 @@ export function sessionsOfDevice(device: AndroidDevice,): readonly AndroidSessio
  */
 export function sessionsOfAvd(avd: AndroidAvd,): readonly AndroidSession[] {
   return ANDROID_SESSIONS.filter(function isAvd(entry,): boolean {
-    return SETUPS[entry.setup].avd === avd;
+    return SETUPS[entry.setup].avd
+      === avd;
   },);
 }
