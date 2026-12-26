@@ -195,7 +195,3 @@ fn the_color_setting_parser_rejects_a_bad_argument() {
         matches!(result, Err(error) if error.kind() == clap::error::ErrorKind::UnknownArgument)
     );
 }
-
-// What:     `open_target` turns a parsed CLI path into the Source Root and optional Selected Track.
-// Why:      a bare relative filename (`song.flac`) must open the working folder (`"."`) and preselect
-//           the queue path that folder's scan produces (`./song.flac`), never the empty root `""`.

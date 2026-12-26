@@ -572,6 +572,21 @@ async function streamBackendCommand(args: Parameters<NonNullable<Backend['stream
 }
 
 /**
+ Runs one `run-commit` on a Hyper-V host through the backend module.
+
+ @param args - run-commit arguments
+
+ @returns the command's exit status and whether its machine is gone
+ */
+async function runCommitBackendCommand(args: Parameters<NonNullable<Backend['runCommit']>>[0],): Promise<Awaited<ReturnType<NonNullable<Backend['runCommit']>>>> {
+  /**
+   Module running one command on an ephemeral machine, loaded only when a run-commit runs.
+   */
+  const { hyperVRunCommit, } = await import('./run-commit.ts');
+  return await hyperVRunCommit(args,);
+}
+
+/**
  The Hyper-V host backend.
  */
 export const hyperVBackend: Backend = (function assembled(): Backend {
@@ -593,6 +608,7 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
     exec: execBackendCommand,
     pullFile: pullBackendFile,
     pushFile: pushBackendFile,
+    runCommit: runCommitBackendCommand,
     screenshot: screenshotBackendMachine,
     streamExec: streamBackendCommand,
   };
