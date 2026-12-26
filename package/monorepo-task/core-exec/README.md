@@ -2930,6 +2930,12 @@ after the unit tests
 (what a test task is:
 ["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)).
 A task added later runs with nothing else changed.
+It also runs a package's lint tasks whose every body runs one repository tool the package's runner needs:
+`toolsNeededBy` reads the package's `tool:<name>` needs from `ci-push-checks-tested-package-runner-needs.data.ts`,
+and `packageTasksOf` takes each lint task whose bodies all run one of those tools.
+`package/config/tofu`'s `lint.tofu` runs this way,
+after the package's tests and window test,
+with the `tofu` that `repo-tools-setup` installs from the lock's `opentofu` row.
 Not run here:
 a task that does any of its work with `cargo`;
 the target named `test`,
@@ -3614,6 +3620,19 @@ A crate's targets are read from its own `BUILD` file:
   or `lint.types` where the crate has no `lint.clippy` and the steps of `lint.types` run `cargo clippy`.
 - `lint.clippy.windows`,
   where the crate declares it.
+
+Beside those targets it runs each other lint task of a crate whose every body runs `slint-viewer`,
+whose Cargo `check` asks for features its host Clippy does not compile,
+or whose Cargo `run` is the sidecar lock check.
+`crateLintTargetsOf` chooses them by what their targets run,
+and `extraLintManifestFoldersOf` names another manifest an extra task reads,
+whose locked dependencies the job fetches before the task runs.
+A sidecar compile check is not run:
+the Clippy of every direct sibling crate compiles what it compiles,
+which `lintTasksClippyCovers` counts as covered only when every sibling has a Clippy run.
+When a selected crate runs `slint-viewer`,
+`ci-push-checks-rust-lint-job-libraries.ts` adds the tool and the Ubuntu packages it links,
+and `repo-tools-setup` installs them before the crates' tasks run.
 
 A crate is red,
 named in an error annotation and in the run's last lines,
@@ -4761,6 +4780,9 @@ the tests of `package/linter/kotlin`,
 as a step of one leg of the job `music-player-android-app`,
 the leg that runs `lint:detekt`,
 before the app's checks.
+The linter's `test` target runs after its `lint.detekt` target,
+so the step also runs Detekt over the linter's own sources,
+with the JDK and Gradle the leg already has.
 That leg already installs the JDK,
 restores the Gradle cache and builds the linter for the app's detekt check.
 The job starts when the plan selects either check,
@@ -5759,14 +5781,20 @@ the Android app's host checks (Clippy,
 Detekt and Android Lint),
 the Playwright tasks of the browser tests job and the drift checks' tasks;
 the type checks of the package tests job;
-the Oxlint tasks of each package whose `BUILD` file declares `lint.oxlint`;
+the Oxlint tasks of each package whose `BUILD` file declares `lint.oxlint`,
+and every other lint task of that package whose every body runs the Oxlint wrapper alone,
+which that whole-package task covers (`ci-push-checks-lint-tasks-other-checks-cover.ts`);
 the Rust lint job's Clippy tasks (`lint.clippy`,
 `lint.clippy.windows`,
 or `lint.types` where it runs Clippy),
-and every other lint task of such a crate that does nothing but `cargo check` or Clippy,
+its extra lint tasks chosen by what their targets run (`ci-push-checks-lint-tasks-run-with-their-tools.ts`),
+and every other lint task of such a crate that does nothing but `cargo check` or Clippy
+for the features its host Clippy compiles,
 which that Clippy covers (`ci-push-checks-lint-tasks-clippy-covers.ts`),
 its Clippy runs for the Windows and macOS code
 and its `format.rust.check` checks;
+the package tests job's lint tasks whose every body runs a repository tool the package's runner needs,
+and what the Kotlin linter's test target runs after its `lint.detekt` target;
 the repository linter tasks whose name is `lint.monochromatic-lint`;
 and what the Rust tests job and the container tests job would choose from the `BUILD` files,
 window tests included and container tasks read by `testableContainerTasksOf` with the same inputs the plan gives it.

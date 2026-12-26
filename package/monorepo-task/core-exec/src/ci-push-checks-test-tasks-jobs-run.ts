@@ -19,6 +19,9 @@ import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.dat
 import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
 import { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
+import { lintTasksOxlintWrapperCovers, } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
+import { toolsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
+import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import { testableFuzzTasksOf, } from './ci-push-checks-fuzz-targets.ts';
 import { DRIFT_CHECKS, } from './ci-push-checks-drift-check-logic.ts';
 import {
@@ -248,6 +251,10 @@ export function tasksJobsRun({
       targets: targetsOf(folder,),
       leftOutAddresses,
       isListed,
+      tools: [...toolsNeededBy({
+        folder,
+        needs: PACKAGE_TEST_RUNNER_NEEDS,
+      },),],
     },)
       .targetNames
       .map(function addressOfName(name: string,): string {
@@ -286,6 +293,7 @@ export function tasksJobsRun({
       return [
         ...lintTargets.clippyTasks,
         ...(lintTargets.formatTask === '' ? [] : [lintTargets.formatTask,]),
+        ...lintTargets.extraLintTasks,
       ].map(function addressOfTask(task: string,): string {
         return pantsTargetAddressOf({ task, },);
       },);
@@ -407,7 +415,13 @@ export function tasksJobsRun({
     crates: cratesWithClippy,
     targetsOf,
     run,
-  },),);
+    cargoFolders,
+  },),)
+    .union(lintTasksOxlintWrapperCovers({
+      folders: [...packageBuildTexts.keys(),],
+      targetsOf,
+      run,
+    },),);
 }
 
 //endregion Everything the jobs run

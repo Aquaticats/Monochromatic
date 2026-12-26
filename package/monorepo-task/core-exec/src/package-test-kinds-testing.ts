@@ -11,6 +11,19 @@ export {
   type ProgramStarter,
 } from './ci-push-checks-pants-reads-build-files.ts';
 export {
+  cargoCheckCoveredByClippy,
+  extraCargoLintTaskNamesOf,
+  isSidecarBuildsCheckBody,
+  lintTaskNamesRunningProgram,
+  lintTaskNamesRunningTools,
+  sidecarCompilesCovered,
+  sidecarSiblingFoldersOf,
+} from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
+export {
+  lintTasksOxlintWrapperCovers,
+} from './ci-push-checks-lint-tasks-other-checks-cover.ts';
+export { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
+export {
   bodiesOf,
   isEmptyBody,
   isLintOrInspectTaskName,

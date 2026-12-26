@@ -11,6 +11,7 @@ import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
 import { typeCheckTargetOf, } from './ci-push-checks-package-type-checks.ts';
 import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import { lintTaskNamesRunningTools, } from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
 import {
   isPackageJobTaskName,
   ownTargetsRunBy,
@@ -154,11 +155,13 @@ export function packageTasksOf({
   targets,
   leftOutAddresses,
   isListed = isOnTheList,
+  tools = [],
 }: {
   readonly folder: string;
   readonly targets: ReadonlyMap<string, BuildTarget>;
   readonly leftOutAddresses: ReadonlySet<string>;
   readonly isListed?: (address: string,) => boolean;
+  readonly tools?: readonly string[];
 },): PackageTasks {
   /**
    The unit test target, when it runs TypeScript.
@@ -211,13 +214,41 @@ export function packageTasksOf({
    */
   const testsTypeScript = (unitTest !== undefined) && (unitTest.runnable !== CARGO_RUNNABLE);
   /**
-   The targets the package declares for this check, before any is left out.
+   The targets the package already runs as its type check, unit tests, window test and other test tasks.
    */
-  const declaredNames = [
+  const otherSelectedNames = [
     ...(testsTypeScript ? [UNIT_TEST_TARGET,] : []),
     ...(testsTypeScript && targets.has(WINDOW_TEST_TARGET,) ? [WINDOW_TEST_TARGET,] : []),
     ...(declaredTypeCheck === '' ? [] : [declaredTypeCheck,]),
     ...declaredTests,
+  ];
+  /**
+   The targets those tasks run after, so a lint task they already reach is not run again.
+   */
+  const runByOtherSelected = new Set(otherSelectedNames.flatMap(function targetsOf(name: string,): readonly string[] {
+    return [...ownTargetsRunBy({
+      targets,
+      name,
+    },),];
+  },),);
+  /**
+   The package's lint tasks whose every body runs one of the repository tools its runner needs.
+   */
+  const declaredLints = lintTaskNamesRunningTools({
+    targets,
+    tools,
+  },)
+    .filter(function isThisJobsLint(name: string,): boolean {
+      return !otherSelectedNames.includes(name,)
+        && !runByOtherSelected.has(name,)
+        && !runByCrateSuite.has(name,);
+    },);
+  /**
+   The targets the package declares for this check, before any is left out.
+   */
+  const declaredNames = [
+    ...otherSelectedNames,
+    ...declaredLints,
   ];
   /**
    Those that are this check's to run.

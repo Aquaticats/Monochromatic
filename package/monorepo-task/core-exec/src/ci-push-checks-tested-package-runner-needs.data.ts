@@ -59,6 +59,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its check:docs task renders the README with pandoc',
   },
   {
+    folder: 'package/config/tofu',
+    needs: ['tool:tofu',],
+    reason: 'its lint.tofu task checks the OpenTofu configuration with tofu, which its tests do not run',
+  },
+  {
     folder: 'package/electron-infra/app-counter',
     needs: ELECTRON_WINDOW_TEST_NEEDS,
     reason: 'its window test builds the nested compositor and runs the counter app in it',

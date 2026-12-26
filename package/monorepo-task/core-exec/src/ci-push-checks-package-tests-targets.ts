@@ -29,6 +29,8 @@ import {
 import {
   packageTasksOf,
 } from './ci-push-checks-package-tests-tasks-of-a-package.ts';
+import { toolsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
+import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import {
   addressOf,
   closureInputsOf,
@@ -168,12 +170,14 @@ export function packageTestTargetOf({
   declared,
   leftOutAddresses,
   tsconfigText,
+  tools,
 }: {
   readonly folder: string;
   readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
   readonly declared: RootDeclarations;
   readonly leftOutAddresses: ReadonlySet<string>;
   readonly tsconfigText: string;
+  readonly tools?: readonly string[];
 },): Absence<PackageTestTarget> {
   /**
    The package's own targets.
@@ -186,6 +190,10 @@ export function packageTestTargetOf({
     folder,
     targets,
     leftOutAddresses,
+    tools: tools ?? [...toolsNeededBy({
+      folder,
+      needs: PACKAGE_TEST_RUNNER_NEEDS,
+    },),],
   },);
   if (tasks.targetNames
     .length
@@ -503,6 +511,10 @@ export function testedPackagesOf({
       folder,
       targets: targetsOf(folder,),
       leftOutAddresses,
+      tools: [...toolsNeededBy({
+        folder,
+        needs: PACKAGE_TEST_RUNNER_NEEDS,
+      },),],
     },)
       .leftOut) leftOut.add(folder,);
   }
