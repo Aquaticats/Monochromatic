@@ -626,16 +626,19 @@ and the program refuses a software renderer on purpose (`package/ide/app/README.
 The `build` job is a matrix of two entries:
 `x64` on a 16-processor,
 32 GiB Namespace Ubuntu 24.04 machine (`nscloud-ubuntu-24.04-amd64-16x32-with-features`)
-and `arm64` on `nscloud-ubuntu-24.04-arm64-16x32-with-features`,
-both with the privileged container feature and no cache label,
-while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true` they run on GitHub's
-`ubuntu-24.04` and `ubuntu-24.04-arm`.
-All four are Ubuntu 24.04 and so share glibc 2.39.
+with the privileged container feature and no cache label,
+and `arm64` on GitHub's `ubuntu-24.04-arm`,
+which a Namespace machine of 16 processors did not beat.
+While the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+`x64` runs on GitHub's `ubuntu-24.04`.
+All of them are Ubuntu 24.04 and so share glibc 2.39.
 The labels are named and not `ubuntu-latest`,
 which GitHub moves to Ubuntu 26.04 in November 2026
 (`doc/decision/nested-wayland-session-releases.md` records the same reason for the compositor).
 In dry run [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646)
-(2026-12-26) on these machines the tests job took 11 min 23 s,
+(2026-12-26),
+with all three on Namespace machines,
+the tests job took 11 min 23 s,
 the x64 leg 7 min 44 s and the arm64 leg 19 min 40 s;
 the whole run took 21 min 42 s against 38 min 34 s in trial run 51938422124.
 Each job printed the bound:

@@ -451,12 +451,26 @@ await describe({
             const buildRunsOn = ((typeof build['runs-on']) === 'string') ? build['runs-on'] : '';
             expect(buildRunsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
             expect(buildRunsOn,).toContain('matrix.runner',);
-            expect(buildRunsOn,).toContain('matrix.namespaceRunner',);
+            expect(buildRunsOn,).toContain('matrix.preferred',);
             /**
-             The build matrix legs with their GitHub and Namespace runners.
+             The build matrix legs, each with GitHub's runner and the one it prefers.
              */
             const include = build.strategy?.matrix?.include ?? [];
-            for (const [arch, namespaceArch,] of [['x64', 'amd64',], ['arm64', 'arm64',],] as const) {
+            for (const { arch, runner, preferred, } of [
+              {
+                arch: 'x64',
+                runner: 'ubuntu-24.04',
+                preferred: [
+                  'nscloud-ubuntu-24.04-amd64-16x32-with-features',
+                  'namespace-features:container.privileged=true',
+                ],
+              },
+              {
+                arch: 'arm64',
+                runner: 'ubuntu-24.04-arm',
+                preferred: 'ubuntu-24.04-arm',
+              },
+            ]) {
               /**
                The matrix entry of this architecture.
                */
@@ -464,20 +478,17 @@ await describe({
                 return candidate.arch === arch;
               },);
               expect(entry,).toBeDefined();
-              expect(entry?.runner,).toBe(arch === 'x64' ? 'ubuntu-24.04' : 'ubuntu-24.04-arm',);
+              expect(entry?.runner,).toBe(runner,);
               /**
-               The JSON text of the labels the Namespace machine asks for.
+               The JSON text of the runner the leg prefers.
                */
-              const namespaceText = entry?.namespaceRunner;
-              expect(typeof namespaceText,).toBe('string',);
+              const preferredText = entry?.preferred;
+              expect(typeof preferredText,).toBe('string',);
               /**
-               The labels the Namespace machine asks for, read from its JSON text.
+               The runner the leg prefers, read from its JSON text.
                */
-              const namespaceLabels: unknown = ((typeof namespaceText) === 'string') ? JSON.parse(namespaceText,) : null;
-              expect(namespaceLabels,).toStrictEqual([
-                `nscloud-ubuntu-24.04-${namespaceArch}-16x32-with-features`,
-                'namespace-features:container.privileged=true',
-              ],);
+              const preferredRunner: unknown = ((typeof preferredText) === 'string') ? JSON.parse(preferredText,) : null;
+              expect(preferredRunner,).toStrictEqual(preferred,);
             }
             for (const job of [tests, build,]) {
               /**

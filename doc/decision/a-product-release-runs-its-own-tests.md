@@ -280,15 +280,19 @@ so a release waits for the slower of its builds and its tests.
   ([run 51946334011](https://github.com/Aquaticats/Monochromatic/actions/runs/51946334011)).
   The old proof job took 29 minutes at worst,
   5 minutes longer than its builds alone.
-  On Namespace machines in dry run,
+  With all three on Namespace machines,
+  in dry run
   [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
   the `tests` job took 11 min 23 s,
   the x64 build 7 min 44 s and the arm64 build 19 min 40 s;
   the whole run took 21 min 42 s against 38 min 34 s in trial run 51938422124,
   16 min 52 s less and past the owner's twelve-minute bar.
   The arm64 build set the release time.
-  At 16 units a minute the three jobs spent about 620 unit minutes
-  against about 284 on GitHub's four-processor runners.
+  At 16 units a minute the three jobs spent about 620 unit minutes.
+  So the arm64 build went back to GitHub's runner,
+  which took 20 min 3 s for it in run 51938422124:
+  building its images takes more than twice as long on the Namespace machine,
+  and the release comes no later for half the units.
   The first Namespace dry run,
   [52000722095](https://github.com/Aquaticats/Monochromatic/actions/runs/52000722095),
   failed because the machine setup installed `passt` but not `slirp4netns`,

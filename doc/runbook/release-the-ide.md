@@ -26,8 +26,9 @@ A release holds four files
   `THIRD-PARTY-LICENSES.txt`,
   and `INSTALL.txt`.
   Each is built natively on its own runner:
-  a Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB (`amd64` or `arm64`),
-  or GitHub's `ubuntu-24.04` and `ubuntu-24.04-arm` while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
+  `x64` on a Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB,
+  or on GitHub's `ubuntu-24.04` while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+  and `arm64` on GitHub's `ubuntu-24.04-arm`.
 - `ide-<version>-third-party-licenses.txt`:
   the license notices,
   byte for byte what `monochromatic-ide --licenses` prints and what each archive holds as `THIRD-PARTY-LICENSES.txt`
@@ -132,7 +133,7 @@ Start one with `gh workflow run ide-release.yml --ref <branch> --field dry-run=t
 `main` before `gh workflow run` can find it).
 A dispatch from any ref other than `main` is always a dry run,
 and the run refuses `dry-run=false` there.
-On Namespace machines dry run 52005098646 (2026-12-26) took 22 minutes in all:
+Dry run 52005098646 (2026-12-26) took 22 minutes in all:
 11 for the tests and 8 and 20 for the two builds.
 The job times and the gates are in [a product release runs its own tests](../decision/a-product-release-runs-its-own-tests.md#how-much-later-a-release-comes).
 
@@ -219,9 +220,7 @@ the upload then conflicts with the file already uploaded and a fresh dispatch is
 Failures that belong to this workflow:
 
 - "Check the runner architecture" fails:
-  the matrix's `runner` or `namespaceRunner` label (`ubuntu-24.04` or `ubuntu-24.04-arm` toward GitHub,
-  `nscloud-ubuntu-24.04-amd64-16x32-with-features` or `nscloud-ubuntu-24.04-arm64-16x32-with-features` toward Namespace)
-  no longer gives the machine the entry names.
+  the matrix's `runner` or `preferred` label no longer gives the machine the entry names.
   Fix the matrix;
   do not weaken the check.
 - The arm64 leg fails and the x64 leg passes (or the other way round):
