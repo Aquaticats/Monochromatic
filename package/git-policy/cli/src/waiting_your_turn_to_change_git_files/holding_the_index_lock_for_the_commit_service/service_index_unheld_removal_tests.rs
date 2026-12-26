@@ -1427,8 +1427,7 @@ fn a_third_gits_lock_is_not_written_over_when_the_moved_lock_cannot_be_put_back(
         "unheld-renaming",
         std::rc::Rc::new(move || {
             std::fs::remove_file(&hook_lock).expect("the judged lock goes");
-            std::fs::write(hook_root.join("second"), "a live holder's index")
-                .expect("second lock");
+            std::fs::write(hook_root.join("second"), "a live holder's index").expect("second lock");
             std::fs::rename(hook_root.join("second"), &hook_lock).expect("placed");
         }),
     );
@@ -1443,7 +1442,11 @@ fn a_third_gits_lock_is_not_written_over_when_the_moved_lock_cannot_be_put_back(
     };
     let outcome: Unheld = remove_if_unowned(&platform, &index, &complete_and_empty);
     hooks::clear();
-    assert_eq!(outcome, Unheld::Kept, "no index lock is removed by this step");
+    assert_eq!(
+        outcome,
+        Unheld::Kept,
+        "no index lock is removed by this step"
+    );
     assert_eq!(
         std::fs::read_to_string(&lock).expect("the third lock stays"),
         "a third Git's lock"
@@ -1464,7 +1467,9 @@ fn a_third_gits_lock_is_not_written_over_when_the_moved_lock_cannot_be_put_back(
         }
     }
     assert!(
-        moved.iter().any(|name| return name.contains("index.lock-inode-")),
+        moved
+            .iter()
+            .any(|name| return name.contains("index.lock-inode-")),
         "the moved lock waits in the discarded store: {moved:?}"
     );
     remove(root.as_path());
@@ -1509,10 +1514,7 @@ fn a_filesystem_that_refuses_both_leaves_no_empty_set_aside_folder() {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(error) => panic!("the discarded store is readable: {error}"),
     };
-    assert!(
-        left.is_empty(),
-        "no empty set-aside folder stays: {left:?}"
-    );
+    assert!(left.is_empty(), "no empty set-aside folder stays: {left:?}");
     remove(root.as_path());
 }
 

@@ -426,9 +426,12 @@ fn remove_when(
             //  unlinked only after the same check that it still names the judged file.
             match (platform.link)(lock.as_path(), lock_aside.as_path()) {
                 Ok(()) => {
-                    let on_path: std::fs::Metadata = match std::fs::symlink_metadata(lock.as_path()) {
+                    let on_path: std::fs::Metadata = match std::fs::symlink_metadata(lock.as_path())
+                    {
                         Ok(found) => found,
-                        Err(metadata_error) if metadata_error.kind() == std::io::ErrorKind::NotFound => {
+                        Err(metadata_error)
+                            if metadata_error.kind() == std::io::ErrorKind::NotFound =>
+                        {
                             let _removed = std::fs::remove_file(lock_aside.as_path());
                             remove_empty_set_aside_folder(folder.as_path());
                             return Unheld::Changed;
@@ -446,7 +449,9 @@ fn remove_when(
                     }
                     match (platform.unlink)(lock.as_path()) {
                         Ok(()) => {}
-                        Err(unlink_error) if unlink_error.kind() == std::io::ErrorKind::NotFound => {
+                        Err(unlink_error)
+                            if unlink_error.kind() == std::io::ErrorKind::NotFound =>
+                        {
                             let _removed = std::fs::remove_file(lock_aside.as_path());
                             remove_empty_set_aside_folder(folder.as_path());
                             return Unheld::Changed;
@@ -500,10 +505,13 @@ fn remove_when(
             Ok(()) => {
                 let _removed = std::fs::remove_file(lock_aside.as_path());
                 remove_empty_set_aside_folder(folder.as_path());
-                warn(format!(
-                    "{} was taken again after it was judged; the new lock was put back",
-                    lock.display()
-                ).as_str());
+                warn(
+                    format!(
+                        "{} was taken again after it was judged; the new lock was put back",
+                        lock.display()
+                    )
+                    .as_str(),
+                );
             }
             Err(error) => {
                 warn(format!(

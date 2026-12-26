@@ -100,16 +100,27 @@ fn the_look_stops_at_its_deadline_and_reports_no_live_writer() {
         .expect("clock")
         .as_millis() as i64
         + 50;
-    let found: Option<i64> =
-        live_git_writer_within(Path::new("/proc"), here_index.as_path(), lock_time, std::time::Instant::now() + Duration::from_secs(2));
+    let found: Option<i64> = live_git_writer_within(
+        Path::new("/proc"),
+        here_index.as_path(),
+        lock_time,
+        std::time::Instant::now() + Duration::from_secs(2),
+    );
     assert_eq!(
         found,
         Some(i64::from(here_process.id())),
         "the control finds the Git in this repository"
     );
-    let cut: Option<i64> =
-        live_git_writer_within(Path::new("/proc"), here_index.as_path(), lock_time, std::time::Instant::now());
-    assert_eq!(cut, None, "a walk whose deadline is past stops and reports none");
+    let cut: Option<i64> = live_git_writer_within(
+        Path::new("/proc"),
+        here_index.as_path(),
+        lock_time,
+        std::time::Instant::now(),
+    );
+    assert_eq!(
+        cut, None,
+        "a walk whose deadline is past stops and reports none"
+    );
     stop_and_reap(here_process);
     remove(root.as_path());
 }

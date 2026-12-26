@@ -108,7 +108,9 @@ fn worktree_root_of_git_dir(git_dir: &Path) -> Option<PathBuf> {
     if let Ok(bytes) = read_plain_file(pointer.as_path(), GIT_FILE_LIMIT) {
         let text: String = String::from_utf8_lossy(bytes.as_slice()).trim().to_owned();
         let dotgit: PathBuf = PathBuf::from(text);
-        return dotgit.parent().map(|parent| return canonical_or_self(parent));
+        return dotgit
+            .parent()
+            .map(|parent| return canonical_or_self(parent));
     }
     if git_dir.file_name() == Some(std::ffi::OsStr::new(".git")) {
         return git_dir.parent().map(|parent| return parent.to_path_buf());
