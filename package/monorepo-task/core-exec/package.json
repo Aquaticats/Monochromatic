@@ -47,6 +47,11 @@
         "session": true,
         "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"]
       },
+      "unit:files": {
+        "workspace": true,
+        "session": true,
+        "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"]
+      },
       "test": {
         "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"]
       },
@@ -116,7 +121,7 @@
     "ts-pattern": "catalog:",
     "yaml": "catalog:"
   },
-  "version": "0.0.292",
+  "version": "0.0.293",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
