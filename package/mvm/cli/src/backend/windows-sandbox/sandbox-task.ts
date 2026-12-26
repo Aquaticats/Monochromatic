@@ -37,7 +37,7 @@ import {
  18.761 seconds (doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md),
  so this bound leaves room for both and still ends.
  */
-export const SANDBOX_TASK_WAIT_MS = 120_000;
+export const SANDBOX_TASK_WAIT_MS: number = 120_000;
 
 /**
  Longest the host call carrying the task wait may take, in milliseconds,

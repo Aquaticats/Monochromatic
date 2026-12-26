@@ -18,7 +18,6 @@ import type {
 } from '../types.ts';
 import type { ExecResult, } from '../../exec.ts';
 import {
-  hostOsFor,
   hostsForBackend,
 } from '../hosts/config.ts';
 import {
@@ -120,9 +119,9 @@ async function sandboxHostOf(host?: string,): Promise<SandboxHost> {
     throw new Error('no host offers the windows-sandbox backend',);
   }
   /**
-   Host operating system.
+   Host operating system of this backend, which is the Windows computer.
    */
-  const os = hostOsFor('windows-sandbox',);
+  const os = 'windows' as const;
   /**
    Root folder mvm keeps its own files in there.
    */
@@ -731,7 +730,7 @@ async function destroyAllWindowsSandboxes(): Promise<void> {
     /**
      Host operating system.
      */
-    const os = hostOsFor('windows-sandbox',);
+    const os = 'windows' as const;
     /**
      Root folder mvm keeps its files in there.
      */
@@ -795,7 +794,7 @@ export const windowsSandboxBackend: Backend = hostBackend({
       /**
        Host operating system.
        */
-      const os = hostOsFor('windows-sandbox',);
+      const os = 'windows' as const;
       return await askSandboxStates({
         alias,
         notes,

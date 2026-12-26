@@ -5,7 +5,10 @@
  @module
  */
 
-import { runOnHost, } from '../hosts/ssh-command-run.ts';
+import {
+  runOnHost,
+  type HostCommandAnswer,
+} from '../hosts/ssh-command-run.ts';
 import {
   powerShellSingleQuoted,
   SANDBOX_READ_BINARY_MARKER,
@@ -40,7 +43,7 @@ export async function runHostPowerShell({
   readonly deadlineMs: number;
   readonly input?: string;
   readonly script: string;
-},) {
+},): Promise<HostCommandAnswer> {
   /**
    Script as base64 UTF-16LE, so no remote shell parses its quotes.
    */

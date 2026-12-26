@@ -11,49 +11,49 @@
  File inside an attempt folder naming the sandbox this create chose, written by
  the task before it starts the sandbox so clean-up can end exactly that one.
  */
-export const SANDBOX_ID_FILE = 'sandbox-id';
+export const SANDBOX_ID_FILE: string = 'sandbox-id';
 
 /**
  File inside an attempt folder holding the maker task's process number and
  start time, written as the task's first act.
  */
-export const MAKER_FILE = 'maker.json';
+export const MAKER_FILE: string = 'maker.json';
 
 /**
  Folder inside the guest where `winapp target` puts pushed files.
  */
-export const SANDBOX_WORK_AREA = String.raw`C:\WinApp\work`;
+export const SANDBOX_WORK_AREA: string = String.raw`C:\WinApp\work`;
 
 /**
  Prefix every temporary scheduled task mvm makes for a sandbox carries.
  */
-export const SANDBOX_TASK_NAME_PREFIX = 'mvm-sbx-';
+export const SANDBOX_TASK_NAME_PREFIX: string = 'mvm-sbx-';
 
 /**
  Marker line carrying the base64 JSON payload of a sandbox host script, which
  the stand-in connection reads.
  */
-export const SANDBOX_REQUEST_MARKER = '# mvm-sandbox-request ';
+export const SANDBOX_REQUEST_MARKER: string = '# mvm-sandbox-request ';
 
 /**
  Marker line carrying clean-up's maker-ending request payload.
  */
-export const SANDBOX_END_MAKER_MARKER = '# mvm-sandbox-end-maker ';
+export const SANDBOX_END_MAKER_MARKER: string = '# mvm-sandbox-end-maker ';
 
 /**
  Marker line carrying clean-up's folder removal request payload.
  */
-export const SANDBOX_REMOVE_FOLDER_MARKER = '# mvm-sandbox-remove-folder ';
+export const SANDBOX_REMOVE_FOLDER_MARKER: string = '# mvm-sandbox-remove-folder ';
 
 /**
  Marker line carrying a host binary write request payload.
  */
-export const SANDBOX_WRITE_BINARY_MARKER = '# mvm-sandbox-write-binary ';
+export const SANDBOX_WRITE_BINARY_MARKER: string = '# mvm-sandbox-write-binary ';
 
 /**
  Marker line carrying a host binary read request payload.
  */
-export const SANDBOX_READ_BINARY_MARKER = '# mvm-sandbox-read-binary ';
+export const SANDBOX_READ_BINARY_MARKER: string = '# mvm-sandbox-read-binary ';
 
 //endregion Constants
 
