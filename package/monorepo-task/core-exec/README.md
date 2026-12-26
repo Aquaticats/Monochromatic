@@ -2552,9 +2552,18 @@ the shared Oxlint configuration package and its rolldown build configuration,
 the plugin packages and the workspace packages their sources import,
 the TypeScript configuration packages,
 and the task folder whose job files `ci-push-checks-job-files-as-shared-inputs.ts` finds.
-The two lock files are read by their content:
+The two lock files and every changed `package.json` are read by their content:
 a change of `pnpm-lock.yaml` selects the packages whose resolved dependencies changed and their dependents,
-and a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed.
+a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed,
+and a changed `package.json` whose two texts differ only in their top-level `version` value selects nothing,
+as neither a shared input nor its own package and dependents.
+Any other difference in a manifest,
+a new or removed manifest,
+and one that cannot be parsed stay changes.
+The `version` read of the `prefer-readonly-parameter-type` plugin is only its installed-package identity gate,
+which workspace packages never pass because the lock links them as `link:` rather than as a `name@version` key;
+no Oxlint rule,
+shared configuration or plugin reads a workspace package's version for a lint answer.
 The root `BUILD`,
 a shared input of the plan,
 is read by its content instead,

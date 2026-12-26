@@ -23,6 +23,7 @@ use crate::Keys;
 use crate::ui_screen::read_state;
 use crate::ui_screen_view::Route;
 use crate::ui_test_support::{
+    LIBRARY,
     advance,
     chord,
     focus_label,
@@ -30,7 +31,6 @@ use crate::ui_test_support::{
     key_down,
     key_up,
     load_library,
-    LIBRARY,
     settle,
     tab_labels,
     tap,
@@ -290,7 +290,10 @@ fn alt_down_and_alt_up_show_the_next_and_previous_folder() {
     assert_eq!(app.get_folder_title(), "Cher");
     chord(&app, &["Alt"], "Up");
     assert_eq!(app.get_folder_title(), "Beck");
-    assert_eq!(host.sent_texts(), ["page folder:Beck", "page folder:Cher", "page folder:Beck"]);
+    assert_eq!(
+        host.sent_texts(),
+        ["page folder:Beck", "page folder:Cher", "page folder:Beck"]
+    );
     chord(&app, &["Alt"], "Up");
     chord(&app, &["Alt"], "Up");
     assert_eq!(
@@ -601,7 +604,10 @@ fn the_menu_key_and_alt_enter_open_the_menu_of_the_ringed_row_and_shift_f10_does
         chord(&app, open.0, open.1);
         advance(32);
         assert!(app.get_menu_open(), "{open:?} opened the menu");
-        assert_eq!(read_state(|state| return state.menu_song.as_ref().map(|song| return song.0)), Some(2));
+        assert_eq!(
+            read_state(|state| return state.menu_song.as_ref().map(|song| return song.0)),
+            Some(2)
+        );
         assert_eq!(
             app.get_menu_ring(),
             0,
@@ -731,7 +737,14 @@ fn every_menu_row_shows_its_shortcut_right_aligned_in_the_row() {
             .collect();
         assert_eq!(
             shortcuts,
-            ["Enter", "", "", &shown(ShortcutAction::RowShow), &shown(ShortcutAction::RowCopy), "Delete"]
+            [
+                "Enter",
+                "",
+                "",
+                &shown(ShortcutAction::RowShow),
+                &shown(ShortcutAction::RowCopy),
+                "Delete"
+            ]
         );
     });
 }
@@ -753,7 +766,10 @@ fn the_tooltips_name_the_shortcut_of_every_button_that_has_one() {
         assert_eq!(texts.seek_back, shown(ShortcutAction::SeekBack));
         assert_eq!(texts.seek_forward, shown(ShortcutAction::SeekForward));
         assert_eq!(texts.mode_repeat, shown(ShortcutAction::ModeRepeat));
-        assert_eq!(texts.mode_shuffle_all, shown(ShortcutAction::ModeShuffleAll));
+        assert_eq!(
+            texts.mode_shuffle_all,
+            shown(ShortcutAction::ModeShuffleAll)
+        );
         assert_eq!(texts.mode_cycle, shown(ShortcutAction::Mode));
         assert_eq!(texts.back, "Escape");
         assert_eq!(texts.editor_reset, shown(ShortcutAction::EditorReset));
@@ -773,7 +789,10 @@ fn badges_appear_after_300_ms_of_held_control_and_vanish_on_release() {
         assert_eq!(badges().search, "F", "shown after 300 ms");
         assert_eq!(badges().folder_trigger, "O");
         assert_eq!(badges().undo, "Z");
-        assert_eq!(badges().previous, badge_under_primary(ShortcutAction::Previous));
+        assert_eq!(
+            badges().previous,
+            badge_under_primary(ShortcutAction::Previous)
+        );
         assert_eq!(badges().open_folder, "", "the Shift chords wait for Shift");
         key_up(&app, "Ctrl");
         assert_eq!(badges().search, "", "gone on release");
@@ -1062,7 +1081,13 @@ fn the_settings_editor_chords_apply_and_reset_in_the_two_pane_page() {
 #[test]
 fn escape_on_the_editor_page_returns_to_the_settings_list_and_ctrl_enter_does_too() {
     on_each_keyboard(|| {
-        for leave in [(Vec::new(), "Escape"), (modifier_keys(ShortcutAction::EditorApply), action_key(ShortcutAction::EditorApply))] {
+        for leave in [
+            (Vec::new(), "Escape"),
+            (
+                modifier_keys(ShortcutAction::EditorApply),
+                action_key(ShortcutAction::EditorApply),
+            ),
+        ] {
             let (app, _host) = fresh_window_at(443.0, 900.0);
             load_library(&app);
             press(&app, ShortcutAction::Settings);

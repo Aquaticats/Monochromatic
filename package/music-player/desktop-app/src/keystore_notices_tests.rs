@@ -24,31 +24,24 @@ use crate::keystore_notices_model::{
     screen_rows,
     settings_notice_text,
 };
-/// Imports the shared decider types the tests drive.
-use truepeak_core::{
-    KeystoreAnswer,
-    KeystoreNotice,
-    KeystoreNoticeEvent,
-    KeystoreScreenRows,
+/// Imports the software-rendered window and its element box helper for pixel and geometry checks.
+use crate::ui_render_support::{
+    Rendered,
+    box_of,
 };
 /// Imports the screen state and measure type used to classify rows.
 use crate::ui_screen_view::ScreenState;
-use music_player::track_measure::TrackMeasure;
-/// Imports the duration type the test clock supplies.
-use std::time::Duration;
 /// Imports the window and update helpers of the window tests.
 use crate::ui_test_support::{
     focus_label,
     fresh_window_at,
     tap,
 };
-/// Imports the software-rendered window and its element box helper for pixel and geometry checks.
-use crate::ui_render_support::{
-    Rendered,
-    box_of,
-};
 /// Imports the testing backend element handle used to find overlay elements by id.
 use i_slint_backend_testing::ElementHandle;
+/// Imports the update message type the window tests apply.
+use music_player::command::Update;
+use music_player::track_measure::TrackMeasure;
 /// Imports the pointer and window event types the rendered test dispatches.
 use slint::platform::{
     PointerEventButton,
@@ -63,8 +56,15 @@ use slint::{
 /// Imports the shared cell and counted pointer types the action callback records into.
 use std::cell::Cell;
 use std::rc::Rc;
-/// Imports the update message type the window tests apply.
-use music_player::command::Update;
+/// Imports the duration type the test clock supplies.
+use std::time::Duration;
+/// Imports the shared decider types the tests drive.
+use truepeak_core::{
+    KeystoreAnswer,
+    KeystoreNotice,
+    KeystoreNoticeEvent,
+    KeystoreScreenRows,
+};
 
 /// The zero duration every fixture starts from.
 const ZERO: Duration = Duration::ZERO;
@@ -82,7 +82,10 @@ fn waiting_at_zero() -> AppKeystoreNotices {
         KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::NeedsYou),
         ZERO,
     );
-    notices.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), ZERO);
+    notices.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        ZERO,
+    );
     return notices;
 }
 
@@ -221,9 +224,7 @@ fn measuring_again_notice_shows_at_two_seconds_and_goes_when_rows_are_measured()
         ZERO,
     );
     assert!(
-        !notices
-            .decide(Duration::from_millis(1_999))
-            .measuring_again,
+        !notices.decide(Duration::from_millis(1_999)).measuring_again,
         "the measuring-again notice stays hidden before two seconds"
     );
     let at = Duration::from_secs(2);
@@ -320,7 +321,10 @@ fn no_keyring_notice_shows_in_settings_only_and_goes_when_a_keystore_answers() {
         KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Unreachable),
         ZERO,
     );
-    assert!(decision.no_keyring, "an unreachable keystore shows the line");
+    assert!(
+        decision.no_keyring,
+        "an unreachable keystore shows the line"
+    );
     assert!(
         settings_notice_text(decision).starts_with("No "),
         "the no-keyring line is worded for Settings"
@@ -389,7 +393,9 @@ fn notice_wording_uses_the_platform_keystore_word_and_the_design_sentences() {
     );
     assert_eq!(
         notice_text(KeystoreNotice::MeasuringAgain),
-        format!("Measuring again: your {word} isn't answering, so earlier results can't be read yet")
+        format!(
+            "Measuring again: your {word} isn't answering, so earlier results can't be read yet"
+        )
     );
     assert_eq!(
         notice_text(KeystoreNotice::LastTrackNotReopened),
@@ -421,7 +427,10 @@ fn the_window_holds_waiting_from_two_seconds_asks_once_and_unlock_asks_again() {
         &app,
         &Update::Library(vec![std::path::PathBuf::from("/music/album/one.flac")].into()),
     );
-    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["album/one.flac".to_string()].into()));
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::Queue(vec!["album/one.flac".to_string()].into()),
+    );
     crate::keystore_notices::set_test_clock(Duration::ZERO);
     crate::keystore_notices::refresh_at(&app, Duration::ZERO);
     assert_eq!(
@@ -430,10 +439,17 @@ fn the_window_holds_waiting_from_two_seconds_asks_once_and_unlock_asks_again() {
         "the decider's permission asks the system prompt once"
     );
     crate::keystore_notices::refresh_at(&app, Duration::from_millis(1_999));
-    assert!(!app.get_keyring_waiting(), "nothing is told before two seconds");
+    assert!(
+        !app.get_keyring_waiting(),
+        "nothing is told before two seconds"
+    );
     crate::keystore_notices::refresh_at(&app, Duration::from_secs(2));
     assert!(app.get_keyring_waiting(), "the state holds at two seconds");
-    assert_eq!(app.get_feedback_items().iter().count(), 0, "the window draws no message");
+    assert_eq!(
+        app.get_feedback_items().iter().count(),
+        0,
+        "the window draws no message"
+    );
     assert_eq!(
         crate::keystore_notices::prompt_requests(),
         1,
@@ -467,7 +483,10 @@ fn the_window_holds_waiting_from_two_seconds_asks_once_and_unlock_asks_again() {
         KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Opened([5_u8; 32])),
         Duration::from_secs(5),
     );
-    assert!(!app.get_keyring_waiting(), "the state ends when the keystore opens");
+    assert!(
+        !app.get_keyring_waiting(),
+        "the state ends when the keystore opens"
+    );
 }
 
 #[test]
@@ -487,7 +506,9 @@ fn the_window_shows_the_settings_line_only_in_settings_and_clears_it_on_an_answe
         "Settings shows the no-keystore line"
     );
     assert!(
-        app.get_feedback_items().iter().all(|item| return item.text.as_str() != line),
+        app.get_feedback_items()
+            .iter()
+            .all(|item| return item.text.as_str() != line),
         "the no-keystore line is not in the overlay"
     );
     crate::keystore_notices::observe_event_at(
@@ -504,7 +525,11 @@ fn the_window_shows_the_settings_line_only_in_settings_and_clears_it_on_an_answe
 #[test]
 fn a_message_action_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keyboard_focus() {
     let rendered = Rendered::new(443, 900);
-    crate::ui_overlays::show_undo(&rendered.app, "Moved one.flac to trash", std::path::PathBuf::from("/music/one.flac"));
+    crate::ui_overlays::show_undo(
+        &rendered.app,
+        "Moved one.flac to trash",
+        std::path::PathBuf::from("/music/one.flac"),
+    );
     rendered.wait(300);
     let target = ElementHandle::find_by_element_id(&rendered.app, "FeedbackOverlay::action-target")
         .next()
@@ -541,22 +566,32 @@ fn a_message_action_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keybo
         "hovering the action button changes its pixels"
     );
     let center = LogicalPosition::new(x + width / 2.0, y + height / 2.0);
-    rendered.app.window().dispatch_event(WindowEvent::PointerPressed {
-        position: center,
-        button: PointerEventButton::Left,
-    });
+    rendered
+        .app
+        .window()
+        .dispatch_event(WindowEvent::PointerPressed {
+            position: center,
+            button: PointerEventButton::Left,
+        });
     rendered.wait(160);
     let pressed = rendered.frame();
     assert!(
         hovered.differing_box(&pressed).is_some(),
         "pressing the action button changes its hovered pixels"
     );
-    rendered.app.window().dispatch_event(WindowEvent::PointerReleased {
-        position: center,
-        button: PointerEventButton::Left,
-    });
+    rendered
+        .app
+        .window()
+        .dispatch_event(WindowEvent::PointerReleased {
+            position: center,
+            button: PointerEventButton::Left,
+        });
     rendered.wait(160);
-    assert_eq!(hits.get(), 1, "clicking the action button activates it once");
+    assert_eq!(
+        hits.get(),
+        1,
+        "clicking the action button activates it once"
+    );
     rendered.move_pointer_to(1.0, 1.0);
     rendered.wait(200);
     hits.set(0);
@@ -607,7 +642,10 @@ fn a_cached_measure_without_an_exact_peak_counts_as_waiting() {
     );
     let path = std::path::PathBuf::from("/music/album/one.flac");
     crate::ui_screen::apply_update(&app, &Update::Library(vec![path.clone()].into()));
-    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["album/one.flac".to_string()].into()));
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::Queue(vec!["album/one.flac".to_string()].into()),
+    );
     // What:     Apply the default measure a page lookup delivers when it has no decision for the row.
     // Why:      The measure carries no exact peak, which must keep the row classified as waiting.
     crate::ui_screen::apply_update(
@@ -617,5 +655,8 @@ fn a_cached_measure_without_an_exact_peak_counts_as_waiting() {
     crate::keystore_notices::set_test_clock(Duration::ZERO);
     crate::keystore_notices::refresh_at(&app, Duration::ZERO);
     crate::keystore_notices::refresh_at(&app, Duration::from_secs(2));
-    assert!(app.get_keyring_waiting(), "rows whose cached measure has no exact peak count as waiting");
+    assert!(
+        app.get_keyring_waiting(),
+        "rows whose cached measure has no exact peak count as waiting"
+    );
 }

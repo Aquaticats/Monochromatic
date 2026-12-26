@@ -31,17 +31,17 @@ use music_player::search_feed::{
     FEED_BATCH,
     feed_library,
 };
+/// Imports the answer type and the service that answers queries.
+use music_player::search_service::{
+    SearchAnswer,
+    SearchService,
+};
 /// Imports the query splitter.
 use search_core::search_matcher::search_terms;
 /// Imports the result kind and the search state.
 use search_core::search_results::{
     SearchResultKind,
     SearchState,
-};
-/// Imports the answer type and the service that answers queries.
-use music_player::search_service::{
-    SearchAnswer,
-    SearchService,
 };
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;

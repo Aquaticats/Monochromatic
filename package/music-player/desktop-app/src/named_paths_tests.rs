@@ -117,7 +117,8 @@ fn the_same_song_twice_is_asked_about_once() {
 }
 
 #[test]
-fn a_silent_song_of_the_same_folder_keeps_the_folder_and_a_silent_song_of_a_third_drive_joins_the_list() {
+fn a_silent_song_of_the_same_folder_keeps_the_folder_and_a_silent_song_of_a_third_drive_joins_the_list()
+ {
     let tree = tree_of("late-songs", &["one/a.flac", "two/b.flac", "three/c.flac"]);
     let same = tree_of("late-same", &["m/sub/a.flac", "m/b.flac"]);
     let silent_b = silent_below(same.path("m/b.flac"));
@@ -133,11 +134,19 @@ fn a_silent_song_of_the_same_folder_keeps_the_folder_and_a_silent_song_of_a_thir
     );
     let silent_c = silent_below(tree.path("three"));
     let mounts = [tree.path("one"), tree.path("two"), tree.path("three")];
-    let paths = [tree.path("one/a.flac"), tree.path("two/b.flac"), tree.path("three/c.flac")];
+    let paths = [
+        tree.path("one/a.flac"),
+        tree.path("two/b.flac"),
+        tree.path("three/c.flac"),
+    ];
     assert_eq!(
         look_with(&paths, &mounts, &silent_c, Duration::from_millis(50)),
         Looked::OpenedSongs {
-            songs: vec![tree.path("one/a.flac"), tree.path("two/b.flac"), tree.path("three/c.flac")],
+            songs: vec![
+                tree.path("one/a.flac"),
+                tree.path("two/b.flac"),
+                tree.path("three/c.flac")
+            ],
             select: Some(tree.path("one/a.flac")),
         },
         "a silent song of a third drive is in the list at its place"
@@ -146,11 +155,27 @@ fn a_silent_song_of_the_same_folder_keeps_the_folder_and_a_silent_song_of_a_thir
 
 #[test]
 fn a_silent_song_of_another_drive_does_not_take_named_folders_apart() {
-    let tree = tree_of("late-beside-folders", &["one/x/a.flac", "one/y/b.flac", "two/c.flac"]);
+    let tree = tree_of(
+        "late-beside-folders",
+        &["one/x/a.flac", "one/y/b.flac", "two/c.flac"],
+    );
     let mounts = [tree.path("one"), tree.path("two")];
-    let paths = [tree.path("one/x"), tree.path("one/y"), tree.path("two/c.flac")];
-    let looked = look_with(&paths, &mounts, &silent_below(tree.path("two")), Duration::from_millis(50));
-    let Looked::Found { root, .. } = looked else {
+    let paths = [
+        tree.path("one/x"),
+        tree.path("one/y"),
+        tree.path("two/c.flac"),
+    ];
+    let looked = look_with(
+        &paths,
+        &mounts,
+        &silent_below(tree.path("two")),
+        Duration::from_millis(50),
+    );
+    let Looked::Found {
+        root,
+        ..
+    } = looked
+    else {
         panic!("two folders of one drive opened no folder: {looked:?}");
     };
     assert_eq!(root, tree.path("one"));
@@ -261,7 +286,11 @@ fn a_path_that_climbs_is_resolved() {
     // Windows writes the same folder as a verbatim path in canonicalize and as a plain drive path in the look,
     // so compare what both paths resolve to rather than their spelling.
     let looked = look(&[tree.path("m/x/../a.flac")], &[]);
-    let Looked::Found { root, select } = looked else {
+    let Looked::Found {
+        root,
+        select,
+    } = looked
+    else {
         panic!("the climbing path opened no folder: {looked:?}");
     };
     assert_eq!(
@@ -431,7 +460,10 @@ fn a_song_below_a_linked_folder_keeps_the_link_name() {
             look(std::slice::from_ref(&asked), &[]),
             found(stored_link.clone(), Some(stored_song))
         );
-        assert_ne!(stored_link, target, "the link's name is kept, not its target");
+        assert_ne!(
+            stored_link, target,
+            "the link's name is kept, not its target"
+        );
     }
 }
 
@@ -483,10 +515,7 @@ fn a_path_that_only_looks_like_a_lent_song_is_no_lent_opening() {
         &[PathBuf::from("/home/person/Music/a.flac")],
         Some(&runtime)
     ));
-    assert!(!has_lent_song(
-        &[doc.join("abc123").join("a.flac")],
-        None
-    ));
+    assert!(!has_lent_song(&[doc.join("abc123").join("a.flac")], None));
 }
 
 #[test]

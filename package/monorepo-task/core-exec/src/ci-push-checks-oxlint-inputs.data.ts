@@ -7,7 +7,8 @@
  configuration, the shared configuration package and its rolldown build configuration, the plugin packages and the
  workspace packages their sources import, the TypeScript configuration packages the type-aware rules read, and the task
  folder the job runs its own programs from. The two lock files are read by their content instead
- (`ci-push-checks-oxlint-shared-inputs.ts`), and the root `BUILD` is read by its content when it is read
+ (`ci-push-checks-oxlint-shared-inputs.ts`), every changed `package.json` is read by its content
+ (`ci-push-checks-package-manifests-version-only.ts`), and the root `BUILD` is read by its content when it is read
  (`ci-push-checks-what-a-root-build-change-reaches.ts`).
 
  @module

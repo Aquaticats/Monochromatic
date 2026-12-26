@@ -158,15 +158,15 @@ mod ui_search_apply;
 /// each user action becomes engine commands.
 mod ui_wire;
 
+/// Whether the system asks for less motion,
+/// and what the player does then (D172).
+mod system_motion;
 /// Window focus callback that reports a lost front.
 mod ui_window_focus;
 /// Raising the standing winit window on Wayland through xdg_activation_v1.
 /// Wayland and its crates are on Linux only.
 #[cfg(target_os = "linux")]
 mod wayland_activation;
-/// Whether the system asks for less motion,
-/// and what the player does then (D172).
-mod system_motion;
 
 /// The deck published to the system's media controls,
 /// and their buttons answered (D160).
@@ -782,8 +782,11 @@ fn main() -> Result<()> {
     //   case 'alone': holder = null; break;
     // }
     // ```
-    let songs_from_a_later_start::Start::Player { cli, holder, own_paths_are_gathered } =
-        songs_from_a_later_start::finish_start(parsed)
+    let songs_from_a_later_start::Start::Player {
+        cli,
+        holder,
+        own_paths_are_gathered,
+    } = songs_from_a_later_start::finish_start(parsed)
     else {
         return Ok(());
     };
@@ -947,131 +950,135 @@ fn main() -> Result<()> {
     let _search_shutdown = ui_search::ServiceShutdown;
     let scan_service = search_service.clone();
     // `holder.clone()` is another owner of the bus name, which the engine's quit gives up first.
-    let engine = Rc::new(Engine::spawn(engine_folder_write_notifier, holder.clone(), move |update| {
-        // What:     post the sweep's progress to the system indicator before the window sees the update.
-        // Why:      D107: the indicator runs on its own thread, so this only queues a message; the window draws no
-        //           analysis indicator at all.
-        if let Update::Analysis {
-            done,
-            total,
-        } = &update
-        {
-            update_notifier.report(*done, *total);
-        }
-        // What:     hand the files that cannot be played, and the measures of those that play again, to the system
-        //           notification, before the window sees the update.
-        // Why:      D122: the window marks the rows and draws no message; the notifier thread posts the notification,
-        //           so this only queues a message on the engine thread.  The notifier picks what concerns it, the
-        //           same on every system.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // unplayableEngineNotifier.hear(update);
-        // ```
-        unplayable_engine_notifier.hear(&update);
-        // What:     hand tracks the folder walk has found to the Search index, on the engine thread.
-        // Why:      D111: Search works while the library is still being scanned; the window needs no part in it.
-        if matches!(update, Update::ScanBatch { .. }) {
-            if let Update::ScanBatch {
-                first_index,
-                names,
-            } = update
+    let engine = Rc::new(Engine::spawn(
+        engine_folder_write_notifier,
+        holder.clone(),
+        move |update| {
+            // What:     post the sweep's progress to the system indicator before the window sees the update.
+            // Why:      D107: the indicator runs on its own thread, so this only queues a message; the window draws no
+            //           analysis indicator at all.
+            if let Update::Analysis {
+                done,
+                total,
+            } = &update
             {
-                scan_service.stream_batch(first_index, names);
+                update_notifier.report(*done, *total);
             }
-            return;
-        }
-        // What:     `let update_weak = weak.clone();`. `.clone()` of a weak handle is
-        //           cheap (bumps a refcount); the outer closure is called repeatedly so
-        //           it cannot move `weak` out, hence a fresh per-call clone under its
-        //           own name.
-        // Why:      Each update needs its own handle to move into the inner closure.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const w = weak; // GC: no explicit clone needed
-        // ```
-        let update_weak = weak.clone();
-        // What:     `let update_launcher = launcher.clone();`. Clone the progress emitter
-        //           for this call (same reason as `update_weak`: the outer closure is `Fn`
-        //           and may run many times).
-        // Why:      The inner closure moves it to the UI thread to emit progress.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const l = launcher;
-        // ```
-        let update_launcher = launcher.clone();
-        // What:     `let update_debouncer = Arc::clone(&progress_debouncer);`.
-        //           `Arc::clone(&x)` makes another owner of the SAME shared state by
-        //           bumping the atomic refcount (the `&` lends the `Arc` to clone
-        //           from). Written `Arc::clone(&x)` rather than `x.clone()` to make
-        //           "this is a cheap refcount bump, not a deep copy" obvious.
-        // Why:      The inner event-loop closure needs to own a handle to the same
-        //           debounce state.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const progressDebouncerForUpdate = progressDebouncer;
-        // ```
-        let update_debouncer = Arc::clone(&progress_debouncer);
-        // What:     `let progress_elapsed = progress_started_at.elapsed();`.
-        //           `.elapsed()` returns a `Duration` measuring monotonic time since
-        //           the captured `Instant`.
-        // Why:      Debounce decisions use time between accepted progress updates.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const progressElapsed = performance.now() - progressStartedAt;
-        // ```
-        let progress_elapsed = progress_started_at.elapsed();
-        // What:     `let _ = slint::invoke_from_event_loop(move || { ... });`.
-        //           `invoke_from_event_loop` schedules the MOVE closure to run ON the
-        //           UI/event-loop thread (required for touching window properties) and
-        //           returns a `Result`. `let _ =` discards that result (it errs only
-        //           if the loop is gone, e.g. during shutdown).
-        // Why:      Updates arrive on the engine thread but must be applied on the UI
-        //           thread; failure during shutdown is safe to ignore.
-        // Gotcha:   `let _ = expr` EXPLICITLY discards a value; for a `#[must_use]`
-        //           `Result` it is how you say "I am intentionally ignoring this".
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // queueMicrotaskOnUiThread(() => { ... });
-        // ```
-        let _ = slint::invoke_from_event_loop(move || {
-            // What:     `if let Some(window) = update_weak.upgrade() { ... }`. `upgrade()`
-            //           turns the weak handle back into `Option<AppWindow>`; the `if let
-            //           Some(window)` pattern runs the body only when the window still
-            //           exists, binding the strong handle under its own name.
-            // Why:      The window may have closed before this scheduled closure runs.
+            // What:     hand the files that cannot be played, and the measures of those that play again, to the system
+            //           notification, before the window sees the update.
+            // Why:      D122: the window marks the rows and draws no message; the notifier thread posts the notification,
+            //           so this only queues a message on the engine thread.  The notifier picks what concerns it, the
+            //           same on every system.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const app = weak.deref(); if (app) { ... }
+            // unplayableEngineNotifier.hear(update);
             // ```
-            if let Some(window) = update_weak.upgrade() {
-                // What:     `ui_progress::apply_update_with_progress_debounce(&window, &update_launcher, &update_debouncer, progress_elapsed, update);`.
-                //           Call the bridge, lending `window`, `update_launcher`, and the
-                //           debouncer by reference (`&`), and moving `progress_elapsed`
-                //           and `update` in by value.
-                // Why:      State updates stay immediate, while seek-bar and taskbar
-                //           progress updates are rate-limited.
+            unplayable_engine_notifier.hear(&update);
+            // What:     hand tracks the folder walk has found to the Search index, on the engine thread.
+            // Why:      D111: Search works while the library is still being scanned; the window needs no part in it.
+            if matches!(update, Update::ScanBatch { .. }) {
+                if let Update::ScanBatch {
+                    first_index,
+                    names,
+                } = update
+                {
+                    scan_service.stream_batch(first_index, names);
+                }
+                return;
+            }
+            // What:     `let update_weak = weak.clone();`. `.clone()` of a weak handle is
+            //           cheap (bumps a refcount); the outer closure is called repeatedly so
+            //           it cannot move `weak` out, hence a fresh per-call clone under its
+            //           own name.
+            // Why:      Each update needs its own handle to move into the inner closure.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const w = weak; // GC: no explicit clone needed
+            // ```
+            let update_weak = weak.clone();
+            // What:     `let update_launcher = launcher.clone();`. Clone the progress emitter
+            //           for this call (same reason as `update_weak`: the outer closure is `Fn`
+            //           and may run many times).
+            // Why:      The inner closure moves it to the UI thread to emit progress.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const l = launcher;
+            // ```
+            let update_launcher = launcher.clone();
+            // What:     `let update_debouncer = Arc::clone(&progress_debouncer);`.
+            //           `Arc::clone(&x)` makes another owner of the SAME shared state by
+            //           bumping the atomic refcount (the `&` lends the `Arc` to clone
+            //           from). Written `Arc::clone(&x)` rather than `x.clone()` to make
+            //           "this is a cheap refcount bump, not a deep copy" obvious.
+            // Why:      The inner event-loop closure needs to own a handle to the same
+            //           debounce state.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const progressDebouncerForUpdate = progressDebouncer;
+            // ```
+            let update_debouncer = Arc::clone(&progress_debouncer);
+            // What:     `let progress_elapsed = progress_started_at.elapsed();`.
+            //           `.elapsed()` returns a `Duration` measuring monotonic time since
+            //           the captured `Instant`.
+            // Why:      Debounce decisions use time between accepted progress updates.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const progressElapsed = performance.now() - progressStartedAt;
+            // ```
+            let progress_elapsed = progress_started_at.elapsed();
+            // What:     `let _ = slint::invoke_from_event_loop(move || { ... });`.
+            //           `invoke_from_event_loop` schedules the MOVE closure to run ON the
+            //           UI/event-loop thread (required for touching window properties) and
+            //           returns a `Result`. `let _ =` discards that result (it errs only
+            //           if the loop is gone, e.g. during shutdown).
+            // Why:      Updates arrive on the engine thread but must be applied on the UI
+            //           thread; failure during shutdown is safe to ignore.
+            // Gotcha:   `let _ = expr` EXPLICITLY discards a value; for a `#[must_use]`
+            //           `Result` it is how you say "I am intentionally ignoring this".
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // queueMicrotaskOnUiThread(() => { ... });
+            // ```
+            let _ = slint::invoke_from_event_loop(move || {
+                // What:     `if let Some(window) = update_weak.upgrade() { ... }`. `upgrade()`
+                //           turns the weak handle back into `Option<AppWindow>`; the `if let
+                //           Some(window)` pattern runs the body only when the window still
+                //           exists, binding the strong handle under its own name.
+                // Why:      The window may have closed before this scheduled closure runs.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // uiProgress.applyUpdateWithProgressDebounce(app, launcher, progressDebouncer, progressElapsed, update);
+                // const app = weak.deref(); if (app) { ... }
                 // ```
-                ui_progress::apply_update_with_progress_debounce(
-                    &window,
-                    &update_launcher,
-                    &update_debouncer,
-                    progress_elapsed,
-                    update,
-                );
-            }
-        });
-    }));
+                if let Some(window) = update_weak.upgrade() {
+                    // What:     `ui_progress::apply_update_with_progress_debounce(&window, &update_launcher, &update_debouncer, progress_elapsed, update);`.
+                    //           Call the bridge, lending `window`, `update_launcher`, and the
+                    //           debouncer by reference (`&`), and moving `progress_elapsed`
+                    //           and `update` in by value.
+                    // Why:      State updates stay immediate, while seek-bar and taskbar
+                    //           progress updates are rate-limited.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // uiProgress.applyUpdateWithProgressDebounce(app, launcher, progressDebouncer, progressElapsed, update);
+                    // ```
+                    ui_progress::apply_update_with_progress_debounce(
+                        &window,
+                        &update_launcher,
+                        &update_debouncer,
+                        progress_elapsed,
+                        update,
+                    );
+                }
+            });
+        },
+    ));
     ui_wire::wire(&app, &engine);
     // The permission is read again when the window comes to the front, not on a clock.
     let front_watch = permission_watch.clone();
@@ -1091,7 +1098,11 @@ fn main() -> Result<()> {
     // ```ts
     // mediaControlsFeed.start(app, engine);
     // ```
-    media_controls_feed::start(&app, Rc::clone(&engine) as Rc<dyn ui_host::Host>, engine.quit_handle());
+    media_controls_feed::start(
+        &app,
+        Rc::clone(&engine) as Rc<dyn ui_host::Host>,
+        engine.quit_handle(),
+    );
 
     // What:     `if ... { } else { }` on `cli.paths.is_empty()`, whether the command line named nothing.
     // Why:      What is named takes precedence over the saved session, as a visit (D171).

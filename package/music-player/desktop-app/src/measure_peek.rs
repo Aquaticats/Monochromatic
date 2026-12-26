@@ -19,13 +19,13 @@ use std::path::{
 use crate::duration_probe::probe_duration_secs;
 /// Imports the peak cache module and its handle that supply a cached decision.
 use crate::peakcache::CacheHandle;
+/// Import the known-fact shape the file holds.
+use crate::sweep_report::KnownFact;
 /// Imports the track measure and the decision conversion that peeking returns.
 use crate::track_measure::{
     TrackMeasure,
     measure_from_decision,
 };
-/// Import the known-fact shape the file holds.
-use crate::sweep_report::KnownFact;
 
 /// What:
 ///     `fn finish_peek(path: &Path, decision: Option<Decision>) -> TrackMeasure` turns one cached decision into a
