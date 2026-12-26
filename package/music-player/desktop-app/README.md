@@ -2665,13 +2665,23 @@ The test needs the nested compositor built at `package/nested-wayland-session/cl
 Mesa's software
 renderer,
 and `dbus-daemon`.
-Tried on a rented machine with eight processors on 2026-12-26:
+Tried on a rented machine with eight processors on 2026-12-26,
+with one shader cache folder for all turns and a 250 ms pause before the click and before the close:
 
-- a build against itself differs by at most 1% (ratios 0.99 to 1.01);
-- a build whose list waits two seconds on purpose is refused (3.8 times);
-- against 0.1.21 the first songs come after 716 ms instead of 1,013 ms,
-  a clicked song plays after 21 ms instead of 31 ms,
-  and closing takes 229 ms instead of 31 ms.
+- a build against itself:
+  first songs 1.011 times the control (control 1.021),
+  within the bound;
+  the click said nothing because the control's two arms differed by 1.238;
+- a build whose list waits two seconds on purpose is refused on the first songs,
+  13.485 times the control
+  (control 1.028);
+- against 0.1.21 the first songs come after 170.96 ms instead of 260.89 ms (ratio 0.655,
+  control 1.033),
+  a clicked song plays after 6.83 ms instead of 21.19 ms (ratio 0.322,
+  control 1.045),
+  and closing takes 39.90 ms instead of 20.62 ms (ratio 1.935,
+  control 1.002);
+  closing is over the bound and the bound stays.
 
 ## Keyboard
 
