@@ -416,7 +416,7 @@ await describe({
               runGh,
             },);
             expect(requests,).toHaveLength(4,);
-            expect(result.lines,).toStrictEqual(['measured times: skipped run 6: the log went away',],);
+            expect(result.lines,).toStrictEqual(['measured times: read run 7', 'measured times: skipped run 6: the log went away', 'measured times: read run 5',],);
             expect(result.files.map(function pathOf(file,) { return file.path; },),).toContain(LIST_PATHS.packageTests,);
             let caught: unknown;
             try {

@@ -276,6 +276,7 @@ export async function renewMeasuredTimes({
       continue;
     }
     state.logs.push(state.logAnswer.stdoutBytes === undefined ? state.logAnswer.stdout : logTextOfZip({ archive: state.logAnswer.stdoutBytes, },),);
+    state.lines.push(`measured times: read run ${String(state.id,)}`,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
   for (const [path, text,] of await Promise.all(RENEWAL.lists.map(async function textOf(spec,): Promise<readonly [string, string]> { return [spec.path, await readText(spec.path,),]; },),)) state.current.set(path, text,);
@@ -295,13 +296,15 @@ async function main(): Promise<void> {
    */
   const state: { readonly cwd: string; readonly renewal: Awaited<ReturnType<typeof renewMeasuredTimes>>; } = { cwd: process.cwd(), renewal: await renewMeasuredTimes({ readText: async function readList(path: string,): Promise<string> { return await readFile(join(process.cwd(), path,), 'utf8',); }, pathExists: async function listExists(path: string,): Promise<boolean> { try { await access(join(process.cwd(), path,),); return true; } catch (error) { void String(error,); return false; } }, runGh: async function askGithub(request) { return await runGh({ directory: process.cwd(), request, },); }, },), };
   for (const line of state.renewal.lines) process.stdout.write(`${line}\n`,);
-  for (const file of state.renewal.files) {
-    if (process.argv.includes('--dry-run',)) process.stdout.write(`measured times: dry run would write ${file.path}\n`,);
-    else {
-      await writeFile(join(state.cwd, file.path,), file.text, 'utf8',);
-      process.stdout.write(`measured times: wrote ${file.path}\n`,);
-    }
+  if (process.argv.includes('--dry-run',)) {
+    for (const file of state.renewal.files) process.stdout.write(`measured times: dry run would write ${file.path}\n`,);
+    if (state.renewal.files.length === 0) process.stdout.write('measured times: no number moved\n',);
+    return;
   }
+  await Promise.all(state.renewal.files.map(async function writeOne(file,) {
+    await writeFile(join(state.cwd, file.path,), file.text, 'utf8',);
+    process.stdout.write(`measured times: wrote ${file.path}\n`,);
+  },),);
 }
 
 if (import.meta.main) await main();
