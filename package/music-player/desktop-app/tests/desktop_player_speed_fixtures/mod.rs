@@ -92,8 +92,15 @@ const WAV_HEADER_BYTES: u32 = 44;
 /// so it says nothing about how fast the player is.
 const A_HANG: Duration = Duration::from_secs(300);
 
+/// What:
 /// Pause between two looks at the screen or the log.
-const LOOK_EVERY: Duration = Duration::from_millis(5);
+/// Why:
+/// It is the finest difference the test can see.
+/// Closing 0.1.21 takes about 30 ms,
+/// and with a look every 5 ms the same program differed from itself by a sixth
+/// (rented machine,
+/// 2026-12-26).
+const LOOK_EVERY: Duration = Duration::from_millis(1);
 
 /// Pause after a turn before the next one starts.
 const PAUSE_BETWEEN_TURNS: Duration = Duration::from_millis(100);

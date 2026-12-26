@@ -2665,10 +2665,13 @@ The test needs the nested compositor built at `package/nested-wayland-session/cl
 Mesa's software
 renderer,
 and `dbus-daemon`.
-The three proofs on a rented machine (last release against this branch,
-this branch against itself,
-and a build slowed on purpose)
-have not been run yet.
+Tried on a rented machine with eight processors on 2026-12-26:
+
+- a build against itself differs by at most 1% (ratios 0.99 to 1.01);
+- a build whose list waits two seconds on purpose is refused (3.8 times);
+- against 0.1.21 the first songs come after 716 ms instead of 1,013 ms,
+  a clicked song plays after 21 ms instead of 31 ms,
+  and closing takes 229 ms instead of 31 ms.
 
 ## Keyboard
 
