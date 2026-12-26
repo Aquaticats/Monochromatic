@@ -39,6 +39,8 @@ and is deleted when the owner says no.
   hcl-rs,
   numbers ([552](https://github.com/Aquaticats/Monochromatic/issues/552)).
 - Ready to be asked next:
+  Helix ([608](https://github.com/Aquaticats/Monochromatic/issues/608)),
+  [toml-eslint-parser](../troubleshooting/toml-eslint-parser-long-strings-overflow-the-call-stack.md),
   hcl-rs,
   order of the keys (552),
   pnpm with its pull request ([557](https://github.com/Aquaticats/Monochromatic/issues/557)),
@@ -49,10 +51,6 @@ and is deleted when the owner says no.
 - Open Code Review ([1132](https://github.com/Aquaticats/Monochromatic/issues/1132)):
   ready;
   the owner posts it.
-- Helix ([608](https://github.com/Aquaticats/Monochromatic/issues/608)) and
-  [toml-eslint-parser](../troubleshooting/toml-eslint-parser-long-strings-overflow-the-call-stack.md):
-  texts and reproductions made,
-  the last check runs.
 - A question in the question tool holds at most about 2,000 characters,
   the text of the report included;
   a longer one is not shown at all.
