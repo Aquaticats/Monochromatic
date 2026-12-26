@@ -109,10 +109,7 @@ use protected_paths::{
     tracked_paths,
 };
 
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
-    MAIN_SNAPSHOT_NOTE,
-    Pruned,
-};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::Pruned;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::path_is_at_or_below;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::Trash;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;

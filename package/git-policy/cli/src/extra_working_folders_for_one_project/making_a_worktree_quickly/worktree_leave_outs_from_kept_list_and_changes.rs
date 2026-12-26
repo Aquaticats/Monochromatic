@@ -100,7 +100,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     LeaveOutWork,
     LeftOutFolder,
     ListFromChanges,
-    ListedChild,
     TreeOfTheSnapshot,
 };
 
