@@ -1,6 +1,5 @@
 //! What:
-//!  The leave-out of one ZFS add following the kept list an earlier add wrote
-//!  beside its slot's record:
+//!  The leave-out of one ZFS add following the kept list an earlier add wrote beside its slot's record:
 //!  finding the newest list whose snapshot still stands,
 //!  asking the pool for the difference between that snapshot and this add's own,
 //!  and turning the two into this add's leave-outs,
@@ -24,21 +23,13 @@
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::DifferenceWork;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
-    KeptLeftOut,
     KeptList,
     LEAVE_OUT_RULES_VERSION,
     SnapshotIdentity,
-    leave_out_list_file_name,
-    list_file_owner,
     read_kept_list,
     tracked_dirs_digest,
-    write_kept_list_atomically_with,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
-    debug,
-    warn,
-};
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::AskingClock;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
     DifferenceRefusal,
     DiffRecord,
@@ -47,145 +38,21 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     asking_budget_ms,
     changes_from_pool_records_until,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_candidates::{
+    Candidate,
+    candidate_lists,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
     LeaveOutAnswer,
     TreeOfTheSnapshot,
     leave_outs_from_kept_list_and_changes,
 };
 use std::collections::HashSet;
-use std::path::{
-    Path,
-    PathBuf,
-};
-
-/// Write the walked list when the route has one,
-/// and log why when it cannot be written.
-pub(crate) fn note_the_walked_list(
-    route: Option<&ZfsLeaveOutRoute<'_>>,
-    list: Option<&KeptList>,
-) {
-    let (Some(active_route), Some(walked_list)) = (route, list) else {
-        return;
-    };
-    if let Some(stops) = active_route.stops {
-        stops.after("leave-out-list");
-    }
-    let path: PathBuf = active_route.home.join(leave_out_list_file_name(
-        active_route.slot,
-        active_route.origin_identity,
-    ));
-    let mut after_write = || {
-        if let Some(stops) = active_route.stops {
-            stops.after("leave-out-list-writing");
-        }
-    };
-    if let Err(error) =
-        write_kept_list_atomically_with(path.as_path(), walked_list, &mut after_write)
-    {
-        debug(
-            "worktreeLeaveOutsFollowAList",
-            format!(
-                "the leave-out list for {} cannot be written ({error})",
-                active_route.slot
-            )
-            .as_str(),
-        );
-    }
-}
-
-/// What one ZFS add gives the leave-out to follow an earlier kept list.
-pub(crate) struct ZfsLeaveOutRoute<'a> {
-    /// The wrapper's record home,
-    /// where list files stand.
-    pub(crate) home: &'a Path,
-    /// This add's slot.
-    pub(crate) slot: &'a str,
-    /// This add's origin snapshot name.
-    pub(crate) origin_snapshot: &'a str,
-    /// This add's origin snapshot identity.
-    pub(crate) origin_identity: SnapshotIdentity,
-    /// The live pool or a control's stand-in.
-    pub(crate) pool: &'a mut dyn EarlierListPool,
-    /// Milliseconds elapsed since asking the pool began.
-    pub(crate) clock: &'a mut dyn FnMut() -> u64,
-    /// The control's stop switch,
-    /// when one names this add.
-    pub(crate) stops: Option<&'a crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops>,
-}
-
-/// Turn a whole walk's left-out folders into a list for this add,
-/// or answer nothing and log why when any folder's identity cannot be read.
-pub(crate) fn list_from_whole_walk(
-    route: &ZfsLeaveOutRoute<'_>,
-    left_out: &[(Vec<u8>, bool)],
-    folders_walked: u64,
-    walk_ms: u64,
-    walked_at_seconds: u64,
-    tracked: &HashSet<Vec<u8>>,
-    tree: &mut dyn TreeOfTheSnapshot,
-) -> Option<KeptList> {
-    let mut entries: Vec<KeptLeftOut> = Vec::with_capacity(left_out.len());
-    for (relative, checkout) in left_out {
-        let identity = match tree.identity_of(relative.as_slice()) {
-            Ok(found) => found,
-            Err(reason) => {
-                debug(
-                    "worktreeLeaveOutsFollowAList",
-                    format!(
-                        "the leave-out list for {} is not written because the identity of {} cannot be read ({reason})",
-                        route.slot,
-                        String::from_utf8_lossy(relative.as_slice())
-                    )
-                    .as_str(),
-                );
-                return None;
-            }
-        };
-        entries.push(KeptLeftOut {
-            relative: relative.clone(),
-            checkout: *checkout,
-            identity,
-        });
-    }
-    return Some(KeptList {
-        snapshot: route.origin_identity,
-        rules_version: LEAVE_OUT_RULES_VERSION,
-        folders_walked,
-        walk_ms,
-        walked_at_seconds,
-        tracked_dirs_digest: tracked_dirs_digest(tracked),
-        entries,
-    });
-}
-
-/// Write the route's notes into the add's timing record.
-pub(crate) fn note_the_list_route(followed: &Followed) {
-    note("leaveOutWay", followed.way);
-    if let Some(slot) = followed.list_slot.as_deref() {
-        note("leaveOutListSlot", slot);
-    }
-    if let Some(age) = followed.list_age_ms {
-        note("leaveOutListAgeMs", &age.to_string());
-    }
-    note(
-        "leaveOutPoolRequests",
-        &followed.pool_work.pool_requests.to_string(),
-    );
-    note(
-        "leaveOutPoolObjectsAsked",
-        &followed.pool_work.objects_asked.to_string(),
-    );
-    note("leaveOutAskingMs", &followed.asking_ms.to_string());
-    if let Some(note_text) = followed.note.as_deref() {
-        note("leaveOutPoolAskNote", note_text);
-        warn("worktreeLeaveOutsFollowAList", note_text);
-    }
-}
+use std::path::Path;
 
 /// How many lists an add tries before it walks.
 /// Why:
-///  a few damaged or gone newest lists should not turn every add into a scan of
-///  every record;
+///  a few damaged or gone newest lists should not turn every add into a scan of every record;
 /// three covers the latest lists of the usual slots.
 const LISTS_TRIED_AT_MOST: usize = 3;
 
@@ -235,56 +102,6 @@ pub(crate) struct Followed {
     /// One note for the timing record when asking was refused or skipped.
     pub(crate) note: Option<String>,
 }
-
-/// What one candidate list file holds in its name.
-struct Candidate {
-    /// The slot whose record the list sits beside.
-    slot: String,
-    /// The snapshot identity the file name and header must agree on.
-    snapshot: SnapshotIdentity,
-    /// The list file's path.
-    path: PathBuf,
-}
-
-/// The list files in `home`,
-/// newest snapshot first.
-fn candidate_lists(home: &Path) -> Result<Vec<Candidate>, String> {
-    let listing = std::fs::read_dir(home).map_err(|error| {
-        return format!(
-            "the record folder {} cannot be listed ({error})",
-            home.display()
-        );
-    })?;
-    let mut candidates: Vec<Candidate> = Vec::new();
-    for item in listing {
-        let entry = item.map_err(|error| {
-            return format!(
-                "the record folder {} cannot be listed ({error})",
-                home.display()
-            );
-        })?;
-        let Some(name) = entry.file_name().to_str().map(String::from) else {
-            continue;
-        };
-        let Some((slot, snapshot)) = list_file_owner(name.as_str()) else {
-            continue;
-        };
-        candidates.push(Candidate {
-            slot,
-            snapshot,
-            path: entry.path(),
-        });
-    }
-    candidates.sort_by(|left, right| {
-        return right
-            .snapshot
-            .creation_txg
-            .cmp(&left.snapshot.creation_txg)
-            .then_with(|| return right.snapshot.guid.cmp(&left.snapshot.guid));
-    });
-    return Ok(candidates);
-}
-
 /// Follow the newest usable kept list in `home` to this add's own snapshot,
 /// or answer the walk with the reason and cost.
 pub(crate) fn follow_an_earlier_list(
@@ -295,7 +112,7 @@ pub(crate) fn follow_an_earlier_list(
     prune: Prune,
     tree: &mut dyn TreeOfTheSnapshot,
     pool: &mut dyn EarlierListPool,
-    elapsed_ms: &mut dyn FnMut() -> u64,
+    elapsed_ms: &mut AskingClock<'_>,
     now_seconds: u64,
 ) -> Followed {
     let candidates: Vec<Candidate> = match candidate_lists(home) {
@@ -307,7 +124,7 @@ pub(crate) fn follow_an_earlier_list(
                 list_slot: None,
                 list_age_ms: None,
                 pool_work: DifferenceWork::default(),
-                asking_ms: elapsed_ms(),
+                asking_ms: elapsed_ms.millis(),
                 note: None,
             };
         }
@@ -392,7 +209,7 @@ pub(crate) fn follow_an_earlier_list(
             .saturating_sub(list.walked_at_seconds)
             .saturating_mul(1_000);
         let allowed_ms: u64 = asking_budget_ms(list.walk_ms);
-        if elapsed_ms() >= allowed_ms {
+        if elapsed_ms.millis() >= allowed_ms {
             let reason: String = if allowed_ms == 0 {
                 format!(
                     "a full search is quicker here: the walk that made the kept list in {} took only {} ms, too little to give the pool a share of its time to ask in",
@@ -411,7 +228,7 @@ pub(crate) fn follow_an_earlier_list(
                 list_slot: Some(candidate.slot),
                 list_age_ms: Some(age_ms),
                 pool_work: DifferenceWork::default(),
-                asking_ms: elapsed_ms(),
+                asking_ms: elapsed_ms.millis(),
                 note: None,
             };
         }
@@ -428,7 +245,7 @@ pub(crate) fn follow_an_earlier_list(
                     list_slot: Some(candidate.slot),
                     list_age_ms: Some(age_ms),
                     pool_work: DifferenceWork::default(),
-                    asking_ms: elapsed_ms(),
+                    asking_ms: elapsed_ms.millis(),
                     note: Some(format!(
                         "the account may not ask the pool for the difference (Operation not permitted), so the walk ran; grant it with `zfs allow -l -u <account> diff <the checkout's dataset>`"
                     )),
@@ -444,7 +261,7 @@ pub(crate) fn follow_an_earlier_list(
                     list_slot: Some(candidate.slot),
                     list_age_ms: Some(age_ms),
                     pool_work: DifferenceWork::default(),
-                    asking_ms: elapsed_ms(),
+                    asking_ms: elapsed_ms.millis(),
                     note: Some(format!(
                         "the pool could not answer the difference ({said}), so the walk ran"
                     )),
@@ -458,7 +275,7 @@ pub(crate) fn follow_an_earlier_list(
             elapsed_ms,
             pool,
         );
-        let asking_ms: u64 = elapsed_ms();
+        let asking_ms: u64 = elapsed_ms.millis();
         match pool_difference {
             PoolDifference::Walk {
                 work: walk_work,
@@ -510,7 +327,7 @@ pub(crate) fn follow_an_earlier_list(
         list_slot: None,
         list_age_ms: None,
         pool_work: DifferenceWork::default(),
-        asking_ms: elapsed_ms(),
+        asking_ms: elapsed_ms.millis(),
         note: None,
     };
 }

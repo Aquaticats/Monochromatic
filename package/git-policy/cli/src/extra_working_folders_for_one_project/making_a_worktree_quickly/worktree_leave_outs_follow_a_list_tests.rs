@@ -15,6 +15,14 @@
 //! ```
 
 use super::*;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::AskingClock;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_notes::{
+    ZfsLeaveOutRoute,
+    list_from_whole_walk,
+    note_the_list_route,
+    note_the_walked_list,
+};
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
     KeptList,
@@ -23,7 +31,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     leave_out_list_file_name,
     list_file_owner,
     read_kept_list,
-    remove_lists_for_slot,
     tracked_dirs_digest,
     write_kept_list_atomically,
 };
@@ -278,7 +285,7 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(first_followed.way, "list", "{:?}", first_followed.answer);
@@ -300,7 +307,7 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(after_damaged.list_slot.as_deref(), Some("mid"));
@@ -318,7 +325,7 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(after_gone.list_slot.as_deref(), Some("mid"));
@@ -340,7 +347,7 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(after_other_rules.list_slot.as_deref(), Some("mid"));
@@ -386,7 +393,7 @@ fn a_foreign_list_is_skipped_for_the_next_newest() {
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(followed.list_slot.as_deref(), Some("good"));
@@ -430,7 +437,7 @@ fn asking_past_its_share_of_the_walk_time_answers_walk() {
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(followed.way, "walk");
@@ -471,7 +478,7 @@ fn a_kept_list_from_too_short_a_walk_says_a_full_search_is_quicker() {
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(followed.way, "walk");
@@ -521,7 +528,7 @@ fn a_refused_diff_permission_walks_with_one_note() {
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(followed.way, "walk");
@@ -650,7 +657,7 @@ fn a_list_with_another_digest_is_skipped_for_an_older_one_that_fits() {
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(followed.way, "list", "{:?}", followed.answer);
@@ -700,7 +707,7 @@ fn no_pool_question_runs_when_no_list_fits() {
         Prune::main_checkout(),
         &mut tree,
         &mut pool,
-        &mut clock,
+        &mut AskingClock::Told(&mut clock),
         200,
     );
     assert_eq!(followed.way, "walk");
@@ -727,7 +734,7 @@ fn an_identity_that_cannot_be_read_writes_no_list() {
         origin_snapshot: "pool/checkout@to",
         origin_identity: identity,
         pool: &mut pool,
-        clock: &mut clock,
+        clock: AskingClock::Told(&mut clock),
         stops: None,
     };
     let mut tree: FakeTree = tree();
@@ -778,11 +785,11 @@ fn an_identity_that_cannot_be_read_still_lets_the_add_go_on() {
         origin_snapshot: "pool/checkout@to",
         origin_identity: identity,
         pool: &mut pool,
-        clock: &mut clock,
+        clock: AskingClock::Told(&mut clock),
         stops: None,
     };
     let mut tree: FakeTree = tree();
-    let (left_out, _work, _walk_ms, list) = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::walk_and_list_for_a_zfs_add(
+    let (left_out, _work, _walk_ms, list) = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_notes::walk_and_list_for_a_zfs_add(
         stage.as_path(),
         &tracked,
         Prune::main_checkout(),

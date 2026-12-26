@@ -312,7 +312,7 @@ pub(super) fn roll_back_the_unfinished_add(
     }
     remove_capture(home_path, slot.as_str());
     remove_kept_path(home_path, slot.as_str());
-    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::remove_lists_for_slot(home_path, slot.as_str());
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(home_path, slot.as_str());
     remove_settle_marker(home_path, slot.as_str())?;
     let to: RemovalsToMake<'_> = RemovalsToMake {
         common_dir,

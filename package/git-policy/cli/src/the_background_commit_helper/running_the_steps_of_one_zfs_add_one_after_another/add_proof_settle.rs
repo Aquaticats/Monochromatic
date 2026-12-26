@@ -26,8 +26,10 @@ use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_fallback::{
     FallbackEnd,
-    TheClonesFate,
     finish_with_gits_own_checkout,
+};
+use super::add_proof_fallback_checkout::{
+    TheClonesFate,
     release_and_checkout_with_git,
     remove_the_adds_records,
 };
@@ -321,7 +323,7 @@ fn start_over_beside_the_set_aside_clone(
     remove_a_record(steps.home_path, origin_inventory_name(slot).as_str())?;
     remove_capture(steps.home_path, slot);
     remove_kept_path(steps.home_path, slot);
-    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::remove_lists_for_slot(steps.home_path, slot);
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(steps.home_path, slot);
     // `map_err` turns a refusal's text into the step's refusal.
     give_the_add_new_names(slot, record).map_err(StepRefusal::refused)?;
     write_the_record(steps, record)?;

@@ -11,14 +11,12 @@ the real OpenZFS 2.4.4 guest request counts and the last twenty add timing recor
 
 ## The wired route
 
-`worktree_leave_outs_follow_a_list.rs` runs in the add through
-`prune_snapshot_for_a_zfs_add`.
+`worktree_leave_outs_follow_a_list.rs` runs in the add through `prune_snapshot_for_a_zfs_add`.
 It reads the newest few lists beside the slot's binding record
 and follows one whose name carries the slot,
 whose snapshot GUID and creation transaction group match the add's origin snapshot,
 and whose snapshot starts with the checkout dataset's name.
-It asks the pool only while the time spent asking stays under a quarter of the walk time the
-list recorded,
+It asks the pool only while the time spent asking stays under a quarter of the walk time the list recorded,
 then produces the new list from the kept list and the changes and writes it beside the
 binding record keyed by the origin snapshot.
 An unreadable,
@@ -39,8 +37,7 @@ The timing record notes `leaveOutWay`,
 `leaveOutListWalkReason`,
 `leaveOutWalkMs`,
 `leaveOutFoldersListed`,
-`leaveOutEntriesListed` and
-`leaveOutEntryLookups`.
+`leaveOutEntriesListed` and `leaveOutEntryLookups`.
 When the recorded walk was too short for a quarter of it to be a whole millisecond,
 the walk reason says that a full search is quicker here,
 not that asking passed 0 ms.
@@ -310,8 +307,7 @@ at commit `04015f7cae0dceb92aa048152129642e89f07a79`,
 each pair ran one full-search add and then one list-following add on the same
 65,000-folder tree with 502 left-out folders.
 The guest ran OpenZFS 2.4.4 and the account held `diff` on the checkout dataset.
-The two ways printed the following `LEAVE_OUT_POOL_MEASURE` lines from
-`binary_zfs_leave_out_pool_guest_tests.rs`.
+The two ways printed the following `LEAVE_OUT_POOL_MEASURE` lines from `binary_zfs_leave_out_pool_guest_tests.rs`.
 
 - Full search,
   all five pairs:
@@ -413,8 +409,7 @@ then `write_kept_list_atomically` writes them.
 A later add calls `follow_an_earlier_list`,
 which reads the lists,
 opens the snapshots with `LiveTwoSnapshots::open`,
-reads `difference_records_detailed` and
-`changes_from_pool_records_until` under the time budget,
+reads `difference_records_detailed` and `changes_from_pool_records_until` under the time budget,
 then `leave_outs_from_kept_list_and_changes`,
 and uses `FromList.left_out` or runs `walk_for_left_out` on `Walk`.
 The mounted snapshot tree answers identities with the live pool request when it can,
