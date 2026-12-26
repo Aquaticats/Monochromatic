@@ -219,6 +219,21 @@ pub(crate) fn a_merge_behind_an_install_that_could_not_be_saved(
 /// ```ts
 /// `monochromatic-git-policy-cli: git merge ${reference}: the held commit ... waits ...`
 /// ```
+/// What:
+///  The path of a lock in backticks,
+///  as the sentences that name what stood in the checkout print it.
+/// Why:
+///  A lock's path is a file the person acts on,
+///  so it stands in code style.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aLockInBackticks = (lock) => `\`${lock}\``;
+/// ```
+pub(crate) fn a_lock_in_backticks(lock: &Path) -> String {
+    return format!("`{}`", lock.display());
+}
+
 pub(crate) fn a_save_behind_a_held_commit(
     reference: &str,
     side_ref: &str,
@@ -231,7 +246,7 @@ pub(crate) fn a_save_behind_a_held_commit(
         held.reference.spoken(),
         held.locks
             .iter()
-            .map(|lock| return format!("`{}`", lock.display()))
+            .map(a_lock_in_backticks)
             .collect::<Vec<String>>()
             .join(", "),
         where = bytes.where_your_bytes_are()
