@@ -132,7 +132,6 @@ the others that of 2026-12-25 13:20.
   removals and pushes.
 - **Repairs of alpha.147 that close with one real use each**:
   - an untouched copied file holds no landed worktree (task 244);
-  - finished work records go (task 248);
   - a typed push asks the remote again when the service moved it meanwhile (task 258);
   - a landed worktree stays only when another unfinished branch was built on its tip,
     and the line names that branch (task 252);
@@ -147,7 +146,13 @@ the others that of 2026-12-25 13:20.
   `doctor` explained missing folders from those records:
   nine quiet lines became findings that speak of lost work.
   Nothing is lost.
-  An author mends it on `fix/git-policy-cli-doctor-still-knows-a-swept-cut-off-add`.
+  The next release leaves a mark for each,
+  `<slot>.swept`,
+  and `doctor` tells the truth from it.
+  The slots swept before have none:
+  `keep/slots-swept-without-a-mark.tsv` of the session's scratch folder holds what the service wrote about each.
+  After the install,
+  write the mark for exactly those and run `doctor`.
 - **The release after that** holds the two faster adds:
   - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
     an add takes its snapshot first and reads index,
@@ -213,12 +218,21 @@ the others that of 2026-12-25 13:20.
   whether a clone was made,
   why not,
   and from where the add was typed.
-- **The release gate does not compile the fuzz package** (task 283).
-  A constant moved on 2026-12-25,
-  and `cli.fuzz` did not compile from then on;
-  alpha.147 passed the gate all the same,
-  and only GitHub's checks of `main` were red.
-  An author puts the check into the gate on `fix/git-policy-cli-the-release-gate-compiles-the-fuzz-package`.
+- **The release gate compiles the fuzz and the bench package** (task 283),
+  joined into the next release.
+  A constant moved on 2026-12-25 had broken `cli.fuzz`,
+  and alpha.147 passed the gate all the same.
+- **The service of a deleted repository runs on for three hours** (task 286).
+  On 2026-12-26 at 11:00 thirty of them stood,
+  1.27 GiB together,
+  left by tests of another package:
+  an empty folder may be a drive that is not mounted,
+  so the service never calls its repository gone.
+  They also write thousands of journal lines about nothing.
+  An author mends both on `fix/git-policy-cli-a-service-ends-when-its-repository-is-deleted`.
+- **The linter's findings of the next release** (task 285):
+  those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
+  the others by the author of each file.
 - **A new commit behind a held one of its branch** (task 268) can still land first
   when the lock goes while the new one is being tried.
   When both change one file,
@@ -358,6 +372,15 @@ the others that of 2026-12-25 13:20.
 
 ### chromapm and the toolchain
 
+- **`du` of an overlay names the disk below it** (task 284):
+  the shadow answered 41,005,056 bytes for a tree of 1,003,520,
+  measured on 2026-12-26.
+  An author lets it answer only for file systems that count themselves
+  and gives the test `a_filesystem_root_total_comes_from_the_file_system` a root of its own,
+  on `fix/search-shadow-cli-du-answers-only-for-file-systems-that-count-themselves`.
+  The Rust tests move to Namespace machines after that:
+  tell the session "CI setup coverage and rule enforcement" when it is on `main`,
+  then release `search-shadow`.
 - **Let the daily update build and test elsewhere** (task 164).
   On `main` since 2026-12-25 10:07.
   A real Podman image build with a look for compilers runs here;
@@ -400,7 +423,13 @@ the others that of 2026-12-25 13:20.
   their cause is not known.
 - **Build machines on the Windows computer** (task 170).
   Windows Sandbox and Linux machines under Hyper-V are on `main` since 2026-12-26 03:53 and 04:26.
-  Windows machines under Hyper-V are being written on `feat/mvm-cli-windows-machines-under-hyper-v`.
+  Windows machines under Hyper-V ran for real for the first time on 2026-12-26 at 10:35:
+  the base is made without a click in 3 min 40 s,
+  a machine from it in 34 to 39 s,
+  a command takes 6 s.
+  They stand on `feat/mvm-cli-windows-machines-under-hyper-v` (the base)
+  and `feat/mvm-cli-a-windows-machine-from-the-hyper-v-base`,
+  which land together after one more way from an empty computer.
   Next:
   screenshots and a machine without network,
   the dev tools with `run-commit`,
