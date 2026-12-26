@@ -83,6 +83,18 @@ no address stands anywhere in `mvm`.
   A connection that breaks in the middle leaves a note with half a machine,
   not a machine nobody knows.
 - The next `create` of that name clears up after such a note first.
+- A connection that ends does not end the making:
+  on the Windows computer `New-VM` went on,
+  so there was a disk without a machine at first,
+  and a whole machine three seconds later.
+  The clean-up therefore ends the maker's process on the host first,
+  or waits until it is gone,
+  and only then looks for what is left.
+- Hyper-V gives a machine's identifier with `New-VM`,
+  and its notes field can be written only after that.
+  What is known before is the folder `mvm` chose for the attempt:
+  a machine whose files lie in it is this attempt's,
+  whatever its name is by then.
 - `leftovers` names what lies in `mvm`'s own folder without a note,
   and ends nothing.
 - Everything else on the host is somebody's:
@@ -158,9 +170,12 @@ and for Linux.
   made in one to four seconds;
   Linux answers after 8 seconds,
   Windows after 33.
-  Microsoft documents several children of one base;
-  the trial had one,
-  so two at once is the first thing to be tried.
+  Several run at once on one base,
+  none sees another's data,
+  and the base stays the same bit for bit
+  ([the trial](mvm-on-the-windows-computer-and-the-mac-evidence.md#two-linux-machines-on-one-hyper-v-base)).
+  Hyper-V itself refuses a machine made directly on the write-protected base,
+  and refuses to delete the base while a child runs.
 - **Test Windows has a clock.**
   The Windows here is Microsoft's evaluation edition,
   for testing:
@@ -183,7 +198,10 @@ and for Linux.
 - **Picture of the screen:**
   Hyper-V's own thumbnail,
   which works from the first second of an installation.
-  For a Linux machine without a screen it is still to be tried.
+  For a Linux machine without a screen it shows the text console.
+- **Without a network:**
+  the console of a Linux machine is a named pipe on its first serial port,
+  which needs nothing prepared in the image.
 
 ## Machines on the Mac
 
@@ -424,8 +442,6 @@ with tests against stand-ins for the host's programs and one real run:
 
 ## Still to be tried
 
-- Two machines on one base at once.
-- Hyper-V's picture of a Linux machine without a screen.
 - The sandbox behind a locked screen.
 - macOS machines with nobody signed in.
 - A deadline that falls into the computer's sleep.
