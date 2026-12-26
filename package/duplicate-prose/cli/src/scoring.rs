@@ -4,7 +4,7 @@
 //!     takes each passage's nearest neighbours as candidate pairs,
 //!     asks `rerank-3-lite` for missing directional scores in both directions,
 //!     averages them,
-//!     asks `rerank-2.5` with the plan's instruction for pairs from 0.55 up,
+//!     asks `rerank-2.5` with the plan's instruction for pairs from 0.65 up,
 //!     and stores every paid answer and cost row.
 //! Why:
 //!     This is the one library entry point behind `duplicate-prose score`,

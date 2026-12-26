@@ -95,7 +95,7 @@ use monochromatic_nearest_vectors::Vectors;
 ///     Checks the score command's named settings hold the plan's values.
 /// Why:
 ///     The plan fixes five neighbours,
-///     0.55 for the second model,
+///     0.65 for the second model,
 ///     four search threads and twelve requests at once.
 ///
 /// In TS you'd write (pseudocode):
@@ -106,7 +106,7 @@ use monochromatic_nearest_vectors::Vectors;
 fn the_score_settings_match_the_accepted_plan() {
     assert_eq!(crate::scoring_settings::NEAREST_NEIGHBOURS_PER_PASSAGE, 5);
     assert_eq!(crate::scoring_settings::DEFAULT_SEARCH_THREADS, 4);
-    assert_eq!(crate::scoring_settings::SECOND_MODEL_THRESHOLD, 0.55);
+    assert_eq!(crate::scoring_settings::SECOND_MODEL_THRESHOLD, 0.65);
     assert_eq!(crate::scoring_settings::DEFAULT_REQUESTS_AT_ONCE, 12);
     assert_eq!(crate::scoring_settings::IDENTICAL_TEXT_SCORE, 1.0);
     assert_eq!(
