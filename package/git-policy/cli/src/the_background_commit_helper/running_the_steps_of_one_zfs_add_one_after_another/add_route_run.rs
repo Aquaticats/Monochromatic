@@ -45,13 +45,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     preflight_the_add,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_decline::Answered;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::{
-    RouteFacts,
-    the_routes_add,
-};
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
-    set_no_clone_reason,
-};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::RouteFacts;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::{
     AddNames,
     Stops,
@@ -80,10 +74,8 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::CopyFacts;
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -104,8 +96,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     end_the_record,
     the_line_of_a_handed_on_removal,
 };
-use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use super::add_route_report::{end_step_with, the_refusal_of_a_slot_left_settling, report_zfs_attempt, served_lines_after_the_claim};
+use super::add_route_run_start::{
+    TheZfsStart,
+    TheZfsStartAnswer,
+    start_the_zfs_add,
+    typed_from_of,
+};
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
@@ -136,81 +133,25 @@ pub fn run_a_zfs_add(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> Option<ForwardedRun> {
-    let WorktreeIdentity::MainWorktree {
-        common_dir,
-        ..
-    } = &facts.identity
-    else {
-        set_no_clone_reason(String::from(
-            "the add is typed in a linked worktree; the ZFS clone route serves only the main checkout",
-        ));
-        return None;
+    let start: TheZfsStart = match start_the_zfs_add(facts) {
+        TheZfsStartAnswer::Leave => return None,
+        TheZfsStartAnswer::Refused(refusal) => return Some(refusal),
+        TheZfsStartAnswer::Start(start) => start,
     };
-    let Some(destination) = facts.destination.as_deref() else {
-        set_no_clone_reason(String::from("the add names no destination"));
-        return None;
-    };
-    let Some(plan) = facts.add_plan.as_ref() else {
-        set_no_clone_reason(String::from(
-            "the form of the add is not one this route reads",
-        ));
-        return None;
-    };
-    let route: RouteFacts = match the_routes_add(&facts.identity, destination, &LiveMountedDatasets)
-    {
-        Ok(None) => {
-            set_no_clone_reason(String::from(
-                "the ZFS clone route does not serve this add on this computer",
-            ));
-            return None;
-        }
-        Ok(Some(found)) => found,
-        Err(reason) => {
-            return Some(ForwardedRun::Failed {
-                stderr: format!("monochromatic-git-policy-cli: {reason}\n"),
-                code: REFUSED_EXIT_CODE,
-            });
-        }
-    };
-    // The account companion runs in this add's own process, after the gate above and before the claim,
-    // so a refusal leaves no managed object (`doc/decision/cli-git-zfs-start-probe.md`, Q-a and Q6).
-    // Its runtime folder is read here, once, and handed to the check as an input: a variable that names no folder,
-    // or a folder that is not a directory, refuses the managed attach in the same words a person already reads.
-    let runtime = match crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_accounts_runtime_folder() {
-        Some(runtime) => runtime,
-        None => {
-            set_no_clone_reason(String::from(
-                "the account companion's runtime folder is not readable",
-            ));
-            return None;
-        }
-    };
-    if !crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_managed_attach_may_go_ahead(&runtime, facts.quiet) {
-        set_no_clone_reason(String::from("the managed attach may not run"));
-        return None;
-    }
     let context: GitContext = GitContext {
         real_git: real_git.to_path_buf(),
         overlay: overlay.to_vec(),
         global_prefix: Vec::new(),
-        common_dir: Some(common_dir.clone()),
+        common_dir: Some(start.common_dir.clone()),
         step_record: CurrentStepRecord::nothing(),
     };
     return report_zfs_attempt(
-        common_dir,
+        start.common_dir.as_path(),
         facts.quiet,
-        match &facts.identity {
-            WorktreeIdentity::LinkedWorktree {
-                ..
-            } => "linked worktree",
-            WorktreeIdentity::MainWorktree {
-                ..
-            } => "main checkout",
-            _ => "outside a worktree",
-        },
+        typed_from_of(&facts.identity),
         RunTheChosenRoute {
-            route: &route,
-            plan,
+            route: &start.route,
+            plan: &start.plan,
             context: &context,
             real_git,
             arguments,
