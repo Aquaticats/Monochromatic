@@ -7,6 +7,7 @@
  @module
  */
 
+<<<<<<< HEAD
 import {
   rm,
   stat,
@@ -22,6 +23,9 @@ import {
 } from '../../registry.ts';
 import { fileDigest, } from '../../verify-image-download.ts';
 import { writeCacheFileIntoPlace, } from '../../write-cache-file-into-place.ts';
+=======
+import { stat, } from 'node:fs/promises';
+>>>>>>> fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named
 import {
   readHostText,
   removeHostFile,
@@ -29,7 +33,6 @@ import {
 } from '../hosts/host-files.ts';
 import {
   baseFileNameAt,
-  HYPERV_BASE_IMAGE_URL_ENV,
   makingPathOf,
   hostPath,
   parseMakingRecord,
@@ -38,6 +41,7 @@ import {
   type HyperVBaseMaking,
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
+import { convertedBaseHere, } from './base-image-conversion.ts';
 import {
   childParentPaths,
   hashBaseOnHost,
@@ -51,32 +55,12 @@ import { MILLISECONDS_PER_SECOND, } from './base-image-facts.ts';
 
 //region Constants
 
-/**
- Cloud image file name of the Ubuntu 24.04 amd64 cloud image.
- */
-const UBUNTU_CLOUD_IMAGE_FILE_NAME = 'noble-server-cloudimg-amd64.img';
-
-/**
- Local file name of the converted dynamic VHDX kept in mvm's image cache.
- */
-const LOCAL_VHDX_FILE_NAME = 'hyper-v-ubuntu-24.04-amd64.vhdx';
-
-/**
- Block size of the dynamic VHDX conversion, the one the trial converted with
- in `doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
- */
-const VHDX_BLOCK_SIZE = '2M';
-
-/**
- Sparse step of the qcow2 to raw conversion, the one the trial converted with.
- */
-const RAW_CONVERT_SPARSE_STEP = '4k';
-
 //endregion Constants
 
 //region Making the base
 
 /**
+<<<<<<< HEAD
  Address of the Ubuntu 24.04 amd64 cloud image, the environment's own when it
  names one.
 
@@ -190,6 +174,8 @@ export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: 
 }
 
 /**
+=======
+>>>>>>> fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named
  Makes one base on the host under the hold: writes the making record, uploads
  the converted VHDX, compares the host's file checksum with the conversion's,
  sets it read-only, writes its record, and removes the making record.
@@ -269,11 +255,17 @@ export async function makeBase({
   /**
    Checksum of the host's file, when it could be hashed.
    */
-  const hostSha = await hashBaseOnHost({
-    alias,
-    file: path,
-  },)
-    .catch(async function hashFailed(error: unknown,) {
+  /**
+   Checksum of the host's file.
+   */
+  const hostSha = await (async function hashed(): Promise<string> {
+    try {
+      return await hashBaseOnHost({
+        alias,
+        file: path,
+      },);
+    }
+    catch (error: unknown) {
       await removeBase({
         alias,
         found: {
@@ -291,7 +283,8 @@ export async function makeBase({
         `the Hyper-V base ${fileName} uploaded to host ${alias} could not be hashed there, so it was removed: ${String(error,)}`,
         { cause: error, },
       );
-    },);
+    }
+  })();
   if (hostSha !== converted.sha256.toLowerCase()) {
     await removeBase({
       alias,
