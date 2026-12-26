@@ -176,6 +176,7 @@ fn a_holders_process_name_loses_only_the_whitespace_a_name_can_carry() {
         identity.dev(),
         identity.ino(),
         7,
+        WhoCountsAsHolder::AnyoneWithItOpen,
         the_file_the_link_names,
     );
     for (pid, given, reported) in cases {

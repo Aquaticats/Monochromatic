@@ -1974,7 +1974,7 @@ fn the_scan_sees(
     let Ok(Some(metadata)) = crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::read_lock_metadata(lock) else {
         return false;
     };
-    let seen = crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan(
+    let seen = crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts(
         lock,
         metadata.device,
         metadata.inode,

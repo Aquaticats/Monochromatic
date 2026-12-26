@@ -1319,6 +1319,7 @@ fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
         metadata.dev(),
         metadata.ino(),
         std::process::id(),
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
         None,
     );
     assert!(
@@ -1332,6 +1333,7 @@ fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
         metadata.dev(),
         metadata.ino(),
         std::process::id(),
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
         Some(Instant::now()),
     );
     assert!(
