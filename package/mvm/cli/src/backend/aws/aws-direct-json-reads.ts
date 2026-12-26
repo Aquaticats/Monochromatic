@@ -1,0 +1,193 @@
+/**
+ Direct Service Quotas and Price List reads answered in the CLI's JSON shape.
+
+ @module
+ */
+
+import { AWS_ACCOUNT_REGION, } from './config.ts';
+import type { AwsDirectReadOptions, AwsPriceFilter, } from './aws-direct-read-types.ts';
+import { askJson, followPages, } from './aws-direct-read-helpers.ts';
+
+//region Constants
+
+/**
+ Service code of EC2 in Service Quotas and of EC2 in the Price List Query API.
+ */
+const EC2_SERVICE_CODE = 'ec2';
+const EC2_PRICE_SERVICE_CODE = 'AmazonEC2';
+
+/**
+ Target prefix of Service Quotas.
+ */
+const SERVICE_QUOTAS_TARGET_PREFIX = 'ServiceQuotasV20190624';
+
+/**
+ Target prefix of the Price List Query API.
+ */
+const PRICING_TARGET_PREFIX = 'AWSPriceListService';
+
+//endregion Constants
+
+//region JSON reads
+
+
+/**
+ What `aws service-quotas list-service-quotas --service-code ec2 --quota-code <code> --output json`
+ prints, every page followed.
+
+ @param options - bounds, region, quota code, dependencies
+
+ @returns the CLI-shaped answer
+
+ @example
+ ```ts
+ const answer = await listAwsServiceQuotas({ quotaCode: 'L-1216C47A', region: 'us-east-1' });
+ ```
+ */
+export async function listAwsServiceQuotas({
+  quotaCode,
+  serviceCode = EC2_SERVICE_CODE,
+  ...options
+}: AwsDirectReadOptions & {
+  readonly quotaCode: string;
+  readonly region: string;
+  readonly serviceCode?: string;
+},): Promise<unknown> {
+  /**
+   The call as messages name it.
+   */
+  const what = `service-quotas list-service-quotas in ${options.region}`;
+  /**
+   AWS operation name.
+   */
+  const operation = 'ListServiceQuotas';
+  return await followPages({
+    ask: async function askPage(token,) {
+      return await askJson({
+        bodyObject: {
+          ...((token === undefined) ? {} : { NextToken: token, }),
+          QuotaCode: quotaCode,
+          ServiceCode: serviceCode,
+        },
+        operation,
+        options,
+        protocol: 'json',
+        region: options.region,
+        service: 'servicequotas',
+        target: `${SERVICE_QUOTAS_TARGET_PREFIX}.${operation}`,
+        what,
+      },);
+    },
+    firstPageKeys: [],
+    resultKeys: ['Quotas',],
+    what,
+  },);
+}
+
+/**
+ What `aws service-quotas get-aws-default-service-quota --service-code ec2 --quota-code <code> --output json`
+ prints.
+
+ @param options - bounds, region, quota code, dependencies
+
+ @returns the CLI-shaped answer
+
+ @example
+ ```ts
+ const answer = await getAwsDefaultServiceQuota({ quotaCode: 'L-1216C47A', region: 'us-east-1' });
+ ```
+ */
+export async function getAwsDefaultServiceQuota({
+  quotaCode,
+  serviceCode = EC2_SERVICE_CODE,
+  ...options
+}: AwsDirectReadOptions & {
+  readonly quotaCode: string;
+  readonly region: string;
+  readonly serviceCode?: string;
+},): Promise<unknown> {
+  /**
+   The call as messages name it.
+   */
+  const what = `service-quotas get-aws-default-service-quota in ${options.region}`;
+  /**
+   AWS operation name.
+   */
+  const operation = 'GetAWSDefaultServiceQuota';
+  return await askJson({
+    bodyObject: {
+      QuotaCode: quotaCode,
+      ServiceCode: serviceCode,
+    },
+    operation,
+    options,
+    protocol: 'json',
+    region: options.region,
+    service: 'servicequotas',
+    target: `${SERVICE_QUOTAS_TARGET_PREFIX}.${operation}`,
+    what,
+  },);
+}
+
+/**
+ What `aws pricing get-products --service-code AmazonEC2 --filters ... --output json`
+ prints, every page followed and its product strings merged.
+
+ @param options - bounds, region, filters, dependencies
+
+ @returns the CLI-shaped answer
+
+ @example
+ ```ts
+ const answer = await getAwsProducts({ filters: [{ field: 'regionCode', value: 'us-east-1' }], region: 'us-east-1' });
+ ```
+ */
+export async function getAwsProducts({
+  filters,
+  region = AWS_ACCOUNT_REGION,
+  serviceCode = EC2_PRICE_SERVICE_CODE,
+  ...options
+}: AwsDirectReadOptions & {
+  readonly filters: readonly AwsPriceFilter[];
+  readonly region?: string;
+  readonly serviceCode?: string;
+},): Promise<unknown> {
+  /**
+   The call as messages name it.
+   */
+  const what = `pricing get-products in ${region}`;
+  /**
+   AWS operation name.
+   */
+  const operation = 'GetProducts';
+  return await followPages({
+    ask: async function askPage(token,) {
+      return await askJson({
+        bodyObject: {
+          Filters: filters.map(function wireFilter(filter,) {
+            return {
+              Field: filter.field,
+              Type: filter.type ?? 'TERM_MATCH',
+              Value: filter.value,
+            };
+          },),
+          ...((token === undefined) ? {} : { NextToken: token, }),
+          ServiceCode: serviceCode,
+        },
+        operation,
+        options,
+        protocol: 'json',
+        region,
+        service: 'pricing',
+        target: `${PRICING_TARGET_PREFIX}.${operation}`,
+        what,
+      },);
+    },
+    firstPageKeys: ['FormatVersion',],
+    resultKeys: ['PriceList',],
+    what,
+  },);
+}
+
+
+//endregion JSON reads
