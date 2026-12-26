@@ -61,17 +61,17 @@ function withSingleSpaces(text: string,): string {
   /**
    Whether the previous character was white space.
    */
-  let inWhitespace = false;
+  const state = { inWhitespace: false, };
   for (const character of text) {
     if (character.trim() === '') {
-      if (!inWhitespace) {
+      if (!state.inWhitespace) {
         parts.push(' ',);
-        inWhitespace = true;
+        state.inWhitespace = true;
       }
       continue;
     }
     parts.push(character,);
-    inWhitespace = false;
+    state.inWhitespace = false;
   }
   return parts.join('',);
 }

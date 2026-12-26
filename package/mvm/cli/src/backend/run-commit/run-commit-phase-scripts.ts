@@ -198,10 +198,13 @@ export function runCommitSetupScriptOf({
    */
   const lockDirectory = phaseQuotedWord(dirname(repositoryDir,),);
   /**
+   Folder holding the command status file beside the run's Git configuration.
+   */
+  const markerDirectory = dirname(gitConfigPath,);
+  /**
    Quoted path of the command status file, cleared before this run's snapshot
    so an earlier run's status cannot be read for this one.
    */
-  const markerDirectory = dirname(gitConfigPath,);
   const statusPath = phaseQuotedWord(commandStatusPathIn(markerDirectory,),);
   /**
    Quoted full commit hash.
