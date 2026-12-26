@@ -109,14 +109,21 @@ class OpeningReadTest {
         assertEquals(changed.modifiedMs, anew.modifiedMsAt(at))
     }
 
-    /** A song gone from the file leaves the list, while the songs after it still come from the installed rows. */
+    /** A song gone from the file leaves the list, while a new song costs one row. */
     @Test
-    fun oneGoneSongLeavesTheList() {
+    fun aGoneSongLeavesTheListAndANewOneCostsOneRow() {
         val rows: PackedTracks = listed(SONGS)
-        val anew: PackedTracks = readIn(rows, (0 until SONGS - 1).reversed().toList())
-        assertEquals(SONGS - 1, anew.size)
+        val fresh: Int = SONGS
+        val reading = OpeningRead(installed = rows, unit = FOLDER)
+        reading.add(uriOf(fresh), "$fresh.flac", FileFacts(7_000L, 7_000L))
+        for (song in (0 until SONGS - 1).reversed()) {
+            reading.add(uriOf(song), "$song.flac", factsOf(song))
+        }
+        val anew: PackedTracks = reading.rows()
+        assertEquals(SONGS, anew.size)
+        assertEquals(rows.rows.count + 1, anew.rows.count)
         assertEquals(-1, anew.positionOfPath("${SONGS - 1}.flac"))
-        assertSame("the installed rows stand as they are", rows.rows, anew.rows)
+        assertEquals(7_000L, anew.sizeBytesAt(anew.positionOfPath("$fresh.flac")))
     }
 
     /** One new song costs one row, also when it stands first among the installed songs. */

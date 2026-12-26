@@ -556,7 +556,7 @@ internal class MusicFolderOwner(
 
     /** The whole list the app will show for [current], or null while only parts of a list still arriving stand. */
     private fun wholeListOf(current: OpenFolder): PackedTracks? =
-        known.listHeldWhole() ?: heldRowsOfOpen(current)
+        known.listHeld() ?: heldRowsOfOpen(current)
 
     /** Applies one run of what the folder's file held when it was opened; the last run completes the list. */
     private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
