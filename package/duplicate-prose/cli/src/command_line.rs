@@ -40,6 +40,7 @@ use clap::{
 /// import { DEFAULT_REQUESTS_AT_ONCE, DEFAULT_SEARCH_THREADS } from './scoring_settings.ts';
 /// ```
 use monochromatic_duplicate_prose::{
+    CHECK_DEFAULT_BASE,
     DEFAULT_REPORT_FROM,
     DEFAULT_REQUESTS_AT_ONCE,
     DEFAULT_SEARCH_THREADS,
@@ -95,6 +96,26 @@ pub(crate) enum Command {
     Score {
         /// Print the pair counts and estimated tokens and dollars,
         /// then stop without reading a key or sending a request.
+        #[arg(long)]
+        estimate: bool,
+        /// How many worker threads the nearest neighbour search uses.
+        #[arg(long, default_value_t = DEFAULT_SEARCH_THREADS)]
+        threads: usize,
+        /// How many rerank requests may run at once.
+        #[arg(long, default_value_t = DEFAULT_REQUESTS_AT_ONCE)]
+        requests_at_once: usize,
+    },
+    /// Check the passages a change touches against the rest of the repository.
+    Check {
+        /// Base revision whose merge base with HEAD starts the change.
+        #[arg(long, default_value = CHECK_DEFAULT_BASE)]
+        base: String,
+        /// Print each pair as one JSON line with whole passage texts instead of plain text.
+        #[arg(long)]
+        json: bool,
+        /// Print the touched passage count and estimated counts and cost,
+        /// then stop without reading a key,
+        /// writing or sending a request.
         #[arg(long)]
         estimate: bool,
         /// How many worker threads the nearest neighbour search uses.

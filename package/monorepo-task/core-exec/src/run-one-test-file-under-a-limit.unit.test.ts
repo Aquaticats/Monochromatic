@@ -304,7 +304,7 @@ async function runWithOneHungFile(files: Readonly<Record<string, string>>,) {
         [FILE_TASKS_VARIABLE]: String(Number.MAX_SAFE_INTEGER,),
       },
     },);
-    if (ran.output.includes('unit test file passed: src/quick.unit.test.ts',) && (ran.left !== undefined))
+    if (ran.output.includes('measured-time package-test-files package/a/b/src/quick.unit.test.ts ',) && (ran.left !== undefined))
       return { ...ran, limit, };
   }
   throw new Error('the quick file never ended within any limit tried',);
@@ -347,7 +347,7 @@ await describe({
       fn: async function endsLeftovers() {
         const ran = await run({ files: { 'leaves.unit.test.ts': leavingAProcess({ detached: false, ends: true, },), }, },);
         expect(ran.output,).toContain('unit test file src/leaves.unit.test.ts ended with processes of its own still running',);
-        expect(ran.output,).toContain('unit test file passed: src/leaves.unit.test.ts',);
+        expect(ran.output,).toContain('measured-time package-test-files package/a/b/src/leaves.unit.test.ts ',);
         expect(ran.status,).toBe(0,);
         expect(await waitUntilProcessIsGone(ran.left ?? 0,),).toBe(true,);
       },
@@ -358,7 +358,7 @@ await describe({
         const ran = await run({ files: { 'daemon.unit.test.ts': leavingAProcess({ detached: true, ends: true, },), }, },);
         endLeftProcess(ran.left ?? 0,);
         expect(ran.output,).toContain('a process it started outside its group still holds its output after ',);
-        expect(ran.output,).toContain('unit test file passed: src/daemon.unit.test.ts',);
+        expect(ran.output,).toContain('measured-time package-test-files package/a/b/src/daemon.unit.test.ts ',);
         expect(ran.status,).toBe(0,);
         // The run waited as long as it says it waits for output that is still held.
         const seconds = Number(ran.output.split('still holds its output after ',)[1]?.split(' s;',)[0],);
@@ -396,7 +396,7 @@ await describe({
             usage_all: 'true',
           },
         },);
-        expect(ran.output,).toContain('unit test file passed: src/slow.expensive.unit.test.ts',);
+        expect(ran.output,).toContain('measured-time package-test-files package/a/b/src/slow.expensive.unit.test.ts ',);
         expect(ran.status,).toBe(0,);
       },
     },),

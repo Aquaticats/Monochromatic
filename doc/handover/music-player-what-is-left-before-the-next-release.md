@@ -8,32 +8,13 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 needs a new run
+## Release 0.2.0 is running
 
-Three runs published nothing:
-[51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737)
-and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945)
-met the faults in [the release runbook](../runbook/release-the-music-player.md),
-"Failure modes a previous run met",
-which are mended.
-In [51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706)
-everything was green but the Mac file,
-for which GitHub had no machine in three tries;
-it was stopped at 06:25.
-The owner wants no Mac of GitHub's for the player's releases any more
-([D186](../../package/music-player/design/decisions.md)).
-
-The next run is started from main,
-by one dispatch,
-as soon as:
-
-- the trial on `ci/music-player-the-mac-file-of-a-release-comes-from-a-namespace-machine`
-  has built the Mac file on a Namespace machine with a green test suite,
-  and its change of the runner is on main;
-- `package/music-player/changelog/0.2.0.md` names what came to main since 05:30.
-
-A change that is ready by then comes along;
-none is waited for.
+Run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237),
+started from main at 08:05 on 2026-12-26 (**Written by Claude**).
+The runs before it published nothing;
+what stopped them is in [the release runbook](../runbook/release-the-music-player.md),
+"Failure modes a previous run met".
 
 When the run has ended:
 
@@ -51,8 +32,7 @@ When the run has ended:
 The session reads the whole difference of a branch before it lands.
 
 Finished and on main since 05:30,
-for the release after 0.2.0
-(its changelog does not name them yet):
+so they come with 0.2.0:
 
 - Windows notifications that are clicked.
 - The last song among a million on Android.
@@ -66,21 +46,36 @@ for the release after 0.2.0
 - The two Windows builds of a release take less time
   ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
   the next release that is not an alpha shows how much.
+- Alphas of the player come out of the release workflow
+  ([D185](../../package/music-player/design/decisions.md),
+  [the runbook's section](../runbook/release-the-music-player.md#an-alpha-release));
+  no alpha has tried it yet.
 
 Still being worked on,
-each on its own branch:
+each on its own branch,
+for the release after 0.2.0:
 
-- Alphas of the player come out of the release workflow,
-  `feat/music-player-release-workflow-brings-out-alphas-without-the-long-gates`
-  ([D185](../../package/music-player/design/decisions.md)):
-  built and read;
-  its own tests have not run yet,
-  and an alpha must save no Alpine cache.
-  The first alpha may come before or after 0.2.0.
-- The release times the new version against the last one,
-  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
-- Why Windows refuses to eject a stick while its songs are measured,
+- Windows refuses a first ejection while songs are measured:
+  the mend is proven (10 of 10 against 4 of 10),
+  a gap beside it is being closed,
   `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
+- macOS asks for the keychain password at the first start after an update,
+  because every release has another signature,
+  `fix/music-player-desktop-app-an-update-on-the-mac-asks-for-no-keychain-password`.
+- The player's Windows and Mac tests for a branch,
+  so that no test meets Windows first in a release,
+  `ci/music-player-its-windows-and-mac-tests-run-for-a-branch-on-namespace`.
+- The release times the new version against the last one,
+  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`:
+  it lands once 0.2.0 is published,
+  so that 0.2.0 is what it compares with.
+
+For the owner to decide:
+
+- Whether the Windows files of a release may come from a Namespace machine:
+  a release gets 7 minutes shorter,
+  and they are built on Windows Server 2022 instead of 2025
+  ([measured](../planning/music-player-release-builds-on-namespace-measured-2026-12-26.md)).
 
 ## On the owner's phone
 

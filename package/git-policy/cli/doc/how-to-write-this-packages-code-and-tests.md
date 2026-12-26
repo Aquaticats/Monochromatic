@@ -1897,7 +1897,7 @@ it begins with two lowercase Latin letters and a hyphen,
 which are the round's prefix,
 and no earlier round has used those two letters,
 because a released branch frees its label,
-and a machine any earlier round left standing under the same two letters would then be destroyed with this round's machines.
+and a machine an earlier round left standing under the same two letters would share the prefix an explicit `destroy --all` ends.
 Every machine whose name begins those two letters and the hyphen is this round's,
 which is the rule `package/mvm/cli/src/machines-of-round.ts` states,
 and `remote_machine_machines_of_a_round.rs` reads the prefix from the machine's own name,
@@ -1915,8 +1915,10 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.check -- sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.test -- sample-r1 '<test name filter>'
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- sample-r1 '<test name filter>'
-# package/git-policy/cli: and this ends every machine of the prefix
+# package/git-policy/cli: this ends the named round's gate machine and its -checks machine
 pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- sample-r1
+# package/git-policy/cli: and this ends every machine of the prefix after saying which names it ends
+pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- --all --prefix sample
 ```
 
 The backend is named the way every guest task of this package names it:
@@ -2112,15 +2114,17 @@ so a round ends with `native.rented.destroy`.
 A machine an interrupted call left behind is deleted by the same task,
 whose line the call printed.
 
-That task ends every machine whose name begins the round's prefix,
-not only the machine it was given,
-because one call ends every machine of a name and reaches no other
-(`package/mvm/cli/src/backend/ovh/destroy-target.ts`,
-and the owner's answer in
-`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"Rented machines that share a name").
-It lists the round's machines with the word `mvm` reads for a listing,
+That task takes two forms.
+With a machine's name it lists the round's prefix with the word `mvm` reads for a listing,
 `launcher exec -- mvm --backend beam list --prefix <the round's prefix>`,
+ends only that gate machine and `<machine>-checks` when the listing holds them,
+says that one never made or already gone counts as done,
+exits zero when none of the two is left,
+and leaves every other machine of the prefix,
+and so every other running round,
+alone.
+With `--all --prefix <the round's two letters>` it lists the prefix,
+says first what it ends and whose round still answers,
 runs the guest recipe's destroy step once for each name that listing holds,
 and lists the prefix again.
 Its last line says nothing of the prefix is left standing only once that second listing named none;
@@ -2146,7 +2150,9 @@ The machine of this call's own name listed is the machine the call uses,
 as before,
 and no create runs.
 Any other name of the prefix standing is refused,
-with a line naming each of them and the line that ends each,
+with a line naming each machine of that other round and saying to give this round a prefix of its own,
+then wait for that round to end,
+never offering to destroy the other round's machines,
 and no machine is made,
 because a round keeps one machine at a time.
 The rented gate is the exception:
@@ -3018,14 +3024,18 @@ with a sentence that says what to give,
 a word that is not those two letters,
 with the hyphen after them if the call gives one,
 is refused the same way,
-because a longer word bounds no machine while the destroy ends every machine of the two letters and the hyphen,
+because every machine of a round is matched by those two letters and the hyphen after them,
+and a name outside it belongs to another round,
 and a name outside the prefix the call gave is refused too.
 The word is `mvm`'s own for a listing,
 so a round reads one word for one thing on both command lines:
 `launcher exec -- mvm --backend beam list --prefix <the round's two letters>`.
 
-The gate's `destroy <machine>` is the four everyday actions' own destroy:
-it ends every machine of the round's prefix,
+The gate's `destroy <machine>` ends that gate machine and `<machine>-checks` and nothing else,
+saying that a named machine never made or already gone counts as done and exits zero,
+so destroying another name of a busy prefix leaves the running round alone.
+Its `destroy --all` says first what it ends and whose round still answers,
+ends every machine of the round's prefix,
 names each one it left with the command that ends it,
 and reads the listing again before it says nothing of the prefix is left,
 so a gate round that typed two names leaves neither behind.

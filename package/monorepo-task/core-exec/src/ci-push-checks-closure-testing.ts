@@ -40,11 +40,11 @@ export {
 export {
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
-  closurePackageMillisecondsOf,
-} from './ci-push-checks-closure-package-times.ts';
+} from './ci-push-checks-closure-package-times.data.ts';
 export {
   CLOSURE_MEASURED_SETUP_MILLISECONDS,
   CLOSURE_SHARD_TARGET_MILLISECONDS,
+  closurePackageMillisecondsOf,
   closureShardCountOf,
   closureShardFoldersOf,
   closureShardMatrixOf,
@@ -65,3 +65,8 @@ export {
 export {
   CLOSURE_LIBRARY_PATH,
 } from './lint-monochromatic-lint-warm.ts';
+export {
+  closureSampleOf,
+  preparedClosureCratesOf,
+  preparedClosureFoldersOf,
+} from './ci-push-checks-rust-sample.ts';

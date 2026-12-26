@@ -104,17 +104,6 @@ use crate::listing::scan_passages;
 /// import { passagesOfMarkdown, type Passage } from './passages.ts';
 /// ```
 use crate::passages::Passage;
-/// Import the settings selection of constants.
-/// What:
-///     `NEAREST_NEIGHBOURS_PER_PASSAGE` is the number of neighbours each passage takes.
-/// Why:
-///     The candidate pairs come from this named plan setting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NEAREST_NEIGHBOURS_PER_PASSAGE } from './scoring_settings.ts';
-/// ```
-use crate::scoring_settings::NEAREST_NEIGHBOURS_PER_PASSAGE;
 /// Import the SQLite store and its path helper.
 /// What:
 ///     `database_path` finds `.duplicate-prose.local.dir/index.sqlite`,
@@ -331,19 +320,46 @@ pub(crate) fn leave_out(
     listed: ListedPassages,
     missing: &[MissingText],
 ) -> ListedPassages {
+    return leave_out_tracking(listed, missing).0;
+}
+
+/// What:
+///     Takes the passages whose text has no vector out of the list
+///     and records where each kept passage came from.
+/// Why:
+///     An estimate must map the touched passage indexes of the full list
+///     onto the shorter list the search can compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leaveOutTracking(listed: ListedPassages, missing: MissingText[]): [ListedPassages, number[]]
+/// ```
+pub(crate) fn leave_out_tracking(
+    listed: ListedPassages,
+    missing: &[MissingText],
+) -> (ListedPassages, Vec<usize>) {
     // `collect` turns the hashes into a set, which answers at once whether a text is missing.
     let missing_hashes: HashSet<[u8; 32]> = missing.iter().map(|text| return text.hash).collect();
+    // `Vec::with_capacity` reserves one slot per kept passage in source order.
     let mut positions: Vec<PassagePosition> = Vec::with_capacity(listed.positions.len());
-    for position in listed.positions {
+    // `vec![usize::MAX; ...]` marks every dropped passage with the same sentinel index.
+    let mut old_to_new: Vec<usize> = vec![usize::MAX; listed.positions.len()];
+    for (old_index, position) in listed.positions.into_iter().enumerate() {
         if !missing_hashes.contains(&position.text_sha256) {
+            // `positions.len()` is the index this kept passage will take in the shorter list.
+            let new_index: usize = positions.len();
+            old_to_new[old_index] = new_index;
             positions.push(position);
         }
     }
-    return ListedPassages {
-        never_compared_pairs: listed.never_compared_pairs,
-        paths: listed.paths,
-        positions,
-    };
+    return (
+        ListedPassages {
+            never_compared_pairs: listed.never_compared_pairs,
+            paths: listed.paths,
+            positions,
+        },
+        old_to_new,
+    );
 }
 
 /// What:
@@ -473,87 +489,4 @@ pub(crate) fn build_passage_index(
         vectors,
         vector_to_passage,
     });
-}
-
-/// What:
-///     Runs the nearest neighbour search and returns each unordered candidate pair once.
-/// Why:
-///     Same-file passages and configured never-compared pairs are left out by the search rule,
-///     while equal-text passages in different files remain candidates to get their score of 1.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function computeCandidatePairs(index: PassageIndex, threads: number): CandidatePair[]
-/// ```
-pub(crate) fn compute_candidate_pairs(
-    index: &PassageIndex,
-    threads: usize,
-) -> Result<Vec<CandidatePair>, String> {
-    // `HashMap::new()` maps each path name to its id so settings pairs can be resolved.
-    let mut path_ids: HashMap<&str, usize> = HashMap::new();
-    for (path_id, path) in index.paths.iter().enumerate() {
-        path_ids.insert(path.as_str(), path_id);
-    }
-    // `HashSet::new()` holds the unordered path-id pairs that must never be compared.
-    let mut forbidden: HashSet<(usize, usize)> = HashSet::new();
-    for pair in index.never_compared_pairs.iter() {
-        let Some(first_id) = path_ids.get(pair[0].as_str()) else {
-            continue;
-        };
-        let Some(second_id) = path_ids.get(pair[1].as_str()) else {
-            continue;
-        };
-        let ordered: (usize, usize) = if first_id < second_id {
-            (*first_id, *second_id)
-        } else {
-            (*second_id, *first_id)
-        };
-        forbidden.insert(ordered);
-    }
-    let positions = &index.positions;
-    let vector_to_passage = &index.vector_to_passage;
-    // The rule closure borrows the path facts and forbidden set and runs on the search's worker threads.
-    let rule = |query_vector: usize, candidate_vector: usize| -> bool {
-        let query_passage: usize = vector_to_passage[query_vector];
-        let candidate_passage: usize = vector_to_passage[candidate_vector];
-        let query_path: usize = positions[query_passage].path_id;
-        let candidate_path: usize = positions[candidate_passage].path_id;
-        if query_path == candidate_path {
-            return false;
-        }
-        let ordered: (usize, usize) = if query_path < candidate_path {
-            (query_path, candidate_path)
-        } else {
-            (candidate_path, query_path)
-        };
-        return !forbidden.contains(&ordered);
-    };
-    let answers = index
-        .vectors
-        .nearest_all(NEAREST_NEIGHBOURS_PER_PASSAGE, rule, threads)
-        .map_err(|error| {
-            return format!(
-                "nearest neighbour search failed: {error}; check the --threads value and the stored vectors, then run duplicate-prose score again"
-            );
-        })?;
-    // `Vec::new()` collects every directed answer pair before sorting removes duplicates.
-    let mut pairs: Vec<CandidatePair> = Vec::new();
-    for (query_vector, neighbours) in answers.iter().enumerate() {
-        let query_passage: usize = vector_to_passage[query_vector];
-        for neighbour in neighbours {
-            let candidate_passage: usize = vector_to_passage[neighbour.index];
-            let (first, second): (usize, usize) = if query_passage < candidate_passage {
-                (query_passage, candidate_passage)
-            } else {
-                (candidate_passage, query_passage)
-            };
-            pairs.push(CandidatePair {
-                first,
-                second,
-            });
-        }
-    }
-    pairs.sort_unstable();
-    pairs.dedup();
-    return Ok(pairs);
 }

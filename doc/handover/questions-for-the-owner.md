@@ -30,6 +30,45 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May GitHub ask before it runs a workflow for any outside contributor
+
+Put here on 2026-12-26 by the session that moves the push checks to Namespace machines.
+**Written by Claude**.
+
+A pull request from somebody's fork brings its own copy of the workflow files,
+and a workflow file names the machine it runs on.
+Since the owner connected Namespace to this repository,
+such a file can name a Namespace machine.
+It would then use the plan's minutes,
+and it would hold the token every job there gets for the owner's Namespace account.
+Nothing in our own workflow files can prevent that,
+because the pull request brings different ones.
+
+GitHub asks the owner before it runs a workflow only for people who never had a change accepted here
+(`first_time_contributors`).
+GitHub's documentation warns that with this setting
+[a user that has had any commit or pull request merged does not require approval](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#:~:text=a%20user%20that%20has%20had%20any%20commit%20or%20pull%20request%20merged%20into%20the%20repository%20will%20not%20require%20approval).
+One outside person has had a change accepted so far.
+Namespace's pages on caches and runners name no protection against pull requests from forks.
+
+- **Ask for everybody outside (recommended).**
+  The setting becomes `all_external_contributors`.
+  For it:
+  no outside file runs on any machine before the owner has looked at it.
+  Against it:
+  one click for each pull request of a person who contributed before,
+  and nothing runs until then.
+- **Leave it.**
+  For it:
+  nothing to click.
+  Against it:
+  one accepted typo fix is enough to use the plan and to get the token.
+
+Ranking:
+ask for everybody outside > leave it,
+because outside pull requests are rare here and the token is worth more than a click.
+A session can set it with one command once the owner says yes.
+
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;

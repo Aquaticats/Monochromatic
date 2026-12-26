@@ -384,9 +384,9 @@ await describe({
               path: jobProgram,
               jobFiles: [jobProgram,],
             },),).toStrictEqual({
-              all: true,
-              packages: ['package/a/core', 'package/b/core', 'package/c/core',],
-              reason: `shared input ${jobProgram} changed, so it checks every Rust package`,
+              all: false,
+              packages: ['package/a/core',],
+              note: `a program that runs the closure check changed: ${jobProgram}; the sample adds 1 crate(s)`,
             },);
           },
         },),

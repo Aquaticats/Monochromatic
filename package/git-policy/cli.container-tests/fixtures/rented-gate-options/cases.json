@@ -330,7 +330,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'xby' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "message": "'xby' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -349,7 +349,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'xb-r' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "message": "'xb-r' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -368,7 +368,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'xb-r1' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "message": "'xb-r1' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -387,7 +387,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'XB-' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "message": "'XB-' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -406,7 +406,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "message": "'x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -425,7 +425,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'xb--' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "message": "'xb--' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -444,7 +444,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'xb x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "message": "'xb x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -463,7 +463,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'éa' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "message": "'éa' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -482,7 +482,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'sample' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "message": "'sample' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1008,7 +1008,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'xby' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'xby' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1021,7 +1021,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'xb-r' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'xb-r' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1034,7 +1034,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'XB-' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'XB-' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1047,7 +1047,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1060,7 +1060,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1073,7 +1073,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'xb--' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'xb--' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1086,7 +1086,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'xb x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'xb x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1099,7 +1099,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'éa' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'éa' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1112,7 +1112,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'ab_' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'ab_' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1125,7 +1125,7 @@
       },
       "expected": {
         "kind": "refused",
-        "problem": "'sample' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "problem": "'sample' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {

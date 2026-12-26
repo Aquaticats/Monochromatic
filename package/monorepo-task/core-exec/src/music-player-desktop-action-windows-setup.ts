@@ -10,6 +10,7 @@ import {
 } from 'node:path';
 
 import { pathExists, } from './chromapm-lock-fetch.ts';
+import { windowsNumericVersion, } from './music-player-release-version-rules.ts';
 import {
   failWith,
   requiredEnvironment,
@@ -110,7 +111,7 @@ async function findInnoSetupCompiler(): Promise<string> {
  const args = innoSetupArguments({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', version: '1.2.3', target: 'x86_64-pc-windows-msvc' });
  ```
  */
-function innoSetupArguments(
+export function innoSetupArguments(
   {
     sourceExe,
     outputDir,
@@ -133,6 +134,7 @@ function innoSetupArguments(
     `/DOutputDir=${resolve(outputDir,)}`,
     `/DOutputBaseFilename=${outputBaseFilename}`,
     `/DAppVersion=${version}`,
+    `/DVersionInfoVersion=${windowsNumericVersion(version,)}`,
   ];
   if (target === 'aarch64-pc-windows-msvc') {
     return [
