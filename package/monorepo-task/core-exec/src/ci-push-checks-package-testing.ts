@@ -128,6 +128,7 @@ export {
   legNeedsOf,
   runnerNeedWayOf,
   stepsNeededBy,
+  toolsNeededBy,
   type LegNeeds,
   type NeededStep,
   type PackageRunnerNeed,

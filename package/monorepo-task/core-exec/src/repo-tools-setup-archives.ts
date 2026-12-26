@@ -1,7 +1,7 @@
 /**
  Fetching one tool's archive for the repository tools action, checking it and unpacking its program.
 
- The archive of every tool in {@link LOCKED_ARCHIVE_ROWS} is the row of that tool in `chromapm.lock.json`, checked against
+ The archive of every tool in {@link LOCKED_ARCHIVE_ROWS}, `tofu` included from the lock's `opentofu` row, is the row of that tool in `chromapm.lock.json`, checked against
  the SHA-256 recorded there; `sops` is published as the program itself, so its row names no archive but the file; the archives of `file-enforcer` and `cargo-shadow` are
  release assets of the version the lock names, checked against the checksums file of that release. The installer route of
  `cargo nextest`, whose lock row names no archive, lives in `repo-tools-setup-cargo-installs.ts`. `curl`, `sha256sum` and
@@ -74,6 +74,7 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'nested-wayland-session',
   'ripgrep',
   'pwsh',
+  'tofu',
 ]);
 
 /**

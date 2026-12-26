@@ -11,6 +11,7 @@ import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
 import { typeCheckTargetOf, } from './ci-push-checks-package-type-checks.ts';
 import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import { lintTaskNamesRunningTools, } from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
 import {
   isPackageJobTaskName,
   lintAndInspectTaskNamesOf,
@@ -165,11 +166,13 @@ export function packageTasksOf({
   targets,
   leftOutAddresses,
   isListed = isOnTheList,
+  tools = [],
 }: {
   readonly folder: string;
   readonly targets: ReadonlyMap<string, BuildTarget>;
   readonly leftOutAddresses: ReadonlySet<string>;
   readonly isListed?: (address: string,) => boolean;
+  readonly tools?: readonly string[];
 },): PackageTasks {
   /**
    The unit test target, when it runs TypeScript.
@@ -242,7 +245,15 @@ export function packageTasksOf({
     },),];
   },),);
   /**
-   The package's other lint targets whose work runs Node and neither Cargo nor Oxlint, which no selected task runs.
+   The package's lint tasks whose every body runs one of the repository tools its runner needs.
+   */
+  const toolLints = lintTaskNamesRunningTools({
+    targets,
+    tools,
+  },);
+  /**
+   The package's other lint targets whose work runs Node or one of those tools and neither Cargo nor Oxlint, which no
+   selected task runs.
    */
   const declaredLints = lintAndInspectTaskNamesOf({ targets, },)
     .filter(function isThisJobsLint(name: string,): boolean {
@@ -283,10 +294,10 @@ export function packageTasksOf({
             targets,
             name,
           },)
-          || (!runsNode({
+          || ((!toolLints.includes(name,)) && (!runsNode({
             targets,
             name,
-          },))
+          },)))
       ) return false;
       return (!otherSelectedNames.some(function isAlsoSelected(selected: string,): boolean {
         return reached.has(selected,);
