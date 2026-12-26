@@ -9,6 +9,24 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `Uri` is Android's parsed address type.
+// Why:      the shared synthetic rows build track addresses the way the pieces test does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the built-in URL
+// ```
+import android.net.Uri
+
+// What:     `DocumentsContract` builds a document address from a tree and an id.
+// Why:      the shared synthetic rows are shaped like a provider's addresses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: an Android API
+// ```
+import android.provider.DocumentsContract
+
 // What:     `InputStream` is the base type of a byte source the test wraps.
 // Why:      the counting input stream passes every read to a real file stream.
 //
