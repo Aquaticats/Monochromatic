@@ -11,17 +11,17 @@
 //! // if windows: select backend, show empty window, wait until closed.
 //! ```
 
-/// What:
-///     `windows_subsystem = "windows"` makes the program a GUI-subsystem executable,
-///     like `wfwc-popup`,
-///     so neither pays for a console window.
-/// Why:
-///     Both sides of the speed test are started the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Windows metadata: windows subsystem.
-/// ```
+//! What:
+//!     `windows_subsystem = "windows"` makes the program a GUI-subsystem executable,
+//!     like `wfwc-popup`,
+//!     so neither pays for a console window.
+//! Why:
+//!     Both sides of the speed test are started the same way.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // Windows metadata: windows subsystem.
+//! ```
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 /// What:

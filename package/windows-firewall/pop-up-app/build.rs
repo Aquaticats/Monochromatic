@@ -69,7 +69,8 @@ fn main() {
         // compileSlint('ui/empty-window.slint');
         // ```
         let manifest_folder = std::path::PathBuf::from(
-            std::env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets CARGO_MANIFEST_DIR for build scripts"),
+            std::env::var_os("CARGO_MANIFEST_DIR")
+                .expect("Cargo sets CARGO_MANIFEST_DIR for build scripts"),
         );
         let empty_window_markup = manifest_folder.join("ui/empty-window.slint");
         let output_folder = std::path::PathBuf::from(

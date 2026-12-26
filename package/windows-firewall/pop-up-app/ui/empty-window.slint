@@ -4,6 +4,8 @@
 // It is the smallest window of the same toolkit (Slint) and renderer (software)
 // with the same size, so what the pop-up takes beyond it is the pop-up's own start.
 export component EmptyWindow inherits Window {
+    in property <string> window-title;
+    title: root.window-title;
     width: 440px;
     height: 288px;
     background: #f4f4f4;

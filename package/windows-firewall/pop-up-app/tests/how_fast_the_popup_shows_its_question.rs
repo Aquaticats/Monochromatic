@@ -577,13 +577,7 @@ unsafe extern "system" fn visit_window(
     // ```ts
     // const count = GetWindowTextW(hwnd, buffer, buffer.length);
     // ```
-    let count = unsafe {
-        GetWindowTextW(
-            window,
-            buffer.as_mut_ptr(),
-            buffer.len() as i32,
-        )
-    };
+    let count = unsafe { GetWindowTextW(window, buffer.as_mut_ptr(), buffer.len() as i32) };
     if count <= 0 {
         // What: Continue past a window without readable text.
         // Why: A window with no title cannot be the pop-up.
@@ -904,7 +898,10 @@ fn cycles_of_running_process(child: &Child) -> Duration {
     // queryProcessCycleTime(child.processHandle, cycles);
     // ```
     let read = unsafe { QueryProcessCycleTime(child.as_raw_handle() as *mut c_void, &mut cycles) };
-    assert!(read != 0, "read the processor cycles of the running window program");
+    assert!(
+        read != 0,
+        "read the processor cycles of the running window program"
+    );
     // What: Return the cycle count scaled one cycle to one nanosecond.
     // Why: Ratios and spreads of durations equal those of the cycle counts.
     //
@@ -1044,11 +1041,7 @@ fn time_a_turn(side: Side) -> (Duration, String) {
     // ```ts
     // const found = findVisibleWindow(pid, wantedTitle, deadline);
     // ```
-    let found = find_visible_window(
-        process_number,
-        &wanted_title,
-        began + READY_TIMEOUT,
-    );
+    let found = find_visible_window(process_number, &wanted_title, began + READY_TIMEOUT);
     let (window, seen_title) = match found {
         // What: Keep the window handle and the title Windows reported.
         // Why: The handle is closed and the title is printed as what the test saw.
@@ -1202,7 +1195,11 @@ fn time_a_turn(side: Side) -> (Duration, String) {
     // ```
     let mut saw_line = format!(
         "SAW | {} | window {seen_title:?} visible after {wall_milliseconds:.1} ms",
-        if side == Side::Subject { "popup" } else { "empty-window" },
+        if side == Side::Subject {
+            "popup"
+        } else {
+            "empty-window"
+        },
     );
     if side == Side::Subject {
         // What: Keep the answer line the pop-up wrote.
