@@ -10,6 +10,7 @@ import {
   runProgram,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
+import { loadDownloadRetry, } from './load-download-retry.ts';
 
 /**
  HTTP status of a successful request.
@@ -95,11 +96,16 @@ export async function probeHttp(
   },
 ): Promise<HttpAnswer> {
   /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
+  /**
    What curl left.
    */
   const run = await runProgram({
     file: 'curl',
     args: [
+      ...curlDownloadRetryFlags(),
       '--silent',
       '--show-error',
       '--location',
@@ -148,11 +154,16 @@ export async function downloadPublicFile(
   },
 ): Promise<HttpAnswer> {
   /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
+  /**
    What curl left.
    */
   const run = await runProgram({
     file: 'curl',
     args: [
+      ...curlDownloadRetryFlags(),
       '--fail',
       '--silent',
       '--show-error',

@@ -154,12 +154,18 @@ function currentTableOf({
   const table = new Map<string, number>();
   for (const [folder, value,] of Object.entries(parsed,)) {
     if (name !== MEASURED_TIME_LISTS.packageTestFiles) {
-      if ((typeof value) === 'number') table.set(folder, value,);
+      if ((typeof value) === 'number') table.set(
+        folder,
+        value,
+      );
       continue;
     }
     if (!isRecord(value,)) continue;
     for (const [file, milliseconds,] of Object.entries(value,)) {
-      if ((typeof milliseconds) === 'number') table.set(`${folder}/${file}`, milliseconds,);
+      if ((typeof milliseconds) === 'number') table.set(
+        `${folder}/${file}`,
+        milliseconds,
+      );
     }
   }
   return table;
