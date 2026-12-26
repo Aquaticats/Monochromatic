@@ -80,6 +80,7 @@ pub use progress::{
 /// export { name } from './file';
 /// ```
 pub use registration::{
+    clear_history,
     register,
     unregister,
 };

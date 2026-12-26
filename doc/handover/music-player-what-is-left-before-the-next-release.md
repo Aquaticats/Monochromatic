@@ -56,25 +56,19 @@ When the run has ended:
 
 The session reads the whole difference of a branch before it lands.
 
-Finished changes stand together on
-`integration/music-player-notifications-last-song-single-flatpak-public-files-and-the-place-on-a-stick`,
-where they are checked as one:
-the desktop check runs,
-the Android tests are green and their lint runs,
-the release steps passed.
-They land on main when both checks are green;
-the release's proof has passed,
-so they no longer stand in its way.
-In it:
+Finished and on main since 05:30,
+for the release after 0.2.0
+(its changelog does not name them yet):
 
 - Windows notifications that are clicked.
 - The last song among a million on Android.
 - The single Flatpak file updates itself too.
-- The release tries its own public files.
-- The player's time limits are a job of the release
+- The release tries its own public files
+  (job `verify-published`),
+  and the player's time limits are a job of the release
   ([D184](../../package/music-player/design/decisions.md)).
-- The USB stick cases that nobody had tried,
-  and the place in the song when a stick comes back under another letter.
+- The place in the song when a stick comes back under another letter,
+  and the USB stick cases that nobody had tried.
 
 Still being worked on,
 each on its own branch:
