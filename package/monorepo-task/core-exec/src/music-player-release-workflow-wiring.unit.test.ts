@@ -481,10 +481,10 @@ await describe({
           name: 'gives the Flatpak signing secret only to main',
           fn: async function flatpakSecretOnMain() {
             expect(flattened('build-flatpak',),).toContain(
-              "FLATPAK_GPG_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+              'FLATPAK_GPG_PRIVATE_KEY: 
             );
             expect(flattened('build-flatpak',),).not.toContain(
-              'FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}',
+              'FLATPAK_GPG_PRIVATE_KEY: 
             );
           },
         },),
@@ -635,9 +635,3478 @@ await describe({
         it({
           name: 'hands on that this run is an alpha from detect to every job',
           fn: async function detectHandsOnAlpha() {
-            expect(jobOf('detect',).lines.join('\n',),).toContain('alpha: ${{ steps.detect.outputs.alpha }}',);
+            expect(jobOf('detect',).lines.join('\n',),).toContain('alpha: 
             expect(jobOf('build-desktop',).lines.join('\n',),)
-              .toContain('alpha: ${{ needs.detect.outputs.alpha }}',);
+              .toContain('alpha: 
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + "{{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              String.raw`FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + '{{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}',
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + "{{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              String.raw`FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + '{{ steps.detect.outputs.alpha }}',);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + "{{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              String.raw`FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + '{{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}',
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + "{{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              String.raw`FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + '{{ needs.detect.outputs.alpha }}',);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + "{{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              String.raw`FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + '{{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}',
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + "{{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              String.raw`FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + '{{ steps.detect.outputs.alpha }}',);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + "{{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              String.raw`FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + '{{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}',
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
+          },
+        },),
+        it({
+          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function proofLeftOut() {
+            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+            expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
+            expect(flattened('checksums',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
+            expect(flattened('release',),)
+              .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'leaves out the Flatpak tests, bundle start, repository publish and public release check',
+          fn: async function flatpakLeftOut() {
+            expect(stepTextOf(LINES.join('\n',), "Run the package's tests inside the Flatpak runtime",),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(stepTextOf(LINES.join('\n',), 'Start the built bundle in a throwaway installation',),)
+              .toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('publish-flatpak',),).toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('verify-published',),).toContain("needs.publish-flatpak.result != 'skipped'",);
+          },
+        }),
+        it({
+          name: 'leaves out the desktop test and smoke test steps through the action input',
+          fn: async function desktopTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-desktop',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test steps.",);
+            for (const name of [
+              'Run Windows tests before release compilation',
+              'Clear the Windows test target directory',
+              'Install cargo-nextest (macOS)',
+              'Run macOS tests before release compilation',
+              'Check that no test wrote the configuration folder (macOS)',
+              'Clear the macOS test target directory',
+              'Smoke test the binary (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+        it({
+          name: 'leaves out the Alpine test, smoke test and cache steps through the action input',
+          fn: async function alpineTestStepsLeftOut() {
+            const text = await actionTextOf('music-player-alpine',);
+            expect(text,).toContain("description: Whether this run releases an alpha, which leaves out the test and smoke test steps.",);
+            for (const name of [
+              'Restore the cargo and target caches',
+              'Show what the cache restored',
+              'Unit tests (cargo nextest)',
+              'Build the app',
+              'Build the nested compositor from this repository',
+              'Stage the binaries for the smoke test',
+              'Trim the caches to the dependencies',
+              'Save the cargo and target caches',
+              'Smoke test (app inside the nested compositor)',
+              'Smoke test the binary in the runtime image (--version)',
+            ]) expect(stepTextOf(text, name,),).toContain("inputs.alpha != 'true'",);
+          },
+        },),
+      ],
+    },),
+
+    //endregion An alpha leaves out the long gates
+
+    //region The job that tries the public release
+
+    describe({
+      name: 'the job that tries the published release',
+      children: [
+        it({
+          name: 'runs after a real release, also when its Flatpak repository could not be published, and never on a dry run',
+          fn: async function publishedReleaseGate() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('needs: [detect, release, publish-flatpak]',);
+            expect(verify,).toContain("needs.detect.outputs.dry_run == 'false'",);
+            expect(verify,).toContain("needs.release.result == 'success'",);
+            expect(verify,).toContain("needs.publish-flatpak.result != 'skipped'",);
+            expect(verify,).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'has read-only rights to contents and attestations and runs the one check program',
+          fn: async function publishedReleaseStep() {
+            const verify = flattened('verify-published',);
+            expect(verify,).toContain('runs-on: ubuntu-24.04',);
+            expect(verify,).toContain('permissions: contents: read attestations: read',);
+            expect(verify,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts',);
+          },
+        },),
+        it({
+          name: 'is the last job of the workflow',
+          fn: async function publishedReleaseLast() {
+            expect(jobsOf(LINES,).at(-1)?.id,).toBe('verify-published',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that tries the public release
+  ],
+},);
+ + "{{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+            );
+            expect(flattened('build-flatpak',),).not.toContain(
+              String.raw`FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The steps the workflow asks its programs for
+
+    describe({
+      name: 'the step programs with one subcommand per step',
+      children: STEP_PROGRAMS.map(function wired(program: string,) {
+        return it({
+          name: `${program} has every step the workflow names, and the workflow runs every step it has`,
+          // A step of main only, such as the cache trim, never runs on a branch: a misspelt name would first fail there.
+          fn: async function stepsMatch() {
+            expect(stepsAskedOf(program,).toSorted(),).toEqual((await stepsOf(program,)).toSorted(),);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The steps the workflow asks its programs for
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            const verify = lines.indexOf('music-player-release-publish.ts verify-checksums',);
+            const notes = lines.indexOf('music-player-release-publish.ts write-notes',);
+            expect(check,).toBeLessThan(verify,);
+            expect(verify,).toBeLessThan(notes,);
+            expect(notes,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
+            );
+          },
+        },),
+        it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+
+    //region An alpha leaves out the long gates
+
+    describe({
+      name: 'an alpha release',
+      children: [
+        it({
+          name: 'hands on that this run is an alpha from detect to every job',
+          fn: async function detectHandsOnAlpha() {
+            expect(jobOf('detect',).lines.join('\n',),).toContain(String.raw`alpha: ${{ steps.detect.outputs.alpha }}`,);
+            expect(jobOf('build-desktop',).lines.join('\n',),)
+              .toContain(String.raw`alpha: ${{ needs.detect.outputs.alpha }}`,);
           },
         },),
         it({

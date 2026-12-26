@@ -23,6 +23,11 @@ export const MAXIMUM_ALPHA_NUMBER: number = STABLE_VERSION_SUFFIX - 1;
 /**
  The weight of one patch version before the alpha suffix is added.
  */
+export const VERSION_CORE_PART_COUNT = 3;
+
+/**
+ The weight of one patch version before the alpha suffix is added.
+ */
 const VERSION_CODE_PATCH_WEIGHT = 1;
 
 /**
@@ -90,7 +95,7 @@ export type ProductVersionRead = ProductVersionParts | { readonly matches: false
 function isPlainDecimalText(text: string,): boolean {
   if (text === '')
     return false;
-  if (text.length > 1 && text.startsWith('0',))
+  if ((text.length > 1) && text.startsWith('0',))
     return false;
   for (const character of text) {
     if ((character < '0') || (character > '9'))
@@ -129,13 +134,15 @@ export function readProductVersionParts(version: string,): ProductVersionRead {
    The dot-separated core numbers.
    */
   const coreParts = core.split('.',);
-  if ((coreParts.length !== 3) || (!coreParts.every(isPlainDecimalText,)))
+  if ((coreParts.length !== VERSION_CORE_PART_COUNT) || (!coreParts.every(isPlainDecimalText,)))
     return { matches: false, };
   /**
    The major, minor and patch texts.
    */
   const [majorText, minorText, patchText,] = coreParts;
-  if ((majorText === undefined) || (minorText === undefined) || (patchText === undefined))
+  if ((majorText === undefined)
+    || (minorText === undefined)
+    || (patchText === undefined))
     return { matches: false, };
   if (hyphen === (-1)) {
     return {
@@ -211,7 +218,7 @@ export function versionCode(version: string,): number {
      */
     const older = version.split('.',)
       .map(Number,);
-    if ((older.length !== 3) || older.some(function isNotNumber(value: number,): boolean {
+    if ((older.length !== VERSION_CORE_PART_COUNT) || older.some(function isNotNumber(value: number,): boolean {
       return !Number.isFinite(value,);
     },))
       throw new Error(`Version '${version}' is not MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N`,);

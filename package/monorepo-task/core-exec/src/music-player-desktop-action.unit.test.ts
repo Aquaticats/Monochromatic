@@ -819,7 +819,7 @@ process.exit(0);
     it({
       name: 'gives Inno Setup the full alpha version and a numeric VersionInfoVersion, and the script uses both',
       fn: async function windowsSetupAlpha() {
-        const module = await import(new URL('./music-player-desktop-action-windows-setup.ts', import.meta.url,).href,) as {
+        const module = await import(new URL('music-player-desktop-action-windows-setup.ts', import.meta.url,).href,) as {
           readonly innoSetupArguments?: (options: {
             readonly sourceExe: string;
             readonly outputDir: string;

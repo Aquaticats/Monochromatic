@@ -15,6 +15,7 @@ import {
 import {
   MAXIMUM_ALPHA_NUMBER,
   readProductVersionParts,
+  VERSION_CORE_PART_COUNT,
   versionCode,
   windowsNumericVersion,
 } from './music-player-release-version-formats.ts';
@@ -141,13 +142,14 @@ function isProductVersion(version: string,): boolean {
  ```
  */
 function isEarlierVersion(version: string,): boolean {
-  if (readProductVersionParts(version,).matches)
+  const parsed = readProductVersionParts(version,);
+  if (parsed.matches)
     return true;
   /**
    The old version's dot-separated parts, which allow leading zeros.
    */
   const parts = version.split('.',);
-  return (parts.length === 3) && parts.every(isDigits,);
+  return (parts.length === VERSION_CORE_PART_COUNT) && parts.every(isDigits,);
 }
 
 /**
@@ -286,7 +288,8 @@ export function checkVersionRules(
     /**
      Whether the change is the one allowed decrease: a plain version with no tag to an alpha of that same version.
      */
-    const firstAlphaOfUntaggedVersion = beforeParts.matches && afterParts.matches
+    const firstAlphaOfUntaggedVersion = beforeParts.matches
+      && afterParts.matches
       && (beforeParts.alphaNumber === undefined) && (afterParts.alphaNumber !== undefined)
       && (beforeParts.major === afterParts.major) && (beforeParts.minor === afterParts.minor)
       && (beforeParts.patch === afterParts.patch) && (!beforeTagExists);
