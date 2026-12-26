@@ -111,11 +111,29 @@ Figures are action-step minutes from the job logs.
 ## What one release would take and cost
 
 **Written by Claude:**
-With Windows x64 on 8x16 or 16x32 and the other two unchanged on GitHub,
-the run's longest build would drop from 49 minutes to about 20,
-with proof (23 minutes) and Android (16) unchanged beside it;
-the whole release would be set by the proof and Android chain,
-not the Windows job.
+A release waits for the longest of three chains,
+and they are close together
+(GitHub's minutes of run 51931393706,
+split by `duration_ms` of the job logs):
+
+- Windows x64,
+  49 minutes:
+  tests 13.4 and release build 5.4 for MSVC,
+  tests 13.4 and release build 13.9 for MinGW.
+- Linux ARM64,
+  42 minutes:
+  release build 5.7,
+  Alpine's tests 9.6 and Alpine's release build 19.8,
+  which starts without a cache on purpose.
+- The release's own tests and the Android build after them:
+  19 and 22 minutes at most,
+  so 41 (the workflow's own figures beside the job `build-android`).
+
+So Windows x64 on Namespace alone makes a release 7 minutes shorter,
+from 49 to 42,
+and no more:
+Linux ARM64 is next.
+Under 41 a release comes only when all three get shorter.
 Units:
 16x32 is 16 Linux units a minute,
 Windows 32;
@@ -133,7 +151,8 @@ At 8x16 the same minutes cost half.
 Only the Windows x64 job on `nscloud-windows-2022-amd64-16x32` (or 8x16)**
 - Pros:
   the only one of the three measured cleanly faster;
-  cuts the slowest job of the release by more than half;
+  cuts the slowest job of the release by more than half,
+  which makes the release itself 7 minutes shorter;
   no container question;
   cache key already names the machine label;
   cost under 1% of the plan.
@@ -178,12 +197,18 @@ Stay on GitHub**
 
 Ranking:
 **A > C > B > D**.
-A beats C because A removes the actual longest job and has no container blocker.
+A beats C because A shortens the job a release waits for,
+by 7 minutes,
+while Linux x64 (35 minutes) is not waited for today.
 C beats B because B carries two unproven/slow targets for a smaller gain.
 B beats D only if Alpine's networking is fixed,
 while D keeps today's known state and no risk.
 
 ## Left
+
+- The lever nobody has tried:
+  Alpine's release build on ARM64 (19.8 minutes on 4 processors).
+  It decides whether Windows on Namespace is worth more than its 7 minutes.
 
 - The Alpine container path on Namespace (tun device,
   or a network mode that works in a privileged runner) and the last trial run's result.
