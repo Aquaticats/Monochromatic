@@ -55,6 +55,131 @@ Print what a Beam create would take and what an hour costs:
 </picture>
 </a>
 
+## Hosts: the Windows computer and the Mac
+
+Three backends make machines on a host computer reached over SSH:
+`windows-sandbox`,
+`hyper-v` and `utm`.
+No address stands in `mvm`:
+the hosts file names the SSH aliases of the account's own SSH configuration.
+
+Write `~/.config/mvm/hosts.jsonc` (`MVM_HOSTS_FILE` names another path) and list each alias with the backends it may be used for:
+
+```jsonc
+// file: ~/.config/mvm/hosts.jsonc
+{
+  "hosts": {
+    "<ssh-alias-of-the-windows-computer>": { "backends": ["hyper-v", "windows-sandbox"] },
+    "<ssh-alias-of-the-mac>": { "backends": ["utm"] }
+  }
+}
+```
+
+Without the file those three backends refuse with a line showing how to write it.
+Name a host with `--host <ssh-alias>`;
+where only one host offers the backend,
+`--host` can be left out.
+A host that does not answer names that host within a bounded moment and lets the other places list.
+`list` names only machines whose note stands in `mvm`'s own folder on the host,
+with the computer that wrote the note;
+a note carries the attempt identifier and the folder mvm chose for the attempt;
+the maker's script on the host writes its own process number and start time into
+that folder as its first act,
+so clean-up reads them there,
+ends that process or waits until it is gone,
+and only then looks;
+a note stays for the machine's whole life,
+`making` before the maker returns and `ready` once it carries the machine's own identifier,
+and goes only after a backend proves nothing of that identity remains.
+The next `create` of a name first ends what an unfinished note names and removes the note only on proof nothing is left;
+a ready note of that name refuses as a name in use.
+`list` asks the backend once per host for the state of the machines its notes name.
+`leftovers` names what lies in that folder without a note and removes nothing.
+Everything else on the host is somebody's and is never listed,
+counted or ended.
+The `windows-sandbox` backend makes one sandbox at a time on the Windows host:
+`create` starts it under an identity mvm chose through a temporary scheduled task in the signed-in session,
+`exec`,
+`push` and `pull` name that identity with `--expect-sandbox`,
+and `destroy` ends exactly the sandbox the note names.
+A sandbox already open is refused and touched in no way;
+a create cut off in the middle leaves a note whose next clean-up ends exactly its sandbox.
+What works on `windows-sandbox`:
+`create`,
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+and the clean-up of a create cut off in the middle;
+`destroy --all` ends only sandboxes whose note names this checkout.
+The real run on 2026-12-25 and what stayed on the host are in
+`doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
+What does not work yet,
+with the answer the command gives:
+
+- `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
+  `screenshots are taken only of guests on this machine (--backend libvirt): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
+- `mvm --backend windows-sandbox run-commit -- true` answers
+  `mvm run-commit runs on the aws, beam, gcloud, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
+- `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
+  `--delete-after asks the provider to delete the machine after 20m whatever happens here, and the windows-sandbox backend's provider has no such setting, so nothing was created: drop --delete-after, or use --backend gcloud, whose Google Cloud Compute Engine machines carry --max-run-duration with --instance-termination-action=DELETE`.
+- `mvm --backend windows-sandbox shell sb-1` answers
+  `the windows-sandbox backend does not open a shell in a machine yet: hosts, their kept connection, notes, holds, list and leftovers stand ready first`.
+
+
+### macOS machines on the Mac
+
+With the `utm` backend on a Mac,
+`create --image macos` makes a macOS machine as a copy of the kept macOS base on the Mac's external drive,
+and `list`,
+`exec`,
+`push`,
+`pull`,
+`destroy`,
+`destroy --all`,
+`leftovers` and `--delete-after` work for it.
+The kept base is the bundle `MVM_UTM_MACOS_BASE_BUNDLE` names
+(default `/Volumes/MacData/mvm-probe-macos/base.utm`);
+its access folder holds its SSH key and guest password,
+which mvm copies into its own folder readable by the account alone.
+Each machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid>/`,
+and the machine's key is installed in its guest through the base key.
+The helper is a small Swift program mvm writes to and builds and ad-hoc signs on the Mac
+below `/Volumes/MacData/mvm/macos-helper`,
+rebuilt when its source is newer than the binary.
+It rewrites a copied bundle's UUID,
+name,
+hardware address and size,
+runs the machine,
+and at its `--delete-after` deadline stops the guest from inside first,
+then removes the attempt folder after the forced stop.
+The deadline is counted from the Mac's own clock;
+when the helper is gone before that time,
+the next `mvm list` ends what remains and removes its note.
+`mvm destroy` ends a macOS machine by asking it to shut down from inside,
+stopping the helper when it does not go,
+and removing the attempt folder only after the helper process is gone.
+
+Apple allows at most two macOS machines at a time on a Mac.
+A macOS machine takes at most 4 processors and 6 GiB of memory;
+`--network none` is refused,
+because it removes SSH and no serial agent exists yet.
+Not built yet for macOS machines:
+`--image` other than `macos` or `ubuntu`,
+`clone`,
+`run`,
+`shell`,
+`update` and `sizes` (which still describe only the Ubuntu base).
+The `hyper-v` backend still refuses making a machine:
+`create` refuses after reading the hosts file,
+the files hold the note written before a machine,
+the hold for one maker at a time,
+which is asked once a second and names its holder's process,
+computer,
+time and file,
+and the memory check.
+
 ## Backends
 
 mvm selects a backend per invocation with `--backend <kind>` (or the `MVM_BACKEND` env var),

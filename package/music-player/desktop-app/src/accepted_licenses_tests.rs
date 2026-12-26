@@ -1,4 +1,4 @@
-//! Tests of the accepted-license list that `bin/third-party-notices.mjs` prints in its intro sentence.
+//! Tests of the accepted-license list that the shared notice generator prints in its intro sentence.
 //! Why:
 //! the old two-space regex matched every indented quoted line of `about.toml`,
 //! so the notice listed the target triples as accepted licenses and an indentation change could empty the list
@@ -24,7 +24,7 @@ use std::io::Write;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const helper: string = join(packageDirectory, 'bin', 'accepted_licenses.ts');
+/// const helper: string = join(packageDirectory, '..', '..', 'third-party-notices', 'core', 'src', 'about-config.ts');
 /// ```
 use std::path::PathBuf;
 /// What:
@@ -43,7 +43,7 @@ use std::process::{
 };
 
 /// What:
-/// `script` is the node eval program that imports `accepted_licenses.ts` and prints its result as JSON.
+/// `script` is the node eval program that imports `about-config.ts` and prints its result as JSON.
 /// Why:
 /// one small program drives every case;
 /// `process.argv[1]` carries the helper's absolute path so Windows paths resolve through `pathToFileURL`.
@@ -84,8 +84,8 @@ fn node_is_available() -> bool {
 /// ```
 fn parse_with_node(config: &str) -> Result<String, String> {
     let helper: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("bin")
-        .join("accepted_licenses.ts");
+        .join("../../third-party-notices/core/src")
+        .join("about-config.ts");
     let mut child = Command::new("node")
         .arg("--input-type=module-typescript")
         .arg("-e")
@@ -122,12 +122,12 @@ fn parse_with_node(config: &str) -> Result<String, String> {
 fn the_notice_script_uses_the_accepted_list_parser() {
     let script: String = std::fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("bin")
-            .join("third-party-notices.mjs"),
+            .join("../../third-party-notices/core/src")
+            .join("cargo-runner.ts"),
     )
-    .expect("the notices script should be readable");
+    .expect("the shared notice generator should be readable");
     assert!(
-        script.contains("acceptedLicenses(aboutConfig)"),
+        script.contains("acceptedLicenses(aboutConfig"),
         "the notices script should call acceptedLicenses on its about.toml text"
     );
     assert!(

@@ -2,8 +2,8 @@
 
 Decided by the owner on 2026-12-26 at 00:50 (-05:00),
 by choosing "A sample (Recommended)" in the question tool.
-Built once the two branches it stands on are on `main`;
-until then such a push tests every package.
+Built on 2026-12-26;
+the two branches it stands on are on `main` since 01:30 (-05:00) of that day.
 
 ## The question
 
@@ -53,9 +53,28 @@ A program that makes a broken test look green is found by its own tests and not 
 What it gives up:
 a package outside the sample that such a change turns red shows up to a day later than today.
 
-## What it does not cover
+## The other checks follow without a question
 
-The other checks that go over every package when their own programs change,
-which are Oxlint,
-the closure rule and the browser tests,
-stay as they are.
+On 2026-12-26 at 02:29 (-05:00) the owner wrote:
+
+> Even though I said to refine our CI setup,
+> we must also keep in mind the principle of least waste as well.
+> The "only affected" decision should have been automatic because of the rule.
+
+The rule is the one in `AGENTS.md` that says to cut waste unasked.
+So what a check goes over is decided by it and is no question for the owner:
+
+- a push runs a check on what the push affects;
+- a changed program that runs a check is tried on a sample of what it checks,
+  in Oxlint,
+  the closure rule,
+  the browser tests and the Rust checks as in the TypeScript tests;
+- a change of what a check applies,
+  such as a setting of Oxlint,
+  a lint rule or the Rust compiler,
+  affects everything it judges,
+  so the check goes over all of that.
+
+**Written by Claude**:
+the second point is what the owner's answer on the TypeScript tests says of the other checks once the rule decides,
+and the third is its limit.

@@ -3,12 +3,24 @@
 //! `secret show` and `secret remove`.
 //! Why:
 //! The administrator does these,
-//! so each of them was confirmed with a password.
+//! so each of them is confirmed.
+//! A new value is typed first and confirmed last.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function set(name: string): number; function show(name: string): number; function remove(name: string): number;
 //! ```
+
+/// What:
+/// Text of the system.
+/// Why:
+/// What was typed is passed on unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: strings.
+/// ```
+use std::ffi::OsString;
 
 /// What:
 /// Files.
@@ -39,6 +51,17 @@ use std::io::{
 };
 
 /// What:
+/// The type for a borrowed path.
+/// Why:
+/// The installed command is named by one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a path is a string.
+/// ```
+use std::path::Path;
+
+/// What:
 /// A wrapper that overwrites its contents when they are no longer needed.
 /// Why:
 /// Real values pass through here.
@@ -50,26 +73,40 @@ use std::io::{
 use zeroize::Zeroizing;
 
 /// What:
-/// Writes a line of the answer.
+/// Write a line of the answer and one beside it.
 /// Why:
 /// A reader that has gone away must not end the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// import { remark, say } from '../telling_the_person/lines_for_a_person.ts';
 /// ```
-use crate::telling_the_person::lines_for_a_person::say;
+use crate::telling_the_person::lines_for_a_person::{
+    remark,
+    say,
+};
 
 /// What:
-/// Typing a value without showing it.
+/// Typing a value without showing it,
+/// handing it to the administrator,
+/// and what the rules say about a secret.
 /// Why:
-/// `secret set` asks for one.
+/// `secret set` needs all of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
+/// import { ThroughSudo } from './becoming_the_administrator.ts';
 /// import { readAHiddenValue } from './reading_a_hidden_value.ts';
 /// ```
-use crate::doing_what_is_asked::reading_a_hidden_value::read_a_hidden_value;
+use crate::doing_what_is_asked::{
+    becoming_the_administrator::ThroughSudo,
+    checking_the_store::is_read_with_a_password,
+    looking_at_the_store::{
+        look,
+        rule_for,
+    },
+    reading_a_hidden_value::read_a_hidden_value,
+};
 
 /// What:
 /// The names,
@@ -106,12 +143,24 @@ use crate::places_on_this_computer::{
         TheFolder,
     },
     where_everything_is::{
+        COMMAND,
         folder_files,
         folder_of,
         state_files,
         state_of,
     },
 };
+
+/// What:
+/// Checking rules.
+/// Why:
+/// A new secret without a rule is of no use yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rules } from '../reading_the_rules/rules_that_were_checked.ts';
+/// ```
+use crate::reading_the_rules::rules_that_were_checked::Rules;
 
 /// What:
 /// Opens the folder of whoever asked the administrator.
@@ -180,6 +229,80 @@ fn read_name(typed: &str) -> Result<SecretName, String> {
 }
 
 /// What:
+/// Refuses a value that was typed behind the name,
+/// or behind an equals sign in it.
+/// The message does not repeat it.
+/// Why:
+/// A shell keeps every line in its history,
+/// where any program can read the value.
+/// It also stands in the list of running programs for a moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refuseAValueOnTheLine(name: string, more: string[]): void
+/// ```
+pub fn refuse_a_value_on_the_line(
+    name: &str,
+    more: &[OsString],
+) -> Result<(), String> {
+    if more.is_empty() && !name.contains('=') {
+        return Ok(());
+    }
+    let only_the_name: &str = name.split('=').next().unwrap_or_default();
+    return Err(format!(
+        "nothing was set, because a value does not belong on this line: your shell keeps the line in its history, where any program can read it. If that was a real key, take the line out of the history and better make a new key. Then type only: secret set {only_the_name}"
+    ));
+}
+
+/// What:
+/// Asks for a new value and hands it to the administrator,
+/// who then runs `set`.
+/// `arguments` is what was typed after the command.
+/// Why:
+/// The confirmation comes last and is for something that was already said.
+/// A mistyped name or an empty value shows before it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function askAndHandOver(typed: string, args: string[]): Promise<number>
+/// ```
+pub fn ask_and_hand_over(
+    typed: &str,
+    arguments: &[OsString],
+) -> Result<i32, String> {
+    let name: SecretName = read_name(typed)?;
+    let administrator: ThroughSudo = ThroughSudo::prepare(Path::new(COMMAND), arguments)?;
+    let is_there: bool = look()?.found.names.contains(&name);
+    let value: Zeroizing<Vec<u8>> = new_value(&name)?;
+    let allows: String = if is_there {
+        format!("{name} gets the value you just entered, in place of its old one")
+    } else {
+        format!("a new secret {name} gets the value you just entered")
+    };
+    return administrator.wait_with_input(&allows, &value);
+}
+
+/// What:
+/// Makes sure that there is a secret with this name,
+/// before the administrator is needed.
+/// Why:
+/// Nobody should confirm something that then fails because of a typing mistake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mustBeThere(typed: string): void
+/// ```
+pub fn must_be_there(typed: &str) -> Result<(), String> {
+    let name: SecretName = read_name(typed)?;
+    if look()?.found.names.contains(&name) {
+        return Ok(());
+    }
+    return Err(format!(
+        "there is no secret {name}; to see their names, type: secret list"
+    ));
+}
+
+/// What:
 /// Sets a secret to a new value.
 /// The old value is neither shown nor opened.
 /// Why:
@@ -192,17 +315,9 @@ fn read_name(typed: &str) -> Result<SecretName, String> {
 /// ```
 pub fn set(typed: &str) -> Result<i32, String> {
     let name: SecretName = read_name(typed)?;
-    let (_, folder) = open_their_folder()?;
+    let (person, folder) = open_their_folder()?;
     let key: TheKey = read_the_key(&folder)?;
-    let value: Zeroizing<Vec<u8>> = match new_value(&name) {
-        Ok(value) => value,
-        Err(problem) => return Err(problem.to_string()),
-    };
-    if value.is_empty() {
-        return Err(format!(
-            "the new value for {name} is empty, so nothing was changed"
-        ));
-    }
+    let value: Zeroizing<Vec<u8>> = new_value(&name)?;
     let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
     match secrets.set(&name, &value, &key.for_writing()) {
         Ok(SetResult::Added) => say(&format!("{name} was added.")),
@@ -211,7 +326,34 @@ pub fn set(typed: &str) -> Result<i32, String> {
         )),
         Err(problem) => return Err(problem.to_string()),
     }
+    if no_rule_names_it(&folder, &person, &name) {
+        say("No rule names it yet, so no program gets it. To write one, type: secret rules");
+    }
     return Ok(0);
+}
+
+/// What:
+/// Whether the rules are right and say nothing about a secret.
+/// Why:
+/// Then the next step is still missing.
+/// Rules with a mistake are told about elsewhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noRuleNamesIt(folder: TheFolder, person: Person, name: SecretName): boolean
+/// ```
+fn no_rule_names_it(
+    folder: &TheFolder,
+    person: &Person,
+    name: &SecretName,
+) -> bool {
+    let Ok(text) = fs::read_to_string(folder.at(folder_files::RULES)) else {
+        return false;
+    };
+    return match Rules::read(&text, &person.home.to_string_lossy()) {
+        Ok(rules) => rule_for(&rules, name).is_none() && !is_read_with_a_password(&rules, name),
+        Err(_) => false,
+    };
 }
 
 /// What:
@@ -219,17 +361,41 @@ pub fn set(typed: &str) -> Result<i32, String> {
 /// Why:
 /// A person types it and nobody sees it.
 /// A file is needed for values with several lines.
+/// An empty value is almost always a mistake,
+/// such as a copy that did not work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function newValue(name: SecretName): Promise<Uint8Array>
 /// ```
-fn new_value(name: &SecretName) -> io::Result<Zeroizing<Vec<u8>>> {
-    if io::stdin().is_terminal() {
-        return read_a_hidden_value(&format!("New value for {name}, which is not shown: "));
-    }
+fn new_value(name: &SecretName) -> Result<Zeroizing<Vec<u8>>, String> {
+    let read: io::Result<Zeroizing<Vec<u8>>> = if io::stdin().is_terminal() {
+        read_a_hidden_value(&format!("New value for {name}, which is not shown: "))
+    } else {
+        everything_from(io::stdin().lock())
+    };
+    return match read {
+        Ok(value) if value.is_empty() => Err(format!(
+            "the new value for {name} is empty, so nothing was changed"
+        )),
+        Ok(value) => Ok(value),
+        Err(problem) => Err(problem.to_string()),
+    };
+}
+
+/// What:
+/// Reads a value that comes from a file or from another program.
+/// Why:
+/// The administrator gets a typed value in this way too.
+/// Doing this twice changes nothing more than doing it once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function everythingFrom(source: Readable): Promise<Uint8Array>
+/// ```
+fn everything_from(mut source: impl Read) -> io::Result<Zeroizing<Vec<u8>>> {
     let mut value: Zeroizing<Vec<u8>> = Zeroizing::new(Vec::new());
-    io::stdin().read_to_end(&mut value)?;
+    source.read_to_end(&mut value)?;
     remove_the_added_line_break(&mut value);
     return Ok(value);
 }
@@ -285,6 +451,47 @@ pub fn show(typed: &str) -> Result<i32, String> {
         return Err(format!("{name} could not be written: {problem}"));
     }
     return Ok(0);
+}
+
+/// What:
+/// Shows the key that opens every secret.
+/// Why:
+/// A backup of the home folder cannot have it,
+/// and without a copy elsewhere all secrets are lost with this computer.
+/// With `sudo cat` nobody would say what it is,
+/// and `sudo` would not ask again for a while.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function showTheKey(): number
+/// ```
+pub fn show_the_key() -> Result<i32, String> {
+    let (_, folder) = open_their_folder()?;
+    let key: TheKey = read_the_key(&folder)?;
+    // This goes beside the answer, so that only the key gets into a file.
+    remark("Whoever has this key and your encrypted secrets can open all of them.");
+    remark("Keep it where you would find it without this computer, such as in a password manager.");
+    say(without_the_public_half(&key.to_text()));
+    return Ok(0);
+}
+
+/// What:
+/// The line of a key that opens secrets.
+/// Why:
+/// The public half stands above it as a comment and is very long.
+/// It can be made from this line at any time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutThePublicHalf = (text: string) => text.split('\\n').find(line => !line.startsWith('#')) ?? '';
+/// ```
+fn without_the_public_half(text: &str) -> &str {
+    for line in text.lines() {
+        if !line.starts_with('#') {
+            return line;
+        }
+    }
+    return "";
 }
 
 /// What:

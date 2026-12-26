@@ -182,6 +182,11 @@ impl Rule for TomlKeysRule {
         return "toml-keys";
     }
 
+    /// Owns only some keys of a hand-written manifest.
+    fn whole_file(&self) -> bool {
+        return false;
+    }
+
     /// Transforms a file in place,
     /// so it composes with other transforming rules (the catalog rule).
     fn composes(&self) -> bool {
@@ -216,6 +221,19 @@ impl Rule for TomlKeysRule {
             {
                 continue;
             }
+            // What:
+            //  `plan.outputs.push(manifest.clone())` appends an OWNED copy of this manifest's path to the
+            //  plan's declared outputs. `manifest` was moved out of the `manifests` vector by the `for`
+            //  loop; `.clone()` allocates a fresh `String` (sibling: borrowed `&str`) so the read and write
+            //  below can still use `manifest`.
+            // Why:
+            //  The rule owns its keys in this manifest even when the manifest already conforms and plans no write.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // plan.outputs.push(manifest);
+            // ```
+            plan.outputs.push(manifest.clone());
             let text = view.read_text(&manifest)?.unwrap_or_default();
             let transformed = self.transform(view, &manifest, &text)?;
             if transformed != text {

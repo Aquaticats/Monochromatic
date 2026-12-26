@@ -70,6 +70,27 @@ await describe({
   name: 'cache-prune workflow families',
   children: [
     it({
+      name: 'groups nested-compositor-v1 digests under one family for each runner operating system',
+      fn: async () => {
+        for (const os of [
+          'Linux',
+          'Windows',
+        ]) {
+          /**
+           One key of the nested compositor's cache family.
+           */
+          const current = `nested-compositor-v1-${os}-${lockHash('current source digest',)}`;
+          /**
+           Another key of the same family.
+           */
+          const superseded = `nested-compositor-v1-${os}-${lockHash('previous source digest',)}`;
+          expect(current,).not.toBe(superseded,);
+          expect(familyOfKey(current,),).toBe(`nested-compositor-v1-${os}`,);
+          expect(familyOfKey(superseded,),).toBe(`nested-compositor-v1-${os}`,);
+        }
+      },
+    },),
+    it({
       name: 'groups two music-player-notices-v1 lock hashes under one family for each runner',
       fn: async () => {
         for (const runner of [

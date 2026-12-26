@@ -45,22 +45,29 @@ use crate::telling_the_person::lines_for_a_person::say;
 
 /// What:
 /// What there is and what the rules say,
-/// and the mark of a `secret shell`.
+/// the mark of a `secret shell`,
+/// and what could start in place of this command.
 /// Why:
-/// Both are compared with each other here.
+/// They are compared with each other here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
+/// import { wrongOrder } from './whether_another_secret_comes_first.ts';
 /// import { look, ruleFor } from './looking_at_the_store.ts';
 /// import { MARK } from './starting_a_shell.ts';
 /// ```
 use crate::doing_what_is_asked::{
+    becoming_the_administrator::is_the_administrator,
     looking_at_the_store::{
         Store,
         look,
         rule_for,
     },
-    starting_a_shell::MARK,
+    starting_a_shell::{
+        MARK,
+        this_folder,
+    },
+    whether_another_secret_comes_first::wrong_order,
 };
 
 /// What:
@@ -76,6 +83,17 @@ use crate::installing::whether_sudo_asks::{
     IT_NEVER_ASKS,
     sudo_never_asks,
 };
+
+/// What:
+/// Where the installed command is.
+/// Why:
+/// Whoever starts it by this path does not depend on PATH.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { COMMAND } from '../places_on_this_computer/where_everything_is.ts';
+/// ```
+use crate::places_on_this_computer::where_everything_is::COMMAND;
 
 /// What:
 /// The checked name of a secret.
@@ -146,6 +164,15 @@ pub fn check() -> Result<i32, String> {
     if sudo_never_asks(None) {
         findings.push(IT_NEVER_ASKS.to_owned());
     }
+    // The administrator has a PATH of their own and may write everywhere.
+    // In a terminal that `secret init` prepared this command is started by its full path,
+    // so PATH has no say in which one it is.
+    let started_as = std::env::args_os().next().unwrap_or_default();
+    if !is_the_administrator() && started_as != COMMAND {
+        let search_path = std::env::var_os("PATH").unwrap_or_default();
+        let shell = std::env::var_os("SHELL").unwrap_or_default();
+        findings.extend(wrong_order(&search_path, &shell));
+    }
     for file in &store.found.other_files {
         findings.push(format!("{file} is among the secrets and is none"));
     }
@@ -164,7 +191,11 @@ pub fn check() -> Result<i32, String> {
                 ));
             }
         }
-        findings.extend(replaced_in_this_shell(&store.rules));
+        findings.extend(replaced_in_this_shell(
+            &store.rules,
+            &this_folder()?,
+            |name| return std::env::var(name).ok(),
+        ));
         if names_a_label(&store.rules) && anyone_may_take_a_label(Path::new(WHO_MAY_TAKE_A_LABEL)) {
             findings.push(String::from(
                 "labels: on this computer any program can take a label of AppArmor, so they do not keep a thief out; to change that, set kernel.apparmor_restrict_unprivileged_unconfined to 1 in /etc/sysctl.d/",
@@ -200,32 +231,36 @@ pub fn check() -> Result<i32, String> {
 }
 
 /// What:
-/// The variables of this shell that should be stand-ins and are something else.
-/// Outside of a `secret shell` there are none.
+/// The secrets that this shell should have a stand-in for and has something else.
+/// `folder` is the present one,
+/// and `variable` gives the value of a variable.
 /// Why:
-/// The files that a shell reads when it starts can set the same variable.
-/// Programs would then get the real value from there without anyone noticing.
+/// A file that the shell reads when it starts can set the same variable again,
+/// and programs then get the value from there.
+/// A rule for other folders has no say here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function replacedInThisShell(rules: Rules): string[]
+/// function replacedInThisShell(rules: Rules, folder: string, variable: (name: string) => string | undefined): string[]
 /// ```
-fn replaced_in_this_shell(rules: &Rules) -> Vec<String> {
+fn replaced_in_this_shell(
+    rules: &Rules,
+    folder: &str,
+    variable: impl Fn(&str) -> Option<String>,
+) -> Vec<String> {
     let mut findings: Vec<String> = Vec::new();
-    if std::env::var_os(MARK).is_none() {
+    if variable(MARK).is_none() {
         return findings;
     }
-    for rule in &rules.secrets {
+    for rule in rules.in_folder(folder) {
         if !rule.gets_a_stand_in() {
             continue;
         }
         let mut names: Vec<&SecretName> = vec![&rule.name];
         names.extend(&rule.also_called);
         for name in names {
-            let is_a_stand_in: bool = match std::env::var(name.as_text()) {
-                Ok(value) => value.starts_with(BEGINNING),
-                Err(_) => false,
-            };
+            let is_a_stand_in: bool =
+                variable(name.as_text()).is_some_and(|value| return value.starts_with(BEGINNING));
             if !is_a_stand_in {
                 findings.push(format!(
                     "{name} is no stand-in in this shell; a file that your shell reads when it starts sets it to something else"
@@ -281,7 +316,7 @@ fn anyone_may_take_a_label(setting: &Path) -> bool {
 /// ```ts
 /// const isReadWithAPassword = (rules: Rules, name: SecretName) => rules.appPasswords.some(one => anyFits(one.read, name));
 /// ```
-fn is_read_with_a_password(
+pub fn is_read_with_a_password(
     rules: &Rules,
     name: &SecretName,
 ) -> bool {
@@ -313,14 +348,9 @@ fn missing_programs(rule: &SecretRule) -> Vec<String> {
         .iter()
         .chain(&rule.real_value_without_limits_for)
     {
-        // A dot is always written as `[.]` or with a backslash.
-        let plain: String = pattern.written().replace("[.]", ".").replace("\\.", ".");
-        let is_plain: bool = plain
-            .chars()
-            .all(|sign| return sign.is_alphanumeric() || "/._-+@".contains(sign));
-        if !is_plain || !plain.starts_with('/') {
+        let Some(plain) = pattern.plain_path() else {
             continue;
-        }
+        };
         match fs::canonicalize(&plain) {
             Ok(real) if real == Path::new(&plain) => {}
             Ok(real) => missing.push(format!(

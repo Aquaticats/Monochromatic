@@ -215,6 +215,8 @@ impl Controller {
             let Some(path) = self.queue.current_path().cloned() else {
                 return;
             };
+            // Kept until the song stands there, so a wait that is ended loses no place.
+            self.note_the_place_to_reach(secs);
             // What:     `let mut source = match self.open_heard(&path) { ... };` opens the audible
             //           track again into a fresh decoder, or logs and returns on failure.
             // Why:      The current decoder is the staged next track; the audible one needs its own decoder
@@ -241,11 +243,18 @@ impl Controller {
                 // ```ts
                 // catch (e) { logger.warn(e); return; }
                 // ```
+                Err(e) if crate::drive_wait::is_wait_ended(&e) => {
+                    return;
+                }
                 Err(e) => {
                     tracing::warn!(path = %path.display(), error = %e, "cannot reopen the audible track to seek in it");
+                    self.place_to_reach = None;
                     return;
                 }
             };
+            if self.open_given_up {
+                return;
+            }
             // What:     `if let Err(e) = source.seek(secs) { tracing::warn!(...); return; }` seeks the
             //           reopened audible decoder, aborting with nothing changed if it refuses.
             // Why:      The old audio is still queued in the ring when the seek fails,
@@ -255,8 +264,21 @@ impl Controller {
             // ```ts
             // try { source.seek(secs); } catch (e) { logger.warn(e); return; }
             // ```
-            if let Err(e) = source.seek(secs) {
+            let ticket = self.drive_wait.begin_seeking(&path);
+            if let Some(held) = self.read_ahead.held_file_of(&path)
+                && !self.drive_wait.attach_seeking(ticket, &held)
+            {
+                let _ = self.drive_wait.finish(ticket);
+                return;
+            }
+            let seek_result = source.seek(secs);
+            let cancelled: bool = self.drive_wait.finish(ticket);
+            if cancelled {
+                return;
+            }
+            if let Err(e) = seek_result {
                 tracing::warn!(error = %e, "seek failed");
+                self.place_to_reach = None;
                 return;
             }
             // What:     `let Some(staged) = self.staged.take() else { return; };` removes the staged track
@@ -326,28 +348,36 @@ impl Controller {
             // ```ts
             // if (!this.source) return; this.source.seek(secs);
             // ```
-            if let Some(source) = self.source.as_mut() {
-                // What:     `if let Err(e) = source.seek(secs) { eprintln!(...); return; }`.
-                //           Attempt the seek; on the error variant, log and abort.
-                // Why:      A failed seek leaves the old audio playing and must not corrupt
-                //           position, ring, pending or gain state.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // try { source.seek(secs); } catch (e) { console.error(e); return; }
-                // ```
-                if let Err(e) = source.seek(secs) {
+            if self.source.is_none() {
+                return;
+            }
+            self.note_the_place_to_reach(secs);
+            let path = self.queue.current_path().cloned();
+            let ticket = match path.as_ref() {
+                Some(at) => Some(self.drive_wait.begin_seeking(at)),
+                None => None,
+            };
+            if let (Some(at), Some(chosen_ticket)) = (path.as_ref(), ticket)
+                && let Some(held) = self.read_ahead.held_file_of(at)
+                && !self.drive_wait.attach_seeking(chosen_ticket, &held)
+            {
+                let _ = self.drive_wait.finish(chosen_ticket);
+                return;
+            }
+            let seek_result = match self.source.as_mut() {
+                Some(source) => source.seek(secs),
+                None => return,
+            };
+            let cancelled: bool = match ticket {
+                Some(chosen_ticket) => self.drive_wait.finish(chosen_ticket),
+                None => false,
+            };
+            if let Err(e) = seek_result {
+                if !cancelled {
                     tracing::warn!(error = %e, "seek failed");
-                    return;
+                    // The drive answered, and the song stays where it was.
+                    self.place_to_reach = None;
                 }
-            } else {
-                // What:     `return;`. No source -> nothing to seek.
-                // Why:      Guard.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return;
-                // ```
                 return;
             }
             // What:     `let unheard_frames = self.unheard_frames_for_current_track();` counts the
@@ -412,6 +442,8 @@ impl Controller {
         // this.clock.restart(Math.floor(secs * spec.rate));
         // ```
         self.clock.restart((secs * spec.rate as f64) as u64);
+        // The song stands at the place now, so the clock alone says where it is.
+        self.place_to_reach = None;
         // What:     `self.emit(Update::Position(secs));`. Snap the UI seek bar.
         // Why:      Reflect the jump immediately.
         //
@@ -460,6 +492,10 @@ impl Controller {
         // if (this.clock.isDraining()) return false;
         // ```
         if self.clock.is_draining() {
+            return false;
+        }
+        if self.waiting_for_next {
+            self.begin_track_end();
             return false;
         }
         // What:     `if self.producer.is_none() || self.source.is_none() { return false; }`.
@@ -681,5 +717,35 @@ impl Controller {
             buffer_frames = change.last_buffer_frames,
             "audio output buffer sizes"
         );
+    }
+
+    /// How long after the ring ran empty the old stream must live on.
+    pub(crate) fn drain_hold(&self) -> std::time::Duration {
+        if self.keeper.output().is_none() {
+            return std::time::Duration::ZERO;
+        }
+        let rate = match self.audible_spec() {
+            Some(spec) => spec.rate,
+            None => 0,
+        };
+        return std::time::Duration::from_secs_f64(monochromatic_sound_engine::frames_to_secs(
+            crate::output::FILL_FRAMES_FLOOR as u64,
+            rate,
+        ));
+    }
+
+    /// How long the engine thread may sleep,
+    /// or less while an end-of-track hold runs.
+    pub(crate) fn idle_park_timeout(
+        &self,
+        fallback: std::time::Duration,
+    ) -> std::time::Duration {
+        return match self
+            .clock
+            .drain_wait(std::time::Instant::now(), self.drain_hold())
+        {
+            Some(left) => left.max(std::time::Duration::from_millis(1)).min(fallback),
+            None => fallback,
+        };
     }
 }

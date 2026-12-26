@@ -11,6 +11,7 @@
 //! - `bodies_on_the_way.rs`
 //! - `the_outside.rs`
 //! - `how_busy_it_is.rs`
+//! - `terminals_that_are_open.rs`
 //! - `what_the_service_holds.rs`
 //! - `a_site.rs`
 //! - `putting_in_the_secrets.rs`
@@ -25,6 +26,7 @@
 //! export * from './bodies_on_the_way';
 //! export * from './the_outside';
 //! export * from './how_busy_it_is';
+//! export * from './terminals_that_are_open';
 //! export * from './what_the_service_holds';
 //! export * from './a_site';
 //! export * from './putting_in_the_secrets';
@@ -43,6 +45,9 @@ pub mod the_outside;
 /// Counts the open connections,
 /// so the service knows when it can stop.
 pub mod how_busy_it_is;
+
+/// Counts the open terminals as well.
+pub mod terminals_that_are_open;
 
 /// Everything that a connection needs from the service.
 pub mod what_the_service_holds;

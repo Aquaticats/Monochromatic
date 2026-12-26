@@ -265,7 +265,7 @@ pub fn replay_case(case: &Value) {
             repository_rented_machine_pins().expect("the repository's lock file is readable");
         recorded["value"] = Value::String(gate_preparation_script_of(&pins));
     }
-    let expected: Value = recording_as_read_in_this_checkout(
+    let recorded_here: Value = recording_as_read_in_this_checkout(
         &recorded,
         crate::corpus::repository_root().to_string_lossy().as_ref(),
         "<root>",
@@ -287,6 +287,9 @@ pub fn replay_case(case: &Value) {
         None
     };
     let normalizer = Normalizer::new(paths.root.path(), snapshot.path(), token.as_deref());
+    // The expected side takes the same placeholder masking as the observation,
+    // so a script built from the lock's pins compares equal while a wrong pin stays visible.
+    let expected: Value = normalizer.value(&recorded_here);
     match (expected["kind"].as_str(), observation.result) {
         (Some("ok"), Ok(value)) => {
             assert_eq!(

@@ -1356,6 +1356,9 @@ ssh -i <key> <guest-user>@<guest-address> "echo READY; exit 7"
   `uname -m` printed `aarch64`.
 - The guest address came from `utmctl ip-address <uuid>`;
   that command printed `started, <guest-address>`.
+  (On 2026-12-26 it printed the address alone,
+  so the state word came from the command beside it in this probe;
+  `mvm` reads the address alone.)
 - The direct `vfkit` trial never reached SSH.
 
 ### Run a command with both streams and its status on Linux on the Mac
@@ -1570,6 +1573,27 @@ the machine had two processors and 2 GB.
 `file` and a picture without a window do not exist for machines on Apple's framework.
 UTM's own copy goes to the internal disk.
 UTM has nothing that ends a machine at a time.
+
+### A base made by `mvm` from start to end, 2026-12-26T03:25:07-05:00
+
+`main` at `d9c8481c40f`,
+in a folder of its own on the external drive.
+The first `create` was killed with `SIGKILL` while its base ran in UTM;
+its note,
+its folder and the running machine stayed behind.
+The next `create` ended that machine by the identifier in the note,
+made the base anew and answered with a machine:
+
+- 148.8 s for all of it together,
+  with the download of Ubuntu's image;
+- a command 1.7 s,
+  exit code 7 came back as 7;
+- a file of 3 MB there in 1.1 s and back in 1.1 s,
+  equal;
+- a second machine from the finished base 35.2 s;
+- `destroy` 4.7 and 5.9 s;
+  afterwards `list` and `leftovers` named nothing
+  and no launch agent of `mvm` was left.
 
 ## macOS on the Mac
 
@@ -1797,6 +1821,45 @@ it was not built or measured.
   by both Apple's licence and the Virtualization framework limit;
   two were never run together here.
 
+### One macOS machine through `mvm`, 2026-12-26T00:09:51-05:00
+
+`mvm --backend utm --host m1 create mac-trial --image macos --memory 4 --vcpus 2`
+built and signed the helper on the Mac below `/Volumes/MacData/mvm/macos-helper`,
+copied the kept base with `cp -c -R`,
+gave the copy its own identity,
+started it with the helper,
+found its lease in the Mac's DHCP leases,
+installed the machine's own key,
+and answered after 20 s.
+An earlier attempt refused before making anything because the memory check saw
+6.6 GiB programs could have and 4 GiB is more than half,
+as the design says.
+`exec mac-trial -- 'echo READY; uname -m; exit 7'` printed `READY`,
+`arm64`,
+and returned status 7 in 2 s.
+`push` of a text file took 3 s,
+`pull` back took 2 s,
+and `cmp` found the two files equal.
+The first SSH call printed OpenSSH's host-key warning with the guest address;
+`LogLevel=ERROR` was added to the macOS guest's ssh options afterwards.
+`destroy mac-trial` attempted `sudo shutdown -h now` in the guest,
+then asked the helper to stop it,
+which reached the forced stop,
+removed the attempt folder and the note,
+and answered after 11 s.
+Afterwards `/Volumes/MacData/mvm` held only the kept Linux base folder,
+the helper folder (`macos-helper`,
+its binary and its source),
+an empty `notes.json`,
+and no helper process ran.
+The stand-in tests carry the same create,
+run,
+file round trip,
+end,
+delete-after,
+and clean-up of a cut-off create,
+and check the base's files keep their bytes and modification times.
+
 [differencing-disks]: <https://learn.microsoft.com/en-us/previous-versions/tn-archive/cc720381(v=ws.10)>
 
 ## Windows for Arm on the Mac
@@ -1860,3 +1923,72 @@ It was installed with Microsoft's public setup key and not activated.
   activation,
   Windows Update,
   TPM and Secure Boot.
+
+## One real run of the Windows Sandbox backend through mvm
+
+**Written by Claude**,
+2026-12-26,
+unapproved and non-final.
+The measurements below are from one real invocation on x13-win through the
+branch feat/mvm-cli-windows-sandbox-on-the-windows-computer.
+Before the start the host reported 21.8 GiB of memory programs could have and
+no mvm-* temporary scheduled task.
+
+### winapp on the host
+
+winapp 0.9.0 (x64 release zip,
+SHA-256 matching the Microsoft release) and
+its four runtime DLLs stand in C:\ProgramData\mvm\winapp.
+winapp needs outgoing connections for its own program file,
+C:\ProgramData\mvm\winapp\winapp.exe,
+so a firewall that asks must allow that one program to use the network;
+no port,
+folder or other setting is needed.
+
+### Create, copy, run and end
+
+The sandbox was created under the identity 62b44978-73c6-4be8-a42d-56db06de3300
+through a temporary scheduled task named mvm-sbx-<attempt> in the signed-in
+session, non-elevated; every winapp target call named that identity with
+--expect-sandbox, and the task script minimized any Windows Sandbox window.
+
+- mvm --backend windows-sandbox --host x13-win create sb-1:
+  exit 0 in 27.778 s,
+  note ready with the identity above,
+  wsb list --raw showing that sandbox.
+- push of a host .cmd file:
+  exit 0 in 15.323 s.
+- exec sb-1 -- cmd.exe /c mvm-real-both.cmd:
+  exit 7 in 7.915 s,
+  stdout mvm-real-stdout-line,
+  stderr mvm-real-stderr-line.
+- push of a 65536-byte binary:
+  exit 0 in 9.087 s.
+- pull of that binary:
+  exit 0 in 9.348 s;
+  both SHA-256 values equal.
+- destroy sb-1:
+  exit 0 in 23.658 s;
+  wsb list --raw was empty,
+  no
+  WindowsSandbox process stood,
+  and no mvm-* scheduled task remained.
+
+A first binary push with the file encoded inside the PowerShell command failed
+in 3.8 s with the kept SSH connection to host x13-win broke before the command
+answered:
+the base64 text of 65536 bytes exceeded the Windows command-line
+limit.
+The upload was moved onto standard input;
+the times above are after
+that fix.
+
+### What stayed on the host
+
+After the run,
+C:\ProgramData\mvm held winapp (the program and its DLLs),
+the existing notes.json and a folder of another run;
+the temporary attempt
+folder and the sandbox were gone,
+and no mvm-* scheduled task remained.
+The winapp installation stays for the later tasks.

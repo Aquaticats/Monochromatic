@@ -872,7 +872,7 @@ await describe({
       name: 'its concurrency',
       children: [
         it({
-          name: 'runs one whole run at a time per event and ref with one newer waiting, each run started by hand on its own, and keeps cancellation from stopping a running run so every job it selected finishes',
+          name: 'runs one whole run at a time per event and ref with one newer waiting, each run started by hand on its own, and ends a running run only for a newer commit of its pull request',
           fn: async () => {
             /**
              Where the workflow's own concurrency key stands.
@@ -886,7 +886,9 @@ await describe({
               lines: LINES,
               keyAt,
             },);
-            expect(valueOfKey({ lines: concurrency, key: 'cancel-in-progress', },),).toBe('false',);
+            // A push run finishes every job it selected, because the next one starts from its records. A run of a pull request
+            // leaves no record, and the next one looks at the whole request again.
+            expect(valueOfKey({ lines: concurrency, key: 'cancel-in-progress', },),).toBe(`\${{ github.event_name == 'pull_request' }}`,);
             /**
              The group, one per event and ref, and one per run started by hand.
              */
@@ -912,6 +914,46 @@ await describe({
       ],
     },),
     //endregion The concurrency
+    //region The download limit
+    describe({
+      name: 'its limit for a crawling download',
+      children: [
+        it({
+          name: 'ends a download under the limit unless the input or the repository variable says not to, and sets none where the checkout asks for files late',
+          fn: async () => {
+            /**
+             The workflow's own environment.
+             */
+            const environment = children({
+              lines: LINES,
+              keyAt: keyLineOf({ key: 'env', },),
+            },);
+            expect(valueOfKey({ lines: environment, key: 'GIT_HTTP_LOW_SPEED_LIMIT', },),).toBe(
+              `\${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}`,
+            );
+            expect(LINES.some(function isInput(line: string,): boolean {
+              return line === '      no-enforce-download-speed:';
+            },),).toBe(true,);
+            for (const job of JOBS) {
+              /**
+               Whether the job's checkout asks for file contents only after its fetch.
+               */
+              const asksLate = job.lines
+                .some(function isLate(line: string,): boolean {
+                  /**
+                   The line without its indentation.
+                   */
+                  const text = line.trim();
+                  return text.startsWith('filter: blob:none',) || text.startsWith('sparse-checkout:',);
+                },);
+              expect(job.lines
+                .includes("      GIT_HTTP_LOW_SPEED_LIMIT: '0'",),).toBe(asksLate,);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The download limit
     //region The quick job's setup
     describe({
       name: "the quick job's setup",
@@ -1863,6 +1905,80 @@ await describe({
       ],
     },),
     //endregion The setup only the heavy jobs need
+    //region The nested compositor's build cache
+    describe({
+      name: 'the nested compositor\'s build cache',
+      children: [
+        it({
+          name: 'hashes the source in the key, restores the build before the Rust tests step, and saves it only from main after a fresh build',
+          fn: async () => {
+            /**
+             The Rust tests job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'rust-tests', },), },);
+            /**
+             Where the restore step stands.
+             */
+            const restoreAt = steps.findIndex(function isRestore(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'compositor-cache-restore';
+            },);
+            /**
+             Where the Rust tests step stands.
+             */
+            const testAt = steps.findIndex(function isTest(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'rust-tests';
+            },);
+            /**
+             Where the save step stands.
+             */
+            const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Save the nested compositor build';
+            },);
+            expect(restoreAt,).toBeGreaterThanOrEqual(0,);
+            expect(testAt,).toBeGreaterThan(restoreAt,);
+            expect(saveAt,).toBeGreaterThan(testAt,);
+            /**
+             The key both cache steps use.
+             */
+            const keyLine = `key: nested-compositor-v1-\${{ runner.os }}-\${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}`;
+            /**
+             The restore step and its lines without indentation.
+             */
+            const restore = steps[restoreAt];
+            const restoreLines = (restore?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(restoreLines,).toContain('path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session',);
+            expect(restoreLines,).toContain(keyLine,);
+            // No restore-key prefix: a changed part must never restore an older build.
+            expect(restoreLines.some(function isPrefix(line: string,): boolean {
+              return line.startsWith('restore-keys:',);
+            },),).toBe(false,);
+            expect(restore?.fields.get('continue-on-error',),).toBe('true',);
+            /**
+             The save step, its condition and its lines without indentation.
+             */
+            const save = steps[saveAt];
+            const condition = save?.fields.get('if',) ?? '';
+            expect(condition,).toContain('github.ref == \'refs/heads/main\'',);
+            expect(condition,).toContain('steps.rust-tests.outcome == \'success\'',);
+            expect(condition,).toContain('steps.rust-tests.outputs.compositor-built == \'true\'',);
+            expect(condition,).toContain('steps.compositor-cache-restore.outputs.cache-hit != \'true\'',);
+            const saveLines = (save?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(saveLines,).toContain('path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session',);
+            expect(saveLines,).toContain(keyLine,);
+            expect(steps.some(function isOurKeyStep(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'compositor-cache';
+            },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    //endregion The nested compositor's build cache
     //region The step that turns a job red
     describe({
       name: 'the last step of each job with a check',

@@ -85,17 +85,20 @@ pub struct Pattern {
     /// What the person wrote,
     /// for messages.
     written: String,
+    /// The same with the home folder in place of `~`.
+    full: String,
 }
 
 /// What:
 /// What a pattern is matched against.
 /// Why:
 /// Capital letters mean nothing in the name of a site or a header,
-/// but they do in the name of a program or a field.
+/// but they do in the name of a program,
+/// a folder or a field.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Kind = 'site' | 'header' | 'program' | 'field';
+/// type Kind = 'site' | 'header' | 'program' | 'folder' | 'field';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Kind {
@@ -107,6 +110,8 @@ pub enum Kind {
     Header,
     /// The full path of a program.
     Program,
+    /// The full path of a folder.
+    Folder,
     /// The name of a field in an address or a text,
     /// or the name of a secret.
     Field,
@@ -132,7 +137,7 @@ pub enum PatternProblem {
     BareDot,
     /// It would also fit a site that belongs to someone else.
     StrangersCouldMatch,
-    /// It is for a program and does not start at the top folder or at the home folder.
+    /// It is for a program or a folder and does not start at the top folder or at the home folder.
     NoFullPath,
 }
 
@@ -160,7 +165,7 @@ impl fmt::Display for PatternProblem {
                 "this also matches sites that someone else can register: put a whole registered name behind the wildcard, as in [^.]+[.]example[.]com, or list the sites",
             ),
             PatternProblem::NoFullPath => {
-                out.write_str("a program needs its full path, which starts with / or ~/")
+                out.write_str("this needs a full path, which starts with / or ~/")
             }
         };
     }
@@ -205,7 +210,8 @@ impl Pattern {
         kind: Kind,
         home: &str,
     ) -> Result<Pattern, PatternProblem> {
-        if kind == Kind::Program && !written.starts_with('/') && !written.starts_with("~/") {
+        let is_a_path: bool = matches!(kind, Kind::Program | Kind::Folder);
+        if is_a_path && !written.starts_with('/') && !written.starts_with("~/") {
             return Err(PatternProblem::NoFullPath);
         }
         let as_written: Ast = match Parser::new().parse(written) {
@@ -224,6 +230,12 @@ impl Pattern {
                 return Err(PatternProblem::StrangersCouldMatch);
             }
         }
+        // A folder is the same with and without a slash at its end.
+        let written_path: &str = if kind == Kind::Folder && written.len() > 1 {
+            written.trim_end_matches('/')
+        } else {
+            written
+        };
         // What:
         // `strip_prefix` gives the rest behind `~`,
         // and `escape` makes every sign in the home folder stand for itself.
@@ -234,9 +246,9 @@ impl Pattern {
         // ```ts
         // const full = written.startsWith('~') ? RegExp.escape(home) + written.slice(1) : written;
         // ```
-        let full: String = match written.strip_prefix('~') {
-            Some(rest) if kind == Kind::Program => format!("{}{rest}", regex::escape(home)),
-            _ => written.to_owned(),
+        let full: String = match written_path.strip_prefix('~') {
+            Some(rest) if is_a_path => format!("{}{rest}", regex::escape(home)),
+            _ => written_path.to_owned(),
         };
         let built: Result<Regex, regex::Error> = RegexBuilder::new(&format!("^(?:{full})$"))
             .case_insensitive(matches!(kind, Kind::Site | Kind::Header))
@@ -245,6 +257,7 @@ impl Pattern {
             Ok(regex) => Ok(Pattern {
                 regex,
                 written: written.to_owned(),
+                full,
             }),
             Err(problem) => Err(PatternProblem::NotARegex(problem.to_string())),
         };
@@ -278,6 +291,39 @@ impl Pattern {
     /// ```
     pub fn written(&self) -> &str {
         return &self.written;
+    }
+
+    /// What:
+    /// The path that this pattern stands for,
+    /// or `None` when it can fit more than one.
+    /// Why:
+    /// Most rules name one program.
+    /// That one can be looked for,
+    /// and a terminal can start it in the right way.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// plainPath(): string | undefined
+    /// ```
+    pub fn plain_path(&self) -> Option<String> {
+        let mut plain: String = String::new();
+        let with_plain_dots: String = self.full.replace("[.]", "\\.");
+        let mut signs = with_plain_dots.chars();
+        while let Some(sign) = signs.next() {
+            if sign == '\\' {
+                // Behind a backslash a letter has a meaning of its own, and any other sign is itself.
+                let itself: char = signs.next()?;
+                if itself.is_ascii_alphanumeric() {
+                    return None;
+                }
+                plain.push(itself);
+            } else if sign.is_alphanumeric() || "/_-@".contains(sign) {
+                plain.push(sign);
+            } else {
+                return None;
+            }
+        }
+        return Some(plain);
     }
 }
 

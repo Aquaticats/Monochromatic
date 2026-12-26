@@ -625,11 +625,24 @@ await describe({
           what: 'the detached sweep to end the machine',
         },);
         /**
-         Command that prints the line the worker left.
+         What the listings said until the worker's line came. The worker writes
+         it only after it has seen the machine gone, so the first listing after
+         that moment can still be too early for it.
          */
-        const printed = await made.mvm(['list',],);
-        expect(printed.exitCode,).toBe(0,);
-        expect(printed.stderr,).toContain(`ended mvm-${shortName} on the aws backend, which a run that ended left behind`,);
+        const said = { text: '', };
+        await until({
+          holds: async () => {
+            /**
+             Command that prints the line the worker left, once it is there.
+             */
+            const printed = await made.mvm(['list',],);
+            expect(printed.exitCode,).toBe(0,);
+            said.text += printed.stderr;
+            return said.text
+              .includes(`ended mvm-${shortName} on the aws backend, which a run that ended left behind`,);
+          },
+          what: 'the line about the machine a run that ended left behind',
+        },);
         /**
          Command after the line was printed once.
          */

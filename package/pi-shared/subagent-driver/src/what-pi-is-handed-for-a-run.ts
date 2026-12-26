@@ -66,6 +66,11 @@ export type WhatPiIsHanded = {
    The copy this run made of the session it was given, which is the only file of that session this run may rewrite later.
    */
   readonly copyOfResumedSession: { readonly path: string } | { readonly absent: true };
+
+  /**
+   The folder the resumed session worked in before this run, absent when that was this run's own folder or the run resumes none.
+   */
+  readonly sessionWorkedIn?: string;
 };
 
 /**
@@ -79,11 +84,14 @@ export type WhatPiIsHanded = {
 
  @param runFolder - the run's own folder, which the copy is written into and whose line says what could not be masked
 
+ @param workingFolder - the folder this run works in, which the copy names as the session's own
+
  @param mask - the masking every file of the run is written through
 
  @param record - the run's feed, which says which session was copied
 
- @returns the copy's path, or that there is no such session and Pi creates the file it was named
+ @returns the copy's path with the folder the session worked in before when that was another one, or that there is no such session and
+ Pi creates the file it was named
 
  @throws SecretEnvironmentUnreadableError when the session holds a value this code cannot take out before Pi reads it
  */
@@ -91,15 +99,20 @@ async function maskTheSessionThisRunWasGiven(
   {
     sessionFile,
     runFolder,
+    workingFolder,
     mask,
     record,
   }: {
     readonly sessionFile: string;
     readonly runFolder: string;
+    readonly workingFolder: string;
     readonly mask: TextMasking;
     readonly record: RecordOfPiRun;
   },
-): Promise<{ readonly path: string } | { readonly absent: true }> {
+): Promise<{
+  readonly path: string;
+  readonly movedFrom?: string
+} | { readonly absent: true }> {
   /**
    What masking the resumed session into a copy found.
    */
@@ -110,6 +123,7 @@ async function maskTheSessionThisRunWasGiven(
       'resumed-session.jsonl',
     ),
     mask,
+    workingFolder,
   },);
   if ('problem' in resumed) {
     await noteTheSessionThatCannotBeMasked({
@@ -134,6 +148,8 @@ async function maskTheSessionThisRunWasGiven(
     // The run's own log says what the continuation leaves behind, so a reader of a run that started without the turn the killed
     // run never finished can see that it did, and which shape the file ended with.
     ...((dropped === undefined) ? {} : { dropped: droppedTextOf({ dropped, },) }),
+    // The folder the session worked in before says why the paths of its history are not this run's.
+    ...((('path' in resumed) && (resumed.movedFrom !== undefined)) ? { movedFrom: resumed.movedFrom, } : {}),
   },);
   return ('path' in resumed) ? resumed : { absent: true, };
 }
@@ -250,6 +266,7 @@ export async function whatPiIsHandedForARun(
     : await maskTheSessionThisRunWasGiven({
       sessionFile: options.session,
       runFolder: options.runFolder,
+      workingFolder: options.workingFolder,
       mask: writeMasking.masking,
       record,
     },);
@@ -269,5 +286,8 @@ export async function whatPiIsHandedForARun(
     maskingArguments,
     ...(sessionForPi === undefined ? {} : { sessionForPi, }),
     copyOfResumedSession,
+    ...((('path' in resumedSession) && (resumedSession.movedFrom !== undefined))
+      ? { sessionWorkedIn: resumedSession.movedFrom, }
+      : {}),
   };
 }

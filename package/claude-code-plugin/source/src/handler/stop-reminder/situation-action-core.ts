@@ -105,7 +105,9 @@ function blockReason({
 const NOTHING_RUNNING_REASON: readonly string[] = [
   LEAD,
   'Your final message says you are waiting for background work, but no background task is running.',
-  'If you are waiting on another session, list the peer sessions with ListAgents and check that it is busy.',
+  'If you are waiting on another session, list the peer sessions with ListAgents, check that it is busy,',
+  'and name it in your message.',
+  'If a run should be going, look at its output: it may have failed to start.',
   'Otherwise perform the pending work now, or start the wait with a single command that ends at the result',
   'and keep the turn open until it returns.',
 ];
@@ -133,6 +135,12 @@ type SituationState = {
    Whether the current turn's transcript holds host evidence of a live peer session.
    */
   readonly livePeerEvidence?: boolean;
+
+  /**
+   Whether the final message speaks of another session (`live-peer-session-evidence.ts`).
+   Only then can its wait be a wait on that peer.
+   */
+  readonly replySpeaksOfPeer?: boolean;
 };
 
 /**
@@ -181,6 +189,7 @@ const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationA
     {
       backgroundTasks,
       livePeerEvidence = false,
+      replySpeaksOfPeer = false,
       host,
     },
   ): SituationAction {
@@ -196,16 +205,19 @@ const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationA
         why: 'waits on background work and a background task is running',
       };
     }
-    return livePeerEvidence
-      ? {
+    if (livePeerEvidence && replySpeaksOfPeer) {
+      return {
         kind: 'release',
-        why: 'waits on background work and the transcript proves a live peer session',
-      }
-      : {
-        kind: 'block',
-        why: 'waits on background work and no background task is running',
-        reason: NOTHING_RUNNING_REASON,
+        why: 'waits on background work, speaks of another session, and the transcript proves a live peer session',
       };
+    }
+    return {
+      kind: 'block',
+      why: livePeerEvidence
+        ? 'waits on background work, no background task is running, and the live peer session is not mentioned'
+        : 'waits on background work and no background task is running',
+      reason: NOTHING_RUNNING_REASON,
+    };
   },
   pauses_for_handoff: function pauses(): SituationAction {
     return {

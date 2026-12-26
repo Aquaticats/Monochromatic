@@ -10,7 +10,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! interface Rule { id(): string; composes(): boolean; plan(view: View): RulePlan }
+//! interface Rule { id(): string; kind(): string; composes(): boolean; wholeFile(): boolean; plan(view: View): RulePlan }
 //! interface RuleBuilder { build(config: RuleConfig): Rule }
 //! ```
 
@@ -80,13 +80,17 @@ pub enum Change {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RulePlan = { changes: Change[]; warnings: Diagnostic[]; errors: Diagnostic[] };
+/// type RulePlan = { changes: Change[]; outputs: string[]; warnings: Diagnostic[]; errors: Diagnostic[] };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct RulePlan {
     /// Effects,
     /// in the order they apply.
     pub changes: Vec<Change>,
+    /// Every path this rule owns,
+    /// whether or not a change was planned for it,
+    /// so `outputs` can list a conforming or missing file without comparing content.
+    pub outputs: Vec<String>,
     /// Warnings to report without failing the run.
     pub warnings: Vec<Diagnostic>,
     /// Findings that fail the run but belong to one input of this rule,
@@ -106,7 +110,7 @@ pub struct RulePlan {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface Rule { id(): string; kind(): string; composes(): boolean; plan(view: View): RulePlan }
+/// interface Rule { id(): string; kind(): string; composes(): boolean; wholeFile(): boolean; plan(view: View): RulePlan }
 /// ```
 pub trait Rule: Send + Sync {
     /// The rule's unique id from the config.
@@ -114,6 +118,20 @@ pub trait Rule: Send + Sync {
 
     /// The kind tag from the config.
     fn kind(&self) -> &str;
+
+    /// What:
+    ///  Whether this kind writes the whole content of each path it owns.
+    /// Why:
+    ///  `outputs` reports it per path,
+    /// so a reader can tell a file the tool entirely generates
+    /// from a hand-written file whose keys,
+    /// lines or permission bits the tool only partly owns.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wholeFile(): boolean
+    /// ```
+    fn whole_file(&self) -> bool;
 
     /// Whether this rule transforms a file in place and so may share an output with other composing rules.
     /// Rules that own their outputs outright return `false` (the default);

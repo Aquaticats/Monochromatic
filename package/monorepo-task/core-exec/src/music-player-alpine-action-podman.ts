@@ -11,9 +11,9 @@ import {
 import { wordsOf, } from './music-player-release-action-support.ts';
 
 /**
- Where the containers that build the desktop app see the repository's `package/` folder. The crate names other crates by
- relative path, some outside `package/music-player`, so the whole folder is mounted with the repository's own layout and a
- new dependency needs no change here.
+ Where the containers that build a crate see the repository's `package/` folder. The desktop app and the nested compositor
+ name other crates by relative path, some in other packages, so the whole folder is mounted with the repository's own
+ layout and a new dependency needs no change here.
  */
 const PACKAGE_FOLDER_IN_CONTAINER = '/package';
 
@@ -21,6 +21,11 @@ const PACKAGE_FOLDER_IN_CONTAINER = '/package';
  Where those containers see the desktop app's crate.
  */
 export const DESKTOP_APP_IN_CONTAINER: string = `${PACKAGE_FOLDER_IN_CONTAINER}/music-player/desktop-app`;
+
+/**
+ Where the container that builds the nested compositor sees its crate.
+ */
+export const NESTED_COMPOSITOR_IN_CONTAINER: string = `${PACKAGE_FOLDER_IN_CONTAINER}/nested-wayland-session/cli`;
 
 /**
  The `--volume` words that give a container the repository's `package/` folder, read-only.
