@@ -68,7 +68,7 @@ export function measurementsOfLog({ text, }: { readonly text: string; },): Reado
   /**
    The tables and parsed pieces the loop works on.
    */
-  const state: { readonly tables: Map<string, Map<string, number>>; readonly words: string[]; list: string; item: string; rest: string; afterAt: number; endAt: number; seconds: Absence<number>; } = { tables: new Map(), words: [], list: , item: , rest: , afterAt: 0, endAt: 0, seconds: NOTHING_FOUND, };
+  const state: { readonly tables: Map<string, Map<string, number>>; readonly words: string[]; list: string; item: string; rest: string; afterAt: number; endAt: number; seconds: Absence<number>; } = { tables: new Map(), words: [], list: '', item: '', rest: '', afterAt: 0, endAt: 0, seconds: NOTHING_FOUND, };
   for (const rawLine of text.split("\n",)) {
     if (rawLine.includes(RENEWAL.measuredToken,)) {
       state.words = rawLine.slice(rawLine.indexOf(RENEWAL.measuredToken,) + RENEWAL.measuredToken.length,).trim().split(" ",);
@@ -103,7 +103,7 @@ function middleAndSpreadOf(measurements: readonly number[],): { readonly median:
    The sorted measurements and the middle one.
    */
   const state: { readonly sorted: readonly number[]; upper?: number; lower?: number; } = { sorted: [...measurements,].toSorted(function ascending(left: number, right: number,): number { return left - right; },), };
-  state.upper = state.sorted[Math.floor(state.sorted.length / 2,),];
+  state.upper = state.sorted[Math.floor(state.sorted.length / 2,)];
   if (state.upper === undefined) throw new Error("no measurements have no middle or spread",);
   if ((state.sorted.length % 2) === 1) return { median: state.upper, spread: (state.sorted.at(-1,) ?? 0) - (state.sorted[0] ?? 0), };
   state.lower = state.sorted[(state.sorted.length / 2) - 1];
@@ -253,7 +253,7 @@ export async function renewMeasuredTimes({
   /**
    The request state, parsed runs, logs and log lines.
    */
-  const state: { readonly answer: Awaited<ReturnType<MeasuredTimesGhRunner>>; parsed?: unknown; readonly logs: string[]; readonly lines: string[]; fields: Readonly<Record<string, unknown>>; id: number; logAnswer: Awaited<ReturnType<MeasuredTimesGhRunner>>; current: Map<string, string>; } = { answer: await runGh({ args: ['api', '--method', 'GET', `repos/${RENEWAL.repository}/actions/workflows/${RENEWAL.workflowFile}/runs?branch=main&event=schedule&status=completed&per_page=${String(RENEWAL.runsListed,)}`,], stdin: '', },), logs: [], lines: [], fields: {}, id: 0, logAnswer: { exitCode: 0, stdout: '', stderr: '', }, current: new Map(), };
+  const state: { readonly answer: Awaited<ReturnType<MeasuredTimesGhRunner>>; parsed?: unknown; readonly logs: string[]; readonly lines: string[]; fields: Readonly<Record<string, unknown>>; id: number; taken: number; logAnswer: Awaited<ReturnType<MeasuredTimesGhRunner>>; current: Map<string, string>; } = { answer: await runGh({ args: ['api', '--method', 'GET', `repos/${RENEWAL.repository}/actions/workflows/${RENEWAL.workflowFile}/runs?branch=main&event=schedule&status=completed&per_page=${String(RENEWAL.runsListed,)}`,], stdin: '', },), logs: [], lines: [], fields: {}, id: 0, taken: 0, logAnswer: { exitCode: 0, stdout: '', stderr: '', }, current: new Map(), };
   if (state.answer.exitCode !== 0) throw new Error(`the list of whole runs of main failed (gh exit status ${String(state.answer.exitCode,)}): ${state.answer.stderr.trim()}`,);
   try {
     state.parsed = JSON.parse(state.answer.stdout,);
@@ -268,7 +268,8 @@ export async function renewMeasuredTimes({
     state.fields = entry as Readonly<Record<string, unknown>>;
     if (((typeof state.fields.id) !== 'number') || (!Number.isSafeInteger(state.fields.id,)) || ((state.fields.conclusion !== 'success') && (state.fields.conclusion !== 'failure')) || ((typeof state.fields.created_at) !== 'string') || (state.fields.event !== 'schedule')) continue;
     state.id = state.fields.id;
-    if (state.logs.length >= RENEWAL.measurementsKept) break;
+    if (state.taken >= RENEWAL.measurementsKept) break;
+    state.taken += 1;
     state.logAnswer = await runGh({ args: ['api', `repos/${RENEWAL.repository}/actions/runs/${String(state.id,)}/logs`,], stdin: '', binary: true, },);
     if ((state.logAnswer.exitCode !== 0) && (state.logAnswer.stdoutBytes === undefined) && (state.logAnswer.stdout.trim() === '')) {
       state.lines.push(`measured times: skipped run ${String(state.id,)}: ${state.logAnswer.stderr.trim()}`,);

@@ -175,6 +175,7 @@ export { publishIssues, } from './daily-update-issue-publish.ts';
 export { heldToolMarker, } from './daily-update-held-tool-issue.ts';
 export {
   logTextOfZip,
+  type MeasuredTimesGhRunner,
   measurementsOfLog,
   renewedMeasuredTimeFiles,
   renewMeasuredTimes,
