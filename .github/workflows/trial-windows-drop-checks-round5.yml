@@ -3,6 +3,9 @@ name: trial-windows-drop-checks-round5
 # Temporary round-5 checks on windows-2025. Remove in the last commit.
 
 on:
+  push:
+    branches:
+      - feat/music-player-desktop-app-windows-hands-over-all-chosen-songs-in-one-go
   workflow_dispatch:
 
 permissions:
