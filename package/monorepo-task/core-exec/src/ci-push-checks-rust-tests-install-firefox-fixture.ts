@@ -49,7 +49,7 @@ const CALLS_FILE = 'firefox-calls.jsonl';
 /**
  Fingerprint of a different key, made distinct from Mozilla's documented one.
  */
-export const WRONG_FINGERPRINT = 'A'.repeat(FIREFOX_SIGNING_KEY_FINGERPRINT.length,);
+export const WRONG_FINGERPRINT: string = 'A'.repeat(FIREFOX_SIGNING_KEY_FINGERPRINT.length,);
 
 /**
  Stand-in `firefox`, answering that a Firefox is already on `PATH`.
