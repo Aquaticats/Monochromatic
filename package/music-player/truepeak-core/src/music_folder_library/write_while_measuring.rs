@@ -215,6 +215,9 @@ impl MusicFolderLibrary {
 mod tests;
 
 /// What one facts write of waiting levels costs on a million-song file.
-#[cfg(test)]
+/// Only on Unix:
+/// the crate that measures the growth is empty on other systems,
+/// and what is counted here does not depend on the system.
+#[cfg(all(test, unix))]
 #[path = "waiting_levels_write_tests.rs"]
 mod waiting_levels_write_tests;
