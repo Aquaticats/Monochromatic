@@ -23,6 +23,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     ObjectIdentity,
 };
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 use std::collections::{
     BTreeMap,
     HashSet,
@@ -124,11 +125,6 @@ pub(crate) struct Reconciler<'a> {
     pub(crate) left_out: BTreeMap<Vec<u8>, (LeftOutFolder, ObjectIdentity)>,
     /// What was read.
     pub(crate) work: LeaveOutWork,
-}
-
-/// Whether the iterator's byte is the path separator.
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
 }
 
 /// The name of one listed child.

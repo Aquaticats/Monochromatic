@@ -1517,7 +1517,11 @@ fn folders_moved_out_of_and_into_git_or_the_trash_follow_the_walk() {
         }
     }
     remove(root.as_path());
+}
 
+/// A folder moved into `.git` or the trash is not walked there.
+#[test]
+fn folders_moved_into_git_or_the_trash_are_not_walked_there() {
     let root: PathBuf = fixture("leave-out-moved-into-hidden");
     let mut tree: SnapshotTree = SnapshotTree::new(root.as_path());
     let trash_name: String = "b".repeat(40);

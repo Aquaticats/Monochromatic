@@ -1020,7 +1020,9 @@ fn remove_cases_in_source(fixture: &Fixture) {
             let Ok(recorded) = std::fs::read(entry.path().join("gitdir")) else {
                 continue;
             };
-            let line: String = String::from_utf8_lossy(recorded.as_slice()).trim().to_string();
+            let line: String = String::from_utf8_lossy(recorded.as_slice())
+                .trim()
+                .to_string();
             let Some(root) = Path::new(line.as_str()).parent() else {
                 continue;
             };
@@ -1492,8 +1494,9 @@ fn run_add_pair_case_inner(
                         let Ok(recorded) = std::fs::read(entry.path().join("gitdir")) else {
                             continue;
                         };
-                        let line: String =
-                            String::from_utf8_lossy(recorded.as_slice()).trim().to_string();
+                        let line: String = String::from_utf8_lossy(recorded.as_slice())
+                            .trim()
+                            .to_string();
                         if Path::new(line.as_str()).starts_with(nested.as_path()) {
                             std::fs::remove_dir_all(entry.path())
                                 .expect("the registration goes while its folder stays");
@@ -1516,10 +1519,7 @@ fn run_add_pair_case_inner(
                     .expect("the folder leaves the trash");
             }
             AddCase::FolderMovedIntoGitAndTrash => {
-                let trash_parent: PathBuf = fixture
-                    .root
-                    .join(TRASH_PARENT)
-                    .join("b".repeat(40));
+                let trash_parent: PathBuf = fixture.root.join(TRASH_PARENT).join("b".repeat(40));
                 std::fs::create_dir_all(trash_parent.as_path()).expect("the trash folder");
                 std::fs::rename(
                     fixture.root.join("lo-case-in-git"),

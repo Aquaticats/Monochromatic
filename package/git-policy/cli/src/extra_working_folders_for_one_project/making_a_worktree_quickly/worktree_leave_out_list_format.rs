@@ -15,6 +15,7 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::SnapshotIdentity;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use std::path::Path;
@@ -235,11 +236,6 @@ pub fn encode_kept_list(list: &KeptList) -> Result<Vec<u8>, String> {
 }
 
 /// Whether a relative path is one a kept list may hold.
-/// Whether the iterator's byte is the path separator.
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
-}
-
 fn check_relative_path(path: &[u8]) -> Result<(), String> {
     if path.is_empty() {
         return Err(String::from("a kept path is empty"));
