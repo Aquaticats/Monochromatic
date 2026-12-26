@@ -618,11 +618,16 @@ export function deadlineDestroyScript({
     '  try {',
     '    $mvmRaw = [System.IO.File]::ReadAllText($mvmNotesPath)',
     '    $mvmNotes = @()',
-    '    if ($mvmRaw.Trim() -ne \'\') { $mvmNotes = @($mvmRaw | ConvertFrom-Json) }',
-    '    $mvmKeep = @($mvmNotes | Where-Object { ($_.folder -ne $mvmFolder) -and ($_.machineId -ne $MachineId) })',
-    '    $mvmParts = @($mvmKeep | ForEach-Object { $_ | ConvertTo-Json -Compress -Depth 8 })',
+    '    if ($mvmRaw.Trim() -ne \'\') {',
+    '      $mvmParsed = $mvmRaw | ConvertFrom-Json',
+    '      if ($mvmParsed -is [System.Array]) { foreach ($mvmOne in $mvmParsed) { $mvmNotes += $mvmOne } } else { $mvmNotes += $mvmParsed }',
+    '    }',
+    '    $mvmKeep = @()',
+    '    foreach ($mvmOne in $mvmNotes) { if (($mvmOne.folder -ne $mvmFolder) -and ($mvmOne.machineId -ne $MachineId)) { $mvmKeep += $mvmOne } }',
+    '    $mvmParts = @()',
+    '    foreach ($mvmOne in $mvmKeep) { $mvmParts += ($mvmOne | ConvertTo-Json -Compress -Depth 8) }',
     '    $mvmText = \'[\' + ($mvmParts -join \',\') + \']\'',
-    '    [System.IO.File]::WriteAllText($mvmNotesPath, ($mvmText + "`n"))',
+    '    [System.IO.File]::WriteAllText($mvmNotesPath, ($mvmText + "`n"), (New-Object System.Text.UTF8Encoding($false)))',
     '  } catch { }',
     '}',
     '',
@@ -783,7 +788,7 @@ export async function createHyperVMachine({
    */
   let deadlineMs: number | undefined;
   if (deleteAfterSeconds !== undefined) {
-    deadlineMs = Date.now() + (deleteAfterSeconds * 1_000);
+    deadlineMs = createStartedAt + (deleteAfterSeconds * 1_000);
     /**
      Deadline instant in UTC.
      */
