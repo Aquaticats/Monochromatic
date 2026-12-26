@@ -115,13 +115,6 @@ class KeyboardMapTest {
         )
     }
 
-    // What:     `@Test` marks this function as a JUnit test case.
-    // Why:      JUnit runs only annotated functions.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("...", () => { /* body */ });
-    // ```
     /** Checks the composition guard: a composing key stays with its owner. */
     @Test
     fun guardKeepsCompositionKeysWithTheirOwner() {
@@ -132,13 +125,6 @@ class KeyboardMapTest {
         )
     }
 
-    // What:     `@Test` marks this function as a JUnit test case.
-    // Why:      JUnit runs only annotated functions.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("...", () => { /* body */ });
-    // ```
     /** Checks the popup guard: a key pressed while a popup is open stays with the popup. */
     @Test
     fun guardKeepsPopupKeysWithTheirOwner() {
@@ -149,13 +135,6 @@ class KeyboardMapTest {
         )
     }
 
-    // What:     `@Test` marks this function as a JUnit test case.
-    // Why:      JUnit runs only annotated functions.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("...", () => { /* body */ });
-    // ```
     /** Checks common player and control keys: toggle, owner, repeat and unbound arrows. */
     @Test
     fun commonPlayerRowsClassifyAsExpected() {
@@ -182,13 +161,6 @@ class KeyboardMapTest {
         )
     }
 
-    // What:     `@Test` marks this function as a JUnit test case.
-    // Why:      JUnit runs only annotated functions.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("...", () => { /* body */ });
-    // ```
     /** Checks the Windows and Linux shortcuts for Search, picker, Settings, reveal, transport and mode. */
     @Test
     fun windowsLinuxRowsClassifyAsExpected() {
@@ -226,13 +198,6 @@ class KeyboardMapTest {
         )
     }
 
-    // What:     `@Test` marks this function as a JUnit test case.
-    // Why:      JUnit runs only annotated functions.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("...", () => { /* body */ });
-    // ```
     /** Checks the macOS shortcuts for Search, picker, Settings, reveal, transport, and unbound modifier mixes. */
     @Test
     fun macRowsClassifyAsExpected() {
@@ -279,13 +244,6 @@ class KeyboardMapTest {
         )
     }
 
-    // What:     `@Test` marks this function as a JUnit test case.
-    // Why:      JUnit runs only annotated functions.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("...", () => { /* body */ });
-    // ```
     /** Checks popup, Search, and unbound rows, including mixed-modifier letter combinations. */
     @Test
     fun popupSearchAndUnboundRowsClassifyAsExpected() {
@@ -326,13 +284,6 @@ class KeyboardMapTest {
         )
     }
 
-    // What:     `@Test` marks this function as a JUnit test case.
-    // Why:      JUnit runs only annotated functions.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("...", () => { /* body */ });
-    // ```
     /** Checks that the platform names used by the prototype parse to the matching enum entries. */
     @Test
     fun parsesStoredPlatformNamesToTheirMaps() {
@@ -344,13 +295,6 @@ class KeyboardMapTest {
         assertEquals("platform name mac", KeyboardPlatform.MAC, KeyboardPlatform.fromName("mac"))
     }
 
-    // What:     `@Test` marks this function as a JUnit test case.
-    // Why:      JUnit runs only annotated functions.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("...", () => { /* body */ });
-    // ```
     /** Checks that unknown, differently cased, and empty platform names are rejected. */
     @Test
     fun rejectsUnknownPlatformNamesWithThePrototypeMessage() {
