@@ -133,7 +133,7 @@ with the answer the command gives:
 - `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
   `screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
 - `mvm --backend windows-sandbox run-commit -- true` answers
-  `mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
+  `mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them`.
 - `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
   `--delete-after asks the provider to delete the machine after 20m whatever happens here, and the windows-sandbox backend's provider has no such setting, so nothing was created: drop --delete-after, or use --backend gcloud, whose Google Cloud Compute Engine machines carry --max-run-duration with --instance-termination-action=DELETE`.
 - `mvm --backend windows-sandbox shell sb-1` answers
@@ -298,6 +298,36 @@ the full anonymous checkout of the commit and every tool the command's preparati
 rather than booting a prepared template.
 `run-commit` boots a Linux machine;
 `--image windows` is not accepted by it.
+
+### Linux machines on the Mac
+
+With the `utm` backend on a Mac,
+`create` makes a Linux machine as a copy of the kept Ubuntu 24.04 arm64 base on the Mac's external drive,
+rewrites its identity and seed,
+registers the bundle with UTM,
+starts it without a window and waits for SSH.
+The copy's own disk is grown to the shared default of 50 GiB when the base's copy is smaller,
+and the guest grows its root partition and filesystem to it before `create` returns;
+the base's disk is only read and keeps its bytes and size.
+Every machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid>/`.
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+`destroy --all`,
+`leftovers` and `--delete-after` work for it.
+
+`mvm --backend utm --host <alias> run-commit -- <command>` runs one command line
+in a checkout of the worktree's pushed commit on a fresh Linux machine made for that run,
+with `--vcpus` and `--memory` passed to `create` (which refuses a machine over half the Mac's available memory),
+an end set by the two launch agents of `--delete-after` one day ahead,
+live output over the guest's SSH,
+a byte-exact `--pull` as root,
+and the machine ended when the command ends,
+when the run is interrupted or when setup fails.
+No template is kept between runs:
+every run starts fresh from the base copy.
 
 ### macOS machines on the Mac
 

@@ -11,6 +11,7 @@
  @module
  */
 
+import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 import {
   utmConfigPlist,
   utmDisplayName,
@@ -20,8 +21,14 @@ import {
   posixQuote,
   runUtmctl,
 } from './utmctl.ts';
-import { waitForGuestSsh, } from './utm-ssh.ts';
-import { UTM_GUEST_USER, } from './utm-ssh-keys.ts';
+import {
+  runGuestSsh,
+  waitForGuestSsh,
+} from './utm-ssh.ts';
+import {
+  guestSshArgs,
+  UTM_GUEST_USER,
+} from './utm-ssh-keys.ts';
 import { runOnHost, } from '../hosts/index.ts';
 import { setTimeout as delay, } from 'node:timers/promises';
 
@@ -50,6 +57,19 @@ const COPY_ADDRESS_PAUSE_MS = 1_000;
  Longest the wait for SSH to answer inside the copy lasts, in milliseconds.
  */
 const COPY_SSH_DEADLINE_MS = 90_000;
+
+/**
+ Guest command that grows the copied root partition and its filesystem to the
+ copy's disk, which the maker grew to the shared default before the boot. The
+ base's own disk is never changed.
+ */
+export const UTM_COPY_RESIZE_COMMAND = 'sudo growpart /dev/vda 1 || true; sudo resize2fs /dev/vda1';
+
+/**
+ Bytes in one gibibyte, turning the shared default disk size into bytes for
+ `truncate` and `stat`.
+ */
+const BYTES_PER_GIBIBYTE = 1_024 * 1_024 * 1_024;
 
 //endregion Constants
 
@@ -100,6 +120,12 @@ folder=${posixQuote(folder,)}
 mkdir -p "$folder"
 printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > "$folder/maker-process"
 cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
+disk=${posixQuote(`${bundle}/Data/disk.raw`,)}
+wanted_bytes=${String(DEFAULT_LINUX_DISK_GIB * BYTES_PER_GIBIBYTE,)}
+current_bytes="$(wc -c < "$disk" | tr -d ' ')"
+if [ "$current_bytes" -lt "$wanted_bytes" ]; then
+  truncate -s "$wanted_bytes" "$disk"
+fi
 printf %s ${posixQuote(encodedPlist,)} | base64 -d > ${posixQuote(`${bundle}/config.plist`,)}
 printf %s ${posixQuote(encodedUserData,)} | base64 -d > "$folder/user-data"
 printf 'instance-id: ${utmDisplayName(name,)}\nlocal-hostname: ${utmDisplayName(name,)}\n' > "$folder/meta-data"
@@ -299,6 +325,22 @@ ssh_pwauth: false
     deadlineMs: COPY_SSH_DEADLINE_MS,
     keyPath: key.privateKeyPath,
   },);
+  /**
+   The guest grows its copied root partition and filesystem to the copy's disk,
+   which the maker gave the shared default size above.
+   */
+  const resized = await runGuestSsh({
+    args: guestSshArgs({
+      address,
+      alias,
+      command: UTM_COPY_RESIZE_COMMAND,
+      keyPath: key.privateKeyPath,
+    },),
+  },);
+  if (resized.exitCode !== 0) {
+    throw new Error(`growing the root filesystem of machine ${name} (UTM ${uuid}) on host ${alias} failed with status ${String(resized.exitCode,)}: ${resized.stderr
+      .trim()}`,);
+  }
 }
 
 //endregion Making a copy

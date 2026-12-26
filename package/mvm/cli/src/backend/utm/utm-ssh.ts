@@ -6,6 +6,7 @@
  @module
  */
 
+import { spawn as startProcess, } from 'node:child_process';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import type { ExecResult, } from '../../exec.ts';
@@ -23,6 +24,11 @@ import {
  Pause between two SSH probes while a fresh guest boots, in milliseconds.
  */
 const SSH_PROBE_PAUSE_MS = 1_000;
+
+/**
+ Exit status a shell reports for a command ended by `SIGINT`: 128 plus signal 2.
+ */
+const SIGINT_EXIT_STATUS = 130;
 
 //endregion Constants
 
@@ -169,6 +175,129 @@ export async function utmGuestExec({
       keyPath,
     },),
   },);
+}
+
+/**
+ Runs one command line in a guest, passing both streams onward as they arrive,
+ and stops the local ssh client when the run is interrupted.
+
+ @param alias - SSH alias of the Mac
+
+ @param address - guest address
+
+ @param keyPath - machine's private key
+
+ @param signal - abort signal that stops the wait for the guest command
+
+ @param words - words the caller gave
+
+ @returns the guest command's exit code, or 130 when the abort signal stopped the client
+
+ @example
+ ```ts
+ const code = await utmGuestStreamExec({ address, alias, keyPath, words: ['uname', '-a'] });
+ ```
+ */
+export async function utmGuestStreamExec({
+  address,
+  alias,
+  keyPath,
+  signal,
+  words,
+}: {
+  readonly address: string;
+  readonly alias: string;
+  readonly keyPath: string;
+  readonly signal?: AbortSignal;
+  readonly words: readonly string[];
+},): Promise<number> {
+  if (signal?.aborted === true)
+    return SIGINT_EXIT_STATUS;
+  /**
+   Command and leading words.
+   */
+  const [program, ...leading] = utmSshCommand();
+  /**
+   Child running the guest's ssh client.
+   */
+  const child = startProcess(
+    program,
+    [
+      ...leading,
+      ...guestSshArgs({
+        address,
+        alias,
+        command: shellLineFromWords({
+          osFamily: 'linux',
+          words,
+        },),
+        keyPath,
+      },),
+    ],
+    {
+      stdio: ['ignore', 'pipe', 'pipe',],
+    },
+  );
+  if ((child.stdout === null) || (child.stderr === null))
+    throw new Error('the guest ssh process has no pipes for its streams',);
+  child.stdout
+    .on(
+    'data',
+    function got(chunk: Buffer,) {
+      process.stdout
+        .write(chunk,);
+    },
+    );
+  child.stderr
+    .on(
+    'data',
+    function got(chunk: Buffer,) {
+      process.stderr
+        .write(chunk,);
+    },
+    );
+  /**
+   Exit status of the child, or 255 when it could not be started.
+   */
+  const ended = Promise.withResolvers<number>();
+  child.once(
+    'error',
+    function failed() {
+      ended.resolve(255,);
+    },
+  );
+  child.once(
+    'close',
+    // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Node types ChildProcess close callback code as number | null
+    function closed(code: number | null,) {
+      ended.resolve(code ?? 255,);
+    },
+  );
+  /**
+   Whether the abort signal killed the client before the guest answered.
+   */
+  const aborted = { flag: false, };
+  /**
+   Kills the local ssh client when this run is interrupted, so its wait ends at once.
+   */
+  function stopOnAbort(): void {
+    aborted.flag = true;
+    child.kill('SIGKILL',);
+  }
+  signal?.addEventListener(
+    'abort',
+    stopOnAbort,
+    { once: true, },
+  );
+  /**
+   What the child exited with.
+   */
+  const exitCode = await ended.promise;
+  signal?.removeEventListener(
+    'abort',
+    stopOnAbort,
+  );
+  return aborted.flag ? SIGINT_EXIT_STATUS : exitCode;
 }
 
 /**

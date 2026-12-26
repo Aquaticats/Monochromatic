@@ -5,7 +5,8 @@
  end, on an interrupt and when setup fails.
 
  Every host program is the stand-in `../hosts/fixture.ssh-stand-in.ts`, and the
- guest SSH client is `fixture.run-commit-guest-ssh-stand-in.ts`.
+ guest SSH client is the shared stand-in
+ `../host-run-commit/fixture.run-commit-guest-ssh-stand-in.ts`.
 
  @module
  */
@@ -62,7 +63,7 @@ const SSH_STAND_IN = join(
  */
 const GUEST_SSH_STAND_IN = join(
   import.meta.dirname,
-  'fixture.run-commit-guest-ssh-stand-in.ts',
+  '../host-run-commit/fixture.run-commit-guest-ssh-stand-in.ts',
 );
 
 /**
