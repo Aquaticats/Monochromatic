@@ -297,7 +297,9 @@ fn processor_time_of_running_program(pid: u32) -> Duration {
             if let Some(value) = text
                 .split_whitespace()
                 .next()
-                .and_then(|word: &str| word.parse::<u64>().ok())
+                .and_then(|word: &str| {
+                    return word.parse::<u64>().ok();
+                })
             {
                 nanoseconds += value;
             }
