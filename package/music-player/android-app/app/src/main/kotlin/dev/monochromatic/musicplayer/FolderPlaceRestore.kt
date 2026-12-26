@@ -290,11 +290,20 @@ internal class FolderPlaceRestore(
         val outcome: RestoreOutcome = chooseRestore(
             question = question,
             uriOfPath = { path ->
-                // Read on the caller's thread, then searched off it: a million rows must not hold the main thread.
-                /** Tracks of the library as the place is asked for. */
-                val tracks: List<Track> = controller.libraryTracks()
-                withContext(Dispatchers.Default) {
-                    tracks.find { track -> track.displayPath == path }?.uri
+                /** Rows of the library, sorted by path, or null when it is held as plain lists. */
+                val rows: PackedTracks? = (controller.listedRows() as? PackedBacked)?.packed
+                if (rows != null) {
+                    // A search in halves: no track is made for a row it passes over.
+                    /** Row of the path, or -1. */
+                    val at: Int = rows.positionOfPath(path)
+                    if (at >= 0) rows.uriAt(at) else null
+                } else {
+                    // Read on the caller's thread, then searched off it.
+                    /** Tracks of the library as the place is asked for. */
+                    val tracks: List<Track> = controller.libraryTracks()
+                    withContext(Dispatchers.Default) {
+                        tracks.find { track -> track.displayPath == path }?.uri
+                    }
                 }
             },
             graceMillis = graceMillis,

@@ -59,6 +59,11 @@ private class SteppedFacade(private val named: Boolean = true) : MusicFolderFaca
         }
     }
 
+    /** Lets the song at [path] have the address [uri] from now on, as a kept list does that arrives later. */
+    fun nameFromNow(path: String, uri: String) {
+        walked[path] = uri
+    }
+
     override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) = Unit
 
     override fun trackUriOf(path: String): String? = if (named) "uri:$path" else walked[path]
@@ -139,6 +144,22 @@ class MusicFolderOpeningPlaceTest {
         assertFalse("a missing place is not answered before the last run", asked.isCompleted)
         facade.hand(run(first = false, last = true, placePath = null))
         assertEquals(null, runBlocking { withTimeout(EARLY_WAIT_MILLIS) { asked.await() } })
+        owner.follow { null }
+    }
+
+    @Test(timeout = 10_000L)
+    fun aPlaceNamedAfterTheFirstRunAnswersAtTheNextRunAndNotAtTheLast() = runBlocking {
+        /** Facade whose provider names no address by path. */
+        val facade = SteppedFacade(named = false)
+        /** Owner under test. */
+        val owner: MusicFolderOwner = ownerOf(facade)
+        /** The place asked for. */
+        val asked = owner.lastPlaceOf(FOLDER)
+        facade.hand(run(first = true, last = false))
+        assertFalse("a place with no address yet waits", asked.isCompleted)
+        facade.nameFromNow(PLACE_PATH, OPAQUE_URI)
+        facade.hand(run(first = false, last = false))
+        assertEquals(OPAQUE_URI, withTimeout(EARLY_WAIT_MILLIS) { asked.await() }?.trackUri)
         owner.follow { null }
     }
 
