@@ -144,9 +144,8 @@ fn scan_with_the_handlers_own_holders(
             mount_points.push(mount.mount_point.clone());
         }
         if mount_points.is_empty()
-            && let Ok(table) = std::fs::read_to_string(
-                records_root.join("self").join("mountinfo").as_path(),
-            )
+            && let Ok(table) =
+                std::fs::read_to_string(records_root.join("self").join("mountinfo").as_path())
         {
             for line in table.lines() {
                 let fields: Vec<&str> = line.split(' ').collect();

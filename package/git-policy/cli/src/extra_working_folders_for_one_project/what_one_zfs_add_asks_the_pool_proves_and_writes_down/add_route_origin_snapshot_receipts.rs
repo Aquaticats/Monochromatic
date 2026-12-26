@@ -210,7 +210,6 @@ pub(super) fn wait_for_the_receipt(
             }
         };
         let pause: std::time::Duration = POLL_INTERVAL.min(left);
-        let _paused: Result<(), _> =
-            run_on_runtime(async move { tokio::time::sleep(pause).await });
+        let _paused: Result<(), _> = run_on_runtime(async move { tokio::time::sleep(pause).await });
     }
 }

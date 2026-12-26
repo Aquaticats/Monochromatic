@@ -240,12 +240,11 @@ fn the_own_mount_points_of(
     records_root: &Path,
     source: &str,
 ) -> Vec<PathBuf> {
-    let table: String = match std::fs::read_to_string(
-        records_root.join("self").join("mountinfo").as_path(),
-    ) {
-        Ok(text) => text,
-        Err(_) => return Vec::new(),
-    };
+    let table: String =
+        match std::fs::read_to_string(records_root.join("self").join("mountinfo").as_path()) {
+            Ok(text) => text,
+            Err(_) => return Vec::new(),
+        };
     let mut mount_points: Vec<PathBuf> = Vec::new();
     for line in table.lines() {
         let fields: Vec<&str> = line.split(' ').collect();

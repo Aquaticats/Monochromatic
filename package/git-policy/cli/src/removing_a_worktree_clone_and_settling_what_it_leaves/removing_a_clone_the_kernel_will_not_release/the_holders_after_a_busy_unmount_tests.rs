@@ -99,8 +99,7 @@ fn a_process_of_another_holder_namespace_with_an_open_folder_is_filed_beside_its
 #[test]
 fn a_holder_by_an_open_folder_is_named_when_the_scan_lacks_its_own_namespace() {
     let records: PathBuf = fixture("busy-scan-own-open-folder");
-    std::fs::create_dir_all(records.join("self").join("ns"))
-        .expect("the fixture self folder");
+    std::fs::create_dir_all(records.join("self").join("ns")).expect("the fixture self folder");
     std::os::unix::fs::symlink("mnt:[1]", records.join("self").join("ns").join("mnt"))
         .expect("the fixture self namespace link");
     std::fs::write(
@@ -122,5 +121,8 @@ fn a_holder_by_an_open_folder_is_named_when_the_scan_lacks_its_own_namespace() {
     };
     let named: HolderScan = scan_with_the_handlers_own_holders(&scan, records.as_path());
     assert_eq!(named.holders.len(), 1, "{:?}", named.holders);
-    assert_eq!(named.holders[0].task, records.join("501").join("task").join("501"));
+    assert_eq!(
+        named.holders[0].task,
+        records.join("501").join("task").join("501")
+    );
 }

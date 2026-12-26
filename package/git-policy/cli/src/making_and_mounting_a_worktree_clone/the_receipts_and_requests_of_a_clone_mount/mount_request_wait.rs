@@ -226,10 +226,7 @@ fn read_the_open_round(
         .next()
         .and_then(|one| one.parse::<f64>().ok())
     else {
-        return RoundRead::Unread(format!(
-            "{} held no seconds figure",
-            uptime_path.display()
-        ));
+        return RoundRead::Unread(format!("{} held no seconds figure", uptime_path.display()));
     };
     let uptime_nanos: i128 = (seconds * 1_000_000_000.0) as i128;
     let pools = match std::fs::read_dir(kstat_root) {
@@ -251,7 +248,10 @@ fn read_the_open_round(
         let text: String = match std::fs::read_to_string(txgs_path.as_path()) {
             Ok(text) => text,
             Err(error) => {
-                unread = Some(format!("{} could not be read ({error})", txgs_path.display()));
+                unread = Some(format!(
+                    "{} could not be read ({error})",
+                    txgs_path.display()
+                ));
                 continue;
             }
         };
@@ -298,7 +298,12 @@ fn the_root_half_runs(
 ) -> Result<bool, String> {
     let listing = match std::fs::read_dir(proc_root) {
         Ok(listed) => listed,
-        Err(error) => return Err(format!("{} could not be listed ({error})", proc_root.display())),
+        Err(error) => {
+            return Err(format!(
+                "{} could not be listed ({error})",
+                proc_root.display()
+            ));
+        }
     };
     for entry in listing {
         let Ok(entry) = entry else {
@@ -344,7 +349,10 @@ pub fn read_the_requests_liveness(liveness: &TheRequestsLiveness<'_>) -> Livenes
     if pool_writing.is_some() || root_running {
         let mut parts: Vec<String> = Vec::new();
         if let Some(age) = pool_writing {
-            parts.push(format!("the pool is still writing (its open write round has run {} s)", age.as_secs()));
+            parts.push(format!(
+                "the pool is still writing (its open write round has run {} s)",
+                age.as_secs()
+            ));
         }
         if root_running {
             parts.push(String::from("the root half is still running its pass"));
@@ -354,8 +362,12 @@ pub fn read_the_requests_liveness(liveness: &TheRequestsLiveness<'_>) -> Livenes
         };
     }
     let pool_word: String = match &round {
-        RoundRead::Unread(said) => format!("The pool's write round could not be read ({said}), so it did not keep the wait going"),
-        RoundRead::Quiet | RoundRead::OpenFor(_) => String::from("The pool's write round is not open"),
+        RoundRead::Unread(said) => format!(
+            "The pool's write round could not be read ({said}), so it did not keep the wait going"
+        ),
+        RoundRead::Quiet | RoundRead::OpenFor(_) => {
+            String::from("The pool's write round is not open")
+        }
     };
     let root_word: String = match root_half {
         Ok(true) => String::from("the root half is still running its pass"),
@@ -532,7 +544,14 @@ pub async fn wait_for_answer(
     request: &MountRequest,
     deadline: Duration,
 ) -> Result<CloneMountReceipt, WaitRefusal> {
-    return wait_for_bounded_answer(folder, request, deadline, None, &TheRequestsLiveness::dead()).await;
+    return wait_for_bounded_answer(
+        folder,
+        request,
+        deadline,
+        None,
+        &TheRequestsLiveness::dead(),
+    )
+    .await;
 }
 
 /// What:
@@ -555,8 +574,14 @@ pub async fn wait_for_answer_while_alive(
     request: &MountRequest,
     deadline: Duration,
 ) -> Result<CloneMountReceipt, WaitRefusal> {
-    return wait_for_recorded_answer_while_alive(folder, request, deadline, None, &TheRequestsLiveness::live())
-        .await;
+    return wait_for_recorded_answer_while_alive(
+        folder,
+        request,
+        deadline,
+        None,
+        &TheRequestsLiveness::live(),
+    )
+    .await;
 }
 
 /// What:
@@ -575,7 +600,14 @@ pub(crate) async fn wait_for_recorded_answer(
     deadline: Duration,
     pending: Option<RecordedWait>,
 ) -> Result<CloneMountReceipt, WaitRefusal> {
-    return wait_for_bounded_answer(folder, request, deadline, pending, &TheRequestsLiveness::dead()).await;
+    return wait_for_bounded_answer(
+        folder,
+        request,
+        deadline,
+        pending,
+        &TheRequestsLiveness::dead(),
+    )
+    .await;
 }
 
 /// What:
@@ -692,16 +724,14 @@ async fn wait_for_bounded_answer(
         }
         let left: Duration = match remaining(started.elapsed(), deadline) {
             Some(left) => left,
-            None => {
-                match read_the_requests_liveness(liveness) {
-                    LivenessRead::Alive {
-                        ..
-                    } => MOUNT_REQUEST_POLL_INTERVAL,
-                    LivenessRead::NotAlive {
-                        why,
-                    } => return Err(timeout_report(request, last, deadline, why)),
-                }
-            }
+            None => match read_the_requests_liveness(liveness) {
+                LivenessRead::Alive {
+                    ..
+                } => MOUNT_REQUEST_POLL_INTERVAL,
+                LivenessRead::NotAlive {
+                    why,
+                } => return Err(timeout_report(request, last, deadline, why)),
+            },
         };
         tokio::time::sleep(MOUNT_REQUEST_POLL_INTERVAL.min(left)).await;
     }

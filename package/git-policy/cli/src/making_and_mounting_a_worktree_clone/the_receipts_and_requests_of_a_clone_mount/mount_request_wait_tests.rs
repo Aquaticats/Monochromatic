@@ -495,12 +495,14 @@ fn a_liveness_probe(
         format!("{uptime_seconds:.2} {uptime_seconds:.2}\n"),
     )
     .expect("the stand-in uptime is written");
-    let birth_nanos: i128 = ((uptime_seconds - round_age_seconds.unwrap_or(0.0)) * 1_000_000_000.0) as i128;
-    let txgs: String = format!(
-        "txg birth state\n1 {birth_nanos} O 0 0 0 0 0 0 0 0 0\n"
-    );
-    std::fs::write(kstat_root.join("one").join("txgs").as_path(), txgs.as_bytes())
-        .expect("the stand-in txgs file is written");
+    let birth_nanos: i128 =
+        ((uptime_seconds - round_age_seconds.unwrap_or(0.0)) * 1_000_000_000.0) as i128;
+    let txgs: String = format!("txg birth state\n1 {birth_nanos} O 0 0 0 0 0 0 0 0 0\n");
+    std::fs::write(
+        kstat_root.join("one").join("txgs").as_path(),
+        txgs.as_bytes(),
+    )
+    .expect("the stand-in txgs file is written");
     return root;
 }
 
@@ -646,11 +648,8 @@ fn an_unreadable_pool_record_ends_the_wait_and_says_so() {
     let stand_in: PathBuf = fixture("wait-unreadable-txgs");
     let proc_root: PathBuf = stand_in.join("proc");
     std::fs::create_dir_all(proc_root.as_path()).expect("the stand-in /proc is made");
-    std::fs::write(
-        proc_root.join("uptime").as_path(),
-        "100.00 100.00\n",
-    )
-    .expect("the stand-in uptime is written");
+    std::fs::write(proc_root.join("uptime").as_path(), "100.00 100.00\n")
+        .expect("the stand-in uptime is written");
     let kstat_root: PathBuf = stand_in.join("no-such-kstat");
     let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
         kstat_root: kstat_root.as_path(),
