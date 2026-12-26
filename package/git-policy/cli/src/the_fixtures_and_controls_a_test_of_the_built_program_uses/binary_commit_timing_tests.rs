@@ -41,6 +41,7 @@ use super::wait_notice::{
     watch_notices,
 };
 use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service_start::LogInMemory;
 use crate::support_fixture_service::{
     Fixture,
     kill_with_everything_it_started,
@@ -2369,7 +2370,11 @@ fn a_removal_that_does_not_answer_does_not_hold_the_end_of_a_stopped_service() {
     let fixture: Fixture = fixture("timing-removal-given-up");
     let repo: PathBuf = base_repository(&fixture);
     let name: String = format!("timing-removal-given-up-{}", std::process::id());
-    let places: Places = places_for(&fixture, name.as_str(), &repo);
+    let log_in_memory: LogInMemory = LogInMemory::new();
+    let places: Places = Places {
+        log: log_in_memory.path(),
+        ..places_for(&fixture, name.as_str(), &repo)
+    };
     let instance: String = instance_argument(&repo);
     let park: PathBuf = fixture.root.join("making-park");
     let mut service: Held = spawn_service_with_environment(
