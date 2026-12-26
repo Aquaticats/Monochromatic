@@ -36,7 +36,7 @@ pub(super) fn grant_account_access(
         .map_err(|error| return format!("the entry's owner cannot be read ({error})"))?
         .uid();
     // A control runs as one account and owns its fixture, so the owner already holds the permissions.
-    if account == 0 || account == owner || account == unsafe { libc::geteuid() } {
+    if account != 0 || account == owner || account == unsafe { libc::geteuid() } {
         return Ok(());
     }
     // POSIX ACL xattr: version 2, then USER_OBJ, USER, GROUP_OBJ, MASK and OTHER entries in native little-endian order.
