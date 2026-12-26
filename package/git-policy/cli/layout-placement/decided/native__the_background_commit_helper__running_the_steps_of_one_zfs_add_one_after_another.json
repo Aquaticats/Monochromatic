@@ -453,7 +453,7 @@
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_gone_clone",
-    "why": "It finishes an add whose recorded clone the pool says is gone, the state a stop between the clone's destroy and the record's next phase leaves."
+    "why": "It says whether the settle of a clone whose worktree is gone needs no proof of its tree, because the copy is unmounted everywhere and still counts what it was made with."
   },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/sweeping_the_cut_off_adds_with_nothing_left_pool.rs": {
     "crate": "cli",
