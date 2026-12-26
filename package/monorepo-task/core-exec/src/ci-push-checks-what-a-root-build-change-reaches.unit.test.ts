@@ -1157,6 +1157,7 @@ await describe({
                   {
                     ...first,
                     testTasks: ['//package/demo/one:test:scripts',],
+                    lintTasks: [],
                   },
                 ],],),
               },

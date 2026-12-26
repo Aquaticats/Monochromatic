@@ -1,8 +1,11 @@
 /**
- Which lint tasks of a crate no job has to run by name, because Clippy of the same crate does all they do.
+ Which lint tasks of a crate no job has to run by name, because Clippy of the same crate or another task a job runs does
+ all they do.
 
  `cargo check` compiles what `cargo clippy` compiles before it looks at it, so a crate's `lint.types` finds nothing its
- `lint.clippy` does not find. A task that only starts tasks a job runs is covered as well.
+ `lint.clippy` does not find. A task that only starts tasks a job runs is covered as well, and so is one whose bodies do
+ the same work as a lint task a job runs or whose inline Node script only runs Cargo `check` or `clippy` through
+ `runCargo`.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 
@@ -14,6 +17,7 @@ import {
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
 import { bodiesOf, } from './ci-push-checks-test-tasks.ts';
+import { givenByBlock, } from './package-test-kinds-tasks.ts';
 
 //region Constants
 
@@ -21,6 +25,11 @@ import { bodiesOf, } from './ci-push-checks-test-tasks.ts';
  The runnable that starts Cargo.
  */
 const CARGO_RUNNABLE = '//:cargo';
+
+/**
+ The runnable of a target that runs Node.
+ */
+const NODE_RUNNABLE = '//:node';
 
 /**
  The commands of Cargo whose work Clippy does.
@@ -40,6 +49,86 @@ const LINT_FAMILY = 'lint';
 //region The covered tasks
 
 /**
+ One body's work, as its kind, runnable and words, so two bodies that run the same program are one signature.
+
+ @param body - the target that does the work
+
+ @returns the signature
+
+ @example
+ ```ts
+ signatureOf({ body });
+ ```
+ */
+function signatureOf(body: BuildTarget,): string {
+  /**
+   What the body is given, including its inline scripts.
+   */
+  const given = givenByBlock({ block: body.text, },);
+  return [
+    body.kind,
+    body.runnable,
+    JSON.stringify(given.groups,),
+    JSON.stringify(given.scripts,),
+  ].join('\0',);
+}
+
+/**
+ The Cargo subcommands an inline Node script calls through the cargo helpers `givenByBlock` reads, or none when it calls
+ none.
+
+ @param body - the target that does the work
+
+ @returns each subcommand, none when the script calls no cargo helper
+
+ @example
+ ```ts
+ cargoCommandsOf({ body });
+ ```
+ */
+function cargoCommandsOf(body: BuildTarget,): readonly string[] {
+  if ((body.kind !== 'adhoc_tool') || (body.runnable !== NODE_RUNNABLE)) return [];
+  /**
+   What the target is given, including its inline scripts.
+   */
+  const given = givenByBlock({ block: body.text, },);
+  /**
+   The commands found.
+   */
+  const commands: string[] = [];
+  /**
+   The host Cargo call, which builds or runs the check on the host instead of in a container of its own.
+   */
+  const call = 'runCargo([';
+  for (const script of given.scripts) {
+    let at = script.indexOf(call,);
+    while (at !== (-1)) {
+      let start = at + call.length;
+      while ((script[start] === ' ') || (script[start] === '\n')) start += 1;
+      /**
+       The quote that opens the subcommand.
+       */
+      const quote = script[start];
+      if ((quote === '\'') || (quote === '"')) {
+        /**
+         Where the literal ends.
+         */
+        const end = script.indexOf(
+          quote,
+          start + 1,
+        );
+        if ((end !== (-1)) && (script.slice(start + 1, end,) !== '')) commands.push(script.slice(start + 1, end,),);
+      }
+      at = script.indexOf(
+        call,
+        at + call.length,
+      );
+    }
+  }
+  return commands;
+}
+
+/**
  Whether one body of a lint task does nothing a job does not do already.
 
  @param body - the target that does the work
@@ -48,23 +137,38 @@ const LINT_FAMILY = 'lint';
 
  @param isRun - whether a job runs an address, or an earlier look found it covered
 
+ @param runSignatures - the signatures of every body a job runs
+
  @returns whether it is covered
 
  @example
  ```ts
- isCoveredBody({ body, folder: 'package/a/core-rust', isRun: () => false });
+ isCoveredBody({ body, folder: 'package/a/core-rust', isRun: () => false, runSignatures: new Set() });
  ```
  */
 function isCoveredBody({
   body,
   folder,
   isRun,
+  runSignatures,
 }: {
   readonly body: BuildTarget;
   readonly folder: string;
   readonly isRun: (address: string,) => boolean;
+  readonly runSignatures: ReadonlySet<string>;
 },): boolean {
+  if (runSignatures.has(signatureOf(body,),)) return true;
   if (body.runnable === CARGO_RUNNABLE) return COMMANDS_CLIPPY_COVERS.has(body.args[0] ?? '',);
+  /**
+   The Cargo subcommands an inline script calls.
+   */
+  const cargoCommands = cargoCommandsOf(body,);
+  if (
+    (cargoCommands.length > 0)
+    && cargoCommands.every(function isCoveredCommand(command: string,): boolean {
+      return COMMANDS_CLIPPY_COVERS.has(command,);
+    },)
+  ) return true;
   return (body.invokes.length > 0) && body.invokes
     .every(function isRunAlready(address: string,): boolean {
       /**
@@ -108,6 +212,29 @@ export function lintTasksClippyCovers({
    */
   const covered = new Set<string>();
   /**
+   The signatures of every body a job runs, so a task that does the same work as one is covered.
+   */
+  const runSignatures = new Set<string>();
+  for (const address of run) {
+    /**
+     The address as a folder and a name.
+     */
+    const at = addressOf({
+      from: '',
+      address,
+    },);
+    if (at.name.split('.',)[0] !== LINT_FAMILY) continue;
+    /**
+     The folder's targets.
+     */
+    const targets = targetsOf(at.folder,);
+    if (!targets.has(at.name,)) continue;
+    for (const body of bodiesOf({
+      targets,
+      name: at.name,
+    },)) runSignatures.add(signatureOf(body,),);
+  }
+  /**
    Whether a job runs an address or it is covered.
 
    @param address - the address
@@ -150,6 +277,7 @@ export function lintTasksClippyCovers({
               body,
               folder,
               isRun,
+              runSignatures,
             },);
           },)
         ) covered.add(`//${folder}:${name}`,);

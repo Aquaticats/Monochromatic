@@ -17,6 +17,11 @@ export {
   isPackageJobTaskName,
   isTestTaskName,
   lintAndInspectTaskNamesOf,
+  ownTargetsRunBy,
+  oxlintTaskNamesOf,
+  runsNode,
+  runsOxlint,
+  runsRepositoryLinter,
   runsRust,
   testTaskNamesOf,
 } from './ci-push-checks-test-tasks.ts';
