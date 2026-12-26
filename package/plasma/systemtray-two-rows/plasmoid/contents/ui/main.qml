@@ -214,8 +214,6 @@ PlasmoidItem {
 
     // Rebinds `tasksGrid` cell height and implicit width to two rows and reclaims tray margins.
     function applyTwoRowOverrides() {
-        const plantedUntil = Date.now() + 600;
-        while (Date.now() < plantedUntil) {}
         const layout = root.findPanelLayout();
         if (!layout) {
             return false;
