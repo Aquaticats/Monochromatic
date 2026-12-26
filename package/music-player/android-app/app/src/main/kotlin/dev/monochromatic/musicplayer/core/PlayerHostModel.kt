@@ -120,16 +120,6 @@ data class TemplatePreviewTrack(
 // ```
 /** Pure rules the player host applies to the library, Search results, and template texts. */
 object PlayerHostModel {
-    // What:     `private const val EXTENSION_SEPARATOR: Char = '.'` separates a file name from its extension.
-    // Why:      The `ext` field is the text after the last dot, and a dot at the start marks a hidden file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const EXTENSION_SEPARATOR = ".";
-    // ```
-    /** Separator between a file name and its extension. */
-    private const val EXTENSION_SEPARATOR: Char = '.'
-
     // What:     `fun libraryTracksFrom(uris, pages): List<Track>` rebuilds every library track in load order.
     // Why:      The controller keeps the URIs in load order and the display paths only inside the pages, so the
     //           page entries' load indices link the two.
@@ -413,7 +403,7 @@ object PlayerHostModel {
         lengthSec: Double?,
         measure: TrackMeasure? = null,
     ): PlayingTrackFields = PlayingTrackFields(
-        track = trackFieldsOf(displayPath = displayPath, lengthSec = lengthSec, measure = measure),
+        track = trackFieldsFor(displayPath = displayPath, measure = measure, lengthSec = lengthSec),
         placeInFolder = placeInFolder,
         tracksInFolder = tracksInFolder,
     )
@@ -464,51 +454,4 @@ object PlayerHostModel {
     // ```
     /** The duration when it is positive, or null when the duration is not known yet. */
     private fun lengthOf(durationSec: Double): Double? = if (durationSec > 0.0) durationSec else null
-
-    // What:     `private fun trackFieldsOf(...)` gathers the template fields of one track from its display path.
-    // Why:     The playing template needs the same fields as a track row, and the exact peak comes from the track's
-    //           measure.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function trackFieldsOf(path: string, len?: number, measure?: TrackMeasure): TrackFields { /* title, file, ext,
-    //   folder, path, peak */ }
-    // ```
-    /** Builds the template fields of one track from its display path, its duration, and its exact peak. */
-    private fun trackFieldsOf(displayPath: String, lengthSec: Double?, measure: TrackMeasure?): TrackFields {
-        /** File name, which is the last segment of the display path. */
-        val fileName: String = displayPath.substringAfterLast(PATH_SEPARATOR_CHAR)
-        /** Folder path that holds the file, empty for a file at the library root. */
-        val parentPath: String = displayPath.substringBeforeLast(PATH_SEPARATOR_CHAR, "")
-        /** Innermost folder name, which is the last segment of the parent path. */
-        val folderName: String = parentPath.substringAfterLast(PATH_SEPARATOR_CHAR)
-        /** File name without its extension, which the row title shows too. */
-        val title: String = trackTitleFor(displayPath)
-        return TrackFields(
-            title = title,
-            file = title,
-            ext = extensionOf(fileName),
-            folder = folderName,
-            path = displayPath,
-            len = lengthSec,
-            peak = measurePeakText(measure),
-        )
-    }
-
-    // What:     `private fun extensionOf(fileName: String): String` returns the extension without its dot.
-    // Why:      The `ext` field shows the text after the last dot, and a leading dot marks a hidden file with none.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const extensionOf = (name: string) => (name.lastIndexOf(".") > 0 ? name.slice(name.lastIndexOf(".") + 1) : "");
-    // ```
-    /** Extension of a file name without its dot, or an empty text when the name has none. */
-    private fun extensionOf(fileName: String): String {
-        /** Position of the last dot in the file name, where a dot at the start marks a hidden file. */
-        val dotIndex: Int = fileName.lastIndexOf(EXTENSION_SEPARATOR)
-        if (dotIndex <= 0) {
-            return ""
-        }
-        return fileName.substring(dotIndex + 1)
-    }
 }

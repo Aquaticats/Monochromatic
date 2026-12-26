@@ -150,21 +150,28 @@ private fun extensionOf(fileName: String): String {
     return fileName.substring(dotIndex + 1)
 }
 
-// What:     `private fun trackFieldsFor(displayPath: String): TrackFields` gathers the template fields of one track.
-// Why:      The supporting line reads its fields from `TrackFields`, and duration and true peak are unknown per row,
-//           so both are passed as null.
+// What:     `internal fun trackFieldsFor(displayPath: String, measure: TrackMeasure?, folderOverride: String?,
+//           lengthSec: Double?)` gathers the template fields of one track.
+// Why:      Row supporting lines and the playing track's deck line read the same fields, so both call this one owner;
+//           `lengthSec` lets the deck pass a length it already knows, and otherwise the measure's duration stands in.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function trackFieldsFor(displayPath: string, measure?: TrackMeasure): TrackFields {
-//   return { title, file: title, ext, folder, path: displayPath, len: measure?.durationSec, peak: peakText(measure) };
+// function trackFieldsFor(displayPath: string, measure?: TrackMeasure, folderOverride?: string,
+//   lengthSec = measure?.durationSec): TrackFields {
+//   return { title, file: title, ext, folder, path: displayPath, len: lengthSec, peak: peakText(measure) };
 // }
 // ```
 /**
  * Builds the template fields of one track from its display path, with duration and exact peak taken from its measure.
  * `folderOverride` replaces the folder the display path would give, and an empty string means no folder is known.
  */
-private fun trackFieldsFor(displayPath: String, measure: TrackMeasure?, folderOverride: String? = null): TrackFields {
+internal fun trackFieldsFor(
+    displayPath: String,
+    measure: TrackMeasure?,
+    folderOverride: String? = null,
+    lengthSec: Double? = measure?.durationSec,
+): TrackFields {
     /** The file name, which is the last segment of the display path. */
     val fileName: String = displayPath.substringAfterLast(PATH_SEPARATOR_CHAR)
     /** The folder path that holds the file, empty for a file at the library root. */
@@ -181,7 +188,7 @@ private fun trackFieldsFor(displayPath: String, measure: TrackMeasure?, folderOv
         ext = extensionOf(fileName),
         folder = folderName,
         path = displayPath,
-        len = measure?.durationSec,
+        len = lengthSec,
         peak = measurePeakText(measure),
     )
 }
