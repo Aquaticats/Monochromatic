@@ -38,9 +38,12 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_d
     filesystem_kind,
 };
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitRequest,
+};
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::filesystem_path;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::read_ignored_roots;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::the_designs_datasets_in_the_mount_table::{
     the_checkout_dataset_at,
@@ -226,14 +229,35 @@ pub fn ignored_roots_only_in_the_linked_worktree(
     linked_root: &Path,
     main_root: &Path,
 ) -> Result<Vec<Vec<u8>>, String> {
-    let linked: Vec<Vec<u8>> =
-        read_ignored_roots(context, linked_root, &[]).map_err(|error| return error.0)?;
+    let request: GitRequest = GitRequest {
+        cwd: linked_root.to_path_buf(),
+        arguments: vec![
+            "ls-files".into(),
+            "--others".into(),
+            "--ignored".into(),
+            "--exclude-standard".into(),
+            "--directory".into(),
+            "-z".into(),
+        ],
+        without_prefix: true,
+        ..GitRequest::default()
+    };
+    let output = run_git(context, &request).map_err(|error| return error.0)?;
+    if output.code != Some(0) {
+        return Err(format!(
+            "Git could not list the linked worktree's ignored roots: {}",
+            String::from_utf8_lossy(output.stderr.as_slice())
+        ));
+    }
     let mut missing: Vec<Vec<u8>> = Vec::new();
-    for root in linked {
-        let at_main =
-            filesystem_path(main_root, root.as_slice()).map_err(|error| return error.0)?;
+    for field in output.stdout.split(|byte| return *byte == 0u8) {
+        if field.is_empty() {
+            continue;
+        }
+        let root: &[u8] = field.strip_suffix(b"/").unwrap_or(field);
+        let at_main = filesystem_path(main_root, root).map_err(|error| return error.0)?;
         if !at_main.exists() {
-            missing.push(root);
+            missing.push(root.to_vec());
         }
     }
     return Ok(missing);
