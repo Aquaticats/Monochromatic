@@ -1106,6 +1106,22 @@ fn an_ejected_drive_back_under_another_path_keeps_a_playing_second_songs_place()
     assert_the_place_is_kept(&mut rig, &now.join(SECOND_TRACK));
 }
 
+/// A planted failing test for the branch Windows and Mac workflow trial,
+/// removed after the red run.
+#[test]
+#[cfg(windows)]
+fn planted_failing_test_on_windows() {
+    panic!("planted failing test for the branch workflow trial on Windows");
+}
+
+/// A planted failing test for the branch Windows and Mac workflow trial,
+/// removed after the red run.
+#[test]
+#[cfg(target_os = "macos")]
+fn planted_failing_test_on_macos() {
+    panic!("planted failing test for the branch workflow trial on macOS");
+}
+
 /// A paused second song of an ejected drive keeps its place when the drive is back under another path.
 #[test]
 fn an_ejected_drive_back_under_another_path_keeps_a_paused_second_songs_place() {
