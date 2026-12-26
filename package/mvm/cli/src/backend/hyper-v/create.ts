@@ -609,6 +609,7 @@ export function deadlineDestroyScript({
     `param([string]$MachineId = ${powerShellSingleQuoted(machineId,)})`,
     `$mvmFolder = ${powerShellSingleQuoted(folder,)}`,
     `$mvmNotesPath = ${powerShellSingleQuoted(notesPath,)}`,
+    'Set-Location -LiteralPath (Split-Path -Parent $mvmFolder)',
     '$ErrorActionPreference = \'SilentlyContinue\'',
     'for ($mvmTry = 0; $mvmTry -lt 40; $mvmTry += 1) {',
     '  $mvmTaskVm = Get-VM -Id $MachineId -ErrorAction SilentlyContinue',
