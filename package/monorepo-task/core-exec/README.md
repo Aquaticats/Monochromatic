@@ -5848,6 +5848,8 @@ Each is a quick check in `src/ci-push-checks-catalogue.data.ts` with the paths i
 its own marker,
 one step,
 one record step and one quick-job output.
+`//:lint.skills` is a `run_shell_command` target,
+so its step runs `pants --no-pantsd run //:lint.skills`.
 `//:lint.chromapm-cache-folder-names` reads every tracked file and runs on every push.
 The others start when their reads change:
 `AGENTS.md`,

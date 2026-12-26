@@ -783,7 +783,7 @@ jobs:
         id: lint-skills
         if: ${{ !cancelled() && needs.plan.outputs.check-lint-skills-runs == 'true' }}
         continue-on-error: true
-        run: pants --no-pantsd export-codegen //:lint.skills
+        run: pants --no-pantsd run //:lint.skills
       - name: record lint-skills ci-push-checks-lint-skills-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-lint-skills-record == 'on-success' && steps.lint-skills.outcome == 'success' }}
         run: echo Every SKILL.md frontmatter block passed at this commit

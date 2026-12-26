@@ -1093,7 +1093,9 @@ await describe({
                 return (step.fields.get('id',) ?? '') === id;
               },);
               expect(checkAt,).toBeGreaterThan(prepareAt,);
-              expect(steps[checkAt]?.fields.get('run',),).toBe(`pants --no-pantsd export-codegen ${task}`,);
+              expect(steps[checkAt]?.fields.get('run',),).toBe(
+                `pants --no-pantsd ${id === 'lint-skills' ? 'run' : 'export-codegen'} ${task}`,
+              );
               /**
                The record step the check follows.
                */

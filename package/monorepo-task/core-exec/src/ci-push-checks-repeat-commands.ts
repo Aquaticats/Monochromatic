@@ -93,7 +93,7 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'lint-skills',
-    'pants --no-pantsd export-codegen //:lint.skills',
+    'pants --no-pantsd run //:lint.skills',
   ],
   [
     'plugin-bundles',
