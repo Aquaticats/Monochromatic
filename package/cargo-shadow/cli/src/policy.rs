@@ -150,6 +150,42 @@ pub fn release_age_problems(
     )];
 }
 
+/// What:
+/// `pub(crate) fn way_back_to_an_older_release() -> &'static str` is the one text that says how to go back to an older release by moving the trust base.
+/// Why:
+/// The release-age finding is shared by frozen and local commands,
+/// and only a local command can set a release aside.
+/// The frozen install and the indirect `--precise` refusal add this text where a local command can act on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wayBackToAnOlderRelease = (): string => 'If the release-age rule refuses ...';
+/// ```
+pub(crate) fn way_back_to_an_older_release() -> &'static str {
+    return "If the release-age rule refuses the locked release and an older release fits the manifests, set CARGO_SHADOW_TRUST_BASE to a commit whose Cargo.lock does not hold it (a commit in this repository where the crate root's Cargo.lock has no entry for that version; find one before the commit that added it with `git log -- <path-to-Cargo.lock>` and inspect `git show <commit>:<path-to-Cargo.lock>`), then run a non-frozen cargo command such as `cargo check` (or `cargo-shadow install` without `--frozen-lockfile`, outside CI): the local install sets it aside for the newest older release that passes and fits. It works only when a local command may change the lockfile and an older release fits; if another requirement needs the young release or no older release fits, the refusal stands.";
+}
+
+/// What:
+/// `pub(crate) fn add_way_back_to_release_age_findings(problems: &mut [String])` appends `way_back_to_an_older_release` to every release-age finding.
+/// Why:
+/// A frozen refusal prints only the finding text `release_age_problems` wrote,
+/// so the advice has to be added there and nowhere the shared function is used for candidate checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const addWayBackToReleaseAgeFindings = (problems: string[]): void => {
+///   for (const problem of problems) if (problem.includes('passes minimumReleaseAge')) problem += ' ' + wayBackToAnOlderRelease();
+/// };
+/// ```
+pub(crate) fn add_way_back_to_release_age_findings(problems: &mut [String]) {
+    for problem in problems {
+        if problem.contains("passes minimumReleaseAge") {
+            problem.push(' ');
+            problem.push_str(way_back_to_an_older_release());
+        }
+    }
+}
+
 /// Whether a version number is a prerelease (a `-` before any `+build` part).
 fn is_prerelease(version: &str) -> bool {
     let without_build: &str = version.split('+').next().unwrap_or("");
