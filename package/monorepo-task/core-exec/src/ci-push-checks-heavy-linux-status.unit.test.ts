@@ -818,8 +818,8 @@ async function runLoops({
 /**
  One run of the comparison program, given what the plan answered and what the jobs gave.
 
- @param options - the fixture, the plan's answers, each heavy Linux job's outputs, and the conclusions of the quick job
-   and of the heavy Linux jobs, `success` for a job none is given for
+ @param options - the fixture, the plan's answers, each heavy Linux job's outputs, and the conclusions of the plan and
+   quick jobs and of the heavy Linux jobs, `success` for a job none is given for
 
  @returns the program's status, its standard output and its standard error
 
@@ -833,6 +833,8 @@ async function runStatus({
   plan,
   outputsByJob,
   quickResult,
+  planResult = 'success',
+  quickOutputs = {},
   resultByJob = new Map(),
   extraEnvironment = {},
 }: {
@@ -840,6 +842,8 @@ async function runStatus({
   readonly plan: Readonly<Record<string, string>>;
   readonly outputsByJob: ReadonlyMap<string, Readonly<Record<string, string>>>;
   readonly quickResult: string;
+  readonly planResult?: string;
+  readonly quickOutputs?: Readonly<Record<string, string>>;
   readonly resultByJob?: ReadonlyMap<string, string>;
   readonly extraEnvironment?: Readonly<Record<string, string>>;
 },): Promise<{
@@ -876,7 +880,9 @@ async function runStatus({
       env: {
         ...environmentOf({ fixture, },),
         PLAN: JSON.stringify(plan,),
+        PLAN_RESULT: planResult,
         QUICK_RESULT: quickResult,
+        QUICK_OUTPUTS: JSON.stringify(quickOutputs,),
         ...heavyJobs,
         ...otherJobs,
         ...extraEnvironment,
@@ -1122,6 +1128,43 @@ await describe({
         },);
         expect(status.status,).toBe(1,);
         expect(status.stderr,).toContain(`::error::quick ended "${FAILED}"`,);
+        expect(status.stderr,).toContain('No check is called failed, yet a job did not pass',);
+        expect(status.stdout,).not.toContain('did not pass:',);
+        for (const id of selected) {
+          expect(status.stdout,).toContain(`passed     ${id}:`,);
+        }
+      },
+    },),
+    it({
+      name: 'names the plan job\'s own failure, which no check\'s outcome carries, and calls the commit red on it alone',
+      fn: async () => {
+        await using fixture = await createFixture();
+        /**
+         The task ids the loop selected.
+         */
+        const selected = TASKS.map(function idOf(task: SubsetTask,): string {
+          return task.id;
+        },);
+        /**
+         Each job's loop, with every task passing.
+         */
+        const loops = await runLoops({
+          fixture,
+          selected,
+          failingTask: '',
+        },);
+        /**
+         The last job's own answer, with the plan job red and every check green.
+         */
+        const status = await runStatus({
+          fixture,
+          plan: planOf({ selected, },),
+          outputsByJob: loops.outputsByJob,
+          quickResult: 'success',
+          planResult: FAILED,
+        },);
+        expect(status.status,).toBe(1,);
+        expect(status.stderr,).toContain(`::error::plan ended "${FAILED}"`,);
         expect(status.stderr,).toContain('No check is called failed, yet a job did not pass',);
         expect(status.stdout,).not.toContain('did not pass:',);
         for (const id of selected) {

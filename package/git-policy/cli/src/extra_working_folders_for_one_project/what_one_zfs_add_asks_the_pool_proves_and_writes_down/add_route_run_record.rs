@@ -44,6 +44,17 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     claim_generation_of,
     home_folder,
 };
+/// Import the question whether a dataset is a clone an add gave up.
+/// What:
+///  `is_a_given_up_clone` asks the records the commit service works from.
+/// Why:
+///  A clone set aside keeps its dataset name until the service removes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isAGivenUpClone } from './given_up_clone_records';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
 use std::ffi::OsString;
 
 /// The generation the claim this process holds took.
@@ -156,9 +167,11 @@ pub(crate) fn resume_the_record(
 ///  The clone dataset name a new add takes:
 ///  the usual `<container>/<slot>`,
 ///  or a name carrying the add nonce's first 12 hex digits when an earlier
-///  clone of the same slot is still owed at the usual name.
+///  clone of the same slot is still owed at the usual name,
+///  or stands there set aside for the commit service.
 /// Why:
-///  The old dataset cannot be renamed or destroyed while a program holds its copy,
+///  The old dataset cannot be renamed,
+///  nor destroyed while a program holds its copy or before the service looked through it,
 ///  and a new worktree of the same name must be a clone again.
 ///
 /// In TS you'd write (pseudocode):
@@ -175,9 +188,13 @@ pub(crate) fn the_clone_dataset_for_a_new_add(
         None,
         proposed.as_str(),
     );
-    if let Ok(Some(found)) = old_plan
-        && found.head == crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::PlanHeadWord::Owed
-    {
+    // `matches!` answers whether the value has that shape.
+    let owed: bool = matches!(
+        old_plan,
+        Ok(Some(found))
+            if found.head == crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::PlanHeadWord::Owed
+    );
+    if owed || is_a_given_up_clone(route.common_dir.as_path(), proposed.as_str()) {
         return format!(
             "{}/{}-{}",
             route.container_dataset,

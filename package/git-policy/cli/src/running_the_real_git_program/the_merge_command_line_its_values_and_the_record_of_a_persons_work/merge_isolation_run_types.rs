@@ -198,6 +198,20 @@ pub struct MergeConfig {
     pub deferred: bool,
 }
 
+/// One path kept whole because its bytes are an earlier commit's content the merge would have marked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KeptStalePath = { path: Uint8Array; shortCommit: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct KeptStalePath {
+    /// Repository-relative path bytes.
+    pub path: Vec<u8>,
+    /// The earlier commit's short name.
+    pub short_commit: String,
+}
+
 /// What the apply step needs to know about the merge it applies.
 pub struct Plan<'a> {
     /// The command line.
@@ -222,6 +236,8 @@ pub struct Plan<'a> {
     /// so this command applies nothing and a later command applies the saved merge.
     /// Crate-visible because that merge's own record is not part of this library's published surface.
     pub(crate) an_open_merge: Option<&'a AnOpenMerge>,
+    /// Paths kept whole because carrying them would write conflict markers.
+    pub kept_stale_paths: &'a [KeptStalePath],
 }
 
 /// The text a finding or failure puts on standard error,

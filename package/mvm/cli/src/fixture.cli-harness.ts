@@ -88,6 +88,19 @@ export const UNREACHABLE_BUS_ADDRESS = 'unix:path=/nonexistent/mvm-test-bus';
 //region Sandbox
 
 /**
+ How often the removal of a sandbox is tried again while something in it is still
+ written. Node waits longer before each try, so these reach half a minute, far
+ beyond the second or two a background worker needs for its last file.
+ */
+const SANDBOX_REMOVAL_RETRIES = 10;
+
+/**
+ Milliseconds each further try of a sandbox's removal waits longer than the one
+ before it.
+ */
+const SANDBOX_REMOVAL_RETRY_MS = 500;
+
+/**
  Arguments of every fake virsh invocation so far, oldest first.
  */
 export type SandboxCalls = readonly (readonly string[])[];
@@ -285,11 +298,15 @@ async function sandboxUnder({
     vms,
     async [Symbol.asyncDispose](): Promise<void> {
       await listener[Symbol.asyncDispose]();
+      // A background worker of the mvm command a case ran may still write its last file here, so the removal is
+      // tried again until the folder stays empty.
       await rm(
         root,
         {
           force: true,
+          maxRetries: SANDBOX_REMOVAL_RETRIES,
           recursive: true,
+          retryDelay: SANDBOX_REMOVAL_RETRY_MS,
         },
       );
     },

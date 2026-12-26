@@ -108,6 +108,26 @@ static REFUSED: AtomicU64 = AtomicU64::new(0);
 #[cfg(test)]
 static COUNTED_SO_FAR: AtomicU64 = AtomicU64::new(0);
 
+/// How many files were ever counted open,
+/// so a test can say no opening even began.
+/// What:
+///     `u64` is the unsigned 64-bit count (not `usize`,
+/// whose width changes with the computer).
+/// Why:
+///     a refused open must leave this number unchanged,
+/// which proves no file was started.
+#[cfg(test)]
+pub(crate) fn counted_so_far() -> u64 {
+    // What: `load` reads the counter, `Acquire` seeing every increment before it.
+    // Why: the answer is compared with the count taken before the quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return countedSoFar;
+    // ```
+    return COUNTED_SO_FAR.load(Ordering::Acquire);
+}
+
 /// One open file or folder listing,
 /// counted for as long as this value lives.
 /// What:
@@ -155,6 +175,16 @@ impl OpenOnTheDrive {
     /// a listing is never refused,
     /// because a walk would take that for a folder with nothing in it.
     pub(crate) fn unless_held_still(folder: &Path) -> Option<OpenOnTheDrive> {
+        // What: refuse to open any folder once a quit was asked for.
+        // Why: the next folder of a walk must not start a listing in the drive's kernel work.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (SweepGate.shared().isQuitting()) return undefined;
+        // ```
+        if crate::sweep_gate::SweepGate::shared().is_quitting() {
+            return None;
+        }
         let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
         // What: `if let Some(root) = .. && ..` checks only when there is a leaving folder.
         if let Some(root) = open.leaving.as_ref()
@@ -279,6 +309,23 @@ pub(crate) fn note_a_refusal() {
 /// function refuseWhileTheDriveLeaves(): void // throws
 /// ```
 pub(crate) fn refuse_while_the_drive_leaves() -> std::io::Result<()> {
+    // What: refuse every measuring open and read once a quit was asked for.
+    // Why: the next piece, song, folder or header must not start in the drive's kernel work.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (SweepGate.shared().isQuitting()) throw new Error("the player is quitting");
+    // ```
+    if crate::sweep_gate::SweepGate::shared().is_quitting() {
+        // What: `Err` is the failure; `io::Error::other` builds one with words of our own.
+        // Why: a quit is not a failed file, so no refusal is counted for it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error("the player is quitting");
+        // ```
+        return Err(std::io::Error::other("the player is quitting"));
+    }
     if !crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
         // What: `Ok(())` is success with no value. Why: the drive stays, so reading goes on.
         return Ok(());
@@ -388,14 +435,32 @@ impl<File: symphonia::core::io::MediaSource> symphonia::core::io::MediaSource fo
 /// ```ts
 /// class Counted implements Drive {}
 /// ```
-impl monochromatic_file_read_ahead::Drive for Counted<std::fs::File> {
-    /// Passed on to the file.
+impl<File: monochromatic_file_read_ahead::Drive> monochromatic_file_read_ahead::Drive for Counted<File> {
+    /// Refuses once a quit was asked for,
+    /// else passes the stamp question on to the file.
     fn stamp(&mut self) -> std::io::Result<monochromatic_file_read_ahead::Stamp> {
+        // What: the trailing `?` hands a quit's refusal on before the file is asked.
+        // Why: a metadata read must not start after the quit was asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // refuseWhileTheDriveLeaves();
+        // ```
+        refuse_while_the_drive_leaves()?;
         return self.file.stamp();
     }
 
-    /// Passed on to the file.
+    /// Refuses once a quit was asked for,
+    /// else passes the piece question on to the file.
     fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+        // What: the trailing `?` hands a quit's refusal on before the drive reads a piece.
+        // Why: the next song read ahead must not start another piece after the quit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // refuseWhileTheDriveLeaves();
+        // ```
+        refuse_while_the_drive_leaves()?;
         return self.file.read_at(offset, into);
     }
 }

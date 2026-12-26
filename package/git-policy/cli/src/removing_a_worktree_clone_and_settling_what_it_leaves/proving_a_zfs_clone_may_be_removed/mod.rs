@@ -369,7 +369,7 @@ pub mod fresh_holder_scan;
 mod the_holder_lines_a_scan_prints;
 mod the_report_of_a_root_scan;
 
-mod waiting_for_a_holder_to_leave;
+pub(crate) mod waiting_for_a_holder_to_leave;
 
 pub mod holder_report;
 

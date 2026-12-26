@@ -54,15 +54,6 @@ RuleTester.it = function itNow(
 };
 
 /**
- Name of the tester's method that runs a rule.
-
- The lint of a function that calls `new RuleTester().run(...)` with the name in the code never ends with this repository's
- configuration, and does when the name comes from a constant; what is known is in
- `doc/troubleshooting/linting-a-function-that-calls-rule-tester-run-never-ends.md`.
- */
-const RUN = 'run';
-
-/**
  Narrows a derived context value to the rule context type.
 
  @param value - object inheriting a rule context
@@ -232,7 +223,7 @@ export function runPluginRulesThroughOxlint({
         filename,
         options: [...configured,],
       };
-    new RuleTester()[RUN](
+    new RuleTester().run(
       ruleName,
       countingRule({
         rule,

@@ -182,14 +182,14 @@ fn the_word_about_git_lfs_is_the_first_decline_of_an_upload_that_ran() {
     let declined: PushLine = line_after(async {
         scan_said(GitLfsWord::FoundObjects);
         git_lfs_started();
-        scan_said(GitLfsWord::ScanOutOfTime);
+        scan_said(GitLfsWord::ScanGaveUp);
         git_lfs_started();
         scan_said(GitLfsWord::NoLayout);
         git_lfs_started();
         scan_said(GitLfsWord::FoundObjects);
         git_lfs_started();
     });
-    assert_eq!(declined.git_lfs, "scan_out_of_time");
+    assert_eq!(declined.git_lfs, "scan_gave_up");
 }
 
 /// A push nobody times runs its steps all the same.

@@ -33,6 +33,17 @@ use std::ffi::OsString;
 // type OptionSpec = { short?: string; long?: string; arity: 'none' | 'required' | 'optional' };
 // ```
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option::parse_options;
+// What: The option tables of `git fetch` and `git pull`, one row per option.
+// Why:  The reading of a refused depth uses the same two tables, so one table serves both, as push's does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FETCH_TABLE, PULL_TABLE } from './command-fetch';
+// ```
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_fetch::{
+    FETCH_TABLE,
+    PULL_TABLE,
+};
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::{
     Arity,
     DEFAULT_MODE,
@@ -200,124 +211,6 @@ pub const CLONE_TABLE: &[OptionSpec] = &[
     row(None, Some("remote-submodules"), Arity::None),
     row(None, Some("sparse"), Arity::None),
     row(None, Some("bundle-uri"), Arity::Required),
-];
-
-/// What:
-///  `git fetch`'s options,
-///  from `git fetch -h` of Git 2.56.1.
-/// Why:
-///  A fetch names its remote as its first positional word,
-///  and its option values must not be taken for it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FETCH_TABLE = [row('v', 'verbose', 'none'), /* ... */];
-/// ```
-pub const FETCH_TABLE: &[OptionSpec] = &[
-    row(Some(b'v'), Some("verbose"), Arity::None),
-    row(Some(b'q'), Some("quiet"), Arity::None),
-    row(None, Some("all"), Arity::None),
-    row(None, Some("set-upstream"), Arity::None),
-    row(Some(b'a'), Some("append"), Arity::None),
-    row(None, Some("atomic"), Arity::None),
-    row(None, Some("upload-pack"), Arity::Required),
-    row(Some(b'f'), Some("force"), Arity::None),
-    row(Some(b'm'), Some("multiple"), Arity::None),
-    row(Some(b't'), Some("tags"), Arity::None),
-    row(Some(b'n'), Some("no-tags"), Arity::None),
-    row(Some(b'j'), Some("jobs"), Arity::Required),
-    row(None, Some("prefetch"), Arity::None),
-    row(Some(b'p'), Some("prune"), Arity::None),
-    row(Some(b'P'), Some("prune-tags"), Arity::None),
-    row(None, Some("recurse-submodules"), Arity::Optional),
-    row(None, Some("dry-run"), Arity::None),
-    row(None, Some("porcelain"), Arity::None),
-    row(None, Some("write-fetch-head"), Arity::None),
-    row(Some(b'k'), Some("keep"), Arity::None),
-    row(Some(b'u'), Some("update-head-ok"), Arity::None),
-    row(None, Some("progress"), Arity::None),
-    row(None, Some("depth"), Arity::Required),
-    row(None, Some("shallow-since"), Arity::Required),
-    row(None, Some("shallow-exclude"), Arity::Required),
-    row(None, Some("deepen"), Arity::Required),
-    row(None, Some("unshallow"), Arity::None),
-    row(None, Some("refetch"), Arity::None),
-    row(None, Some("update-shallow"), Arity::None),
-    row(None, Some("refmap"), Arity::Required),
-    row(Some(b'o'), Some("server-option"), Arity::Required),
-    row(Some(b'4'), Some("ipv4"), Arity::None),
-    row(Some(b'6'), Some("ipv6"), Arity::None),
-    row(None, Some("negotiation-restrict"), Arity::Required),
-    row(None, Some("negotiation-tip"), Arity::Required),
-    row(None, Some("negotiation-include"), Arity::Required),
-    row(None, Some("negotiate-only"), Arity::None),
-    row(None, Some("filter"), Arity::Required),
-    row(None, Some("auto-maintenance"), Arity::None),
-    row(None, Some("auto-gc"), Arity::None),
-    row(None, Some("show-forced-updates"), Arity::None),
-    row(None, Some("write-commit-graph"), Arity::None),
-    row(None, Some("stdin"), Arity::None),
-];
-
-/// What:
-///  `git pull`'s options,
-///  from `git pull -h` of Git 2.56.1.
-/// Why:
-///  A pull's remote is its first positional word,
-///  and its option values are many.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PULL_TABLE = [row('v', 'verbose', 'none'), /* ... */];
-/// ```
-pub const PULL_TABLE: &[OptionSpec] = &[
-    row(Some(b'v'), Some("verbose"), Arity::None),
-    row(Some(b'q'), Some("quiet"), Arity::None),
-    row(None, Some("progress"), Arity::None),
-    row(None, Some("recurse-submodules"), Arity::Optional),
-    row(Some(b'r'), Some("rebase"), Arity::Optional),
-    row(Some(b'n'), Some("no-diffstat"), Arity::None),
-    row(None, Some("stat"), Arity::None),
-    row(None, Some("compact-summary"), Arity::None),
-    row(None, Some("log"), Arity::Optional),
-    row(None, Some("signoff"), Arity::Optional),
-    row(None, Some("squash"), Arity::None),
-    row(None, Some("commit"), Arity::None),
-    row(None, Some("edit"), Arity::None),
-    row(None, Some("cleanup"), Arity::Required),
-    row(None, Some("ff"), Arity::None),
-    row(None, Some("ff-only"), Arity::None),
-    row(None, Some("verify"), Arity::None),
-    row(None, Some("verify-signatures"), Arity::None),
-    row(None, Some("autostash"), Arity::None),
-    row(Some(b's'), Some("strategy"), Arity::Required),
-    row(Some(b'X'), Some("strategy-option"), Arity::Required),
-    row(Some(b'S'), Some("gpg-sign"), Arity::Optional),
-    row(None, Some("allow-unrelated-histories"), Arity::None),
-    row(None, Some("all"), Arity::None),
-    row(Some(b'a'), Some("append"), Arity::None),
-    row(None, Some("upload-pack"), Arity::Required),
-    row(Some(b'f'), Some("force"), Arity::None),
-    row(Some(b't'), Some("tags"), Arity::None),
-    row(Some(b'p'), Some("prune"), Arity::None),
-    row(Some(b'j'), Some("jobs"), Arity::Optional),
-    row(None, Some("dry-run"), Arity::None),
-    row(Some(b'k'), Some("keep"), Arity::None),
-    row(None, Some("depth"), Arity::Required),
-    row(None, Some("shallow-since"), Arity::Required),
-    row(None, Some("shallow-exclude"), Arity::Required),
-    row(None, Some("deepen"), Arity::Required),
-    row(None, Some("unshallow"), Arity::None),
-    row(None, Some("update-shallow"), Arity::None),
-    row(None, Some("refmap"), Arity::Required),
-    row(Some(b'o'), Some("server-option"), Arity::Required),
-    row(Some(b'4'), Some("ipv4"), Arity::None),
-    row(Some(b'6'), Some("ipv6"), Arity::None),
-    row(None, Some("negotiation-restrict"), Arity::Required),
-    row(None, Some("negotiation-tip"), Arity::Required),
-    row(None, Some("negotiation-include"), Arity::Required),
-    row(None, Some("show-forced-updates"), Arity::None),
-    row(None, Some("set-upstream"), Arity::None),
 ];
 
 /// What:

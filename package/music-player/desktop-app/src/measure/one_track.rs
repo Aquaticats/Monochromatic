@@ -44,7 +44,16 @@ pub(super) fn measure_one(
     // An eject ends reads in the middle of a track: what comes of such a reading is not kept.
     let refused_before: u64 = crate::files_on_the_drive::refusals();
     // Looking at the file is a request to the drive too.
-    turn.wait_to_read();
+    // What: `wait_to_read` answers false once a quit was asked for.
+    // Why: the fingerprint and every file read after it must not start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!turn.waitToRead()) return true;
+    // ```
+    if !turn.wait_to_read() {
+        return true;
+    }
     // What:     `let Some(..) = .. else` takes the value out or leaves early.
     // Why:      A file without a fingerprint cannot be cached, so there is nothing to store.
     let Some((key, stamp)) = shared.sweeps.drive.stamp(path) else {
@@ -76,6 +85,17 @@ pub(super) fn measure_one(
     {
         shared.sweeps.taken.release(key);
         return false;
+    }
+    // What: stop a read that failed because the quit was asked for, without telling the file as unplayable.
+    // Why: the quit ends the sweep and its partial read says nothing about the file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (measured.isErr() && SweepGate.shared().isQuitting()) { taken.release(key); return true; }
+    // ```
+    if measured.is_err() && crate::sweep_gate::SweepGate::shared().is_quitting() {
+        shared.sweeps.taken.release(key);
+        return true;
     }
     // A request that was silent for long and then failed says nothing about the file:
     // it is left for a later sweep and nobody is told.

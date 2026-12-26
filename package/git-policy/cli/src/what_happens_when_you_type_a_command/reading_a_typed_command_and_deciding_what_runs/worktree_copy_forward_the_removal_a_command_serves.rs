@@ -166,6 +166,7 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
                 common,
                 target,
                 registration.admin.as_path(),
+                false,
             )?
         }
     };
@@ -233,6 +234,7 @@ pub(super) fn remove_by_subvolume(
             plan,
             common_dir,
             last_look: None,
+            remote_fetch_is_no_reason: false,
         });
     match outcome {
         RemoveOutcome::LeftToGit => {

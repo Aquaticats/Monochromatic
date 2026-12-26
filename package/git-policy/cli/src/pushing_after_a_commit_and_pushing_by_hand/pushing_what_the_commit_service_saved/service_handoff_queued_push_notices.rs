@@ -257,9 +257,13 @@ pub(crate) fn queued_push_notices(
         InHand::ThisRecord => return lines,
         InHand::Running {
             commit,
+            branch,
+            last_sign,
         } => (
             Found::Behind {
                 commit,
+                branch,
+                last_sign,
             },
             None,
         ),
@@ -300,6 +304,143 @@ pub(crate) fn queued_push_notices(
         ));
     }
     return lines;
+}
+
+/// What:
+///  The lines `doctor` prints about the pushes this worktree queued and no service has claimed,
+///  read without waking a service,
+///  settling no record and changing nothing.
+/// Why:
+///   `doctor` reports the same truth as a command's queued-push line,
+///  so it reuses the same queue claims and the same sentence,
+///  and asks whether a service process of this worktree runs through the process table rather than by connecting,
+///  which would start a socket-activated service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = doctorQueuedPushLines(gitDir, now); // no wake, no settlement, only reads
+/// ```
+pub(crate) fn doctor_queued_push_lines(
+    git_dir: &Path,
+    now: std::time::SystemTime,
+) -> Vec<String> {
+    let work_dir: PathBuf = work_directory(git_dir);
+    let waiting_for_programs: Vec<crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::Reading> =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::waiting_records(work_dir.as_path());
+    let mut lines: Vec<String> =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::waiting_lines(
+            waiting_for_programs.as_slice(),
+        );
+    let mut waiting: Vec<(std::time::SystemTime, String, String, String)> = Vec::new();
+    for (name, queued) in
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::entries_oldest_first(
+            work_dir.as_path(),
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+        )
+    {
+        if !name.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
+            continue;
+        }
+        if waiting_for_programs.iter().any(|reading| return reading.item.id() == name) {
+            continue;
+        }
+        if now
+            .duration_since(queued)
+            .unwrap_or(std::time::Duration::ZERO)
+            < PUSH_QUEUED_AFTER
+        {
+            continue;
+        }
+        let path: PathBuf = state_directory(
+            work_dir.as_path(),
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+        )
+        .join(name.as_str());
+        let (commit, reference): (String, String) = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path())
+            .ok()
+            .and_then(work_item_of)
+        {
+            Some(item) => (item.oid, item.branch_ref),
+            None => match crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::object_of_a_record_name(name.as_str()) {
+                Some(commit) => (commit.to_string(), String::new()),
+                None => continue,
+            },
+        };
+        waiting.push((queued, commit, reference, name));
+    }
+    let Some((queued, oldest_commit, oldest_reference, oldest_name)) = waiting.first() else {
+        return lines;
+    };
+    let in_hand: InHand = push_in_hand(work_dir.as_path(), oldest_name.as_str());
+    let (found, unjudged): (Found, Option<String>) = match in_hand {
+        InHand::ThisRecord => return lines,
+        InHand::Running {
+            commit,
+            branch,
+            last_sign,
+        } => (
+            Found::Behind {
+                commit,
+                branch,
+                last_sign,
+            },
+            None,
+        ),
+        InHand::Unjudged {
+            commit,
+        } => (a_service_of_this_worktree_runs(git_dir), Some(commit)),
+        InHand::Nothing => (a_service_of_this_worktree_runs(git_dir), None),
+    };
+    let waited: std::time::Duration = now
+        .duration_since(*queued)
+        .unwrap_or(std::time::Duration::ZERO);
+    lines.push(queued_push_line(
+        oldest_reference.as_str(),
+        oldest_commit.as_str(),
+        waited,
+        &found,
+        unjudged.as_deref(),
+    ));
+    let more: usize = waiting.len() - 1;
+    if more > 0 {
+        let (subject, possessive): (&str, &str) = if more == 1 {
+            ("commit is", "its")
+        } else {
+            ("commits are", "their")
+        };
+        lines.push(format!(
+            "{more} more {subject} queued for {possessive} push the same way"
+        ));
+    }
+    return lines;
+}
+
+/// What:
+///  Whether a commit service process of this worktree runs now,
+///  from the process table alone.
+/// Why:
+///   `doctor` starts nothing and changes nothing,
+///  so it reads the service's own start arguments rather than connecting to a socket that could start it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aServiceRuns = (gitDir) => { const instance = tryInstanceOf(gitDir); return instance && serviceProcessRuns(instance, '/proc'); };
+/// ```
+fn a_service_of_this_worktree_runs(git_dir: &Path) -> Found {
+    let Ok(instance) = crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::try_instance_of(git_dir) else {
+        return Found::NoService {
+            why: String::from("this worktree's Git directory cannot be named"),
+        };
+    };
+    if crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_warm_request::service_process_runs(
+        instance.as_str(),
+        Path::new("/proc"),
+    ) {
+        return Found::RunningService;
+    }
+    return Found::NoService {
+        why: String::from("no commit service of this worktree is running"),
+    };
 }
 
 /// What:

@@ -22,10 +22,6 @@
 
 #![cfg(unix)]
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
-    ReadRefusal,
-    read_regular_file,
-};
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::applying_a_git_delta::BaseByName;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     OBJECT_SIZE_LIMIT,
@@ -48,24 +44,20 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whet
     refs_or_objects_are_elsewhere,
     the_repository_moved_its_refs_or_objects,
 };
+// What: The question whether the repository's files change what an object name means, from the sibling file.
+// Why:  A database is not opened over such a repository.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { whyTheObjectsAreReplaced } from './why-the-object-reader-stands-down';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::why_the_object_reader_stands_down::why_the_objects_are_replaced;
 use std::cell::RefCell;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::rc::Rc;
-
-/// The largest `packed-refs` file the reader scans for replace refs.
-///  Exempt from a citation under `LQM` (class:
-/// reader fallback):
-/// a file,
-/// chain or count past this bound makes the reader decline and real Git answer,
-/// so a Git start is added and no result changes.
-/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
-/// "Exempt limits";
-/// the coordinator's pick under the owner's delegation,
-///  open to the owner's veto.
-const PACKED_REFS_LIMIT: u64 = 256 << 20;
 
 #[cfg(test)]
 thread_local! {
@@ -118,29 +110,8 @@ pub struct ObjectDatabase {
 ///  The ref store is asked apart by `ObjectDatabase::open`,
 ///  because a caller that read the layout has already proved it.
 fn objects_are_replaced(common_dir: &Path) -> bool {
-    let replace_dir: PathBuf = common_dir.join("refs/replace");
-    if let Ok(mut entries) = std::fs::read_dir(&replace_dir)
-        && entries.next().is_some()
-    {
-        return true;
-    }
-    if common_dir.join("shallow").exists() || common_dir.join("info/grafts").exists() {
-        return true;
-    }
-    return match read_regular_file(common_dir.join("packed-refs").as_path(), PACKED_REFS_LIMIT) {
-        Ok(bytes) => {
-            let mut names_replace_refs: bool = false;
-            for window in bytes.windows(b" refs/replace/".len()) {
-                if window == b" refs/replace/" {
-                    names_replace_refs = true;
-                    break;
-                }
-            }
-            names_replace_refs
-        }
-        Err(ReadRefusal::Missing) => false,
-        Err(_) => true,
-    };
+    // `.is_some()` asks whether a reason was found; the reason's words are not needed here.
+    return why_the_objects_are_replaced(common_dir).is_some();
 }
 
 /// What:

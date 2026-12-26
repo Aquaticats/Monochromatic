@@ -87,7 +87,7 @@
         "exitStatus": 0,
         "stdout": [
           "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
-          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
+          "The image build is bounded at 14g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
           "The gate's containers allow listmount and statmount through <evidence>/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-seccomp.json with statmount added to the rule that names mount.",
           "Gate run id <run-id>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<run-id>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<run-id>` lists exactly this run's containers and no other session's.",
           "Removed the gate image this build replaced: 4444444444444444444444444444444444444444444444444444444444444444",
@@ -383,7 +383,7 @@
               "--network=none",
               "--http-proxy=false",
               "--pull=never",
-              "--memory=8g",
+              "--memory=14g",
               "--cpu-period=100000",
               "--cpu-quota=400000",
               "--tag",
@@ -1216,7 +1216,7 @@
         "exitStatus": 0,
         "stdout": [
           "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
-          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three."
+          "The image build is bounded at 14g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three."
         ],
         "stderr": [],
         "calls": [
@@ -1303,7 +1303,7 @@
         "exitStatus": 0,
         "stdout": [
           "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
-          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three."
+          "The image build is bounded at 14g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three."
         ],
         "stderr": [],
         "calls": [
@@ -1377,7 +1377,7 @@
         "exitStatus": 0,
         "stdout": [
           "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
-          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
+          "The image build is bounded at 14g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
           "The gate's containers allow listmount and statmount through <evidence>/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-seccomp.json with statmount added to the rule that names mount.",
           "Gate run id <run-id>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<run-id>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<run-id>` lists exactly this run's containers and no other session's."
         ],
@@ -1632,7 +1632,7 @@
               "--network=none",
               "--http-proxy=false",
               "--pull=never",
-              "--memory=8g",
+              "--memory=14g",
               "--cpu-period=100000",
               "--cpu-quota=400000",
               "--tag",
@@ -1696,7 +1696,7 @@
         "exitStatus": 0,
         "stdout": [
           "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
-          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
+          "The image build is bounded at 14g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
           "The gate's containers allow listmount and statmount through <evidence>/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-seccomp.json with statmount added to the rule that names mount.",
           "Gate run id <run-id>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<run-id>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<run-id>` lists exactly this run's containers and no other session's.",
           "Removed the gate image this build replaced: 4444444444444444444444444444444444444444444444444444444444444444",
@@ -1956,7 +1956,7 @@
               "--network=none",
               "--http-proxy=false",
               "--pull=never",
-              "--memory=8g",
+              "--memory=14g",
               "--cpu-period=100000",
               "--cpu-quota=400000",
               "--tag",
@@ -2157,7 +2157,7 @@
         "exitStatus": 0,
         "stdout": [
           "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
-          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
+          "The image build is bounded at 14g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
           "The gate's containers allow listmount and statmount through <evidence>/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-seccomp.json with statmount added to the rule that names mount.",
           "Gate run id <run-id>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<run-id>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<run-id>` lists exactly this run's containers and no other session's.",
           "Removed the gate image this build replaced: 4444444444444444444444444444444444444444444444444444444444444444",
@@ -2417,7 +2417,7 @@
               "--network=none",
               "--http-proxy=false",
               "--pull=never",
-              "--memory=8g",
+              "--memory=14g",
               "--cpu-period=100000",
               "--cpu-quota=400000",
               "--tag",

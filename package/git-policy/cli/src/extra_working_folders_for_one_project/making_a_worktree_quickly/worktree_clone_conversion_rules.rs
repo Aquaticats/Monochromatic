@@ -289,6 +289,9 @@ pub struct PathAttributes {
     pub eol: EolAttribute,
     /// Whether a `filter` attribute selects a program.
     pub filter: bool,
+    /// Whether that program is the one named `lfs`,
+    /// the large file store's filter.
+    pub(crate) large_file_filter: bool,
     /// Whether `ident` is set.
     pub ident: bool,
     /// Whether `working-tree-encoding` is set.
@@ -450,7 +453,7 @@ pub fn checkout_converts(
 /// ```ts
 /// const lastValue = (entries, key) => entries.findLast((entry) => entry.key === key);
 /// ```
-fn last_value<'entries>(
+pub(crate) fn last_value<'entries>(
     entries: &'entries [ConfigEntry],
     key: &str,
 ) -> Option<Option<&'entries [u8]>> {
@@ -504,6 +507,10 @@ pub fn conversion_rules_from_config(entries: &[ConfigEntry]) -> ConversionRules 
         core_eol,
     };
 }
+
+/// The name of the large file store's filter,
+/// as an attributes line names it (`filter=lfs`).
+const LARGE_FILE_FILTER: &[u8] = b"lfs";
 
 /// The value bytes `git check-attr` gives an unset attribute.
 const UNSET_VALUE: &[u8] = b"unset";
@@ -561,6 +568,7 @@ pub fn apply_attribute(
         b"filter" => {
             // A value, `set` or `unset`: `set` names no program Git runs, so only a name selects one.
             attributes.filter = value != UNSET_VALUE && value != SET_VALUE;
+            attributes.large_file_filter = value == LARGE_FILE_FILTER;
         }
         b"ident" => {
             attributes.ident = value == SET_VALUE;

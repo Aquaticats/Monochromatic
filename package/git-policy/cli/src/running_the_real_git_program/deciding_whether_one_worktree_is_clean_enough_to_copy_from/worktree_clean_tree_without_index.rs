@@ -105,7 +105,15 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 // ```ts
 // import { ObjectDatabase } from './the-object-database';
 // ```
+// What: A function of the object reader's file that says why a database did not open.
+// Why:  A refusal names the reason that applies, such as a shallow history, instead of a general sentence.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { whyNoObjectDatabase } from './the-object-database';
+// ```
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::why_the_object_reader_stands_down::why_no_object_database;
 // What:     `use` imports the hex-object reader.
 // Why:      The commit name `HEAD` prints is converted to the bytes the database reads.
 //
@@ -321,10 +329,11 @@ fn read_the_head_tree(
         head_commit(git_dir, common_dir, format),
         "HEAD is not a plain ref to a commit",
     )?;
-    let database: ObjectDatabase = or_unreadable_head(
-        ObjectDatabase::open_of_the_repository_alone(common_dir, None, format),
-        "the object database has a layout the reader does not know",
-    )?;
+    // `let Some(..) = .. else` takes the database or returns the reason it did not open, as a refusal about HEAD.
+    let Some(database) = ObjectDatabase::open_of_the_repository_alone(common_dir, None, format)
+    else {
+        return Err(CleanRefusal::unreadable(why_no_object_database(common_dir)));
+    };
     let commit_name: Vec<u8> =
         or_unreadable_head(from_hex(commit.as_bytes(), format), "HEAD names no object")?;
     let Some(commit_object) = database.read(commit_name.as_slice()) else {

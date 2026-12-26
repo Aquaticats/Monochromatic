@@ -21,7 +21,7 @@ import type { TestProgram, } from './package-test-kinds-test-programs.ts';
  - `@monochromatic-dev/test-harness-core`: `countDiskWork`, `expectDiskWorkOfRunWithin`, `readingEachFileOnce`;
  - `@monochromatic-dev/test-harness-core-expect`: `expectDiskWorkWithin`, `expectLinearTimeGrowth`,
    `expectLinearTimeGrowthAsync`, `measureTwoSizeRatio`, `measureTwoSizeRatioAsync`, `expectWithinTimesOfControl`;
- - `@monochromatic-dev/test-harness-core`: `expectWithinTimesOfControl`, `timeAProgramRun`;
+ - `@monochromatic-dev/test-harness-core`: `expectBuiltPageWithinTimesOfAnEmptyOne`, `expectWithinTimesOfControl`, `timeAProgramRun`;
  - `@monochromatic-dev/claude-code-plugin-source`: `expectAnswerWithinTimesOfDoingNothing`;
  - `@monochromatic-dev/pi-shared-extension-verification`: `expectExtensionWithinTimesOfAnEmptyOne`;
  - `@monochromatic-dev/mcp-stdio`: `expectToolListWithinTimesOfAnEmptyServer`;
@@ -30,6 +30,7 @@ import type { TestProgram, } from './package-test-kinds-test-programs.ts';
 const SCRIPT_SPEED_HELPER_IDENTIFIERS: ReadonlySet<string> = new Set([
   'countDiskWork',
   'expectAnswerWithinTimesOfDoingNothing',
+  'expectBuiltPageWithinTimesOfAnEmptyOne',
   'expectDiskWorkOfRunWithin',
   'expectDiskWorkWithin',
   'expectExtensionWithinTimesOfAnEmptyOne',
@@ -166,19 +167,22 @@ export function rustFactsUseSpeedHelper(facts: RustFacts,): boolean {
 //region Kotlin
 
 /**
- Identifiers of the Android test helpers that count a cost, or time a function at two input sizes.
+ Identifiers of the Kotlin test helpers that count a cost, or time a function at two input sizes.
 
  - `liveHeapBytes` and `liveHeapClasses`: the JVM's own live-heap count, shared by android-app's cost tests;
- - `allocatedBytes`: bytes a test's thread allocated, shared by android-app's cost tests.
+ - `allocatedBytes`: bytes a test's thread allocated, shared by android-app's cost tests;
+ - `assertTimeGrowsWithInputSize`: processor time of the measuring thread at two input sizes, one twice the
+   other, in the test support of `package/linter/kotlin`.
  */
 const KOTLIN_SPEED_HELPER_IDENTIFIERS: ReadonlySet<string> = new Set([
   'allocatedBytes',
+  'assertTimeGrowsWithInputSize',
   'liveHeapBytes',
   'liveHeapClasses',
 ]);
 
 /**
- Whether a Kotlin test uses one of the Android cost helpers.
+ Whether a Kotlin test uses one of the Kotlin cost or growth helpers.
 
  @param facts - what the source declares
 

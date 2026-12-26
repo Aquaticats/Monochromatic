@@ -12,25 +12,33 @@ The owner has not reviewed this page and may overrule any point.
 
 ## What a person feels now
 
-On the desktop, the measurement found no felt cost of measuring beside the music:
+On the desktop,
+the measurement found no felt cost of measuring beside the music:
 no gap in the sound and no underrun on the machine's own disk,
 the imitated hard disk,
 the slow card or the distant share,
-while 209, 142, 323 and 145 songs were measured in the same window;
+while 209,
+142,
+323 and 145 songs were measured in the same window;
 a click on a song sounded within 64 ms while measuring on the three local storages,
 on the fast disk some 20 ms later than without,
 which nobody hears;
 and the longest turn of the engine thread was not longer with measuring
-except by 1.8 ms on the fast disk, where both were under 7 ms.
+except by 1.8 ms on the fast disk,
+where both were under 7 ms.
 The desktop's current-track worker at normal priority,
 the third place in the earlier draft,
 showed no felt cost and asks for no change.
-Two Android mends are being built:
-#135, the visible measuring gives way to the music
-(branch `perf/music-player-android-app-the-visible-measuring-gives-way-to-the-music`),
-and #136, the next song is read ahead
-(branch `perf/music-player-android-app-the-next-song-is-read-ahead-into-memory`).
-No Android figures are given here.
+On Android the visible measuring gives way to the music,
+and the next song is read ahead into memory.
+On a Pixel 6 the music had no underrun while 130 songs a minute were measured beside it;
+the version before measured 128 beside music.
+With the player in front and no music it measured 160 a minute,
+where the version before measured 129.
+A press on Next started the song from memory in six of six presses,
+two of them right behind a repeat.
+**Written by Claude**,
+from trials with the owner's phone on 2026-12-25.
 
 ## The figures
 
@@ -199,11 +207,11 @@ ten-second windows:
 ## The ranked list now
 
 1. **A gap in the music while an Android foreground service measures.**
-   The service runs at default priority with half the cores
-   and its reads take no turns behind playback.
-   Being built as #135
-   (branch `perf/music-player-android-app-the-visible-measuring-gives-way-to-the-music`).
-   No figures here.
+   Mended on 2026-12-25:
+   its threads run at a lower priority than the music (nice 9),
+   and its reads take turns behind what is heard
+   (`rust/src/measuring_reads_take_turns.rs`).
+   On a Pixel 6 no underrun was counted.
 2. **A slow start on Android when an unmeasured song is tapped.**
    The estimate now takes the bytes the engine holds or is reading:
    the engine lists its held playing and next files by device,
@@ -280,15 +288,38 @@ ten-second windows:
    and `a_reader_whose_memory_is_full_lets_the_others_go_on`
    in `package/music-player/android-app/rust/src/measuring_reads_keep_the_drive_tests.rs`.
 4. **A warm phone on battery while the player is open.**
-   The foreground service has no charging rule,
-   and Android asks no thermal status.
-   Smallest mend:
-   cut the service to one thread above `THERMAL_STATUS_LIGHT`.
+   From `THERMAL_STATUS_MODERATE` on the app measures with one thread (`PlayerInFront.kt`);
+   on a Pixel 6 that was 34 to 71 songs a minute.
+   The foreground service has no charging rule.
 5. **A cloud library downloaded while the app runs.**
-   D165 already accepted this download;
-   a quit can still leave a process stuck in a kernel read of the cloud mount.
-   Smallest mend:
-   stop starting new measuring reads as soon as quit begins.
+   D165 already accepted this download.
+   A quit now raises one shared quit sign as soon as the quit is asked for
+   (`desktop-app/src/engine_quit_from_any_thread.rs::EngineQuit::quit` calls
+   `desktop-app/src/sweep_gate.rs::SweepGate::close`),
+   and every new measuring read checks that sign before it starts:
+   the next piece of a song (`desktop-app/src/measure/reading_turns.rs::Turn::wait_to_read`,
+   `desktop-app/src/measure/paced_reads.rs::PacedFile::read`),
+   the next song (`desktop-app/src/measure.rs::run_worker`,
+   `desktop-app/src/measure/one_track.rs::measure_one`),
+   the next folder of the walk (`desktop-app/src/folders_read_ahead.rs::Shared::is_over`,
+   `desktop-app/src/folder_listing.rs::read_folder_listing_telling`),
+   the next song read ahead (`desktop-app/src/read_ahead.rs::fresh`,
+   `desktop-app/src/files_on_the_drive.rs::Counted`),
+   and the header reads of the list (`desktop-app/src/duration_probe.rs::probe_audio_header`,
+   through `desktop-app/src/files_on_the_drive.rs::refuse_while_the_drive_leaves`).
+   A read already in the kernel cannot be called back;
+   what was measured until then and the place stay as they were,
+   and the quit keeps the waits it already had.
+   Held by tests over the crate's own imitated drives:
+   `measure/drive_in_memory_tests::a_quit_in_the_middle_of_a_long_song_starts_no_more_reads`,
+   `folders_read_ahead_tests::a_quit_while_folders_are_walked_starts_no_next_folder`,
+   `read_ahead_tests::a_quit_starts_no_next_song_read_ahead`,
+   `measure_peek_tests::a_quit_starts_no_header_read_of_the_list`,
+   `files_on_the_drive_tests::a_quit_refuses_every_open_file_read_and_folder_listing`,
+   `controller_quit_tests::a_quit_keeps_the_levels_measured_until_then_and_the_place`,
+   `engine_quit_tests::a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had`
+   and `engine_quit_tests::a_drive_that_hangs_in_one_read_ends_the_process_in_time`.
+   **Written by Claude.**
 
 The desktop's current-track worker at normal priority is off this list:
 the figures ask for no change.

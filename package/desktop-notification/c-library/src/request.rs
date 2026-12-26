@@ -120,7 +120,7 @@ struct AskedChannel {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Request = { appName: string; appIcon: string; title: string; body: string;
-///   urgency: AskedUrgency; channel?: AskedChannel; stays: boolean; sound: AskedSound };
+///   urgency: AskedUrgency; channel?: AskedChannel; stays: boolean; sound: AskedSound; withdrawable?: boolean };
 /// ```
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -149,6 +149,21 @@ pub(crate) struct Request {
     stays: bool,
     /// Whether it may make a sound.
     sound: AskedSound,
+    /// What:
+    ///     Whether the caller may take the notification away again.
+    ///     `#[serde(default)]` reads a request without this field as `false`.
+    /// Why:
+    ///     A notification that can be withdrawn is kept until it is,
+    ///     so only a caller that will withdraw it asks for that.
+    ///     A program built before this field existed leaves it out,
+    ///     and is answered as before.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// withdrawable?: boolean;
+    /// ```
+    #[serde(default)]
+    pub(crate) withdrawable: bool,
 }
 
 /// What:

@@ -24,6 +24,8 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::{
@@ -35,10 +37,17 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    CLAIMED,
+    DONE,
     FAILED,
     PENDING,
+    RECOVERING,
+    entries_oldest_first,
     state_directory,
 };
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::find_claim;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
@@ -57,7 +66,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::{
     identity_recorded,
-    removal_key,
+    removal_identity_key,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree;
 use std::path::{
@@ -85,9 +94,11 @@ pub const WORKTREE_REMOVAL_REFERENCE: &str = crate::what_the_wrapper_and_the_com
 ///  so it is the step that may not be run twice and may run for minutes on a large tree:
 ///  the person's command must not wait for it,
 ///  and the record is what outlives that command.
-///  The id is a digest of the path and of the registration's own identity,
-///  so two sweeps of one landing write one record,
-///  a worktree added again at the same path is a new one,
+///  The id is a digest of the path and of the directory identity of the worktree and its registration
+///  (on ZFS the dataset's identifier,
+///  the inode and the birth time),
+///  so two sweeps of one landing write one record even after a write inside the registration,
+///  a worktree added again at the same path is a new one with its own identity,
 ///  and the `oid` field keeps the shape every reader of a record requires.
 ///  The repository is the repository's own Git directory,
 ///  which is the one directory the record names that outlives the worktree the merge ran in:
@@ -98,16 +109,15 @@ pub const WORKTREE_REMOVAL_REFERENCE: &str = crate::what_the_wrapper_and_the_com
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const worktreeRemovalItem = ({ gitDir, target }) => ({ kind: 'subvolume-delete', repository: dirname(target), gitDir, ref: WORKTREE_REMOVAL_REFERENCE, oid: sha1(pathBytes(target)), parent: target, created: now, tries: 0 });
+/// const worktreeRemovalItem = ({ gitDir, target, registration }) => ({ kind: 'subvolume-delete', repository: gitDir, gitDir, ref: WORKTREE_REMOVAL_REFERENCE, oid: sha1(pathBytes(target) + '\0' + identity(target, registration)), parent: target, created: now, tries: 0 });
 /// ```
 pub fn worktree_removal_item(
     git_dir: &Path,
     target: &Path,
     registration: &Path,
 ) -> WorkItem {
-    let named: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(removal_key(target, registration).as_slice())
-            .as_slice(),
+    let named: String = hexadecimal_of_bytes(
+        sha1(removal_identity_key(target, registration).as_slice()).as_slice(),
     );
     return WorkItem {
         kind: WorkKind::SubvolumeDelete,
@@ -347,4 +357,143 @@ pub fn pending_record_path(
     inventory: &WorkItem,
 ) -> PathBuf {
     return state_directory(work_directory(common_dir).as_path(), PENDING).join(inventory.id());
+}
+
+#[cfg(test)]
+thread_local! {
+    /// How many removal records this thread read in the hand-over's lookup.
+    static REMOVAL_RECORDS_READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What:
+///  The count of removal records this thread has read since the last reading.
+/// Why:
+///  A control proves that a lookup compares the names in the queue before reading any record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// takeRemovalRecordReads() // clears and returns the counter
+/// ```
+#[cfg(test)]
+pub(crate) fn take_removal_record_reads() -> usize {
+    return REMOVAL_RECORDS_READ.with(std::cell::Cell::take);
+}
+
+/// What:
+///  The record one removal at `path` holds when it decodes as a work item,
+///  or nothing.
+/// Why:
+///  A queue entry of another shape is no record this lookup may answer with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removalRecordAt(path) { try { return WorkItem.decode(readPlainText(path)); } catch { return undefined; } }
+/// ```
+fn removal_record_at(path: &Path) -> Option<WorkItem> {
+    let text: String = read_plain_text(path).ok()?;
+    #[cfg(test)]
+    REMOVAL_RECORDS_READ.with(|reads| return reads.set(reads.get() + 1));
+    return WorkItem::decode(text.as_str()).ok();
+}
+
+/// What:
+///  Whether two worktree removal records name the same worktree.
+/// Why:
+///  The object name is the worktree's own identity:
+///  the path and directory identity for an ordinary worktree,
+///  and the clone binding digest for a managed clone,
+///  while the parent names the path they share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sameWorktree = (a, b) => a.kind === 'subvolume-delete' && a.ref === WORKTREE_REMOVAL_REFERENCE && b.ref === WORKTREE_REMOVAL_REFERENCE && a.parent === b.parent && a.oid === b.oid;
+/// ```
+fn same_worktree_removal(
+    found: &WorkItem,
+    wanted: &WorkItem,
+) -> bool {
+    return found.kind == WorkKind::SubvolumeDelete
+        && found.branch_ref == WORKTREE_REMOVAL_REFERENCE
+        && wanted.branch_ref == WORKTREE_REMOVAL_REFERENCE
+        && found.parent == wanted.parent
+        && found.oid == wanted.oid;
+}
+
+/// What:
+///  The record of this very worktree's removal the queue already holds while it waits,
+///  is being done or is done,
+///  or nothing.
+/// Why:
+///  A second sweep of one worktree must not record the same removal again,
+///  while a new worktree made at the same path has another identity and gets its own record.
+///  A finished record counts only when the folder it names is gone;
+///  waiting and claimed records always count.
+///  An older managed clone record carries its hand-over time in its name,
+///  so the states are also matched by the worktree's own object name and parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function existingRemovalOf(workDir, item) { /* pending, done, claim, then older names by identity */ }
+/// ```
+pub(crate) fn existing_removal_of_this_worktree(
+    work_dir: &Path,
+    item: &WorkItem,
+) -> Option<WorkItem> {
+    let folder_stands: bool = Path::new(item.parent.as_str()).exists();
+    // A finished record counts only when the folder it names is gone; waiting and claimed ones always count.
+    let mut states_to_check: Vec<&str> = vec![PENDING];
+    if !folder_stands {
+        states_to_check.push(DONE);
+    }
+    for state in states_to_check {
+        let path: PathBuf = state_directory(work_dir, state).join(item.id());
+        if path.is_file()
+            && let Some(found) = removal_record_at(path.as_path())
+        {
+            return Some(found);
+        }
+    }
+    if let Some(claim) = find_claim(work_dir, item.id().as_str())
+        && let Some(found) = removal_record_at(claim.as_path())
+    {
+        return Some(found);
+    }
+    // The object name stands in every record's file name, so only matching names are opened.
+    let prefix: String = format!("{}-{}-", WorkKind::SubvolumeDelete.name(), item.oid);
+    for state in [PENDING, CLAIMED, RECOVERING] {
+        for (name, _written) in entries_oldest_first(work_dir, state) {
+            if !names_a_subvolume_delete(name.as_str()) || !name.starts_with(prefix.as_str()) {
+                continue;
+            }
+            let path: PathBuf = state_directory(work_dir, state).join(name.as_str());
+            let Some(found) = removal_record_at(path.as_path()) else {
+                continue;
+            };
+            if same_worktree_removal(&found, item) {
+                return Some(found);
+            }
+        }
+    }
+    // Older clone records put the hand-over time in their suffix, so only their object name finds them.
+    if !folder_stands
+        && item.branch_ref == WORKTREE_REMOVAL_REFERENCE
+        && item.oid.len() == SHA256_HEX_LENGTH
+        && let Ok(listing) = std::fs::read_dir(state_directory(work_dir, DONE))
+    {
+        for entry in listing.flatten() {
+            let name = entry.file_name();
+            let Some(text) = name.to_str() else {
+                continue;
+            };
+            if !text.starts_with(prefix.as_str()) {
+                continue;
+            }
+            if let Some(found) = removal_record_at(entry.path().as_path())
+                && same_worktree_removal(&found, item)
+            {
+                return Some(found);
+            }
+        }
+    }
+    return None;
 }
