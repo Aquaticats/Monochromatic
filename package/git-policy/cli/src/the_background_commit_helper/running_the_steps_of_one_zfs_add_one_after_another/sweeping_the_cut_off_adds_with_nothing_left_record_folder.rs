@@ -1,0 +1,116 @@
+//! What:
+//!  The file names one add leaves in the record folder,
+//!  and the slots that folder names for a sweep of cut-off adds.
+//! Why:
+//!  The sweep reads every add's record names to list the slots and to remove one slot's records,
+//!  apart from the sweep's own proof of what the pool and Git hold.
+
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+    capture_name,
+    clone_written_name,
+    kept_path_name,
+    left_out_changes_name,
+    marker_name,
+    restore_changes_name,
+    settle_name,
+    unanswered_proof_name,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::{
+    attempt_name,
+    clean_removes_name,
+    give_way_name,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    CLONE_INVENTORY_SUFFIX,
+    ORIGIN_INVENTORY_SUFFIX,
+    binding_name,
+};
+use std::collections::BTreeSet;
+use std::path::Path;
+
+/// The records one add at one slot leaves in the record folder.
+pub(super) fn add_record_names(slot: &str) -> Vec<String> {
+    return vec![
+        String::from(binding_name(slot)),
+        capture_name(slot),
+        marker_name(slot),
+        settle_name(slot),
+        fill_tree_name(slot),
+        kept_path_name(slot),
+        unanswered_proof_name(slot),
+        left_out_changes_name(slot),
+        restore_changes_name(slot),
+        clone_written_name(slot),
+        clean_removes_name(slot),
+        attempt_name(slot),
+        give_way_name(slot),
+        format!("{slot}.capture.pending"),
+        format!("{slot}.compare-clone"),
+        format!("{slot}{ORIGIN_INVENTORY_SUFFIX}"),
+        format!("{slot}{CLONE_INVENTORY_SUFFIX}"),
+    ];
+}
+
+/// The slot whose add record a file name is,
+/// or nothing for another file such as a claim or a retirement receipt.
+fn slot_of_add_record(name: &str) -> Option<String> {
+    let suffixes: [&str; 15] = [
+        ".binding",
+        ".capture",
+        ".capture.passed",
+        ".settle",
+        ".fill-tree",
+        ".kept-tree",
+        ".proof-unanswered",
+        ".left-out-changes",
+        ".restore-changes",
+        ".clone-written",
+        ".clean-removes",
+        ".capture.pending",
+        ".compare-clone",
+        ORIGIN_INVENTORY_SUFFIX,
+        CLONE_INVENTORY_SUFFIX,
+    ];
+    for suffix in suffixes {
+        if let Some(slot) = name.strip_suffix(suffix)
+            && !slot.is_empty()
+        {
+            return Some(String::from(slot));
+        }
+    }
+    return None;
+}
+
+/// Each slot with an add record in the record folder.
+pub(super) fn slots_to_look_at(home: &Path) -> Result<BTreeSet<String>, String> {
+    let listing: std::fs::ReadDir = match std::fs::read_dir(home) {
+        Ok(listing) => listing,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeSet::new()),
+        Err(error) => {
+            return Err(format!(
+                "the record folder {} cannot be listed ({error})",
+                home.display()
+            ));
+        }
+    };
+    let mut slots: BTreeSet<String> = BTreeSet::new();
+    for listed in listing {
+        let entry: std::fs::DirEntry = match listed {
+            Ok(found) => found,
+            Err(error) => {
+                return Err(format!(
+                    "the record folder {} cannot be listed ({error})",
+                    home.display()
+                ));
+            }
+        };
+        let Some(name) = entry.file_name().to_str().map(String::from) else {
+            continue;
+        };
+        if let Some(slot) = slot_of_add_record(name.as_str()) {
+            slots.insert(slot);
+        }
+    }
+    return Ok(slots);
+}

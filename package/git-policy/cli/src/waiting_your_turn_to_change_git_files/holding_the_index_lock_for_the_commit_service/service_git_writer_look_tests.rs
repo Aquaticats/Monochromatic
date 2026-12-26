@@ -67,18 +67,18 @@ fn a_git_in_this_repository_keeps_the_lock_and_one_elsewhere_does_not() {
     std::thread::sleep(Duration::from_millis(50));
     // The lock of this look is made once the process runs, however long its start and the look before it took:
     //  a process that starts after a lock was made cannot be the one that holds it.
-    let lock_time: i64 = std::time::SystemTime::now()
+    let held_lock_time: i64 = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .expect("clock")
         .as_millis() as i64;
     assert!(
-        !no_live_git_writer_in_repository(here_index.as_path(), lock_time),
+        !no_live_git_writer_in_repository(here_index.as_path(), held_lock_time),
         "the Git working in this repository keeps the lock"
     );
     // SAFETY: the signal goes to a child this control started, named by its returned handle.
     let _stopped = unsafe { libc::kill(here_process.id() as i32, libc::SIGSTOP) };
     assert!(
-        !no_live_git_writer_in_repository(here_index.as_path(), lock_time),
+        !no_live_git_writer_in_repository(here_index.as_path(), held_lock_time),
         "the stopped Git in this repository still keeps the lock"
     );
     // SAFETY: resume before reaping the child.
@@ -86,7 +86,7 @@ fn a_git_in_this_repository_keeps_the_lock_and_one_elsewhere_does_not() {
     stop_and_reap(here_process);
     stop_and_reap(elsewhere_process);
     assert!(
-        no_live_git_writer_in_repository(here_index.as_path(), lock_time),
+        no_live_git_writer_in_repository(here_index.as_path(), held_lock_time),
         "with no Git working in the repository the look reports none"
     );
     remove(root.as_path());

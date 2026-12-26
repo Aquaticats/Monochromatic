@@ -415,6 +415,9 @@
 //! - `origin_snapshot_mount_mount.rs`:
 //!   mounting one origin snapshot for a request.
 //!
+//! - `origin_snapshot_mount_answers_unmount.rs`:
+//!   answering one proved unmount request of an origin snapshot mount.
+//!
 //! - `origin_snapshot_mount_answers.rs`:
 //!   answering and unmounting one origin snapshot mount request.
 //!
@@ -802,6 +805,9 @@ pub(crate) mod origin_snapshot_mount_proof;
 
 /// Mounting one origin snapshot for a request.
 pub(crate) mod origin_snapshot_mount_mount;
+
+/// Answering one proved unmount request of an origin snapshot mount.
+pub(crate) mod origin_snapshot_mount_answers_unmount;
 
 /// Answering and unmounting one origin snapshot mount request.
 pub(crate) mod origin_snapshot_mount_answers;

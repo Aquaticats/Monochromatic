@@ -88,12 +88,6 @@ async function archiveOutcomeOf({
   readonly options: Options;
   readonly buildDirectory: string;
 }): Promise<ArchiveOutcome> {
-  if (process.env['CLI_GIT_ZFS_REUSE_ARCHIVE'] === '1') {
-    return {
-      ok: true,
-      errorText: '',
-    };
-  }
   try {
     await buildAddTestsOnRentedMachine({
       options,
@@ -154,15 +148,9 @@ async function archiveAndNamesOf({
     ),
     'utf8',
   );
-  const allNames = addSuiteTestNamesFromListJson(listJson,);
-  const only = process.env['CLI_GIT_ZFS_SUITE_ONLY'];
   return {
     outcome,
-    names: (only === undefined || only === '')
-      ? allNames
-      : allNames.filter(function named(name: string,): boolean {
-        return name.includes(only,);
-      },),
+    names: addSuiteTestNamesFromListJson(listJson,),
   };
 }
 
