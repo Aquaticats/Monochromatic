@@ -72,14 +72,26 @@ export function windowsMachineComputerName(name: string,): string {
       return NAME_ALPHABET.includes(character,) ? character : '-';
     },)
     .join('',);
+  /**
+   Readable name with no hyphen at either end.
+   */
   const readable = (function strippedOuterHyphens(): string {
+    /**
+     First kept character index.
+     */
     let start = 0;
     while ((start < lowered.length) && (lowered.charAt(start,) === '-'))
       start += 1;
+    /**
+     One past the last kept character index.
+     */
     let end = lowered.length;
     while ((end > start) && (lowered.charAt(end - 1,) === '-'))
       end -= 1;
-    return lowered.slice(start, end,);
+    return lowered.slice(
+      start,
+      end,
+    );
   })();
   /**
    Plain name when it fits.
@@ -94,8 +106,8 @@ export function windowsMachineComputerName(name: string,): string {
     .update(name,)
     .digest('hex',)
     .slice(
-      0,
-      HASH_SUFFIX_LENGTH,
+    0,
+    HASH_SUFFIX_LENGTH,
     );
   /**
    Readable head left after the prefix, hyphen and hash.
@@ -117,7 +129,10 @@ export function windowsMachineComputerName(name: string,): string {
   const head = (function trimmedHead(): string {
     for (let end = shortHead.length; end > 0; end -= 1) {
       if (shortHead.charAt(end - 1,) !== '-')
-        return shortHead.slice(0, end,);
+        return shortHead.slice(
+          0,
+          end,
+        );
     }
     return 'm';
   })();
@@ -257,7 +272,10 @@ export function parseWindowsExecResult(stdout: string,): {
     /**
      Line without its carriage return.
      */
-    const clean = line.endsWith('\r',) ? line.slice(0, -1,) : line;
+    const clean = line.endsWith('\r',) ? line.slice(
+      0,
+      -1,
+    ) : line;
     if (clean.startsWith('MVM_EXIT ',)) {
       /**
        Number after the marker.

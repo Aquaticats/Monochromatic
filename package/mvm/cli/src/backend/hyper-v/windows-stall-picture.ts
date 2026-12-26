@@ -52,13 +52,14 @@ export async function readHostFileBytes({
   /**
    Base64 text without surrounding whitespace.
    */
-  const base64 = answer.stdout.replaceAll(
+  const base64 = answer.stdout
+    .replaceAll(
     '\r',
     '',
-  )
+    )
     .replaceAll(
-      '\n',
-      '',
+    '\n',
+    '',
     )
     .trim();
   return Buffer.from(

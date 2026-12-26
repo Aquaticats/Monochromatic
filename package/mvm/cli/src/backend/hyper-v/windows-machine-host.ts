@@ -188,7 +188,7 @@ export async function windowsMachineExec({
   if (result === NOT_WINDOWS_EXEC_RESULT) {
     throw new Error(`PowerShell Direct in Windows machine ${name} on host ${alias} printed no complete result with status ${String(answer.status,)}: ${answer.stderr
       .trim()} ${answer.stdout
-      .trim()}`,);
+        .trim()}`,);
   }
   return {
     exitCode: result.exitCode,
@@ -278,7 +278,7 @@ export async function windowsMachinePushFile({
   if ((answer.status !== 0) || (facts === NOT_WINDOWS_GUEST_FILE_FACTS)) {
     throw new Error(`copying ${hostPath} into Windows machine ${name} at ${guestPath} failed with status ${String(answer.status,)}: ${answer.stderr
       .trim()} ${answer.stdout
-      .trim()}`,);
+        .trim()}`,);
   }
   if (facts.sha256 !== localHash) {
     throw new Error(`copying ${hostPath} into Windows machine ${name} at ${guestPath} did not match: the local file's SHA-256 is ${localHash} and the guest file's is ${facts.sha256}`,);
@@ -338,11 +338,12 @@ export async function windowsMachinePullFile({
       },),
     },),
   },);
-  if ((answer.status !== 0) || answer.stdout
-    .includes('GUEST_MISSING',)) {
+  if ((answer.status !== 0)
+    || answer.stdout
+      .includes('GUEST_MISSING',)) {
     throw new Error(`reading ${guestPath} from Windows machine ${name} failed with status ${String(answer.status,)}: ${answer.stderr
       .trim()} ${answer.stdout
-      .trim()}`,);
+        .trim()}`,);
   }
   /**
    Guest file hash and size the script printed.
@@ -351,7 +352,7 @@ export async function windowsMachinePullFile({
   if (facts === NOT_WINDOWS_GUEST_FILE_FACTS) {
     throw new Error(`reading ${guestPath} from Windows machine ${name} printed no guest hash: ${answer.stderr
       .trim()} ${answer.stdout
-      .trim()}`,);
+        .trim()}`,);
   }
   /**
    Pulled bytes decoded from the DATA lines.

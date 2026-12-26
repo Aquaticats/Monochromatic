@@ -179,7 +179,10 @@ export async function createWindowsHyperVMachine({
         alias: makerAlias,
         os: 'windows',
         path: windowsMachineMarkerPath(folder,),
-        text: JSON.stringify(windowsMachineMarker({ computerName, credentialsPath, },),),
+        text: JSON.stringify(windowsMachineMarker({
+          computerName,
+          credentialsPath,
+        },),),
       },);
       /**
        What the create script printed.
@@ -246,7 +249,7 @@ export async function createWindowsHyperVMachine({
     .includes('STARTED',))) {
     throw new Error(`starting Windows Hyper-V machine ${name} on host ${alias} failed with status ${String(started.status,)}: ${started.stdout
       .trim()} ${started.stderr
-      .trim()}`,);
+        .trim()}`,);
   }
   /**
    Computer name the guest answered with before the rename, the base's own.
@@ -277,7 +280,7 @@ export async function createWindowsHyperVMachine({
     .includes('RENAME_REQUESTED',))) {
     throw new Error(`renaming Windows Hyper-V machine ${name} on host ${alias} to ${computerName} failed with status ${String(renamed.status,)}: ${renamed.stderr
       .trim()} ${renamed.stdout
-      .trim()}`,);
+        .trim()}`,);
   }
   /**
    Computer name the guest answers with once the rename took effect.

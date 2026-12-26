@@ -244,9 +244,13 @@ export async function hyperVStreamExec({
       note,
       words,
     },);
-    if (windowsResult.stdout.length > 0)
+    if (windowsResult.stdout
+      .length
+      > 0)
       writeStdoutChunk(Buffer.from(windowsResult.stdout,),);
-    if (windowsResult.stderr.length > 0)
+    if (windowsResult.stderr
+      .length
+      > 0)
       writeStderrChunk(Buffer.from(windowsResult.stderr,),);
     return windowsResult.exitCode;
   }

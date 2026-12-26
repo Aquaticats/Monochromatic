@@ -17,10 +17,16 @@
  ```
  */
 export type WindowsDirectLook =
-  | { readonly kind: 'ready'; readonly computer: string; }
-  | { readonly kind: 'gone'; }
-  | { readonly kind: 'waiting'; readonly diskBytes: number; }
-  | { readonly kind: 'quiet'; };
+  | {
+    readonly kind: 'ready';
+    readonly computer: string
+  }
+    | { readonly kind: 'gone'; }
+    | {
+      readonly kind: 'waiting';
+      readonly diskBytes: number
+    }
+    | { readonly kind: 'quiet'; };
 
 /**
  What the look's stall lines say, when any.

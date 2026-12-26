@@ -1273,10 +1273,16 @@ function standInGuestFile(guestPath: string,): string {
     '/',
   )
     .replaceAll(
-      ':',
-      '',
+    ':',
+    '',
     );
+  /**
+   Guest path with no leading slash.
+   */
   const clean = (function withoutLeadingSlashes(): string {
+    /**
+     First kept character index.
+     */
     let start = 0;
     while ((start < normalized.length) && (normalized.charAt(start,) === '/'))
       start += 1;
@@ -1288,6 +1294,91 @@ function standInGuestFile(guestPath: string,): string {
     'hyperv-guest',
     clean,
   );
+}
+
+/**
+ Finds the machine a state answer names by identifier or folder.
+
+ @param vms - machines on the host
+
+ @param lookupId - identifier named by the state line
+
+ @param lookupFolder - folder named by the state line
+
+ @returns matching machine, when one stands
+ */
+function findStateMachine({
+  vms,
+  lookupId,
+  lookupFolder,
+}: {
+  readonly vms: readonly StandInHyperVVM[];
+  readonly lookupId: string;
+  readonly lookupFolder: string;
+},): StandInHyperVVM | undefined {
+  for (const entry of vms) {
+    if ((lookupId !== '') && (entry.id === lookupId))
+      return entry;
+    if ((entry.folder === lookupFolder)
+      || entry.folder
+        .startsWith(`${lookupFolder}\\`,))
+      return entry;
+  }
+  return undefined;
+}
+
+/**
+ Reads the exit status a cmd /c line in a PowerShell body names.
+
+ @param body - PowerShell body text
+
+ @returns exit status named by the cmd line, or zero when none is named
+ */
+function cmdExitStatusOf(body: string,): number {
+  /**
+   cmd /c argument the body names.
+   */
+  const cmdMarker = "'/c' ";
+  /**
+   Position of the cmd switch marker.
+   */
+  const cmdAt = body.indexOf(cmdMarker,);
+  if (cmdAt === (-1))
+    return 0;
+  /**
+   Opening quote of the cmd command line.
+   */
+  const open = body.indexOf(
+    "'",
+    cmdAt + cmdMarker.length,
+  );
+  if (open === (-1))
+    return 0;
+  /**
+   Unquoted cmd command line.
+   */
+  const cmdLine = readQuoted({
+    open,
+    text: body,
+  },)
+    .text;
+  for (const part of cmdLine.split('&',)) {
+    /**
+     Trimmed command piece.
+     */
+    const piece = part.trim();
+    if (!piece.toLowerCase()
+      .startsWith('exit '))
+      continue;
+    /**
+     Numeric status named by the piece.
+     */
+    const value = Number(piece.slice(5,)
+      .trim(),);
+    if (Number.isFinite(value,))
+      return value;
+  }
+  return 0;
 }
 
 /**
@@ -1304,37 +1395,9 @@ function emulateWindowsCommandBody(body: string,): {
   readonly stdout: string;
 } {
   /**
-   Lowercased words of the body.
-   */
-  // oxlint-disable-next-line no-restricted-syntax/no-regex -- splitting a short PowerShell body on whitespace
-  /**
    Status answered.
    */
-  const status = (function exitStatus(): number {
-    let at = body.indexOf('exit ', 0,);
-    while (at !== (-1)) {
-      let cursor = at + 5;
-      while ((cursor < body.length) && (body.charAt(cursor,) === ' '))
-        cursor += 1;
-      let sign = 1;
-      if (body.charAt(cursor,) === '-') {
-        sign = -1;
-        cursor += 1;
-      }
-      /**
-       Digits read after exit.
-       */
-      const digits: string[] = [];
-      while ((cursor < body.length) && '0123456789'.includes(body.charAt(cursor),)) {
-        digits.push(body.charAt(cursor,),);
-        cursor += 1;
-      }
-      if (digits.length > 0)
-        return sign * Number(digits.join('',),);
-      at = body.indexOf('exit ', at + 5,);
-    }
-    return 0;
-  })();
+  const status = cmdExitStatusOf(body,);
   /**
    Streams collected.
    */
@@ -1357,7 +1420,10 @@ function emulateWindowsCommandBody(body: string,): {
     /**
      Opening quote of the cmd command line.
      */
-    const open = body.indexOf("'", cmdAt + cmdMarker.length,);
+    const open = body.indexOf(
+      "'",
+      cmdAt + cmdMarker.length,
+    );
     /**
      Unquoted cmd command line.
      */
@@ -1366,7 +1432,8 @@ function emulateWindowsCommandBody(body: string,): {
       : readQuoted({
         open,
         text: body,
-      },).text;
+      },)
+        .text;
     for (const part of cmdLine.split('&',)) {
       /**
        Trimmed command piece.
@@ -1380,7 +1447,10 @@ function emulateWindowsCommandBody(body: string,): {
        */
       const text = piece.slice(5,);
       if (text.includes('1>&2',))
-        streams.stderr += `${text.replace('1>&2', '',)
+        streams.stderr += `${text.replace(
+          '1>&2',
+          '',
+        )
           .trim()}\n`;
       else
         streams.stdout += `${text}\n`;
@@ -1395,25 +1465,40 @@ function emulateWindowsCommandBody(body: string,): {
       /**
        Next Write-Output occurrence.
        */
-      const found = body.indexOf('Write-Output ', at,);
+      const found = body.indexOf(
+        'Write-Output ',
+        at,
+      );
       if (found === (-1))
         break;
       /**
        End of that line.
        */
-      const lineEnd = body.indexOf('\n', found,);
+      const lineEnd = body.indexOf(
+        '\n',
+        found,
+      );
       /**
        Written text.
        */
-      const raw = body.slice(found + 'Write-Output '.length, (lineEnd === (-1)) ? body.length : lineEnd,)
+      const raw = body.slice(
+        found + 'Write-Output '.length,
+        (lineEnd === (-1)) ? body.length : lineEnd,
+      )
         .trim();
       /**
        Unquoted text.
        */
       const text = (raw.startsWith("'") && raw.endsWith("'"))
-        ? raw.slice(1, -1,)
+        ? raw.slice(
+          1,
+          -1,
+        )
         : raw;
-      streams.stdout += `${text.replaceAll("''", "'",)}\n`;
+      streams.stdout += `${text.replaceAll(
+        "''",
+        "'",
+      )}\n`;
       at = (lineEnd === (-1)) ? body.length : lineEnd + 1;
     }
   }
@@ -1616,7 +1701,9 @@ async function runWindowsGuestInner({
     return {
       status: 0,
       stderr: '',
-      stdout: `MVM_EXIT ${String(status,)}\nMVM_OUT ${Buffer.from(stdout,).toString('base64',)}\nMVM_ERR ${Buffer.from(stderr,).toString('base64',)}\n`,
+      stdout: `MVM_EXIT ${String(status,)}\nMVM_OUT ${Buffer.from(stdout,)
+        .toString('base64',)}\nMVM_ERR ${Buffer.from(stderr,)
+          .toString('base64',)}\n`,
     };
   }
   if (inner.includes('# mvm-windows-push')) {
@@ -1770,7 +1857,7 @@ async function runPowerShellScript({
         credentialsPath,
         'utf8',
       ),);
-      if (!isJsonValue(credentials,) || (typeof credentials.password) !== 'string'
+      if ((!isJsonValue(credentials,)) || ((typeof credentials.password) !== 'string')
         || (credentials.password === '')) {
         return {
           status: 1,
@@ -2073,22 +2160,25 @@ async function runPowerShellScript({
           /**
            Opening quote of the attempt identifier.
            */
-          const open = line.indexOf("'", markerAt + marker.length,);
+          const open = line.indexOf(
+            "'",
+            markerAt + marker.length,
+          );
           if (open === (-1))
             return '';
           return readQuoted({
             open,
             text: line,
-          },).text;
+          },)
+            .text;
         })();
         /**
          Matching machine.
          */
-        const vm = vms.find(function matched(entry,) {
-          if (lookupId !== '')
-            return entry.id === lookupId;
-          return (entry.folder === lookupFolder)
-            || entry.folder.startsWith(`${lookupFolder}\\`,);
+        const vm = findStateMachine({
+          vms,
+          lookupId,
+          lookupFolder,
         },);
         stdout += (vm === undefined)
           ? `STATE ${attempt} ended\n`
@@ -2130,10 +2220,13 @@ async function runPowerShellScript({
      Machines removed.
      */
     const removed = vms.filter(function matched(entry,) {
-      return (entry.folder === folder) || (entry.folder.startsWith(`${folder}\\`,))
+      return (entry.folder === folder)
+        || (entry.folder
+          .startsWith(`${folder}\\`,))
         || ((machineId !== '') && (entry.id === machineId));
     },);
     for (const vm of removed) {
+      // oxlint-disable-next-line no-await-in-loop -- each removal rewrites one shared tasks file
       await removeTask({
         taskName: `mvm-deadline-${vm.id}`,
         tasksFile: join(
@@ -2203,7 +2296,9 @@ async function runPowerShellScript({
      */
     const matched = vms.filter(function matched(entry,) {
       return ((machineId !== '') && (entry.id === machineId))
-        || (entry.folder === folder) || entry.folder.startsWith(`${folder}\\`,);
+        || (entry.folder === folder)
+        || entry.folder
+          .startsWith(`${folder}\\`,);
     },);
     await writeHyperVVms({
       alias,
@@ -2232,9 +2327,18 @@ async function runPowerShellScript({
      What the host still holds.
      */
     const left: string[] = [];
+    /**
+     Machines still recorded after the destroy.
+     */
     const remaining = await readHyperVVms(alias,);
     for (const entry of remaining) {
-      if (matched.some(function same(one,) { return one.id === entry.id; },))
+      /**
+       Whether the destroy matched this remaining machine.
+       */
+      const wasMatched = matched.some(function same(one,) {
+        return one.id === entry.id;
+      },);
+      if (wasMatched)
         left.push(`machine ${entry.id}`,);
     }
     if (await pathStands(folder,))
@@ -2620,7 +2724,10 @@ async function runPowerShellScript({
       `${path}.acl`,
       JSON.stringify({
         closed,
-        grants: closed ? ['current account', 'SYSTEM'] : ['inherited'],
+        grants: closed ? [
+          'current account',
+          'SYSTEM'
+        ] : ['inherited'],
       },),
     );
     await chmod(

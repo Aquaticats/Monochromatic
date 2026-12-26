@@ -131,8 +131,11 @@ export async function makeWindowsBase({
   const spec = IMAGES.windows;
   if ((spec === undefined) || (spec.osFamily !== 'windows'))
     throw new Error('the image registry has no Windows evaluation image entry',);
-  if (spec.integrity.algorithm !== 'sha256')
-    throw new Error(`the Windows evaluation image uses a digest mvm cannot check: ${spec.integrity.algorithm}`,);
+  if (spec.integrity
+    .algorithm
+    !== 'sha256')
+    throw new Error(`the Windows evaluation image uses a digest mvm cannot check: ${spec.integrity
+      .algorithm}`,);
   onLine(`making the Windows Hyper-V base ${fileName} on host ${alias}`,);
   /**
    Making record written before any download or install.
@@ -160,15 +163,19 @@ export async function makeWindowsBase({
     deadlineMs: 3_600_000,
     script: downloadWindowsIsoScript({
       isoPath,
-      sha256: spec.integrity.hex,
+      sha256: spec.integrity
+        .hex,
       url: spec.url,
     },),
   },);
   if ((isoAnswer.status !== 0)
-    || (!((isoAnswer.stdout.includes('ISO_PRESENT',)) || (isoAnswer.stdout.includes('ISO_DOWNLOADED',))))) {
+    || (!((isoAnswer.stdout
+      .includes('ISO_PRESENT',))
+      || (isoAnswer.stdout
+        .includes('ISO_DOWNLOADED',))))) {
     throw new Error(`keeping the evaluation ISO on host ${alias} failed: ${isoAnswer.stderr
       .trim()} ${isoAnswer.stdout
-      .trim()}`,);
+        .trim()}`,);
   }
   /**
    Password made for this base, never logged or placed on a command line.

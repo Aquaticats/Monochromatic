@@ -11,8 +11,9 @@
  */
 
 import { powerShellSingleQuoted, } from './maker-identity.ts';
-export { finishWindowsBaseScript, } from './windows-base-finish-script.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
+
+export { finishWindowsBaseScript, } from './windows-base-finish-script.ts';
 
 //region Constants
 
@@ -201,7 +202,7 @@ export function pressWindowsBootKeyScript({
     `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
     `$mvmUntil = (Get-Date).AddSeconds(${String(seconds,)})`,
     'while ((Get-Date) -lt $mvmUntil) {',
-    '  $mvmCs = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_ComputerSystem -Filter ("Name=\'" + $mvmId + "\'") -ErrorAction SilentlyContinue',
+    String.raw`  $mvmCs = Get-WmiObject -Namespace root\virtualization\v2 -Class Msvm_ComputerSystem -Filter ("Name='" + $mvmId + "'") -ErrorAction SilentlyContinue`,
     '  if ($null -ne $mvmCs) {',
     '    $mvmKbd = $mvmCs.GetRelated(\'Msvm_Keyboard\')',
     '    if ($null -ne $mvmKbd) {',
@@ -327,8 +328,8 @@ export function waitWindowsDirectScript({
     '      $mvmPictured = $true',
     '      Write-Output ("STALL_WAITING " + [int]$mvmIdle + " " + $mvmSize)',
     '      try {',
-    '        $mvmCs = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_ComputerSystem -Filter ("Name=\'" + $mvmId + "\'") -ErrorAction Stop',
-    '        $mvmVsms = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_VirtualSystemManagementService -ErrorAction Stop',
+    String.raw`        $mvmCs = Get-WmiObject -Namespace root\virtualization\v2 -Class Msvm_ComputerSystem -Filter ("Name='" + $mvmId + "'") -ErrorAction Stop`,
+    String.raw`        $mvmVsms = Get-WmiObject -Namespace root\virtualization\v2 -Class Msvm_VirtualSystemManagementService -ErrorAction Stop`,
     '        $mvmThumb = $mvmVsms.GetVirtualSystemThumbnailImage($mvmCs, 1024, 768)',
     '        $mvmBytes = $null',
     '        if ($mvmThumb -is [byte[]]) { $mvmBytes = $mvmThumb } elseif ($null -ne $mvmThumb.ThumbnailImage) { $mvmBytes = $mvmThumb.ThumbnailImage }',

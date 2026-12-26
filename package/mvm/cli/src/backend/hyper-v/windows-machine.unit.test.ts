@@ -378,15 +378,15 @@ await describe({
       name: 'makes a differencing child of the read-only base, generation 2 and without checkpoints',
       fn: async () => {
         const script = windowsMachineCreateScript({
-          baseDiskPath: 'C:\\ProgramData\\mvm\\base\\windows.vhdx',
+          baseDiskPath: String.raw`C:\ProgramData\mvm\base\windows.vhdx`,
           computerName: 'mvm-win-1',
-          diskPath: 'C:\\ProgramData\\mvm\\windows-win-1\\disk.vhdx',
-          folder: 'C:\\ProgramData\\mvm\\windows-win-1',
+          diskPath: String.raw`C:\ProgramData\mvm\windows-win-1\disk.vhdx`,
+          folder: String.raw`C:\ProgramData\mvm\windows-win-1`,
           machineName: 'mvm-win-1',
           memoryGiB: 1,
           vcpus: 4,
         },);
-        expect(script,).toContain('New-VHD -Path \'C:\\ProgramData\\mvm\\windows-win-1\\disk.vhdx\' -Differencing -ParentPath \'C:\\ProgramData\\mvm\\base\\windows.vhdx\'',);
+        expect(script,).toContain(String.raw`New-VHD -Path 'C:\ProgramData\mvm\windows-win-1\disk.vhdx' -Differencing -ParentPath 'C:\ProgramData\mvm\base\windows.vhdx'`,);
         expect(script,).toContain('-Generation 2',);
         expect(script,).toContain('-EnableSecureBoot Off',);
         expect(script,).toContain('-AutomaticCheckpointsEnabled $false',);
@@ -404,7 +404,7 @@ await describe({
           windowsMachineDirectScript({
             machineId: '11111111-2222-3333-4444-555555555555',
             name: 'win-1',
-            picturePath: 'C:\\ProgramData\\mvm\\windows-win-1\\windows-stall.png',
+            picturePath: String.raw`C:\ProgramData\mvm\windows-win-1\windows-stall.png`,
             waitSeconds: 30,
           },),
           windowsMachineExecScript({
@@ -413,11 +413,11 @@ await describe({
           },),
           windowsMachinePushScript({
             machineId: '11111111-2222-3333-4444-555555555555',
-            guestPath: 'C:\\Temp\\in.bin',
+            guestPath: String.raw`C:\Temp\in.bin`,
           },),
           windowsMachinePullScript({
             machineId: '11111111-2222-3333-4444-555555555555',
-            guestPath: 'C:\\Temp\\out.bin',
+            guestPath: String.raw`C:\Temp\out.bin`,
           },),
         ];
         for (const script of scripts) {
@@ -426,11 +426,11 @@ await describe({
           expect(script,).toContain('[Console]::In.ReadLine()',);
         }
         const host = windowsGuestHostScript({
-          credentialsPath: 'C:\\ProgramData\\mvm\\base\\windows-credentials.json',
+          credentialsPath: String.raw`C:\ProgramData\mvm\base\windows-credentials.json`,
           innerScript: scripts[1] ?? '',
         },);
         expect(host,).toContain('# mvm-windows-guest-host',);
-        expect(host,).toContain('Get-Content -LiteralPath \'C:\\ProgramData\\mvm\\base\\windows-credentials.json\'',);
+        expect(host,).toContain(String.raw`Get-Content -LiteralPath 'C:\ProgramData\mvm\base\windows-credentials.json'`,);
         expect(host,).toContain('ConvertFrom-Json',);
         expect(host,).toContain('[Console]::In.ReadToEnd()',);
         expect(host,).not.toContain('[Console]::Out.WriteLine($mvmPassword)',);
@@ -454,7 +454,7 @@ await describe({
       fn: async () => {
         const parsed = parseWindowsExecResult('MVM_EXIT 7\nMVM_OUT aGk=\nMVM_ERR ZXI=\n',);
         expect(parsed === NOT_WINDOWS_EXEC_RESULT,).toBe(false,);
-        if (typeof parsed !== 'object')
+        if ((typeof parsed) !== 'object')
           throw new Error('expected markers');
         expect(parsed.exitCode,).toBe(7,);
         expect(parsed.stdout.toString('utf8',),).toBe('hi',);
@@ -464,17 +464,17 @@ await describe({
           sha256: 'ab',
           size: 3,
         },);
-        expect(parseWindowsPictureLines('PICTURE C:\\a.png\n',),).toEqual({ picturePath: 'C:\\a.png', },);
+        expect(parseWindowsPictureLines('PICTURE C:\\a.png\n',),).toEqual({ picturePath: String.raw`C:\a.png`, },);
         const marker = parseWindowsMachineMarker(JSON.stringify({
           computerName: 'mvm-win-1',
-          credentialsPath: 'C:\\b\\c.json',
+          credentialsPath: String.raw`C:\b\c.json`,
         },),);
         expect(marker,).toEqual({
           computerName: 'mvm-win-1',
-          credentialsPath: 'C:\\b\\c.json',
+          credentialsPath: String.raw`C:\b\c.json`,
         },);
-        expect(isWindowsMachineFolder('C:\\ProgramData\\mvm\\windows-win-1',),).toBe(true,);
-        expect(isWindowsMachineFolder('C:\\ProgramData\\mvm\\linux-1',),).toBe(false,);
+        expect(isWindowsMachineFolder(String.raw`C:\ProgramData\mvm\windows-win-1`,),).toBe(true,);
+        expect(isWindowsMachineFolder(String.raw`C:\ProgramData\mvm\linux-1`,),).toBe(false,);
         expect(windowsMachineFolder({ name: 'win-1', },),).toContain('windows-win-1',);
         expect(windowsMachineMarkerPath('/r/windows-win-1',),).toBe(`/r/windows-win-1/${WINDOWS_MACHINE_MARKER_FILE}`,);
       },
@@ -583,13 +583,13 @@ await describe({
             const bytes = Buffer.from([0, 1, 2, 255, 254, 13, 10,],);
             await writeFile(hostIn, bytes,);
             const pushed = await hyperVBackend.pushFile({
-              guestPath: 'C:\\Temp\\both.bin',
+              guestPath: String.raw`C:\Temp\both.bin`,
               hostPath: hostIn,
               name: 'win-1',
             },);
-            expect(pushed,).toBe('C:\\Temp\\both.bin',);
+            expect(pushed,).toBe(String.raw`C:\Temp\both.bin`,);
             const pulled = await hyperVBackend.pullFile({
-              guestPath: 'C:\\Temp\\both.bin',
+              guestPath: String.raw`C:\Temp\both.bin`,
               name: 'win-1',
             },);
             expect(pulled.equals(bytes,),).toBe(true,);
@@ -597,7 +597,7 @@ await describe({
             let refusedPush: unknown;
             try {
               await hyperVBackend.pushFile({
-                guestPath: 'C:\\Temp\\both.bin',
+                guestPath: String.raw`C:\Temp\both.bin`,
                 hostPath: hostIn,
                 name: 'win-1',
               },);
@@ -609,7 +609,7 @@ await describe({
             let refusedPull: unknown;
             try {
               await hyperVBackend.pullFile({
-                guestPath: 'C:\\Temp\\both.bin',
+                guestPath: String.raw`C:\Temp\both.bin`,
                 name: 'win-1',
               },);
             }

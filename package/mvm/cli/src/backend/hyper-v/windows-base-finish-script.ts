@@ -51,7 +51,7 @@ export function finishWindowsBaseScript({
     '# mvm-windows-finish',
     '$ErrorActionPreference = \'Stop\'',
     `$mvmFolder = ${quotedFolder}`,
-    '$mvmOld = @(Get-VM -ErrorAction SilentlyContinue | Where-Object { ($_.Path -eq $mvmFolder) -or $_.Path.StartsWith($mvmFolder + "\\", [StringComparison]::OrdinalIgnoreCase) })',
+    String.raw`$mvmOld = @(Get-VM -ErrorAction SilentlyContinue | Where-Object { ($_.Path -eq $mvmFolder) -or $_.Path.StartsWith($mvmFolder + "\", [StringComparison]::OrdinalIgnoreCase) })`,
     'foreach ($mvmOne in $mvmOld) {',
     '  Stop-VM -VM $mvmOne -Force -TurnOff -ErrorAction SilentlyContinue',
     '  Remove-VM -VM $mvmOne -Force -ErrorAction SilentlyContinue',

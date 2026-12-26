@@ -57,6 +57,11 @@ const MS_PER_SECOND = 1_000;
 /**
  Millisecond bound of one PowerShell Direct look.
  */
+/**
+ Extra time given past one look's own bound for the host call to answer.
+ */
+const DEADLINE_SLACK_MILLISECONDS = 60_000;
+
 export const DIRECT_LOOK_MILLISECONDS: number = 240_000;
 
 /**
@@ -173,14 +178,14 @@ export async function waitWindowsBaseInstall({
    Moment the stall was reported last, so one stall is named once.
    */
   const stall: { reported: boolean; } = { reported: false, };
-  while (Date.now() - startedAt < WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS) {
+  while ((Date.now() - startedAt) < WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS) {
     /**
      What one PowerShell Direct look answered.
      */
     // oxlint-disable-next-line no-await-in-loop -- one PowerShell Direct look at a time
     const look = await runHostPowerShell({
       alias,
-      deadlineMs: DIRECT_LOOK_MILLISECONDS + 60_000,
+      deadlineMs: DIRECT_LOOK_MILLISECONDS + DEADLINE_SLACK_MILLISECONDS,
       input: `${password}\n`,
       script: waitWindowsDirectScript({
         diskPath,
@@ -222,9 +227,9 @@ export async function waitWindowsBaseInstall({
           keptPicture = `could not be brought over: ${caughtValueText(error,)}`;
         }
       }
-      onLine(`waiting on host ${alias}: the install disk (${String(lines.stallDiskBytes ?? -1,)} bytes) has not grown and PowerShell Direct has not answered for ${String(lines.stallSeconds,)} s`
-        + (keptPicture === '' ? '' : `; thumbnail of the machine saved at ${keptPicture}`)
-        + (lines.pictureFailed === undefined ? '' : `; thumbnail failed: ${lines.pictureFailed}`),);
+      onLine(`waiting on host ${alias}: the install disk (${String(lines.stallDiskBytes ?? (-1),)} bytes) has not grown and PowerShell Direct has not answered for ${String(lines.stallSeconds,)} s${
+         keptPicture === '' ? '' : `; thumbnail of the machine saved at ${keptPicture}`
+         }${lines.pictureFailed === undefined ? '' : `; thumbnail failed: ${lines.pictureFailed}`}`,);
     }
     if (parsed.kind === 'gone')
       throw new Error(`the Windows base install machine ${machineId} on host ${alias} vanished before PowerShell Direct answered`,);
@@ -232,7 +237,9 @@ export async function waitWindowsBaseInstall({
       onLine(`Windows Setup on host ${alias} answers PowerShell Direct: ${parsed.computer}`,);
       return machineId;
     }
-    if ((look.status !== 0) && (look.stdout.trim() === '')) {
+    if ((look.status !== 0) && (look.stdout
+      .trim()
+      === '')) {
       tagged({
         tag: waitWindowsBaseInstall.name,
         l,

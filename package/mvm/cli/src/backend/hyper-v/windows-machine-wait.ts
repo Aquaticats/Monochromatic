@@ -33,6 +33,10 @@ const l = tagged({ tag: 'mvm', },);
  Milliseconds in one second.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ Extra time given past one wait step's own bound for the host call to answer.
+ */
+const DEADLINE_SLACK_MILLISECONDS = 60_000;
 
 /**
  Environment variable moving the PowerShell Direct answer bound, for tests.
@@ -75,7 +79,7 @@ export function windowsMachineDirectBoundMilliseconds(): number {
    Parsed whole milliseconds.
    */
   const parsed = Number(override,);
-  if (!Number.isInteger(parsed,) || (parsed <= 0))
+  if ((!Number.isInteger(parsed,)) || (parsed <= 0))
     throw new Error(`${HYPERV_WINDOWS_DIRECT_TIMEOUT_ENV} must be a whole number of milliseconds above zero`,);
   return parsed;
 }
@@ -186,7 +190,7 @@ export async function waitForWindowsMachineDirect({
     // oxlint-disable-next-line no-await-in-loop -- one PowerShell Direct wait at a time
     const answer = await runHostPowerShell({
       alias,
-      deadlineMs: DIRECT_WAIT_STEP_MILLISECONDS + 60_000,
+      deadlineMs: DIRECT_WAIT_STEP_MILLISECONDS + DEADLINE_SLACK_MILLISECONDS,
       script: windowsGuestHostScript({
         credentialsPath,
         innerScript: inner,

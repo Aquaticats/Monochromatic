@@ -44,7 +44,10 @@ export {
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
 export { hyperVBaseOf, } from './base-image.ts';
-export { hashBaseOnHost, markReadOnlyOnHost, } from './base-image-host.ts';
+export {
+  hashBaseOnHost,
+  markReadOnlyOnHost,
+} from './base-image-host.ts';
 export {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,

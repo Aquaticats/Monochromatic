@@ -120,7 +120,8 @@ export async function finishWindowsBaseRun({
     },),
   },);
   if ((shutdown.status !== 0)
-    || (!shutdown.stdout.includes('GUEST_OFF',))) {
+    || (!shutdown.stdout
+      .includes('GUEST_OFF',))) {
     onLine(`the installed guest on host ${alias} did not shut down cleanly within ${String(WINDOWS_GUEST_SHUTDOWN_SECONDS,)} s; the finish step turns the machine off`,);
   }
   /**
@@ -156,7 +157,8 @@ export async function finishWindowsBaseRun({
     },),
   },);
   if ((stored.status !== 0)
-    || (!stored.stdout.includes('CREDENTIALS_STORED',))) {
+    || (!stored.stdout
+      .includes('CREDENTIALS_STORED',))) {
     throw new Error(`keeping the Windows base password on host ${alias} failed: ${stored.stderr
       .trim()}`,);
   }

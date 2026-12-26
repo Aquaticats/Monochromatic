@@ -107,6 +107,11 @@ export function windowsSessionOpenStatements({ machineId, }: { readonly machineI
  PowerShell statements closing the session when one stands.
 
  @returns PowerShell statements
+
+ @example
+ ```ts
+ const close = sessionCloseStatement();
+ ```
  */
 export function sessionCloseStatement(): string {
   return 'Remove-PSSession $mvmSession -ErrorAction SilentlyContinue | Out-Null';
@@ -260,7 +265,9 @@ export function windowsMachineCommandBody({ words, }: { readonly words: readonly
   const body = (rest.length === 0)
     ? ((cmdMatch === null)
       ? line
-      : `& 'cmd.exe' '/c' ${powerShellSingleQuoted((cmdMatch.groups?.rest ?? ''),)}`)
+      : `& 'cmd.exe' '/c' ${powerShellSingleQuoted((cmdMatch.groups
+        ?.rest
+        ?? ''),)}`)
     : `& ${[
       only,
       ...rest,
