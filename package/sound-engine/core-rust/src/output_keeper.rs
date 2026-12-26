@@ -389,11 +389,11 @@ impl OutputKeeper {
                 self.cause = "the lost sound output has not closed yet".to_string();
                 return notices;
             }
-            if self
-                .old_output_gone
-                .as_ref()
-                .is_some_and(|gone| return gone())
-            {
+            let old_output_gone = match self.old_output_gone.as_ref() {
+                Some(gone) => gone(),
+                None => false,
+            };
+            if old_output_gone {
                 self.old_output_gone = None;
                 notices.push(OutputNotice::PauseForPulledOut);
                 return notices;
