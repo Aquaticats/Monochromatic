@@ -142,6 +142,9 @@ function isProductVersion(version: string,): boolean {
  ```
  */
 function isEarlierVersion(version: string,): boolean {
+  /**
+   The version read by today's rule, which most earlier versions already follow.
+   */
   const parsed = readProductVersionParts(version,);
   if (parsed.matches)
     return true;
@@ -290,9 +293,12 @@ export function checkVersionRules(
      */
     const firstAlphaOfUntaggedVersion = beforeParts.matches
       && afterParts.matches
-      && (beforeParts.alphaNumber === undefined) && (afterParts.alphaNumber !== undefined)
-      && (beforeParts.major === afterParts.major) && (beforeParts.minor === afterParts.minor)
-      && (beforeParts.patch === afterParts.patch) && (!beforeTagExists);
+      && (beforeParts.alphaNumber === undefined)
+      && (afterParts.alphaNumber !== undefined)
+      && (beforeParts.major === afterParts.major)
+      && (beforeParts.minor === afterParts.minor)
+      && (beforeParts.patch === afterParts.patch)
+      && (!beforeTagExists);
     if (!firstAlphaOfUntaggedVersion) {
       say(
         `::error::Version went from '${before}' to '${after}'; it must increase, or the Android versionCode would not.`,
