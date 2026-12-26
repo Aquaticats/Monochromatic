@@ -376,8 +376,8 @@ pub fn arm_script(guest_hostname: &str) -> String {
         ),
         String::from("export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib"),
     ];
-    lines.extend(guest_build_export_lines());
     lines.push(guest_line);
+    lines.extend(guest_build_export_lines());
     lines.extend([
         String::from(
             "if /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi",
