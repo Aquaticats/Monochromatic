@@ -398,12 +398,18 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
     settle.env("MONOCHROMATIC_VERBOSE", "true");
-    let mut settle_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut settle)
+    let settle_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut settle)
         .expect("the settling command starts");
     let owed_began = std::time::Instant::now();
     while !markers_owed.join("merge-push-owed.reached").exists() {
         let ended: bool = std::fs::read_to_string(format!("/proc/{}/stat", settle_child.id()))
-            .map(|stat| stat.split(") ").nth(1).and_then(|rest| rest.chars().next()) == Some('Z'))
+            .map(|stat| {
+                return stat
+                    .split(") ")
+                    .nth(1)
+                    .and_then(|rest| return rest.chars().next())
+                    == Some('Z');
+            })
             .unwrap_or(true);
         if ended {
             let output = crate::support_observation::supervised_wait(settle_child, &[], || {});
