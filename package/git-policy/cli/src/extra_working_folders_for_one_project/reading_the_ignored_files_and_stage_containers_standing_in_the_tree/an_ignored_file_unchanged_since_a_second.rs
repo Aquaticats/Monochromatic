@@ -350,27 +350,6 @@ pub(crate) fn unchanged_since(
         u32::try_from(inside_entry.mtime_nsec()).unwrap_or(0),
     ));
     let proved: bool = file_carries_the_add(moment, born, modified);
-    // What: `match` answers whether this is an ordinary add whose file was born before the registration folder.
-    // Why:  a person can move an older folder in while the add runs,
-    //       whose folder and file change times both lie before the record the add writes at its end;
-    //       the file's birth time before the registration folder alone keeps the worktree, whatever the folders say.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const bornBeforeRegistration = moment.source.kind === 'ordinary' && moment.source.registrationMade && born && pairBefore(born, moment.source.registrationMade);
-    // ```
-    let born_before_registration: bool = match (moment.source, born) {
-        (
-            AddSource::Ordinary {
-                registration_made: Some(made),
-            },
-            Some(file_born),
-        ) => pair_before(file_born, made),
-        _ => false,
-    };
-    if born_before_registration {
-        return false;
-    }
     // What: `ancestors()` walks the path itself and then each folder above it.
     // Why:  the walk ends at the worktree, whose own change time moves with every new name at its top
     //       and which nobody can rename from inside.
