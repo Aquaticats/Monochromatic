@@ -49,6 +49,10 @@ const VERSION_CODE_SUFFIX_WEIGHT = 100;
  */
 export type ProductVersionParts = {
   /**
+   Whether the text had a product version shape.
+   */
+  readonly matches: true;
+  /**
    Major version number.
    */
   readonly major: number;
@@ -61,10 +65,15 @@ export type ProductVersionParts = {
    */
   readonly patch: number;
   /**
-   Alpha number, or null for a plain version.
+   Alpha number, absent for a plain version.
    */
-  readonly alphaNumber: number | null;
+  readonly alphaNumber?: number;
 };
+
+/**
+ What reading a version text found: its numbers, or no match.
+ */
+export type ProductVersionRead = ProductVersionParts | { readonly matches: false; };
 
 /**
  Whether text is a plain decimal number without a leading zero.
@@ -104,7 +113,7 @@ function isPlainDecimalText(text: string,): boolean {
  const parts = readProductVersionParts('0.2.1-alpha.1',);
  ```
  */
-export function readProductVersionParts(version: string,): ProductVersionParts | undefined {
+export function readProductVersionParts(version: string,): ProductVersionRead {
   /**
    The hyphens in the text; a product version has none or one followed by `alpha.N`.
    */
@@ -121,19 +130,19 @@ export function readProductVersionParts(version: string,): ProductVersionParts |
    */
   const coreParts = core.split('.',);
   if ((coreParts.length !== 3) || (!coreParts.every(isPlainDecimalText,)))
-    return undefined;
+    return { matches: false, };
   /**
    The major, minor and patch texts.
    */
   const [majorText, minorText, patchText,] = coreParts;
   if ((majorText === undefined) || (minorText === undefined) || (patchText === undefined))
-    return undefined;
+    return { matches: false, };
   if (hyphen === (-1)) {
     return {
+      matches: true,
       major: Number(majorText,),
       minor: Number(minorText,),
       patch: Number(patchText,),
-      alphaNumber: null,
     };
   }
   /**
@@ -141,14 +150,15 @@ export function readProductVersionParts(version: string,): ProductVersionParts |
    */
   const prerelease = version.slice(hyphen + 1,);
   if (!prerelease.startsWith('alpha.',))
-    return undefined;
+    return { matches: false, };
   /**
    The alpha number text.
    */
   const alphaText = prerelease.slice('alpha.'.length,);
   if (!isPlainDecimalText(alphaText,))
-    return undefined;
+    return { matches: false, };
   return {
+    matches: true,
     major: Number(majorText,),
     minor: Number(minorText,),
     patch: Number(patchText,),
@@ -173,7 +183,7 @@ export function readProductVersionParts(version: string,): ProductVersionParts |
  ```
  */
 export function versionSuffix(parts: ProductVersionParts,): number {
-  return parts.alphaNumber ?? STABLE_VERSION_SUFFIX;
+  return parts.alphaNumber === undefined ? STABLE_VERSION_SUFFIX : parts.alphaNumber;
 }
 
 /**
@@ -195,7 +205,7 @@ export function versionCode(version: string,): number {
    The version's numbers.
    */
   const parts = readProductVersionParts(version,);
-  if (parts === undefined) {
+  if (!parts.matches) {
     /**
      An earlier version's three dot-separated numbers, which may carry leading zeros.
      */
@@ -241,7 +251,7 @@ export function windowsNumericVersion(version: string,): string {
    The version's numbers.
    */
   const parts = readProductVersionParts(version,);
-  if (parts === undefined)
+  if (!parts.matches)
     throw new Error(`Version '${version}' is not MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N`,);
   return `${String(parts.major,)}.${String(parts.minor,)}.${String(parts.patch,)}.${String(versionSuffix(parts,),)}`;
 }

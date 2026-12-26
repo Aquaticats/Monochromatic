@@ -95,8 +95,8 @@ export function isAlphaProductVersion(version: string,): boolean {
   /**
    The version's alpha number, or undefined for another shape and null for a plain version.
    */
-  const alphaNumber = readProductVersionParts(version,)?.alphaNumber;
-  return (alphaNumber !== null) && (alphaNumber !== undefined);
+  const parts = readProductVersionParts(version,);
+  return parts.matches && (parts.alphaNumber !== undefined);
 }
 
 /**
@@ -116,11 +116,11 @@ function isProductVersion(version: string,): boolean {
    The version's numbers.
    */
   const parts = readProductVersionParts(version,);
-  if (parts === undefined)
+  if (!parts.matches)
     return false;
   if ((parts.minor > MAX_MINOR_VERSION) || (parts.patch > MAX_PATCH_VERSION))
     return false;
-  if (parts.alphaNumber === null)
+  if (parts.alphaNumber === undefined)
     return true;
   // Whether the text is an alpha is the shared label rule's decision; a form that rule does not name is refused.
   if (!isAlphaProductVersion(version,))
@@ -141,7 +141,7 @@ function isProductVersion(version: string,): boolean {
  ```
  */
 function isEarlierVersion(version: string,): boolean {
-  if (readProductVersionParts(version,) !== undefined)
+  if (readProductVersionParts(version,).matches)
     return true;
   /**
    The old version's dot-separated parts, which allow leading zeros.
@@ -286,8 +286,8 @@ export function checkVersionRules(
     /**
      Whether the change is the one allowed decrease: a plain version with no tag to an alpha of that same version.
      */
-    const firstAlphaOfUntaggedVersion = (beforeParts !== undefined) && (afterParts !== undefined)
-      && (beforeParts.alphaNumber === null) && (afterParts.alphaNumber !== null)
+    const firstAlphaOfUntaggedVersion = beforeParts.matches && afterParts.matches
+      && (beforeParts.alphaNumber === undefined) && (afterParts.alphaNumber !== undefined)
       && (beforeParts.major === afterParts.major) && (beforeParts.minor === afterParts.minor)
       && (beforeParts.patch === afterParts.patch) && (!beforeTagExists);
     if (!firstAlphaOfUntaggedVersion) {

@@ -559,9 +559,7 @@ await describe({
           name: 'computes the same Android versionCode as app/build.gradle.kts, and versionName is the whole version',
           fn: async function androidAgrees() {
             const script = await readFile(new URL('../../../music-player/android-app/app/build.gradle.kts', import.meta.url), 'utf8',);
-            const regexText = /Regex\("""(.*?)"""\)/u.exec(script,)?.[1];
-            expect(regexText,).toBeDefined();
-            const versionPattern = new RegExp((regexText ?? '').replace('(?m)', ''), 'mu',);
+            expect(script,).toContain('Regex("""(?m)^version\\s*=\\s*"(\\d+)\\.(\\d+)\\.(\\d+)(?:-alpha\\.(\\d+))?"\\s*$""")');
             const formulaLine = script.split('\n',).find(function isFormula(line: string,): boolean {
               return line.startsWith('val productVersionCode: Int = ',);
             },);
@@ -575,10 +573,10 @@ await describe({
               ['0.1.21', '12199',],
               ['0.2.0-alpha.1', '20001',],
             ] as const) {
-              const match = versionPattern.exec(`version = "${version}"`,);
-              expect(match,).not.toBeNull();
-              const productVersionParts = [Number(match?.[1]), Number(match?.[2]), Number(match?.[3]),];
-              const productAlphaNumber = match?.[4] ? Number(match[4],) : null;
+              const [core, alphaText,] = version.split('-alpha.',);
+              const [major, minor, patch,] = core.split('.',).map(Number,);
+              const productAlphaNumber = alphaText === undefined ? null : Number(alphaText,);
+              const productVersionParts = [major, minor, patch,];
               const gradleCode = runInNewContext(expression, { productVersionParts, productAlphaNumber, },);
               expect(String(gradleCode,),).toBe(expected,);
               const run = await runDetect({ after: version, before: '0.1.20', },);

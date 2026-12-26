@@ -828,11 +828,13 @@ process.exit(0);
             readonly target: string;
           },) => readonly string[];
         };
-        expect(typeof module.innoSetupArguments,).toBe('function',);
-        const alpha = module.innoSetupArguments!({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', version: '0.2.1-alpha.1', target: 'x86_64-pc-windows-msvc', },);
+        const innoSetupArguments = module.innoSetupArguments;
+        if (innoSetupArguments === undefined)
+          throw new Error('innoSetupArguments is not exported',);
+        const alpha = innoSetupArguments({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', version: '0.2.1-alpha.1', target: 'x86_64-pc-windows-msvc', },);
         expect(alpha,).toContain('/DAppVersion=0.2.1-alpha.1',);
         expect(alpha,).toContain('/DVersionInfoVersion=0.2.1.1',);
-        const stable = module.innoSetupArguments!({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', version: '0.2.1', target: 'x86_64-pc-windows-msvc', },);
+        const stable = innoSetupArguments({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', version: '0.2.1', target: 'x86_64-pc-windows-msvc', },);
         expect(stable,).toContain('/DVersionInfoVersion=0.2.1.99',);
         const script = await readFile(new URL('../../../music-player/desktop-app/windows/music-player.iss', import.meta.url,), 'utf8',);
         expect(script,).toContain('VersionInfoVersion={#VersionInfoVersion}',);
