@@ -436,7 +436,7 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         Some(checkout_dataset.as_str()),
     );
 
-    let mut owner: Owner = Owner::started();
+    let owner: Owner = Owner::started();
     let nonce: &str = "0123456789abcdef0123456789abcdef";
     let mount_value: String = request_text(
         "mount",

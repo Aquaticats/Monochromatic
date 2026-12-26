@@ -243,8 +243,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         // ```
         if let Some(point) = open_mount_point(&parent)? {
             let base_id: u64 = mount_id_of(base).map_err(|error| return error.to_string())?;
-            let point_id: u64 =
-                mount_id_of(&point).map_err(|error| return error.to_string())?;
+            let point_id: u64 = mount_id_of(&point).map_err(|error| return error.to_string())?;
             if point_id != base_id {
                 return Err(format!(
                     "the snapshot mount in `{name}` still stands as mount {point_id}, so its folder stays"
