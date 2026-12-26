@@ -1074,7 +1074,7 @@ jobs:
         with:
           caches: 'true'
           containers: 'true'
-      - name: Resolve the Ubuntu libraries the selected crates need
+      - name: Resolve the Ubuntu libraries and repository tools the selected crates need
         id: rust-lint-libraries
         env:
           PACKAGES: ${{ needs.plan.outputs.check-rust-lint-packages }}
@@ -1090,10 +1090,10 @@ jobs:
           components: clippy rustfmt rustc-dev llvm-tools
       - name: Set up node, pnpm and Pants
         uses: ./.github/actions/pants-setup
-      - name: Install Zig, the closure rule's linker and cargo-about for the host IDE notices
+      - name: Install the repository tools the selected crates need
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: zig dylint-link cargo-about
+          tools: zig dylint-link cargo-about ${{ steps.rust-lint-libraries.outputs.tools }}
       - name: Make the locked toolchain the one the Pants tasks run, with the targets the Clippy commands name
         env:
           PACKAGES: ${{ needs.plan.outputs.check-rust-lint-packages }}

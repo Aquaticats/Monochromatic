@@ -242,6 +242,42 @@ function stepOfNeed(word: string,): readonly NeededStep[] {
 }
 
 /**
+ The repository tools one package's tests and lint tasks need on `PATH`.
+
+ @param folder - the package
+
+ @param needs - the needs data
+
+ @returns each tool name, without its `tool:` mark
+
+ @example
+ ```ts
+toolsNeededBy({ folder: 'package/config/tofu', needs: PACKAGE_TEST_RUNNER_NEEDS }); // new Set(['tofu'])
+ ```
+ */
+export function toolsNeededBy({
+  folder,
+  needs,
+}: {
+  readonly folder: string;
+  readonly needs: readonly PackageRunnerNeed[];
+},): ReadonlySet<string> {
+  return new Set(needs
+    .filter(function isOfPackage(need: PackageRunnerNeed,): boolean {
+      return need.folder === folder;
+    },)
+    .flatMap(function toolsOfPackage(need: PackageRunnerNeed,): readonly string[] {
+      return need.needs;
+    },)
+    .filter(function isToolNeed(word: string,): boolean {
+      return word.startsWith('tool:',);
+    },)
+    .map(function toolNameOf(word: string,): string {
+      return word.slice('tool:'.length,);
+    },),);
+}
+
+/**
  What the test loop does before one package's tests.
 
  @param folder - the package
