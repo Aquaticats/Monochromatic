@@ -396,10 +396,12 @@ impl ProgramRunner for SupervisorProgramRunner {
         };
         let step_text: String = step_text_of(&request.program, request.argument_words.as_slice());
         let held = hold_the_live_step(child.id(), step_text.clone());
+        // The recorded step keeps a watch of its own, so the watch of its start ends here,
+        // and a signal that waited for the start finds the step.
+        drop(watching);
         let waited: Result<StepEnd, std::io::Error> =
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
-        drop(watching);
         return status_of_grouped_wait(waited, step_text.as_str(), request.timeout_milliseconds);
     }
 
@@ -437,10 +439,12 @@ impl ProgramRunner for SupervisorProgramRunner {
         };
         let step_text: String = step_text_of(&request.program, request.argument_words.as_slice());
         let held = hold_the_live_step(child.id(), step_text.clone());
+        // The recorded step keeps a watch of its own, so the watch of its start ends here,
+        // and a signal that waited for the start finds the step.
+        drop(watching);
         let waited: Result<StepEnd, std::io::Error> =
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
-        drop(watching);
         return status_of_grouped_wait(waited, step_text.as_str(), request.timeout_milliseconds);
     }
 
@@ -478,10 +482,12 @@ impl ProgramRunner for SupervisorProgramRunner {
         };
         let step_text: String = step_text_of(&request.program, request.argument_words.as_slice());
         let held = hold_the_live_step(child.id(), step_text.clone());
+        // The recorded step keeps a watch of its own, so the watch of its start ends here,
+        // and a signal that waited for the start finds the step.
+        drop(watching);
         let waited: Result<StepEnd, std::io::Error> =
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
-        drop(watching);
         return status_of_grouped_wait(waited, step_text.as_str(), request.timeout_milliseconds);
     }
 
@@ -528,10 +534,12 @@ impl ProgramRunner for SupervisorProgramRunner {
         };
         let step_text: String = step_text_of(&request.program, request.args.as_slice());
         let held = hold_the_live_step(child.id(), step_text);
+        // The recorded step keeps a watch of its own, so the watch of its start ends here,
+        // and a signal that waited for the start finds the step.
+        drop(watching);
         let waited: Result<StepEnd, std::io::Error> =
             wait_for_a_grouped_child(child, request.timeout_milliseconds);
         drop(held);
-        drop(watching);
         return match waited {
             Ok(ending) => {
                 // Snapshot the anonymous files after the wait, including after expiry.

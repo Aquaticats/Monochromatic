@@ -337,6 +337,89 @@ fn run_interrupt_case(
     ]);
 }
 
+/// Send SIGINT to a probe that started a step and records it only after `pause`.
+///
+/// The answer is the line the probe printed,
+/// the signal that ended it,
+/// how long it took,
+/// and whether the step was gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const probe = spawnProbe('slow-start', pause); await until(record); process.kill(-probe.pid, 'SIGINT'); await ended(probe);
+/// ```
+fn interrupt_a_start(pause: Duration) -> (String, Option<i32>, Duration, bool) {
+    let scratch: tempfile::TempDir = support::fresh_case("interrupt-a-start");
+    let case_dir: &Path = scratch.path();
+    support::write_stand_in(
+        case_dir,
+        "stand-in-sleeper",
+        &serde_json::json!([{ "status": 0, "sleep_ms": 600_000 }]),
+    );
+    let record_file: PathBuf = case_dir.join("started.pid");
+    let mut command: Command = Command::new(env!("CARGO_BIN_EXE_guest_execution_live_step_probe"));
+    command
+        .args(["--mode", "slow-start", "--program", "stand-in-sleeper"])
+        .arg("--timeout-ms")
+        .arg(pause.as_millis().to_string())
+        .arg("--record")
+        .arg(record_file.as_path())
+        .env_clear()
+        .envs(support::environment_for(case_dir))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    // SAFETY: `setpgid` and error conversion are async-signal-safe; the child touches no parent memory.
+    unsafe {
+        command.pre_exec(|| {
+            rustix::process::setpgid(None, None).map_err(std::io::Error::from)?;
+            return Ok(());
+        });
+    }
+    let mut probe: Child = command.spawn().expect("live-step probe starts");
+    let step: u32 = {
+        let deadline: Instant = Instant::now() + Duration::from_secs(10);
+        loop {
+            let text: String = fs::read_to_string(record_file.as_path()).unwrap_or_default();
+            if let Ok(pid) = text.trim().parse::<u32>() {
+                break pid;
+            }
+            assert!(Instant::now() < deadline, "the probe started its step");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+    let began: Instant = Instant::now();
+    let probe_number: Pid = Pid::from_raw(probe.id() as i32).expect("the probe's number");
+    kill_process_group(probe_number, Signal::INT).expect("the signal reaches the probe");
+    let status: std::process::ExitStatus = wait_for_probe(&mut probe);
+    let took: Duration = began.elapsed();
+    let mut said: String = String::new();
+    if let Some(mut pipe) = probe.stderr.take() {
+        let _read = pipe.read_to_string(&mut said);
+    }
+    let gone: bool = support::process_is_gone(step);
+    if !gone {
+        let _killed: Result<(), rustix::io::Errno> = kill_process_group(
+            Pid::from_raw(step as i32).expect("the step's number"),
+            Signal::KILL,
+        );
+    }
+    return (said, status.signal(), took, gone);
+}
+
+/// A signal that arrives after a step started and before it is recorded still stops the step.
+#[test]
+fn a_signal_between_a_steps_start_and_its_record_stops_the_step() {
+    let (said, signal, _took, gone) = interrupt_a_start(Duration::from_millis(1_000));
+    assert!(gone, "the step went with the run: {said}");
+    assert!(
+        said.contains("so this run stopped every step command it had started")
+            && said.contains("late step"),
+        "{said}"
+    );
+    assert_eq!(signal, Some(Signal::INT.as_raw()));
+}
+
 #[test]
 fn live_steps_interrupt_cases_match_signal_outcomes() {
     let document: Value = support::fixture("live-steps.json");
