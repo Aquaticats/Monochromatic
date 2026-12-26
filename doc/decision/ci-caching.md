@@ -114,6 +114,51 @@ This observation has no owner review recorded.
 [android-nineteen]: https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287/job/154517527358
 [prune-eighteen]: https://github.com/Aquaticats/Monochromatic/actions/runs/50279172335/job/155080742499
 
+## Android app Gradle build cache (2026-12-26)
+
+The player's session made `:app:generateUniffiKotlin` and `:app:buildHeadingHost` cacheable in `main` at
+`33a2534476b` on 2026-12-26,
+with `org.gradle.caching=true` in the app's `gradle.properties` and test tasks never cached.
+The family `music-player-gradle-build-v1` keeps Gradle's local build cache,
+`caches/build-cache-1` under the Gradle user home.
+That folder is the only path this family caches:
+never `app/build` and never a Cargo target folder.
+The player's session measured the two entries at 12,506 bytes and about 6.7 MB,
+with the other cacheable tasks' entries beside them.
+
+Its key is
+`music-player-gradle-build-v1-<runner.os>-<runner.arch>-<digest>`,
+where `<digest>` is the SHA-256 of the sorted names of the files in `caches/build-cache-1` after the build.
+Gradle names each entry by the content of its inputs:
+every file of the seven crates `cargo metadata` finds,
+the lock files,
+`.cargo/config.toml`,
+`rustc -vV` with the toolchain name,
+`RUSTFLAGS` and the `CARGO_BUILD_` and `CARGO_PROFILE_` variables.
+The same entry names therefore give the same key,
+and a new entry gives a new key whatever source outside the app changed.
+The restore prefix ends before the digest and takes the newest entry of that runner,
+as the other families in this document do.
+
+Only a run of `main` saves,
+and only the matrix leg that runs `test.unit.app`,
+the one whose tasks fill the folder with both Rust codegen entries.
+The save runs only when the digest differs from the restored key's.
+Before the save,
+the step reads the entry names Gradle logs as loaded or stored at info level and removes every other entry file
+from the folder,
+leaving the entries this build used or wrote and Gradle's metadata files
+(`gc.properties` and the lock file).
+So the folder does not grow with every change.
+The step prints the kept and removed file counts and byte sizes.
+The program is `package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts`.
+`music-player-release.yml` does not take this family.
+
+`.github/workflows/cache-prune.yml` holds the family as
+`/^(?<family>music-player-gradle-build-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u`
+in `package/monorepo-task/core-exec/src/cache-prune-rules.ts`,
+so the prune keeps its newest entry on each ref and deletes the superseded ones.
+
 ## Amended 2026-12-16T17:34:03-05:00: `npm-release.yml` compiles no wrapper, so its cache is gone
 
 The owner,
