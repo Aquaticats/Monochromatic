@@ -32,21 +32,21 @@ pub(crate) enum ChangeKind {
 pub(crate) struct ChangedPath {
     /// The path in the later snapshot,
     /// or the old path for a removal.
-    pub relative: Vec<u8>,
+    pub(crate) relative: Vec<u8>,
     /// Which change this is.
-    pub kind: ChangeKind,
+    pub(crate) kind: ChangeKind,
     /// The old path when `kind` is `Renamed`.
-    pub renamed_from: Option<Vec<u8>>,
+    pub(crate) renamed_from: Option<Vec<u8>>,
     /// Whether the object is a folder;
     /// `None` when the source cannot tell and the caller must walk.
-    pub folder: Option<bool>,
+    pub(crate) folder: Option<bool>,
     /// The object number at the later path,
     /// or the old one for a removal.
-    pub object: u64,
+    pub(crate) object: u64,
     /// The generation that proves the object is not a reused number.
-    pub generation: u64,
+    pub(crate) generation: u64,
     /// The mode bits of the object.
-    pub mode: u32,
+    pub(crate) mode: u32,
 }
 
 /// What reading the difference cost,
@@ -54,12 +54,12 @@ pub(crate) struct ChangedPath {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct DifferenceWork {
     /// Requests sent to the pool's device.
-    pub pool_requests: usize,
+    pub(crate) pool_requests: usize,
     /// Bytes the pool wrote into the caller's file.
-    pub bytes_read: usize,
+    pub(crate) bytes_read: usize,
     /// Object facts asked for,
     /// one per object in the rewritten ranges.
-    pub objects_asked: usize,
+    pub(crate) objects_asked: usize,
 }
 
 /// The changed paths and what reading them cost.
@@ -67,9 +67,9 @@ pub(crate) struct DifferenceWork {
 pub(crate) struct SnapshotChanges {
     /// The paths that changed,
     /// in the order the source reported them.
-    pub changes: Vec<ChangedPath>,
+    pub(crate) changes: Vec<ChangedPath>,
     /// The cost.
-    pub work: DifferenceWork,
+    pub(crate) work: DifferenceWork,
 }
 
 impl ChangedPath {

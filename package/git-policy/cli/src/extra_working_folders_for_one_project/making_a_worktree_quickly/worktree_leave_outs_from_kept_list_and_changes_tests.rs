@@ -31,12 +31,12 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
     LeaveOutAnswer,
-    LeaveOutFolder,
+    LeaveOutWork,
+    LeftOutFolder,
     ListedChild,
     TreeOfTheSnapshot,
     leave_outs_from_kept_list_and_changes,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_leave_out_walk::walk_for_left_out;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::collections::{
@@ -46,7 +46,10 @@ use std::collections::{
 };
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
-use std::os::unix::fs::symlink;
+use std::os::unix::fs::{
+    MetadataExt as _,
+    symlink,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -334,7 +337,7 @@ impl SnapshotTree {
 
     /// What changed between `old_nodes` and this tree.
     fn changes_from(
-        &self,
+        &mut self,
         old_nodes: &BTreeMap<Vec<u8>, Node>,
     ) -> Vec<ChangedPath> {
         let mut old_by_object: BTreeMap<u64, Vec<u8>> = BTreeMap::new();
@@ -345,23 +348,24 @@ impl SnapshotTree {
         for (path, node) in &self.nodes {
             new_by_object.insert(node.identity.object, path.clone());
         }
-        let mut moved_everywhere: Vec<(Vec<u8>, Vec<u8>, Node)> = Vec::new();
-        for (object, old_path) in &old_by_object {
-            let Some(new_path) = new_by_object.get(object) else {
+        let mut changes: Vec<ChangedPath> = Vec::new();
+        let mut moved_new: BTreeSet<Vec<u8>> = BTreeSet::new();
+        let mut moved: Vec<(Vec<u8>, Vec<u8>, Node)> = Vec::new();
+        for (new_path, node) in &self.nodes {
+            let old_object: Option<&Vec<u8>> = old_by_object.get(&node.identity.object);
+            let Some(old_path) = old_object else {
                 continue;
             };
-            if new_path != old_path {
-                let node: Node = *self.nodes.get(new_path.as_slice()).expect("the moved node");
-                moved_everywhere.push((old_path.clone(), new_path.clone(), node));
+            if old_path == new_path {
+                continue;
             }
+            moved.push((old_path.clone(), new_path.clone(), *node));
         }
-        let moved_old_paths: Vec<Vec<u8>> = moved_everywhere
+        let moved_old_paths: Vec<Vec<u8>> = moved
             .iter()
             .map(|(old, _new, _node)| return old.clone())
             .collect();
-        let mut changes: Vec<ChangedPath> = Vec::new();
-        let mut moved_new: BTreeSet<Vec<u8>> = BTreeSet::new();
-        for (old_path, new_path, node) in &moved_everywhere {
+        for (old_path, new_path, node) in &moved {
             let below_another: bool = moved_old_paths
                 .iter()
                 .any(|other| return other.as_slice() != old_path.as_slice() && below(old_path.as_slice(), other.as_slice()));
@@ -381,10 +385,7 @@ impl SnapshotTree {
         }
         let removed_all: Vec<Vec<u8>> = old_nodes
             .iter()
-            .filter(|(path, node)| {
-                return !new_by_object.contains_key(&node.identity.object)
-                    || (moved_old_paths.contains(path) && !new_by_object.contains_key(&node.identity.object));
-            })
+            .filter(|(_path, old_node)| return !new_by_object.contains_key(&old_node.identity.object))
             .map(|(path, _node)| return path.clone())
             .collect();
         let removed_top: Vec<Vec<u8>> = removed_all
@@ -423,10 +424,10 @@ impl SnapshotTree {
             })
             .cloned()
             .collect();
-        for path in created_top {
+        for path in &created_top {
             let node: Node = *self.nodes.get(path.as_slice()).expect("the created node");
             changes.push(ChangedPath {
-                relative: path,
+                relative: path.clone(),
                 kind: ChangeKind::Created,
                 renamed_from: None,
                 folder: Some(node.kind == NodeKind::Folder),
@@ -523,15 +524,9 @@ fn full_list(
     tracked: &HashSet<Vec<u8>>,
     snapshot: SnapshotIdentity,
 ) -> (Vec<LeftOutFolder>, KeptList, usize) {
-    let walk = walk_for_left_out(tree.root.as_path(), tracked, Prune::main_checkout())
-        .expect("the full walk");
-    let mut left_out: Vec<LeftOutFolder> = Vec::new();
+    let left_out: Vec<LeftOutFolder> = reference_full_walk(tree.root.as_path(), tracked);
     let mut entries: Vec<KeptLeftOut> = Vec::new();
-    for found in &walk.left_out {
-        left_out.push(LeftOutFolder {
-            relative: found.relative.clone(),
-            checkout: found.checkout,
-        });
+    for found in &left_out {
         let node: Node = *tree.nodes.get(found.relative.as_slice()).expect("the left-out node");
         entries.push(KeptLeftOut {
             relative: found.relative.clone(),
@@ -543,10 +538,10 @@ fn full_list(
     let list: KeptList = KeptList {
         snapshot,
         rules_version: LEAVE_OUT_RULES_VERSION,
-        folders_walked: walk.work.folders_listed as u64,
+        folders_walked: 100,
         entries,
     };
-    return (left_out, list, walk.work.folders_listed);
+    return (left_out, list, list.folders_walked as usize);
 }
 
 /// Pick a name a rule may know or an ordinary one.
@@ -633,7 +628,7 @@ fn one_change(
         5 => {
             let folders2: Vec<Vec<u8>> = tree.folders();
             let path: Vec<u8> = random.pick(folders2.as_slice()).clone();
-            if !path.is_empty() && !tree.nodes.contains_key(b"tracked") {
+            if !path.is_empty() {
                 tree.replace_folder(path.as_slice(), false);
             }
         }

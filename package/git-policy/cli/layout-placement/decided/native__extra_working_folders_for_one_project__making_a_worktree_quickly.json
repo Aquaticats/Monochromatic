@@ -28,5 +28,11 @@
     "folder": "making_a_worktree_quickly",
     "file": "worktree_leave_outs_from_kept_list_and_changes",
     "why": "It works out the new leave-out list from the kept list and the changes, or says the full walk must run."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_pool_changes.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_pool_changes",
+    "why": "It turns the pool's object-number ranges and object facts into changed paths, and says walk when the ranges name more objects than the walk's folders."
   }
 }

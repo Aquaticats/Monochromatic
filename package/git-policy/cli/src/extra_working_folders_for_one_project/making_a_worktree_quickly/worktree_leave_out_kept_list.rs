@@ -56,9 +56,9 @@ const HEADER_BYTES: usize = 8 + 4 + 8 + 8 + 8 + 4;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct SnapshotIdentity {
     /// The dataset or snapshot's GUID.
-    pub guid: u64,
+    pub(crate) guid: u64,
     /// The transaction group that created the snapshot.
-    pub creation_txg: u64,
+    pub(crate) creation_txg: u64,
 }
 
 /// What proves an object is the one a record names.
@@ -69,11 +69,11 @@ pub(crate) struct SnapshotIdentity {
 pub(crate) struct ObjectIdentity {
     /// The filesystem's object number,
     /// the inode number on a plain filesystem.
-    pub object: u64,
+    pub(crate) object: u64,
     /// The generation the object was created or reused with.
-    pub generation: u64,
+    pub(crate) generation: u64,
     /// The mode bits whose file type tells a folder from a file or link.
-    pub mode: u32,
+    pub(crate) mode: u32,
 }
 
 /// The mode bits whose file type says whether an object is a folder.
@@ -90,26 +90,26 @@ pub(crate) fn mode_is_folder(mode: u32) -> bool {
 pub(crate) struct KeptLeftOut {
     /// Its path below the checkout root,
     /// as exact bytes.
-    pub relative: Vec<u8>,
+    pub(crate) relative: Vec<u8>,
     /// Whether it is another checkout.
-    pub checkout: bool,
+    pub(crate) checkout: bool,
     /// What proves it is the same folder in the list's snapshot.
-    pub identity: ObjectIdentity,
+    pub(crate) identity: ObjectIdentity,
 }
 
 /// The kept list of one snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct KeptList {
     /// The snapshot the walk read.
-    pub snapshot: SnapshotIdentity,
+    pub(crate) snapshot: SnapshotIdentity,
     /// The leave-out rules the walk applied.
-    pub rules_version: u32,
+    pub(crate) rules_version: u32,
     /// How many folders that walk listed,
     /// the count the change path is weighed against.
-    pub folders_walked: u64,
+    pub(crate) folders_walked: u64,
     /// The folders it found to leave out,
     /// sorted by path.
-    pub entries: Vec<KeptLeftOut>,
+    pub(crate) entries: Vec<KeptLeftOut>,
 }
 
 /// Which bytes a serialized field occupies.

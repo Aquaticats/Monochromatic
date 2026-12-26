@@ -37,12 +37,12 @@ use std::collections::{
 pub(crate) struct ListedChild {
     /// Its name,
     /// one path component.
-    pub name: Vec<u8>,
+    pub(crate) name: Vec<u8>,
     /// Whether it is a folder;
     /// links and files are not followed.
-    pub folder: bool,
+    pub(crate) folder: bool,
     /// Whether it is the stand-in folder btrfs shows for a nested subvolume.
-    pub stand_in: bool,
+    pub(crate) stand_in: bool,
 }
 
 /// The folders and identities of the snapshot a new add reads.
@@ -69,9 +69,9 @@ pub(crate) trait TreeOfTheSnapshot {
 pub(crate) struct LeftOutFolder {
     /// Its path below the checkout root,
     /// as exact bytes.
-    pub relative: Vec<u8>,
+    pub(crate) relative: Vec<u8>,
     /// Whether it is another checkout.
-    pub checkout: bool,
+    pub(crate) checkout: bool,
 }
 
 /// What the reconciliation read,
@@ -79,11 +79,11 @@ pub(crate) struct LeftOutFolder {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct LeaveOutWork {
     /// Folder listings made.
-    pub folders_listed: usize,
+    pub(crate) folders_listed: usize,
     /// Entry names those listings returned.
-    pub entries_listed: usize,
+    pub(crate) entries_listed: usize,
     /// Folder identities asked for.
-    pub identity_lookups: usize,
+    pub(crate) identity_lookups: usize,
 }
 
 /// The new list the change path produced.
@@ -91,11 +91,11 @@ pub(crate) struct LeaveOutWork {
 pub(crate) struct ListFromChanges {
     /// The folders to leave out,
     /// sorted by path.
-    pub left_out: Vec<LeftOutFolder>,
+    pub(crate) left_out: Vec<LeftOutFolder>,
     /// The list to keep for the new snapshot.
-    pub list: KeptList,
+    pub(crate) list: KeptList,
     /// What was read.
-    pub work: LeaveOutWork,
+    pub(crate) work: LeaveOutWork,
 }
 
 /// What the add does next.
@@ -534,14 +534,7 @@ pub(crate) fn leave_outs_from_kept_list_and_changes(
         if dropped_subtrees.iter().any(|root| return is_at_or_below(directory.as_slice(), root.as_slice())) {
             continue;
         }
-        let mut inside_kept: Option<&LeftOutFolder> = None;
-        for (path, entry) in &reconciler.left_out {
-            if is_at_or_below(directory.as_slice(), path.as_slice()) {
-                inside_kept = Some(entry);
-                break;
-            }
-        }
-        if inside_kept.is_some() {
+        if inside_left_out(&reconciler.left_out, directory.as_slice()) {
             continue;
         }
         if directory.is_empty() {
