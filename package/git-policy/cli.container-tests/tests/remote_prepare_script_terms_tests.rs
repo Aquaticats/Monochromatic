@@ -492,7 +492,7 @@ fn both_scripts_download_the_crates_of_the_checks_before_they_start() {
                 .expect("a recorded check starts with //")
                 .split_once(':')
                 .expect("a recorded check names a target");
-            return format!("package/{path}/Cargo.toml");
+            return format!("{path}/Cargo.toml");
         })
         .collect();
     wanted.sort();
