@@ -1530,11 +1530,11 @@ impl Fixture {
                 std::fs::create_dir_all(nonce_folder.as_path()).expect("the private folder");
                 std::fs::set_permissions(
                     nonce_folder.as_path(),
-                    std::fs::Permissions::from_mode(0o700),
+                    std::fs::Permissions::from_mode(0o711),
                 )
                 .expect("the private folder's mode");
                 std::fs::create_dir(private.as_path()).expect("the snapshot mount point");
-                std::fs::set_permissions(private.as_path(), std::fs::Permissions::from_mode(0o700))
+                std::fs::set_permissions(private.as_path(), std::fs::Permissions::from_mode(0o711))
                     .expect("the mount point's mode");
                 let mut mount: Command = Command::new("/usr/bin/mount");
                 mount.args([
