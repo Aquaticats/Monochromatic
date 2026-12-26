@@ -569,10 +569,14 @@ and the value is checked and ignored.
   and a descriptor whose record names the lock and which the scan could not identify keeps a PID file's absent number from
   declaring the owner dead:
   that holder may be alive,
-  so the wait is the one a live holder gets).
+  so the wait is the one a live holder gets),
   except an empty lock with no marker,
-  no PID file and no holder a complete scan finds,
-  which the service removes (owner,
+  no PID file naming a living process
+  (one that names nobody does not keep the lock),
+  no holder a complete scan finds,
+  and no live Git using this very index,
+  where a process which cannot be read keeps nothing,
+  which the service removes and sets aside in the common Git directory's `monochromatic-git-policy-cli/discarded` folder (owner,
   2026-11-07,
   "Service removes it").
   The window of item 3 is open here too:
@@ -16707,23 +16711,23 @@ on the commit path:
   "The lock files a killed command left,
   and the record that proves its holder gone"):
   a lock of a command that was killed no longer makes a landing wait for a process that will never let go.
-  At the bound the batch is withdrawn before the branch moved:
-  its intent is removed from the journal,
-  so a restart of the service cannot land it;
-  the commit it built is kept on `refs/cli-git/kept/<batch>`;
-  the person's index and worktree are as they were;
-  the client prints the holder (a process proven alive,
+  A commit that meets a used lock at the bound is held and not withdrawn:
+  its intent stays in the journal,
+  its commit stays on its side reference,
+  a held-commit record names the lock,
+  the person's index and worktree are as they were,
+  and the client prints the holder (a process proven alive,
   or an owner nothing proves alive with what was looked at:
   no process with the lock open,
-  no Git lock PID file),
-  the side ref,
-  and ends with the existing "Another program is using this repository's index" failure;
-  the command to run again is the commit.
+  no Git lock PID file naming a living process,
+  no live Git using this very index),
+  the lock,
+  and that the commit is held.
 - A lock the index cannot be taken for is not always another program's:
   a Git directory that turned read-only,
   a permission this process does not have,
   a disk with no room left and a stale lock nothing can remove refuse it too.
-  Every refusal withdraws the batch and keeps the commit it built on `refs/cli-git/kept/<batch>`,
+  Every other refusal withdraws the batch and keeps the commit it built on `refs/cli-git/kept/<batch>`,
   with the words a refused lock gets,
   because the commit is on no branch whichever reason refused the lock
   (`src/the_background_commit_helper/landing_commits/service_land_take_index_lock.rs`).
@@ -16870,13 +16874,13 @@ on the commit path:
 - A Git step of the landing that reaches its ceiling is ended,
   unless it is a step that cannot be run twice,
   which has none.
-  The batch is withdrawn as at `LANDING_LOCK_CEILING` (intent removed,
+  The batch is withdrawn (intent removed,
   commit kept on `refs/cli-git/kept/<batch>`,
   lock given up,
   failure `step-too-slow` with the step named),
   and an open intent finishes a batch only when its branch has moved,
   so nothing lands later.
-  That keep follows the rule a withdrawal behind the index lock follows:
+  That keep follows the rule a kept reference follows:
   a kept reference that cannot be written leaves the batch's own reference where it is,
   the person is told the commit's name and that reference,
   and the batch's own reference is let go of only after the kept reference names the commit,
@@ -17051,15 +17055,27 @@ on the commit path:
   the name still refers to it,
   and only then is it unlinked),
   and the merge goes on.
-  An empty lock with no Git lock PID file and no marker is not waited for at all:
+  An empty lock with no marker,
+  no PID file naming a living process,
+  no holder a complete scan finds,
+  and no live Git using this very index is not waited for at all:
   a merge,
   and every other forwarded command that writes the index,
   asks the commit service's proof of disuse once before it begins (`remove_a_dead_lock_in_the_way`,
   in `removing_a_dead_lock_before_a_command_begins.rs`,
-  calling `remove_if_unheld`;
+  calling `remove_if_unowned`;
   a `git pull` also asks before the wait that precedes its own `read-tree`),
   tells the person on standard error when it removed the lock,
   and goes on.
+  The removed lock and any PID file that named nobody are set aside in the common Git directory's
+  `monochromatic-git-policy-cli/discarded/<stamp>` folder.
+  Only a live Git that uses this very index keeps the lock:
+  one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
+  or that holds the lock or a file directly in this Git directory open;
+  a Git of a linked worktree does not,
+  and neither does the commit service itself.
+  A process which cannot be read keeps nothing:
+  the scan counts it as unreadable in the proof and it does not keep the lock.
   It removes only from the computer's first process and user namespaces
   (the bullet on an empty `index.lock` with no service marker says why).
   The wait that follows never asks again,
@@ -17386,7 +17402,8 @@ every step class has a ceiling;
 the person's own Git and hooks are exempt,
 as with native Git;
 the connected push window stays 150 seconds;
-the withdrawal at the lock ceiling stays.
+the hold at the lock ceiling stays,
+a commit that meets a used lock there being held and not withdrawn.
 The withdrawal waits for the landing in progress,
 so it is answered within the landing's own bounds,
 and every step of a landing now has one.
@@ -17407,13 +17424,26 @@ now inside these bounds:
   it removes such a lock on its own proof of disuse (`remove_if_the_owner_is_gone`) and lands,
   and a lock that proof does not cover is saved for a later finish instead,
   with the line saying which number was read and what a person can do.
-- An empty `index.lock` with no service marker and no Git lock PID file,
+- An empty `index.lock` with no service marker,
+  no Git lock PID file naming a living process
+  (one that names nobody does not keep the lock),
   that no process of a complete scan (Linux,
   every readable process,
-  within `HOLDER_SCAN_TIME_BUDGET`) has open and this process has no other descriptor on,
+  within `HOLDER_SCAN_TIME_BUDGET`) has open,
+  this process has no other descriptor on,
+  and no live Git using this very index
   is removed and the commit lands (owner,
   2026-11-07,
   "Service removes it").
+  Only a live Git that uses this very index keeps the lock:
+  one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
+  or that holds the lock or a file directly in this Git directory open;
+  a Git of a linked worktree does not,
+  and neither does the commit service itself.
+  A process which cannot be read keeps nothing:
+  the scan counts it as unreadable in the proof and it does not keep the lock.
+  The removed lock and any PID file that named nobody are set aside in the common Git directory's
+  `monochromatic-git-policy-cli/discarded/<stamp>` folder as `index.lock-inode-<inode>`.
   The service removes it for a commit,
   and a forwarded command that writes the index removes it on the same proof before it begins
   (`removing_a_dead_lock_before_a_command_begins.rs`,
@@ -17433,7 +17463,9 @@ now inside these bounds:
   because an empty `index.lock` is what a live Git holds from its first moment until it writes.
   The service's removal for a commit does not ask this:
   a service inside a container finds no holder for the empty lock of a Git outside it,
-  and removes it when that Git wrote no PID file.
+  and removes it when that Git wrote no PID file naming a living process,
+  no holder the scan sees exists,
+  and no live Git using this index is seen.
   That scan reads a descriptor's record only for a descriptor whose link text can be the lock,
   and takes at most four kibibytes of one
   (`doc/troubleshooting/git-policy-cli-descriptor-record-memory.md`,
@@ -17459,9 +17491,8 @@ now inside these bounds:
   with no descriptor open,
   through its editor.
   Limit:
-  processes in other user namespaces,
-  or not readable,
-  cannot be seen.
+  processes in other user namespaces cannot be seen,
+  and a process which cannot be read keeps nothing.
   The key `indexLock.unprovenOwnerTimeoutMs` stays retired.
 - Where no inotify watch can be set the waits poll every `POLL_PAUSE` (50 ms,
   classed as a poll in the audit).
@@ -19752,7 +19783,7 @@ The full pass runs once in the wrapper's own process before a command that must 
 so every command that must take a lock meets a clear repository,
 and the commit service runs it before its landing waits for the index
 (`service_land_take_index_lock.rs`),
-so a commit is not withdrawn over a lock the service can prove dead.
+so a commit is not held behind a lock the service can prove dead.
 A command that takes only Git's optional index lock has its own lighter pass
 (`meet_the_optional_locks_of_the_working_directory`,
 `clear_abandoned_locks_of_the_optional_index_lock`):
@@ -20117,7 +20148,7 @@ and the first answer wins:
    or a mount its process's table does not name) is a process that **may hold** the file:
    the candidate is unproven and nothing is removed,
    and the same holds for the lock removal of the index
-   (`remove_if_unheld` keeps the lock when the scan reported one of these).
+   (`remove_if_unowned` keeps the lock when the scan reported one of these).
    A descriptor whose *record* cannot be read at all is the older case,
    a process the scan could not look at,
    which is tolerated as it always was.
@@ -23383,10 +23414,11 @@ Each commit passes through three phases:
     because such a number may be a live Git's of another PID namespace
     (cross-vendor review of 2026-11-09,
     finding 2);
-    the wait ends the commit before the branch moved,
-    removing the batch's intent,
-    keeping the built commit on a side ref,
-    and naming the blocker
+    a commit that meets a used lock at the ceiling is held and not withdrawn:
+    its intent stays in the journal,
+    the built commit stays on its side reference,
+    a held-commit record names the lock,
+    and the answer names the blocker
     ("Every wait has a bound",
     in "Merges and commits never fail").
     The variable belongs in the environment of the unit that runs the service.
@@ -24439,12 +24471,13 @@ reads the marker from that open file,
 takes its place in the claim chain beside the lock (below),
 checks that the name still refers to that file (device and inode),
 and only then unlinks the name.
-The removal of an empty lock that carries no marker (`remove_if_unheld`) takes no claim,
+The removal of an empty lock that carries no marker (`remove_if_unowned`) takes no claim,
 because a claim is named from a marker.
 The service and any forwarded command may judge one such lock at the same time;
 each opens the lock before it scans and counts a process that has it open as a holder,
 so two that judge together see each other and at least one leaves the lock.
-Nothing is moved aside,
+The removed lock and any PID file that named nobody are set aside in the common Git directory's
+`monochromatic-git-policy-cli/discarded/<stamp>` folder,
 so a live lock is never off its name.
 The chain is used on every file system and the `flock` on the stale lock's file is not taken any more (owner,
 2026-11-04:
@@ -24723,12 +24756,15 @@ tells the person to remove it).
 It is judged like any other empty lock without a marker:
 a Git that is mid-write holds it open and keeps it,
 and one that no process holds,
-with no Git lock PID file beside it,
-is removed by the next landing or by the next forwarded command that writes the index in the computer's first process
+with no Git lock PID file naming a living process,
+no live Git using this very index,
+and where a process which cannot be read keeps nothing,
+is removed and set aside by the next landing or by the next forwarded command that writes the index in the computer's first process
 and user namespaces
 (see the bullet on an empty `index.lock` with no service marker).
 While it stays,
-a landing waits for it until `LANDING_LOCK_CEILING` and ends with `index-in-use`,
+a landing waits for it until `LANDING_LOCK_CEILING`,
+where the commit is held and not withdrawn,
 and the words at the ceiling name the file and the command that clears it.
 A kill after the marker is written leaves the whole marker of a gone process,
 which the next landing removes where a claim file can be placed (any filesystem that offers a rename that does not replace or a hard link);
