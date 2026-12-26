@@ -1,9 +1,9 @@
 // Driver for the no-decode byte-rate profile extraction: reads the lossy track paths
-// from out/tracks-fine.jsonl, parses each container with bones-parsers.mjs, writes
+// from out/tracks-fine.jsonl, parses each container with bones-parsers.ts, writes
 // out/byte-profiles.jsonl ({ path, slotSecs: 0.1, bytes: [int, ...] } per line), and
 // prints per-format counts.
 //
-// Usage: node analysis/bones-extract.mjs
+// Usage: node analysis/bones-extract.ts
 import { readFile } from 'node:fs/promises';
 import {
   createWriteStream,
@@ -16,11 +16,11 @@ import {
   parseMp3,
   parseMp4,
   parseOgg
-} from './bones-parsers.mjs';
+} from './bones-parsers.ts';
 
 /** How many files are parsed concurrently; readFile dominates, so keep this small. */
 const POOL_SIZE = 4;
-/** Extensions whose container framing bones-parsers.mjs can walk. */
+/** Extensions whose container framing bones-parsers.ts can walk. */
 const TARGET_EXTENSIONS = [
   '.opus',
   '.oga',

@@ -229,9 +229,12 @@ configuration is reused where a build input is not tracked.
 `generateUniffiKotlin` and `buildHeadingHost` took `123.1 s` together
 on the faster run and `137.3 s` on the slower run,
 and both still executed in full in the warm-cache run (`119.0 s`).
-The custom `GenerateUniffiKotlinTask` is not marked `@CacheableTask`,
-and the `Exec` task `buildHeadingHost` is not restored by the build cache either.
-Making their outputs restorable would save at most `123.1 s` to `137.3 s` on the check step without another runner,
+When measured,
+the custom `GenerateUniffiKotlinTask` was not marked `@CacheableTask`,
+and the `Exec` task `buildHeadingHost` was not restored by the build cache either.
+Both are now cacheable tasks in `package/music-player/android-app/app/build.gradle.kts`
+(see the Android app README);
+making their outputs restorable saves at most `123.1 s` to `137.3 s` on the check step without another runner,
 taking the faster check step to about `514.0 s` (`8m 34s`) and its matrix leg to about `616.5 s` (`10m 17s`).
 Combined with 4 test processes it would give about `386.2 s` on the faster run
 and about `470.5 s` on the slower run,

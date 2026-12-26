@@ -6,7 +6,12 @@ import {
   gainErrors,
   loadTracks,
   quantile
-} from './corpus.mjs';
+} from './corpus.ts';
+import {
+  budgetBinCount,
+  evenIndices,
+  zoomProbe
+} from './probe.ts';
 
 const SHORT_MAX = 90;
 const CEILING_DB = -1;
@@ -36,23 +41,6 @@ const longSecs = longTracks.reduce(
 // The most coverage the budget affords when every long track gets the same fraction.
 const maxCoverage = (BUDGET - shortSecs) / longSecs;
 console.log(`short=${shortSecs.toFixed(0)}s long=${longSecs.toFixed(0)}s maxCoverage=${maxCoverage.toFixed(4)}`);
-
-/** Evenly spaced single-bin sample indices at `coverage` (replicates shipped placement shape). */
-function evenIndices(
-  n,
-  coverage
-) {
-  const count = Math.max(
-    1,
-    Math.round(coverage * n)
-  );
-  const span = n - 1;
-  const indices = new Set();
-  for (let index = 0; index < count; index += 1) {
-    indices.add(count <= 1 ? Math.floor(span / 2) : Math.round((index / (count - 1)) * span));
-  }
-  return indices;
-}
 
 /** Even probe with contiguous windows of `windowBins` (shipped 0.3s = 3 bins). */
 function evenWindowsMax(
@@ -84,65 +72,6 @@ function evenWindowsMax(
   return peak;
 }
 
-/** Simple binary max-heap over bin indices keyed by bin loudness. */
-function makeHeap(bins) {
-  const heap = [];
-  function less(
-    a,
-    b
-  ) { return bins[a] < bins[b]; }
-  function push(i) {
-    heap.push(i);
-    let c = heap.length - 1;
-    while (c > 0) {
-      const p = (c - 1) >> 1;
-      if (less(
-        heap[p],
-        heap[c]
-      )) {
-        [heap[p], heap[c]] = [
-          heap[c],
-          heap[p]
-        ];
-        c = p;
-      } else break;
-    }
-  }
-  function pop() {
-    const top = heap[0];
-    const last = heap.pop();
-    if (heap.length > 0) {
-      heap[0] = last;
-      let p = 0;
-      for (;;) {
-        const l = (2 * p) + 1;
-        const r = l + 1;
-        let biggest = p;
-        if ((l < heap.length) && less(
-          heap[biggest],
-          heap[l]
-        )) biggest = l;
-        if ((r < heap.length) && less(
-          heap[biggest],
-          heap[r]
-        )) biggest = r;
-        if (biggest === p) break;
-        [heap[p], heap[biggest]] = [
-          heap[biggest],
-          heap[p]
-        ];
-        p = biggest;
-      }
-    }
-    return top;
-  }
-  return {
-    push,
-    pop,
-    size: () => heap.length
-  };
-}
-
 /**
  Frontier zoom: pass-1 even single bins at c1, then repeatedly decode the undecoded
  neighbors of the loudest decoded bin until the per-track bin budget is exhausted.
@@ -154,38 +83,23 @@ function zoomMax(
 ) {
   const {bins} = t;
   const n = bins.length;
-  const budgetBins = Math.max(
-    1,
-    Math.round(cTotal * n)
-  );
-  const decoded = new Uint8Array(n);
-  const heap = makeHeap(bins);
-  let used = 0;
-  let peak = 0;
-  function decode(i) {
-    decoded[i] = 1;
-    used += 1;
-    peak = Math.max(
-      peak,
-      bins[i]
-    );
-    heap.push(i);
-  }
-  for (const i of evenIndices(
-    n,
-    c1
-  )) {
-    if (used >= budgetBins) break;
-    decode(i);
-  }
-  while ((used < budgetBins) && (heap.size() > 0)) {
-    const i = heap.pop();
-    if ((i > 0) && (!decoded[i - 1])
-      && (used < budgetBins)) decode(i - 1);
-    if ((i < (n
-      - 1)) && (!decoded[i + 1])
-      && (used < budgetBins)) decode(i + 1);
-  }
+  const budgetBins = budgetBinCount({
+    binCount: n,
+    coverage: cTotal,
+    rounding: 'round'
+  });
+  const {
+    peak,
+    used
+  } = zoomProbe({
+    bins,
+    pass1: evenIndices({
+      binCount: n,
+      coverage: c1,
+      unique: true
+    }),
+    budgetBins
+  });
   return {
     peak,
     usedSecs: used * t.binSecs

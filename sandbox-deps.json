@@ -4513,6 +4513,14 @@
         "kind": "store",
         "version": "8.18.2"
       },
+      "aws4fetch": {
+        "kind": "store",
+        "version": "1.0.20"
+      },
+      "fast-xml-parser": {
+        "kind": "store",
+        "version": "5.12.2"
+      },
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
