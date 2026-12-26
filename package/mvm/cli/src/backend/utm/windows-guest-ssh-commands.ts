@@ -133,6 +133,8 @@ export function windowsPowerShellScriptFromWords({
     }`;
   return `$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$ProgressPreference = 'SilentlyContinue'
+$ErrorActionPreference = 'Stop'
 try {
 ${body}
 if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }
@@ -483,7 +485,10 @@ export async function windowsGuestPushFile({
    PowerShell script decoding the standard input's base64 into the file.
    */
   const script = `$encoded = [Console]::In.ReadToEnd()
-[System.IO.File]::WriteAllBytes(${windowsPowerShellQuoted(guestPath,)}, [Convert]::FromBase64String($encoded))
+$target = ${windowsPowerShellQuoted(guestPath,)}
+$parent = Split-Path -Parent $target
+if ($parent) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+[System.IO.File]::WriteAllBytes($target, [Convert]::FromBase64String($encoded))
 Write-Output 'PUSHED'`;
   /**
    Answer of the guest command.
