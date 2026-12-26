@@ -3,6 +3,7 @@
 //           10 degrees and a range of chromas in both schemes, and the baseline root is compared to the old fixed values.
 
 use super::*;
+use super::theme_roles_declaration::scheme_rows;
 use crate::oklch::{
     Oklch,
     delta_e_ok,
@@ -898,21 +899,19 @@ const GRAY_CHROMA_FLOOR: f64 = 0.004;
 /// .
 /// Both canvases are pure black or white and are not grays;
 /// the error roles are semantic colors.
+/// The rows come from the same table walk as the ceiling, so a neutral role added later is counted in both.
 fn gray_specs(scheme: Scheme) -> Vec<(&'static str, Role)> {
     let spec: SchemeSpec = if scheme == Scheme::Dark {
         DARK_SPEC
     } else {
         LIGHT_SPEC
     };
-    let rows: Vec<(&'static str, Role)> = vec![
-        ("deck", spec.deck),
-        ("current-row", spec.current_row),
-        ("surface-high", spec.surface_high),
-        ("on-surface", spec.on_surface),
-        ("on-surface-variant", spec.on_surface_variant),
-        ("outline", spec.outline),
-        ("outline-variant", spec.outline_variant),
-    ];
+    let mut rows: Vec<(&'static str, Role)> = Vec::new();
+    for (name, role) in scheme_rows(&spec) {
+        if matches!(role, Role::Neutral(_)) {
+            rows.push((name, role));
+        }
+    }
     return rows;
 }
 
