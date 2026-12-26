@@ -220,7 +220,7 @@ export async function waitForGcloudRunCommitSsh({
      What one `ssh -- true` probe answered, through the kept connection when one can stand, else through gcloud.
      */
     // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
-    const answer = (direct.kind === 'answer')
+    const answer = (false && direct.kind === 'answer')
       ? direct.answer
       : await runGcloud({
         args: [
