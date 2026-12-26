@@ -49,7 +49,10 @@ import { ensureUtmBase, } from './utm-base.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { askUtmMachineStates, } from './utm-states.ts';
 import { findNotedMachine, } from './utm-target.ts';
-import { utmIpAddress, } from './utm-list.ts';
+import {
+  utmIpAddress,
+  utmList,
+} from './utm-list.ts';
 import {
   posixQuote,
   runUtmctl,
@@ -639,6 +642,43 @@ export const utmBackend: Backend = {
     const alias = await utmAliasOf({
       ...(args?.host === undefined ? {} : { host: args.host, }),
     },);
+    /**
+     Notes standing on the Mac.
+     */
+    const notes = await readHostNotes({
+      alias,
+      os: 'macos',
+    },);
+    /**
+     UTM's own listing, asked once.
+     */
+    const rows = await utmList({ alias, },);
+    /**
+     Whether UTM still lists an identifier.
+     */
+    const listed = new Set(rows.map(function uuidOf(row,) {
+      return row.uuid;
+    },),);
+    for (const note of notes) {
+      if ((note.state !== 'ready') || (note.machineId === undefined)
+        || listed.has(note.machineId))
+        continue;
+      // oxlint-disable-next-line no-await-in-loop -- one ended machine cleared at a time
+      const outcome = await endUtmMachine({
+        alias,
+        note,
+        os: 'macos',
+      },);
+      if (outcome.gone) {
+        // oxlint-disable-next-line no-await-in-loop -- one note removed at a time
+        await removeHostNote({
+          alias,
+          attempt: note.attempt,
+          name: note.name,
+          os: 'macos',
+        },);
+      }
+    }
     return await listMachinesOnHost({
       askStates: askUtmMachineStates,
       backend: 'utm',
