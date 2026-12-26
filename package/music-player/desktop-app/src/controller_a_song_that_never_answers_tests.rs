@@ -755,12 +755,14 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
 fn pause_or_toggle_leaves_the_hung_song_selected_paused_and_play_opens_it() {
     for use_toggle in [false, true] {
         let tag = if use_toggle { "toggle" } else { "pause-sel" };
+        eprintln!("PAUSE-ITER tag={tag}");
         let (mut rig, hung) = Rig::hung_first(tag);
         until(
             "the first read reaches the drive",
             Duration::from_secs(5),
             || return hung.arrivals() >= 1,
         );
+        eprintln!("PAUSE-ITER-READY tag={tag}");
         rig.drain();
         if use_toggle {
             rig.engine.send(Command::TogglePlay);
@@ -793,5 +795,6 @@ fn pause_or_toggle_leaves_the_hung_song_selected_paused_and_play_opens_it() {
         rig.wait_for(Duration::from_secs(5), |update| {
             return matches!(update, Update::NowPlaying { name, .. } if name.ends_with("a-hung.flac"));
         });
+        eprintln!("PAUSE-ITER-PLAYED tag={tag}");
     }
 }
