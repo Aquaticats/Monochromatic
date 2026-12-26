@@ -18,6 +18,7 @@
  */
 
 import { CLOSURE_RUST_SHARED_INPUT_PATTERNS, } from './ci-push-checks-closure-rust-inputs.data.ts';
+import { OXLINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-oxlint-inputs.data.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import { WINDOWS_FIREWALL_JOB_INPUT_PATTERNS, } from './ci-push-checks-windows-firewall-job-inputs.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
@@ -493,6 +494,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     ],
     wholeTree: false,
     alwaysRun: false,
+    sharedInputs: OXLINT_SHARED_INPUT_PATTERNS,
   },
   {
     id: 'closure-rust',
