@@ -138,9 +138,9 @@ export async function attemptWithRoom({
     /**
      Cloud providers this wait asks.
      */
-    const providers: ProviderName[] = [...new Set<ProviderName>(state.offers
+    const providers: ProviderName[] = [...new Set(state.offers
       .map(function providerOf(attempt,) {
-        return attempt.provider;
+        return attempt.provider as ProviderName;
       },)
       .filter(function inACloud(provider,) {
         return !WORKSTATION_PROVIDERS.has(provider,);
