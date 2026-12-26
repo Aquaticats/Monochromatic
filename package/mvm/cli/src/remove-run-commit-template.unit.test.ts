@@ -22,6 +22,7 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { BEAM_FULL_NAME_MAX_CHARS, } from '../dist/final/node/index.mjs';
 import {
   createSandbox,
   fakeVirshEnv,
@@ -653,6 +654,37 @@ await describe({
             expect(removed.exitCode,).toBe(0,);
             expect(removed.stdout,).toContain('removed',);
             expect(removed.stdout,).toContain('wt-keep',);
+            const world = await readBeamWorld({ state, },);
+            expect(world.templates ?? {},).toEqual({},);
+          },
+        },),
+        it({
+          name: 'removes a kept Beam template whose name is as long as Beam allows for templates',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             Longest template name Beam takes; mvm's machine prefix does not count against it.
+             */
+            const longest = 'wt-'.padEnd(
+              BEAM_FULL_NAME_MAX_CHARS,
+              'a',
+            );
+            /**
+             State directory holding that one template.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: { templates: { [longest]: true, }, },
+            },);
+            const removed = await runCli({
+              args: ['remove-template', longest,],
+              backendWords: ['--backend', 'beam',],
+              env: beamEnv({ state, },),
+              sandbox,
+            },);
+            expect(removed.stderr,).not.toContain('name limit',);
+            expect(removed.exitCode,).toBe(0,);
             const world = await readBeamWorld({ state, },);
             expect(world.templates ?? {},).toEqual({},);
           },
