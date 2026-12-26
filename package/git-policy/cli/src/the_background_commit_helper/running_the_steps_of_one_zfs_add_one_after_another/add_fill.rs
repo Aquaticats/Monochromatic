@@ -193,6 +193,10 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         }
         input.nonce.as_str();
     }
+    input
+        .stops
+        .hold("marker-published")
+        .map_err(FillRefusal::from)?;
     let fresh_proof: bool = matches!(
         read_fill_tree_proof(input.home, input.slot, input.nonce)?,
         Some(FillTreeProof::OriginSnapshot(_))
@@ -233,6 +237,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 administration,
             )?;
         }
+        input.stops.hold("leave-outs").map_err(FillRefusal::from)?;
         input.stops.after("leave-outs");
         left_out
     };

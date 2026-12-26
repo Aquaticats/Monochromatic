@@ -18,8 +18,8 @@ use super::super::unfinished_add_attempts::{
     settle_the_unfinished_adds_no_command_waits_for,
     settle_the_unfinished_adds_with_nudge,
 };
+use super::super::unfinished_add_recovery_result::RecoveryEnd;
 use super::{
-    RecoveryEnd,
     recover_unfinished_adds_before_a_command,
     settle_one,
 };
@@ -590,5 +590,79 @@ fn a_cut_off_add_nudges_a_sweep_and_a_live_add_does_not() {
     );
     assert!(second.is_empty(), "a live add is not nudged: {second:?}");
     let _slot: &str = slot.to_str().unwrap_or("topic");
+    remove(root.as_path());
+}
+
+/// While an add holds the slot's claim no try starts and a record an earlier try left is whole.
+#[test]
+fn a_try_waits_while_an_add_holds_the_claim_and_leaves_its_record_alone() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("try-waits-while-add-holds");
+    let home: PathBuf = home_folder(common.as_path());
+    let mut add_claim = super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
+        .expect("the add takes the claim");
+    let done = Attempt {
+        state: AttemptState::Done,
+        pid: 1,
+        seen: String::new(),
+        said: String::from("finished\n"),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), "topic", NONCE, &done).expect("an earlier try's line is written");
+    let mut nudges: Vec<String> = Vec::new();
+    let lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudges.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert_eq!(lines, Vec::<String>::new(), "no try runs beside the add");
+    assert!(
+        nudges.is_empty(),
+        "the add's live claim is not nudged: {nudges:?}"
+    );
+    assert_eq!(
+        read_attempt(home.as_path(), "topic", Some(NONCE)),
+        Some(done),
+        "the running add left the earlier line whole"
+    );
+    add_claim.release().expect("the add finishes");
+    remove(root.as_path());
+}
+
+/// A try that was asked to let go stops and leaves no record and no failure line.
+#[test]
+fn a_try_that_let_go_leaves_no_record_and_stops() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("try-let-go-forgotten");
+    let home: PathBuf = home_folder(common.as_path());
+    let running = Attempt {
+        state: AttemptState::Running,
+        pid: std::process::id(),
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), "topic", NONCE, &running).expect("the try's record writes");
+    let mut lines: Vec<String> = Vec::new();
+    let stopped: bool = super::super::unfinished_add_attempts::a_try_that_let_go_is_forgotten(
+        home.as_path(),
+        "topic",
+        true,
+        &mut lines,
+    );
+    assert!(stopped, "a try that let go stops there");
+    assert_eq!(
+        read_attempt(home.as_path(), "topic", Some(NONCE)),
+        None,
+        "the record of the try that let go is forgotten"
+    );
+    assert_eq!(
+        lines,
+        Vec::<String>::new(),
+        "no failure line is kept for a try that let go"
+    );
     remove(root.as_path());
 }

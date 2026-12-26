@@ -3857,6 +3857,29 @@ impl Fixture {
             .trim()
             .to_string();
     }
+
+    /// One file's bytes at the commit the slot's `HEAD` names.
+    fn slot_file_at_head(
+        &self,
+        name: &str,
+        file: &str,
+    ) -> Vec<u8> {
+        let slot: PathBuf = self.slot(name);
+        // What: the slot's own `git show HEAD:<file>`, built as the command the bounded wait takes.
+        // Why:  a Git that waits for a lock would hold the guest run.
+        let mut command: Command = Command::new("/usr/bin/git");
+        command
+            .current_dir(slot.as_path())
+            .args(["show", format!("HEAD:{file}").as_str()]);
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the show runs and answers within the arm's ceiling");
+        assert!(
+            output.status.success(),
+            "git show HEAD:{file} in {name} failed: {}",
+            String::from_utf8_lossy(output.stderr.as_slice())
+        );
+        return output.stdout;
+    }
 }
 
 /// What:
@@ -7204,6 +7227,10 @@ fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing(
 }
 
 //endregion The live checkout changes between the snapshot and the proof
+
+/// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
+#[path = "binary_zfs_add_claims_and_kept_guest_tests.rs"]
+mod claims_and_kept;
 
 /// The root half's origin snapshot mount arm runs inside the add suite.
 #[path = "binary_zfs_origin_snapshot_mount_guest_tests.rs"]

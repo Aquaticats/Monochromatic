@@ -107,6 +107,12 @@
     "file": "unfinished_add_rollback",
     "why": "It unmounts and destroys an unfinished add's clone and snapshot and clears its registration and records, the ending a later wrapper command takes before the exchange is ready."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_recovery_result.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_recovery_result",
+    "why": "It names the two ways settling an unfinished add can end and the one line each prints."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_recovery_slots.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",

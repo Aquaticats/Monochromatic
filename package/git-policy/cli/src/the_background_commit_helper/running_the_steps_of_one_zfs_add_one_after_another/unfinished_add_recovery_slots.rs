@@ -256,6 +256,147 @@ pub(super) fn meetings_for(
     return Ok(found);
 }
 
+/// Add the lines of the kept copies this command hears of.
+pub(super) fn add_the_kept_set_aside_lines(
+    lines: &mut Vec<String>,
+    directory: &Path,
+    a_worktree_command: bool,
+    targeted: &[(PathBuf, PathBuf)],
+) {
+    let stood_slots: Vec<String> = slot_names_this_command_hears(targeted, directory);
+    lines.extend(
+        crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_lines_of_kept_set_aside_clones_heard_of(
+            directory,
+            a_worktree_command,
+            stood_slots.as_slice(),
+        ),
+    );
+}
+
+/// The slot names one command stood in,
+/// for the kept copies it hears of.
+pub(super) fn slot_names_this_command_hears(
+    stood_in: &[(PathBuf, PathBuf)],
+    common: &Path,
+) -> Vec<String> {
+    let mut slots: Vec<String> = Vec::new();
+    for (checkout, selected) in stood_in {
+        if Some(checkout.as_path()) != common.parent() {
+            continue;
+        }
+        let Some(name) = selected.file_name() else {
+            continue;
+        };
+        let Some(text) = name.to_str() else {
+            continue;
+        };
+        slots.push(String::from(text));
+    }
+    return slots;
+}
+
+/// Refuse a command that names a registration recovery may remove.
+pub(super) fn refuse_a_selected_registration(
+    record: &BindingRecord,
+    registrations: &[PathBuf],
+    slot: &str,
+) -> Result<(), String> {
+    if let Some(registration) = record.registration_path()
+        && registrations.contains(&canonical_or_itself(&registration))
+    {
+        return Err(format!(
+            "the command selected {} for unfinished worktree `{slot}`. Its registration can be removed during recovery. Finish or remove that worktree from the main checkout before using the registration",
+            registration.display()
+        ));
+    }
+    return Ok(());
+}
+
+/// Whether a command that starts at `inside_slot` stands in the folder of `slot_path`.
+pub(super) fn inside_this_slot(
+    slot_path: &Path,
+    inside_slot: Option<&Path>,
+) -> bool {
+    return match inside_slot {
+        Some(path) => names_the_same_slot(path, slot_path),
+        None => false,
+    };
+}
+
+/// Whether one of the two command destinations names `slot_path`.
+fn a_command_names_the_slot(
+    slot_path: &Path,
+    destinations: [Option<&Path>; 2],
+) -> bool {
+    for destination in destinations.into_iter().flatten() {
+        if names_the_same_slot(destination, slot_path) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Whether a typed removal settles this add before Git runs:
+/// the add at the slot it names was killed after its snapshot and before its clone.
+/// Why:
+///  The removal route leaves such an add to Git,
+///  and Git refuses its locked registration with one force and leaves its snapshot and record.
+pub(super) fn a_typed_removal_settles_this_add(
+    record: &BindingRecord,
+    removal_destination: Option<&Path>,
+) -> bool {
+    let Some(slot_path) = record.slot_path() else {
+        return false;
+    };
+    return record.phase == Phase::Snapshotted
+        && record.clone_guid.is_none()
+        && a_command_names_the_slot(slot_path.as_path(), [removal_destination, None]);
+}
+
+/// Refuse a command beside a slot whose copied Git administration stands and whose record could not settle it.
+pub(super) fn refuse_a_copied_administration_in_the_slots(
+    targeted: &[(PathBuf, PathBuf)],
+    own: &[PathBuf],
+    a_worktree_list: bool,
+    direct_add_destination: Option<&Path>,
+    direct_removal_destination: Option<&Path>,
+) -> Result<(), String> {
+    for slot_path in targeted.iter().map(the_slot_path) {
+        if own.contains(&slot_path.to_path_buf()) {
+            continue;
+        }
+        // The add, a removal, and a worktree listing are never stopped by the copied-administration check.
+        if a_worktree_list
+            || a_command_names_the_slot(
+                slot_path,
+                [direct_add_destination, direct_removal_destination],
+            )
+        {
+            continue;
+        }
+        let git_entry: PathBuf = slot_path.join(".git");
+        let unsafe_entry: bool = match std::fs::symlink_metadata(git_entry.as_path()) {
+            Ok(metadata) => !metadata.is_file(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+            Err(error) => {
+                return Err(format!(
+                    "the slot `{}` `.git` entry {} cannot be examined ({error}), so this command did not run there",
+                    slot_path.display(),
+                    git_entry.display()
+                ));
+            }
+        };
+        if unsafe_entry {
+            return Err(format!(
+                "the slot `{}` holds a copied Git administration at {} that this command could not settle from its record, so this command did not run there",
+                slot_path.display(),
+                git_entry.display()
+            ));
+        }
+    }
+    return Ok(());
+}
+
 /// A command can select the registration under the main Git directory directly.
 /// That directory can disappear on rollback even though it is outside the clone.
 pub(super) fn selected_registration(path: &Path) -> Option<(&Path, &Path)> {

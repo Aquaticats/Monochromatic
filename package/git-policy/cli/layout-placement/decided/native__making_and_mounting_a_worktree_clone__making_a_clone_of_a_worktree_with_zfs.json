@@ -28,5 +28,11 @@
     "folder": "making_a_clone_of_a_worktree_with_zfs",
     "file": "add_route_stop_after_variable",
     "why": "It holds the variable that makes a control add die after one named step, which the plan's reader and the capture store both read."
+  },
+  "native/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/taking_the_slot_claim_over_a_try_to_settle.rs": {
+    "crate": "cli",
+    "folder": "making_a_clone_of_a_worktree_with_zfs",
+    "file": "taking_the_slot_claim_over_a_try_to_settle",
+    "why": "It takes a slot's claim and asks the commit service's running try to settle an unfinished add to let go, which the add and the removal both call."
   }
 }
