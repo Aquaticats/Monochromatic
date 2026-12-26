@@ -473,6 +473,7 @@ internal suspend fun prepareSweep(
     // const ledger = inFile ? stored.record({ done: signedSongs(listed, rows, measuredWhole), failures: [] }).ledger
     //   : stored;
     // ```
+    /** Whether the row of [rows] at [at] needs no whole measurement, from the folder's columns when they hold it. */
     val measuredAt: (PackedTracks, Int) -> Boolean
     /** Whether the address needs no whole measurement. */
     val measured: (String) -> Boolean
@@ -491,9 +492,9 @@ internal suspend fun prepareSweep(
     val ledger: SweepLedger = if (inFile) {
         stored.record(
             done = if (rows != null) {
-                signedSongs(listed, rows, measured) { at -> measuredAt(rows, at) }
+                signedSongs(uris = listed, list = rows, wanted = measured, wantedAt = { at -> measuredAt(rows, at) })
             } else {
-                signedSongs(listed, rows, measured)
+                signedSongs(uris = listed, list = rows, wanted = measured)
             },
             failures = emptyList(),
             noteSwept = false,

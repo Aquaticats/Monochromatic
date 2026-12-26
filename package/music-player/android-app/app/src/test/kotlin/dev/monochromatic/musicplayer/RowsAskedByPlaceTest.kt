@@ -9,6 +9,8 @@ package dev.monochromatic.musicplayer
 import android.net.Uri
 import android.provider.DocumentsContract
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+import dev.monochromatic.musicplayer.core.SweepLedger
+import dev.monochromatic.musicplayer.core.SweepPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

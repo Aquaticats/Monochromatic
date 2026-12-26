@@ -44,8 +44,8 @@ internal fun SweepLedger.planOver(
 internal fun signedSongs(
     uris: List<String>,
     list: PackedTracks?,
-    wanted: (String) -> Boolean,
     wantedAt: ((Int) -> Boolean)? = null,
+    wanted: (String) -> Boolean,
 ): List<Pair<String, Long>> {
     /** The list, when its positions are those of [uris]. */
     val rows: PackedTracks? = list?.takeIf { it.size == uris.size }

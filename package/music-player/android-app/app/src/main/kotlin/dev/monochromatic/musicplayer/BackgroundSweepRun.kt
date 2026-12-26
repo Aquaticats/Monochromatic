@@ -496,9 +496,14 @@ internal class BackgroundSweepRun(
         val storedLedger: SweepLedger = if (inFile) {
             readBack.record(
                 done = if (rows != null) {
-                    signedSongs(listed, rows, measured) { at -> measuredAt(rows, at) }
+                    signedSongs(
+                        uris = listed,
+                        list = rows,
+                        wanted = measured,
+                        wantedAt = { at -> measuredAt(rows, at) },
+                    )
                 } else {
-                    signedSongs(listed, rows, measured)
+                    signedSongs(uris = listed, list = rows, wanted = measured)
                 },
                 failures = emptyList(),
                 noteSwept = false,
