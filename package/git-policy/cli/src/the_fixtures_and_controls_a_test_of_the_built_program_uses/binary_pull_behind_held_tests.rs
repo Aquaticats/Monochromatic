@@ -362,10 +362,16 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         .expect("the settling command starts");
     let owed_began = std::time::Instant::now();
     while !markers_owed.join("merge-push-owed.reached").exists() {
-        if let Some(status) = settle_child.try_wait().expect("the settle's state") {
+        let ended: bool = std::fs::read_to_string(format!("/proc/{}/stat", settle_child.id()))
+            .map(|stat| stat.split(") ").nth(1).and_then(|rest| rest.chars().next()) == Some('Z'))
+            .unwrap_or(true);
+        if ended {
             let output = crate::support_observation::supervised_wait(settle_child, &[], || {});
             let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
-            panic!("the settle ended with {status} before the push it owes: {said}");
+            panic!(
+                "the settle ended with {} before the push it owes: {said}",
+                output.status
+            );
         }
         assert!(
             owed_began.elapsed() < std::time::Duration::from_secs(60),
