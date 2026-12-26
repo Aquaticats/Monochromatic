@@ -179,12 +179,8 @@ fn linked_worktree_add_note(
     else {
         return None;
     };
-    if invocation.add_plan.is_none() {
-        return None;
-    }
-    let Some(destination) = invocation.destination.as_deref() else {
-        return None;
-    };
+    invocation.add_plan.as_ref()?;
+    let destination = invocation.destination.as_deref()?;
     let main_root: &Path = common_dir.parent()?;
     let main_identity: WorktreeIdentity = WorktreeIdentity::MainWorktree {
         common_dir: common_dir.clone(),
@@ -225,12 +221,8 @@ fn linked_worktree_note_when_main_served(
     else {
         return None;
     };
-    let Some(plan) = invocation.add_plan.as_ref() else {
-        return None;
-    };
-    let Some(destination) = invocation.destination.as_deref() else {
-        return None;
-    };
+    let plan = invocation.add_plan.as_ref()?;
+    let destination = invocation.destination.as_deref()?;
     let main_root: &Path = common_dir.parent()?;
     if !destination_is_the_routes_slot(main_root, destination) {
         return None;
@@ -454,9 +446,9 @@ mod linked_worktree_note_tests {
         let invocation: Invocation = invocation_for(&main, &linked, &destination, false);
         let arguments: Vec<OsString> =
             arguments_for(&linked, "../../.claude/worktrees/next");
-        let line: Option<String> =
+        let rendered: Option<String> =
             linked_worktree_note_when_main_served(&invocation, &arguments, true);
-        let line: String = line.expect("a served add writes the linked-worktree note");
+        let line: String = rendered.expect("a served add writes the linked-worktree note");
         let expected: String = format!(
             "git -C {} worktree add -b topic {} HEAD",
             shell_quote(main.as_os_str().as_encoded_bytes()),
