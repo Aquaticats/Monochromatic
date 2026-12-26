@@ -2,6 +2,9 @@
 // /home/user/temp/agent/resume-codex-session-01a295da-2026-12-22/keep/zfs-logs-alpha-147/step10-suite.log
 // Each value is the PASS row duration nextest printed for that test.
 
+/**
+ Measured seconds per test, used to fill two guests by measured time rather than test count.
+ */
 export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'a_changed_clone_identity_survives_a_recovery': 2.289,
   'a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed': 1.535,

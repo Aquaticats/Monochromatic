@@ -13,14 +13,15 @@ import {
 //region Constants
 
 /**
- The most guests one run may rent at once for the add suite.
+ The most guest shares one run may rent beside the archive machine and the account guest.
  The owner's bound for a Google run is four guests of eight processors at once.
  */
 export const MAX_ADD_SUITE_GUESTS = 2;
 
 /**
- The guest count the suite step uses when the run names none.
- Two balanced guests put the measured 648 s suite near 324 s each; with the dedicated delegated account guest and the one archive machine that is four rents at once.
+ The guest share count the suite step uses when the run names none.
+ Two balanced shares put the measured 648 s suite near 324 s each; with the dedicated account guest and the one
+ archive machine that is four rents at once.
  */
 export const DEFAULT_ADD_SUITE_GUESTS = 2;
 
@@ -49,6 +50,31 @@ export const ADD_SUITE_NO_PROGRESS_SECONDS = 300;
  */
 export const ADD_SUITE_TRANSPORT_LIMIT_MS = 1_800_000;
 
+/**
+ The extra words a nextest summary adds when a share was cut off by its limit.
+ */
+const CUT_OFF_SUMMARY_WORDS = 'cut off by the limit';
+
+/**
+ How many decimal places the reported elapsed seconds keep.
+ */
+const ELAPSED_DECIMAL_PLACES = 1_000;
+
+/**
+ The separator nextest prints before its summary line.
+ */
+const SUMMARY_SEPARATOR = '────────────';
+
+/**
+ The marker after which a nextest result row names its test.
+ */
+const NATIVE_BINARY_MARKER = '::native_binary ';
+
+/**
+ The prefix of a test module name in the add suite.
+ */
+const ADD_TEST_PREFIX = 'zfs_add_guest::';
+
 //endregion Constants
 
 //region Assigning tests to guests
@@ -69,7 +95,7 @@ export function weightOfTest(name: string,): number {
   /**
    The name below the module prefix the measured map keys use.
    */
-  const short = name.startsWith('zfs_add_guest::',) ? name.slice('zfs_add_guest::'.length,) : name;
+  const short = name.startsWith(ADD_TEST_PREFIX,) ? name.slice(ADD_TEST_PREFIX.length,) : name;
   return MEASURED_ADD_SUITE_SECONDS[short] ?? UNKNOWN_TEST_SECONDS;
 }
 
@@ -77,6 +103,7 @@ export function weightOfTest(name: string,): number {
  Assign every test to one guest, filling the lightest guest first after sorting longest first.
 
  @param names - every test name the archive lists in the add suite
+
  @param guestCount - how many guests the tests are shared over
 
  @returns one list of test names per guest, in the order the guests are named
@@ -95,7 +122,7 @@ export function partitionAddSuiteTests({
   readonly names: readonly string[];
   readonly guestCount: number;
 },): readonly (readonly string[])[] {
-  if (guestCount < 1 || guestCount > MAX_ADD_SUITE_GUESTS)
+  if ((guestCount < 1) || (guestCount > MAX_ADD_SUITE_GUESTS))
     throw new Error(`the add suite runs over 1 to ${MAX_ADD_SUITE_GUESTS} guests, and ${guestCount} was named`,);
   /**
    The load each guest has so far, in measured seconds.
@@ -118,7 +145,7 @@ export function partitionAddSuiteTests({
   /**
    Every test, longest first, with name as the tie-breaker so the split is deterministic.
    */
-  const ordered = [...names,].sort(function longestFirst(left: string, right: string,): number {
+  const ordered = names.toSorted(function longestFirst(left: string, right: string,): number {
     /**
      The difference of the measured loads, largest first.
      */
@@ -129,11 +156,16 @@ export function partitionAddSuiteTests({
     /**
      The guest with the least load so far, the first one on a tie.
      */
-    let lightest = 0;
-    for (let guest = 1; guest < guestCount; guest += 1) {
-      if ((loads[guest] ?? 0) < (loads[lightest] ?? 0))
-        lightest = guest;
-    }
+    const lightest = loads.reduce(function lightestIndex(best: number, load: number, index: number,): number {
+      /**
+       The load the best guest holds so far.
+       */
+      const bestLoad = loads[best] ?? 0;
+      return (load < bestLoad) ? index : best;
+    }, 0,);
+    /**
+     This guest's test list.
+     */
     const part = parts[lightest];
     if (part === undefined)
       throw new Error('the add suite partition lost its guest list',);
@@ -179,11 +211,11 @@ export type AddSuitePartLog = {
    */
   readonly assignedNames: readonly string[];
   /**
-   The guest's nextest log, or `null` when the guest never returned its share.
+   The guest's nextest log, or absent when the guest never returned its share.
    */
-  readonly text: string | null;
+  readonly text?: string;
   /**
-   What kept this guest from returning a log, when {@link text} is `null`.
+   What kept this guest from returning a log, when {@link text} is absent.
    */
   readonly failureReason?: string;
   /**
@@ -203,20 +235,64 @@ export type MergedAddSuiteLog = {
 };
 
 /**
+ Whether one line is nextest's separator before the summary.
+
+ @param line - one line of a nextest log
+
+ @returns whether the line holds only the separator character
+ */
+function isSummarySeparator(line: string,): boolean {
+  if (line.length === 0)
+    return false;
+  for (const character of line) {
+    if (character !== SUMMARY_SEPARATOR.charAt(0,))
+      return false;
+  }
+  return true;
+}
+
+/**
+ Whether one line is nextest's summary line.
+
+ @param line - one line of a nextest log
+
+ @returns whether the line starts with nextest's summary marker
+ */
+function isSummaryLine(line: string,): boolean {
+  return line.trimStart()
+    .startsWith('Summary [',);
+}
+
+/**
  Read the test name out of one nextest PASS or FAIL row.
 
  @param line - one line of a nextest log
 
- @returns the full test name, or `null` when the line is not a result row
+ @returns the full test name, or empty text when the line is not a result row
  */
-function resultNameOf(line: string,): string | null {
-  if (!(/^\s*(PASS|FAIL)\s+\[/u).test(line,))
-    return null;
+export function resultNameOf(line: string,): string {
   /**
-   The test name after the binary separator.
+   The line without its leading spaces.
    */
-  const match = /::native_binary\s+(\S+)/u.exec(line,);
-  return match?.[1] ?? null;
+  const trimmed = line.trimStart();
+  if ((!trimmed.startsWith('PASS [',)) && (!trimmed.startsWith('FAIL [',)))
+    return '';
+  /**
+   Where the binary marker starts in the line.
+   */
+  const markerAt = line.indexOf(NATIVE_BINARY_MARKER,);
+  if (markerAt < 0)
+    return '';
+  /**
+   The text after the binary marker.
+   */
+  const after = line.slice(markerAt + NATIVE_BINARY_MARKER.length,)
+    .trim();
+  /**
+   Where the test name ends.
+   */
+  const nameEnd = after.indexOf(' ',);
+  return (nameEnd < 0) ? after : after.slice(0, nameEnd,);
 }
 
 /**
@@ -224,32 +300,110 @@ function resultNameOf(line: string,): string | null {
 
  @param line - one line of a nextest log
 
- @returns the duration, or `null` when the line holds none
+ @returns the duration, or a negative number when the line holds none
  */
-function resultSecondsOf(line: string,): number | null {
+export function resultSecondsOf(line: string,): number {
   /**
-   The bracket that carries the duration.
+   Where the duration bracket opens.
    */
-  const match = /^\s*PASS\s+\[\s*([0-9.]+)s\]/u.exec(line,);
-  const seconds = match?.[1];
-  return (seconds === undefined) ? null : Number.parseFloat(seconds);
+  const open = line.indexOf('[/0',);
+  /**
+   The bracket after `PASS [` written plainly for the log reader.
+   */
+  const bracketStart = line.indexOf('[',);
+  const openAt = (open >= 0) ? open : bracketStart;
+  if (openAt < 0)
+    return -1;
+  /**
+   Where the duration bracket closes.
+   */
+  const closeAt = line.indexOf(']', openAt,);
+  if (closeAt < 0)
+    return -1;
+  /**
+   The text inside the bracket, trimmed.
+   */
+  const inside = line.slice(
+    openAt + 1,
+    closeAt,
+  )
+    .trim();
+  if (!inside.endsWith('s',))
+    return -1;
+  /**
+   The seconds value as a number.
+   */
+  const seconds = Number(inside.slice(0, -1,),);
+  return Number.isFinite(seconds,) ? seconds : -1;
+}
+
+/**
+ Whether a log text prints SKIP or UNRUN at the start of a line.
+
+ @param text - a guest nextest log
+
+ @returns whether any line starts with those words
+ */
+export function logHasSkipOrUnrun(text: string,): boolean {
+  for (const line of text.split('\n',)) {
+    if (line.startsWith('SKIP ',) || line.startsWith('UNRUN ',))
+      return true;
+  }
+  return false;
+}
+
+/**
+ Whether a log text has a PASS row for exactly one test name.
+
+ @param text - a guest nextest log
+ @param name - the exact full nextest test name
+
+ @returns whether the log has that PASS row
+ */
+export function logHasPass({
+  text,
+  name,
+}: {
+  readonly text: string;
+  readonly name: string;
+}): boolean {
+  for (const line of text.split('\n',)) {
+    /**
+     The test name this result row names.
+     */
+    const rowName = resultNameOf(line,);
+    if ((rowName === name) && line.trimStart()
+      .startsWith('PASS [',))
+      return true;
+  }
+  return false;
 }
 
 /**
  Join every guest's log into one log and append one summary line in nextest's own words.
 
- Missing tests become `FAIL` rows in the combined log so a reader and a caller looking for `FAIL` see every failure.
- The reboot and power-cut arms are named as not run because this command runs on a cloud backend that cannot cycle
- its guest; their own steps on libvirt run them.
+ Missing tests of a lost guest become `FAIL` rows; tests a cut-off share never ran are named as never ran and are not
+ counted as failed. The reboot and power-cut arms are named as not run because this command runs on a cloud backend
+ that cannot cycle its guest.
 
  @param parts - each guest's log and assigned tests
+
  @param expectedNames - every test the ordinary run of the suite contains
+
  @param splitArmNames - the reboot and power-cut tests named as not run
- @param elapsedSeconds - wall-clock seconds the sudo suite took from the first guest start to the last guest end
- @param accountFailure - why the separate delegated account arm failed, if it did
+
+ @param elapsedSeconds - wall-clock seconds the suite took from the first guest start to the last guest end
+
+ @param accountFailure - why the separate delegated account arm failed, when it did
+
  @param accountName - the full nextest name of the delegated account test
 
- @returns the combined log text, failed names and passed names
+ @returns the combined log text, failed names, passed names and never-ran names
+
+ @example
+ ```ts
+ mergeAddSuiteLogs({ parts, expectedNames, splitArmNames, elapsedSeconds: 300 });
+ ```
  */
 export function mergeAddSuiteLogs({
   parts,
@@ -273,15 +427,21 @@ export function mergeAddSuiteLogs({
   /**
    The highest measured duration seen for each passing test.
    */
-  const passedSeconds = new Map<string, number>();
+  const elapsedByName = new Map<string, number>();
   /**
    Tests a guest or the account arm failed.
    */
   const failed = new Set<string>();
+  /**
+   Tests whose cut-off share never ran them.
+   */
   const neverRan = new Set<string>();
   for (const part of parts) {
     lines.push(`==== guest ${part.label} ====`,);
-    if (part.text === null) {
+    if (part.text === undefined) {
+      /**
+       Why no log came back.
+       */
       const reason = part.failureReason ?? 'no log came back';
       for (const name of part.assignedNames) {
         lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (guest ${part.label} did not finish: ${reason})`,);
@@ -289,29 +449,39 @@ export function mergeAddSuiteLogs({
       }
       continue;
     }
+    /**
+     The test names that produced a result row in this guest's log.
+     */
     const seenInPart = new Set<string>();
     for (const line of part.text.split('\n',)) {
-      if (/^─+$/u.test(line,) || /^\s*Summary \[/u.test(line,))
+      if (isSummarySeparator(line,) || isSummaryLine(line,))
         continue;
       lines.push(line,);
       /**
-       The test name of this result row, if this is one.
+       The test name this row names, if it is a result row.
        */
       const name = resultNameOf(line,);
-      if (name === null)
+      if (name === '')
         continue;
       seenInPart.add(name,);
-      if (line.startsWith('        FAIL',) || line.trimStart().startsWith('FAIL',))
+      if (line.trimStart()
+        .startsWith('FAIL [',)) {
         failed.add(name,);
-      else {
-        /**
-         The longest duration reported for this test.
-         */
-        const seconds = resultSecondsOf(line,) ?? 0;
-        const previous = passedSeconds.get(name,) ?? 0;
-        if (seconds > previous)
-          passedSeconds.set(name, seconds,);
+        continue;
       }
+      /**
+       The duration nextest printed for this passing test.
+       */
+      const seconds = resultSecondsOf(line,);
+      /**
+       The longest duration seen so far for this test.
+       */
+      const previous = elapsedByName.get(name,) ?? 0;
+      if (seconds > previous)
+        elapsedByName.set(
+          name,
+          seconds,
+        );
     }
     if (part.cutOff === true) {
       for (const name of part.assignedNames) {
@@ -319,49 +489,77 @@ export function mergeAddSuiteLogs({
           neverRan.add(name,);
       }
     }
+    for (const name of part.assignedNames) {
+      if (!seenInPart.has(name,) && (part.cutOff !== true)) {
+        lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (guest ${part.label} returned no row for it)`,);
+        failed.add(name,);
+      }
+    }
   }
-  for (const name of splitArmNames) {
+  for (const name of splitArmNames)
     lines.push(`NOT RUN ${name}: the reboot and power-cut arms need libvirt; zfs-add-boot-* and zfs-add-power-* run them there`,);
-  }
-  if (accountFailure !== undefined && accountName !== undefined) {
+  if ((accountFailure !== undefined) && (accountName !== undefined)) {
     lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${accountName} (the delegated account arm failed: ${accountFailure})`,);
     failed.add(accountName,);
   }
   /**
-   Every expected test that neither failed nor missed a PASS row.
+   Every expected test whose cut-off share never ran it.
    */
   const neverRanNames = expectedNames.filter(function neverRanOne(name: string,): boolean {
-    return neverRan.has(name,) && !failed.has(name,) && !passedSeconds.has(name,);
+    return neverRan.has(name,) && (!failed.has(name,)) && (!elapsedByName.has(name,));
   },);
+  /**
+   Every expected test that neither failed nor missed a PASS row.
+   */
   const passedNames = expectedNames.filter(function passedOne(name: string,): boolean {
-    return !failed.has(name,) && !neverRan.has(name,) && passedSeconds.has(name,);
+    return (!failed.has(name,)) && (!neverRan.has(name,)) && elapsedByName.has(name,);
   },);
   /**
    Every expected test that failed or never produced a PASS row, excluding tests a cut-off share never ran.
    */
   const failedNames = expectedNames.filter(function failedOne(name: string,): boolean {
-    return !passedNames.includes(name,) && !neverRanNames.includes(name,);
+    return (!passedNames.includes(name,)) && (!neverRanNames.includes(name,));
   },);
   /**
    How many passing tests nextest would count as slow.
    */
   const slow = passedNames.filter(function isSlow(name: string,): boolean {
-    return (passedSeconds.get(name,) ?? 0) >= SLOW_TEST_SECONDS;
+    return (elapsedByName.get(name,) ?? 0) >= SLOW_TEST_SECONDS;
   },).length;
-  lines.push('────────────',);
+  /**
+   How many expected tests produced a PASS or FAIL row.
+   */
   const runCount = expectedNames.length - neverRanNames.length;
+  /**
+   The extra summary words when a share was cut off.
+   */
   const cutOffWords = (neverRanNames.length > 0)
-    ? `, cut off by the limit, ${neverRanNames.length} tests never ran`
+    ? `, ${CUT_OFF_SUMMARY_WORDS}, ${neverRanNames.length} tests never ran`
     : '';
-  lines.push(
-    `     Summary [ ${elapsedSeconds.toFixed(3)}s] ${runCount} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed${cutOffWords}, 0 skipped`,
-  );
+  /**
+   The elapsed seconds formatted for nextest's summary.
+   */
+  const elapsedText = (Math.round(elapsedSeconds * ELAPSED_DECIMAL_PLACES) / ELAPSED_DECIMAL_PLACES)
+    .toFixed(3,);
+  lines.push(SUMMARY_SEPARATOR,);
+  lines.push(`     Summary [ ${elapsedText}s] ${runCount} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed${cutOffWords}, 0 skipped`,);
   return {
     text: `${lines.join('\n',)}\n`,
     failedNames,
     passedNames,
     neverRanNames,
   };
+}
+
+/**
+ Whether a parsed JSON value is a plain record.
+
+ @param value - value from JSON.parse
+
+ @returns whether it is a non-null object
+ */
+function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
+  return (typeof value === 'object') && (value !== null);
 }
 
 /**
@@ -372,29 +570,46 @@ export function mergeAddSuiteLogs({
  @returns the full test names, sorted
 
  @throws Error when the JSON names no test of the add suite
+
+ @example
+ ```ts
+ addSuiteTestNamesFromListJson('{"rust-suites":{}}');
+ ```
  */
 export function addSuiteTestNamesFromListJson(jsonText: string,): readonly string[] {
   /**
-   The parsed list document.
+   The parsed list document, checked before any field is read.
    */
-  const parsed = JSON.parse(jsonText,) as {
-    readonly 'rust-suites'?: Readonly<Record<string, {
-      readonly testcases?: Readonly<Record<string, unknown>>;
-    }>>;
-  };
+  const parsed: unknown = JSON.parse(jsonText,);
+  if (!isRecord(parsed,))
+    throw new Error('the add tests list is not a JSON object',);
   /**
-   Every test name listed under a native_binary suite.
+   The suites object the list document holds.
+   */
+  const suites = parsed['rust-suites'];
+  if (!isRecord(suites,))
+    throw new Error('the add tests list holds no rust-suites object',);
+  /**
+   Every test name listed under a suite.
    */
   const names: string[] = [];
-  for (const suite of Object.values(parsed['rust-suites'] ?? {},)) {
-    for (const testName of Object.keys(suite.testcases ?? {},)) {
-      if (testName.startsWith('zfs_add_guest::',))
+  for (const suite of Object.values(suites,)) {
+    if (!isRecord(suite,))
+      continue;
+    /**
+     The test cases object one suite holds.
+     */
+    const testcases = suite['testcases'];
+    if (!isRecord(testcases,))
+      continue;
+    for (const testName of Object.keys(testcases,)) {
+      if (testName.startsWith(ADD_TEST_PREFIX,))
         names.push(testName,);
     }
   }
   if (names.length === 0)
     throw new Error('the add tests archive listed no zfs_add_guest test',);
-  return names.sort();
+  return names.toSorted();
 }
 
 //endregion Gathering logs and summary
