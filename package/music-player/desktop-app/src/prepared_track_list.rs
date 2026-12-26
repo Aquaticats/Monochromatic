@@ -115,6 +115,22 @@ pub fn free_elsewhere<T: Send + 'static>(value: T) {
     let _detached = std::thread::spawn(move || drop(value));
 }
 
+/// How many of `starts` (sorted pairs of a first position and a page) begin at or before `position`.
+fn pairs_starting_by(starts: &[(usize, usize)], position: usize) -> usize {
+    // The same halving search, over the first positions.
+    let mut low: usize = 0;
+    let mut high: usize = starts.len();
+    while low < high {
+        let middle: usize = low + (high - low) / 2;
+        if starts[middle].0 <= position {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return low;
+}
+
 /// One page of a list.
 #[derive(Clone, Debug)]
 struct Page {

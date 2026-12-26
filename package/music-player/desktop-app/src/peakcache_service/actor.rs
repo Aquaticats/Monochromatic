@@ -227,7 +227,7 @@ pub(super) struct ActorState {
     /// Number of single-path `get_path` lookups served,
     /// for read-path tests.
     #[cfg(test)]
-    path_lookups: u64,
+    pub(super) path_lookups: u64,
     /// Number of visible-page lookups served,
     /// for the request-coalescing test.
     #[cfg(test)]

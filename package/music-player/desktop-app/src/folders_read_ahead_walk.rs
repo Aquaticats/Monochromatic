@@ -8,7 +8,7 @@ use super::*;
 /// The source of one walk's listings.
 pub(crate) struct FoldersReadAhead {
     /// What the askers share with the walk.
-    shared: Arc<Shared>,
+    pub(super) shared: Arc<Shared>,
 }
 
 /// The walk's side.

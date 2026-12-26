@@ -13,7 +13,7 @@ use super::*;
 /// ```ts
 /// const reportProgress = (shared: SweepShared, done: number) => shared.sink({ kind: "progress", done, total: shared.tracks.length });
 /// ```
-fn report_progress(
+pub(super) fn report_progress(
     shared: &SweepShared,
     done: usize,
 ) {

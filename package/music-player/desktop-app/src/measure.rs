@@ -183,9 +183,9 @@ const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
 /// Sending one progress report for a sweep.
 #[path = "measure/report_progress.rs"]
-mod report_progress;
+mod progress_report;
 /// Import the progress report helper.
-use report_progress::report_progress;
+use progress_report::report_progress;
 
 /// The number of decode workers a sweep spawns.
 #[path = "measure/worker_count.rs"]

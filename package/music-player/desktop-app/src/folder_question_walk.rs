@@ -21,11 +21,11 @@ pub(super) struct Listener<'a> {
     /// Kept page rows.
     chunks: Vec<PageListingChunk>,
     /// Every audio file seen.
-    observed: Vec<ObservedFile>,
+    pub(super) observed: Vec<ObservedFile>,
     /// Whether every folder was listed.
-    unanswered: Vec<PathBuf>,
+    pub(super) unanswered: Vec<PathBuf>,
     /// The paths of those that the system denies.
-    denied: Vec<PathBuf>,
+    pub(super) denied: Vec<PathBuf>,
     /// How many tracks the batches sent so far hold.
     sent: usize,
     /// The test and measurement pause between batches.
