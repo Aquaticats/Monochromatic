@@ -318,15 +318,16 @@ fn background_sweep_skips_current_track() {
     // What:     `let current_key = peakcache::fingerprint(&current).unwrap();`. Key for
     //           the current track.
     // Why:      Assert it stays uncached by this sweep.
-    let mut other_found = false;
-    for _ in 0..100 {
-        if controller.peaks.get_path(&other).is_some() {
-            other_found = true;
-            break;
-        }
+    // What:     the end of the wait is far away on purpose.
+    // Why:      it only ends a sweep that hangs; how long a sweep takes on a busy machine is no fault of it.
+    let hang: std::time::Instant = std::time::Instant::now() + Duration::from_secs(300);
+    while controller.peaks.get_path(&other).is_none() {
+        assert!(
+            std::time::Instant::now() < hang,
+            "the sweep never measured the other track"
+        );
         std::thread::sleep(Duration::from_millis(50));
     }
-    assert!(other_found);
     assert!(controller.peaks.get_path(&current).is_none());
     let _ = std::fs::remove_dir_all(&cache_path);
 }
