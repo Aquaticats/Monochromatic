@@ -163,14 +163,14 @@ fn identities_in(
         let found = live
             .facts(false, object)
             .unwrap_or_else(|reason| panic!("object {object} of {snapshot} has no facts: {reason}"));
-        let Some(found) = found else {
+        let Some(object_facts) = found else {
             continue;
         };
-        if !mode_is_folder(found.identity.mode) {
+        if !mode_is_folder(object_facts.identity.mode) {
             continue;
         }
-        let path: Vec<u8> = relative_pool_path(found.path.as_slice(), dataset);
-        identities.insert(path, found.identity);
+        let path: Vec<u8> = relative_pool_path(object_facts.path.as_slice(), dataset);
+        identities.insert(path, object_facts.identity);
     }
     return identities;
 }
@@ -332,7 +332,7 @@ impl Drop for Trial {
         let _destroyed: Output = self
             .fixture
             .zfs(&["destroy", "-r", "-f", self.dataset.as_str()]);
-        let _gone: std::io::Result<()> = std::fs::remove_dir_all(MOUNT);
+        let _gone_mount: std::io::Result<()> = std::fs::remove_dir_all(MOUNT);
     }
 }
 
@@ -383,7 +383,7 @@ fn run_case(
     mutate();
     let (after_full, _after_folders): (Vec<(Vec<u8>, bool)>, u64) =
         whole_walk(Path::new(MOUNT), tracked_after);
-    let _snapshot: String = zfs_line(fixture, &["snapshot", after.as_str()]);
+    let _snapshot_after: String = zfs_line(fixture, &["snapshot", after.as_str()]);
     let after_id: SnapshotIdentity = snapshot_identity(fixture, after.as_str());
     let mut live: LiveTwoSnapshots = LiveTwoSnapshots::open(before.as_str(), after.as_str())
         .unwrap_or_else(|reason| panic!("the snapshot pair cannot be opened: {reason}"));
@@ -399,18 +399,18 @@ fn run_case(
             &mut live,
         ) {
             PoolDifference::Changes {
-                snapshot,
+                snapshot: difference,
             } => (
-                snapshot.changes,
-                snapshot.work,
+                difference.changes,
+                difference.work,
                 None,
             ),
             PoolDifference::Walk {
-                work,
+                work: walk_work,
                 reason,
             } => (
                 Vec::new(),
-                work,
+                walk_work,
                 Some(reason),
             ),
         };
@@ -452,7 +452,7 @@ fn run_case(
         LeaveOutAnswer::FromList(from_list) => {
             let left_out: Vec<LeftOutFolder> = from_list.left_out;
             let new_list: KeptList = from_list.list;
-            let work = from_list.work;
+            let list_work = from_list.work;
             assert!(
                 !expect_walk,
                 "case {label}: the list route answered from the list where the walk must answer"
@@ -489,9 +489,9 @@ fn run_case(
                 pool_work.path_bytes_read,
                 changes.len(),
                 after_full.len(),
-                work.folders_listed,
-                work.entries_listed,
-                work.identity_lookups,
+                list_work.folders_listed,
+                list_work.entries_listed,
+                list_work.identity_lookups,
             );
         }
         LeaveOutAnswer::Walk(reason) => {
@@ -545,7 +545,7 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
     let fixture: Fixture = Fixture::bare();
     let dataset: String = format!("{}/{}", fixture.pool, DATASET_LEAF);
     let _gone: Output = fixture.zfs(&["destroy", "-r", "-f", dataset.as_str()]);
-    let _gone: std::io::Result<()> = std::fs::remove_dir_all(MOUNT);
+    let _gone_mount: std::io::Result<()> = std::fs::remove_dir_all(MOUNT);
     std::fs::create_dir_all(MOUNT).expect("the mount folder");
     let _created: String = zfs_line(
         &fixture,
