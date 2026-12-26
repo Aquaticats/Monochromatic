@@ -30,6 +30,11 @@ export type VmInfo = {
    */
   readonly provider?: string;
   /**
+   Who made the machine, when the backend records it: a host machine names the
+   checkout and computer whose note it stands on.
+   */
+  readonly owner?: string;
+  /**
    The provider's own identifier for the machine, or absent when the backend keeps
    none or the listing does not print one.
 

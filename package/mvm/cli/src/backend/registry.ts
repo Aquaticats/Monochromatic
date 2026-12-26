@@ -11,6 +11,7 @@
 
 import { loadBackendCredentials, } from './credentials-from-the-store.ts';
 import { refusingDeleteAfter, } from './delete-after.ts';
+import { isHostBackendKind, } from './hosts/config.ts';
 import { refusingWhatOnlyThisMachineMakes, } from './rented-machine-refusals.ts';
 import {
   AUTO_BACKEND_KIND,
@@ -133,6 +134,15 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
       return (await import('./ovh/index.ts')).ovhBackend;
     },
   },
+  'hyper-v': {
+    meta: {
+      description: 'Hyper-V machines on a host computer named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; list and leftovers are built)',
+      platforms: 'all',
+    },
+    load: async function loadHyperV(): Promise<Backend> {
+      return (await import('./hosts/index.ts')).hyperVBackend;
+    },
+  },
   libvirt: {
     meta: {
       description: 'Local QEMU/KVM virtual machines via libvirt (Linux only)',
@@ -158,6 +168,24 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
     },
     load: async function loadPodman(): Promise<Backend> {
       return (await import('./podman/index.ts')).podmanBackend;
+    },
+  },
+  utm: {
+    meta: {
+      description: 'UTM and our program for the rest, on a Mac named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; list and leftovers are built)',
+      platforms: 'all',
+    },
+    load: async function loadUtm(): Promise<Backend> {
+      return (await import('./hosts/index.ts')).utmBackend;
+    },
+  },
+  'windows-sandbox': {
+    meta: {
+      description: 'Windows Sandbox on a host computer named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; list and leftovers are built)',
+      platforms: 'all',
+    },
+    load: async function loadWindowsSandbox(): Promise<Backend> {
+      return (await import('./hosts/index.ts')).windowsSandboxBackend;
     },
   },
 };
@@ -367,7 +395,8 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
   /**
    The backend with the rented-machine refusals in front of it, when it rents.
    */
-  const rented = ((kind === 'libvirt') || (kind === AUTO_BACKEND_KIND))
+  const rented = ((kind === 'libvirt') || (kind === AUTO_BACKEND_KIND)
+    || isHostBackendKind(kind,))
     ? backend
     : refusingWhatOnlyThisMachineMakes({
       backend,

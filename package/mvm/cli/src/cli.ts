@@ -8,6 +8,7 @@ import { message, } from '@optique/core/message';
 import { runSync, } from '@optique/run';
 
 import { declareThatThisProgramRunsItsOwnWorkers, } from './backend/background-process.ts';
+import { hostAliasForKind, } from './backend/hosts/config.ts';
 import {
   BACKEND_FLAG,
   resolveBackendKind,
@@ -56,8 +57,6 @@ import {
 import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
 import { runWindowsDevToolsBakeFromEnvironment, } from './windows-dev-tools-template-background-bake.ts';
 
-
-
 //region Infra flags: stripped before parsing (logger reads --verbose from raw argv; --backend selects the backend)
 
 /**
@@ -103,6 +102,7 @@ const boundary = (doubleDashIndex === (-1)) ? rawArgs.length : doubleDashIndex;
 const {
   backendValue,
   filteredArgs,
+  hostValue,
 } = splitGlobalFlags({
   rawArgs,
   boundary,
@@ -178,6 +178,11 @@ async function dispatch(): Promise<void> {
    The backend kind the command line names.
    */
   const kind = resolveBackendKind(backendValue,);
+  /**
+   Host alias the command named.
+   */
+  // oxlint-disable-next-line stylistic/object-property-per-line -- one short alias object
+  const host = hostAliasForKind({ hostValue, kind, },);
   if ((kind !== 'libvirt') && (kind !== AUTO_BACKEND_KIND)
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({
@@ -211,6 +216,7 @@ async function dispatch(): Promise<void> {
        */
       const made = await backend.create({
         name: args.name,
+        ...(host === '' ? {} : { host, }),
         ...(args.deleteAfter !== undefined ? { deleteAfter: args.deleteAfter, } : {}),
         ...(args.image !== undefined ? { image: args.image, } : {}),
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
@@ -282,6 +288,7 @@ async function dispatch(): Promise<void> {
     === 'list') {
     await printListing({
       backend,
+      ...(host === '' ? {} : { host, }),
       ...((args.prefix === undefined) ? {} : { prefix: args.prefix, }),
     },);
   }
@@ -291,7 +298,7 @@ async function dispatch(): Promise<void> {
      Folders and kept run-commit templates this backend names, which nothing
      here removes.
      */
-    const leftovers = await backend.leftovers();
+    const leftovers = await backend.leftovers(host === '' ? {} : { host, },);
     if (leftovers.length
       === 0)
       console.log('no folder stands under the vms directory without a machine behind it',);
@@ -387,8 +394,6 @@ try {
   await dispatch();
 }
 catch (error) {
-  // Exact terminal output. An error left uncaught is printed by Node with a line of the minified bundle and a stack through it,
-  // which buries the message; the message is the diagnostic. --verbose keeps the stack and the chain of causes.
   console.error(
     rawArgs
       .slice(
@@ -402,7 +407,6 @@ catch (error) {
       )
       : `mvm: ${caughtValueText(error,)}`,
   );
-  // Caught here, so the failure exit status has to be set by hand.
   process.exitCode = args.cmd === 'scan-a-branch' ? REFUSAL_EXIT_STATUS : 1;
 }
 

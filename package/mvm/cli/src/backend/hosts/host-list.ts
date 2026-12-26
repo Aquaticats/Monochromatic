@@ -1,0 +1,296 @@
+/* oxlint-disable tsdoc/require-example, tsdoc/check-param-names -- the host listing helpers are exercised by hosts.unit.test.ts */
+/**
+ `list` and `leftovers` for the backends that make machines on a host computer.
+
+ Every host in the hosts file is asked; a host that does not answer costs a
+ bounded moment and is named, and the other places' rows are still shown. Only
+ `mvm`'s own folder on a host is read.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import type { Leftover, } from '../types.ts';
+import type { VmInfo, } from '../../list.ts';
+import {
+  hostOsFor,
+  hostsForBackend,
+  type HostBackendKind,
+  type HostEntry,
+} from './config.ts';
+import {
+  hostNotesPath,
+  hostRootFolder,
+  listHostFolder,
+} from './host-files.ts';
+import {
+  readHostNotes,
+  type HostNote,
+} from './host-note.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+//region One host
+
+/**
+ Lists the machines recorded by notes on one host.
+
+ @param args - host entry and backend asked
+
+ @returns rows for every note
+
+ @throws Error when the notes or folder cannot be read
+ */
+export async function listMachinesOnHost({
+  entry,
+  backend,
+}: {
+  readonly entry: HostEntry;
+  readonly backend: HostBackendKind;
+},): Promise<readonly VmInfo[]> {
+  /**
+   Host operating system.
+   */
+  const os = hostOsFor(backend,);
+  /**
+   Notes standing on the host.
+   */
+  const notes = await readHostNotes({
+    alias: entry.alias,
+    os,
+  },);
+  return notes.map(function row(note,) {
+    return {
+      name: note.name,
+      owner: note.computer,
+      provider: backend,
+      region: entry.alias,
+      state: (note.state === 'ready') ? 'recorded' : 'making',
+    };
+  },);
+}
+
+/**
+ Names what lies in mvm's own folder on one host without a note, and removes
+ nothing.
+
+ @param args - host entry and backend asked
+
+ @returns leftover entries
+
+ @throws Error when the notes or folder cannot be read
+ */
+export async function hostLeftoversOnHost({
+  entry,
+  backend,
+}: {
+  readonly entry: HostEntry;
+  readonly backend: HostBackendKind;
+},): Promise<readonly Leftover[]> {
+  /**
+   Host operating system.
+   */
+  const os = hostOsFor(backend,);
+  /**
+   Root folder mvm keeps its own files in.
+   */
+  const root = hostRootFolder(os,);
+  /**
+   Notes standing on the host.
+   */
+  const notes: readonly HostNote[] = await readHostNotes({
+    alias: entry.alias,
+    os,
+  },);
+  /**
+   Names the notes account for.
+   */
+  const noted = new Set(notes.map(function name(note,) {
+    return note.name;
+  },),);
+  /**
+   Every entry of mvm's folder.
+   */
+  const entries = await listHostFolder({
+    alias: entry.alias,
+    os,
+    path: root,
+  },);
+  /**
+   Names of mvm's own bookkeeping files, not machines.
+   */
+  const bookkeeping = new Set([
+    hostNotesPath(os,)
+      .slice(root.length + 1,),
+    'hold.json',
+  ],);
+  return entries
+    .filter(function unaccounted(entryName,) {
+      return (!bookkeeping.has(entryName,)) && (!noted.has(entryName,));
+    },)
+    .map(function leftover(entryName,): Leftover {
+      return {
+        backend,
+        display: `${entryName} in mvm's folder on host ${entry.alias} (${root})`,
+        host: entry.alias,
+        kind: 'host-leftover',
+        name: entryName,
+      };
+    },);
+}
+
+//endregion One host
+
+//region Every host
+
+/**
+ Asks every host the file names for this backend, keeping each host's failure
+ apart.
+
+ @param args - backend asked and optional host alias
+
+ @param ask - what to ask one host
+
+ @returns answers of the hosts that answered, and the names of those that did not
+ */
+async function askEveryHost<T>({
+  backend,
+  host,
+  ask,
+}: {
+  readonly backend: HostBackendKind;
+  readonly host?: string;
+  readonly ask: (entry: HostEntry,) => Promise<T>;
+},): Promise<{
+  readonly failures: readonly string[];
+  readonly values: readonly T[];
+}> {
+  /**
+   Hosts to ask.
+   */
+  const hosts = await hostsForBackend({
+    backend,
+    ...(host === undefined ? {} : { host, }),
+  },);
+  /**
+   Settled answers of the hosts, in the file's order.
+   */
+  const settled = await Promise.allSettled(hosts.map(async function one(entry,) {
+    return await ask(entry,);
+  },),);
+  /**
+   Answers of hosts that answered.
+   */
+  const values: T[] = [];
+  /**
+   Sentences naming hosts that did not answer.
+   */
+  const failures: string[] = [];
+  settled.forEach(function collect(
+    answer,
+    index,
+  ) {
+    /**
+     Host this answer belongs to.
+     */
+    const alias = hosts[index]
+      ?.alias
+      ?? '';
+    if (answer.status === 'fulfilled') {
+      values.push(answer.value,);
+      return;
+    }
+    /**
+     Why this host did not answer.
+     */
+    const why = caughtValueText(answer.reason,);
+    tagged({
+      tag: askEveryHost.name,
+      l,
+    },)
+      .warn(`host ${alias} could not be asked: ${why}`,);
+    failures.push(`host ${alias}: ${why}`,);
+  },);
+  if ((failures.length > 0) && (values.length === 0)) {
+    throw new Error(`no host answered: ${failures.join('; ')}`,);
+  }
+  return {
+    failures,
+    values,
+  };
+}
+
+/**
+ Lists the machines on every host the file names for a backend.
+
+ @param args - backend asked and optional host alias
+
+ @returns every machine's row
+
+ @throws Error when no host answered
+ */
+export async function listOnHosts({
+  backend,
+  host,
+}: {
+  readonly backend: HostBackendKind;
+  readonly host?: string;
+},): Promise<readonly VmInfo[]> {
+  /**
+   Answers of the hosts that answered.
+   */
+  const { values, } = await askEveryHost({
+    ask: function askHost(entry,) {
+      return listMachinesOnHost({
+        backend,
+        entry,
+      },);
+    },
+    backend,
+    ...(host === undefined ? {} : { host, }),
+  },);
+  return values.flatMap(function rows(list,) {
+    return list;
+  },);
+}
+
+/**
+ Lists the leftovers on every host the file names for a backend.
+
+ @param args - backend asked and optional host alias
+
+ @returns every leftover entry
+
+ @throws Error when no host answered
+ */
+export async function leftoversOnHosts({
+  backend,
+  host,
+}: {
+  readonly backend: HostBackendKind;
+  readonly host?: string;
+},): Promise<readonly Leftover[]> {
+  /**
+   Answers of the hosts that answered.
+   */
+  const { values, } = await askEveryHost({
+    ask: function askHost(entry,) {
+      return hostLeftoversOnHost({
+        backend,
+        entry,
+      },);
+    },
+    backend,
+    ...(host === undefined ? {} : { host, }),
+  },);
+  return values.flatMap(function entries(list,) {
+    return list;
+  },);
+}
+
+//endregion Every host

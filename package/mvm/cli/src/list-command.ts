@@ -105,9 +105,13 @@ function showRows({
        remains the row's first word.
        */
       const provider = (vm.provider === undefined) ? '' : ` ${vm.provider}`;
+      /**
+       Who made the machine, printed when the backend records it.
+       */
+      const owner = (vm.owner === undefined) ? '' : `  made by ${vm.owner}`;
       console.log(
         `${vm.name
-          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${identifier}`,
+          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${owner}${identifier}`,
       );
     },);
     if (listing.leftOut > 0) {
@@ -136,9 +140,11 @@ function showRows({
  */
 export async function printListing({
   backend,
+  host,
   prefix,
 }: {
   readonly backend: Backend;
+  readonly host?: string;
   readonly prefix?: string;
 },): Promise<void> {
   /**
@@ -147,7 +153,7 @@ export async function printListing({
   const filter = prefix === undefined ? {} : { prefix, };
   try {
     showRows({
-      vms: await backend.list(),
+      vms: await backend.list(host === undefined ? {} : { host, },),
       ...filter,
       complete: true,
     },);

@@ -54,6 +54,14 @@ function sampleLeftover(kind: LeftoverKind,): Leftover {
       name: 'target',
     },);
   }
+  if (kind === 'host-leftover') {
+    return {
+      backend: 'utm',
+      display: 'sample host leftover',
+      kind: 'host-leftover',
+      name: 'target',
+    };
+  }
   if (kind === 'iap-nat-pair') {
     return iapNatPairLeftover({
       backend: 'gcloud',
@@ -124,6 +132,7 @@ await describe({
          */
         const expected: Readonly<Record<Exclude<LeftoverKind, 'aws-kept'>, string>> = {
           'aws-left-by-create': 'mvm --backend aws destroy target',
+          'host-leftover': 'mvm --backend utm destroy target',
           'iap-nat-pair': 'mvm --backend gcloud remove-network target',
           'machine-folder': 'mvm --backend libvirt destroy target',
           'run-commit-template': 'mvm --backend libvirt remove-template target',
@@ -135,7 +144,7 @@ await describe({
            */
           const sampleBackend: BackendKind = (kind === 'aws-left-by-create')
             ? 'aws'
-            : (((kind === 'iap-nat-pair') || (kind === 'stored-image')) ? 'gcloud' : 'libvirt');
+            : (((kind === 'iap-nat-pair') || (kind === 'stored-image')) ? 'gcloud' : ((kind === 'host-leftover') ? 'utm' : 'libvirt'));
           /**
            Rendered line for a sample entry of this kind.
            */
