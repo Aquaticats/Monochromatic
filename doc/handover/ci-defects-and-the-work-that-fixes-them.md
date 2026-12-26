@@ -211,8 +211,8 @@ Being worked on:
   (issue 1023).
   Since 2026-12-26T16:02:31-05:00 the quick checks are red for a lint or inspection task that no job runs and no list names,
   and a crate's type check that its Clippy covers counts as run.
-  Since 2026-12-26T17:24:29-05:00 a package's lint tasks that need only Node run with its tests,
-  and since 2026-12-26T17:25:59-05:00 five of the root's run in the quick checks:
+  Since 2026-12-26T17:24:27-05:00 a package's lint tasks that need only Node run with its tests,
+  and since 2026-12-26T17:25:58-05:00 five of the root's run in the quick checks:
   jobs run 1,226 of the 1,488 test,
   lint and inspection tasks.
   What is left stands in `ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
