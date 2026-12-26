@@ -228,21 +228,6 @@ const DECLARED_AND_NOT_READ_BY: Readonly<Record<string, readonly string[]>> = {
     'pnpm-workspace.yaml',
     'unit_test_exempt_packages.json',
   ],
-  // The scanner's tests and evidence name one file under `.github/`, the push-checks workflow, which is a shared input.
-  // Its container programs, which no task of these checks starts, take the image from the one package and their cases from
-  // the other.
-  'build-forbidden-strings-cli': [
-    '.github/',
-    'package/cachyos-image/core/',
-    'package/test-harness/core-matrix/',
-  ],
-  'unit-forbidden-strings-cli': [
-    '.github/',
-    'package/cachyos-image/core/',
-    'package/test-harness/core-matrix/',
-  ],
-  // Its Rust tests write their own copy of the toml-edit fixture folder's attributes into a throwaway repository.
-  'unit-git-policy-cli': ['package/test-fixture/toml-edit/',],
   // The one suite it runs writes its own throwaway TypeScript project and reads no other package.
   'tsrs-filter': [
     'package/test-fixture/',

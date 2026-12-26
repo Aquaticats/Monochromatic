@@ -449,15 +449,15 @@ the others that of 2026-12-25 13:20.
   their cause is not known.
 - **Build machines on the Windows computer** (task 170).
   Windows Sandbox and Linux machines under Hyper-V are on `main` since 2026-12-26 03:53 and 04:26.
-  Windows machines under Hyper-V ran for real for the first time on 2026-12-26 at 10:35:
-  the base is made without a click in 3 min 40 s,
-  a machine from it in 34 to 39 s,
-  a command takes 6 s.
-  They stand on `feat/mvm-cli-windows-machines-under-hyper-v` (the base)
-  and `feat/mvm-cli-a-windows-machine-from-the-hyper-v-base`,
-  which land together after one more way from an empty computer.
+  Windows machines under Hyper-V are on `main` since 2026-12-26 12:04 (`fd164ca1a16`):
+  one command makes the base and a machine from it in 257.6 s without a click,
+  a machine from the kept base takes about 35 s,
+  a command 6 to 9 s.
+  In work:
+  screenshots and machines without a network,
+  on `feat/mvm-cli-a-windows-machine-shows-its-screen-and-runs-without-a-network`,
+  where a destroyed machine is also switched off instead of shut down.
   Next:
-  screenshots and a machine without network,
   the dev tools with `run-commit`,
   and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).

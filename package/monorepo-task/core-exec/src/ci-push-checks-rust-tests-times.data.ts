@@ -5,6 +5,12 @@
  `ci-push-checks-renew-measured-times.ts` renews it each night from the newest finished whole runs of `main`,
  and a crate no run has measured takes the default.
 
+ The entries of `package/forbidden-strings/cli`, `package/linter/monochromatic-lint`,
+ `package/git-policy/cli.container-tests`, `package/git-policy/cli.e2e` and `package/git-policy/cli.mutation`
+ are the Pants task times those crates took in the jobs `heavy-linux-scanner-and-linter` and `heavy-linux-git-wrapper`
+ of run 51959640711 on 2026-12-26 (their logs in the run's saved log), because the Rust tests check ran their tests in
+ other checks before, and the nightly renewal corrects them from the Rust tests check's own runs.
+
  @module
  */
 

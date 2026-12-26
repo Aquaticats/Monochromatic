@@ -703,8 +703,6 @@ await describe({
               'fs-id-windows',
               'fuzz',
               'heavy-linux',
-              'heavy-linux-git-wrapper',
-              'heavy-linux-scanner-and-linter',
               'host-evidence-linux',
               'music-player-android-app',
               'music-player-desktop-tests',
