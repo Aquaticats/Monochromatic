@@ -168,7 +168,7 @@ fn record_clean(
             ));
         }
     };
-    let index: String = match identity_at(&registration.admin, OsStr::new("index")) {
+    let index: String = match identity_at(&held.admin, OsStr::new("index")) {
         Ok(found) => found.encode(),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::from("-"),
         Err(error) => {
