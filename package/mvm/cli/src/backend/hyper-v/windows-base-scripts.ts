@@ -215,7 +215,7 @@ export function pressWindowsBootKeyScript({
     '  $mvmSize = 0',
     '  try { $mvmSize = (Get-Item -LiteralPath $mvmDisk -ErrorAction Stop).Length } catch { }',
     '  if ($mvmSize -gt 67108864) { break }',
-    '  $mvmCs = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_ComputerSystem -Filter ("Name=\'' + $mvmId + "\'") -ErrorAction SilentlyContinue',
+    '  $mvmCs = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_ComputerSystem -Filter ("Name=\'" + $mvmId + "\'") -ErrorAction SilentlyContinue',
     '  if ($null -ne $mvmCs) {',
     '    $mvmKbd = $mvmCs.GetRelated(\'Msvm_Keyboard\')',
     '    if ($null -ne $mvmKbd) {',
