@@ -30,9 +30,12 @@ class PlayerControllerBuiltTest {
         Track("u-d", "Beta/Disc 2/four.flac"),
     )
 
-    /** Reads the page labels and rows of a controller as one comparable value. */
+    /**
+     * Reads the page labels and rows of a controller as one comparable value. The rows are copied out, because two
+     * pages count as equal only when they are the same page.
+     */
     private fun shown(controller: PlayerController): List<Any?> = listOf(
-        controller.uiState.pageLabels, controller.uiState.pageItems, controller.uiState.currentIndex,
+        controller.uiState.pageLabels, controller.uiState.pageItems.toList(), controller.uiState.currentIndex,
         controller.uiState.queueSize, controller.uiState.loading,
     )
 

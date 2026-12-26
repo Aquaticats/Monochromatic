@@ -11,6 +11,7 @@ import {
   pluginNameOf,
 } from './ci-push-checks-plugin-bundles-discovery.ts';
 import type { GitStatusEntry, } from './ci-push-checks-plugin-bundles-git.ts';
+import { PLUGIN_BUNDLES_TAKE_COMMAND, } from './plugin-bundles-built-artifact.ts';
 
 //region The status words
 
@@ -63,7 +64,7 @@ export function formatDriftLine({
       ? `the commit holds ${entry.path}, which the build no longer writes`
       : `${entry.path} differs from what its source builds`;
   return `::error::plugin ${pluginNameOf({ plugin: bundle.plugin, },)} (${bundle.plugin}): ${difference}; `
-    + `run \`${command}\` and commit the result.`;
+    + `run \`${command}\` and commit the result, or write what GitHub built with \`${PLUGIN_BUNDLES_TAKE_COMMAND}\`.`;
 }
 
 /**

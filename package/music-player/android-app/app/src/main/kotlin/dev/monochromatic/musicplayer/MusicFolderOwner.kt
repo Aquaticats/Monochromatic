@@ -269,7 +269,7 @@ internal class MusicFolderOwner(
                 if (walk.complete && heldLists.keeps(folder)) {
                     /** The walk's tracks, kept until the folder's answer tells whether its list needs a seal. */
                     val walked: List<Track> = walk.tracks
-                    known.atFirstAnswer(folder) {
+                    known.atFirstAnswer(folder, AtFirstAnswer.KEEP_THE_LIST) {
                         heldWork.execute { hold(folder, walked) }
                     }
                 }
@@ -476,16 +476,17 @@ internal class MusicFolderOwner(
         // A folder that was given up or replaced takes its held list with it; one only out of reach keeps it.
         heldWork.execute { heldLists.keepOnly(folder ?: kept) }
         if (next != null) {
-            // What:     `known.listHeld()` gives the rows the app already holds in memory for this folder.
-            // Why:      no reader asks the kept list's file again when the list in memory answers.
+            // What:     `known.listHeldWhole()` gives the whole rows the app already holds in memory for this folder.
+            // Why:      no reader asks the kept list's file again when the whole list in memory answers; a part shown
+            //           before the whole list is not the kept list.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const held = known.listHeld();
+            // const held = known.listHeldWhole();
             // if (held !== null) next.held.complete(new PackedFileList(held));
             // ```
-            /** The list the app holds in memory for this folder, or null. */
-            val inMemory: PackedTracks? = known.listHeld()
+            /** The whole list the app holds in memory for this folder, or null. */
+            val inMemory: PackedTracks? = known.listHeldWhole()
             if (inMemory != null) {
                 /** Pairs view of the list in memory. */
                 val pairs = PackedFileList(inMemory)
@@ -553,35 +554,39 @@ internal class MusicFolderOwner(
     private fun ticketOf(current: OpenFolder): Int? =
         synchronized(lock) { if (open === current) known.switches() else null }
 
+    /** The whole list the app will show for [current], or null while only parts of a list still arriving stand. */
+    private fun wholeListOf(current: OpenFolder): PackedTracks? =
+        known.listHeldWhole() ?: heldRowsOfOpen(current)
+
     /** Applies one run of what the folder's file held when it was opened; the last run completes the list. */
     private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
         if (answer.failed) {
             current.ended = true
         }
         /** What the runs so far have made. */
-        val reading: OpeningRead = current.reading
-            ?: OpeningRead(
-                installed = known.listHeld() ?: heldRowsOfOpen(current),
+        val reading: OpeningRead = current.reading ?: run {
+            // What:     `wholeListOf(current)` picks the whole list the app shows, never a part shown before it.
+            // Why:      comparing with a part left every song of the file unmatched and built a second list beside it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const installedRows = known.listHeldWhole() ?? heldRowsOfOpen(current);
+            // const begun = new OpeningRead(installedRows, current.folder);
+            // current.reading = begun;
+            // if (installedRows !== null && !answer.failed) known.appointColumns(current.folder, installedRows);
+            // ```
+            /** Whole rows the opening compares with, or null when no whole list is there yet. */
+            val installedRows: PackedTracks? = wholeListOf(current)
+            OpeningRead(
+                installed = installedRows,
                 unit = current.folder,
             ).also { begun ->
                 current.reading = begun
-                // What:     `known.takeColumns(current.folder, installed, ticket)`
-                //           makes the installed rows the columns.
-                // Why:      each run's levels then stand in the list in memory rather than in a map by address.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const rows = known.listHeld() ?? heldRowsOfOpen(current);
-                // if (rows !== null && !answer.failed && !begun.levelsInRows) {
-                //   known.takeColumns(current.folder, rows, ticket);
-                // }
-                // ```
-                /** Rows the opening compares with, or null. */
-                val installedRows: PackedTracks? = known.listHeld() ?: heldRowsOfOpen(current)
-                if (installedRows != null && !answer.failed && !begun.levelsInRows) {
-                    known.takeColumns(current.folder, installedRows, ticket)
+                if (installedRows != null && !answer.failed) {
+                    known.appointColumns(current.folder, installedRows)
                 }
             }
+        }
         // What:     A `HashMap` from path to address, like a JS `Map`, filled by the loop below and dropped on return.
         // Why:      Making an address is the dearest step a song has here, so each is made once
         //           and the levels look it up; it holds one run's addresses only.
@@ -853,7 +858,7 @@ internal class MusicFolderOwner(
             heldNow = folder to kept
             kept
         }
-        /** The digest of the walk's list. */
+        /** The digest of the walk's list, taken before anything is written: most starts find nothing changed. */
         val after: String = digestOf(sorted)
         if (after == before?.digest && sealed == before.sealed) {
             return

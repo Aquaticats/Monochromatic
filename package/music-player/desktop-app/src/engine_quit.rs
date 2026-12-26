@@ -146,13 +146,13 @@ impl Controller {
         mut self,
         stages: &Sender<QuitStage>,
     ) {
-        // What:     `if let Some(output) = self.output.as_ref()` runs when there is a sound output, borrowed.
+        // What:     `if let Some(output) = self.keeper.output()` runs when there is a sound output, borrowed.
         // Why:      The sound stops before anything that can take time.
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.output?.setPlaying(false);
+        // this.keeper.output()?.setPlaying(false);
         // ```
-        if let Some(output) = self.output.as_ref() {
+        if let Some(output) = self.keeper.output() {
             output.set_playing(false);
         }
         self.save_session();

@@ -108,7 +108,7 @@ impl Rig {
     }
 
     fn heard(&self, name: &str) -> bool {
-        return self.controller.playing
+        return self.controller.audio.is_playing()
             && self.controller.source.is_some()
             && self.controller.queue.current_path() == Some(&self.track(name));
     }
@@ -371,7 +371,7 @@ fn an_unopenable_row_pressed_during_the_walk_of_a_restart_stays_chosen() {
     rig.let_the_cache_answer();
     assert_eq!(rig.controller.queue.current_path(), Some(&rig.track("a2.flac")), "the pressed row stays chosen");
     assert!(rig.controller.source.is_none(), "no other track is loaded in its place");
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
 }
 
 #[test]

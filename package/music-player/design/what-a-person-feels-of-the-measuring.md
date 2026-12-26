@@ -460,14 +460,49 @@ the figures ask for no change.
 
 ## What is missing on one app
 
-- Desktop has the next-track read ahead and skips the playing track in the sweep
+- Desktop reads the next track ahead and leaves the playing track out of the sweep
   (`measure.rs::run_sweep`).
-  Android has neither:
-  its sweep plans the playing track too,
-  and it reads only the playing track ahead.
-- Android's foreground service reads do not wait behind the playing song.
+  Android reads the playing track and the next track ahead into memory
+  (`NextTrackAhead.kt`,
+  `RustEngine.kt::prepareNext`,
+  `tryOpenNext`,
+  `rust/src/read_ahead.rs`),
+  while its sweep still plans the playing track too
+  (`PreparedSweep.kt`,
+  `PeakSweepService.kt`).
+- Desktop's measuring reads wait behind what is heard
+  (`what_is_heard_goes_first.rs::HeardFirst`,
+  `measure/paced_reads.rs::PacedFile::read`).
+  Android's foreground service and charging job now both take turns behind the playing song
+  (`MeasuringSweepThreads.kt::takeMeasuringSeat`,
+  `PeakMeasurer.kt::warmTrackBlocking`,
+  `rust/src/measuring_reads_take_turns.rs`,
+  `rust/src/read_ahead_source.rs::for_measuring`).
 - Desktop asks several folders ahead (`folders_read_ahead.rs`);
-  Android's walk reads one folder at a time (`SafTreeSource.kt::query`).
-- Desktop has no battery rule and its current-track worker runs at normal priority.
-- Desktop closes a measured file after decode;
-  Android reads it into memory first so a card can leave.
+  Android's walk asks four folders ahead (`SafTreeSource.kt::query`,
+  `FolderWalkAhead.kt`,
+  `FOLDER_ASKERS`),
+  fixed by measurement:
+  on 400 folders at 30 ms over a provider serving many calls at once,
+  four askers took 0.255 (0.249 to 0.256) of one asker's time,
+  and on 10,000 flat folders at 1 ms 0.264 (0.263 to 0.267);
+  four bounds the answered cursors held to four.
+- Desktop has no battery rule and its current-track worker runs at normal priority
+  (`measure.rs::run_sweep`,
+  `peak_swap.rs::spawn_current_track_measurement`).
+  Android's charging job requires charging (`PeakSweepScheduler.kt::enqueue`),
+  the foreground service starts after a library load or rescan with no charging rule
+  (`PlaybackService.kt` calls `PeakSweepService.startIfNeeded`),
+  and its thermal status lowers measuring to one thread from `THERMAL_STATUS_MODERATE`
+  (`PlayerInFront.kt::severalMayMeasure`).
+- Desktop keeps a measured file open until its decode ends
+  (`files_on_the_drive.rs::Counted`,
+  `measure/one_track.rs::measure_one`).
+  Android keeps a measured file in memory when it fits the room left beside the heard files,
+  closing the drive file once it is whole
+  (`rust/src/read_ahead_source.rs::for_measuring`,
+  `rust/src/read_ahead_tests.rs::a_track_being_measured_is_closed_once_it_is_in_memory_whole`),
+  and reads the file itself to the end when it does not fit.
+
+**Written by Claude**,
+from the source read on 2026-12-25.

@@ -486,12 +486,15 @@ and repeating a finished rollback from any state leaves the same files.
   `{"trusted":true,"problems":[],"unreadable":[],"put_aside":[],"older":true,"unfinished":false,"rolling_back":false,"folders":49,"folder_answers":46,"folders_kept":3,"single_programs":6,"programs":1856,"answers":52,"old_rules":2009,"new_rules":1906,"rules_to_remove":1856,"rules_kept":153,...}`.
 
 The pure decision modules compile and run their branch tests on Linux.
-The test in `tests/` starts the built `wfwc-svc` and expects a refusal that reports a failure:
-
-```sh
-# package/windows-firewall/service-app/
-cargo nextest run
-```
+The built-program test in `tests/` starts the built `wfwc-svc` and expects a refusal that reports a failure.
+The Linux growth test in `tests/time_grows_with_rules_and_programs.rs`
+times a `ReadAnswers` reply while stored folder answers and known programs grow,
+and holds its time to linear growth.
+The Windows speed test in `tests/how_fast_the_wfwc_service_answers.rs`
+starts the built `wfwc-svc` from a trusted temporary folder under Program Files,
+waits until it answers one `ReadState` question on the read channel,
+counts the processor cycles it used,
+and holds it to a bound set from five measurements on GitHub's Windows runner against an empty Rust program.
 
 The Windows service and its pipe,
 watcher and ACL code are built for Windows in the CachyOS container as described in the windows-access crate's README.

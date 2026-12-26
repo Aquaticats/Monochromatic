@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-desktop-notification"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 edition = "2024"
 license = "LGPL-3.0-or-later"
 publish = false

@@ -153,8 +153,12 @@ Why it is as it is:
   `chromapm.lock.json` installs our tools from the archives of their GitHub releases,
   which a yank does not touch.
 
-Two effects that the owner's question of 2026-12-25 did not name,
-to be told to the owner:
+Two effects that the owner's question of 2026-12-25 did not name.
+The owner was asked about both the same evening
+([the answers](../decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md#what-a-yank-does-to-our-other-crates-and-to-candidates)):
+the first stays as built,
+and the crates concerned are released next;
+for the second a candidate now leaves the newest stable version on offer.
 
 - An exact pin on a yanked version.
   Read in the index on 2026-12-25:
@@ -164,8 +168,9 @@ to be told to the owner:
   The next release of `monochromatic-jsonc-edit` that goes to crates.io yanks that version,
   and then the four can be taken only with a lock file until each is released again.
   The command names them when it happens.
-- A release candidate yanks the stable version before it,
-  so `cargo install <crate>` finds nothing until the next stable version unless the version is named.
+- A release candidate that yanks the stable version before it leaves `cargo install <crate>` nothing to find
+  until the next stable version,
+  unless the version is named.
   Tried on 2026-12-25 with a made-up crate in a local registry that offered only `0.2.0-rc.1`:
   "could not find `made-up-tool` in registry `crates-io` with version `*`",
   while `--version 0.2.0-rc.1` installed it and `cargo add` took it without being told.

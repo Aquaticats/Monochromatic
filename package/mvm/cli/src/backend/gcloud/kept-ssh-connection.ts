@@ -359,7 +359,7 @@ export async function runOnGcloudMachine({
   /**
    How `ssh` connects to it by itself.
    */
-  const way = directWay({
+  const way = await directWay({
     name,
     target,
   },);
@@ -392,6 +392,25 @@ export async function runOnGcloudMachine({
       },);
     }
     if (await standsAt(socket,)) {
+      /**
+       Fallback line the tunnel process wrote when it let gcloud make the
+       tunnel, shown to the caller.
+       */
+      const fallbackLine = opened.stderr
+        .split('\n',)
+        .find(function namesFallback(line,) {
+          return line.includes('mvm\'s own IAP tunnel could not connect',);
+        },);
+      if (fallbackLine !== undefined) {
+        tagged({
+          tag: runOnGcloudMachine.name,
+          l,
+        },)
+          .warn(maskGcloudText({
+            project,
+            text: fallbackLine.trim(),
+          },),);
+      }
       /**
        What the call over the new connection answered.
        */

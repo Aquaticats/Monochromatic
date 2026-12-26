@@ -50,6 +50,10 @@ export type StandInSite = {
    */
   readonly requests: () => readonly string[];
   /**
+   When each request arrived on the site's own monotonic clock, in milliseconds, in the order of `requests`.
+   */
+  readonly requestTimes: () => readonly number[];
+  /**
    Stops the site, cutting the connections it still holds.
    */
   readonly close: () => Promise<void>;
@@ -239,9 +243,11 @@ export async function startStandInSite({
   const state: {
     behaviour: SiteBehaviour;
     requests: string[];
+    requestTimes: number[];
   } = {
     behaviour: 'serves',
     requests: [],
+    requestTimes: [],
   };
   /**
    The listening server.
@@ -265,6 +271,8 @@ export async function startStandInSite({
     },);
     state.requests
       .push(path,);
+    state.requestTimes
+      .push(performance.now(),);
     answer({
       request,
       response,
@@ -285,9 +293,13 @@ export async function startStandInSite({
     behave(behaviour: SiteBehaviour,): void {
       state.behaviour = behaviour;
       state.requests = [];
+      state.requestTimes = [];
     },
     requests(): readonly string[] {
       return state.requests;
+    },
+    requestTimes(): readonly number[] {
+      return state.requestTimes;
     },
     async close(): Promise<void> {
       server.closeAllConnections();

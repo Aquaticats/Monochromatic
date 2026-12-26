@@ -1115,7 +1115,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   that the controller owns and fills.
   The controller holds either one as a `SoundOutput` from the sound engine crate,
   which is `package/sound-engine/core-rust/src/output.rs`,
-  and opens it again after a loss (`src/controller_lost_output.rs`).
+  and opens it again after a loss through `OutputKeeper`
+  (`package/sound-engine/core-rust/src/output_keeper.rs`);
+  `src/controller_lost_output.rs` builds the ring and maps its notices to window messages.
   Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
    controller,
@@ -1145,7 +1147,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and other dotfiles) never enter the queue.
 - `src/truepeak.rs`:
    the desktop adapter over the shared `truepeak-core` crate,
-   which owns the Catmull-Rom oversampling meter,
+   which owns the true-peak meter,
    the measurement policy,
    the attenuate-only normalization gain and the encrypted peak-cache store.
    This file hands the desktop decoder to its two resolvers:
@@ -2984,14 +2986,20 @@ A paused player stays paused.
   the device it was opened on is looked for;
   when the system no longer lists it,
   the player pauses.
-  Not yet tried on either system ("To try on Windows and macOS").
+  Tried on macOS with devices that were made and taken away on a runner
+  ([the record](../../../doc/audit/music-player-desktop-a-sound-output-that-vanishes-on-a-mac-runner-2026-12-25.md)):
+  it pauses,
+  stays paused,
+  goes on when the default moves or `coreaudiod` restarts,
+  and Play goes on at the same place.
+  Not yet tried on Windows ("Still to try on Windows and macOS").
 
 A program that plays into a filter of its own,
 such as EasyEffects,
 stays linked to the filter when headphones behind it are pulled out,
 so the player is not told.
 
-#### To try on Windows and macOS
+#### Still to try on Windows and macOS
 
 On each,
 with a track playing and again while paused:

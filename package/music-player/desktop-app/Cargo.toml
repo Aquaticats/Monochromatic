@@ -32,7 +32,7 @@ sound-output-recovery = { path = "../sound-output-recovery", version = "=0.1.0" 
 monochromatic-sound-engine = { path = "../../sound-engine/core-rust", version = "=0.1.0" }
 # System notifications: post, replace, withdraw, buttons and a job's progress (D154). Words and what is told when
 # stay here.
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0" }
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1" }
 # The system's media controls and media keys (D160): MPRIS on Linux, through playwire. What is shown and what a
 # button does stay here (src/media_controls_feed.rs).
 monochromatic-media-controls = { path = "../../media-controls/core-rust", version = "=0.1.0" }
@@ -143,7 +143,7 @@ search-core = { path = "../search-core", version = "=0.1.0" }
 # targets in RUST_LOG hears it again (see the icu_provider note below).
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
-# Shared true-peak core: the Catmull-Rom meter and attenuate-only normalization gain
+# Shared true-peak core: the true-peak meter and attenuate-only normalization gain
 # (src/truepeak.rs), plus, behind the `service` feature, the whole persistent decision
 # cache (`DecisionCache`) and the policy resolvers (`resolve_decision`, `resolve_full_scan`)
 # that src/peakcache_service.rs and src/peak_swap.rs / src/measure.rs now drive. A path
@@ -274,7 +274,7 @@ alsa-fallback = ["dep:cpal"]
 [dev-dependencies]
 i-slint-backend-testing = { workspace = true }
 # The private bus and recording notification service, for the notifiers' tests.
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }
 # The parity oracle for the desktop scale tests (`src/search_scale_tests.rs`); the
 # `testing` feature exposes it without compiling it into the production library.
 search-core = { path = "../search-core", version = "=0.1.0", features = ["testing"] }
