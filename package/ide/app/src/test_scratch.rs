@@ -10,7 +10,7 @@ use std::path::{
 
 /// The build directory a test executable lies in,
 /// three levels above it.
-fn build_directory_of(executable: PathBuf) -> Option<PathBuf> {
+fn build_directory_of(executable: &Path) -> Option<PathBuf> {
     return executable.ancestors().nth(3).map(Path::to_path_buf);
 }
 
@@ -37,7 +37,10 @@ fn build_directory_of_the_package() -> PathBuf {
 /// The container mounts only the package at `/work`,
 /// so its build directory stays the scratch location.
 pub(crate) fn scratch_root() -> PathBuf {
-    let target: Option<PathBuf> = std::env::current_exe().ok().and_then(build_directory_of);
+    let target: Option<PathBuf> = std::env::current_exe()
+        .ok()
+        .as_deref()
+        .and_then(build_directory_of);
     let in_build: PathBuf = target
         .unwrap_or_else(build_directory_of_the_package)
         .join("test-scratch");
