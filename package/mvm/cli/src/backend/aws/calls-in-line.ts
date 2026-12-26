@@ -63,12 +63,15 @@ export function createCallLine(places: CallLinePlaces,): <const Answer,>(work: (
           return await readPlaces();
         })();
       }
-      try {
-        line.places = await line.reading;
-      }
-      finally {
-        line.reading = NO_READING;
-      }
+      /**
+       Clears the shared read when the answer arrives or fails.
+       */
+      using _reading = {
+        [Symbol.dispose](): void {
+          line.reading = NO_READING;
+        },
+      };
+      line.places = await line.reading;
     }
     /**
      Places the line has for this call, at least one.

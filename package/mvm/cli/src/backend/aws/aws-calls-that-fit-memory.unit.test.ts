@@ -49,7 +49,7 @@ await describe({
           name: 'gives one call per processor when no memory limit is met',
           fn: async () => {
             expect(awsCallsAtOnce({
-              availableBytes: 1024 * AWS_CALL_MEMORY_BYTES,
+              availableBytes: 1_024 * AWS_CALL_MEMORY_BYTES,
               processors: 8,
             },),).toBe(8,);
           },
@@ -67,7 +67,7 @@ await describe({
           name: 'caps calls at the processors the quota allows',
           fn: async () => {
             expect(awsCallsAtOnce({
-              availableBytes: 1024 * AWS_CALL_MEMORY_BYTES,
+              availableBytes: 1_024 * AWS_CALL_MEMORY_BYTES,
               processors: 2,
             },),).toBe(2,);
           },

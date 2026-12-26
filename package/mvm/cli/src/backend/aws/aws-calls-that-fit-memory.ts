@@ -17,7 +17,7 @@
  rounded up to a power of two, measured on 2026-12-26 as the comment at the top
  of this module states.
  */
-export const AWS_CALL_MEMORY_BYTES: number = 128 * 1_024 * 1_024;
+export const AWS_CALL_MEMORY_BYTES: number = 134_217_728;
 
 /**
  Share of the memory left that one line may hand to its calls: half, because a
