@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T20:20-05:00.
+as of 2026-12-25T20:52-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -76,6 +76,10 @@ Being worked on:
   The daily update moves the bundler and builds nothing on the owner's computer,
   so it left nine bundles behind on 2026-12-25;
   it calls that command next.
+- `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
+  the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
+  A writer divides the files of such a package over machines by their measured times,
+  agreed with the session that owns the package.
 - speed tests,
   one writer for each:
   `done/variant-postcss`,
@@ -173,21 +177,17 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51872324308 (commit of 2026-12-25T19:40-05:00,
-  not ended when this was written),
-  three jobs where the run before had four:
-  - nine committed plugin bundles,
-    built again on `main` since 19:50;
-  - `opened-files/core-rust`,
+  by its run 51875693465 (commit of 2026-12-25T20:11-05:00),
+  three jobs of 27,
+  none for work of this register:
+  - `mvm/cli`,
+    stopped at its limit;
+  - `opened-files/core-rust` and one place of `sound-engine/core-rust`,
     not formatted,
-    which goes with the music player's branch for Windows;
-  - `sound-engine/core-rust`,
-    new that evening,
-    whose speed test starts with too little work for the clock of GitHub's machines;
-    the music player's session has the cause;
-  - files over 300 lines of code:
-    those of the Git wrapper are with its session,
-    `music-player/desktop-app/src/main.rs` goes with the same branch for Windows.
+    and one file of `music-player/desktop-app` and two of `truepeak-core` for the repository lint:
+    all with the music player's session;
+  - two findings about the order of files in the Git wrapper,
+    which its session mends on `main`.
 - **A whole push run of `main` takes 30 minutes** from its first job to its last (51872324308),
   where the one before it took 52 (51858781061),
   the others of that day 35 to 50,
