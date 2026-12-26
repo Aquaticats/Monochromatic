@@ -17,7 +17,12 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
+
+import { pathExists, } from '../path-exists.ts';
 
 //region Constants
 
@@ -65,6 +70,53 @@ export function declareThatThisProgramRunsItsOwnWorkers(): void {
  */
 export function scriptOfThisProgramsWorkers(): string {
   return program.runsItsOwnWorkers ? (process.argv[1] ?? '') : '';
+}
+
+/**
+ Script the mvm command runs from, for a background unit or worker.
+
+ The mvm command itself answers the script it runs from after it declared that
+ it answers its background workers' hidden words. Any other program that uses
+ mvm's code answers the mvm command's file beside this module: `cli.ts` when
+ this code runs from source, `cli.mjs` beside the built modules, only when that
+ file exists; otherwise empty text, so no unit starts a copy of the caller.
+
+ @returns path of the mvm command's script, or empty text when none stands beside this code
+
+ @example
+ ```ts
+ const entry = await scriptOfTheMvmCommand();
+ if (entry === '')
+   return;
+ ```
+ */
+export async function scriptOfTheMvmCommand(): Promise<string> {
+  if (program.runsItsOwnWorkers)
+    return scriptOfThisProgramsWorkers();
+  /**
+   Folder holding this module, where the command's file stands beside it or one folder above it.
+   */
+  const here = import.meta.dirname;
+  /**
+   File holding this module, whose ending says whether it runs from source.
+   */
+  const thisFile = import.meta.filename;
+  /**
+   The mvm command file beside this module, from source or from the built modules.
+   */
+  const command = thisFile.endsWith('.ts',)
+    ? join(
+      here,
+      '..',
+      'cli.ts',
+    )
+    : join(
+      here,
+      'cli.mjs',
+    );
+  return await pathExists(command,)
+    ? command
+    : '';
 }
 
 //endregion This program's own workers

@@ -6302,3 +6302,22 @@ at 16 pixels the dark edge is then a whole pixel wide.
 **Written by Claude.**
 The Android icon stays white on black,
 because the question was about computers.
+
+### D178. The next release follows four open pieces (2026-12-25T19:40:48-05:00)
+
+Asked by another session that collected the open questions of all sessions,
+through the question tool,
+the owner chose "After those pieces (Recommended)".
+The release goes out once these are on `main` and tested together:
+
+- many songs at once from Explorer,
+- the trial of a million songs in the running Android app,
+- the folder that is read twice after a cancelled walk,
+- the pictures in the README.
+
+No date was named.
+The answer reached this file through that session's message;
+**Written by Claude:**
+the owner is told once more,
+in this session,
+before the release is started.

@@ -74,6 +74,14 @@ export async function runInternalSweepCommand({
     await runGcloudGoneRunMachineSweepWorker({ taskJson: rawArgs[1] ?? '', },);
     return true;
   }
+  if (rawArgs[0] === '--internal-aws-bake') {
+    /**
+     Module running the detached AWS dev-tools image bake worker.
+     */
+    const { runAwsBakeWorker, } = await import('./backend/aws/stored-image-bake-worker.ts');
+    await runAwsBakeWorker({ taskJson: rawArgs[1] ?? '', },);
+    return true;
+  }
   return false;
 }
 

@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T19:12-05:00.
+as of 2026-12-25T19:25-05:00.
 
 Being worked on:
 
@@ -74,12 +74,12 @@ Being worked on:
   so fewer machine-minutes help every session's runs.
 - speed tests,
   one writer for each group:
-  - the pages that are one built file:
-    `doodle-widget/app`,
-    `syllable-break-demo/app` and `terminal-recording/player-page`;
-  - the pages a server hands out:
-    `rss/app` and `done/app`,
-    for which the shared helper learns to load from a server;
+  - `doodle-widget/app`,
+    `syllable-break-demo/app` and `terminal-recording/player-page` are written and land when their common run is green;
+    the doodle page loads its PDF writer at the first export now,
+    and no longer with each opening;
+  - `done/variant-postcss`,
+    after the model of `done/app`;
   - `zfs/request-to-openzfs-kernel-device`;
   - `electron-infra/app-counter`,
     the model for the Electron windows;
@@ -328,16 +328,16 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **22 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T19:02-05:00.
-  Eleven have a writer.
+- **20 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T19:25-05:00.
+  Ten have a writer or wait to land.
   Six belong to work of other sessions:
   both of `browser-selector`,
   `chromapm/cli`,
   `git-policy/cli`,
   and `music-player/design` and `music-player/search-core`.
-  Five wait for the writer of their model:
-  `done/variant-postcss` and `file-manager/variant-electron` wait for their models,
+  Four wait for the writer of their model:
+  `file-manager/variant-electron`,
   as do the pop-up,
   the service and `windows-access-rust` of `windows-firewall`.
   On 2026-12-24 there were 249.
