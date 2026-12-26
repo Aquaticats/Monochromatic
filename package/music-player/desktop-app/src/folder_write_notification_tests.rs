@@ -197,7 +197,7 @@ fn a_failed_post_logs_one_line_without_the_folder_name_and_shows_nothing() {
             }),
         ),
         open_help: Arc::new(|_url: &str| {}),
-        ledger: crate::folder_write_notification_logic::Ledger::new(),
+        ledger: Some(crate::folder_write_notification_logic::Ledger::new()),
     };
     let records = crate::logging::log_capture::capture_records(None, || {
         worker.handle(&place, &full);
@@ -264,6 +264,33 @@ fn a_failed_post_is_not_retried_for_the_same_folder_and_situation_in_the_same_pr
             .expect("the calls lock is not poisoned")
             .is_empty(),
         "the refused attempt is not retried for the same folder and situation"
+    );
+}
+
+/// A write that worked before any report in a later run clears the saved entry,
+/// so a later failure of the same folder is told again.
+#[test]
+fn a_write_that_worked_before_any_report_releases_the_saved_history_entry() {
+    let bus = PrivateBus::start();
+    let (_service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
+    let place = folder("worked-before-report");
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let before = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    before.notify(&place, &full);
+    wait_for_calls(&calls, 1);
+    before.shutdown();
+    let worked = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    worked.write_worked(&place);
+    worked.shutdown();
+    let later = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    later.notify(&place, &full);
+    wait_for_calls(&calls, 2);
+    later.shutdown();
+    assert_eq!(
+        calls.lock().expect("the calls lock is not poisoned").len(),
+        2,
+        "the folder that fails again is told again"
     );
 }
 

@@ -232,7 +232,7 @@ fn dropping_every_handle_without_shutdown_still_delivers_what_was_posted_and_end
 fn worker_with(connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>) -> Worker {
     return Worker {
         line: monochromatic_desktop_notification::Poster::on_bus(identity(), connect),
-        ledger: Ledger::new(),
+        ledger: Some(Ledger::new()),
     };
 }
 
@@ -416,6 +416,41 @@ fn a_refused_bus_post_is_not_remembered_after_restart() {
     let saved = std::fs::read_to_string(root.join("unplayable-notices.json"))
         .expect("saved notice versions");
     assert!(!saved.contains(".mp4"), "never store the media names");
+}
+
+/// A measure before any report in a later run clears the saved entry,
+/// so the file is told again when it breaks later.
+#[test]
+fn a_measure_before_any_report_releases_the_saved_history_entry() {
+    let bus = PrivateBus::start();
+    let (_service, calls) = bus.serve_notifications(Duration::ZERO);
+    let path = crate::identity::config_dir()
+        .expect("test profile")
+        .join("healed-before-report.mp4");
+    assert!(path.starts_with(crate::test_scratch::scratch_root()));
+    std::fs::write(&path, b"broken").expect("write the file");
+    let launch = || return UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    let before = launch();
+    before.report(std::slice::from_ref(&path));
+    before.shutdown();
+    assert_eq!(calls.lock().expect("calls").len(), 1);
+    let recovered = launch();
+    recovered.measured(&[(
+        path.clone(),
+        crate::track_measure::TrackMeasure {
+            peak_dbtp: Some(0.0),
+            ..crate::track_measure::TrackMeasure::default()
+        },
+    )]);
+    recovered.shutdown();
+    let later = launch();
+    later.report(&[path]);
+    later.shutdown();
+    assert_eq!(
+        calls.lock().expect("calls").len(),
+        2,
+        "the mended file that breaks again is told again"
+    );
 }
 
 /// A file that was told,

@@ -125,6 +125,10 @@ mod linux_secret_service;
 #[cfg(target_os = "macos")]
 #[path = "peakcache_keystore/macos_keychain.rs"]
 mod macos_keychain;
+/// The switch that keeps the dialogs of the macOS keychain away during a call.
+#[cfg(target_os = "macos")]
+#[path = "peakcache_keystore/macos_keychain_without_dialogs.rs"]
+mod macos_keychain_without_dialogs;
 /// Windows DPAPI adapter storing the wrapped secret under the config directory.
 #[cfg(target_os = "windows")]
 #[path = "peakcache_keystore/windows_dpapi.rs"]
