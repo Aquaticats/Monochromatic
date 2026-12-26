@@ -53,9 +53,6 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// The longest a held commit and its settlement may take here.
 const SETTLE_BOUND_SECONDS: &str = "300";
 
-/// The longest a control waits for a settlement on a shared host.
-const SETTLE_PATIENCE: Duration = Duration::from_secs(600);
-
 /// A repository with one tracked file and the service that runs its commits.
 struct Scene {
     fixture: Fixture,
