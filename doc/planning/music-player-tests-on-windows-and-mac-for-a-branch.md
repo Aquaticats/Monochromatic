@@ -89,15 +89,48 @@ checkout included.
 - Branch runs restore and save none;
   only `main` saves (`doc/decision/ci-caching.md`).
 
-## Proposal: which push-check paths would start it
+## Built: the nightly check and its paths
 
-Not built.
-The push checks belong to another session.
-**Written by Claude.**
+Built on 2026-12-26 by Claude.
+Status:
+unapproved and non-final;
+no review by another vendor has read it.
 
-A check in `.github/workflows/push-checks.yml` would call this workflow as a job of its own with
+The check is `music-player-desktop-tests` in `.github/workflows/push-checks.yml`,
+marked `nightly: true`.
+It runs at night and in a manual run that names it,
+never for a push or a request.
+Its job `music-player-desktop-tests-run` calls this workflow with
+`uses: ./.github/workflows/music-player-tests-on-windows-and-mac.yml` and `machines: github`.
+A job that calls a reusable workflow has no steps of its own,
+so the waiting job `music-player-desktop-tests`
+reads the called jobs' result as the check's own answer,
+carries the check's record step and ends with the gate the other check jobs use.
+The status job therefore names a red night like every other daily check.
+
+By hand,
+`gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>` still runs on Namespace:
+the new `machines` input defaults to `namespace`.
+With `machines: github` the workflow's two jobs take `windows-2025` and GitHub's arm64 `macos-15`.
+The tests-only Windows and macOS cache keys already name the platform's runner label,
+so the Namespace and GitHub entries never reach each other.
+
+A night compares what the check reads since the commit of its last green night:
+a change starts the two tests jobs,
+nothing starts nothing and carries a pass at the head,
+a red night writes no record so the older anchor stands and the next night runs again,
+and no record yet reads the whole tree.
+`package/monorepo-task/core-exec/src/music-player-desktop-tests-check.unit.test.ts` holds those four decisions.
+
+The reads are the desktop inputs of
+`package/monorepo-task/core-exec/src/music-player-release-platform-inputs.ts`,
+from which the releases read the same list,
+plus the workflow and composite actions the tests call,
+their step programs and the root toolchain inputs.
+
+A check in `.github/workflows/push-checks.yml` calls this workflow as a job of its own with
 `uses: ./.github/workflows/music-player-tests-on-windows-and-mac.yml`.
-Its path list would start it when a push changes anything the desktop tests read:
+Its path list starts the nightly check when something the desktop tests read changed since their last green night:
 
 - `package/music-player/desktop-app/` and the shared player libraries in
   `package/monorepo-task/core-exec/src/music-player-release-platform-inputs.ts` (`PLAYER_LIBRARIES`):
@@ -120,22 +153,23 @@ Its path list would start it when a push changes anything the desktop tests read
   - `package/opened-files/core-rust/`
   - `package/trash-and-put-back/core-rust/`
 - The workflow and the composite actions and step programs it runs:
-  - `.github/workflows/music-player-tests-on-windows-and-mac.yml`
-  - `.github/actions/music-player-desktop/`
-  - `.github/actions/music-player-windows-tests/`
+  - `.github/workflows/push-checks.yml` and `.github/workflows/music-player-tests-on-windows-and-mac.yml`
+  - `.github/actions/music-player-desktop/` and `.github/actions/music-player-windows-tests/`
   - `.github/actions/pants-setup/`
-  - `package/monorepo-task/core-exec/src/music-player-desktop-action*.ts`
-  - `package/monorepo-task/core-exec/src/music-player-windows-tests-action*.ts`
+  - `package/monorepo-task/core-exec/src/music-player-desktop-action*`
+  - `package/monorepo-task/core-exec/src/music-player-windows-tests-action*`
+  - `package/monorepo-task/core-exec/src/music-player-windows-tests-*.py`
   - `package/monorepo-task/core-exec/src/music-player-nextest-download.ts`
   - `package/monorepo-task/core-exec/src/music-player-release-action-support.ts`
   - `package/monorepo-task/core-exec/src/windows-nextest-install.ts`
-  - `package/monorepo-task/core-exec/src/pants-setup.ts`
-  - `package/monorepo-task/core-exec/src/github-actions-step-support*.ts`
+  - `package/monorepo-task/core-exec/src/pants-setup.ts` and its `pants-setup-*.ts` siblings
+  - `package/monorepo-task/core-exec/src/github-actions-step-support*`
   - `package/monorepo-task/core-exec/src/load-download-retry.ts`
+  - `package/download-retry/core/src/`
+  - `package/monorepo-task/core-exec/src/music-player-release-platform-inputs.ts` itself
 - The toolchain and Cargo inputs:
   - `chromapm.lock.json`
   - `.cargo/config.toml`
 
-The same list is what `music-player-release-plan.ts` widens a branch dry run with when a shared input changes.
-A change to this file itself would not start the tests;
-the workflow change belongs to a push to `main`.
+The release's part of the same list is what `music-player-release-plan.ts` widens a branch dry run with
+when a shared input changes.
