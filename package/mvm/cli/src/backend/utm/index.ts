@@ -125,7 +125,7 @@ export {
 } from './mac-guest-ssh-transport.ts';
 export { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts';
 export { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
-export { screenshot, } from './utm-screenshot.ts';
+export { screenshot as utmScreenshot, } from './utm-screenshot.ts';
 export {
   encodePng,
   isAllBlack,
