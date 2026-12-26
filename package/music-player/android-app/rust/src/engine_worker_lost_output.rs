@@ -143,7 +143,10 @@ pub(super) fn note_lost<O: AudioOutput>(
     // ```ts
     // if (!state.lost?.value) return;
     // ```
-    let lost = state.lost.as_ref().is_some_and(|flag| return flag.load(Ordering::Acquire));
+    let lost = state
+        .lost
+        .as_ref()
+        .is_some_and(|flag| return flag.load(Ordering::Acquire));
     if !lost {
         return;
     }
@@ -214,7 +217,8 @@ fn note_output_stopped_asking<O: AudioOutput>(
     };
     let asks = control.callback_asks.load(Ordering::Relaxed);
     let playing = control.playing.load(Ordering::Acquire);
-    let draining = control.decode_done.load(Ordering::Acquire) || control.ended.load(Ordering::Acquire);
+    let draining =
+        control.decode_done.load(Ordering::Acquire) || control.ended.load(Ordering::Acquire);
     if !playing || draining || state.recovery.is_some() {
         state.asks_seen = asks;
         state.asks_unchanged_since = None;

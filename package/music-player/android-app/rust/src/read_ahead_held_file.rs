@@ -10,68 +10,6 @@
 //! so the second reader takes the held bytes instead of asking the drive for them again.
 //! A changed file has another size or time and is not matched.
 
-/// Import the open file type whose metadata names its identity.
-/// What:
-///     `File` is an open handle to a file;
-///     its sibling `Path` names a file without opening it.
-/// Why:
-///     The service and the engine both hold an open file,
-///     and the operating system's own metadata tells whether they are the same file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FileHandle } from "node:fs/promises";
-/// ```
-use std::fs::File;
-/// Import the device and inode accessors of a file's metadata:
-/// What:
-///     `MetadataExt` adds Unix's `dev()` and `ino()` to `std::fs::Metadata`;
-///     its sibling `std::os::windows::fs::MetadataExt` carries the Windows fields.
-/// Why:
-///     A path can be renamed or a provider can hand out another descriptor,
-///     and device plus inode names the open file itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: stats.dev and stats.ino from fs.stat
-/// ```
-use std::os::unix::fs::MetadataExt;
-/// Import the read,
-/// seek and seek-origin interfaces.
-/// What:
-///     `Read` hands bytes over,
-///     `Seek` moves the place in a file,
-///     and `SeekFrom` says from where;
-///     their siblings are `BufRead` and `std::io::Cursor`.
-/// Why:
-///     Reading a held file uses the reader the crate gives,
-///     and the probe prefix re-seeks to the four bytes behind an ID3 tag.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Readable } from "node:stream";
-/// ```
-use std::io::{
-    Read,
-    Seek,
-    SeekFrom,
-};
-/// Import the lock and its poison answer.
-/// What:
-///     `Mutex<T>` lets one thread at a time look at a `T`,
-///     and `PoisonError` is the value a lock returns after a thread died holding it;
-///     their siblings are `RwLock` and `Cell`.
-/// Why:
-///     The list of held files is shared by the engine and the service's threads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: one thread, so no lock is written
-/// ```
-use std::sync::{
-    Mutex,
-    PoisonError,
-};
 /// Import the held file,
 /// its reader,
 /// its size-and-time stamp and its non-owning pointer.
@@ -95,6 +33,68 @@ use monochromatic_file_read_ahead::{
     HeldReader,
     Stamp,
     WeakHeldFile,
+};
+/// Import the open file type whose metadata names its identity.
+/// What:
+///     `File` is an open handle to a file;
+///     its sibling `Path` names a file without opening it.
+/// Why:
+///     The service and the engine both hold an open file,
+///     and the operating system's own metadata tells whether they are the same file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FileHandle } from "node:fs/promises";
+/// ```
+use std::fs::File;
+/// Import the read,
+/// seek and seek-origin interfaces.
+/// What:
+///     `Read` hands bytes over,
+///     `Seek` moves the place in a file,
+///     and `SeekFrom` says from where;
+///     their siblings are `BufRead` and `std::io::Cursor`.
+/// Why:
+///     Reading a held file uses the reader the crate gives,
+///     and the probe prefix re-seeks to the four bytes behind an ID3 tag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Readable } from "node:stream";
+/// ```
+use std::io::{
+    Read,
+    Seek,
+    SeekFrom,
+};
+/// Import the device and inode accessors of a file's metadata:
+/// What:
+///     `MetadataExt` adds Unix's `dev()` and `ino()` to `std::fs::Metadata`;
+///     its sibling `std::os::windows::fs::MetadataExt` carries the Windows fields.
+/// Why:
+///     A path can be renamed or a provider can hand out another descriptor,
+///     and device plus inode names the open file itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: stats.dev and stats.ino from fs.stat
+/// ```
+use std::os::unix::fs::MetadataExt;
+/// Import the lock and its poison answer.
+/// What:
+///     `Mutex<T>` lets one thread at a time look at a `T`,
+///     and `PoisonError` is the value a lock returns after a thread died holding it;
+///     their siblings are `RwLock` and `Cell`.
+/// Why:
+///     The list of held files is shared by the engine and the service's threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: one thread, so no lock is written
+/// ```
+use std::sync::{
+    Mutex,
+    PoisonError,
 };
 /// Import the shared probe inputs and the reader interface.
 /// What:
@@ -579,11 +579,7 @@ fn probe_inputs_from_held(
     // ```ts
     // const footer = (headerRest[1] & 0x10) !== 0 ? 10n : 0n;
     // ```
-    let footer: u64 = if header_rest[1] & 0x10 != 0 {
-        10
-    } else {
-        0
-    };
+    let footer: u64 = if header_rest[1] & 0x10 != 0 { 10 } else { 0 };
     // What:     `tag_size` is four syncsafe seven-bit bytes shifted and OR-ed together;
     //           `u64::from` widens each byte, `<<` shifts, and `|` joins bits.
     // Why:      The ID3 tag's length says where the bytes after it start.
@@ -673,7 +669,9 @@ fn flac_inputs(
     // }
     // ```
     if !held.is_whole() {
-        tracing::debug!("held FLAC is not whole yet; its estimate uses the plain lossless dial without bones");
+        tracing::debug!(
+            "held FLAC is not whole yet; its estimate uses the plain lossless dial without bones"
+        );
         return lossless_without_bones();
     }
     // What:     `reader.seek(SeekFrom::Start(0))` moves the reader back to the file's first byte.

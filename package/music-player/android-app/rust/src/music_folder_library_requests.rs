@@ -13,42 +13,6 @@
 //! when the app says measuring paused,
 //! as desktop does.
 
-/// Levels that wait for the first look at their file;
-/// TS would use a `Map`.
-use std::collections::HashMap;
-/// The first-in-first-out row list of one answer,
-/// so its rows are cut into runs without moving the rest.
-use std::collections::VecDeque;
-/// A set that keeps its members sorted
-/// (its sibling `HashSet` has no order),
-/// for the tracks touched since the last answer:
-/// each is named once,
-/// in one order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Set.
-/// ```
-use std::collections::BTreeSet;
-/// The channel end requests arrive on.
-use std::sync::mpsc;
-/// The library.
-use truepeak_core::music_folder_library::{
-    FlushResult,
-    ListeningFlushResult,
-    MusicFolderLibrary,
-};
-/// The walk,
-/// file and report shapes.
-use truepeak_core::facts_of_a_library::{
-    FolderLook,
-    LookReport,
-    ObservedFile,
-};
-/// The saved place shape.
-use truepeak_core::appended_records::ListeningState;
-/// A measured gain with its peak and length.
-use truepeak_core::Decision;
 /// The answers.
 use crate::music_folder_library_events::{
     Event,
@@ -68,6 +32,42 @@ use crate::music_folder_library_worker_views::{
 use crate::music_folder_paths::{
     to_cache_path,
     to_opened_path,
+};
+/// A set that keeps its members sorted
+/// (its sibling `HashSet` has no order),
+/// for the tracks touched since the last answer:
+/// each is named once,
+/// in one order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Set.
+/// ```
+use std::collections::BTreeSet;
+/// Levels that wait for the first look at their file;
+/// TS would use a `Map`.
+use std::collections::HashMap;
+/// The first-in-first-out row list of one answer,
+/// so its rows are cut into runs without moving the rest.
+use std::collections::VecDeque;
+/// The channel end requests arrive on.
+use std::sync::mpsc;
+/// A measured gain with its peak and length.
+use truepeak_core::Decision;
+/// The saved place shape.
+use truepeak_core::appended_records::ListeningState;
+/// The walk,
+/// file and report shapes.
+use truepeak_core::facts_of_a_library::{
+    FolderLook,
+    LookReport,
+    ObservedFile,
+};
+/// The library.
+use truepeak_core::music_folder_library::{
+    FlushResult,
+    ListeningFlushResult,
+    MusicFolderLibrary,
 };
 
 /// Nanoseconds in one second.
@@ -235,7 +235,11 @@ impl Session {
         // `for` builds one observed file per looked file, with its path inside the cache folder.
         let mut files: Vec<ObservedFile> = Vec::with_capacity(look.files.len());
         for file in &look.files {
-            files.push(ObservedFile { path: to_cache_path(&self.prefix, &file.path), size: file.size, time_nanos: file.time_nanos });
+            files.push(ObservedFile {
+                path: to_cache_path(&self.prefix, &file.path),
+                size: file.size,
+                time_nanos: file.time_nanos,
+            });
         }
         let cache_look: FolderLook = FolderLook {
             opened_folder: self.prefix.clone(),
@@ -274,7 +278,10 @@ impl Session {
     }
 
     /// Hold one measured level.
-    fn record(&mut self, measured: Measured) {
+    fn record(
+        &mut self,
+        measured: Measured,
+    ) {
         let Some(opened) = (self.opened_path_of)(&measured.track_uri) else {
             tracing::warn!("a measured track lies outside the opened folder; its level stays out");
             return;
@@ -305,7 +312,11 @@ impl Session {
         let same_file: bool = known.size == measured.size
             && known.time_nanos.div_euclid(NANOS_PER_SECOND)
                 == measured.time_nanos.div_euclid(NANOS_PER_SECOND);
-        let time_nanos: i128 = if same_file { known.time_nanos } else { measured.time_nanos };
+        let time_nanos: i128 = if same_file {
+            known.time_nanos
+        } else {
+            measured.time_nanos
+        };
         self.record_at(path, time_nanos, &measured);
     }
 
@@ -323,13 +334,19 @@ impl Session {
             size: measured.size,
             time_nanos,
         };
-        self.library.record_measurement(&file, measured.decision, measured.content_id);
+        self.library
+            .record_measurement(&file, measured.decision, measured.content_id);
     }
 
     /// Write the listening place into its own file.
-    fn listen(&mut self, place: &Place) -> Report {
+    fn listen(
+        &mut self,
+        place: &Place,
+    ) -> Report {
         let Some(opened) = (self.opened_path_of)(&place.track_uri) else {
-            tracing::warn!("the playing track lies outside the opened folder; its place is not written");
+            tracing::warn!(
+                "the playing track lies outside the opened folder; its place is not written"
+            );
             return self.report(0, None, Vec::new());
         };
         let state: ListeningState = ListeningState {
@@ -351,7 +368,10 @@ impl Session {
     }
 
     /// Write one place and keep it when that failed.
-    fn write_place(&mut self, state: ListeningState) -> Report {
+    fn write_place(
+        &mut self,
+        state: ListeningState,
+    ) -> Report {
         let result: ListeningFlushResult = self.library.write_listening_state(state);
         self.kept_place = result.kept.first().cloned();
         // `for` keeps the places whose paths lie inside the opened folder.
@@ -362,7 +382,11 @@ impl Session {
             }
         }
         let problem: Option<Problem> = match result.failure {
-            Some(failure) => Some(problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed)),
+            Some(failure) => Some(problem_of(
+                &failure.error,
+                failure.earlier_write_worked,
+                failure.bytes_needed,
+            )),
             None => None,
         };
         return self.report(result.written.len(), problem, kept);
@@ -389,14 +413,21 @@ impl Session {
 
     /// Build the answer about one facts write,
     /// with the rows it touched.
-    fn answer_a_write(&mut self, result: FlushResult) -> Report {
+    fn answer_a_write(
+        &mut self,
+        result: FlushResult,
+    ) -> Report {
         // `is_some` is true when there is a failure, as TS's `!== undefined`.
         self.facts_refused = result.failure.is_some();
         let problem: Option<Problem> = match result.failure.as_ref() {
             Some(failure) => {
                 tracing::warn!(kind = ?failure.error.kind(), kept = result.kept.len(),
                     "the music folder facts could not be written; they are kept in memory");
-                Some(problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed))
+                Some(problem_of(
+                    &failure.error,
+                    failure.earlier_write_worked,
+                    failure.bytes_needed,
+                ))
             }
             None => None,
         };

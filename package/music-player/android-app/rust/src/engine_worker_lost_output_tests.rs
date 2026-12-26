@@ -6,8 +6,6 @@
 //! Every test hands in its own points in time,
 //! so none waits.
 
-use super::*;
-use std::time::Duration;
 use super::super::test_output::{
     FakeSpeaker,
     TRACK_RATE,
@@ -18,6 +16,8 @@ use super::super::{
     handle_seek,
     pump,
 };
+use super::*;
+use std::time::Duration;
 
 /// One step of the samples of [`rising_track`],
 /// as the decoder reads it.
@@ -36,7 +36,9 @@ fn rising_track() -> std::fs::File {
 /// The four samples from number `first` on,
 /// at the gain.
 fn block_from(first: u16) -> Vec<f32> {
-    return (first..first + 4).map(|number| return f32::from(number) * STEP * GAIN).collect();
+    return (first..first + 4)
+        .map(|number| return f32::from(number) * STEP * GAIN)
+        .collect();
 }
 
 /// A worker that has loaded the rising track,
@@ -77,7 +79,11 @@ fn a_lost_output_goes_on_with_the_next_sample_after_the_settle_time() {
     let lost_at = Instant::now();
     speaker.disconnect();
     tend_output(&mut state, &control, lost_at);
-    tend_output(&mut state, &control, lost_at + just_before(SETTLE_AFTER_LOSS));
+    tend_output(
+        &mut state,
+        &control,
+        lost_at + just_before(SETTLE_AFTER_LOSS),
+    );
     // Nothing is open while the track is to play and the settle time runs.
     assert!(state.stream.is_none());
     assert_eq!(speaker.pull(4), None);
@@ -140,11 +146,23 @@ fn an_output_that_stays_away_is_tried_with_growing_waits_and_told_once() {
     while due.duration_since(lost_at) < TELL_AFTER {
         tend_output(&mut state, &control, due);
         refused += 1;
-        assert_eq!(state.recovery.as_ref().map(|recovery| return recovery.refusals()), Some(refused));
+        assert_eq!(
+            state
+                .recovery
+                .as_ref()
+                .map(|recovery| return recovery.refusals()),
+            Some(refused)
+        );
         assert!(control.output_refused.load(Ordering::Acquire));
         assert_eq!(control.output_failures.load(Ordering::Acquire), 0);
         tend_output(&mut state, &control, due + just_before(wait));
-        assert_eq!(state.recovery.as_ref().map(|recovery| return recovery.refusals()), Some(refused));
+        assert_eq!(
+            state
+                .recovery
+                .as_ref()
+                .map(|recovery| return recovery.refusals()),
+            Some(refused)
+        );
         due += wait;
         wait = (wait * 2).min(LONGEST_RETRY_WAIT);
     }
@@ -203,7 +221,10 @@ fn a_seek_whose_output_is_refused_keeps_the_track_and_the_new_place() {
     while pump(&mut state, &control) {}
     assert!(state.source.is_some());
     assert!(control.output_refused.load(Ordering::Acquire));
-    assert_eq!(control.start_frame.load(Ordering::Acquire), u64::from(TRACK_RATE) * 5 / 2);
+    assert_eq!(
+        control.start_frame.load(Ordering::Acquire),
+        u64::from(TRACK_RATE) * 5 / 2
+    );
     speaker.accept_openings();
     ask_for_output(&mut state, &control, Instant::now());
     assert_eq!(speaker.pull(4), Some(vec![-0.25 * GAIN; 4]));
@@ -241,7 +262,12 @@ fn a_load_that_fails_while_the_output_is_away_opens_nothing() {
     let lost_at = Instant::now();
     speaker.disconnect();
     tend_output(&mut state, &control, lost_at);
-    handle_load(&mut state, &control, std::fs::File::open("/dev/null").expect("an empty file"), GAIN);
+    handle_load(
+        &mut state,
+        &control,
+        std::fs::File::open("/dev/null").expect("an empty file"),
+        GAIN,
+    );
     tend_output(&mut state, &control, Instant::now() + SETTLE_AFTER_LOSS);
     assert_eq!(control.failed_load.load(Ordering::Acquire), 2);
     assert!(state.stream.is_none());
@@ -256,14 +282,26 @@ fn an_output_that_stops_asking_is_lost_after_one_second_and_opens_again() {
     assert_eq!(speaker.pull(4), Some(block_from(1)));
     let last_ask = Instant::now();
     tend_output(&mut state, &control, last_ask);
-    tend_output(&mut state, &control, last_ask + just_before(NOT_ASKED_FOR_SAMPLES_FOR_LOSS));
+    tend_output(
+        &mut state,
+        &control,
+        last_ask + just_before(NOT_ASKED_FOR_SAMPLES_FOR_LOSS),
+    );
     assert!(state.stream.is_some());
     assert!(state.recovery.is_none());
-    tend_output(&mut state, &control, last_ask + NOT_ASKED_FOR_SAMPLES_FOR_LOSS);
+    tend_output(
+        &mut state,
+        &control,
+        last_ask + NOT_ASKED_FOR_SAMPLES_FOR_LOSS,
+    );
     assert!(state.stream.is_none());
     assert!(state.recovery.is_some());
     assert_eq!(speaker.opened().len(), 1);
-    tend_output(&mut state, &control, last_ask + NOT_ASKED_FOR_SAMPLES_FOR_LOSS + SETTLE_AFTER_LOSS);
+    tend_output(
+        &mut state,
+        &control,
+        last_ask + NOT_ASKED_FOR_SAMPLES_FOR_LOSS + SETTLE_AFTER_LOSS,
+    );
     assert_eq!(speaker.opened().len(), 2);
     assert_eq!(speaker.pull(4), Some(block_from(5)));
 }
@@ -285,7 +323,11 @@ fn an_output_that_asks_slowly_but_regularly_is_not_lost() {
     let last_ask = now - Duration::from_millis(900);
     tend_output(&mut state, &control, last_ask + Duration::from_millis(999));
     assert!(state.stream.is_some());
-    tend_output(&mut state, &control, last_ask + NOT_ASKED_FOR_SAMPLES_FOR_LOSS);
+    tend_output(
+        &mut state,
+        &control,
+        last_ask + NOT_ASKED_FOR_SAMPLES_FOR_LOSS,
+    );
     assert!(state.stream.is_none());
 }
 
@@ -313,7 +355,11 @@ fn a_new_output_gets_a_full_second_before_it_is_lost() {
     let (mut state, speaker, control) = loaded_still_decoding(true);
     let start = Instant::now();
     tend_output(&mut state, &control, start);
-    tend_output(&mut state, &control, start + just_before(NOT_ASKED_FOR_SAMPLES_FOR_LOSS));
+    tend_output(
+        &mut state,
+        &control,
+        start + just_before(NOT_ASKED_FOR_SAMPLES_FOR_LOSS),
+    );
     assert!(state.stream.is_some());
     assert!(state.recovery.is_none());
     tend_output(&mut state, &control, start + NOT_ASKED_FOR_SAMPLES_FOR_LOSS);
@@ -332,10 +378,18 @@ fn a_track_change_that_waits_long_starts_a_fresh_second() {
     let after_the_wait = last_ask + Duration::from_secs(30);
     handle_load(&mut state, &control, rising_track(), GAIN);
     tend_output(&mut state, &control, after_the_wait);
-    tend_output(&mut state, &control, after_the_wait + just_before(NOT_ASKED_FOR_SAMPLES_FOR_LOSS));
+    tend_output(
+        &mut state,
+        &control,
+        after_the_wait + just_before(NOT_ASKED_FOR_SAMPLES_FOR_LOSS),
+    );
     assert!(state.stream.is_some());
     assert!(state.recovery.is_none());
-    tend_output(&mut state, &control, after_the_wait + NOT_ASKED_FOR_SAMPLES_FOR_LOSS);
+    tend_output(
+        &mut state,
+        &control,
+        after_the_wait + NOT_ASKED_FOR_SAMPLES_FOR_LOSS,
+    );
     assert!(state.stream.is_none());
     assert_eq!(speaker.opened().len(), 2);
 }

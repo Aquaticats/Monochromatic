@@ -134,7 +134,12 @@ impl FakeSpeaker {
 
     /// The flag handed over with the latest opening.
     fn lost_flag(&self) -> Option<Arc<AtomicBool>> {
-        return self.shared.lost.lock().expect("no test panics while holding this").clone();
+        return self
+            .shared
+            .lost
+            .lock()
+            .expect("no test panics while holding this")
+            .clone();
     }
 
     /// Makes every later opening wait until [`FakeSpeaker::release_openings`],
@@ -155,7 +160,12 @@ impl FakeSpeaker {
 
     /// The rate and channel count of each output opened so far.
     pub(crate) fn opened(&self) -> Vec<(u32, u16)> {
-        return self.shared.opened.lock().expect("no test panics while holding this").clone();
+        return self
+            .shared
+            .opened
+            .lock()
+            .expect("no test panics while holding this")
+            .clone();
     }
 
     /// Asks the open output for one block of this many samples;
@@ -166,7 +176,10 @@ impl FakeSpeaker {
         &self,
         samples: usize,
     ) -> Option<Vec<f32>> {
-        if self.lost_flag().is_some_and(|lost| return lost.load(Ordering::Acquire)) {
+        if self
+            .lost_flag()
+            .is_some_and(|lost| return lost.load(Ordering::Acquire))
+        {
             return None;
         }
         let mut render = self.render_slot();
@@ -185,7 +198,11 @@ impl FakeSpeaker {
 
     /// The locked place of the render function.
     fn render_slot(&self) -> MutexGuard<'_, Option<Render>> {
-        return self.shared.render.lock().expect("no test panics while holding this");
+        return self
+            .shared
+            .render
+            .lock()
+            .expect("no test panics while holding this");
     }
 }
 
@@ -206,7 +223,9 @@ impl AudioOutput for FakeSpeaker {
     where
         Fill: FnMut(&mut [f32]) + Send + 'static,
     {
-        self.shared.waiting.store(self.shared.hold.load(Ordering::Acquire), Ordering::Release);
+        self.shared
+            .waiting
+            .store(self.shared.hold.load(Ordering::Acquire), Ordering::Release);
         while self.shared.hold.load(Ordering::Acquire) {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
@@ -214,8 +233,16 @@ impl AudioOutput for FakeSpeaker {
         if self.shared.refuse.load(Ordering::Acquire) {
             return Err(PlayerError::Audio("the output is gone".to_owned()));
         }
-        self.shared.opened.lock().expect("no test panics while holding this").push((rate, channels));
-        *self.shared.lost.lock().expect("no test panics while holding this") = Some(lost);
+        self.shared
+            .opened
+            .lock()
+            .expect("no test panics while holding this")
+            .push((rate, channels));
+        *self
+            .shared
+            .lost
+            .lock()
+            .expect("no test panics while holding this") = Some(lost);
         *self.render_slot() = Some(Box::new(render));
         return Ok(FakeStream {
             speaker: self.clone(),
