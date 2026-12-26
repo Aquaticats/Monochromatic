@@ -179,6 +179,16 @@ fn pair(
     return list;
 }
 
+fn pair_number(
+    value: u64,
+    source: &str,
+) -> NvList {
+    let mut list: NvList = NvList::new();
+    list.add_u64("value", value);
+    list.add_str("source", source);
+    return list;
+}
+
 fn request_mount(account: u32) -> OriginSnapshotMountRequest {
     return OriginSnapshotMountRequest {
         operation: MountOperation::Mount,
@@ -195,8 +205,8 @@ fn request_mount(account: u32) -> OriginSnapshotMountRequest {
 fn facts_with_request(request: &OriginSnapshotMountRequest) -> (CloneObjectFacts, VerifiedClone) {
     let mut properties: NvList = NvList::new();
     properties.add_nvlist("mountpoint", pair("legacy", CLONE));
-    properties.add_nvlist("setuid", pair("0", CLONE));
-    properties.add_nvlist("devices", pair("0", CLONE));
+    properties.add_nvlist("setuid", pair_number(0, CLONE));
+    properties.add_nvlist("devices", pair_number(0, CLONE));
     properties.add_nvlist(
         ORIGIN_SNAPSHOT_MOUNT_PROPERTY,
         pair(request_text(request).as_str(), CLONE),
