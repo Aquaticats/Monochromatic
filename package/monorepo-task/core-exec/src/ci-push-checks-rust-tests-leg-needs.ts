@@ -129,7 +129,8 @@ export function runsAloneOf({
 },): boolean {
   return needs.some(function isOfCrate(need: PackageRunnerNeed,): boolean {
     if (need.folder !== folder) return false;
-    return need.needs.includes(RUNS_ALONE_NEED,);
+    return need.needs
+      .includes(RUNS_ALONE_NEED,);
   },);
 }
 
