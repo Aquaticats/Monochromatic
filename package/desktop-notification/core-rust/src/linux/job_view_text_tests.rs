@@ -80,7 +80,6 @@ fn indicator(
     let client = bus.connect(METHOD_TIMEOUT).expect("the client connects");
     let look = ProgressLook {
         identity: AppIdentity {
-            windows_toast_body_scheme: None,
             bundle_identifier: "org.example.app".to_string(),
             windows_app_user_model_id: "Example.App".to_string(),
             icon_file: None,

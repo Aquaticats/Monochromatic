@@ -918,9 +918,7 @@ fn main() -> Result<()> {
     // const engine = Engine.spawn(update => postToUiThread(() => applyUpdate(app, update)));
     // ```
     // A click on a notification itself brings the window forward. Said before the first notification is posted,
-    // because only then can it be clicked on Linux. It arrives on a thread of the crate's. On Windows the body
-    // launches the toast click scheme instead, which is a plain later start.
-    #[cfg(not(windows))]
+    // because only then can it be clicked on Linux. It arrives on a thread of the crate's.
     ui_window_focus::wire_notification_clicks(&app);
     let analysis_notifier = start_analysis_notifier();
     // The row for notifications on the Permissions page (macOS and Windows). Once the permission changes, a given-up
@@ -1264,6 +1262,23 @@ fn main() -> Result<()> {
     folder_write_notifier.shutdown();
     // Takes the lasting notifications back.
     state_notifier.shutdown();
+    #[cfg(windows)]
+    {
+        let started = std::time::Instant::now();
+        match monochromatic_desktop_notification::windows::clear_history(
+            music_player::identity::WINDOWS_APP_USER_MODEL_ID,
+        ) {
+            Ok(()) => tracing::info!(
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "standing notifications were taken back at quit"
+            ),
+            Err(error) => tracing::warn!(
+                error = %error,
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "standing notifications could not be taken back at quit"
+            ),
+        }
+    }
     SweepGate::shared().close();
     finish_step(StartupStep::EventLoop, run_result)?;
     return Ok(());

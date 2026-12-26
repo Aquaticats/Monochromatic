@@ -580,175 +580,26 @@ pub fn register(identity: &AppIdentity) -> Result<bool, NotificationError> {
     return written.map(|()| return true);
 }
 
-/// The value name Windows requires on a URI scheme's key.
-const URL_PROTOCOL: &str = "URL Protocol";
-
-/// The default value name of a registry key.
-const DEFAULT_VALUE: &str = "";
-
 /// What:
-///     `toast_body_command` is the command of the toast click scheme:
-///     the quoted path of the player and nothing else,
-///     with no `%1` and so no argument taken from the address.
+///     `clear_history` removes every standing toast of this app from the notification center
+///     and leaves its registration in place.
 /// Why:
-///     Any page or program can call the scheme,
-///     so the address is a constant and nothing in it is used.
+///     A toast of a player that has quit can no longer do anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const toastBodyCommand = (executable: string): string => `"${executable}"`;
-/// ```
-fn toast_body_command(executable: &std::path::Path) -> std::ffi::OsString {
-    let mut command = std::ffi::OsString::from("\"");
-    command.push(executable);
-    command.push("\"");
-    return command;
-}
-
-/// Delete `path` when it is there;
-/// a missing key is already what was wanted.
-fn delete_key_if_there(path: &HSTRING) -> Result<(), NotificationError> {
-    let deleted = unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, path) };
-    if deleted == ERROR_FILE_NOT_FOUND {
-        return Ok(());
-    }
-    return deleted.ok().map_err(explain);
-}
-
-/// What:
-///     `scheme_key_path` names the registry key of the app's toast body scheme,
-///     or an error when the scheme cannot name one key under `Software\Classes`.
-/// Why:
-///     Both the writing and the reading use this path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function schemeKeyPath(scheme: string): string // throws
-/// ```
-fn scheme_key_path(scheme: &str) -> Result<String, NotificationError> {
-    let valid = scheme
-        .as_bytes()
-        .first()
-        .is_some_and(u8::is_ascii_alphabetic)
-        && scheme
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'-' | b'.'));
-    if !valid {
-        return Err(NotificationError::Other(format!(
-            "not a URI scheme: {scheme:?}"
-        )));
-    }
-    return Ok(format!("Software\\Classes\\{scheme}"));
-}
-
-/// What:
-///     `register_toast_body_scheme` writes the identity's Windows toast body scheme for the current person:
-///     `URL Protocol` on the scheme key,
-///     and under `shell\open\command` the app's quoted path alone.
-///     It writes only when an entry is missing or different,
-///     and answers whether it wrote.
-///     An identity with no scheme writes nothing.
-/// Why:
-///     A click on a toast's body launches the scheme,
-///     which is a later start of the app with the right to take the foreground.
-///     The installer writes the same entries and its uninstaller removes them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function registerToastBodyScheme(identity: AppIdentity, executable: string): boolean // throws
+/// function clearHistory(id: string): void // throws
 /// ```
 ///
 /// # Errors
-/// An empty executable path,
-/// a scheme that cannot name a registry key,
-/// or a registry call Windows refuses.
-pub fn register_toast_body_scheme(
-    identity: &AppIdentity,
-    executable: &std::path::Path,
-) -> Result<bool, NotificationError> {
-    let Some(scheme) = identity.windows_toast_body_scheme.as_deref() else {
-        return Ok(false);
-    };
-    if executable.as_os_str().is_empty() {
-        return Err(NotificationError::Other("the app's path is empty".to_string()));
-    }
-    let scheme_path = HSTRING::from(scheme_key_path(scheme)?);
-    let command_path = HSTRING::from(format!("{}\\shell\\open\\command", scheme_key_path(scheme)?));
-    let empty = std::ffi::OsStr::new("");
-    let command = toast_body_command(executable);
-    if stored_text(&scheme_path, URL_PROTOCOL) == Some(registry_bytes(empty))
-        && stored_text(&command_path, DEFAULT_VALUE) == Some(registry_bytes(command.as_os_str()))
-    {
-        return Ok(false);
-    }
-    let mut key = HKEY::default();
-    let opened = unsafe {
-        RegCreateKeyExW(
-            HKEY_CURRENT_USER,
-            &scheme_path,
-            None,
-            None,
-            REG_OPTION_NON_VOLATILE,
-            KEY_WRITE,
-            None,
-            &mut key,
-            None,
-        )
-    };
-    opened.ok().map_err(explain)?;
-    let protocol_set = set_text(key, URL_PROTOCOL, empty);
-    let _ = unsafe { RegCloseKey(key) };
-    protocol_set?;
-    let mut command_key = HKEY::default();
-    let opened = unsafe {
-        RegCreateKeyExW(
-            HKEY_CURRENT_USER,
-            &command_path,
-            None,
-            None,
-            REG_OPTION_NON_VOLATILE,
-            KEY_WRITE,
-            None,
-            &mut command_key,
-            None,
-        )
-    };
-    opened.ok().map_err(explain)?;
-    let command_set = set_text(command_key, DEFAULT_VALUE, command.as_os_str());
-    let _ = unsafe { RegCloseKey(command_key) };
-    command_set?;
-    return Ok(true);
-}
-
-/// What:
-///     `unregister_toast_body_scheme` deletes the identity's toast body scheme keys,
-///     innermost first.
-///     A scheme that is not there is left as it is;
-///     an identity with no scheme has nothing to delete.
-/// Why:
-///     The undoing of `register_toast_body_scheme`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function unregisterToastBodyScheme(identity: AppIdentity): void // throws
-/// ```
-///
-/// # Errors
-/// As `register`.
-pub fn unregister_toast_body_scheme(identity: &AppIdentity) -> Result<(), NotificationError> {
-    let Some(scheme) = identity.windows_toast_body_scheme.as_deref() else {
-        return Ok(());
-    };
-    let base = scheme_key_path(scheme)?;
-    for path in [
-        format!("{base}\\shell\\open\\command"),
-        format!("{base}\\shell\\open"),
-        format!("{base}\\shell"),
-        base,
-    ] {
-        delete_key_if_there(&HSTRING::from(path))?;
-    }
-    return Ok(());
+/// An id that is empty or holds a backslash,
+/// or a Windows history call that fails.
+pub fn clear_history(id: &str) -> Result<(), NotificationError> {
+    let _ = key_path(id)?;
+    let wide = HSTRING::from(id);
+    return ToastNotificationManager::History()
+        .and_then(|history| return history.ClearWithId(&wide))
+        .map_err(explain);
 }
 
 /// What:

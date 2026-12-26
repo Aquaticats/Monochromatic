@@ -56,7 +56,6 @@ use super::pressed_key;
 /// ```
 use super::progress_xml;
 
-
 /// What:
 ///     `AfterPress` says whether a press leaves the notification up.
 /// Why:
@@ -219,11 +218,11 @@ fn a_hostile_name_adds_no_element_and_ends_no_attribute() {
         key: hostile.to_string(),
         label: hostile.to_string(),
     }];
-    let xml = notice_xml(&with_button, true, Some("an-app"), None);
+    let xml = notice_xml(&with_button, true, None);
     assert_eq!(xml.matches("<text>").count(), 2, "{xml}");
     assert_eq!(xml.matches("<action ").count(), 1, "{xml}");
     assert_eq!(xml.matches("<audio").count(), 0, "{xml}");
-    let bar = progress_xml(hostile, Some("an-app"), Some((hostile, hostile)));
+    let bar = progress_xml(hostile, Some((hostile, hostile)));
     assert_eq!(bar.matches("<text>").count(), 1, "{bar}");
     assert_eq!(bar.matches("<action ").count(), 1, "{bar}");
 }
@@ -232,7 +231,7 @@ fn a_hostile_name_adds_no_element_and_ends_no_attribute() {
 fn a_cut_keeps_whole_characters_and_is_marked() {
     let long = notice("ééééé", "👍👍👍👍👍👍");
     assert_eq!(longest_text(&long), 6);
-    let xml = notice_xml(&long, false, Some("an-app"), Some(3));
+    let xml = notice_xml(&long, false, Some(3));
     // What:
     //     `assert_eq!(a, b)` fails the test when the two differ; `assert!(x)` when `x` is false.
     // Why:
@@ -246,7 +245,7 @@ fn a_cut_keeps_whole_characters_and_is_marked() {
         xml.contains("<text>ééé…</text><text>👍👍👍…</text>"),
         "{xml}"
     );
-    let whole = notice_xml(&long, false, Some("an-app"), Some(longest_text(&long)));
+    let whole = notice_xml(&long, false, Some(longest_text(&long)));
     assert!(!whole.contains('…'), "{whole}");
 }
 
@@ -257,12 +256,12 @@ fn silence_an_empty_body_and_unheard_buttons_are_written_as_asked() {
         key: "k".to_string(),
         label: "l".to_string(),
     }];
-    let unheard = notice_xml(&plain, false, Some("an-app"), None);
+    let unheard = notice_xml(&plain, false, None);
     assert_eq!(unheard.matches("<text>").count(), 1, "{unheard}");
     assert!(!unheard.contains("<audio"), "{unheard}");
     assert!(!unheard.contains("<action"), "{unheard}");
     plain.sound = Sound::Silent;
-    let heard = notice_xml(&plain, true, Some("an-app"), None);
+    let heard = notice_xml(&plain, true, None);
     assert!(heard.contains("<audio silent=\"true\"/>"), "{heard}");
     assert!(heard.contains("activationType=\"background\""), "{heard}");
 }
@@ -272,39 +271,4 @@ fn only_a_button_reports_a_key() {
     assert_eq!(pressed_key("button:pause"), Some("pause"));
     assert_eq!(pressed_key("body"), None);
     assert_eq!(pressed_key(""), None);
-}
-
-#[test]
-fn every_body_opens_the_one_protocol_address_and_buttons_stay_background() {
-    let mut with_button = notice("title", "body");
-    with_button.buttons = vec![Button {
-        key: "learn".to_string(),
-        label: "Learn more".to_string(),
-    }];
-    let plain = notice_xml(&with_button, true, Some("an-app"), None);
-    assert_eq!(
-        plain
-            .matches("<toast launch=\"an-app:bring-to-front\" activationType=\"protocol\">")
-            .count(),
-        1,
-        "{plain}"
-    );
-    assert!(plain.contains("activationType=\"background\""), "{plain}");
-    let progress = progress_xml("title", Some("an-app"), Some(("pause", "Pause")));
-    assert_eq!(
-        progress
-            .matches("<toast launch=\"an-app:bring-to-front\" activationType=\"protocol\">")
-            .count(),
-        1,
-        "{progress}"
-    );
-    assert!(
-        progress.contains("activationType=\"background\""),
-        "{progress}"
-    );
-    let plain_without_scheme = notice_xml(&with_button, true, None, None);
-    assert!(
-        plain_without_scheme.contains("<toast launch=\"body\">"),
-        "{plain_without_scheme}"
-    );
 }

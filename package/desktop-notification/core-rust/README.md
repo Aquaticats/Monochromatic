@@ -56,9 +56,8 @@ and `icon_file` where a system wants a file.
   where the server has actions (a Plasma job view has no click);
   macOS reports it,
   and brings the app to the front by itself;
-  on Windows a click on the body opens a registered protocol scheme instead,
-  which starts the program again without songs,
-  so the running player is not told of the body click.
+  Windows reports a press on the toast's body,
+  while the program runs (not pressed on a real screen).
 - `failed(what, error)`:
   the one warning;
   `warned()` says whether it was logged.
@@ -420,26 +419,10 @@ The next run of the player that has something to say puts both back.
 
 The key alone was enough to show,
 replace,
-update and remove toasts and to hear button presses while the program runs.
+update and remove toasts and to hear presses while the program runs.
 No Start menu shortcut and no COM activator are made.
 A shortcut without the key was not tried,
 and counts as not registered.
-
-`windows::register_toast_body_scheme(identity, executable)` writes the scheme `identity.windows_toast_body_scheme`
-for the current person under `HKCU\Software\Classes\<scheme>`,
-with `URL Protocol` and under `shell\open\command` the quoted path of `executable` and nothing else.
-An identity with no scheme writes nothing.
-The command has no `%1`,
-so Windows passes no argument from the address.
-The setup writes the same entries and its uninstaller removes them;
-`windows::unregister_toast_body_scheme(identity)` removes them too.
-The music player calls the first once in a run with its own executable path
-and passes the scheme `monochromatic-music-player` in its `AppIdentity`;
-every toast body it posts launches `monochromatic-music-player:bring-to-front`.
-The scheme carries no data:
-any page or program can call it,
-and a click on the body is then only a later start of the app,
-which Windows lets take the foreground.
 
 ### What each function does
 
@@ -475,9 +458,7 @@ which Windows lets take the foreground.
   from the banner and from the notification center,
   on a thread of Windows',
   and only while the program runs.
-  A click on the body is `activationType="protocol"`:
-  it opens the toast click scheme and
-  presses no button in the running program.
+  A click on the body presses no button and reaches `hear_body_clicks`.
   Windows takes a toast down at every press;
   one with `AfterPress::Stays` is shown again at once without a banner.
 - `permission` and `ask_permission`:
@@ -498,14 +479,12 @@ which Windows lets take the foreground.
   its values changed with `ToastNotifier.Update`.
   Pause and Resume replace the toast,
   because a button's words cannot change in place.
-  Its `<actions>` element comes after `<audio silent="true"/>`;
-  the order was tried before `<audio>` and the Pause button was still hidden until the toast was expanded in the notification center.
   It is removed at `close`.
   A job that failed then says why in an ordinary notification of its own.
 
 A player that ends without withdrawing leaves its toasts in the notification center.
-A click on one then starts the program again through the toast click scheme,
-with no songs.
+What a press on one does then was not tried;
+no COM activator is registered that could start the program.
 
 ### Where the code of a system goes
 

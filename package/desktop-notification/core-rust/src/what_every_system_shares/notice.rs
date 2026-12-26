@@ -21,11 +21,6 @@ pub struct AppIdentity {
     /// The Windows AppUserModelID,
     /// for example `Company.Product`.
     pub windows_app_user_model_id: String,
-    /// The Windows URI scheme every toast's body opens,
-    /// for example `org.example.app`,
-    /// or `None` for a toast body that opens the app itself.
-    /// The library registers `scheme:bring-to-front` under `HKCU\Software\Classes` when the app passes one.
-    pub windows_toast_body_scheme: Option<String>,
     /// A file holding the app's icon,
     /// for a system that wants a file and not a name:
     /// on Windows the executable or an `.ico` for the Start menu shortcut.

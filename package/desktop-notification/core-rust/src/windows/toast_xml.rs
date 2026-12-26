@@ -52,39 +52,8 @@ use crate::what_every_system_shares::notice::Sound;
 /// ```
 const BUTTON_PREFIX: &str = "button:";
 
-/// What:
-///     `BODY_ARGUMENTS` is what a click on the body of a toast without a scheme reports.
-/// Why:
-///     Apps that pass no scheme keep the plain body activation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BODY_ARGUMENTS = 'body';
-/// ```
+/// What a click on the body of a toast reports.
 const BODY_ARGUMENTS: &str = "body";
-
-/// What:
-///     `toast_body_launch` is the attribute text of a toast's opening tag.
-///     A scheme opens `scheme:bring-to-front` through protocol activation;
-///     `None` keeps the plain body activation.
-/// Why:
-///     A toast body click can then be a plain later start,
-///     which Windows lets take the foreground.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const toastBodyLaunch = (scheme: string | undefined): string =>
-///   scheme ? `launch="${scheme}:bring-to-front" activationType="protocol"` : `launch="${BODY_ARGUMENTS}"`;
-/// ```
-fn toast_body_launch(scheme: Option<&str>) -> String {
-    return match scheme {
-        Some(scheme) => format!(
-            "launch=\"{}\" activationType=\"protocol\"",
-            encode(&format!("{scheme}:bring-to-front"))
-        ),
-        None => format!("launch=\"{BODY_ARGUMENTS}\""),
-    };
-}
 
 /// What ends a text that was shortened.
 const CUT_MARK: char = '…';
@@ -297,7 +266,6 @@ fn add_buttons<'a>(
 pub fn notice_xml(
     notice: &Notice,
     with_buttons: bool,
-    scheme: Option<&str>,
     // What:
     //     `Option<T>` is a value of type `T` or nothing; `Some(...)` is the case with a value.
     // Why:
@@ -329,8 +297,7 @@ pub fn notice_xml(
     // `text ${value}`
     // ```
     let mut xml = format!(
-        "<toast {}><visual><binding template=\"ToastGeneric\"><text>{}</text>",
-        toast_body_launch(scheme),
+        "<toast launch=\"{BODY_ARGUMENTS}\"><visual><binding template=\"ToastGeneric\"><text>{}</text>",
         // What:
         //     `&value` lends the value to the call without giving it away; `&mut value` lends it so it can be changed.
         // Why:
@@ -392,18 +359,16 @@ pub fn notice_xml(
 /// and no sound.
 pub fn progress_xml(
     title: &str,
-    scheme: Option<&str>,
     // `Option<(&str, &str)>` is "a key and a label, or no button".
     button: Option<(&str, &str)>,
 ) -> String {
     // `{{` writes one brace: the toast's own binding syntax is `{name}`.
     let mut xml = format!(
-        "<toast {}><visual><binding template=\"ToastGeneric\"><text>{}</text>\
-         <progress value=\"{{{PROGRESS_VALUE}}}\" status=\"{{{PROGRESS_STATUS}}}\"/></binding></visual>",
-        toast_body_launch(scheme),
+        "<toast launch=\"{BODY_ARGUMENTS}\"><visual><binding template=\"ToastGeneric\"><text>{}</text>\
+         <progress value=\"{{{PROGRESS_VALUE}}}\" status=\"{{{PROGRESS_STATUS}}}\"/></binding></visual>\
+         <audio silent=\"true\"/>",
         encode(title),
     );
-    xml.push_str("<audio silent=\"true\"/>");
     // `.into_iter()` hands out the one pair, or none.
     add_buttons(&mut xml, button.into_iter());
     xml.push_str("</toast>");

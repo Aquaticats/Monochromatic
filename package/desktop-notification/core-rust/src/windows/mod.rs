@@ -80,11 +80,11 @@ pub use progress::{
 /// export { name } from './file';
 /// ```
 pub use registration::{
+    clear_history,
     register,
-    register_toast_body_scheme,
     unregister,
-    unregister_toast_body_scheme,
 };
+
 /// What:
 ///     Tests that show real toasts in a signed-in session.
 ///     `#[cfg(test)]` compiles the next item only for tests;

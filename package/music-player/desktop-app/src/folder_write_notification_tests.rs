@@ -29,7 +29,6 @@ use monochromatic_desktop_notification::linux::freedesktop::{
 
 fn identity() -> Identity {
     return Identity {
-        windows_toast_body_scheme: None,
         bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
         windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
         icon_file: None,

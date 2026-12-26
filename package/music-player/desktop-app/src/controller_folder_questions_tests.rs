@@ -710,7 +710,6 @@ fn many_unreadable_files_are_sorted_out_away_from_the_controller_and_told_once()
 #[test]
 fn unreadable_files_reach_the_notification_without_a_copy_on_the_controller() {
     let identity: crate::analysis_notification::Identity = crate::analysis_notification::Identity {
-        windows_toast_body_scheme: None,
         bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
         windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
         icon_file: None,

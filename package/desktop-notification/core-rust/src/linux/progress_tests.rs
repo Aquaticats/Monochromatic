@@ -49,7 +49,6 @@ fn look() -> ProgressLook {
 /// so a failing assertion reads like the real payload.
 fn identity() -> AppIdentity {
     return AppIdentity {
-        windows_toast_body_scheme: None,
         bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
         windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
         icon_file: None,

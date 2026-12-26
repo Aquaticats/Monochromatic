@@ -350,7 +350,6 @@ fn post_on_the_session_bus(notice: &Notice) -> Result<(), NotificationError> {
     // const identity = { appName: 'file-enforcer', appIcon: '', desktopEntry: '' };
     // ```
     let identity: AppIdentity = AppIdentity {
-        windows_toast_body_scheme: None,
         app_name: NOTIFICATION_APP_NAME.to_string(),
         app_icon: String::new(),
         desktop_entry: String::new(),

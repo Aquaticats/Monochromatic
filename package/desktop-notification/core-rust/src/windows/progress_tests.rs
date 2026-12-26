@@ -149,7 +149,6 @@ use crate::windows::posted_toast::PostedToast;
 /// ```
 fn up(serial: u32) -> ProgressNotification {
     let identity = AppIdentity {
-        windows_toast_body_scheme: None,
         bundle_identifier: String::new(),
         windows_app_user_model_id: "Monochromatic.Test.Read".to_string(),
         icon_file: None,

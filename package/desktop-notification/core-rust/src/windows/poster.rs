@@ -455,8 +455,6 @@ impl Poster {
     /// Build a poster;
     /// nothing is asked of Windows yet.
     pub fn session(identity: AppIdentity) -> Poster {
-        // The scheme is written into every toast by `show` and registered by `register_toast_body_scheme`.
-
         // `default()` is the value that has not warned.
         return Poster {
             identity,
@@ -638,12 +636,7 @@ impl Poster {
                 tag.to_string(),
                 NOTICES,
                 stays,
-                notice_xml(
-                    notice,
-                    on_press.is_some(),
-                    self.identity.windows_toast_body_scheme.as_deref(),
-                    limit,
-                ),
+                notice_xml(notice, on_press.is_some(), limit),
                 None,
                 // What:
                 //     `|input| ...` is a function written in place; `move` before it makes it take the variables it uses with it instead of borrowing them.
@@ -707,9 +700,9 @@ fn hear(
     let Heard::Pressed(arguments) = heard else {
         return;
     };
-    // A click on the body reports no key: it presses no button. The body opens the toast click scheme,
-    // which is a later start of the program, so nothing is told to the running player.
+    // A click on the body reports no key: it presses no button and is told to the app as a click.
     let Some(key) = pressed_key(arguments) else {
+        crate::what_every_system_shares::body_clicks::clicked();
         return;
     };
     // `.iter().any(...)` is TypeScript's `.some(...)`.

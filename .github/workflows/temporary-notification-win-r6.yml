@@ -1,0 +1,110 @@
+name: temporary-notification-win-r6
+
+# Temporary Windows build, Clippy and suites for the toast click scheme. Remove after the round.
+
+on:
+  push:
+    branches:
+      - test/music-player-desktop-app-notifications-clicked-in-a-windows-guest
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VERSION: '0.1.21'
+  TARGET: x86_64-pc-windows-msvc
+  OS: windows
+  ARCH: x64
+  SLINT_ENABLE_EXPERIMENTAL_FEATURES: internal-types
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: always
+  NEXTEST_VERSION: '0.9.148'
+  NEXTEST_TARGET: x86_64-pc-windows-msvc
+  NEXTEST_SHA256: 'bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15'
+
+jobs:
+  checks:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+    - name: Let Git write long paths (Windows)
+      shell: pwsh
+      run: git config --global core.longpaths true
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
+      shell: bash
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-toolchain
+    - name: Install cargo-nextest
+      shell: bash
+      run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts install-nextest
+    - name: Install the Clippy component
+      shell: bash
+      run: rustup component add clippy --toolchain "$RUSTUP_TOOLCHAIN"
+    - name: Lint the notification crate with Clippy
+      id: clippy_notification
+      continue-on-error: true
+      working-directory: package/desktop-notification/core-rust
+      shell: bash
+      run: cargo clippy --all-targets --locked -- -D warnings 2>&1 | tee "$RUNNER_TEMP/clippy-notification.log"
+    - name: Lint the desktop app with Clippy
+      id: clippy_desktop
+      continue-on-error: true
+      working-directory: package/music-player/desktop-app
+      shell: bash
+      run: cargo clippy --all-targets --locked -- -D warnings 2>&1 | tee "$RUNNER_TEMP/clippy-desktop.log"
+    - name: Build the desktop app
+      id: build_desktop
+      continue-on-error: true
+      working-directory: package/music-player/desktop-app
+      shell: bash
+      run: cargo build --locked --release 2>&1 | tee "$RUNNER_TEMP/build-desktop.log"
+    - name: Run the notification crate suite
+      id: tests_notification
+      continue-on-error: true
+      working-directory: package/desktop-notification/core-rust
+      shell: bash
+      run: cargo nextest run --locked --no-fail-fast --status-level all --final-status-level all 2>&1 | tee "$RUNNER_TEMP/tests-notification.log"
+    - name: Run the desktop app suite
+      id: tests_desktop
+      continue-on-error: true
+      working-directory: package/music-player/desktop-app
+      shell: bash
+      run: cargo nextest run --locked --no-fail-fast --status-level all --final-status-level all 2>&1 | tee "$RUNNER_TEMP/tests-desktop.log"
+    - name: Name every failed check
+      if: ${{ always() }}
+      shell: bash
+      run: |
+        echo "clippy_notification=${{ steps.clippy_notification.outcome }}"
+        echo "clippy_desktop=${{ steps.clippy_desktop.outcome }}"
+        echo "build_desktop=${{ steps.build_desktop.outcome }}"
+        echo "tests_notification=${{ steps.tests_notification.outcome }}"
+        echo "tests_desktop=${{ steps.tests_desktop.outcome }}"
+        code=0
+        [ "${{ steps.clippy_notification.outcome }}" = "success" ] || code=1
+        [ "${{ steps.clippy_desktop.outcome }}" = "success" ] || code=1
+        [ "${{ steps.build_desktop.outcome }}" = "success" ] || code=1
+        [ "${{ steps.tests_notification.outcome }}" = "success" ] || code=1
+        [ "${{ steps.tests_desktop.outcome }}" = "success" ] || code=1
+        exit "$code"
+    - name: Upload check logs always
+      if: ${{ always() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: temporary-notification-win-r6
+        path: |
+          ${{ runner.temp }}/clippy-notification.log
+          ${{ runner.temp }}/clippy-desktop.log
+          ${{ runner.temp }}/build-desktop.log
+          ${{ runner.temp }}/tests-notification.log
+          ${{ runner.temp }}/tests-desktop.log
+        retention-days: 7
+        if-no-files-found: ignore

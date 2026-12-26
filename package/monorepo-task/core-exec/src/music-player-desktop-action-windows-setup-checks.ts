@@ -54,16 +54,6 @@ const OPEN_WITH_PROGIDS_KEY = `HKCU\\Software\\Classes\\${SMOKE_EXTENSION}\\Open
 const DROP_TARGET_CLSID_KEY = String.raw`HKCU\Software\Classes\CLSID\{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}`;
 
 /**
- Registry key of the toast body click scheme.
- */
-const TOAST_CLICK_SCHEME_KEY = String.raw`HKCU\Software\Classes\monochromatic-music-player`;
-
-/**
- Registry key whose default value is the toast body click command.
- */
-const TOAST_CLICK_COMMAND_KEY = String.raw`HKCU\Software\Classes\monochromatic-music-player\shell\open\command`;
-
-/**
  Registry key under the open verb that names the drop target class.
  */
 const DROP_TARGET_KEY = String.raw`HKCU\Software\Classes\Monochromatic.MusicPlayer.Song\shell\open\DropTarget`;
@@ -103,15 +93,6 @@ const REGISTRATION_ENTRIES: readonly {
     name: 'the drop target of the open command',
     key: DROP_TARGET_KEY,
     valueName: 'CLSID',
-  },
-  {
-    name: 'the toast click scheme',
-    key: TOAST_CLICK_SCHEME_KEY,
-    valueName: 'URL Protocol',
-  },
-  {
-    name: 'the toast click command',
-    key: TOAST_CLICK_COMMAND_KEY,
   },
 ];
 

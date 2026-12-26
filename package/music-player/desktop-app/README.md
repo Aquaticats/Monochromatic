@@ -609,15 +609,6 @@ and `music-player` takes any number of songs and folders there.
   brought forward with `SetForegroundWindow`,
   or flashed in the taskbar when Windows refuses.
   No setup and no registry entry are needed for this hand-over.
-  A click on a Windows toast's body is a later start too:
-  the player hands the scheme `monochromatic-music-player` in its `AppIdentity`,
-  and every toast body has
-  `activationType="protocol"` and launches `monochromatic-music-player:bring-to-front`.
-  The scheme is registered for the person under `HKCU\Software\Classes\monochromatic-music-player`
-  with `URL Protocol` and a `shell\open\command` that names the player without `%1`,
-  so a click starts the player with no argument at all.
-  Buttons stay in the running player;
-  the body click handler on Windows is gone.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
@@ -1608,7 +1599,6 @@ It stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
 an uninstaller beside it,
 a Start menu shortcut,
 and registry entries under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
-`HKCU\Software\Classes\monochromatic-music-player`,
 `HKCU\Software\Classes\.<audio type>\OpenWithProgids`,
 `HKCU\Software\Monochromatic\MusicPlayer` and `HKCU\Software\RegisteredApplications`.
 Windows' own records of the person's chosen default are not removed by the uninstaller.

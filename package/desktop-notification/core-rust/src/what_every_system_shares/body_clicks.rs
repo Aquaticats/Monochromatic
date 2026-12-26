@@ -45,9 +45,6 @@ pub(crate) fn somebody_hears() -> bool {
 }
 
 /// The person clicked a notification itself.
-/// Windows launches the toast click scheme instead,
-/// so nothing calls this there.
-#[cfg(not(windows))]
 pub(crate) fn clicked() {
     // `if let Some(hearer)` runs only when an app listens.
     if let Some(hearer) = HEARER.get() {
