@@ -17,18 +17,6 @@
 //! ```
 #![cfg(windows)]
 
-/// Import the untyped pointer type the raw Win32 handle uses.
-/// What:
-///     `c_void` is the C pointer's target type with no value behind it.
-/// Why:
-///     A child's raw handle is a pointer for `QueryProcessCycleTime`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native pointer type.
-/// ```
-use std::ffi::c_void;
-
 /// Import the file-like methods for the program's pipes.
 /// What:
 ///     `Read` fills a string from a pipe and `Write` puts bytes into the question pipe.
@@ -897,7 +885,7 @@ fn cycles_of_running_process(child: &Child) -> Duration {
     // ```ts
     // queryProcessCycleTime(child.processHandle, cycles);
     // ```
-    let read = unsafe { QueryProcessCycleTime(child.as_raw_handle() as *mut c_void, &mut cycles) };
+    let read = unsafe { QueryProcessCycleTime(child.as_raw_handle(), &mut cycles) };
     assert!(
         read != 0,
         "read the processor cycles of the running window program"
