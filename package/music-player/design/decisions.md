@@ -6418,3 +6418,37 @@ apart from what the app has done inside
 the folder read to its end).
 An inner figure stands with what a person cannot do until then,
 and never in a changelog on its own.
+
+### D184. A time decides nothing in the ordinary tests (2026-12-26T03:55:00-05:00)
+
+The owner,
+on a release that three red tests had stopped:
+"Why would we run timing-dependent tests on machines whose load aren't predictable?"
+And on speed tests in a workflow of their own:
+"gh CI can run multiple jobs one after another in a workflow,
+why not fold that in a release workflow so everything runs on gh?"
+
+There was no reason.
+The release runs the whole suite on every system,
+and tests with a time limit had become part of that suite.
+
+- A test that takes a time prints it in the ordinary suite and fails for nothing else than a wrong result.
+  What does not depend on the machine is counted instead,
+  such as the songs a turn goes through.
+- Speed is a job of its own in the release workflow,
+  as it is for async-prompt:
+  a machine for itself,
+  where the last release and the new one take turns,
+  so what else the machine does falls on both.
+  A slower one is not released.
+- What is tried after a release is out,
+  its files,
+  their attestations and the Flatpak from the repository of our own,
+  is the last job of the same workflow.
+
+**Written by Claude:**
+the limits themselves stay and hold in a release build;
+the two jobs come with the release after 0.2.0,
+which does not wait for them.
+A test that is not about time and still needs another thread to be quick is a faulty test and is mended,
+wherever it runs.
