@@ -11,7 +11,6 @@ import {
   runProgram,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
-import { loadDownloadRetry, } from './load-download-retry.ts';
 
 /**
  HTTP status of a successful request.
@@ -97,28 +96,16 @@ export async function probeHttp(
   },
 ): Promise<HttpAnswer> {
   /**
-<<<<<<< HEAD
-   The shared download retry policy.
-   */
-  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
-  /**
-   What curl left.
-=======
    The shared retry flags; loaded by source path, because the job may not have its packages installed.
    */
   const { curlExistenceRetryFlags, } = await loadDownloadRetry();
   /**
    What curl left. A connection that fails is tried again, and an HTTP answer such as a 404 comes back at once.
->>>>>>> perf/push-checks-a-changed-program-that-runs-oxlint-or-the-browser-tests-is-tried-on-a-sample
    */
   const run = await runProgram({
     file: 'curl',
     args: [
-<<<<<<< HEAD
-      ...curlDownloadRetryFlags(),
-=======
       ...curlExistenceRetryFlags(),
->>>>>>> perf/push-checks-a-changed-program-that-runs-oxlint-or-the-browser-tests-is-tried-on-a-sample
       '--silent',
       '--show-error',
       '--location',
@@ -167,19 +154,11 @@ export async function downloadPublicFile(
   },
 ): Promise<HttpAnswer> {
   /**
-<<<<<<< HEAD
-   The shared download retry policy.
-   */
-  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
-  /**
-   What curl left.
-=======
    The shared retry flags; loaded by source path, because the job may not have its packages installed.
    */
   const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    What curl left. The caller checks the bytes, so every failed attempt is tried again.
->>>>>>> perf/push-checks-a-changed-program-that-runs-oxlint-or-the-browser-tests-is-tried-on-a-sample
    */
   const run = await runProgram({
     file: 'curl',
