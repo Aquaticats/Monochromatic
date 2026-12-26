@@ -32,6 +32,10 @@ export type Options = {
    */
   readonly addTestsBuildDir?: string;
   /**
+   How many guests the `zfs-add-suite` step shares the add tests over, or `undefined` for its own default of four.
+   */
+  readonly suiteGuests?: number;
+  /**
    The `mvm` custom template the guest is made from,
    or `undefined` for the Ubuntu 24.04 image the recipe prepares itself.
    */
@@ -112,6 +116,7 @@ export function parseFixtureOptions(): Options {
         type: 'string',
         multiple: true,
       },
+      'suite-guests': { type: 'string', },
       vcpus: { type: 'string', },
       'wrapper-repository': { type: 'string', },
     },
@@ -147,6 +152,7 @@ export function parseFixtureOptions(): Options {
     ),
     keepGuest: values['keep-guest'] ?? false,
     ...((addTestsBuildDir === undefined) ? {} : { addTestsBuildDir: resolve(addTestsBuildDir,), }),
+    ...((values['suite-guests'] === undefined) ? {} : { suiteGuests: Number.parseInt(values['suite-guests'], 10,), }),
     ...((values.image === undefined) ? {} : { image: values.image, }),
     ...((values['guest-image'] === undefined) ? {} : { guestImage: values['guest-image'], }),
     ...((values.vcpus === undefined) ? {} : { vcpus: values.vcpus, }),

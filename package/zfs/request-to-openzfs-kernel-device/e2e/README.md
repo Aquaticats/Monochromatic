@@ -1169,6 +1169,42 @@ The same `--add-tests-build-dir` can be named on any number of guests.
 The `native_binary` target holds the root sweep's `zfs_sweep_guest` tests beside the add tests,
 so the same archive and build folder serve both suites.
 
+#### The whole add suite from one command across several guests
+
+`zfs-add-suite` builds that archive on a rented machine from the pushed commit with `mvm run-commit` (nothing is
+compiled or packed on this computer),
+starts the test guests' create,
+prepare and pool beside the archive build,
+reads
+the rental's `cargo nextest list` answer,
+and shares every `zfs_add_guest` test over up to four guests by the measured
+times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
+`--suite-guests` sets the guest count,
+default four;
+more than four is refused.
+Every guest is named `<name>-part-<word>` and installs the same pushed archive without a compiler.
+The delegated account arm runs on the first guest after its share;
+the reboot and power-cut arms need libvirt and stay
+in their own `zfs-add-boot-*` and `zfs-add-power-*` steps,
+and the combined log names them as not run.
+Each guest is torn down and destroyed as soon as its share ends,
+also when another share fails.
+A guest the provider takes back before its log comes back is destroyed if it still exists,
+created again under the same
+name,
+and only its share runs again.
+The guests' logs are gathered into `step10-suite.log` with one nextest-shaped `Summary [` line and any `FAIL` rows;
+the delegated account log is `step10-account.log`,
+and `step10-suite-timing.log` holds the step timings.
+
+```sh
+# package/zfs/request-to-openzfs-kernel-device: the whole add suite in one command
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --suite-guests 4
+```
+
+This section is unapproved and non-final.
+
 ### The root sweep's guest tests
 
 On a prepared guest,

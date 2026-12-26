@@ -41,11 +41,20 @@ import {
   zfsAddTestsGuestInstallLines,
   zfsAddTestsNextestRunCommand,
 } from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
+import { rentedAddTestsBuildScript, } from './building-the-add-tests-on-a-rented-machine.ts';
 import { runTheGuestRecipe, } from './running-the-create-step.ts';
+import {
+  addSuiteFiltersetOf,
+  addSuiteTestNamesFromListJson,
+  mergeAddSuiteLogs,
+  partitionAddSuiteTests,
+  weightOfTest,
+} from './the-add-suite-split-across-guests.ts';
 import {
   claimsHeld,
   hold,
 } from './the-claims-a-check-holds.ts';
+import { MEASURED_ADD_SUITE_SECONDS, } from './measured-add-suite-times.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 
 /**
@@ -244,6 +253,115 @@ hold({
 },);
 
 //endregion Hold the module's own command shapes
+
+//region Hold the rented-machine archive and the suite split
+
+hold({
+  claim: 'the rented-machine archive script builds the same archive selection and lists every add test',
+  holds: rentedAddTestsBuildScript()
+    .includes('cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file /root/add-tests.tar.zst',)
+    && rentedAddTestsBuildScript()
+      .includes('cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset \'test(zfs_add_guest::)\' --message-format json > /root/add-tests-list.json',),
+},);
+const measuredNames = Object.keys(MEASURED_ADD_SUITE_SECONDS,)
+  .map(function fullName(name: string,): string {
+    return `zfs_add_guest::${name}`;
+  },);
+const fourParts = partitionAddSuiteTests({
+  names: measuredNames,
+  guestCount: 4,
+},);
+const fourLoads = fourParts.map(function loadOf(part: readonly string[],): number {
+  return part.reduce(function add(load: number, name: string,): number {
+    return load + weightOfTest(name,);
+  }, 0,);
+},);
+const totalLoad = fourLoads.reduce(function add(left: number, right: number,): number {
+  return left + right;
+}, 0,);
+hold({
+  claim: 'the measured suite is shared over four guests, every test on one guest and no guest above a quarter more than the mean',
+  holds: fourParts.flat()
+    .length === measuredNames.length
+    && new Set(fourParts.flat(),).size === measuredNames.length
+    && fourLoads.every(function underBound(load: number,): boolean {
+      return load <= (totalLoad / 4) * 1.25;
+    },),
+},);
+hold({
+  claim: 'each guest filterset names exactly its assigned tests',
+  holds: fourParts.every(function exactFilterset(part: readonly string[],): boolean {
+    const filterset = addSuiteFiltersetOf(part,);
+    return part.every(function hasExactTest(name: string,): boolean {
+      return filterset.includes(`test(=${name})`,);
+    },);
+  },),
+},);
+hold({
+  claim: 'the list JSON names the add suite tests sorted and refuses a list holding none',
+  holds: addSuiteTestNamesFromListJson(JSON.stringify({
+    'rust-suites': {
+      'a::native_binary': {
+        testcases: {
+          'zfs_add_guest::b': {},
+          'zfs_add_guest::a': {},
+          'other::x': {},
+        },
+      },
+    },
+  },),).join(',',) === 'zfs_add_guest::a,zfs_add_guest::b',
+},);
+const mergedAllPass = mergeAddSuiteLogs({
+  parts: [
+    {
+      label: 'part-one',
+      assignedNames: ['zfs_add_guest::a'],
+      text: '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a\n────────────\n     Summary [ 1.000s] 1 tests run: 1 passed, 0 failed',
+    },
+    {
+      label: 'part-two',
+      assignedNames: ['zfs_add_guest::b'],
+      text: '        PASS [ 2.000s] (1/1) pkg::native_binary zfs_add_guest::b\n────────────\n     Summary [ 2.000s] 1 tests run: 1 passed, 0 failed',
+    },
+  ],
+  expectedNames: ['zfs_add_guest::a', 'zfs_add_guest::b',],
+  splitArmNames: ['the_boot_arm',],
+  elapsedSeconds: 3,
+},);
+hold({
+  claim: 'the combined log has one nextest-shaped summary, the passed rows and the split arm named as not run',
+  holds: (mergedAllPass.text.split('Summary [',).length === 2)
+    && mergedAllPass.text.includes('Summary [ 3.000s] 2 tests run: 2 passed (0 slow), 0 failed',)
+    && mergedAllPass.failedNames.length === 0
+    && mergedAllPass.text.includes('NOT RUN the_boot_arm',),
+},);
+const mergedWithMissing = mergeAddSuiteLogs({
+  parts: [
+    {
+      label: 'part-one',
+      assignedNames: ['zfs_add_guest::a'],
+      text: '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a\n────────────\n     Summary [ 1.000s] 1 tests run: 1 passed, 0 failed',
+    },
+    {
+      label: 'part-two',
+      assignedNames: ['zfs_add_guest::b'],
+      text: null,
+      failureReason: 'guest gone',
+    },
+  ],
+  expectedNames: ['zfs_add_guest::a', 'zfs_add_guest::b',],
+  splitArmNames: [],
+  elapsedSeconds: 4,
+},);
+hold({
+  claim: 'a guest that returns no log leaves a FAIL row for its share and a failed summary',
+  holds: mergedWithMissing.text.includes('FAIL')
+    && mergedWithMissing.text.includes('zfs_add_guest::b (guest part-two did not finish: guest gone)',)
+    && mergedWithMissing.text.includes('1 tests run: 1 passed (0 slow), 1 failed',)
+    && mergedWithMissing.failedNames.join(',',) === 'zfs_add_guest::b',
+},);
+
+//endregion Hold the rented-machine archive and the suite split
 
 //region The build step through the stand-in container
 

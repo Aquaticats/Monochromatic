@@ -23,7 +23,7 @@
 //          zfs-protocol-pool|zfs-protocol-arm|zfs-protocol-teardown|zfs-protocol-record|
 //          zfs-batch-pool|zfs-batch-arm|zfs-batch-teardown|zfs-batch-record|
 //          zfs-sweep-pool|zfs-sweep-arm|
-//          zfs-add-build|zfs-add-pool|zfs-add-arm|zfs-add-arm-account|zfs-add-boot-before|zfs-add-boot-reboot|
+//          zfs-add-build|zfs-add-suite|zfs-add-pool|zfs-add-arm|zfs-add-arm-account|zfs-add-boot-before|zfs-add-boot-reboot|
 //          zfs-add-boot-plant|zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|zfs-add-log-draft-before|
 //          zfs-add-log-draft-after|zfs-add-teardown|zfs-add-record|zfs-add>
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
@@ -34,7 +34,9 @@
 // `--add-tests-build-dir` names the directory `zfs-add-build` writes the wrapper and its `native_binary` test program
 // into, built once in an Ubuntu 24.04 container; every `zfs-add-*` and `zfs-sweep-*` arm step reads that directory and
 // runs the nextest archive without a compiler in the guest. A run that names no build keeps building inside the guest
-// for the add arms.
+// for the add arms. `zfs-add-suite` builds that archive on a rented machine from the pushed commit, shares the listed
+// tests over `--suite-guests` guests side by side (default four, at most four), runs the delegated account arm too,
+// gathers every guest's log into one summary and destroys each guest as soon as its share ends.
 // The backend comes from one place (e2e/guest-backend.ts): `--backend`, then the
 // `MVM_BACKEND` environment variable `mvm` itself reads; a run that names neither is refused
 // there, before any step reaches a guest. A step whose
@@ -88,6 +90,7 @@ const { refuseAnotherRepositoryForTheWrapperTests, } = await import('./build-the
  The recipe's own step bindings.
  */
 const {
+  addSuiteStep,
   buildZfsAddTestsStep,
   createStep,
   destroyStep,
@@ -239,6 +242,7 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   ...step16Steps,
   ...sweepSteps,
   'zfs-add-build': buildZfsAddTestsStep,
+  'zfs-add-suite': addSuiteStep,
   'zfs-add': step10Step,
   'zfs-add-arm': step10ArmsStep,
   'zfs-batch-arm': step16Arm,
