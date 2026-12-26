@@ -83,7 +83,7 @@ pub(crate) fn clear_swept_mark(
 /// ```ts
 /// const SWEPT_CUT_OFF_ADD_SUFFIX = '.swept';
 /// ```
-pub(crate) const SWEPT_CUT_OFF_ADD_SUFFIX: &str = ".swept";
+pub const SWEPT_CUT_OFF_ADD_SUFFIX: &str = ".swept";
 
 /// The suffix of the origin-side inventory.
 pub const ORIGIN_INVENTORY_SUFFIX: &str = ".origin-inventory";

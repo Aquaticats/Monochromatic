@@ -1857,7 +1857,7 @@ fn a_filling_older_than_a_pending_relink_waits_then_runs_after_the_relink() {
     assert!(
         names_in_at(work.as_path(), PENDING)
             .iter()
-            .any(|name| name.starts_with("prewarm-")),
+            .any(|name| return name.starts_with("prewarm-")),
         "the filling stayed pending without spending a try"
     );
     assert!(names_in_at(work.as_path(), CLAIMED).is_empty());
@@ -1913,7 +1913,7 @@ fn a_filling_waits_while_another_living_process_holds_the_relink_claim() {
     assert!(
         names_in_at(work.as_path(), PENDING)
             .iter()
-            .any(|name| name.starts_with("prewarm-"))
+            .any(|name| return name.starts_with("prewarm-"))
     );
     remove(staged.root.as_path());
 }
@@ -1948,7 +1948,7 @@ fn a_filling_runs_after_a_dead_relink_holder_is_taken_back() {
     assert!(
         names_in_at(work.as_path(), PENDING)
             .iter()
-            .any(|name| name.starts_with("relink-"))
+            .any(|name| return name.starts_with("relink-"))
     );
     assert!(names_in_at(work.as_path(), RECOVERING).is_empty());
     let filling: WorkItem = a_filling_record(&staged);
