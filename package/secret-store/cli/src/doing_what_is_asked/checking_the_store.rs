@@ -82,6 +82,17 @@ use crate::installing::whether_sudo_asks::{
 };
 
 /// What:
+/// Where the installed command is.
+/// Why:
+/// Whoever starts it by this path does not depend on PATH.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { COMMAND } from '../places_on_this_computer/where_everything_is.ts';
+/// ```
+use crate::places_on_this_computer::where_everything_is::COMMAND;
+
+/// What:
 /// The checked name of a secret.
 /// Why:
 /// Every finding names one.
@@ -151,7 +162,10 @@ pub fn check() -> Result<i32, String> {
         findings.push(IT_NEVER_ASKS.to_owned());
     }
     // The administrator has a PATH of their own and may write everywhere.
-    if !is_the_administrator() {
+    // In a terminal that `secret init` prepared this command is started by its full path,
+    // so PATH has no say in which one it is.
+    let started_as = std::env::args_os().next().unwrap_or_default();
+    if !is_the_administrator() && started_as != COMMAND {
         let search_path = std::env::var_os("PATH").unwrap_or_default();
         let shell = std::env::var_os("SHELL").unwrap_or_default();
         findings.extend(wrong_order(&search_path, &shell));

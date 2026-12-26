@@ -186,7 +186,7 @@ pub fn install(program: &Path) -> Result<i32, String> {
     say("");
     say("Your backup copies the secrets, but it cannot copy the key that opens them.");
     say("Without the key they are lost. To see it and keep a copy elsewhere, type:");
-    say("  sudo cat ~/.config/secret/key");
+    say("  secret key");
     if sudo_never_asks(Some(&person.name)) {
         say("");
         say(&format!("Please note: {IT_NEVER_ASKS}."));

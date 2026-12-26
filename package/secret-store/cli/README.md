@@ -236,6 +236,8 @@ If a folder comes first in which your programs can write,
 one of them could put a false `secret` there and get what you type.
 `secret check` names the folder,
 and the line that puts `/usr/local/bin` in front.
+In a terminal that `secret init` prepared this cannot happen,
+so nothing is said there.
 That line has to stay below every other line that changes `PATH`.
 
 ## When a program does not work
@@ -292,7 +294,8 @@ secret uninstall         # takes everything away but your secrets, also from the
   the secrets,
   the rules and a folder for app passwords in it.
   A backup of your home folder copies all of it but the key.
-  Keep a copy of the key elsewhere.
+  `secret key` shows the key,
+  so that you can keep a copy elsewhere.
 - The secrets are in the format of [age](https://age-encryption.org/v1).
   `age --decrypt --identity key secrets/NAME.age` opens one without this program.
   It takes a recent `age`:

@@ -73,15 +73,18 @@ use std::path::Path;
 use zeroize::Zeroizing;
 
 /// What:
-/// Writes a line of the answer.
+/// Write a line of the answer and one beside it.
 /// Why:
 /// A reader that has gone away must not end the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// import { remark, say } from '../telling_the_person/lines_for_a_person.ts';
 /// ```
-use crate::telling_the_person::lines_for_a_person::say;
+use crate::telling_the_person::lines_for_a_person::{
+    remark,
+    say,
+};
 
 /// What:
 /// Typing a value without showing it,
@@ -447,6 +450,28 @@ pub fn show(typed: &str) -> Result<i32, String> {
     {
         return Err(format!("{name} could not be written: {problem}"));
     }
+    return Ok(0);
+}
+
+/// What:
+/// Shows the key that opens every secret.
+/// Why:
+/// A backup of the home folder cannot have it,
+/// and without a copy elsewhere all secrets are lost with this computer.
+/// With `sudo cat` nobody would say what it is,
+/// and `sudo` would not ask again for a while.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function showTheKey(): number
+/// ```
+pub fn show_the_key() -> Result<i32, String> {
+    let (_, folder) = open_their_folder()?;
+    let key: TheKey = read_the_key(&folder)?;
+    // This goes beside the answer, so that only the key gets into a file.
+    remark("Whoever has this key and your encrypted secrets can open all of them.");
+    remark("Keep it where you would find it without this computer, such as in a password manager.");
+    say(key.to_text().trim_end());
     return Ok(0);
 }
 
