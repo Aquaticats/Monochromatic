@@ -31,7 +31,7 @@ fn a_release(path: &str) -> PathBuf {
 fn kill_after_the_exchange_removed_the_capture(
     fixture: &Fixture,
     name: &str,
-) -> String {
+) {
     fixture.clear_the_slot(name);
     fixture.prepare_the_real_handler();
     let mut command: Command = fixture.add_command(name, Some("capture-removed"));
@@ -43,7 +43,6 @@ fn kill_after_the_exchange_removed_the_capture(
         Some(libc::SIGKILL),
         "the switch killed the add after the exchange removed its capture"
     );
-    return name.to_string();
 }
 
 /// Leave a held clone whose fill was killed after its leave-outs step.

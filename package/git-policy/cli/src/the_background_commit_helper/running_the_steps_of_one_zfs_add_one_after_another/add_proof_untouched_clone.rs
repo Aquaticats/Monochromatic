@@ -207,9 +207,6 @@ fn a_changed_copy_not_shown(
     slot: &str,
     every_entry: EveryEntry,
 ) -> Result<Option<Shown>, StepRefusal> {
-    if the_try_let_go() {
-        return Err(StepRefusal::refused(reason));
-    }
     let _kept_as_it_was: AsItWasMade = compare_after_all(slot, reason.as_str(), every_entry);
     return Ok(None);
 }
