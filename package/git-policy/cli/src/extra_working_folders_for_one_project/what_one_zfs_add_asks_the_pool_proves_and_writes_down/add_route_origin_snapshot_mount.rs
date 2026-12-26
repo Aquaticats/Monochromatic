@@ -248,7 +248,7 @@ fn ask_for_the_mount(
                         None => String::new(),
                     }
                 ),
-                unmount_first: true,
+                unmount_first: false,
             });
         }
     }

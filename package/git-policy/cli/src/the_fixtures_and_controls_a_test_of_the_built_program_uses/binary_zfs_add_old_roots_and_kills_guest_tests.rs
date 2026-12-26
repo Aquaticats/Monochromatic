@@ -456,12 +456,11 @@ fn a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_i
     _restore.forget();
 }
 
-/// A root half that never answers sends the add back to today's order within its bound:
-/// one line,
-/// a good worktree,
-/// and the unanswered attempt's clone and snapshot gone.
+/// A root half that never answers leaves the attempted clone and snapshot standing
+/// and refuses without destroying them,
+/// since its mount cannot be proved gone.
 #[test]
-fn a_root_half_that_never_answers_ends_in_todays_order_and_destroys_only_its_own() {
+fn a_root_half_that_never_answers_keeps_the_clone_and_snapshot_and_says_why() {
     if !guest() {
         return;
     }
@@ -480,26 +479,33 @@ fn a_root_half_that_never_answers_ends_in_todays_order_and_destroys_only_its_own
     });
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
-        output.status.success(),
-        "the add with a silent root half ends in a good worktree: {said}"
+        !output.status.success(),
+        "the add refuses when neither its mount nor its unmount is answered: {said}"
     );
-    assert_one_fallback_line(said.as_str(), "the older way");
     assert!(
-        said.contains("did not answer the origin snapshot mount request in time"),
-        "the line says the root half did not answer: {said}"
+        said.contains("could not be taken away before going back to today's order")
+            && said.contains("Ways forward:"),
+        "the refusal says the mount was not proved gone and what to do: {said}"
     );
-    let record: BindingRecord = assert_good_worktree(&fixture, name);
-    assert_ne!(
-        *old_snapshot.borrow(),
+    let record: BindingRecord = fixture.binding(name).expect("the request left a binding");
+    assert_eq!(
         record.origin_snapshot_guid,
-        "the unanswered attempt's snapshot was destroyed and today's order made its own"
+        *old_snapshot.borrow(),
+        "the unanswered attempt's snapshot was not destroyed"
     );
-    assert_ne!(
-        *old_clone.borrow(),
+    assert_eq!(
         record.clone_guid,
-        "the unanswered attempt's clone was destroyed and today's order made its own"
+        *old_clone.borrow(),
+        "the unanswered attempt's clone was not destroyed"
     );
-    assert_no_origin_snapshot_mount(record.nonce.as_str());
+    assert!(
+        fixture.snapshot_stands(record.origin_snapshot.as_str()),
+        "the snapshot stays for the next sweep"
+    );
+    assert!(
+        fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the clone stays for the next sweep"
+    );
     fixture.clear_the_slot(name);
     _restore.forget();
 }
