@@ -1886,7 +1886,7 @@ The work it does comes from the plan `doc/planning/where-ci-wastes-runs-cache-an
 whose owner answers of 2026-12-06 are:
 one workflow with a quick job and heavy jobs,
 `catalog-specifiers` on its inputs plus once a day,
-builds and tests chosen among the twelve fast-subset tasks
+builds and tests chosen among the fast-subset tasks
 (widened on 2026-12-24 to every TypeScript package's unit tests,
 see "Amended on 2026-12-24" of that page),
 and other operating systems only where relevant.
@@ -1966,12 +1966,17 @@ no reviewer from another vendor has read it.
   and the last job reports them together.
   The registry publish still waits for the plan,
   the quick job and the other jobs it needs.
-  The heavy Linux checks run in jobs of their own by what they compile:
-  `heavy-linux-scanner-and-linter` (the forbidden-strings scanner and the repository linter),
-  `heavy-linux-git-wrapper` (the Git wrapper's tools and the type check of its fuzz sidecar)
-  and `heavy-linux` (the rest,
-  the checks the publish to the private registry waits for among them).
-  Each runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
+  The heavy Linux checks run in one job,
+  `heavy-linux`,
+  the checks the publish to the private registry waits for among them.
+  The scanner's and the linter's tests,
+  the Git wrapper's sidecar tests,
+  the wrapper fuzz sidecar's Clippy type check and the scanner's release build
+  run in the Rust tests and Rust lint checks;
+  the linter's release build,
+  which no Rust check builds,
+  stays a fast-subset task in `heavy-linux`.
+  The job runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
   as one loop over the tasks the catalogue gives the job,
   which bills one minute where a matrix bills one per leg,
   and the loop publishes one `<check id>-outcome` answer per task;
@@ -2038,30 +2043,14 @@ no reviewer from another vendor has read it.
   The other jobs are the macOS and Windows jobs of the two host-evidence checks,
   the Android app check's job and the Windows firewall tests job.
 - `pkg-config`,
-  the Rust toolchain with `rust-src` and `clippy`
-  (the linter's semantic rule reads the standard library source,
-  and the wrapper fuzz sidecar's type check is a Clippy run),
-  and the Rust trust cache are installed in the heavy Linux jobs alone,
-  the trust cache in `heavy-linux`,
+  the Rust toolchain with `rust-src` and `clippy`,
+  and the Rust trust cache are installed in the heavy Linux job alone,
   and the trust cache is saved only from `main`.
-- the wrapper fuzz sidecar's build folder is restored before its compile and saved after it,
-  from `main` alone and only when the restored entry was no exact hit.
-  The entry is 253 MiB compressed and the restore saves about 135 to 145 s of a step that runs 230 s uncached;
-  [the caching policy](../../../doc/decision/ci-caching.md),
-  "Amended on 2026-12-06:
-  the wrapper fuzz sidecar's build folder is cached",
-  holds the measurements and the key.
-- the Git wrapper's sidecar crates that its tests build are each a workspace of its own and each depend on the wrapper,
-  so `ci-push-checks-fetch-locked-crates.ts` gives them one Cargo build folder outside the checkout
-  and one optimization level of build scripts,
-  and what they share is compiled once.
-  The fuzz sidecar's steps stand before it in the job,
-  so that its build folder stays the one the cache holds.
 - the heavy Linux checks were one job until it took 38 to 61 minutes in runs of `main`
   while every other job was done after about 30.
-  `src/ci-push-checks-heavy-linux-times.data.ts` holds the measured time of each check of these jobs,
-  and `src/ci-push-checks-heavy-linux-times.unit.test.ts` holds each job to the longest leg a sharded check aims for.
-  A check added to one of these jobs needs a time there.
+  `src/ci-push-checks-heavy-linux-times.data.ts` holds the measured time of each check of the job,
+  and `src/ci-push-checks-heavy-linux-times.unit.test.ts` holds the job to the longest leg a sharded check aims for.
+  A check added to the job needs a time there.
   A check that only got slower is noticed when somebody measures it again.
 - `status` needs every other job and runs with `if: always()`.
   `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs` and conclusion,
@@ -3738,13 +3727,15 @@ The plan reads every package's `BUILD` file from the commit,
 and a folder with a `Cargo.toml` whose `BUILD` declares a `test` target is testable,
 as is one that declares no `test` target and a `test.unit` target running Cargo,
 which `package/wg/cli-quicker-exempt` alone does.
+The scanner's and the linter's crates and the Git wrapper's sidecars were left out while their own jobs ran their tests,
+and now their `test` targets run here,
+once those jobs are gone.
 Two kinds are left out:
 
 - a crate whose `test` target another check's task runs,
   when a change in the crate's folder starts that check:
-  the three test sidecars `unit-git-policy-cli` runs,
-  and the crates of `unit-forbidden-strings-cli`,
-  `unit-monochromatic-lint` and `rust-cli-fy`;
+  `package/fy/cli-rust`,
+  whose suite `rust-cli-fy` runs;
 - a task an entry of `ci-push-checks-rust-tests-exemptions.data.ts` names:
   `package/cargo-shadow/cli`,
   whose suite `cargo-shadow-suite` runs as `test.push-check`,
@@ -3885,6 +3876,12 @@ as long as the releases keep theirs.
   Mesa's EGL and OpenGL ES with its software rasterizer,
   `dbus-daemon` and a font,
   named for each such crate.
+- Mozilla's current Firefox package when a crate's `firefox` need is present and `PATH` has none,
+  because Ubuntu 26.04's own `firefox` package installs the snap and a Namespace container has no snapd.
+  `ci-push-checks-rust-tests-install-firefox.ts` compares Mozilla's signing key fingerprint before it writes the
+  repository source, then installs through APT from `packages.mozilla.org`
+  (see [`doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md`](
+  ../../../doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md)).
 - A private `XDG_RUNTIME_DIR` for the window tests,
   where the runner has none.
 - The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
@@ -3895,6 +3892,7 @@ as long as the releases keep theirs.
   repository tools,
   a lingering user manager,
   unprivileged user namespaces,
+  Firefox,
   a task that has to run first and another crate whose locked dependencies are fetched.
 - `skip_global_compinit=1` in `/etc/zsh/zshenv`,
   so that Ubuntu's global `zshrc` loads no completions:
@@ -5720,10 +5718,13 @@ and the id in the step's name is what tells their records apart:
   `package-tests`.
   `v2` is the bump the type check took:
   a `v1` record was written by a check that ran unit tests alone.
-- `ci-push-checks-rust-tests-v1`:
+- `ci-push-checks-rust-tests-v2`:
   `rust-tests`,
   the crates the plan selected,
   and the state token the record step carries.
+  `v2` is the bump that moved the scanner's,
+  the linter's and the Git wrapper's sidecar tests into this check:
+  a `v1` record was written while the check left those crates to the two jobs that ran them.
 - `ci-push-checks-closure-rust-v2`:
   `closure-rust`,
   the Rust packages the plan selected,
@@ -5747,13 +5748,10 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
-  the twelve fast-subset tasks,
-  `build-` and `unit-` by id.
-  `unit-git-policy-cli` runs `//package/git-policy/cli:test:unit`,
-  and reads the package,
-  its fuzz sidecar,
-  the linter fuzz scripts,
-  the crate-release list and the two planning files its tests read.
+  the fast-subset tasks that remain,
+  `build-` and `unit-` by id,
+  `build-monochromatic-lint` among them,
+  whose release build no Rust check runs.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
 - `ci-push-checks-logger-fuzz-v2`:
@@ -5762,8 +5760,6 @@ and the id in the step's name is what tells their records apart:
   a `v1` record was written by a check that did not run the memory-retention guard.
 - `ci-push-checks-toml-edit-fuzz-v1`:
   `toml-edit-fuzz`.
-- `ci-push-checks-git-policy-fuzz-v1`:
-  `git-policy-cli-fuzz`.
 - `ci-push-checks-bash-poke-tui-v1`:
   `bash-poke-tui`.
 - `ci-push-checks-tsrs-filter-v1`:

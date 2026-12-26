@@ -132,23 +132,11 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
 export const HEAVY_LINUX_JOB = 'heavy-linux';
 
 /**
- The heavy Linux job of the forbidden-strings scanner and the repository linter: their release builds and their tests.
- */
-export const SCANNER_AND_LINTER_JOB = 'heavy-linux-scanner-and-linter';
-
-/**
- The heavy Linux job of the Git wrapper: the tests of its tools and the type check of its fuzz sidecar.
- */
-export const GIT_WRAPPER_JOB = 'heavy-linux-git-wrapper';
-
-/**
  Every job the heavy Linux checks run in. The heavy checks ran in one job until it took twice as long as every other job
  of a run, and `ci-push-checks-heavy-linux-times.data.ts` holds what each takes now.
  */
 export const HEAVY_LINUX_JOBS: readonly string[] = [
   HEAVY_LINUX_JOB,
-  SCANNER_AND_LINTER_JOB,
-  GIT_WRAPPER_JOB,
 ];
 
 //endregion The jobs of the heavy Linux checks
@@ -161,9 +149,8 @@ export const HEAVY_LINUX_JOBS: readonly string[] = [
  The workflow was deleted on 2026-12-06, when `.github/workflows/push-checks.yml` replaced it; its two steps are the order
  this list keeps.
 
- The plan selects among these twelve tasks and no others (owner, 2026-12-06: "Later proposal (Recommended)", extended
- with the wrapper package's TypeScript unit tests), so each one is its own check with its own record: a red build of one
- package must not hold back the unit test of another.
+ The plan selects among these tasks and no others (owner, 2026-12-06: "Later proposal (Recommended)"), so each one is
+ its own check with its own record: a red build of one package must not hold back the unit test of another.
  */
 type FastSubsetTask = {
   /**
@@ -213,14 +200,16 @@ const TOML_EDIT_CORE_READS: readonly string[] = [
 ];
 
 /**
- The twelve tasks of the fast subsets, as the checks the plan selects among.
+ The tasks of the fast subsets, as the checks the plan selects among.
 
  The build tasks come from the `Build fast subset` step and the unit tasks from the `Unit fast subset` step of
  `.github/workflows/advisory-core.yml`, in the order those steps named them before the workflow was deleted on 2026-12-06.
  `//package/container-limit/core:test:unit`
  runs on every push because the ledger it tests reads every tracked file (owner, 2026-12-06, the plan's own selection
- rule). `//package/git-policy/cli:test:unit` was added after the tests of the wrapper's tools went days red with no check
- running them. Those tools and their tests are Rust since 2026-12-22, in the crates beside the wrapper.
+ rule).
+ The scanner's, the linter's and the Git wrapper's tests, and the Git wrapper fuzz sidecar's type check and the scanner's
+ release build, run in the Rust tests and Rust lint checks, so their own checks are gone.
+ The linter's release build stays here because no Rust check builds that profile.
  */
 const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
   {
@@ -246,24 +235,11 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     reads: TOML_EDIT_CORE_READS,
   },
   {
-    id: 'build-forbidden-strings-cli',
-    title: 'build the forbidden-strings scanner',
-    folder: 'package/forbidden-strings/cli/',
-    task: '//package/forbidden-strings/cli:build',
-    alwaysRun: false,
-    job: SCANNER_AND_LINTER_JOB,
-    reads: [
-      'package/forbidden-strings/cli/',
-      'package/time-growth-with-input-size/core-rust/',
-    ],
-  },
-  {
     id: 'build-monochromatic-lint',
     title: 'build the repository linter',
     folder: 'package/linter/monochromatic-lint/',
     task: '//package/linter/monochromatic-lint:build',
     alwaysRun: false,
-    job: SCANNER_AND_LINTER_JOB,
     reads: [
       'package/linter/monochromatic-lint/',
       // Its growth test compiles the timing of this crate into itself, and every task of the package declares it.
@@ -299,53 +275,6 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/container-limit/core:test:unit',
     alwaysRun: true,
     job: 'quick',
-  },
-  {
-    id: 'unit-forbidden-strings-cli',
-    title: 'run the forbidden-strings scanner tests',
-    folder: 'package/forbidden-strings/cli/',
-    task: '//package/forbidden-strings/cli:test',
-    alwaysRun: false,
-    job: SCANNER_AND_LINTER_JOB,
-    reads: [
-      'package/forbidden-strings/cli/',
-      'package/time-growth-with-input-size/core-rust/',
-    ],
-  },
-  {
-    id: 'unit-monochromatic-lint',
-    title: 'run the repository linter tests',
-    folder: 'package/linter/monochromatic-lint/',
-    task: '//package/linter/monochromatic-lint:test',
-    alwaysRun: false,
-    job: SCANNER_AND_LINTER_JOB,
-    reads: [
-      'package/linter/monochromatic-lint/',
-      // Its growth test compiles the timing of this crate into itself.
-      'package/time-growth-with-input-size/core-rust/',
-      // Its configuration tests read the repository's linter configuration.
-      'monochromatic-lint.config.jsonc',
-    ],
-  },
-  {
-    id: 'unit-git-policy-cli',
-    title: 'run the tests of the git-policy-cli tools',
-    folder: 'package/git-policy/cli/',
-    task: '//package/git-policy/cli:test:unit',
-    alwaysRun: false,
-    job: GIT_WRAPPER_JOB,
-    reads: [
-      'package/git-policy/cli/',
-      'package/git-policy/cli.container-tests/',
-      'package/git-policy/cli.e2e/',
-      'package/git-policy/cli.fuzz/',
-      'package/git-policy/cli.mutation/',
-      'package/mutation-test/cli-cargo-mutants/',
-      'package/linter/monochromatic-lint.fuzz/',
-      'package/crate-release/cli/releasable-crates.json',
-      'doc/planning/cli-git-source-layout-groups.json',
-      'doc/planning/cli-git-zfs-account-companion-cost.md',
-    ],
   },
 ];
 
@@ -682,7 +611,7 @@ const RUST_TEST_CHECKS: readonly PushCheck[] = [
     tier: 'heavy',
     platform: 'linux',
     job: 'rust-tests',
-    marker: `${MARKER_MASTHEAD}-rust-tests-v1`,
+    marker: `${MARKER_MASTHEAD}-rust-tests-v2`,
     reads: [
       'package/',
       '.cargo/config.toml',
@@ -854,26 +783,6 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     wholeTree: false,
     alwaysRun: false,
     task: '//package/toml-edit/core.fuzz:fuzz',
-  },
-  {
-    id: 'git-policy-cli-fuzz',
-    title: 'type-check the wrapper fuzz sidecar against the wrapper',
-    tier: 'heavy',
-    platform: 'linux',
-    job: GIT_WRAPPER_JOB,
-    marker: `${MARKER_MASTHEAD}-git-policy-fuzz-v1`,
-    reads: [
-      'package/git-policy/cli/',
-      'package/git-policy/cli.fuzz/',
-      'package/jsonc-edit/core-rust/',
-      'package/catalog-specifier/core-rust/',
-      'package/forbidden-strings/cli/',
-      'package/forbidden-strings/core/',
-      'package/linter/monochromatic-lint/',
-    ],
-    wholeTree: false,
-    alwaysRun: false,
-    task: '//package/git-policy/cli.fuzz:lint:types',
   },
   {
     id: 'rust-cli-fy',

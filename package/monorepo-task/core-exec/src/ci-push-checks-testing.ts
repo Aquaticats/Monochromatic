@@ -14,11 +14,13 @@ export {
   SHARED_INPUT_PATTERNS,
 } from './ci-push-checks-catalogue.ts';
 export {
-  GIT_WRAPPER_JOB,
   HEAVY_LINUX_JOB,
   HEAVY_LINUX_JOBS,
-  SCANNER_AND_LINTER_JOB,
 } from './ci-push-checks-catalogue.data.ts';
+export {
+  appendCargoSettings,
+  cargoHomeOf,
+} from './ci-push-checks-cargo-runner-settings.ts';
 export {
   HEAVY_LINUX_CHECK_MILLISECONDS,
   HEAVY_LINUX_SETUP_MILLISECONDS,

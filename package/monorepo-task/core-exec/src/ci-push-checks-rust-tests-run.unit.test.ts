@@ -503,6 +503,18 @@ await describe({
             expect(needs.libraries,).toContain('libfontconfig-dev',);
             expect(needs.libraries,).toContain('libwayland-dev',);
             expect(needs.userManager,).toBe(false,);
+            expect(needs.firefox,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'names Firefox as a need of a leg whose crate needs it',
+          fn: async () => {
+            /**
+             What a leg of the crate that starts Firefox needs.
+             */
+            const needs = crateLegNeedsOf({ folders: ['package/nested-wayland-session/cli',], },);
+            expect(needs.firefox,).toBe(true,);
+            expect(needs.libraries,).toContain('orca',);
           },
         },),
       ],
