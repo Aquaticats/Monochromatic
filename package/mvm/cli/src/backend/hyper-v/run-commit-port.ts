@@ -54,6 +54,16 @@ export const HYPER_V_RUN_COMMIT_DELETE_AFTER = '24h';
  */
 const SIGINT_EXIT_STATUS = 130;
 
+/**
+ Signals that ask a run to end: the terminal's interrupt, a service manager's
+ termination and a closed terminal.
+ */
+const ENDING_SIGNALS = [
+  'SIGINT',
+  'SIGTERM',
+  'SIGHUP',
+] as const;
+
 //endregion Constants
 
 //region Helpers
@@ -129,14 +139,46 @@ export function createHyperVRunCommitPort({
     kind: 'hyper-v',
     async createMachine(request,): Promise<CreatedMachine> {
       rl.debug(`creating Hyper-V run-commit machine ${request.name}`,);
+      /**
+       The ending signal received while the machine is being made, when one arrived.
+       */
+      const interrupted: { signal?: NodeJS.Signals; } = {};
+      /**
+       Stops the first ending signal from killing this process before the machine
+       is ended, so a Ctrl-C during a make removes what the make put on the host.
+       */
+      function onSignal(signal: NodeJS.Signals,): void {
+        if (interrupted.signal !== undefined)
+          return;
+        interrupted.signal = signal;
+        rl.info(`received ${signal} while making Hyper-V machine ${request.name}, cleaning up...`,);
+      }
+      for (const signal of ENDING_SIGNALS)
+        process.on(signal, onSignal,);
       try {
-        return await createHyperVMachine({
+        /**
+         What the create answered.
+         */
+        const created = await createHyperVMachine({
           deleteAfter: HYPER_V_RUN_COMMIT_DELETE_AFTER,
           ...(host === undefined ? {} : { host, }),
           ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
           name: request.name,
           ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),
         },);
+        if (interrupted.signal !== undefined) {
+          await endRunCommitMachine({
+            ...(host === undefined ? {} : { host, }),
+            name: request.name,
+          },);
+          for (const signal of ENDING_SIGNALS)
+            process.removeListener(signal, onSignal,);
+          process.kill(
+            process.pid,
+            interrupted.signal,
+          );
+        }
+        return created;
       }
       catch (error: unknown) {
         try {
@@ -152,6 +194,10 @@ export function createHyperVRunCommitPort({
           );
         }
         throw error;
+      }
+      finally {
+        for (const signal of ENDING_SIGNALS)
+          process.removeListener(signal, onSignal,);
       }
     },
     createTemplate(): Promise<void> {
