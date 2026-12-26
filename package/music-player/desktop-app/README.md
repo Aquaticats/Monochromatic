@@ -313,6 +313,68 @@ track and position stay in the session,
 and the folder opens paused when it is back.
 A folder that has not answered for two seconds gets "The folder “Music” is not answering yet.
 It opens by itself when its drive answers."
+A song whose file does not answer is waited for on the player's thread,
+and a newer command that changes what is to be heard or a quit ends that wait at once (`src/drive_wait.rs`).
+The one table is `what_a_command_ends` in `src/drive_wait_watching.rs`:
+an opening is ended by `OpenRoot`,
+`OpenNamed`,
+`OpenNamedWithSavedSettings`,
+`Restore`,
+`RestoreWhenThere`,
+`RestoreDefault`,
+`Next`,
+`Prev`,
+`SelectIndex`,
+`PressRow`,
+`TogglePlay`,
+`Pause` and `Quit`;
+a seek is ended by all of these and `Seek`;
+`Play` ends nothing,
+and `Seek` does not end an opening.
+The wait is ended and the wish counted before the command is queued,
+so an awake engine cannot take the new command first and have it cancelled afterwards.
+The count of such sent wishes lets the two-second watchdog end a wait the engine has not yet begun when a newer wish is already queued silently,
+without telling the window;
+an opening that hangs with no newer wish still gets the notice.
+A song given up that way is dropped without a message and is never marked unplayable;
+after `Pause` or `TogglePlay` ended the opening,
+the song stays selected and paused,
+and `Play` opens it again.
+Playback mode,
+page,
+page scope,
+visible tracks,
+rescans,
+source changes,
+a lost front window,
+sweep reports and keystore retries wait their turn and do not end a wait;
+when the opening is quick they apply after it.
+A slow drive has no time limit:
+when nothing newer is asked,
+the song plays when its pieces answer.
+After two seconds without an answer the window shows the folder's existing notice
+"The folder “name” is not answering yet.
+It opens by itself when its drive answers.",
+naming the folder of the waiting song,
+with a long name cut in the middle.
+A hang while the next song is fetched or staged does not hold the playing song:
+when the next song's first two pieces are not held yet,
+the decoder stays before the drain and the next turns ask again,
+waking when the held file has news,
+while the sound ring still holds frames to play;
+the ring drains only when it holds no frames,
+or when the next song is known to fail.
+A file shorter than two pieces counts as ready once it is whole.
+A ready held next song is checked for a replacement through `drive_call`,
+so a replaced next song is read anew and a hanging drive does not hold the thread.
+Opening a song on a thread of its own would move the whole open,
+install,
+queue cursor and playback state
+off the engine thread,
+with asynchronous answers for every failure and cancellation,
+ordering against later commands,
+and tests for every path that opens a track;
+that was not built.
 A folder that is there but empty,
 while a position or a track is saved in it,
 counts as not there,
@@ -1024,8 +1086,17 @@ What still waits for the drive:
 
 - Opening a track waits for the pieces its start needs,
   on the player's thread,
-  as before.
-- A seek to a place that is not in memory yet waits for that place.
+  as before;
+  a newer command that changes what is to be heard or a quit ends that wait at once,
+  silently,
+  and the held file lets go after its one unanswered read returns.
+- A seek to a place that is not in memory yet waits for that place,
+  and the same newer commands end that wait with a `WouldBlock` read and leave the file usable;
+  `Interrupted` would make symphonia's `read_exact` retry in a loop at once.
+- A freshness question about an already held file runs on a helper thread,
+  so the same newer commands end its wait too.
+- Staging the next song waits on nothing:
+  it opens the next file only when the pieces its start needs are already held.
 - An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
 
 ## Cold-scan Ogg opens

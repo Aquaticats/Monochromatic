@@ -167,7 +167,6 @@ async function withWorld<T>(
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: String(waitMs,),
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
-    MVM_UTM_BASE_FOLDER: world.root,
     PATH: `${world.bin}:${process.env.PATH ?? ''}`,
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };

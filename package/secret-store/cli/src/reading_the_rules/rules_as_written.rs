@@ -93,6 +93,9 @@ pub struct WrittenSecret {
     pub real_value_without_limits_for: Vec<String>,
     /// Whether it is a key for SSH that the service signs with.
     pub ssh_key: bool,
+    /// The folders in which terminals and programs have it,
+    /// or none if they have it everywhere.
+    pub in_folders: Vec<String>,
 }
 
 /// What:

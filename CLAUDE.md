@@ -525,6 +525,13 @@ your own for a fix one command verifies,
 the agent that holds the context before a fresh one;
 keep briefs short.
 
+RQB:
+Batch planned changes before costly checks,
+reuse valid results,
+and run a check only on what a change affects,
+CI included.
+Never ask the owner whether to.
+
 XIC:
 Keep similar or overlapping symptoms separate until their user-visible scope matches.
 Component removal,
@@ -2136,10 +2143,7 @@ ask recipients only what clears a blocker.
 
 ### When to release
 
-RQB:
-Batch planned changes before costly checks,
-reuse valid results,
-and rerun only affected checks.
+WNR:
 Release only at a milestone,
 for a critical fix,
 or when the component has no planned changes.

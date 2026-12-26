@@ -253,6 +253,9 @@ impl Controller {
             }
         }
         let loaded: bool = self.load_selected();
+        if self.open_given_up {
+            return true;
+        }
         // The restart's page and its walk keep the pressed row from here on.
         if let Some(run) = self.restore_run.as_mut() {
             run.early = true;

@@ -323,14 +323,9 @@ fn missing_programs(rule: &SecretRule) -> Vec<String> {
         .iter()
         .chain(&rule.real_value_without_limits_for)
     {
-        // A dot is always written as `[.]` or with a backslash.
-        let plain: String = pattern.written().replace("[.]", ".").replace("\\.", ".");
-        let is_plain: bool = plain
-            .chars()
-            .all(|sign| return sign.is_alphanumeric() || "/._-+@".contains(sign));
-        if !is_plain || !plain.starts_with('/') {
+        let Some(plain) = pattern.plain_path() else {
             continue;
-        }
+        };
         match fs::canonicalize(&plain) {
             Ok(real) if real == Path::new(&plain) => {}
             Ok(real) => missing.push(format!(

@@ -651,3 +651,7 @@ fn a_named_folder_is_opened_with_the_saved_mode() {
     let saved = Session::load();
     assert_eq!(saved.playback_mode, PlaybackMode::ShuffleAll);
 }
+
+/// Tests of the place while the saved song's drive gives no answer.
+#[path = "controller_place_to_reach_tests.rs"]
+mod place_to_reach;

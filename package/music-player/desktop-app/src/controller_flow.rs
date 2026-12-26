@@ -19,7 +19,10 @@
 //! ```
 
 /// Imports the path type that names a file the player could not play.
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports the update that the controller sends to the window.
 use crate::command::Update;
@@ -59,9 +62,13 @@ impl Controller {
     /// ```
     pub(crate) fn start_playing(&mut self) {
         if self.source.is_some() {
+            // A move in the song that was ended before the drive answered is made up for.
+            self.go_to_the_place_to_reach();
             self.set_playing(true);
             return;
         }
+        // Loading the song forgets the place, so it is put back for the song once that is open.
+        let place: Option<(PathBuf, f64)> = self.place_to_reach.clone();
         let selected: Option<usize> = self.queue.current_index();
         let first: Option<usize> = match selected {
             Some(index) => Some(index),
@@ -88,6 +95,13 @@ impl Controller {
             self.queue.play_index(index);
             self.load_current()
         };
+        if self.open_given_up {
+            return;
+        }
+        if loaded {
+            self.place_to_reach = place;
+            self.go_to_the_place_to_reach();
+        }
         self.set_playing(loaded);
     }
 
@@ -117,6 +131,7 @@ impl Controller {
     /// }
     /// ```
     pub(crate) fn load_selected(&mut self) -> bool {
+        self.open_given_up = false;
         let Some(path) = self.queue.current_path().cloned() else {
             tracing::info!("a row was selected but the queue has no current path");
             return false;
@@ -132,6 +147,10 @@ impl Controller {
             Ok(source) => {
                 self.install_source(source, &path);
                 return true;
+            }
+            Err(error) if crate::drive_wait::is_wait_ended(&error) => {
+                self.open_given_up = true;
+                return false;
             }
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "cannot open the selected file; the row stays selected");
@@ -176,6 +195,7 @@ impl Controller {
     /// ```
     pub(crate) fn unload_track(&mut self) {
         // Nothing is heard any more, so nothing has to stay in memory.
+        self.waiting_for_next = false;
         self.read_ahead.clear();
         self.source = None;
         self.audio.clear_track();
@@ -203,7 +223,8 @@ impl Controller {
     /// togglePlaying(): void { if (this.playing) this.setPlaying(false); else this.startPlaying(); }
     /// ```
     pub(crate) fn toggle_playing(&mut self) {
-        if self.audio.is_playing() {
+        if self.audio.is_playing() || (self.open_given_up && self.source.is_none()) {
+            self.open_given_up = false;
             self.set_playing(false);
             return;
         }
@@ -233,7 +254,7 @@ impl Controller {
         if self.queue.rewind_scope().is_none() {
             return;
         }
-        if !self.load_current() {
+        if !self.load_current() && !self.open_given_up {
             self.emit_no_track();
         }
     }
@@ -326,12 +347,24 @@ impl Controller {
         // `&std::path::Path` borrows the path.
         path: &std::path::Path,
     ) {
-        let version = crate::peakcache::fingerprint(path);
+        let version = self.fingerprint_of_held_or_file(path);
         // The lock guard is dropped at the end of this statement, before the update is sent.
         crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable)
             // `.to_path_buf()` copies the borrowed path into an owned one.
             .insert(path.to_path_buf(), version);
         self.emit(Update::TapUnplayable(path.to_path_buf()));
+    }
+
+    /// The version token of a held file from its stamp,
+    /// or of the file on disk otherwise.
+    pub(crate) fn fingerprint_of_held_or_file(
+        &self,
+        path: &Path,
+    ) -> Option<u64> {
+        let Some(stamp) = self.read_ahead.stamp_of(path) else {
+            return crate::peakcache::fingerprint(path);
+        };
+        return Some(crate::peakcache::fingerprint_from_stamp(path, stamp));
     }
 
     /// What:
