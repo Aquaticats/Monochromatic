@@ -154,9 +154,13 @@ export async function listProvider({
     };
   }
   catch (error: unknown) {
+    /**
+     Whether the host backend refused only because no hosts file stands.
+     */
     const missingHostsFile = isHostProviderName(provider,)
       && Error.isError(error,)
-      && error.message.includes('no hosts file at ',);
+      && error.message
+        .includes('no hosts file at ',);
     if (missingHostsFile) {
       tagged({
         l,

@@ -245,7 +245,7 @@ export async function tryHostPlaces({
             readonly room: false;
             readonly line: string;
           }
-      > {
+        > {
         /**
          Memory programs could have on the host.
          */
@@ -288,6 +288,7 @@ export async function tryHostPlaces({
       provider: place.backend,
       state: 'creating',
     },);
+    // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
     await ctx.records
       .writeCreating(creating,);
     /**
@@ -301,7 +302,7 @@ export async function tryHostPlaces({
         | {
           readonly error: unknown;
         }
-    > {
+      > {
       try {
         return {
           made: await seam.create(

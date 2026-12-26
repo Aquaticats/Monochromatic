@@ -336,7 +336,7 @@ await describe({
         expect(chain.utm.created,).toHaveLength(0,);
         expect(chain.gcloud.created,).toHaveLength(0,);
         const record = await records.read('mac-1',);
-        expect((typeof record === 'symbol') ? undefined : {
+        expect(typeof record === 'symbol' ? undefined : {
           host: record.host,
           provider: record.provider,
           state: record.state,
@@ -710,7 +710,7 @@ await describe({
         expect(hosts.creates,).toHaveLength(1,);
         expect(chain.gcloud.created,).toHaveLength(0,);
         const record = await records.read('slow-1',);
-        expect((typeof record === 'symbol') ? undefined : {
+        expect(typeof record === 'symbol' ? undefined : {
           host: record.host,
           provider: record.provider,
           state: record.state,

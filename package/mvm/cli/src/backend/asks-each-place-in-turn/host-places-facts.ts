@@ -61,6 +61,11 @@ export function machineNameOfHost({
  @param work - promise to wait for
 
  @returns the work's value or the marker
+
+ @example
+ ```ts
+ await boundedQuestion({ marker: 0, ms: 10, work: async () => 1 });
+ ```
  */
 export async function boundedQuestion<T, TMarker>({
   marker,

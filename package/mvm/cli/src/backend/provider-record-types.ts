@@ -76,6 +76,11 @@ export const HOST_PROVIDER_NAMES: readonly HostProviderName[] = [
  @param value - candidate place word
 
  @returns whether it is a {@link HostProviderName}
+
+ @example
+ ```ts
+ isHostProviderName('utm'); // true
+ ```
  */
 export function isHostProviderName(value: string,): value is HostProviderName {
   return HOST_PROVIDER_NAMES.some(function same(name,) {
@@ -89,6 +94,11 @@ export function isHostProviderName(value: string,): value is HostProviderName {
  @param value - candidate place word
 
  @returns whether it is a {@link ChainPlaceName}
+
+ @example
+ ```ts
+ isChainPlaceName('beam'); // true
+ ```
  */
 export function isChainPlaceName(value: string,): value is ChainPlaceName {
   return isProviderName(value,) || isHostProviderName(value,);

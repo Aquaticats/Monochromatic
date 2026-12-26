@@ -88,6 +88,11 @@ export function chainPlaces({
  @returns the backend
 
  @throws Error when the chain holds no backend for a host place
+
+ @example
+ ```ts
+ backendAt({ place: 'beam', providers: defaultProviders() });
+ ```
  */
 export function backendAt({
   place,

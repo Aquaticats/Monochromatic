@@ -174,11 +174,19 @@ export async function destroyOverChain({
       providers: ctx.providers,
     },);
     /**
-     Host alias the machine stands on, when it is a host place.
+     Host alias the record names, when one stands.
      */
     const recordedHost = (record === NO_PROVIDER_RECORD) ? undefined : record.host;
+    /**
+     Host alias the listing row names.
+     */
+    const hostInVm = match.vm
+      .region;
+    /**
+     Host alias the machine stands on, when it is a host place.
+     */
     const matchHost = isHostProviderName(match.provider,)
-      ? (recordedHost ?? match.vm.region)
+      ? (recordedHost ?? hostInVm)
       : undefined;
     try {
       // oxlint-disable-next-line no-await-in-loop -- one provider's destroy at a time, so a failure names its provider
