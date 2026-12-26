@@ -175,9 +175,11 @@ The steps are:
    `MISE_JOBS=1` runs one task at a time
    (`mise run --help` of mise 2026.10.0 lists `--jobs` with `[env: MISE_JOBS]`),
    because the container bound applies per container and not per task graph.
-   `IDE_CONTAINER_CPUS=4` and `IDE_CONTAINER_MEMORY=12g` replace the default 90 percent share
-   (`package/ide/app/bin/container-bounds.ts`),
-   as the Alpine job's `BUILD_CPUS` and `BUILD_MEMORY` do,
+   The bound follows the machine the job got:
+   `container-bounds-for-ci-runner.ts` reads it at run time through
+   `ciRunnerBound` in `package/ide/app/bin/container-bounds.ts`,
+   giving the containers every processor,
+   and the host's memory less 4 GiB,
    so the runner keeps room for podman and the runner processes.
 
 The `build` task passes no `--locked` to cargo.
@@ -419,6 +421,7 @@ GHC and CodeQL directories,
 which the job does not use,
 and prints `df` before and after that step,
 after the image build and after the bundle.
+A folder the machine does not have is named and left alone.
 The first dry run showed that the runner had 85 GB free before the step,
 so the step may be dropped.
 
@@ -620,12 +623,32 @@ and the program refuses a software renderer on purpose (`package/ide/app/README.
 
 ### One native build per architecture
 
-The `build` job is a matrix of two entries on named runners:
-`x64` on `ubuntu-24.04` and `arm64` on `ubuntu-24.04-arm`.
-Both are Ubuntu 24.04 and so share glibc 2.39.
+The `build` job is a matrix of two entries:
+`x64` on a 16-processor,
+32 GiB Namespace Ubuntu 24.04 machine (`nscloud-ubuntu-24.04-amd64-16x32-with-features`)
+with the privileged container feature and no cache label,
+and `arm64` on GitHub's `ubuntu-24.04-arm`,
+which a Namespace machine of 16 processors did not beat.
+While the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+`x64` runs on GitHub's `ubuntu-24.04`.
+All of them are Ubuntu 24.04 and so share glibc 2.39.
 The labels are named and not `ubuntu-latest`,
 which GitHub moves to Ubuntu 26.04 in November 2026
 (`doc/decision/nested-wayland-session-releases.md` records the same reason for the compositor).
+In dry run [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646)
+(2026-12-26),
+with all three on Namespace machines,
+the tests job took 11 min 23 s,
+the x64 leg 7 min 44 s and the arm64 leg 19 min 40 s;
+the whole run took 21 min 42 s against 38 min 34 s in trial run 51938422124.
+Each job printed the bound:
+`Container bound on this runner: 16 CPUs, 27g memory, leaving 4 GiB to Podman and the runner`,
+both glibc checks printed `newest glibc symbol version: 2.39`,
+and both legs passed every gate.
+The first Namespace dry run,
+[52000722095](https://github.com/Aquaticats/Monochromatic/actions/runs/52000722095),
+failed with `could not find slirp4netns` because the machine setup lacked it;
+`package/monorepo-task/core-exec/src/namespace-machine-setup-machine.ts` installs it now.
 `fail-fast` is off:
 a failed leg already blocks the release,
 because the `checksums` and `release` jobs need both,

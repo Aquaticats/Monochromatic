@@ -231,6 +231,8 @@ export async function makeBase({
 
  @param onLine - one-line progress sink
 
+ @param filePrefix - disk file name prefix to keep, every `.vhdx` when absent
+
  @returns the bases still standing and whole afterwards
 
  @example
@@ -244,12 +246,14 @@ export async function makeBase({
  */
 export async function clearHalfMade({
   alias,
+  filePrefix,
   folder,
   onLine,
 }: {
   readonly alias: string;
   readonly folder: string;
   readonly onLine: (line: string,) => void;
+  readonly filePrefix?: string;
 },): Promise<readonly FoundBase[]> {
   /**
    Making record text, empty when none stands.
@@ -264,6 +268,7 @@ export async function clearHalfMade({
    */
   const candidates = await listBaseCandidates({
     alias,
+    ...(filePrefix === undefined ? {} : { filePrefix, }),
     folder,
   },);
   if (makingText !== '') {
@@ -306,6 +311,7 @@ export async function clearHalfMade({
    */
   const after = await listBaseCandidates({
     alias,
+    ...(filePrefix === undefined ? {} : { filePrefix, }),
     folder,
   },);
   /**

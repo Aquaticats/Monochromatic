@@ -8,6 +8,10 @@
 //! so no lock is needed.
 //! Other threads hand their events over with `slint::invoke_from_event_loop`.
 
+/// Connecting one window's actions to its request.
+#[path = "picker_server_open_request_actions.rs"]
+mod picker_server_open_request_actions;
+
 /// A value changed through a shared reference,
 /// checked while the program runs.
 /// What:
@@ -102,6 +106,39 @@ use browser_selector::browser_choices::Choice;
 /// import type { Opening } from '@monochromatic-dev/browser-selector/choices';
 /// ```
 use browser_selector::browser_choices::Opening;
+/// The permissions to take the keyboard focus.
+/// What:
+///     The handle that gives each new window its own.
+/// Why:
+///     Each request brings one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FocusPermissions } from '@monochromatic-dev/browser-selector/focus-permission';
+/// ```
+use browser_selector::focus_permission::FocusPermissions;
+/// The window and its content.
+/// What:
+///     The library's `picker_window` module.
+/// Why:
+///     The same window as the picker that runs on its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pickerWindow from '@monochromatic-dev/browser-selector/picker-window';
+/// ```
+use browser_selector::picker_window;
+/// The window's type.
+/// What:
+///     `Picker` is the window of the markup.
+/// Why:
+///     A handle to each is kept while it is open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Picker } from '@monochromatic-dev/browser-selector/picker-window';
+/// ```
+use browser_selector::picker_window::Picker;
 /// One end of a conversation.
 /// What:
 ///     `Connection` of the library's connection module.
@@ -124,17 +161,6 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 /// import type { Stop } from '@monochromatic-dev/browser-selector/connection';
 /// ```
 use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Stop;
-/// The permissions to take the keyboard focus.
-/// What:
-///     The handle that gives each new window its own.
-/// Why:
-///     Each request brings one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FocusPermissions } from '@monochromatic-dev/browser-selector/focus-permission';
-/// ```
-use browser_selector::focus_permission::FocusPermissions;
 /// A program's own lines.
 /// What:
 ///     `write_line` writes to standard error.
@@ -158,28 +184,6 @@ use browser_selector_shared_by_client_and_server::lines_written_to_standard_erro
 /// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
 use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
-/// The window and its content.
-/// What:
-///     The library's `picker_window` module.
-/// Why:
-///     The same window as the picker that runs on its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as pickerWindow from '@monochromatic-dev/browser-selector/picker-window';
-/// ```
-use browser_selector::picker_window;
-/// The window's type.
-/// What:
-///     `Picker` is the window of the markup.
-/// Why:
-///     A handle to each is kept while it is open.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Picker } from '@monochromatic-dev/browser-selector/picker-window';
-/// ```
-use browser_selector::picker_window::Picker;
 /// The answers.
 /// What:
 ///     `Answer` of the shared module of names and fields.
@@ -503,15 +507,26 @@ impl Server {
         // const picker = permissions.makeWindow(request.focusPermission, () => { const p = newPicker(content);
         //   connect(p, number); p.show(); return p; });
         // ```
-        let (made, permission_taken) = self
-            .settings
-            .permissions
-            .make_window(&focus_permission, || {
-                let picker = picker_window::new_picker(&content)?;
-                connect_actions(&picker, number);
-                picker.show()?;
-                return Ok::<Picker, slint::PlatformError>(picker);
-            });
+        let (made, permission_taken) =
+            self.settings
+                .permissions
+                .make_window(&focus_permission, || {
+                    let picker = picker_window::new_picker(&content)?;
+                    // What:     Two closures; `move` copies `number` into each.
+                    // Why:      Each window reports with its own request's number.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // connectActions(picker, (row) => server.choose(number, row), () => server.cancel(number));
+                    // ```
+                    picker_server_open_request_actions::connect_actions(
+                        &picker,
+                        move |row| with_server(|server| server.choose(number, row)),
+                        move || with_server(|server| server.cancel(number)),
+                    );
+                    picker.show()?;
+                    return Ok::<Picker, slint::PlatformError>(picker);
+                });
         // What:     `match` on the `Result`: the window, or the reason there is none.
         // Why:      Without a window the client gets the end of the connection.
         //
@@ -522,7 +537,9 @@ impl Server {
         let picker = match made {
             Ok(picker) => picker,
             Err(error) => {
-                write_line(&format!("picker server: request {number}: no window: {error}"));
+                write_line(&format!(
+                    "picker server: request {number}: no window: {error}"
+                ));
                 connection.finish();
                 return;
             }
@@ -612,7 +629,9 @@ impl Server {
         // ```
         let (how, program, arguments) = match &choice.opening {
             Opening::StartProgram {
-                program, arguments, ..
+                program,
+                arguments,
+                ..
             } => {
                 let mut given = arguments.clone();
                 given.push(OsString::from(open.address.as_str()));
@@ -645,12 +664,16 @@ impl Server {
         };
         // `&mut open.connection` lends the connection to be written; a client that cannot be told is gone.
         if let Err(error) = write_message(&mut open.connection, &answer.to_fields()) {
-            write_line(&format!("picker server: request {number}: the client is gone: {error}"));
+            write_line(&format!(
+                "picker server: request {number}: the client is gone: {error}"
+            ));
             self.close(number);
             return;
         }
         open.starting = Some(row);
-        write_line(&format!("picker server: request {number}: a row was chosen"));
+        write_line(&format!(
+            "picker server: request {number}: a row was chosen"
+        ));
     }
 
     /// What:
@@ -670,7 +693,9 @@ impl Server {
         if let Some(open) = self.open.get_mut(&number)
             && let Err(error) = write_message(&mut open.connection, &Answer::Done.to_fields())
         {
-            write_line(&format!("picker server: request {number}: the client is gone: {error}"));
+            write_line(&format!(
+                "picker server: request {number}: the client is gone: {error}"
+            ));
         }
         self.close(number);
     }
@@ -701,7 +726,9 @@ impl Server {
         // const row = open.starting; open.starting = undefined;
         // ```
         let Some(row) = open.starting.take() else {
-            write_line(&format!("picker server: request {number}: a report nobody asked for"));
+            write_line(&format!(
+                "picker server: request {number}: a report nobody asked for"
+            ));
             self.close(number);
             return;
         };
@@ -717,8 +744,12 @@ impl Server {
             // ```ts
             // open.picker.message = couldNotOpen(open.choices[row].label, report.text);
             // ```
-            Report::Failed { text } => {
-                write_line(&format!("picker server: request {number}: the start failed"));
+            Report::Failed {
+                text,
+            } => {
+                write_line(&format!(
+                    "picker server: request {number}: the start failed"
+                ));
                 if let Some(choice) = open.choices.get(row) {
                     open.picker
                         .set_message(picker_window::could_not_open(&choice.label, &text));
@@ -748,7 +779,9 @@ impl Server {
             return;
         };
         if let Err(error) = open.picker.hide() {
-            write_line(&format!("picker server: request {number}: hiding failed: {error}"));
+            write_line(&format!(
+                "picker server: request {number}: hiding failed: {error}"
+            ));
         }
         open.connection.finish();
         // What:     `slint::Timer::single_shot(Duration::ZERO, move || drop(open))` hands the record to the event
@@ -818,7 +851,9 @@ impl Server {
     fn end(&self) {
         self.settings.stop.stop_and_wait();
         if let Err(error) = slint::quit_event_loop() {
-            write_line(&format!("picker server: the event loop could not be ended: {error}"));
+            write_line(&format!(
+                "picker server: the event loop could not be ended: {error}"
+            ));
         }
     }
 }
@@ -835,51 +870,4 @@ impl Server {
 fn end_when_idle() {
     write_line("picker server: idle for too long: ending");
     with_server(|server| server.end());
-}
-
-/// What:
-///     Connects the actions of one window to the events of its request:
-///     choosing a row,
-///     Escape and the close button.
-///     `&Picker` lends the window.
-/// Why:
-///     Each window reports with its own request's number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function connectActions(picker: Picker, number: number): void;
-/// ```
-fn connect_actions(
-    picker: &Picker,
-    number: u64,
-) {
-    // What:     `on_open_choice(move |index| ...)` stores an arrow function the window calls with the row number
-    //           (an `i32`); `move` copies `number` into it. `let Ok(row) = usize::try_from(index) else
-    //           { return; };` converts to the type lists are indexed with, or leaves when negative.
-    // Why:      The action names the request and the row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // picker.onOpenChoice((index) => server.choose(number, index));
-    // ```
-    picker.on_open_choice(move |index| {
-        let Ok(row) = usize::try_from(index) else {
-            return;
-        };
-        with_server(|server| server.choose(number, row));
-    });
-    // Escape.
-    picker.on_cancel(move || with_server(|server| server.cancel(number)));
-    // What:     `.window().on_close_requested(...)` runs when the desktop asks the window to close; its answer
-    //           `HideWindow` lets it close.
-    // Why:      Closing is cancelling.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // picker.onCloseRequested(() => { server.cancel(number); return 'hide'; });
-    // ```
-    picker.window().on_close_requested(move || {
-        with_server(|server| server.cancel(number));
-        return slint::CloseRequestResponse::HideWindow;
-    });
 }

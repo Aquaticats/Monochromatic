@@ -6,7 +6,10 @@
 use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_directory_watch::DirectoryWatch;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// Counters of opened watches and looks at the slots.
 pub struct WatchState {
@@ -35,9 +38,7 @@ impl DirectoryWatch for CountingWatch {
 }
 
 /// Builds a watch factory that updates the shared counters.
-pub fn counting_factory(
-    state: Arc<Mutex<WatchState>>,
-) -> impl Fn(&str) -> Box<dyn DirectoryWatch> {
+pub fn counting_factory(state: Arc<Mutex<WatchState>>) -> impl Fn(&str) -> Box<dyn DirectoryWatch> {
     return move |_directory: &str| -> Box<dyn DirectoryWatch> {
         let mut locked = state.lock().expect("watch state lock");
         locked.looks += 1;

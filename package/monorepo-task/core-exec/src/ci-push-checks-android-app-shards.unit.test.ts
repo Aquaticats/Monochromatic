@@ -130,6 +130,33 @@ function androidAppCheck(): PushCheck {
   return check;
 }
 
+/**
+ The tasks of every leg, for one count of legs.
+
+ @param total - how many legs
+
+ @returns each leg's task addresses
+
+ @example
+ ```ts
+ everyLegOf(3);
+ ```
+ */
+function everyLegOf(total: number,): readonly (readonly string[])[] {
+  return Array.from(
+    { length: total, },
+    function legAt(
+      _value: unknown,
+      index: number,
+    ): readonly string[] {
+      return addressesOf(androidAppShardTasksOf({ shard: {
+        index: index + 1,
+        total,
+      }, },),);
+    },
+  );
+}
+
 await describe({
   name: '',
   children: [
@@ -165,27 +192,30 @@ await describe({
       name: 'the task division',
       children: [
         it({
-          name: 'puts test.unit.app alone on one leg and every other task on the other, longest first',
+          name: 'puts test.unit.app alone on one leg, and no other leg takes longer than that one',
           fn: async () => {
-            const first = addressesOf(androidAppShardTasksOf({ shard: { index: 1, total: 2, }, },),);
-            const second = addressesOf(androidAppShardTasksOf({ shard: { index: 2, total: 2, }, },),);
-            expect(first,).toStrictEqual([UNIT_APP_TASK,],);
-            expect(second,).toStrictEqual(addressesOf(ANDROID_APP_TASKS,)
-              .filter(function isOther(task: string,): boolean {
-                return task !== UNIT_APP_TASK;
-              },),);
-            expect(androidAppShardCountOf({ runs: true, linterKotlinRuns: false, },),).toBe(2,);
-            expect(androidAppShardCountOf({ runs: true, linterKotlinRuns: true, },),).toBe(2,);
+            const total = androidAppShardCountOf({ runs: true, linterKotlinRuns: false, },);
+            expect(total,).toBeGreaterThan(2,);
+            expect(androidAppShardCountOf({ runs: true, linterKotlinRuns: true, },),).toBe(total,);
+            const legs = everyLegOf(total,);
+            expect(legs[0],).toStrictEqual([UNIT_APP_TASK,],);
+            /**
+             What each leg's tasks take together.
+             */
+            const milliseconds = legs.map(function timeOf(tasks: readonly string[],): number {
+              return tasks.reduce(function add(sum: number, task: string,): number {
+                return sum + androidAppMillisecondsOf({ task, },);
+              }, 0,);
+            },);
+            expect(Math.max(...milliseconds,),).toBe(milliseconds[0],);
             expect(ANDROID_APP_LINTER_KOTLIN_MILLISECONDS,).toBeGreaterThan(0,);
           },
         },),
         it({
-          name: 'leaves no task out and runs no task twice across both legs, or over the one leg',
+          name: 'leaves no task out and runs no task twice across the legs, or over the one leg',
           fn: async () => {
             const all = addressesOf(ANDROID_APP_TASKS,);
-            const first = addressesOf(androidAppShardTasksOf({ shard: { index: 1, total: 2, }, },),);
-            const second = addressesOf(androidAppShardTasksOf({ shard: { index: 2, total: 2, }, },),);
-            const together = [...first, ...second,];
+            const together = everyLegOf(androidAppShardCountOf({ runs: true, linterKotlinRuns: true, },),).flat();
             expect(together.toSorted(),).toStrictEqual(all.toSorted(),);
             expect(new Set(together,).size,).toBe(all.length,);
             expect(addressesOf(androidAppShardTasksOf({ shard: { index: 1, total: 1, }, },),).toSorted(),).toStrictEqual(all.toSorted(),);
@@ -209,10 +239,12 @@ await describe({
           name: 'gives the detekt leg the Kotlin linter and each leg only its tasks\' tools',
           fn: async () => {
             const legs = matrixLegsOf({ runs: true, linterKotlinRuns: true, },);
-            expect(legs,).toHaveLength(2,);
+            expect(legs,).toHaveLength(androidAppShardCountOf({ runs: true, linterKotlinRuns: true, },),);
             expect(legs.map(function shardOf(leg: MatrixLeg,): number {
               return leg.shard;
-            },),).toStrictEqual([1, 2,],);
+            },),).toStrictEqual(legs.map(function placeOf(_leg: MatrixLeg, index: number,): number {
+              return index + 1;
+            },),);
             const linterLegs = legs.filter(function runsLinter(leg: MatrixLeg,): boolean {
               return leg.linter;
             },);
@@ -233,7 +265,13 @@ await describe({
             }
             expect(toolWordsOf(legs[0]?.tools ?? '',),).not.toContain('cargo:cargo-ndk',);
             expect(toolWordsOf(legs[0]?.tools ?? '',),).not.toContain('cargo:cargo-nextest',);
-            expect(toolWordsOf(legs[1]?.tools ?? '',),).toStrictEqual(ANDROID_APP_TOOLS,);
+            /**
+             Every tool some leg installs.
+             */
+            const installed = new Set(legs.flatMap(function toolsOf(leg: MatrixLeg,): readonly string[] {
+              return toolWordsOf(leg.tools,);
+            },),);
+            expect([...installed,].toSorted(),).toStrictEqual([...ANDROID_APP_TOOLS,].toSorted(),);
           },
         },),
         it({

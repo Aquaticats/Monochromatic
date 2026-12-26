@@ -1,6 +1,17 @@
 //! Tests the sentences a window shows when it has no rows,
 //! which need no display and no browser of this machine.
 
+/// What reading the command line found.
+/// What:
+///     `Reading` is the enum of a message or a target.
+/// Why:
+///     The new test compares its two cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Reading } from './picker_window.ts';
+/// ```
+use super::Reading;
 /// The functions under test,
 /// from the file this one belongs to.
 /// What:
@@ -13,17 +24,6 @@
 /// import { contentFor } from './picker_window.ts';
 /// ```
 use super::content_for;
-/// The message of a failed opening.
-/// What:
-///     `could_not_open` builds it.
-/// Why:
-///     The last test reads it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { couldNotOpen } from './picker_window.ts';
-/// ```
-use super::could_not_open;
 /// The content from a reading already made.
 /// What:
 ///     `content_from_reading` builds a window's content from a reading.
@@ -35,6 +35,17 @@ use super::could_not_open;
 /// import { contentFromReading } from './picker_window.ts';
 /// ```
 use super::content_from_reading;
+/// The message of a failed opening.
+/// What:
+///     `could_not_open` builds it.
+/// Why:
+///     The last test reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { couldNotOpen } from './picker_window.ts';
+/// ```
+use super::could_not_open;
 /// Reading the command line.
 /// What:
 ///     `read` asks the disk about a local path and answers the reading.
@@ -47,17 +58,17 @@ use super::content_from_reading;
 /// import { read } from './picker_window.ts';
 /// ```
 use super::read;
-/// What reading the command line found.
+/// The method that makes a file's address.
 /// What:
-///     `Reading` is the enum of a message or a target.
+///     `FileExt` gives `gio::File` its `uri`.
 /// Why:
-///     The new test compares its two cases.
+///     The test makes the same escaped address as the code under test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Reading } from './picker_window.ts';
+/// import { pathToFileURL } from 'node:url';
 /// ```
-use super::Reading;
+use gio::prelude::FileExt;
 /// Text of the operating system,
 /// owned.
 /// What:
@@ -70,17 +81,6 @@ use super::Reading;
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::ffi::OsString;
-/// The method that makes a file's address.
-/// What:
-///     `FileExt` gives `gio::File` its `uri`.
-/// Why:
-///     The test makes the same escaped address as the code under test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { pathToFileURL } from 'node:url';
-/// ```
-use gio::prelude::FileExt;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -127,16 +127,19 @@ fn a_request_without_one_usable_address_says_what_to_do() {
     // assert.equal(contentFor([], '/').message, 'Open a link or HTML file to choose a browser.');
     // ```
     let nothing = content_for(&[], Path::new("/"));
-    assert_eq!(nothing.message, "Open a link or HTML file to choose a browser.");
+    assert_eq!(
+        nothing.message,
+        "Open a link or HTML file to choose a browser."
+    );
     assert!(nothing.choices.is_empty());
     // `OsString::from` turns fixed text into operating system text, and `&[...]` lends a list of two.
-    let two = content_for(
-        &[OsString::from("a"), OsString::from("b")],
-        Path::new("/"),
-    );
+    let two = content_for(&[OsString::from("a"), OsString::from("b")], Path::new("/"));
     assert_eq!(two.message, "Open one link or local file per request.");
     let neither = content_for(&[OsString::from("ftp://example.test/file")], Path::new("/"));
-    assert_eq!(neither.message, "Open an HTTP or HTTPS link, or a local file.");
+    assert_eq!(
+        neither.message,
+        "Open an HTTP or HTTPS link, or a local file."
+    );
     assert!(neither.address.is_empty());
 }
 
@@ -173,7 +176,11 @@ fn a_reading_keeps_a_link_and_names_a_missing_file() -> anyhow::Result<()> {
     let link = "https://example.test/path?q=%23#tab";
     let web = read(&[OsString::from(link)], fixture.path());
     // `match` on the reading checks its target case.
-    let Reading::Target { shown_target, address } = web else {
+    let Reading::Target {
+        shown_target,
+        address,
+    } = web
+    else {
         panic!("a web link should be a target");
     };
     assert_eq!(shown_target, link);

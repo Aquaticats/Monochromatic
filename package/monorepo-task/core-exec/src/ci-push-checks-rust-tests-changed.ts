@@ -23,11 +23,13 @@ import {
   summaryLinesOf,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
+import { neededStepsMetOnce, } from './ci-push-checks-needed-steps-met-once.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   publishRedState,
   startDeadlineOf,
 } from './ci-push-checks-per-package-step.ts';
+import { runNeededStep, } from './ci-push-checks-package-tests-task.ts';
 import {
   testCrates,
   type CrateTestOutcome,
@@ -146,12 +148,17 @@ async function runRustTestsStep(): Promise<void> {
   await settleToolchain({ cwd, },);
   await skipGlobalZshCompletions(cwd,);
   /**
+   Meets a build two crates or a window test need once.
+   */
+  const runNeeded = neededStepsMetOnce(runNeededStep,);
+  /**
    What became of each.
    */
   const tried = await testCrates({
     folders,
     cwd,
     deadline: startDeadlineOf(startedAt,),
+    runNeeded,
   },);
   /**
    The same, each red crate with the task that runs it again.
@@ -182,6 +189,7 @@ async function runRustTestsStep(): Promise<void> {
     outcomes: tried,
     cwd,
     deadline: startDeadlineOf(startedAt,),
+    runNeeded,
     noteCompositor: function recordCompositor(prepared,): void {
       compositorState.built = prepared.built;
     },

@@ -45,6 +45,11 @@ export const SCANNER = 'package/forbidden-strings/cli';
 export const ENGINE = 'package/forbidden-strings/core';
 
 /**
+ Repository-relative folder of the source files the commands load to find the crates a crate depends on by path.
+ */
+const CRATE_PATH_READER = 'package/container-limit/core/src';
+
+/**
  Stand-in files by repository-relative path: the compiled inputs both commands copy or hash. None holds the text of
  the real file.
  */
@@ -143,6 +148,18 @@ export async function makeRepositoryCopy(label: string,): Promise<RepositoryCopy
       root,
       SCANNER,
       'bin',
+    ),
+    { recursive: true, },
+  );
+  await cp(
+    join(
+      import.meta.dirname,
+      '../../../..',
+      CRATE_PATH_READER,
+    ),
+    join(
+      root,
+      CRATE_PATH_READER,
     ),
     { recursive: true, },
   );

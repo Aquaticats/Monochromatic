@@ -417,7 +417,7 @@ fn manager_of_this_login() -> Option<PathBuf> {
 /// export function connectStartingAServerWhenNoneAnswers(address: Address): Connection; // throws the words
 /// ```
 pub(crate) fn connect_starting_a_server_when_none_answers(
-    address: &connection::Address,
+    address: &connection::Address
 ) -> Result<connection::Connection, String> {
     // What:     `match` with a guard: `Err(error) if ...` takes that branch only for the named kind of failure.
     //           `.to_string()` turns the failure into its words.
@@ -429,7 +429,9 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
     // ```
     match connection::connect(address) {
         Ok(connected) => return Ok(connected),
-        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => return Err(error.to_string()),
+        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+            return Err(error.to_string());
+        }
         Err(_nobody_listens) => {}
     }
     // What:     `.map_err(|error| ...)` turns a failure into words; `|error|` is an arrow function's parameter, and
@@ -440,10 +442,12 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
     // ```ts
     // const program = serverProgram(); const log = logFile();
     // ```
-    let program = server_program()
-        .map_err(|error| return format!("the picker server's program could not be found: {error}"))?;
-    let log = log_file()
-        .map_err(|error| return format!("the folder of the picker server's log could not be made: {error}"))?;
+    let program = server_program().map_err(|error| {
+        return format!("the picker server's program could not be found: {error}");
+    })?;
+    let log = log_file().map_err(|error| {
+        return format!("the folder of the picker server's log could not be made: {error}");
+    })?;
     // What:     A record of the start: `Vec::new()` is no argument, `log.clone()` copies the path, which is used in
     //           words below too.
     // Why:      The server takes its defaults: it ends after three hours without a window.

@@ -41,10 +41,11 @@ export { testedPackageMillisecondsOf, } from './ci-push-checks-package-test-file
 //region The measured shard sizing
 
 /**
- The wall time one shard aims for: about what the longest measured package, `package/mvm/cli`, takes by itself, so more
- shards would not end a run sooner and each would bill its own setup.
+ The wall time one shard aims for. With 15 minutes the two legs of run 51965270788 took 15 and 12 on 2026-12-26, while the
+ other checks of a push end in about ten once the Rust checks run several crates at once. A long package divides into
+ parts, so none holds a leg longer. A further leg costs a setup on a machine this repository does not pay for.
  */
-export const PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
+export const PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS: number = 600_000;
 
 /**
  The time one shard spends before its first package starts: between 74 s and 104 s in the legs of runs 51682254846 and

@@ -299,6 +299,7 @@ export async function outcomeOf({
     unitTestTask,
     windowTestTask,
     testTasks,
+    lintTasks,
   } = await tools.checksOf(folder,);
   if (split && (partFiles.length === 0)) {
     return {
@@ -318,7 +319,8 @@ export async function outcomeOf({
     || (unitTestTask !== '')
     || ((typeCheckTask === '')
       && (windowTestTask === '')
-      && (testTasks.length === 0));
+      && (testTasks.length === 0)
+      && (lintTasks.length === 0));
   /**
    The builds of the workspace packages this one imports, in order.
    */
@@ -449,6 +451,7 @@ export async function outcomeOf({
     testsFirst: split ? false : own.testsRunThem,
     windowTestTask,
     testTasks,
+    lintTasks,
     tools,
     ...(split ? { unitTestFiles: partFiles, } : {}),
     ...(split && (!(work?.includesOtherWork ?? true)) ? { otherWork: false, } : {}),

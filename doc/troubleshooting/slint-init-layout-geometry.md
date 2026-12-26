@@ -133,32 +133,24 @@ It observed valid geometry at the wrong lifecycle boundary.
 
 ## Verification
 
-The executable regression is `package/music-player/desktop-app/src/ui_binding_tests.rs:150-214`.
+The original executable regression was `package/music-player/desktop-app/src/ui_binding_tests.rs:150-214` at commit
+`f36cef6b43^`.
 That file is gone:
 commit `f36cef6b43` (2026-10-11) replaced the page-tab window this regression drove,
 and `ui_binding_tests.rs` went with it.
-It creates the generated `AppWindow`,
-installs the Rust row-membership adapter,
-selects LED controls,
-loads six labels,
-shows the window,
-and confirms both wrapped-row membership and full-width plate size before and after resize.
+It created the generated `AppWindow`,
+installed the Rust row-membership adapter,
+selected LED controls,
+loaded six labels,
+showed the window,
+and confirmed both wrapped-row membership and full-width plate size before and after resize.
 
-`package/music-player/desktop-app/src/ui_binding_tests.rs` was removed on 2026-10-11 in `f36cef6b43`
-(feat(music-player-desktop-app):
-replace the page-tab window with the accepted design (cover and two-pane layouts,
-Search,
-Settings,
-template editor,
-menu,
-overlays,
-keyboard));
-no file in the working tree carries it now.
-
-Run it through the package task:
+No test in the current tree reproduces this record:
+the LED geometry and stopped Timer were removed with the page-tab redesign in `f36cef6b43`.
+The current suite runs with:
 
 ```bash
-mise run //package/music-player/desktop-app:test
+pants --no-pantsd run //package/music-player/desktop-app:test
 ```
 
 Before the deferred report tick,
@@ -170,7 +162,7 @@ caps=[(12,232), (111,232), (201,232), (12,284), (148,284), (310,284)]
 ```
 
 After the final full-width redesign,
-the same task ran 86 tests and reported 86 passed.
+the suite ran 86 tests and reported 86 passed.
 
 The testing backend's mock-time helper is a faithful seam for this consumer timer.
 `internal/backends/testing/testing_backend.rs:42-58` advances animations,
@@ -210,11 +202,16 @@ pub fn mock_elapsed_time(time_in_ms: u64) {
 
 ## Verified workaround
 
-`package/music-player/desktop-app/ui/app.slint` centralizes each cap report.
-It sends the cap's absolute position minus the control-group origin.
+The workaround below is historical:
+the LED geometry and stopped Timer were removed with the page-tab redesign in `f36cef6b43`.
+
+At commit `f36cef6b43^`,
+`package/music-player/desktop-app/ui/app.slint` centralized each cap report.
+It sent the cap's absolute position minus the control-group origin.
 This preserves local row coordinates even when the control group itself starts away from `(0,0)`.
 
-`package/music-player/desktop-app/ui/app.slint:460-488` adds one stopped `Timer` to the parent control group.
+At commit `f36cef6b43^`,
+`package/music-player/desktop-app/ui/app.slint:460-488` added one stopped `Timer` to the parent control group.
 Every geometry generation resets and starts a finite report burst.
 The timer reports after `1ms`,
 then twice more at `16ms` intervals.
@@ -223,8 +220,9 @@ and every repeated cap reports its current measured rectangle.
 The timer stops after the third pass,
 so it does not keep the render loop active.
 
-`package/music-player/desktop-app/src/ui_led_rows.rs` groups complete reports and publishes only first and last row
-membership.
+At commit `f36cef6b43^`,
+`package/music-player/desktop-app/src/ui_led_rows.rs` grouped complete reports and published
+only first and last row membership.
 That adapter file was removed by the same `f36cef6b43` (2026-10-11) redesign.
 The Slint plate does not wait for this adapter:
 it is a rounded rectangle whose width and height bind directly to the complete LED control bounds.

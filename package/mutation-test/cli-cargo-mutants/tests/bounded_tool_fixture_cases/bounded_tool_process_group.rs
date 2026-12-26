@@ -8,26 +8,13 @@
 //! assert.equal(killGroup(live), true); assert.equal(killGroup(gone), false);
 //! ```
 
-/// Import buffered line reading for the owner's ready line.
-use std::io::BufRead;
-/// Import path and file reading for fixture descendant pids.
-use std::fs;
-use std::path::{
-    Path,
-    PathBuf,
+/// Import fixture readers and process observation helpers.
+use super::support::{
+    helper_program,
+    load_fixture,
+    process_runs,
+    wait_gone,
 };
-/// Import time bounds for polling.
-use std::time::{
-    Duration,
-    Instant,
-};
-/// Import process status construction and child output pipes.
-use std::process::{
-    Command,
-    Stdio,
-};
-/// Import the Unix process-group method.
-use std::os::unix::process::CommandExt;
 /// Import fixture directory creation.
 use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_fixture_directory::BoundedToolFixture;
 /// Import process-group kill under test.
@@ -38,15 +25,28 @@ use rustix::process::{
     Signal,
     kill_process,
 };
-/// Import fixture readers and process observation helpers.
-use super::support::{
-    helper_program,
-    load_fixture,
-    process_runs,
-    wait_gone,
-};
 /// Import JSON values.
 use serde_json::Value;
+/// Import path and file reading for fixture descendant pids.
+use std::fs;
+/// Import buffered line reading for the owner's ready line.
+use std::io::BufRead;
+/// Import the Unix process-group method.
+use std::os::unix::process::CommandExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import process status construction and child output pipes.
+use std::process::{
+    Command,
+    Stdio,
+};
+/// Import time bounds for polling.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///  Kills one process directly when cleanup failed.
@@ -80,7 +80,11 @@ fn kill_alone(pid: u32) {
 fn replay_kill_group(expected: &Value) {
     let helper: PathBuf = helper_program();
     let mut command: Command = Command::new(helper);
-    command.args(["sleep", "3000"]).process_group(0).stdout(Stdio::null()).stderr(Stdio::null());
+    command
+        .args(["sleep", "3000"])
+        .process_group(0)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     let mut child: std::process::Child = command.spawn().expect("group leader starts");
     let leader: u32 = child.id();
     let killed: bool = kill_group(leader);
@@ -130,8 +134,7 @@ fn wait_pid_file(path: &Path) -> Option<u32> {
 /// ```
 fn replay_owner_killed(expected: &Value) {
     let helper: PathBuf = helper_program();
-    let fixture: BoundedToolFixture =
-        BoundedToolFixture::create().expect("fixture directory");
+    let fixture: BoundedToolFixture = BoundedToolFixture::create().expect("fixture directory");
     let mut owner_command: Command = Command::new(helper.as_path());
     owner_command
         .arg("owner-fixture")
@@ -150,8 +153,7 @@ fn replay_owner_killed(expected: &Value) {
     let descendant: Option<u32> = wait_pid_file(pid_file.as_path());
     let seen: bool = descendant.map(process_runs).unwrap_or(false);
     let _killed_owner: std::io::Result<()> = owner.kill();
-    let _waited_owner: std::io::Result<std::process::ExitStatus> =
-        owner.wait();
+    let _waited_owner: std::io::Result<std::process::ExitStatus> = owner.wait();
     let gone: bool = match descendant {
         Some(number) => {
             let ended: bool = wait_gone(number, Duration::from_secs(3));

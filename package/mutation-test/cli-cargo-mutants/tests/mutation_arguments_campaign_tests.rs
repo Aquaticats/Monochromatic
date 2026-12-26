@@ -110,10 +110,14 @@ fn check_examine(
     expected: &Value,
 ) {
     let value: Option<&str> = input.get("value").and_then(Value::as_str);
-    let outcome: Result<Value, CargoMutantsToolingError> = examine_pattern_of(value)
-        .map(Value::String);
+    let outcome: Result<Value, CargoMutantsToolingError> =
+        examine_pattern_of(value).map(Value::String);
     if expected["ok"].as_bool() == Some(true) {
-        assert_value(id, outcome.map_err(|error| return error.message().to_string()), expected);
+        assert_value(
+            id,
+            outcome.map_err(|error| return error.message().to_string()),
+            expected,
+        );
     } else {
         assert_error(id, outcome, expected);
     }
@@ -126,10 +130,14 @@ fn check_passes(
     expected: &Value,
 ) {
     let value: Option<&str> = input.get("value").and_then(Value::as_str);
-    let outcome: Result<Value, CargoMutantsToolingError> = passes_of(value)
-        .map(|passes: Passes| return Value::from(u64::from(passes.as_number())));
+    let outcome: Result<Value, CargoMutantsToolingError> =
+        passes_of(value).map(|passes: Passes| return Value::from(u64::from(passes.as_number())));
     if expected["ok"].as_bool() == Some(true) {
-        assert_value(id, outcome.map_err(|error| return error.message().to_string()), expected);
+        assert_value(
+            id,
+            outcome.map_err(|error| return error.message().to_string()),
+            expected,
+        );
     } else {
         assert_error(id, outcome, expected);
     }
@@ -151,7 +159,11 @@ fn check_timeout_and_examine(
         });
     });
     if expected["ok"].as_bool() == Some(true) {
-        assert_value(id, as_value.map_err(|error| return error.message().to_string()), expected);
+        assert_value(
+            id,
+            as_value.map_err(|error| return error.message().to_string()),
+            expected,
+        );
     } else {
         assert_error(id, as_value, expected);
     }
@@ -165,12 +177,16 @@ fn check_file_scopes(
 ) {
     let options: Vec<String> = strings(&input["options"]);
     let rules: ScopeRules = scope_rules_of(input);
-    let outcome: Result<Value, CargoMutantsToolingError> = parse_file_scopes(&options, &rules)
-        .map(|scopes| {
+    let outcome: Result<Value, CargoMutantsToolingError> =
+        parse_file_scopes(&options, &rules).map(|scopes| {
             return serde_json::to_value(scopes).expect("scopes serialize to JSON");
         });
     if expected["ok"].as_bool() == Some(true) {
-        assert_value(id, outcome.map_err(|error| return error.message().to_string()), expected);
+        assert_value(
+            id,
+            outcome.map_err(|error| return error.message().to_string()),
+            expected,
+        );
     } else {
         assert_error(id, outcome, expected);
     }
@@ -189,7 +205,11 @@ fn check_baseline_skip(
             return serde_json::to_value(arguments).expect("skip arguments serialize to JSON");
         });
     if expected["ok"].as_bool() == Some(true) {
-        assert_value(id, outcome.map_err(|error| return error.message().to_string()), expected);
+        assert_value(
+            id,
+            outcome.map_err(|error| return error.message().to_string()),
+            expected,
+        );
     } else {
         assert_error(id, outcome, expected);
     }

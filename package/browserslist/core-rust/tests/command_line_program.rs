@@ -1064,7 +1064,7 @@ mod how_fast_a_first_question_is {
     /// What:
     ///     How far the two arms of `true` may differ before the run says nothing.
     /// Why:
-    ///     The fastest turn is compared,
+    ///     A turn near the fastest is compared,
     ///     which a busy moment barely moves.
     ///     Measured 2026-12-25 (rented Google Cloud machine,
     ///     4 processors,
@@ -1384,7 +1384,7 @@ mod how_fast_a_first_question_is {
                 at_most: TURNS_AT_MOST,
             },
             Bounds {
-                figure: Figure::Fastest,
+                figure: Figure::NearFastest,
                 most_times: MOST_TIMES_DOING_NOTHING,
                 most_control_spread: MOST_SPREAD_OF_TRUE,
             },

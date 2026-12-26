@@ -431,6 +431,7 @@ export async function jobFilesOf({
         return [
           target.typeCheckTask,
           target.unitTestTask,
+          ...target.lintTasks,
         ].filter(function isRun(task: string,): boolean {
           return task !== '';
         },);

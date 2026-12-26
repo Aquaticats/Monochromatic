@@ -255,6 +255,9 @@ catalogs:
     atomically:
       specifier: '>=2.1.1'
       version: 2.1.1
+    aws4fetch:
+      specifier: '>=1.0.20'
+      version: 1.0.20
     browserslist:
       specifier: '>=4.30.0'
       version: 4.30.0
@@ -4160,6 +4163,12 @@ importers:
       '@optique/run':
         specifier: 'catalog:'
         version: 1.4.0
+      aws4fetch:
+        specifier: 'catalog:'
+        version: 1.0.20
+      fast-xml-parser:
+        specifier: '>=5.7.0'
+        version: 5.12.2
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
@@ -10118,6 +10127,9 @@ packages:
   atomically@2.1.1:
     resolution: {integrity: sha512-P4w9o2dqARji6P7MHprklbfiArZAWvo07yW7qs3pdljb3BWr12FIB7W+p0zJiuiVsUpRO0iZn1kFFcpPegg0tQ==, tarball: https://registry.npmjs.org/atomically/-/atomically-2.1.1.tgz}
 
+  aws4fetch@1.0.20:
+    resolution: {integrity: sha512-/djoAN709iY65ETD6LKCtyyEI04XIBP5xVvfmNxsEP0uJB5tyaGBztSryRr4HqMStr9R06PisQE7m9zDTXKu6g==, tarball: https://registry.npmjs.org/aws4fetch/-/aws4fetch-1.0.20.tgz}
+
   b4a@1.9.1:
     resolution: {integrity: sha512-wQ4kgHP47WD4hWCOU8O5F+uqRpalCJLHxWmuY8KSjg2TttSIe7UP/MRvXHQi7jiV5B6N0aVWnMEZed0rDYtGdg==, tarball: https://registry.npmjs.org/b4a/-/b4a-1.9.1.tgz}
     peerDependencies:
@@ -14256,6 +14268,8 @@ snapshots:
     dependencies:
       stubborn-fs: 2.0.0
       when-exit: 2.1.5
+
+  aws4fetch@1.0.20: {}
 
   b4a@1.9.1: {}
 

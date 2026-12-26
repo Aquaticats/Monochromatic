@@ -1661,6 +1661,40 @@ Why,
 and what was measured:
 `doc/decision/music-player-windows-linkers.md`.
 
+### The sound output thread's priority
+
+On Windows the thread cpal creates for WASAPI asks Windows' Multimedia Class Scheduler Service
+(MMCSS) for the "Pro Audio" task once,
+from inside its first callback (`src/sound_output_thread_priority.rs`).
+The request is our own call through the `windows` crate the app already uses (`Win32_System_Threading`),
+not cpal's `realtime` feature (**Written by Claude**):
+
+- `realtime` adds the `audio_thread_priority` crate,
+  whose MPL-2.0 license is accepted by `about.toml`,
+  and on Windows it asks MMCSS for the "Audio" task through `avrt.dll`.
+  On refusal cpal falls back to `SetThreadPriority(THREAD_PRIORITY_TIME_CRITICAL)`,
+  not to the normal priority the player has today,
+  and cpal receives the task handle and drops it without calling `AvRevertMmThreadCharacteristics` when the thread ends.
+  cpal has no realtime gate for macOS,
+  because CoreAudio supplies its own real-time render thread,
+  and the feature would also enable `alsa-sys` for cpal's Linux/BSD builds.
+  Enabling it only on the Windows target would avoid new crates on Linux and macOS,
+  but would still keep the refusal fallback,
+  the lost revert and the "Audio" task.
+- Our call costs three lines in `output_cpal.rs` and one small module,
+  uses no new crate on any target,
+  asks for the "Pro Audio" task (High scheduling category,
+  23-26),
+  and reverts the task on the same callback thread when cpal drops the callback closure at the end of the stream.
+  A refusal logs one line and leaves the thread at the ordinary priority it has today;
+  playback never fails because of the request.
+
+The measuring threads and the decoder keep the priority they already have.
+Linux's PipeWire output is unchanged,
+and macOS keeps CoreAudio's real-time render thread.
+Every newly opened stream builds a fresh callback closure on a new thread,
+so a pulled-out output and a changed default output ask for the priority again when their new output opens.
+
 ### Installing with the setup file
 
 Download `music-player-<version>-windows-x64-setup.exe`,
@@ -1872,7 +1906,8 @@ gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
 Both jobs call the same `music-player-desktop` action with `tests_only`,
 so the Windows tests still go through `music-player-windows-tests` and the macOS tests keep their one set of steps.
 A new run for the same branch cancels the older one.
-The Windows job uses `nscloud-windows-2022-amd64-8x16`:
+By hand,
+the Windows job uses `nscloud-windows-2022-amd64-8x16`:
 it took 7.87 job minutes where the machine with 16 processors took 7.23 for twice the units,
 in one measurement each
 (**Written by Claude**,
@@ -1886,7 +1921,12 @@ Branch runs restore and save none;
 main saves,
 as `doc/decision/ci-caching.md` requires.
 The workflow reads `contents` only and uses no secret.
-Which push-check paths would start it is proposed in
+
+No push starts these tests.
+Each night they run on `main` when something they read changed since their last green night,
+as the check `music-player-desktop-tests` of `.github/workflows/push-checks.yml`.
+At night the Windows job takes GitHub's `windows-2025` and the Mac job stays on Namespace.
+What the check reads is listed in
 [the planning record](../../../doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md).
 
 ## Taskbar progress

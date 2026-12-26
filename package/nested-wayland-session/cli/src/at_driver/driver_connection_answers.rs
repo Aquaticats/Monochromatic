@@ -3,8 +3,6 @@
 //! The compositor thread never writes to a client socket directly;
 //! every answer is queued for the connection's writer thread.
 
-/// Warning logging for an unreachable connection queue.
-use tracing::warn;
 /// The root AT Driver value holding connection queues.
 use super::AtDriver;
 /// The response builder and unknown-error code.
@@ -13,6 +11,8 @@ use super::answers_and_events::error_response;
 use super::at_driver_commands::ERROR_UNKNOWN_ERROR;
 /// The outbound message type.
 use super::loopback_listener_and_connections::Outbound;
+/// Warning logging for an unreachable connection queue.
+use tracing::warn;
 
 /// Closes the session connection and removes the active session after a helper failure.
 ///
@@ -91,10 +91,6 @@ pub(super) fn send_error_from_anyhow(
     send_text(
         driver,
         connection,
-        error_response(
-            Some(id),
-            ERROR_UNKNOWN_ERROR,
-            &format!("{error:#}"),
-        ),
+        error_response(Some(id), ERROR_UNKNOWN_ERROR, &format!("{error:#}")),
     );
 }

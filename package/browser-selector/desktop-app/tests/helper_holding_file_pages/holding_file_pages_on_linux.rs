@@ -25,6 +25,17 @@ use browser_selector_shared_by_client_and_server::file_pages_asked_of_a_helper::
     read_answers,
     write_request,
 };
+/// The kernel's page size.
+/// What:
+///     `rustix::param::page_size` answers one page's byte length.
+/// Why:
+///     The refused-lock test gives the helper a limit of one page.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No Node equivalent: `os.constants` has no page size.
+/// ```
+use rustix::param::page_size;
 /// The standard library's input and output.
 /// What:
 ///     `io` carries `Error` and `Result`;
@@ -123,17 +134,6 @@ use std::time::Duration;
 /// // Built in, so there is nothing to import: `performance.now()`.
 /// ```
 use std::time::Instant;
-/// The kernel's page size.
-/// What:
-///     `rustix::param::page_size` answers one page's byte length.
-/// Why:
-///     The refused-lock test gives the helper a limit of one page.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No Node equivalent: `os.constants` has no page size.
-/// ```
-use rustix::param::page_size;
 
 /// The helper program Cargo built for these tests.
 /// What:
@@ -253,7 +253,8 @@ fn start_helper(lock_limit: Option<u64>) -> HelperConversation {
 fn ask(
     helper: &mut HelperConversation,
     ranges: &[FileRangeToHold],
-) -> Vec<browser_selector_shared_by_client_and_server::file_pages_asked_of_a_helper::FileRangeAnswer> {
+) -> Vec<browser_selector_shared_by_client_and_server::file_pages_asked_of_a_helper::FileRangeAnswer>
+{
     // What:     `helper.stdin.as_mut().expect(...)` takes the open request pipe from its slot, lent to write;
     //           `write_request(stdin, ranges)` writes the request and `.flush()` sends it.
     // Why:      The helper sleeps in a read until the whole request arrives.

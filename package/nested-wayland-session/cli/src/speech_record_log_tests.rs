@@ -153,9 +153,7 @@ fn delivered_text_is_cleaned_to_the_spoken_words() {
         "ampersand & alone"
     );
     assert_eq!(
-        clean_delivered_text(
-            "<speak><mark name=\"0:3\"/>Yes <mark name=\"4:10\"/>button</speak>",
-        ),
+        clean_delivered_text("<speak><mark name=\"0:3\"/>Yes <mark name=\"4:10\"/>button</speak>",),
         "Yes button",
     );
 }

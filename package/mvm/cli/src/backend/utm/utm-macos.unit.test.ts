@@ -44,6 +44,7 @@ import {
   MACOS_MAX_VCPUS,
   readHostNotes,
   utmBackend,
+  utmScreenshot,
 } from '../../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -393,6 +394,59 @@ await describe({
           expect(macosHelperProcessPath(notes[0]?.folder ?? '',),).toContain('guest-process',);
           expect(macosBaseBundle(),).toBe(world.baseBundle,);
           await utmBackend.destroy({ by: 'name', word: 'mac-cut', },);
+        },);
+      },
+    },),
+    it({
+      name: 'does not take a picture of a macOS machine, naming what the framework offers',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await utmBackend.create({
+            host: world.alias,
+            image: 'macos',
+            memoryGiB: 2,
+            name: 'mac-shot',
+            vcpus: 2,
+          },);
+          const out = join(world.state, 'mac-shot.png',);
+          let shot: unknown;
+          try {
+            await utmScreenshot({ file: out, name: 'mac-shot', },);
+          }
+          catch (error: unknown) {
+            shot = error;
+          }
+          expect(String(shot,),).toContain('does not take a picture of macOS machine',);
+          expect(String(shot,),).toContain('VZVirtualMachineView',);
+          expect(await pathStands(out,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'mac-shot', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses --network none on a macOS machine, naming the virtio socket and its guest requirement',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          let net: unknown;
+          try {
+            await utmBackend.create({
+              host: world.alias,
+              image: 'macos',
+              memoryGiB: 2,
+              name: 'mac-none',
+              network: 'none',
+              vcpus: 2,
+            },);
+          }
+          catch (error: unknown) {
+            net = error;
+          }
+          expect(String(net,),).toContain('does not make a macos machine with --network none yet',);
+          expect(String(net,),).toContain('VZVirtioSocketDevice',);
+          expect(String(net,),).toContain('VZVirtualMachineConfiguration',);
+          expect(String(net,),).toContain('no machine was made',);
         },);
       },
     },),

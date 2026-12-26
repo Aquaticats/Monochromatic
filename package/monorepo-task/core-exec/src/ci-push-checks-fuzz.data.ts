@@ -48,8 +48,12 @@ export const FUZZ_TASK_EXEMPTIONS: readonly FuzzTaskExemption[] = [
 export const FUZZ_TASK_NEEDS: readonly ContainerTestNeed[] = [
   {
     of: 'package/forbidden-strings/cli.fuzz',
-    needs: ['tool:cargo-fuzz',],
-    reason: 'its smoke task runs cargo fuzz over the sidecar\'s targets',
+    needs: [
+      'tool:cargo-fuzz',
+      'tool:cargo-shadow',
+    ],
+    reason: 'its smoke tasks run cargo fuzz over the sidecar\'s targets, and the one in a container records through '
+      + 'cargo-shadow first',
   },
   {
     of: 'package/forbidden-strings/core.fuzz',

@@ -50,9 +50,7 @@ fn captured_environment_cases_match_the_fixture() {
         let id: &str = text_field(row, "id");
         let function: &str = text_field(row, "function");
         let input: &Value = row.get("input").expect("environment row input");
-        let expected: &Value = row
-            .get("expected")
-            .expect("environment row expected");
+        let expected: &Value = row.get("expected").expect("environment row expected");
         let expected_value: &Value = expected
             .get("value")
             .expect("environment row expected value");
@@ -63,10 +61,8 @@ fn captured_environment_cases_match_the_fixture() {
                         .get("optionsInput")
                         .expect("build environment options input"),
                 );
-                let actual: Vec<String> = build_unit_environment(
-                    &options,
-                    text_field(input, "tag"),
-                );
+                let actual: Vec<String> =
+                    build_unit_environment(&options, text_field(input, "tag"));
                 let actual_value: Value = Value::Array(
                     actual
                         .into_iter()
@@ -76,19 +72,12 @@ fn captured_environment_cases_match_the_fixture() {
                 assert_eq!(&actual_value, expected_value, "{id}: entries differ");
             }
             "inspectionEnvironment" => {
-                let options = options_of(
-                    input
-                        .get("optionsInput")
-                        .expect("inspection options input"),
-                );
-                let runtime_directory: Option<&str> = input
-                    .get("runtimeDirectory")
-                    .and_then(Value::as_str);
-                let actual = inspection_environment(
-                    &options,
-                    text_field(input, "tag"),
-                    runtime_directory,
-                );
+                let options =
+                    options_of(input.get("optionsInput").expect("inspection options input"));
+                let runtime_directory: Option<&str> =
+                    input.get("runtimeDirectory").and_then(Value::as_str);
+                let actual =
+                    inspection_environment(&options, text_field(input, "tag"), runtime_directory);
                 assert_eq!(
                     environment_json(&actual),
                     *expected_value,
@@ -96,15 +85,11 @@ fn captured_environment_cases_match_the_fixture() {
                 );
             }
             "imageReferenceOf" => {
-                let actual: String = image_reference_of(
-                    text_field(input, "repository"),
-                    text_field(input, "tag"),
-                );
+                let actual: String =
+                    image_reference_of(text_field(input, "repository"), text_field(input, "tag"));
                 assert_eq!(
                     actual.as_str(),
-                    expected_value
-                        .as_str()
-                        .expect("reference expected text"),
+                    expected_value.as_str().expect("reference expected text"),
                     "{id}: reference differs"
                 );
             }

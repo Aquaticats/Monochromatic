@@ -13,10 +13,23 @@
 //! import { killGroup, watchGroup, unwatchGroup } from './fixture-process-group.ts';
 //! ```
 
+/// Import the missing-process error number.
+use rustix::io::Errno;
+/// Import process ids,
+/// signals and process-group signals.
+use rustix::process::{
+    Pid,
+    Signal,
+    kill_process_group,
+};
+/// Import the set of watched groups for the reaper loop.
+use std::collections::HashSet;
 /// Import the standard input reader for the reaper child.
 use std::io::BufRead;
 /// Import line writing for the reaper's standard input.
 use std::io::Write;
+/// Import the Unix process-group method for the reaper child.
+use std::os::unix::process::CommandExt;
 /// Import path types for locating the reaper executable.
 use std::path::{
     Path,
@@ -28,25 +41,12 @@ use std::process::{
     Command,
     Stdio,
 };
-/// Import the Unix process-group method for the reaper child.
-use std::os::unix::process::CommandExt;
 /// Import the global cell and lock for the one reaper.
 use std::sync::{
     Mutex,
     MutexGuard,
     OnceLock,
 };
-/// Import the set of watched groups for the reaper loop.
-use std::collections::HashSet;
-/// Import process ids,
-/// signals and process-group signals.
-use rustix::process::{
-    Pid,
-    Signal,
-    kill_process_group,
-};
-/// Import the missing-process error number.
-use rustix::io::Errno;
 /// Import structured diagnostics for a reaper that cannot run.
 use tracing::warn;
 

@@ -36,6 +36,8 @@ import {
   packageTestWorksOfSelection,
   PACKAGE_PART_TARGET_MILLISECONDS,
   PACKAGE_TESTS_RUNNER_PROCESSORS,
+  PACKAGE_TESTS_SETUP_MILLISECONDS,
+  PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
   PART_LIMIT_MILLISECONDS,
   partitionOfPackageTestFiles,
   partitionProblemsOf,
@@ -697,9 +699,10 @@ await describe({
               files: ['src/a.unit.test.ts', 'src/b.unit.test.ts', 'src/c.unit.test.ts',],
             },);
             /**
-             Parts of half the usual size, so one machine has room for more than one of them.
+             Parts of a little more than half of what one machine has time for. A part filled to three quarters then leaves
+             room for a second one beside it and none for a third.
              */
-            const targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS / 2;
+            const targetMilliseconds = (PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS - PACKAGE_TESTS_SETUP_MILLISECONDS) * 0.6;
             /**
              Each file's measured time.
              */

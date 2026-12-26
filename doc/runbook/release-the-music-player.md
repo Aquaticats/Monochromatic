@@ -38,6 +38,9 @@ checksums,
 attestations and GitHub pre-release stay as for any version.
 It leaves no Flatpak repository update,
 and an existing tag still skips it without failing.
+So whoever installs an alpha's Flatpak file sees `flatpak update` refuse the older version of the repository
+("Update is older than current version")
+and stays on the alpha until the next plain version is published.
 
 ## Default release path
 
@@ -1512,6 +1515,71 @@ No owner assessment of the published version is recorded.
 [platforms-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237
 [release-0200]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.0
 [verify-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51962150942
+
+### Published Music Player 0.2.1-alpha.1 (2026-12-26T10:24:22-05:00)
+
+The first alpha of the player,
+[0.2.1-alpha.1][release-021a1],
+came out by the push of its version (`a033c35d17d`,
+[run][platforms-021a1]).
+**Written by Claude:**
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+The run took 33 minutes from the push to the page.
+It left out the tests,
+the Android checks,
+the speed check and the upload to the Flatpak repository,
+as an alpha does.
+The slowest build was Linux ARM64 with 29 minutes;
+the Mac file took 3.
+
+An alpha has no `verify-published`,
+so the files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.1`;
+- the Android file has the certificate of 0.2.0 and the code 20101,
+  above its 20099,
+  so Android takes it as an update;
+- the page is marked as a pre-release and shows the changelog.
+
+The Flatpak file installs and starts on a rented Ubuntu machine.
+`flatpak update` keeps the alpha and ends with an error there,
+"Update is older than current version",
+because the player's repository still serves 0.2.0.
+
+[platforms-021a1]: https://github.com/Aquaticats/Monochromatic/actions/runs/51963880980
+[release-021a1]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.1
+
+### Published Music Player 0.2.1-alpha.2 (2026-12-26T15:49:43-05:00)
+
+[0.2.1-alpha.2][release-021a2] came out by the merge of its version (`82226990491`,
+[run][platforms-021a2]),
+32 minutes after the push.
+**Written by Claude:**
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+Before the merge the whole Android check passed on the commit of the version,
+with the desktop app's last change in it.
+The files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.2`;
+- the Android file has the certificate of 0.2.0 and the code 20102;
+- the page is marked as a pre-release and shows the changelog,
+  and the READMEs,
+  the changelog and the help page answer at the tag.
+
+It is installed nowhere.
+The Flatpak file was not tried again:
+its packaging and the release workflow are those of the first alpha.
+
+[platforms-021a2]: https://github.com/Aquaticats/Monochromatic/actions/runs/52002992157
+[release-021a2]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.2
 
 ## Limits of platform testing
 

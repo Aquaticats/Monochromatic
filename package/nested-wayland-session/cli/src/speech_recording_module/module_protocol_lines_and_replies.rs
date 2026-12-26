@@ -103,7 +103,9 @@ pub(super) fn start_stdin_line_reader() -> Result<mpsc::Receiver<std::io::Result
 /// # Errors
 ///
 /// Fails when reading stdin reported an error.
-pub(super) fn receive_line(receiver: &mpsc::Receiver<std::io::Result<String>>) -> Result<Option<String>> {
+pub(super) fn receive_line(
+    receiver: &mpsc::Receiver<std::io::Result<String>>
+) -> Result<Option<String>> {
     return match receiver.recv() {
         Ok(Ok(line)) => Ok(Some(line)),
         Ok(Err(error)) => Err(error).context("reading a speech-dispatcher module command"),
@@ -124,7 +126,9 @@ pub(super) fn receive_line(receiver: &mpsc::Receiver<std::io::Result<String>>) -
 /// # Errors
 ///
 /// Fails on a stdin error or an unexpected end of pipe before the terminator.
-pub(super) fn read_parameter_block(receiver: &mpsc::Receiver<std::io::Result<String>>) -> Result<Vec<String>> {
+pub(super) fn read_parameter_block(
+    receiver: &mpsc::Receiver<std::io::Result<String>>
+) -> Result<Vec<String>> {
     let mut parameters: Vec<String> = Vec::new();
     loop {
         let Some(line) = receive_line(receiver)? else {
@@ -153,7 +157,9 @@ pub(super) fn read_parameter_block(receiver: &mpsc::Receiver<std::io::Result<Str
 /// # Errors
 ///
 /// Fails on a stdin error or an unexpected end of pipe before the terminator.
-pub(super) fn read_message_text(receiver: &mpsc::Receiver<std::io::Result<String>>) -> Result<String> {
+pub(super) fn read_message_text(
+    receiver: &mpsc::Receiver<std::io::Result<String>>
+) -> Result<String> {
     let mut text = String::new();
     loop {
         let Some(line) = receive_line(receiver)? else {

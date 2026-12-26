@@ -295,9 +295,7 @@ impl AudibleSpeechService {
     pub(crate) fn connect(configuration_text: &str) -> Result<Self> {
         let address = with_message(
             SpeechServiceAddress::parse_configuration_text(configuration_text),
-            format_args!(
-                "parsing the {USER_SPEECH_SERVICE_LABEL} address {configuration_text:?}"
-            ),
+            format_args!("parsing the {USER_SPEECH_SERVICE_LABEL} address {configuration_text:?}"),
         )?;
         let stream = connect_stream(&address)?;
         let reader = BufReader::new(stream);
@@ -404,9 +402,7 @@ impl AudibleSpeechService {
                 ),
             )?;
             if bytes_read == 0 {
-                bail!(
-                    "the {USER_SPEECH_SERVICE_LABEL} at {description} closed the connection"
-                );
+                bail!("the {USER_SPEECH_SERVICE_LABEL} at {description} closed the connection");
             }
             let trimmed = line.trim_end_matches(['\r', '\n']);
             let bytes = trimmed.as_bytes();

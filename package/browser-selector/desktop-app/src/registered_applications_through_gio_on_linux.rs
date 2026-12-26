@@ -162,7 +162,10 @@ impl RegisteredApplication {
         // this.application.launchUris([address]);
         // ```
         let application = app_info_with_identifier(&self.identifier).ok_or_else(|| {
-            return anyhow::anyhow!("The application {} is no longer registered.", self.identifier);
+            return anyhow::anyhow!(
+                "The application {} is no longer registered.",
+                self.identifier
+            );
         })?;
         application.launch_uris(&[address], gio::AppLaunchContext::NONE)?;
         // What:     `if let Ok(bus) = ...` runs the block only when the session bus could be reached.

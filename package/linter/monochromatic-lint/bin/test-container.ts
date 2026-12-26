@@ -12,8 +12,15 @@ import {
 } from 'node:fs/promises';
 import {
   join,
+  relative,
   resolve,
+  sep,
 } from 'node:path';
+
+import {
+  diskCrateRepository,
+  pathDependencyClosureOfCrate,
+} from '../../../container-limit/core/src/crate-path-dependency-mounts.ts';
 
 import {
   diskWeightArguments,
@@ -118,6 +125,87 @@ async function buildAndRun({
     }),
   );
   /**
+   Repository root above the package folder.
+   */
+  const repositoryRoot = resolve(
+    source,
+    '../../..',
+  );
+  /**
+   Repository files read from the checkout.
+   */
+  const repository = diskCrateRepository({ root: repositoryRoot, },);
+  /**
+   Relative path from the repository root to the crate folder.
+   */
+  const relativeFolder = relative(
+    repositoryRoot,
+    source,
+  );
+  /**
+   Repository-relative folder of the crate under test, with `/` separators.
+   */
+  const crateFolder = relativeFolder.replaceAll(
+    sep,
+    '/',
+  );
+  /**
+   Files a path-dependency crate brings into the test context.
+   */
+  const dependencyFiles = [
+    'Cargo.toml',
+    'Cargo.lock',
+    'build.rs',
+    'src',
+    'tests',
+    'fixtures',
+    'data',
+    '.cargo',
+    'README.md',
+    'LICENSES',
+  ];
+  /**
+   Containerfile lines that copy path-dependency crates into the image.
+   */
+  const dependencyCopyLines: string[] = [];
+  /**
+   Copies of path-dependency crates still to finish.
+   */
+  const dependencyCopies: Promise<void>[] = [];
+  for (const dependency of pathDependencyClosureOfCrate({
+    crate: crateFolder,
+    repository,
+  })) {
+    if ((dependency === '')
+      || (dependency === 'package/linter/monochromatic-lint')
+      || (dependency === 'package/jsonc-edit/core-rust')) continue;
+    /**
+     Host folder of the dependency package.
+     */
+    const dependencySource = join(
+      repositoryRoot,
+      dependency,
+    );
+    for (const name of dependencyFiles.filter(function present(file) {
+      return repository.hasFile(`${dependency}/${file}`,);
+    },)) {
+      dependencyCopies.push(cp(
+        join(
+          dependencySource,
+          name,
+        ),
+        join(
+          context,
+          dependency,
+          name,
+        ),
+        { recursive: true, },
+      ),);
+    }
+    dependencyCopyLines.push(`COPY ${dependency} /work/${dependency}`);
+  }
+  await Promise.all(dependencyCopies,);
+  /**
    Where `cargo vendor` places the dependency sources inside the context.
    */
   const vendorPath = join(
@@ -187,12 +275,15 @@ async function buildAndRun({
   /**
    Text of the test image's Containerfile, refused before podman reads it when its base is pinned.
    */
-  const containerfile = await readFile(
+  const containerfile = (await readFile(
     join(
       source,
       'test.Containerfile',
     ),
     'utf8',
+  )).replace(
+    '\nWORKDIR ',
+    `${dependencyCopyLines.length === 0 ? '' : `\n${dependencyCopyLines.join('\n',)}`}\nWORKDIR `,
   );
   refusePinnedBase({
     containerfile: 'test.Containerfile',

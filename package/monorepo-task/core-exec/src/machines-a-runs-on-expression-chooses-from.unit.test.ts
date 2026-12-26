@@ -11,7 +11,42 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
+import {
+  machinesChosenBy,
+  matrixKeysChosenBetween,
+} from './machines-a-runs-on-expression-chooses-from-fixture.ts';
+
+await describe({
+  name: matrixKeysChosenBetween.name,
+  children: [
+    it({
+      name: 'reads both keys, inside fromJSON or not',
+      fn: async () => {
+        expect(matrixKeysChosenBetween(`\${{ (vars.ON == 'true') && matrix.runner || fromJSON(matrix.preferred) }}`,),)
+          .toStrictEqual([
+            'runner',
+            'preferred',
+          ],);
+        expect(matrixKeysChosenBetween(`\${{ (a) && matrix.one || matrix.other }}`,),).toStrictEqual([
+          'one',
+          'other',
+        ],);
+      },
+    },),
+    it({
+      name: 'gives none when a machine comes from elsewhere, for more than two machines and without a condition',
+      fn: async () => {
+        for (const other of [
+          'ubuntu-latest',
+          `\${{ matrix.runner }}`,
+          `\${{ (a) && matrix.runner || 'ubuntu-latest' }}`,
+          `\${{ (a) && matrix.one || matrix.two || matrix.three }}`,
+          `\${{ a && matrix.one || matrix.two }}`,
+        ]) expect(matrixKeysChosenBetween(other,),).toStrictEqual([],);
+      },
+    },),
+  ],
+},);
 
 await describe({
   name: machinesChosenBy.name,

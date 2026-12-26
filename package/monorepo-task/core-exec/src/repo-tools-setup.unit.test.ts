@@ -19,9 +19,14 @@ import {
   readdir,
   readFile,
   readlink,
+  stat,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   NPM_PROGRAM_CALLS_FILE_SUFFIX,
@@ -300,6 +305,75 @@ async function hasRecord(
   },
 ): Promise<boolean> {
   return (await readdir(records,)).includes(name,);
+}
+
+/**
+ Links a program this machine has into a folder, so a step given a PATH of that folder and its stand-ins can still start
+ it.
+
+ @param name - Program name to find in this process's PATH
+
+ @param folder - Folder to link it into
+
+ @throws When no folder of this process's PATH holds an executable of that name
+
+ @example
+ ```ts
+ await linkProgramFromPath({ name: 'tar', folder: privateBin, },);
+ ```
+ */
+async function linkProgramFromPath({
+  name,
+  folder,
+}: {
+  readonly name: string;
+  readonly folder: string;
+},): Promise<void> {
+  /**
+   The folders this process's PATH lists, in order.
+   */
+  const pathFolders = (process.env.PATH ?? '')
+    .split(':',)
+    .filter(function nonEmpty(pathFolder: string,): boolean {
+      return pathFolder !== '';
+    },);
+  /**
+   The executable of that name in each folder, or the empty string where that folder has none.
+   */
+  const candidates = await Promise.all(pathFolders.map(async function executableIn(pathFolder: string,): Promise<string> {
+    /**
+     The candidate path in one folder.
+     */
+    const candidate = join(
+      pathFolder,
+      name,
+    );
+    /**
+     What the path is, or nothing when it is absent.
+     */
+    const metadata = await stat(
+      candidate,
+      { throwIfNoEntry: false, },
+    );
+    if ((metadata?.isFile() !== true) || ((metadata.mode & 0o111) === 0)) return '';
+    return candidate;
+  },),);
+  /**
+   The first executable this PATH holds.
+   */
+  const program = candidates.find(function present(candidate: string,): boolean {
+    return candidate !== '';
+  },);
+  if (program === undefined) {
+    throw new Error(`cannot find ${name} on PATH to link for this test`,);
+  }
+  await symlink(
+    program,
+    join(
+      folder,
+      name,
+    ),
+  );
 }
 
 /**
@@ -770,7 +844,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, slint-viewer, nextest, cargo-fuzz, cargo-about, caddy, pagefind, agent-browser, electron, uv, zig, zizmor, age, sops, bun, dprint, nested-wayland-session, ripgrep.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, slint-viewer, nextest, cargo-fuzz, cargo-about, caddy, pagefind, agent-browser, electron, uv, zig, zizmor, age, sops, bun, dprint, nested-wayland-session, ripgrep, pwsh.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -1255,6 +1329,109 @@ await describe({
     },),
 
     //endregion uv, whose archive holds its program inside a folder
+
+    //region pwsh, which GitHub runners already have
+
+    it({
+      name: 'installs pwsh from its archive row with the DLLs beside it, because async-prompt tests start it',
+      fn: async function installsPwsh() {
+        await using fixture = await createStepFixture();
+        /**
+         The archive as PowerShell publishes it: its program and DLLs flat at the archive root.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'pwsh-linux-x64.tar.gz',
+          top: '',
+          members: {
+            pwsh: releaseProgramSource(),
+            'System.Management.Automation.dll': '// the DLL PowerShell loads beside its program',
+          },
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              pwsh: {
+                version: '7.7.1',
+                bins: ['pwsh',],
+                artifacts: {
+                  'linux-x64': {
+                    url: 'https://example.invalid/pwsh-x64.tar.gz',
+                    sha256: archive.sha256,
+                  },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/pwsh-x64.tar.gz', status: 200, bodyFile: archive.path, },
+        ],);
+        /**
+         A folder with only the system programs the step starts, so a host's own pwsh is not on this run's PATH.
+         */
+        const systemPrograms = join(
+          fixture.root,
+          'system-programs-for-pwsh',
+        );
+        await mkdir(
+          systemPrograms,
+          { recursive: true, },
+        );
+        await Promise.all([
+          'tar',
+          'gzip',
+          'sha256sum',
+        ].map(async function link(name: string,) {
+          await linkProgramFromPath({
+            name,
+            folder: systemPrograms,
+          },);
+        },),);
+        const run = await runSetup({
+          fixture,
+          tools: 'pwsh',
+          platform: 'Linux-X64',
+          extra: {
+            PATH: `${join(
+              dirname(fixture.records,),
+              'programs',
+            )}:${systemPrograms}`,
+          },
+        },);
+        expect(run.stderr,).toBe('',);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('pwsh 1.2.3-fake\n',);
+        expect(
+          (await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),)).toSorted(),
+        ).toEqual([
+          'System.Management.Automation.dll',
+          'pwsh',
+        ],);
+        expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+        expectNoSecret(run,);
+      },
+    }),
+    it({
+      name: 'skips downloading pwsh when the runner already has it on PATH, so a GitHub machine downloads nothing',
+      fn: async function skipsPwshAlreadyPresent() {
+        await using fixture = await createStepFixture();
+        await fixture.writeProgram({
+          name: 'pwsh',
+          source: 'console.log(\'pwsh 7.4.0-host\');',
+        },);
+        const run = await runSetup({ fixture, tools: 'pwsh', platform: 'Linux-X64', },);
+        expect(run.stderr,).toBe('',);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('repo-tools-setup: pwsh is already on PATH, so it is not downloaded\n',);
+        expect(run.stdout,).not.toContain('pwsh 7.4.0-host',);
+        expect(await hasRecord({ records: fixture.records, name: 'curl-calls.jsonl', },),).toBe(false,);
+        expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+        expectNoSecret(run,);
+      },
+    }),
+
+    //endregion pwsh, which GitHub runners already have
 
     //region age and sops, which the encrypted-file tests start
 

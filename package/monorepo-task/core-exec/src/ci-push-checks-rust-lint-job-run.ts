@@ -12,375 +12,154 @@
  @module
  */
 
-import { join, } from 'node:path';
+import {
+  availableParallelism,
+  totalmem,
+} from 'node:os';
 
 import {
-  runStreamed,
-  type PackageTestRun,
-} from './ci-push-checks-package-tests-task.ts';
+  CRATE_PROGRESS_INTERVAL_MILLISECONDS,
+  CRATE_TIME_RAN_OUT_REASON,
+  runCratesInBoundedPool,
+} from './ci-push-checks-rust-crates-at-once.ts';
 import {
-  findingsOfOutput,
-  problemOfRun,
-} from './ci-push-checks-rust-lint-job-findings.ts';
+  type CrateBuildReader,
+  type CrateFetcher,
+  type CrateLintOutcome,
+  type CrateTaskRunner,
+  fetchCrate,
+  outcomeOf,
+  runPantsTask,
+  type ShardTools,
+} from './ci-push-checks-rust-lint-one-crate.ts';
 import {
   otherSystemLintsOfCrate,
   type CrateOtherSystemReader,
 } from './ci-push-checks-rust-lint-job-other-systems.ts';
 import {
-  crateBuildText,
-  crateLintTargetsOf,
-} from './ci-push-checks-rust-lint-job-targets.ts';
-import {
   runCrateCargo,
-  runOtherSystemLints,
   type CrateCargoRunner,
 } from './ci-push-checks-rust-lint-job-other-system-runs.ts';
-import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
+import { crateBuildText, } from './ci-push-checks-rust-lint-job-targets.ts';
 import {
   RUST_JOB_PREREQUISITES,
   type RustJobPrerequisite,
 } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import {
-  runProgram,
   say,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
-import {
-  PANTS_PROGRAM,
-  pantsExportCodegenArgsOf,
-} from './pants-task-invocation.ts';
 import * as measuredTime from './ci-push-checks-measured-time.ts';
 import * as rustTimes from './ci-push-checks-rust-lint-times.data.ts';
 
+export type {
+  CrateBuildReader,
+  CrateFetcher,
+  CrateLintOutcome,
+  CrateTaskRunner,
+} from './ci-push-checks-rust-lint-one-crate.ts';
+
 //region Constants
-
-/**
- How many of one crate's findings the run's last lines repeat.
- */
-const REPEATED_FINDING_LIMIT = 3;
-
-
 
 /**
  How many milliseconds one second holds.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
 
-
 //endregion Constants
 
-//region What a run answers
+//region The pool's seams
 
 /**
- What became of one crate of a shard.
- */
-export type CrateLintOutcome = {
-  /**
-   The crate folder.
-   */
-  readonly folder: string;
-  /**
-   Whether its targets passed, one of them failed, or none was run.
-   */
-  readonly verdict: 'passed' | 'failed' | 'not-looked-at';
-  /**
-   Why it is red, one line a problem, or none for a pass.
-   */
-  readonly problems: readonly string[];
-  /**
-   The tasks that did not pass, which a person runs again to see them.
-   */
-  readonly failedTasks: readonly string[];
-  /**
-   The command lines of the runs for another system that did not pass.
-   */
-  readonly failedCommands: readonly string[];
-  /**
-   How many findings its targets printed.
-   */
-  readonly findingCount: number;
-  /**
-   The first findings, each as its message and where it is.
-   */
-  readonly findings: readonly string[];
-  /**
-   How long it took, in milliseconds.
-   */
-  readonly milliseconds: number;
-};
-
-/**
- Fetches one crate's locked dependencies and answers Cargo's exit status.
- */
-export type CrateFetcher = (request: {
-  readonly folder: string;
-  readonly cwd: string;
-},) => Promise<number>;
-
-/**
- Runs one task through Pants.
- */
-export type CrateTaskRunner = (request: {
-  readonly task: string;
-  readonly cwd: string;
-  readonly limitMilliseconds?: number;
-},) => Promise<PackageTestRun>;
-
-/**
- Reads one crate's `BUILD` file, or an empty string when it has none.
- */
-export type CrateBuildReader = (request: {
-  readonly folder: string;
-  readonly cwd: string;
-},) => Promise<string>;
-
-//endregion What a run answers
-
-
-//region Linting the crates of one shard
-
-/**
- Fetches one crate's locked dependencies, so its targets, some of which run offline, find them.
+ The title of one crate's buffered output group.
 
  @param folder - the crate folder
 
- @param cwd - the checkout root
+ @param at - its place among the shard's crates, from zero
 
- @returns Cargo's exit status
+ @param count - how many crates the shard has
+
+ @returns the group title
 
  @example
  ```ts
- await fetchCrate({ folder: 'package/a/b', cwd: process.cwd() });
+ lintCrateGroupTitleOf({ folder: 'package/a/core', at: 0, count: 1 });
+ // 'package/a/core: Clippy and rustfmt (1 of 1)'
  ```
  */
-async function fetchCrate({
+function lintCrateGroupTitleOf({
   folder,
-  cwd,
+  at,
+  count,
 }: {
   readonly folder: string;
-  readonly cwd: string;
-},): Promise<number> {
-  /**
-   What Cargo left, printed as it arrived.
-   */
-  const { status, } = await fetchLockedPackage({
-    folder,
-    cwd,
-    run: runProgram,
-  },);
-  return status;
+  readonly at: number;
+  readonly count: number;
+},): string {
+  return `${folder}: Clippy and rustfmt (${String(at + 1,)} of ${String(count,)})`;
 }
 
 /**
- What every crate of one shard is linted with.
- */
-type ShardTools = {
-  /**
-   The checkout root.
-   */
-  readonly cwd: string;
-  /**
-   Reads a crate's `BUILD` file.
-   */
-  readonly buildTextOf: CrateBuildReader;
-  /**
-   Fetches a crate's dependencies.
-   */
-  readonly fetch: CrateFetcher;
-  /**
-   Runs one task.
-   */
-  readonly runTask: CrateTaskRunner;
-  /**
-   Reads what a crate needs for its code that Linux does not compile.
-   */
-  readonly otherSystemLints: CrateOtherSystemReader;
-  /**
-   Runs cargo in a crate.
-   */
-  readonly runCargo: CrateCargoRunner;
-  /**
-   Where the step's lines go.
-   */
-  readonly print: (line: string,) => void;
-  /**
-   What a crate needs before its targets, by folder.
-   */
-  readonly prerequisites: Readonly<Record<string, RustJobPrerequisite>>;
-};
+ What a crate the shard had no time left to start leaves.
 
-/**
- Fetches, checks the formatting of and lints one crate.
+ @param folder - the crate folder
 
- @param folder - the crate
-
- @param tools - what the shard lints with
-
- @returns what became of it, without the time it took
+ @returns its outcome without a time
 
  @example
  ```ts
- await outcomeOf({ folder: 'package/a/b', tools });
+ lintCrateNotLookedAtOf({ folder: 'package/a/core' });
  ```
  */
-async function outcomeOf({
-  folder,
-  tools,
-}: {
-  readonly folder: string;
-  readonly tools: ShardTools;
-},): Promise<Omit<CrateLintOutcome, 'milliseconds'>> {
-  /**
-   The targets the crate declares.
-   */
-  const targets = crateLintTargetsOf({
-    folder,
-    buildText: await tools.buildTextOf({
-      folder,
-      cwd: tools.cwd,
-    },),
-  },);
-  /**
-   Why the crate is red so far.
-   */
-  const problems: string[] = [];
-  /**
-   The findings its targets printed.
-   */
-  const findings: string[] = [];
-  /**
-   The tasks that did not pass.
-   */
-  const failedTasks: string[] = [];
-  if (targets.clippyTasks
-    .length
-    === 0) {
-    problems.push('declares no lint.clippy target and no lint.types target that runs Clippy, so nothing runs its Clippy',);
-  }
-  /**
-   Cargo's status for the fetch.
-   */
-  const fetched = await tools.fetch({
-    folder,
-    cwd: tools.cwd,
-  },);
-  if (fetched !== 0) {
-    problems.push(`cargo fetch --locked ended with exit status ${String(fetched,)}, so no target could run`,);
-    return {
-      folder,
-      verdict: 'failed',
-      problems,
-      failedTasks,
-      failedCommands: [],
-      findingCount: 0,
-      findings: [],
-    };
-  }
-  /**
-   What the crate needs before its own targets.
-   */
-  const needed = tools.prerequisites[folder];
-  /**
-   The tasks to run: what the crate needs first, then the quick format check, then Clippy.
-   */
-  const tasks = [
-    ...(needed?.tasks ?? []),
-    ...(targets.formatTask === '' ? [] : [targets.formatTask,]),
-    ...targets.clippyTasks,
-  ];
-  /* oxlint-disable eslint/no-await-in-loop -- the targets of a crate share its build folder, so they run in order. */
-  for (const task of tasks) {
-    tools.print(`Running ${task}`,);
-    /**
-     What the task left.
-     */
-    const run = await tools.runTask({
-      task,
-      cwd: tools.cwd,
-      ...(needed === undefined ? {} : { limitMilliseconds: needed.limitMilliseconds, }),
-    },);
-    /**
-     Why the task is red, or nothing.
-     */
-    const problem = problemOfRun({ run, },);
-    if (problem === '') continue;
-    problems.push(`${task} ${problem}`,);
-    failedTasks.push(task,);
-    findings.push(...findingsOfOutput({ output: run.output, },),);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  /**
-   What the runs for the crate's code that Linux does not compile left.
-   */
-  const other = await runOtherSystemLints({
-    folder,
-    cwd: tools.cwd,
-    lints: await tools.otherSystemLints({
-      folder,
-      cwd: tools.cwd,
-      targets,
-    },),
-    runCargo: tools.runCargo,
-    print: tools.print,
-    ...(needed === undefined ? {} : { limitMilliseconds: needed.limitMilliseconds, }),
-  },);
-  problems.push(...other.problems,);
-  findings.push(...other.findings,);
+function lintCrateNotLookedAtOf({ folder, }: { readonly folder: string; },): Omit<CrateLintOutcome, 'milliseconds'> {
   return {
     folder,
-    verdict: problems.length === 0 ? 'passed' : 'failed',
-    problems,
-    failedTasks,
-    failedCommands: other.failedCommands,
-    findingCount: findings.length,
-    findings: findings.slice(
-      0,
-      REPEATED_FINDING_LIMIT,
-    ),
+    verdict: 'not-looked-at',
+    problems: [`was not looked at: ${CRATE_TIME_RAN_OUT_REASON}`,],
+    failedTasks: [],
+    failedCommands: [],
+    findingCount: 0,
+    findings: [],
   };
 }
 
 /**
- Runs one task through Pants under the package tests check's bound on time and on the length of a printed line.
+ The GitHub measured time of one crate, or the default for a crate no run measured.
 
- @param task - the task reference
+ @param folder - the crate folder
 
- @param cwd - the checkout root
-
- @returns the task's status and output
+ @returns the time in milliseconds
 
  @example
  ```ts
- await runPantsTask({ task: '//package/fs-id/cli:lint:types', cwd: process.cwd() });
+ lintListedMillisecondsOf('package/a/core');
  ```
  */
-async function runPantsTask({
-  task,
-  cwd,
-  limitMilliseconds,
-}: {
-  readonly task: string;
-  readonly cwd: string;
-  readonly limitMilliseconds?: number;
-},): Promise<PackageTestRun> {
-  return await runStreamed({
-    file: PANTS_PROGRAM,
-    args: pantsExportCodegenArgsOf({ task, },),
-    cwd,
-    ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
-  },);
+function lintListedMillisecondsOf(folder: string,): number {
+  return rustTimes.RUST_LINT_MILLISECONDS[folder] ?? rustTimes.DEFAULT_RUST_LINT_MILLISECONDS;
 }
 
-/**
- Lints each crate of one shard, one after another.
+//endregion The pool's seams
 
- @param folders - the shard's crate folders, in the order they run
+//region Linting the crates of one shard
+
+/**
+ Lints each crate of one shard, up to the machine's share of crates at once. Each crate's own targets still run in
+ order, and its output is buffered until it is done so each group holds one crate's lines and no other's.
+
+ @param folders - the shard's crate folders, in the order they start
 
  @param cwd - the checkout root
 
  @param deadline - the moment after which no further crate starts, in milliseconds since the epoch
 
  @param now - reads the moment
+
+ @param processors - whole processors the machine has, read from the machine at run time
+
+ @param totalMemoryBytes - the machine's memory in bytes, read from the machine at run time
+
+ @param progressIntervalMilliseconds - how often a line names the crates still running
 
  @param buildTextOf - reads a crate's `BUILD` file
 
@@ -394,11 +173,13 @@ async function runPantsTask({
 
  @param prerequisites - what a crate needs before its targets
 
+ @param job - the job this runs in, empty outside GitHub
+
  @param print - where the step's lines go
 
  @param printError - where the step's error lines go
 
- @returns what became of each crate
+ @returns what became of each crate, in the order of `folders`
 
  @example
  ```ts
@@ -410,12 +191,18 @@ export async function lintCrates({
   cwd,
   deadline = Number.POSITIVE_INFINITY,
   now = Date.now,
+  processors = availableParallelism(),
+  totalMemoryBytes = totalmem(),
+  progressIntervalMilliseconds = CRATE_PROGRESS_INTERVAL_MILLISECONDS,
   buildTextOf = crateBuildText,
   fetch = fetchCrate,
   runTask = runPantsTask,
   otherSystemLints = otherSystemLintsOfCrate,
   runCargo = runCrateCargo,
   prerequisites = RUST_JOB_PREREQUISITES,
+  job = process.env
+    .GITHUB_JOB
+    ?? '',
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -423,12 +210,16 @@ export async function lintCrates({
   readonly cwd: string;
   readonly deadline?: number;
   readonly now?: () => number;
+  readonly processors?: number;
+  readonly totalMemoryBytes?: number;
+  readonly progressIntervalMilliseconds?: number;
   readonly buildTextOf?: CrateBuildReader;
   readonly fetch?: CrateFetcher;
   readonly runTask?: CrateTaskRunner;
   readonly otherSystemLints?: CrateOtherSystemReader;
   readonly runCargo?: CrateCargoRunner;
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
+  readonly job?: string;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly CrateLintOutcome[]> {
@@ -443,69 +234,75 @@ export async function lintCrates({
     otherSystemLints,
     runCargo,
     prerequisites,
+    job,
     print,
   };
-  /**
-   What became of each crate.
-   */
-  const outcomes: CrateLintOutcome[] = [];
-  /* oxlint-disable eslint/no-await-in-loop -- the crates share the runner's Cargo home and Pants, so they are linted one after another. */
-  for (const [at, folder,] of folders.entries()) {
-    if (now() >= deadline) {
-      /**
-       Why a crate the leg had no time left for is red.
-       */
-      const reason = 'was not looked at: the shard\'s time ran out before it started';
-      printError(`::error::${folder} ${reason}`,);
-      outcomes.push({
-        folder,
-        verdict: 'not-looked-at',
-        problems: [reason,],
-        failedTasks: [],
-        failedCommands: [],
-        findingCount: 0,
-        findings: [],
-        milliseconds: 0,
-      },);
-      continue;
-    }
-    /**
-     When this crate started.
-     */
-    const startedAt = now();
-    print(`::group::${folder}: Clippy and rustfmt (${String(at + 1,)} of ${String(folders.length,)})`,);
-    /**
-     What became of the crate.
-     */
-    const outcome = await outcomeOf({
+  return await runCratesInBoundedPool<Omit<CrateLintOutcome, 'milliseconds'>>({
+    folders,
+    deadline,
+    now,
+    processors,
+    totalMemoryBytes,
+    progressIntervalMilliseconds,
+    groupTitleOf: lintCrateGroupTitleOf,
+    notLookedAtOf: lintCrateNotLookedAtOf,
+    runCrate: async function lintOneCrate({
       folder,
-      tools,
-    },);
-    print('::endgroup::',);
-    /**
-     How long it took.
-     */
-    const milliseconds = now() - startedAt;
-    measuredTime.reportMeasuredTime({
+      write,
+      print: bufferLine,
+    },) {
+      /**
+       This crate's tools: the shard's, with every line and stream going into this crate's buffer.
+       */
+      const crateTools: ShardTools = {
+        ...tools,
+        print: bufferLine,
+        fetch: async function fetched(request,) {
+          return await tools.fetch({
+            ...request,
+            write,
+          },);
+        },
+        runTask: async function ranTask(request,) {
+          return await tools.runTask({
+            ...request,
+            write,
+          },);
+        },
+        runCargo: async function ranCargo(request,) {
+          return await tools.runCargo({
+            ...request,
+            write,
+          },);
+        },
+      };
+      return await outcomeOf({
+        folder,
+        tools: crateTools,
+      },);
+    },
+    measuredTimeOf: {
       list: measuredTime.MEASURED_TIME_LISTS
         .rustLint,
-      item: folder,
-      milliseconds,
-      listedMilliseconds: rustTimes.RUST_LINT_MILLISECONDS[folder] ?? rustTimes.DEFAULT_RUST_LINT_MILLISECONDS,
-      passed: outcome.verdict === 'passed',
-    },);
-    outcomes.push({
-      ...outcome,
-      milliseconds,
-    },);
-    if (outcome.verdict !== 'passed') {
-      printError(`::error::${folder} failed the Rust lint: ${outcome.problems
-        .join('; ',)}${outcome.findingCount === 0 ? '' : ` (${String(outcome.findingCount,)} finding(s))`}`,);
-    }
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  return outcomes;
+      listedMillisecondsOf: lintListedMillisecondsOf,
+    },
+    afterOutcomeOf: function announce({
+      folder,
+      outcome,
+    },) {
+      if (outcome.verdict !== 'passed') {
+        printError(`::error::${folder} failed the Rust lint: ${outcome.problems
+          .join('; ',)}${outcome.findingCount === 0 ? '' : ` (${String(outcome.findingCount,)} finding(s))`}`,);
+      }
+    },
+    print,
+    printError,
+  },);
 }
+
+//endregion Linting the crates of one shard
+
+//region The run's last lines
 
 /**
  The run's last lines: how long each crate took, then each red crate with its problems and first findings.
@@ -549,4 +346,4 @@ export function summaryLinesOfLint({ outcomes, }: {
   ];
 }
 
-//endregion Linting the crates of one shard
+//endregion The run's last lines

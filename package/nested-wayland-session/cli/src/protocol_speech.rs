@@ -75,9 +75,7 @@ fn parse_number(
     option: &str,
 ) -> Result<u64, String> {
     if value.is_empty() || !value.bytes().all(|byte| return byte.is_ascii_digit()) {
-        return Err(format!(
-            "speech {option} is not a whole number: {value}"
-        ));
+        return Err(format!("speech {option} is not a whole number: {value}"));
     }
     return match value.parse::<u64>() {
         Ok(number) => Ok(number),
@@ -133,9 +131,7 @@ fn assign_number(
 ///  not a whole number,
 ///  out of range,
 ///  or when `--since` or `--quiet-ms` is absent.
-pub(super) fn parse(
-    tokens: &mut std::str::SplitWhitespace,
-) -> Result<Command, String> {
+pub(super) fn parse(tokens: &mut std::str::SplitWhitespace) -> Result<Command, String> {
     let mut since: Option<u64> = None;
     let mut quiet: Option<u64> = None;
     let mut timeout: Option<u64> = None;

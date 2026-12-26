@@ -7,6 +7,18 @@
 //! and then moves complete messages and queued answers through the existing `AtDriverEvent`
 //! and `Outbound` boundary.
 
+/// The lazy error helper avoids a closure for the bind failure.
+use crate::lazy_error_text::with_message;
+/// Error context and the result channel.
+use anyhow::{
+    Context,
+    Result,
+};
+/// The local bind address type and listening socket.
+use std::net::{
+    Ipv4Addr,
+    TcpListener,
+};
 /// The bounded channel between the main thread and one connection's writer thread.
 use std::sync::mpsc::SyncSender;
 /// The atomic stop flag and its ordering.
@@ -17,20 +29,8 @@ use std::sync::{
         Ordering,
     },
 };
-/// The local bind address type and listening socket.
-use std::net::{
-    Ipv4Addr,
-    TcpListener,
-};
 /// The duration for accept retry pauses and thread names.
 use std::time::Duration;
-/// Error context and the result channel.
-use anyhow::{
-    Context,
-    Result,
-};
-/// The lazy error helper avoids a closure for the bind failure.
-use crate::lazy_error_text::with_message;
 
 /// Logging for listener and connection spawn failures.
 use tracing::warn;
@@ -200,7 +200,9 @@ fn accept_loop(
                 let connection_events = events.clone();
                 let spawn = std::thread::Builder::new()
                     .name(format!("nws-at-driver-{connection}"))
-                    .spawn(move || serve_connection(stream, connection_secret, connection, connection_events));
+                    .spawn(move || {
+                        serve_connection(stream, connection_secret, connection, connection_events)
+                    });
                 if let Err(spawn_error) = spawn {
                     warn!("failed to spawn an AT Driver connection thread: {spawn_error}");
                 }

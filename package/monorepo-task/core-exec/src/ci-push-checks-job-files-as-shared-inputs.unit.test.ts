@@ -197,6 +197,7 @@ async function plannedRun({
             unitTestTask: '',
             typeCheckTask: '',
             testTasks: [],
+            lintTasks: [],
             taskDependencyFolders: [],
             tsconfigFolders: [],
             outsideReads: [],
@@ -513,6 +514,7 @@ await describe({
                 'closure-rust',
                 [
                   'ci-push-checks-closure-changed.ts',
+                  'ci-push-checks-closure-package-pool.ts',
                   'ci-push-checks-closure-packages.ts',
                   'ci-push-checks-closure-prepare.ts',
                   'rust-toolchain-setup.ts',

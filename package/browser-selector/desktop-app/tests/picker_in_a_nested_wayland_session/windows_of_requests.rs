@@ -4,6 +4,17 @@
 //! closed,
 //! and left behind by a client that disappeared.
 
+/// Writing the registration of another browser.
+/// What:
+///     `register` of the fixtures.
+/// Why:
+///     One test adds a browser while the server runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { register } from './fixtures.ts';
+/// ```
+use crate::fixtures::register;
 /// The harness,
 /// from the file beside this one.
 /// What:
@@ -38,39 +49,6 @@ use crate::running_server::answer;
 /// import { report } from './running_server.ts';
 /// ```
 use crate::running_server::report;
-/// The client's reports.
-/// What:
-///     `Report` of the shared module.
-/// Why:
-///     The same test builds one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
-/// ```
-use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
-/// Write one message.
-/// What:
-///     `write_message` of the message format.
-/// Why:
-///     The same test sends a message that no report type can write.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
-/// Writing the registration of another browser.
-/// What:
-///     `register` of the fixtures.
-/// Why:
-///     One test adds a browser while the server runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { register } from './fixtures.ts';
-/// ```
-use crate::fixtures::register;
 /// One end of a conversation.
 /// What:
 ///     `Connection` of the library.
@@ -93,6 +71,17 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 /// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
 use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
+/// Write one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     The same test sends a message that no report type can write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The answers.
 /// What:
 ///     `Answer` of the library's shared module.
@@ -104,6 +93,17 @@ use browser_selector_shared_by_client_and_server::messages_between_client_and_se
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
+/// The client's reports.
+/// What:
+///     `Report` of the shared module.
+/// Why:
+///     The same test builds one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// ```
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
 /// A length of time.
 /// What:
 ///     `Duration` is a span of time with its unit in the type.
@@ -227,7 +227,10 @@ fn two_requests_at_once_get_two_windows_and_each_is_answered() {
     // ```
     let answered_first = has_been_answered_done(&mut first);
     let answered_second = has_been_answered_done(&mut second);
-    assert!(answered_first != answered_second, "exactly one window was answered");
+    assert!(
+        answered_first != answered_second,
+        "exactly one window was answered"
+    );
     server.key("esc");
     server.wait_for_windows(0);
     // `if ... { &mut second } else { &mut first }` picks the other connection.
@@ -384,11 +387,13 @@ fn a_browser_registered_while_the_server_waits_is_offered_to_the_next_request() 
         "/usr/bin/true %U",
     );
     let log = server.folder.path.join("program.log");
-    server.session.wait_until("the browser list read again", |_| {
-        return std::fs::read_to_string(&log)
-            .unwrap_or_default()
-            .contains("browser list read again");
-    });
+    server
+        .session
+        .wait_until("the browser list read again", |_| {
+            return std::fs::read_to_string(&log)
+                .unwrap_or_default()
+                .contains("browser list read again");
+        });
     let _second = server.send_link("https://example.test/after");
     server.wait_for_text("Beta Browser");
 }
@@ -466,5 +471,8 @@ fn a_client_that_leaves_during_the_look_at_its_file_leaves_no_window() {
     server.wait_for_windows(0);
     assert!(!server.texts().contains(SLOW_PAGE));
     let log = server.server_log();
-    assert!(!log.contains("window opened"), "a window was opened for a client that left:\n{log}");
+    assert!(
+        !log.contains("window opened"),
+        "a window was opened for a client that left:\n{log}"
+    );
 }

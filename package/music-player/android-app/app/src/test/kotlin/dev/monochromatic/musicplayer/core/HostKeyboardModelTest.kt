@@ -892,14 +892,14 @@ class HostKeyboardModelTest {
         assertEquals(HostKeyCommand.FocusSearch, hostKeyCommandFor(press))
     }
 
-    // What:     `fun ctrlFFromEditorIsNotConsumed()` checks that the navigation policy keeps the editor in place.
-    // Why:      The planning record leaves unsaved-template handling open, so Search does not leave the editor.
+    // What:     `fun ctrlFFromEditorIsNotConsumed()` checks that the editor owns its keys (D106).
+    // Why:      Unsaved template text may be in the field, so Search does not leave the editor.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // expect(commandFor("Ctrl+f", { route: "editor" })).toBe("unhandled");
     // ```
-    /** Control plus F in the template editor is not consumed while the navigation policy is off. */
+    /** Control plus F in the template editor is not consumed. */
     @Test
     fun ctrlFFromEditorIsNotConsumed() {
         /** Key press under test, with its key and the host state it arrives in. */
@@ -1037,13 +1037,13 @@ class HostKeyboardModelTest {
     }
 
     // What:     `fun ctrlAltSFromEditorIsNotConsumed()` checks that the editor keeps its place for Settings too.
-    // Why:      The same navigation policy covers the Settings chord as the Search chord.
+    // Why:      The editor owns its keys for the Settings chord as for the Search chord.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // expect(commandFor("Ctrl+Alt+s", { route: "editor" })).toBe("unhandled");
     // ```
-    /** Control plus Alt plus S in the template editor is not consumed while the policy is off. */
+    /** Control plus Alt plus S in the template editor is not consumed. */
     @Test
     fun ctrlAltSFromEditorIsNotConsumed() {
         /** Key press under test, with its key and the host state it arrives in. */

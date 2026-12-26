@@ -10,12 +10,12 @@
 //! // import { launchUnits } from './launch-units.ts';
 //! ```
 
+/// Import the shared runner and the started-unit record.
+use crate::mutation_units_command::SharedCommandRunner;
 /// Import the failure carrier used by unit starts and task joins.
 use crate::mutation_units_failure::MutationUnitsError;
 /// Import the start-line and wait-hint formatters.
 use crate::mutation_units_report::format_wait_hint;
-/// Import the shared runner and the started-unit record.
-use crate::mutation_units_command::SharedCommandRunner;
 /// Import the started-unit record and its start helper.
 use crate::mutation_units_start::{
     StartedUnit,
@@ -23,14 +23,14 @@ use crate::mutation_units_start::{
 };
 /// Import the planned unit record.
 use crate::mutation_units_unit_plan::UnitPlan;
+/// Import serialization for fixture comparisons.
+use serde::Serialize;
 /// Import the boxed future type returned by the starter seam.
 use std::future::Future;
 /// Import the pinned box for the object-safe starter result.
 use std::pin::Pin;
 /// Import the runtime task set that starts units concurrently.
 use tokio::task::JoinSet;
-/// Import serialization for fixture comparisons.
-use serde::Serialize;
 
 /// What:
 ///  Exit status of a launch where some unit did not start.
@@ -113,7 +113,12 @@ impl UnitStarter for SystemdRunStarter {
             let mut runner: SharedCommandRunner = SharedCommandRunner;
             // What: Delegate to the unit start function with owned texts.
             // Why: The call record already owns the unit name and arguments.
-            return start_unit(call.unit.as_str(), call.systemd_run_arguments.as_slice(), &mut runner).await;
+            return start_unit(
+                call.unit.as_str(),
+                call.systemd_run_arguments.as_slice(),
+                &mut runner,
+            )
+            .await;
         });
     }
 }

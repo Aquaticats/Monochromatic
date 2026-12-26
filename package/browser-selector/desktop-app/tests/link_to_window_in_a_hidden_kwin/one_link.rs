@@ -4,17 +4,6 @@
 //! and what the client,
 //! the server and KWin's main thread did until then.
 
-/// The picker's session.
-/// What:
-///     `PickerSession` of the file beside this one.
-/// Why:
-///     A link is shown in it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PickerSession } from './picker_in_the_session.ts';
-/// ```
-use crate::picker_in_the_session::PickerSession;
 /// The client's program.
 /// What:
 ///     The path Cargo built it at.
@@ -26,6 +15,17 @@ use crate::picker_in_the_session::PickerSession;
 /// import { CLIENT_PROGRAM } from './picker_in_the_session.ts';
 /// ```
 use crate::picker_in_the_session::CLIENT_PROGRAM;
+/// The picker's session.
+/// What:
+///     `PickerSession` of the file beside this one.
+/// Why:
+///     A link is shown in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PickerSession } from './picker_in_the_session.ts';
+/// ```
+use crate::picker_in_the_session::PickerSession;
 /// Where a log stands now.
 /// What:
 ///     `length_of` answers a file's size.
@@ -71,6 +71,18 @@ use crate::picker_in_the_session::window_in_log;
 /// import { writtenSince } from './picker_in_the_session.ts';
 /// ```
 use crate::picker_in_the_session::written_since;
+/// A process's waits for memory from the disk.
+/// What:
+///     `major_page_faults_of` reads a process's count.
+/// Why:
+///     This computer swaps idle programs out,
+///     and a link then waits for the disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { majorPageFaultsOf } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
+/// ```
+use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::major_page_faults::major_page_faults_of;
 /// The counts of a thread.
 /// What:
 ///     `ThreadTime` of the crate that starts a program in a hidden KWin.
@@ -116,18 +128,6 @@ use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::scheduler_ti
 /// import { threadsOf } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
 /// ```
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::scheduler_times::threads_of;
-/// A process's waits for memory from the disk.
-/// What:
-///     `major_page_faults_of` reads a process's count.
-/// Why:
-///     This computer swaps idle programs out,
-///     and a link then waits for the disk.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { majorPageFaultsOf } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
-/// ```
-use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::major_page_faults::major_page_faults_of;
 /// The record of a window.
 /// What:
 ///     `NewWindow` of the same crate.
@@ -358,7 +358,9 @@ fn on_the_servers_way(
     // ```ts
     // return thread.thread === server || thread.name === 'accept' || thread.name.startsWith('request ');
     // ```
-    return thread.thread == server || thread.name == "accept" || thread.name.starts_with("request ");
+    return thread.thread == server
+        || thread.name == "accept"
+        || thread.name.starts_with("request ");
 }
 
 /// What:
@@ -395,7 +397,10 @@ pub fn show_one_link(
     let errors = session.kwin.test_folder().join("client.errors");
     let errors_file = std::fs::File::create(&errors).expect("make the client's error file");
     let mut command = session.command(CLIENT_PROGRAM);
-    command.arg(link).stdout(std::process::Stdio::null()).stderr(errors_file);
+    command
+        .arg(link)
+        .stdout(std::process::Stdio::null())
+        .stderr(errors_file);
     // What:     `if let Some(given) = token.as_ref()` runs when there is a permission; `.as_ref()` looks at it
     //           without taking it.
     // Why:      A desktop hands the program it starts the permission in this variable.
@@ -434,7 +439,8 @@ pub fn show_one_link(
     // ```
     let mut shown = None;
     wait_for("the link's window to be shown", &session.kwin, || {
-        shown = window_in_log(&log, from).filter(|window| return window.first_frame_shown.is_some());
+        shown =
+            window_in_log(&log, from).filter(|window| return window.first_frame_shown.is_some());
         if shown.is_some() {
             return true;
         }
@@ -455,14 +461,18 @@ pub fn show_one_link(
         return false;
     });
     // `.or_else(f)` asks the server's number when the caller knew none.
-    let server_now = server.or_else(|| return session.listening_server()).expect("a server listens");
+    let server_now = server
+        .or_else(|| return session.listening_server())
+        .expect("a server listens");
     let server_after = threads_of(server_now);
     let kwin_after = threads_of(kwin);
     let client_after = threads_of(client.id());
     // `.unwrap_or(0)` gives zero for a process that is gone, which a client waiting for its choice is not.
     let client_major_faults = major_page_faults_of(client.id()).unwrap_or(0);
     let faults_after = major_page_faults_of(server_now).unwrap_or(0);
-    let seen = started.elapsed().expect("the wall clock went back during a link");
+    let seen = started
+        .elapsed()
+        .expect("the wall clock went back during a link");
     // What:     `.and_then(|w| w.first_frame_shown)` takes the stamp out of the window, and `.and_then(|m|
     //           m.since(started))` turns it into a time after the start; `.expect` fails when there is none.
     // Why:      That is the link's time.
@@ -496,9 +506,14 @@ pub fn show_one_link(
     // const began = performance.now(); while (token && !windowInLog(log)?.hasKeyboard && !late(began)) await sleep(1);
     // ```
     let began = Instant::now();
-    let wait = if token.is_some() { KEYBOARD_LIMIT } else { KEYBOARD_SETTLING };
+    let wait = if token.is_some() {
+        KEYBOARD_LIMIT
+    } else {
+        KEYBOARD_SETTLING
+    };
     while began.elapsed() < wait {
-        let has_it = window_in_log(&log, from).is_some_and(|window| return window.has_had_the_keyboard);
+        let has_it =
+            window_in_log(&log, from).is_some_and(|window| return window.has_had_the_keyboard);
         if has_it && token.is_some() {
             break;
         }
@@ -507,9 +522,13 @@ pub fn show_one_link(
     // The client waits for a choice until it is ended; its end closes its window.
     client.kill().expect("end the client");
     client.wait().expect("wait for the client's end");
-    wait_for("the server to close the link's window", &session.kwin, || {
-        return written_since(&log, from).contains("window closed");
-    });
+    wait_for(
+        "the server to close the link's window",
+        &session.kwin,
+        || {
+            return written_since(&log, from).contains("window closed");
+        },
+    );
     // What:     `std::fs::read_to_string` reads the client's errors; `assert_eq!` fails unless both sides are
     //           equal, and shows both.
     // Why:      A client that fell back to the picker on its own would be timed as if it had used the server.
@@ -519,7 +538,10 @@ pub fn show_one_link(
     // assert.equal(readFileSync(errors, 'utf8'), '');
     // ```
     let said = std::fs::read_to_string(&errors).expect("read the client's error output");
-    assert_eq!(said, "", "the client reported something on its error output");
+    assert_eq!(
+        said, "",
+        "the client reported something on its error output"
+    );
     // What:     `.into_iter().filter(...)` hands the readings out one by one and keeps the main thread's, whose
     //           number is the process's; `.collect()` gathers them into the list the variable's type names.
     // Why:      KWin's main thread composes the windows; its other threads are not on a link's way.

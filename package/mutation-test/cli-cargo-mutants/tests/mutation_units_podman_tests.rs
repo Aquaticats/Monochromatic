@@ -7,14 +7,14 @@
 
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
-#[path = "mutation_units_support/string_reader.rs"]
-mod string_reader;
+#[path = "mutation_units_support/mutation_error_assert.rs"]
+mod mutation_error_assert;
 #[path = "mutation_units_support/number_reader.rs"]
 mod number_reader;
 #[path = "mutation_units_support/scripted_command_runner.rs"]
 mod scripted_command_runner;
-#[path = "mutation_units_support/mutation_error_assert.rs"]
-mod mutation_error_assert;
+#[path = "mutation_units_support/string_reader.rs"]
+mod string_reader;
 
 use fixture_basics::{
     load_fixture,
@@ -42,8 +42,7 @@ fn bool_field(
 /// Build an inert captured result from a fixture response object.
 fn captured_result_of(value: &Value) -> CapturedResult {
     return CapturedResult {
-        status: i32::try_from(unsigned_field(value, "status"))
-            .expect("status fits in i32"),
+        status: i32::try_from(unsigned_field(value, "status")).expect("status fits in i32"),
         signal: String::from(text_field(value, "signal")),
         stdout: String::from(text_field(value, "stdout")),
         stderr: String::from(text_field(value, "stderr")),
@@ -81,16 +80,12 @@ async fn captured_podman_cases_match_the_fixture() {
         //  capture and allowFailure drive the wrapper.
         let id: &str = text_field(row, "id");
         let input: &Value = row.get("input").expect("podman row input");
-        let arguments: Vec<String> = string_list(
-            input.get("args").expect("podman arguments"),
-        );
+        let arguments: Vec<String> = string_list(input.get("args").expect("podman arguments"));
         let capture: bool = bool_field(input, "capture");
         let allow_failure: bool = bool_field(input, "allowFailure");
         // What: Build the scripted runner with the raw response.
         // Why: The response was captured from TypeScript with allowFailure true.
-        let response = captured_result_of(
-            input.get("response").expect("podman response"),
-        );
+        let response = captured_result_of(input.get("response").expect("podman response"));
         let mut runner = ScriptedCommandRunner {
             calls: Vec::new(),
             responses: vec![response],
@@ -99,20 +94,20 @@ async fn captured_podman_cases_match_the_fixture() {
         // What: Run the wrapper and compare its result or rejection.
         // Why: The message includes status,
         //  signal and raw stderr.
-        let outcome = run_podman(
-            arguments.as_slice(),
-            capture,
-            allow_failure,
-            &mut runner,
-        )
-        .await;
-        let expected: &Value = row
-            .get("expected")
-            .expect("podman row expected");
+        let outcome = run_podman(arguments.as_slice(), capture, allow_failure, &mut runner).await;
+        let expected: &Value = row.get("expected").expect("podman row expected");
         match outcome {
             Ok(result) => {
-                assert_eq!(expected["ok"], Value::Bool(true), "{id}: expected rejection");
-                assert_eq!(captured_json(&result), expected["value"], "{id}: result differs");
+                assert_eq!(
+                    expected["ok"],
+                    Value::Bool(true),
+                    "{id}: expected rejection"
+                );
+                assert_eq!(
+                    captured_json(&result),
+                    expected["value"],
+                    "{id}: result differs"
+                );
             }
             Err(error) => {
                 assert_mutation_error(&error, expected, id);

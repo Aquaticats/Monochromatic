@@ -37,9 +37,7 @@ async fn captured_launcher_main_cases_match_the_fixture() {
         let id: &str = text_field(row, "id");
         let input: &Value = row.get("input").expect("launcher row input");
         let kind: &str = text_field(input, "kind");
-        let expected: &Value = row
-            .get("expected")
-            .expect("launcher row expected");
+        let expected: &Value = row.get("expected").expect("launcher row expected");
         // What: Collect every text the report callback received.
         // Why: Success and tooling rows compare the reported list.
         let mut reported: Vec<String> = Vec::<String>::new();
@@ -48,10 +46,12 @@ async fn captured_launcher_main_cases_match_the_fixture() {
         };
         match kind {
             "success" => {
-                let code: i32 = i32::try_from(unsigned_field(input, "code"))
-                    .expect("code fits in i32");
+                let code: i32 =
+                    i32::try_from(unsigned_field(input, "code")).expect("code fits in i32");
                 let outcome: Result<i32, MutationUnitsError> = run_launcher_main(
-                    async move { return Ok(code); },
+                    async move {
+                        return Ok(code);
+                    },
                     &mut report,
                 )
                 .await;
@@ -108,7 +108,9 @@ async fn captured_launcher_main_cases_match_the_fixture() {
                 );
                 let used = original.clone();
                 let outcome: Result<i32, MutationUnitsError> = run_launcher_main(
-                    async move { return Err(used); },
+                    async move {
+                        return Err(used);
+                    },
                     &mut report,
                 )
                 .await;
@@ -116,11 +118,7 @@ async fn captured_launcher_main_cases_match_the_fixture() {
                     Ok(code) => panic!("{id}: unexpected error returned code {code}"),
                     Err(error) => error,
                 };
-                assert_eq!(
-                    returned,
-                    original,
-                    "{id}: unexpected error changed"
-                );
+                assert_eq!(returned, original, "{id}: unexpected error changed");
                 assert_eq!(
                     returned.name(),
                     text_field(&expected["error"], "name"),
@@ -131,7 +129,10 @@ async fn captured_launcher_main_cases_match_the_fixture() {
                     text_field(&expected["error"], "message"),
                     "{id}: error message differs"
                 );
-                assert!(reported.is_empty(), "{id}: unexpected error reports nothing");
+                assert!(
+                    reported.is_empty(),
+                    "{id}: unexpected error reports nothing"
+                );
             }
             other => panic!("unknown launcher-main input kind {other}"),
         }

@@ -135,8 +135,8 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
     let given: Vec<OsString> = first.into_iter().chain(rest).collect();
     // `&given` lends the list; `gio::glib::current_dir()` is the folder relative paths are read against.
     let content = picker_window::content_for(&given, &gio::glib::current_dir());
-    let picker = picker_window::new_picker(&content)
-        .map_err(|error| return anyhow::anyhow!("{error}"))?;
+    let picker =
+        picker_window::new_picker(&content).map_err(|error| return anyhow::anyhow!("{error}"))?;
     // What:     `let picker_window::Content { address, choices, .. } = content;` takes two parts out of the record
     //           and drops the rest.
     // Why:      The action below keeps them.
@@ -146,7 +146,9 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
     // const { address, choices } = content;
     // ```
     let picker_window::Content {
-        address, choices, ..
+        address,
+        choices,
+        ..
     } = content;
     // What:     `.as_weak()` is a handle that does not keep the window alive.
     // Why:      The window keeps the action, so a strong handle would keep itself alive.

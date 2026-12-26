@@ -172,7 +172,7 @@ const TURNS_AT_MOST: usize = 90;
 /// What:
 ///     How far the two arms of `true` may differ before the run says nothing.
 /// Why:
-///     The fastest turn is compared,
+///     A turn near the fastest is compared,
 ///     which a busy moment barely moves.
 ///     Measured 2026-12-25 on a rented Google Cloud machine (4 vCPUs,
 ///     c3-standard-4,
@@ -522,7 +522,7 @@ fn one_cleanup_pass_costs_little_beside_a_program_that_does_nothing() {
             at_most: TURNS_AT_MOST,
         },
         Bounds {
-            figure: Figure::Fastest,
+            figure: Figure::NearFastest,
             most_times: MOST_TIMES_DOING_NOTHING,
             most_control_spread: MOST_SPREAD_OF_TRUE,
         },

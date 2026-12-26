@@ -32,7 +32,9 @@ fn find_program(name: &str) -> PathBuf {
 }
 
 /// Run one fixed inert command through the shared runner.
-async fn run_call(call: CommandCall) -> Result<
+async fn run_call(
+    call: CommandCall
+) -> Result<
     monochromatic_mutation_test_cli_cargo_mutants::mutation_units_command::CapturedResult,
     monochromatic_mutation_test_cli_cargo_mutants::mutation_units_failure::MutationUnitsError,
 > {
@@ -107,10 +109,7 @@ async fn shared_runner_replaces_the_whole_environment() {
     // What: Build an environment with PATH for program lookup and one marker entry.
     // Why: The shared runner clears inherited entries when an environment is given.
     let mut environment: BTreeMap<String, String> = BTreeMap::<String, String>::new();
-    environment.insert(
-        String::from("PATH"),
-        env::var("PATH").expect("PATH is set"),
-    );
+    environment.insert(String::from("PATH"), env::var("PATH").expect("PATH is set"));
     environment.insert(String::from("MUTATION_UNITS_PROBE"), String::from("given"));
     // What: Run the native env program so it prints every environment entry.
     // Why: Stdout then shows whether inherited variables survived.
@@ -147,7 +146,9 @@ async fn shared_runner_reports_a_missing_program() {
     .await
     .expect_err("missing program fails");
     assert_eq!(failure.name(), "Error");
-    assert!(failure
-        .message()
-        .contains("starting definitely-not-an-installed-mutation-units-program"));
+    assert!(
+        failure
+            .message()
+            .contains("starting definitely-not-an-installed-mutation-units-program")
+    );
 }

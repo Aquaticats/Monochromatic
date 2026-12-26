@@ -1635,6 +1635,8 @@ With `--screen-reader`,
 it takes focus after its first buffer commit only once its named toplevel appears on the
 private accessibility bus,
 or after the one-second `WINDOW_READINESS_BOUND` fallback when the app never registers,
+continuing to watch up to ten seconds after that fallback and clearing and re-giving focus
+once a late named toplevel appears,
 once per window,
 so the toolkit has exposed its accessibility object
 before the active-state event reaches the screen reader.
@@ -2526,6 +2528,9 @@ Pass each browser a local page (a `data:` URL works without any network) and a t
   (see [`doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md`](
 ../../../doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md)).
   A `user.js` proxy setting of `127.0.0.1:9` keeps it off the network.
+  `termsofuse.bypassNotification=true` keeps the Terms of Use modal official Firefox builds show on a fresh profile
+  from taking focus (see [`doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md`](
+  ../../../doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md)).
 - Electron:
   `electron44 --ozone-platform=wayland --no-sandbox <app main script>`,
   with `app.setPath('userData', <empty dir>)` and a local `data:` URL.

@@ -54,13 +54,11 @@ fn the_sandbox_isolates_orca_and_binds_only_session_paths() {
     let arguments = build_bubblewrap_arguments(&context, Path::new("/usr/bin/orca"), true);
     let text = argument_text(&arguments);
     assert!(
-        text.iter()
-            .any(|value| return value == "--unshare-user"),
+        text.iter().any(|value| return value == "--unshare-user"),
         "{text:?}"
     );
     assert!(
-        text.iter()
-            .any(|value| return value == "--unshare-pid"),
+        text.iter().any(|value| return value == "--unshare-pid"),
         "{text:?}"
     );
     assert!(
@@ -69,8 +67,7 @@ fn the_sandbox_isolates_orca_and_binds_only_session_paths() {
         "{text:?}"
     );
     assert!(
-        text.iter()
-            .any(|value| return value == "--clearenv"),
+        text.iter().any(|value| return value == "--clearenv"),
         "{text:?}"
     );
     assert!(
@@ -98,8 +95,7 @@ fn the_sandbox_isolates_orca_and_binds_only_session_paths() {
         "the nested Wayland socket must be bound: {text:?}"
     );
     assert!(
-        text.iter()
-            .any(|value| return value == "GSETTINGS_BACKEND"),
+        text.iter().any(|value| return value == "GSETTINGS_BACKEND"),
         "{text:?}"
     );
     assert!(
@@ -112,18 +108,15 @@ fn the_sandbox_isolates_orca_and_binds_only_session_paths() {
         "{text:?}"
     );
     assert!(
-        text.iter()
-            .any(|value| return value == "SPEECHD_ADDRESS"),
+        text.iter().any(|value| return value == "SPEECHD_ADDRESS"),
         "{text:?}"
     );
     assert!(
-        text.iter()
-            .any(|value| return value == "/usr/bin/orca"),
+        text.iter().any(|value| return value == "/usr/bin/orca"),
         "{text:?}"
     );
     assert!(
-        text.iter()
-            .any(|value| return value == "--debug-file"),
+        text.iter().any(|value| return value == "--debug-file"),
         "{text:?}"
     );
     let debug_log = layout.debug_log().to_str().expect("utf8");
@@ -131,8 +124,7 @@ fn the_sandbox_isolates_orca_and_binds_only_session_paths() {
         text.iter().any(|value| return value == debug_log),
         "{text:?}"
     );
-    let without_proc =
-        build_bubblewrap_arguments(&context, Path::new("/usr/bin/orca"), false);
+    let without_proc = build_bubblewrap_arguments(&context, Path::new("/usr/bin/orca"), false);
     let without_proc_text = argument_text(&without_proc);
     assert!(
         !without_proc_text

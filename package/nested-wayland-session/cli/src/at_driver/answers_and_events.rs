@@ -55,10 +55,7 @@ pub fn success_response(
     id: u64,
     result: JsonValue,
 ) -> String {
-    let response = object(vec![
-        ("id", JsonValue::from(id)),
-        ("result", result),
-    ]);
+    let response = object(vec![("id", JsonValue::from(id)), ("result", result)]);
     return response.to_string();
 }
 
@@ -94,7 +91,10 @@ pub fn empty_result() -> JsonValue {
 pub fn captured_output_event(data: &str) -> String {
     let params = object(vec![("data", JsonValue::String(data.to_string()))]);
     let event = object(vec![
-        ("method", JsonValue::String(EVENT_CAPTURED_OUTPUT.to_string())),
+        (
+            "method",
+            JsonValue::String(EVENT_CAPTURED_OUTPUT.to_string()),
+        ),
         ("params", params),
     ]);
     return event.to_string();

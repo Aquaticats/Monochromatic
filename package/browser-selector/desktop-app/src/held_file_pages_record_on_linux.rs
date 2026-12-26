@@ -6,6 +6,18 @@
 //! the files that cannot be held,
 //! and the lines already written.
 
+/// One started helper program and its pipes.
+/// What:
+///     `Helper` is a helper process the keeper started,
+///     with its pipes and its remaining lock room.
+/// Why:
+///     The keeper record keeps the running helpers and drops them when the pass restarts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Helper } from './file_pages_helper_on_linux.ts';
+/// ```
+use crate::file_pages_helper::Helper;
 /// An ordered map.
 /// What:
 ///     `BTreeMap` is Rust's ordered map from a key to a value.
@@ -42,18 +54,6 @@ use std::collections::BTreeSet;
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::path::PathBuf;
-/// One started helper program and its pipes.
-/// What:
-///     `Helper` is a helper process the keeper started,
-///     with its pipes and its remaining lock room.
-/// Why:
-///     The keeper record keeps the running helpers and drops them when the pass restarts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Helper } from './file_pages_helper_on_linux.ts';
-/// ```
-use crate::file_pages_helper::Helper;
 
 /// What:
 ///     What one pass of the file page keeper did:

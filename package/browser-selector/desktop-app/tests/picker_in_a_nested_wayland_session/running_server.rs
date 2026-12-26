@@ -26,6 +26,28 @@ use crate::fixtures;
 /// import type { Fixtures } from './fixtures.ts';
 /// ```
 use crate::fixtures::Fixtures;
+/// The identity of this build.
+/// What:
+///     `BUILD_ID` of the package's library.
+/// Why:
+///     A request of this build carries it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
+/// ```
+use browser_selector::identity_of_this_build::BUILD_ID;
+/// The argument that makes the server program the picker on its own.
+/// What:
+///     A fixed text of the crate the client and the server share.
+/// Why:
+///     Two ways of starting run the picker without a server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
+/// ```
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 /// The connection between the client and the server.
 /// What:
 ///     `browser_selector::` is this package's library,
@@ -115,28 +137,6 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
-/// The identity of this build.
-/// What:
-///     `BUILD_ID` of the package's library.
-/// Why:
-///     A request of this build carries it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
-/// ```
-use browser_selector::identity_of_this_build::BUILD_ID;
-/// The argument that makes the server program the picker on its own.
-/// What:
-///     A fixed text of the crate the client and the server share.
-/// Why:
-///     Two ways of starting run the picker without a server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
-/// ```
-use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 /// The crate that starts a program in the nested compositor for a test.
 /// What:
 ///     `use ... as headless;` brings the whole crate in under a shorter name.
@@ -541,9 +541,8 @@ fn start_hosting(
     session.wait_until("the server's runtime folder", |_| {
         return runtime_record.is_file();
     });
-    let runtime = PathBuf::from(
-        std::fs::read_to_string(&runtime_record).expect("read the runtime folder"),
-    );
+    let runtime =
+        PathBuf::from(std::fs::read_to_string(&runtime_record).expect("read the runtime folder"));
     return RunningServer {
         session,
         folder,
@@ -613,15 +612,17 @@ impl RunningServer {
         // let found; waitUntil(() => (found = tryConnect(address)) !== undefined);
         // ```
         let mut found = None;
-        self.session.wait_until("a connection to the server", |_| {
-            match connection::connect(&address) {
-                Ok(connected) => {
-                    found = Some(connected);
-                    return true;
-                }
-                Err(_) => return false,
-            }
-        });
+        self.session
+            .wait_until(
+                "a connection to the server",
+                |_| match connection::connect(&address) {
+                    Ok(connected) => {
+                        found = Some(connected);
+                        return true;
+                    }
+                    Err(_) => return false,
+                },
+            );
         let connected = found.expect("the wait ended with a connection");
         connected
             .set_read_limit(ANSWER_LIMIT)
@@ -653,7 +654,10 @@ impl RunningServer {
     /// accessibilityBus(): string
     /// ```
     pub fn accessibility_bus(&self) -> OsString {
-        let record = format!("{}/runtime-folder.accessibility", self.folder.path.display());
+        let record = format!(
+            "{}/runtime-folder.accessibility",
+            self.folder.path.display()
+        );
         return std::fs::read_to_string(record)
             .expect("read the accessibility bus's address")
             .into();
@@ -767,9 +771,10 @@ impl RunningServer {
         // ```ts
         // return this.session.ask('display').replace(/^ok /, '');
         // ```
-        self.session.wait_until("the compositor's display", |session| {
-            return session.ask("display").starts_with("ok ");
-        });
+        self.session
+            .wait_until("the compositor's display", |session| {
+                return session.ask("display").starts_with("ok ");
+            });
         let answered = self.session.ask("display");
         // `.to_owned()` copies the borrowed part into text the caller keeps.
         return answered
@@ -805,7 +810,10 @@ impl RunningServer {
         // ```
         return Request {
             build_id: BUILD_ID.into(),
-            desktop_session: fixtures::desktop_session(&self.runtime.join(&display), &self.folder.home()),
+            desktop_session: fixtures::desktop_session(
+                &self.runtime.join(&display),
+                &self.folder.home(),
+            ),
             focus_permission: OsString::new(),
             current_folder: current_folder.into(),
             arguments: arguments.iter().map(OsString::from).collect(),
@@ -854,9 +862,10 @@ impl RunningServer {
         // waitUntil(() => session.windows().split(/\s+/)[1] === String(count));
         // ```
         let wanted = count.to_string();
-        self.session.wait_until(&format!("{count} windows"), |session| {
-            return session.windows().split_whitespace().nth(1) == Some(wanted.as_str());
-        });
+        self.session
+            .wait_until(&format!("{count} windows"), |session| {
+                return session.windows().split_whitespace().nth(1) == Some(wanted.as_str());
+            });
     }
 
     /// What:
@@ -1045,10 +1054,7 @@ impl RunningServer {
         // ```ts
         // return written.split('\0').slice(0, -1);
         // ```
-        return written
-            .split_terminator('\0')
-            .map(str::to_owned)
-            .collect();
+        return written.split_terminator('\0').map(str::to_owned).collect();
     }
 
     /// What:
@@ -1094,7 +1100,9 @@ impl RunningServer {
         // const { session, folder } = this;
         // ```
         let Self {
-            session, folder, ..
+            session,
+            folder,
+            ..
         } = self;
         let log = session.wait_for_end();
         drop(folder);
@@ -1121,8 +1129,10 @@ fn decoded_tree(session: &headless::Session) -> String {
     // ```ts
     // try { return decodeURIComponent(answered); } catch { return answered; }
     // ```
-    return gio::glib::Uri::unescape_string(&answered, None::<&str>)
-        .map_or_else(|| return answered.clone(), |decoded| return decoded.to_string());
+    return gio::glib::Uri::unescape_string(&answered, None::<&str>).map_or_else(
+        || return answered.clone(),
+        |decoded| return decoded.to_string(),
+    );
 }
 
 /// What:
@@ -1142,7 +1152,10 @@ pub fn wait_without_a_session(
 ) {
     let began = Instant::now();
     while !ready() {
-        assert!(began.elapsed() < ANSWER_LIMIT, "no {what} within {ANSWER_LIMIT:?}");
+        assert!(
+            began.elapsed() < ANSWER_LIMIT,
+            "no {what} within {ANSWER_LIMIT:?}"
+        );
         std::thread::sleep(Duration::from_millis(20));
     }
 }

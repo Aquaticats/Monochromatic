@@ -48,7 +48,7 @@
   "package/music-player/sound-output-recovery": 1000,
   "package/music-player/truepeak-core": 1000,
   "package/mutation-test/cli-cargo-mutants": 4000,
-  "package/nested-wayland-session/cli": 38000,
+  "package/nested-wayland-session/cli": 39238,
   "package/nested-wayland-session/starting-a-program-in-a-test-rust": 1000,
   "package/old-leftover-removal/core-rust": 1000,
   "package/parallel-work-within-a-budget/core-rust": 5000,

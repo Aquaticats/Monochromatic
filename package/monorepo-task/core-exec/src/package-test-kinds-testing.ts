@@ -12,11 +12,21 @@ export {
 } from './ci-push-checks-pants-reads-build-files.ts';
 export {
   bodiesOf,
+  isEmptyBody,
+  isLintOrInspectTaskName,
   isPackageJobTaskName,
   isTestTaskName,
-  runsRust,
+  lintAndInspectTaskNamesOf,
   testTaskNamesOf,
 } from './ci-push-checks-test-tasks.ts';
+export {
+  ownTargetsRunBy,
+  oxlintTaskNamesOf,
+  runsNode,
+  runsOxlint,
+  runsRepositoryLinter,
+  runsRust,
+} from './ci-push-checks-task-programs.ts';
 export {
   addressesNamedIn,
   tasksJobsRun,
@@ -25,6 +35,7 @@ export {
   isListedTestTask,
   isNamedBy,
   TEST_TASK_LIST_PATH,
+  TEST_TASK_LIST_PATHS,
   type TestTaskRunAsAProgram,
   type TestTasksNoJobRuns,
 } from './ci-push-checks-test-tasks-no-job-runs.ts';

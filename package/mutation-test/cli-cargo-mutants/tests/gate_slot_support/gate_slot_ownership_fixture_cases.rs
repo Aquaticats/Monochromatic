@@ -34,8 +34,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_taking::{
 use rustix::fs::{
     AtFlags,
     CWD,
-    Timestamps,
     Timespec,
+    Timestamps,
     utimensat,
 };
 use serde_json::Value;
@@ -63,10 +63,7 @@ fn release_taken(attempt: &mut SlotAttempt) {
     } = attempt
     {
         taken.legacy_lock.release();
-        taken
-            .claim
-            .release()
-            .expect("claim released");
+        taken.claim.release().expect("claim released");
     }
 }
 
@@ -136,22 +133,20 @@ pub fn run_case(
             };
             process.kill();
             let mut after = take_any_slot(&options).expect("take after kill");
-            let (after_kind, after_slot, after_generation): (&str, u64, u64) =
-                match &after {
-                    SlotAttempt::Taken {
-                        taken,
-                    } => ("taken", taken.slot, taken.claim.generation),
-                    SlotAttempt::Full {
-                        holders: _,
-                    } => ("full", 0, 0),
-                };
+            let (after_kind, after_slot, after_generation): (&str, u64, u64) = match &after {
+                SlotAttempt::Taken {
+                    taken,
+                } => ("taken", taken.slot, taken.claim.generation),
+                SlotAttempt::Full {
+                    holders: _,
+                } => ("full", 0, 0),
+            };
             release_taken(&mut after);
-            let generations: Vec<Value> =
-                list_generations(root_str, "slot-1.owner")
-                    .expect("generations listed")
-                    .into_iter()
-                    .map(|value| return number(value))
-                    .collect();
+            let generations: Vec<Value> = list_generations(root_str, "slot-1.owner")
+                .expect("generations listed")
+                .into_iter()
+                .map(|value| return number(value))
+                .collect();
             object(vec![
                 ("beforeKind", string_value("full")),
                 ("beforeHolders", before_holders),
@@ -163,16 +158,14 @@ pub fn run_case(
         }
         "keeps foreign namespace claim and frees earlier boot claim" => {
             let options = options_for(root, 1);
-            let boot_text: String =
-                fs::read_to_string("/proc/sys/kernel/random/boot_id")
-                    .expect("boot id readable")
-                    .trim()
-                    .to_string();
-            let pid_max_text: String =
-                fs::read_to_string("/proc/sys/kernel/pid_max")
-                    .expect("pid max readable")
-                    .trim()
-                    .to_string();
+            let boot_text: String = fs::read_to_string("/proc/sys/kernel/random/boot_id")
+                .expect("boot id readable")
+                .trim()
+                .to_string();
+            let pid_max_text: String = fs::read_to_string("/proc/sys/kernel/pid_max")
+                .expect("pid max readable")
+                .trim()
+                .to_string();
             let pid_max: u64 = pid_max_text.parse().expect("pid max number");
             let path: String = claim_path(&ClaimPathInput {
                 directory: root_str,
@@ -205,12 +198,7 @@ pub fn run_case(
                 last_access: stamp,
                 last_modification: stamp,
             };
-            let touched = utimensat(
-                CWD,
-                path.as_str(),
-                &stamps,
-                AtFlags::empty(),
-            );
+            let touched = utimensat(CWD, path.as_str(), &stamps, AtFlags::empty());
             touched.expect("claim file aged");
             let still_live = take_any_slot(&options).expect("aged foreign take");
             let still_kind: &str = match &still_live {

@@ -27,6 +27,13 @@ use std::time::Duration;
 /// ```
 use crate::taking_turns::Turns;
 
+/// Of how many turns the figure near the fastest leaves out one.
+/// On 2026-12-26 one of 90 turns of a program that does nothing read 0.01 ms where the others read 0.31 to 0.76,
+/// and one of 30 first windows took 47 ms where the others took 63 to 80
+/// (push-checks run 51989568214):
+/// by the very fastest turn each made a comparison say nothing.
+const TURNS_FOR_EACH_ONE_LEFT_OUT: usize = 10;
+
 /// What:
 ///     An `enum` is one of a fixed set of values;
 ///     `#[derive(...)]` writes the copying and printing code for it.
@@ -35,14 +42,16 @@ use crate::taking_turns::Turns;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Figure = 'fastest' | 'middle';
+/// type Figure = 'nearFastest' | 'middle';
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub enum Figure {
-    /// The fastest turn:
+    /// The turn a tenth of the way in from the fastest,
+    /// which is the fastest itself of fewer than ten turns:
     /// what a busy computer adds to a turn is only ever time,
-    /// so the fastest is nearest to what the program itself takes.
-    Fastest,
+    /// so the fast turns are nearest to what the program itself takes,
+    /// and one turn that a clock read as far too short does not stand for all.
+    NearFastest,
     /// The middle turn:
     /// one turn that something held up does not move it.
     Middle,
@@ -59,7 +68,7 @@ impl Figure {
         turns: &[Duration],
     ) -> f64 {
         // What:     `.to_vec()` copies the borrowed list, so that sorting leaves the caller's order alone.
-        // Why:      The fastest and the middle turn are both places in the sorted list.
+        // Why:      Both figures are places in the sorted list.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -72,10 +81,10 @@ impl Figure {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const chosen = figure === 'fastest' ? sorted[0] : sorted[Math.floor(sorted.length / 2)];
+        // const chosen = sorted[Math.floor(sorted.length / (figure === 'nearFastest' ? 10 : 2))];
         // ```
         let chosen: Duration = match self {
-            Figure::Fastest => sorted[0],
+            Figure::NearFastest => sorted[sorted.len() / TURNS_FOR_EACH_ONE_LEFT_OUT],
             Figure::Middle => sorted[sorted.len() / 2],
         };
         // What:     `.as_secs_f64()` is the time in seconds as a fraction.
@@ -101,7 +110,8 @@ pub struct Bounds {
     /// The control's arms run one and the same program,
     /// and may differ by at most this factor;
     /// when they differ by more,
-    /// the run says nothing.
+    /// the run speaks only if the subject is within its bound against each of them,
+    /// or over it against each.
     pub most_control_spread: f64,
 }
 
@@ -112,7 +122,7 @@ pub enum Verdict {
     Within,
     /// The subject took more than its bound allows.
     Over,
-    /// The control differed from itself by more than it may,
+    /// The control differed from itself by more than it may and the bound lies between what its arms say,
     /// or a turn took no measurable time:
     /// the run says nothing about the subject,
     /// and a test must neither pass nor fail it on that.
@@ -201,7 +211,7 @@ impl Judgement {
         // ```
         assert!(
             self.verdict != Verdict::SaysNothing,
-            "{what}: this run says nothing about it, because the control differs from itself or a turn took no time; run it again\n{line}"
+            "{what}: this run says nothing about it, because the bound lies between what the control's arms say or a turn took no time; run it again\n{line}"
         );
         assert!(
             self.verdict == Verdict::Within,
@@ -299,19 +309,33 @@ pub fn judge(
     let control_spread: f64 = slowest / quickest;
     // A time of nothing would make the ratios infinite or not numbers, and "not a number" is over no bound.
     let measured: bool = quickest > 0.0 && subject_milliseconds > 0.0;
+    // The subject against the quickest arm of the control and against the slowest: the truth lies between the two.
+    let largest_ratio: f64 = subject_milliseconds / quickest;
+    let smallest_ratio: f64 = subject_milliseconds / slowest;
+    let control_is_steady: bool = control_spread <= bounds.most_control_spread;
     // What:     An `if` chain that gives a value; the last line of a branch without `;` is its value.
-    // Why:      A control that differs from itself decides first: then neither other verdict may be given.
+    // Why:      A control that differs from itself leaves the verdict open only when the bound lies between the two
+    //           ratios: a subject within its bound against the quickest arm is within it against every arm.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const verdict = !measured || spread > allowed ? 'says nothing' : ratio > most ? 'over' : 'within';
+    // const verdict = !measured ? 'says nothing' : steady ? (ratio > most ? 'over' : 'within')
+    //   : largest <= most ? 'within' : smallest > most ? 'over' : 'says nothing';
     // ```
-    let verdict: Verdict = if !measured || control_spread > bounds.most_control_spread {
+    let verdict: Verdict = if !measured {
         Verdict::SaysNothing
-    } else if ratio > bounds.most_times {
+    } else if control_is_steady {
+        if ratio > bounds.most_times {
+            Verdict::Over
+        } else {
+            Verdict::Within
+        }
+    } else if largest_ratio <= bounds.most_times {
+        Verdict::Within
+    } else if smallest_ratio > bounds.most_times {
         Verdict::Over
     } else {
-        Verdict::Within
+        Verdict::SaysNothing
     };
     // What:     `{:?}` writes the inner form of a value, here the case of an `enum`.
     // Why:      A passing run leaves its numbers in the log, so a bound can be set again from them.
