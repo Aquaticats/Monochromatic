@@ -123,6 +123,7 @@ async function withWorld<T>(world: World, fn: () => Promise<T>,): Promise<T> {
   const env: Readonly<Record<string, string>> = {
     MVM_FAKE_HOST_ALIAS: world.alias,
     MVM_FAKE_SSH_DIR: world.state,
+    MVM_FAKE_SSH_STATE: world.state,
     [HOST_ROOT_FOLDER_ENV]: world.root,
     [HOSTS_FILE_ENV]: join(world.state, 'hosts.jsonc',),
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
@@ -397,7 +398,8 @@ await describe({
           expect(String(refused,),).toContain('clean-up ended machine',);
           expect(String(refused,),).toContain('removed folder',);
           expect(String(refused,),).toContain('removed its record',);
-          expect(await pathStands(join(world.root, 'base',),),).toBe(false,);
+          const baseFolder = join(world.root, 'base',);
+          expect(await pathStands(baseFolder,),).toBe(false,);
           expect(await readHostNotes({ alias: world.alias, os: 'macos', },),).toEqual([],);
           const calls = await utmctlCalls(world.state,);
           expect(calls.some(function deleted(args,) {

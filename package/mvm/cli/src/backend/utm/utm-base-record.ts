@@ -58,6 +58,33 @@ export type UtmBaseRecord = {
 };
 
 /**
+ Sentinel returned when no finished base record stands.
+ */
+export const NO_READY_BASE: unique symbol = Symbol('returned when no finished base record stands');
+
+/**
+ Answer of settling what earlier base work left on the Mac.
+ */
+export type BaseSettlement =
+  | {
+    readonly kind: 'ready';
+    readonly record: UtmBaseRecord;
+  }
+    | {
+      readonly kind: 'build';
+    };
+
+/**
+ What ending one base build attempt proved.
+ */
+export type BaseEndOutcome =
+  | { readonly gone: true; }
+    | {
+      readonly gone: false;
+      readonly left: string;
+    };
+
+/**
  Whether a parsed value is a base record written by a finished base build.
 
  @param value - parsed value
@@ -73,28 +100,6 @@ function isUtmBaseRecord(value: unknown,): value is UtmBaseRecord {
     && ('uuid' in value)
     && ((typeof value.uuid) === 'string');
 }
-
-/**
- Answer of settling what earlier base work left on the Mac.
- */
-export type BaseSettlement =
-  | {
-    readonly kind: 'ready';
-    readonly record: UtmBaseRecord;
-  }
-  | {
-    readonly kind: 'build';
-  };
-
-/**
- What ending one base build attempt proved.
- */
-export type BaseEndOutcome =
-  | { readonly gone: true; }
-  | {
-    readonly gone: false;
-    readonly left: string;
-  };
 
 //endregion Types
 
@@ -124,8 +129,8 @@ async function pathStands({
 }
 
 /**
- Reads the finished base record, answering undefined when it is absent, damaged
- or its bundle is gone.
+ Reads the finished base record, answering the absent sentinel when it is
+ missing, damaged or its bundle is gone.
 
  @param alias - SSH alias of the Mac
 
@@ -133,7 +138,7 @@ async function pathStands({
 
  @param bundle - base bundle path
 
- @returns the record, or undefined when no finished base stands
+ @returns the record, or {@link NO_READY_BASE} when no finished base stands
  */
 async function readReadyBaseRecord({
   alias,
@@ -143,7 +148,7 @@ async function readReadyBaseRecord({
   readonly alias: string;
   readonly bundle: string;
   readonly folder: string;
-},): Promise<UtmBaseRecord | undefined> {
+},): Promise<UtmBaseRecord | typeof NO_READY_BASE> {
   /**
    Record text on the Mac.
    */
@@ -153,7 +158,7 @@ async function readReadyBaseRecord({
     path: `${folder}/${BASE_RECORD_FILE}`,
   },);
   if (text.trim() === '')
-    return undefined;
+    return NO_READY_BASE;
   /**
    Parsed record value, absent when the text is damaged.
    */
@@ -165,16 +170,16 @@ async function readReadyBaseRecord({
       // A half-written record is no finished base; its maker record still names what to clean.
       if (!Error.isError(error,))
         throw error;
-      return undefined;
+      return NO_READY_BASE;
     }
   })();
   if (!isUtmBaseRecord(parsed,))
-    return undefined;
+    return NO_READY_BASE;
   if (!await pathStands({
     alias,
     path: bundle,
   },))
-    return undefined;
+    return NO_READY_BASE;
   return parsed;
 }
 
@@ -273,14 +278,11 @@ async function waitForLiveBuilder({
    When this wait began.
    */
   const startedAt = Date.now();
-  while (true) {
-    /**
-     Milliseconds left before the wait gives up.
-     */
-    const remaining = waitMs - (Date.now() - startedAt);
-    if (remaining <= 0) {
-      throw new Error(`the base on host ${alias} is still being built by process ${String(note.pid,)} on computer ${note.computer} since ${note.createdAt}; waited ${String(waitMs,)} ms and did not end it`,);
-    }
+  /**
+   Milliseconds left before the next look.
+   */
+  let remaining = waitMs - (Date.now() - startedAt);
+  while (remaining > 0) {
     // oxlint-disable-next-line no-await-in-loop -- wait between looks at the living builder
     await delay(Math.min(
       BASE_MAKING_POLL_MS,
@@ -313,7 +315,9 @@ async function waitForLiveBuilder({
       note: current,
     },))
       return;
+    remaining = waitMs - (Date.now() - startedAt);
   }
+  throw new Error(`the base on host ${alias} is still being built by process ${String(note.pid,)} on computer ${note.computer} since ${note.createdAt}; waited ${String(waitMs,)} ms and did not end it`,);
 }
 
 /**
@@ -325,6 +329,11 @@ async function waitForLiveBuilder({
  @param note - base note whose identity is ended
 
  @returns proof nothing remains, or what is left
+
+ @example
+ ```ts
+ const outcome = await endBaseBuild({ alias: 'm1', note });
+ ```
  */
 export async function endBaseBuild({
   alias,
@@ -384,6 +393,11 @@ export async function endBaseBuild({
 
  @throws Error when another computer's build stands, a live build outlasts the
  wait, or a dead build's remains cannot be proved gone
+
+ @example
+ ```ts
+ const settled = await settleBaseRecord({ alias: 'm1', bundle, folder });
+ ```
  */
 export async function settleBaseRecord({
   alias,
@@ -398,7 +412,12 @@ export async function settleBaseRecord({
    This computer's mark.
    */
   const computer = await computerMark();
-  while (true) {
+  /**
+   Whether another pass is needed after settling a dead build's record.
+   */
+  let again = true;
+  while (again) {
+    again = false;
     /**
      Notes standing on the Mac.
      */
@@ -431,6 +450,7 @@ export async function settleBaseRecord({
           folder,
           note: baseNote,
         },);
+        again = true;
         continue;
       }
       /**
@@ -444,6 +464,7 @@ export async function settleBaseRecord({
       if (!outcome.gone) {
         throw new Error(`the unfinished base record on host ${alias} for machine ${baseNote.machineId ?? 'unrecorded'} could not be ended: ${outcome.left}; the base record stays`,);
       }
+      again = true;
       continue;
     }
     /**
@@ -455,7 +476,7 @@ export async function settleBaseRecord({
       bundle,
       folder,
     },);
-    if (ready !== undefined)
+    if (ready !== NO_READY_BASE)
       return {
         kind: 'ready',
         record: ready,
@@ -468,6 +489,7 @@ export async function settleBaseRecord({
     },);
     return { kind: 'build', };
   }
+  throw new Error(`settling the base on host ${alias} ended without knowing whether a base stands`,);
 }
 
 //endregion Settling earlier work
