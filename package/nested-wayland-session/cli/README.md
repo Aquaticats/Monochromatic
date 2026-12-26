@@ -1150,7 +1150,8 @@ the client's own close,
 actions and the ordered log,
 `tests/fake_services/notifications/the_freedesktop_mode.rs` and `tests/fake_services/none.rs` cover the mode refusals,
 `src/notification_store_tests.rs` and `src/notification_format_tests.rs` cover the store and record text,
-and `src/private_bus.rs` with `src/appearance_portal_tests.rs` keeps the private bus away from the host's service files and session bus.
+and `src/private_bus.rs` with `src/appearance_portal_tests.rs` keeps the private bus away from the host's service files
+and session bus.
 
 #### Record notifications without a compositor
 
