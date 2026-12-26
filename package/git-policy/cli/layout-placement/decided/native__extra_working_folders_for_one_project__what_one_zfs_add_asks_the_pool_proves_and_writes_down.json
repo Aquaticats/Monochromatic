@@ -23,6 +23,12 @@
     "file": "add_route_origin_snapshot_capture",
     "why": "It reads the frozen capture from the origin snapshot mount or falls back to today's order with one line."
   },
+  "native/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_route_steps_capture_before_the_snapshot.rs": {
+    "crate": "cli",
+    "folder": "what_one_zfs_add_asks_the_pool_proves_and_writes_down",
+    "file": "add_route_steps_capture_before_the_snapshot",
+    "why": "It takes the frozen capture from the live checkout before the snapshot, the older order an add falls back to when the root half cannot mount a snapshot."
+  },
   "native/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_proof_clone_written_record.rs": {
     "crate": "cli",
     "folder": "what_one_zfs_add_asks_the_pool_proves_and_writes_down",

@@ -35,7 +35,7 @@ export async function destroy(args: DestroyTarget,): Promise<void> {
   /**
    Alias of the Mac.
    */
-  const alias = await utmAliasOf({},);
+  const alias = await utmAliasOf((args.host === undefined ? {} : { host: args.host, }),);
   /**
    Notes on the Mac.
    */

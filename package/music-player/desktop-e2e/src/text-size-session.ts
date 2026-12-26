@@ -44,6 +44,7 @@ import {
   sizesOf,
   TRACK_TITLE_ONE_RIGHT_PX,
 } from './text-size-session-sizing.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 import {
   launch,
   moveToNumber,
@@ -51,7 +52,6 @@ import {
   openSettingsOnTextSizePage,
   PLAYER_PAGE_REDRAW_MS,
   pressingLeftGives,
-  quitApp,
   resetWithRow,
   stepTo,
   typeSize,
@@ -127,10 +127,10 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         index: FOLDER_NAMES_ROW,
       },);
       await sequenceOf(FOLDER_NAME_SIZES_ON_THE_WAY_DOWN.map(
-        function leftGivesFolderName(folderName: number,): Action {
+        function leftGivesFolderName(folderNameSizePx: number,): Action {
           return pressingLeftGives(defaultSizesWith({
             paneTitle: PANE_TITLE_TWO_RIGHTS_PX,
-            folderName,
+            folderName: folderNameSizePx,
           },),);
         },
       ),)(session,);
@@ -307,7 +307,7 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
       return 'pane titles 21 and track titles 16 px on the player page';
     },
   },);
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
 }
 
 /**

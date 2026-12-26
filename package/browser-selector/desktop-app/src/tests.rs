@@ -136,7 +136,10 @@ fn firefox_sqlite_and_legacy_profiles_keep_channel_identity() -> anyhow::Result<
          INSERT INTO Profiles VALUES ('Work', 'work'), ('Personal', 'personal'), ('Stale', 'missing');",
     )?;
 
-    let found = profiles::firefox_profiles_at_following(root, &mut |_: &Path, _: profiles::SourceFolder| {});
+    let found = profiles::firefox_profiles_at_following(
+        root,
+        &mut |_: &Path, _: profiles::SourceFolder| {},
+    );
     let release_profiles = profiles::profiles_for_firefox(&found, &release.join(executable), false);
     let esr_profiles = profiles::profiles_for_firefox(&found, &esr.join(executable), false);
     let release_names: Vec<&str> = release_profiles
@@ -187,7 +190,8 @@ fn helium_uses_the_directory_key_and_ignores_stale_rows() -> anyhow::Result<()> 
         "../..":{"name":"Outside"}
     }}}"#,
     )?;
-    let found = profiles::helium_profiles_following(root, &mut |_: &Path, _: profiles::SourceFolder| {});
+    let found =
+        profiles::helium_profiles_following(root, &mut |_: &Path, _: profiles::SourceFolder| {});
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].name, "Work");
     assert_eq!(found[0].arguments[1], "--profile-directory=Profile 7");

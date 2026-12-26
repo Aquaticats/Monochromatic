@@ -1381,6 +1381,20 @@ impl Fixture {
         return output_of_the_started_child(child);
     }
 
+    /// Run one add while nothing answers its mount requests,
+    /// so a clone that stands unmounted stays unmounted until the add has answered.
+    /// Why:
+    ///  `run_add` mounts the clone as soon as it sees it,
+    ///  and the words of an answer that names the mount would then depend on which of the two came first.
+    pub(super) fn run_add_while_nothing_mounts(
+        &self,
+        name: &str,
+    ) -> Output {
+        let mut command: Command = self.add_command(name, None);
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        return output_of_the_started_child(child);
+    }
+
     /// While the add runs,
     /// serve the clone's mount and unmount requests at the slot as root,
     /// and file the receipt the unmount request waits for.
@@ -2185,6 +2199,34 @@ impl Fixture {
         step: &str,
         release: &Path,
     ) -> Output {
+        let mut command: Command = self.the_waking_command(step, release);
+        let child: Child = spawn_owned(&mut command).expect("the command starts");
+        self.serve_the_real_handler_until_end(&child);
+        return output_of_the_started_child(child);
+    }
+
+    /// The same command while no root handler runs,
+    /// so a clone that stands unmounted is still unmounted when the service's try looks at it.
+    /// Why:
+    ///  One pass of the root handler mounts such a clone,
+    ///  and the try would then find it mounted and keep the record's phase.
+    fn a_command_that_wakes_the_service_while_nothing_mounts(
+        &self,
+        step: &str,
+        release: &Path,
+    ) -> Output {
+        let mut command: Command = self.the_waking_command(step, release);
+        return output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the waking command runs and answers within the arm's ceiling");
+    }
+
+    /// The command that reaches a commit service of its own,
+    /// with the step that service holds at.
+    fn the_waking_command(
+        &self,
+        step: &str,
+        release: &Path,
+    ) -> Command {
         let mut command: Command = self.wrapper_command_at(self.root.as_path(), NEXT_COMMAND);
         // A service keeps the environment it started with, so an arm that holds a step starts one of its own.
         let runtime: PathBuf = PathBuf::from("/run/cli-git-arm")
@@ -2200,9 +2242,7 @@ impl Fixture {
             )
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", step)
             .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release);
-        let child: Child = spawn_owned(&mut command).expect("the command starts");
-        self.serve_the_real_handler_until_end(&child);
-        return output_of_the_started_child(child);
+        return command;
     }
 
     /// Serve the built root handler until `met` answers true.
@@ -2215,6 +2255,22 @@ impl Fixture {
         while !met() {
             assert!(started.elapsed() < WAIT, "{what} did not happen");
             self.run_the_real_handler();
+            std::thread::sleep(POLL);
+        }
+    }
+
+    /// Wait until `met` answers true without running the root handler.
+    /// Why:
+    ///  A control that wants an unmounted clone to stay unmounted while a try notes it
+    ///  must not run a root-handler pass that mounts it again.
+    fn wait_without_serving_the_handler(
+        &self,
+        what: &str,
+        met: &dyn Fn() -> bool,
+    ) {
+        let started: Instant = Instant::now();
+        while !met() {
+            assert!(started.elapsed() < WAIT, "{what} did not happen");
             std::thread::sleep(POLL);
         }
     }
@@ -3856,6 +3912,29 @@ impl Fixture {
         return String::from_utf8_lossy(output.stdout.as_slice())
             .trim()
             .to_string();
+    }
+
+    /// One file's bytes at the commit the slot's `HEAD` names.
+    fn slot_file_at_head(
+        &self,
+        name: &str,
+        file: &str,
+    ) -> Vec<u8> {
+        let slot: PathBuf = self.slot(name);
+        // What: the slot's own `git show HEAD:<file>`, built as the command the bounded wait takes.
+        // Why:  a Git that waits for a lock would hold the guest run.
+        let mut command: Command = Command::new("/usr/bin/git");
+        command
+            .current_dir(slot.as_path())
+            .args(["show", format!("HEAD:{file}").as_str()]);
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the show runs and answers within the arm's ceiling");
+        assert!(
+            output.status.success(),
+            "git show HEAD:{file} in {name} failed: {}",
+            String::from_utf8_lossy(output.stderr.as_slice())
+        );
+        return output.stdout;
     }
 }
 
@@ -7204,6 +7283,10 @@ fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing(
 }
 
 //endregion The live checkout changes between the snapshot and the proof
+
+/// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
+#[path = "binary_zfs_add_claims_and_kept_guest_tests.rs"]
+mod claims_and_kept;
 
 /// The root half's origin snapshot mount arm runs inside the add suite.
 #[path = "binary_zfs_origin_snapshot_mount_guest_tests.rs"]

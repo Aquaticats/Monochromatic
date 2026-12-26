@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { execFileProcess } from './async-child-process.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import type { ContainerBounds } from './container-bounds.ts';
+import { pathDependencyVolumeArguments } from '../../../container-limit/core/src/crate-path-dependency-mounts.ts';
 
 /**
  Run one file process for the default bounded executor.
@@ -73,14 +74,6 @@ export type BoundedRun = {
   readonly command?: readonly string[];
 };
 
-/**
- The packages this one depends on for its tests alone, below the repository's `package` folder. Cargo finds them through
- relative paths that reach outside `/work`, so each is mounted read-only at the same relative place.
- */
-const TEST_ONLY_DEPENDENCIES: readonly string[] = [
-  'nested-wayland-session/starting-a-program-in-a-test-rust',
-  'speed-comparison-in-turns/core-rust',
-];
 
 /**
  Build the podman argv of one bounded container run.
@@ -126,19 +119,17 @@ export function boundedArguments({
     'label=disable',
     '--volume',
     `${workDirectory}:/work`,
-    ...TEST_ONLY_DEPENDENCIES.flatMap(function mountOf(folder: string,): readonly string[] {
-      /**
-       Where the dependency lies on this computer.
-       */
-      const source = resolve(
+    ...pathDependencyVolumeArguments({
+      crateFolder: workDirectory,
+      containerCrateFolder: '/work',
+      repositoryRoot: resolve(
         workDirectory,
-        '../..',
-        folder,
-      );
-      return [
-        '--volume',
-        `${source}:/${folder}:ro`,
-      ];
+        '../../..',
+      ),
+      mounts: [{
+        hostFolder: 'package/ide/app',
+        containerFolder: '/work',
+      },],
     },),
     '--volume',
     'ide-cargo:/cargo',

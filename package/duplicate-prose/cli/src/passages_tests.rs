@@ -484,3 +484,21 @@ fn crlf_line_endings_keep_line_numbers() {
     assert_eq!(found[0].end_line, 3);
     assert_eq!(found[0].text, text);
 }
+
+/// What:
+///     Checks that a passage holds the stand-in where its source holds a mail address,
+///     also when the address is a link.
+/// Why:
+///     Passages are what the tool sends away,
+///     so this is where an address must be gone.
+#[test]
+fn a_passage_holds_no_mail_address() {
+    let words: String = enough_words("mail");
+    let source: String = format!("Ask someone@example.com or <someone@example.com>:\n{words}\n");
+    let passages: Vec<Passage> = passages_of_markdown(source.as_str());
+    assert_eq!(passages.len(), 1);
+    assert_eq!(
+        passages[0].text,
+        format!("Ask <address> or <address>: {words}")
+    );
+}

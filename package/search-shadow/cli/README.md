@@ -1151,8 +1151,11 @@ A summarized `du` total (`-s` or `--summarize`) is answered from the file system
 - every operand is an existing directory,
   not a file or a symbolic link,
   and no operand is repeated;
-- an operand is the root of a file system of its own (its device differs from its parent's),
-  or holds such a root below it and `-x` was not asked for.
+- an operand is the mount point of a whole file system whose type counts its own tree,
+  or holds such a root below it and `-x` was not asked for;
+- one such operand is enough,
+  and other plain operands are walked by the shadow as before;
+- a non-counting whole mount as the operand itself leaves the whole command to the real `du`.
 
 Standard output gets the same line `du --summarize` prints:
 the size of the operand,
@@ -1161,17 +1164,21 @@ and the operand's path.
 Standard error gets one sentence saying what the shadow did instead:
 it names each file system and its size,
 says they came from the file system (`statvfs`) and not from a walk of the files,
-and gives the remaining walked part when the operand also had entries on its own file system.
+and gives the remaining walked part when the operand also had entries walked on its own or a foreign mount.
 
-A folder that is the root of its own file system is answered from that file system's used bytes,
-plus the used bytes of any file system mounted below it.
+A folder that is the mount point of a counting whole file system is answered from that file system's used bytes,
+plus the used bytes of any counting whole file system mounted below it,
+and plus the walked entries of each foreign mount below it (an overlay or FUSE mount whose storage is not described by
+those used counts).
+Under `-x` nothing below the operand on another device counts,
+so no nested mount is added or walked and a foreign mount below never stops the answer.
 A folder that holds such a root below it is walked only on its own file system,
-skipping each nested file-system root,
-and each nested root contributes its file system's used bytes instead.
-No path of this workstation and no file-system type name is written into the code:
-it asks the system for device numbers,
-the process's mount list,
-and `statvfs` figures (`src/du_total.rs`,
+skipping each nested counting root,
+and each nested counting root contributes its file system's used bytes instead.
+No path of this workstation is written into the code;
+it reads the process's mount list,
+including each mount's file-system type,
+and asks `statvfs` for used bytes (`src/du_total.rs`,
 `src/du_total/mount_points.rs`,
 `src/du_total/mount_list.rs`,
 `src/du_total/filesystem_usage.rs`,
@@ -1180,12 +1187,23 @@ and `statvfs` figures (`src/du_total.rs`,
 `src/du_total/du_arguments.rs`,
 `src/du_total/block_size.rs`,
 `src/du_total/size_text.rs`).
-A folder that is no file system of its own,
-such as the build folder of a machine without ZFS,
+The list of types that count their own tree lives in `src/du_total/mount_list.rs`,
+and [`doc/du-total-from-the-filesystem.md`](doc/du-total-from-the-filesystem.md) records the kernel source or measurement
+each rests on.
+A type not on that list (`overlay`,
+`fuse` and its `fuse.*` mounts,
+`bcachefs`,
+an unknown type) is walked.
+A Btrfs top-level mount (mount root field `/`) counts its whole tree,
+while a Btrfs subvolume mount (root field `/subvol`,
+same source) is skipped when that whole file system is already
+counted.
+A folder that is no mount point of its own,
+such as a Btrfs subvolume whose device differs from its parent's,
 stays as it is and is walked.
 A mount whose own root is below `/` (a bind mount of a subfolder) is not counted as a file system of its own:
 a folder holding one walks its entries,
-and a root of a file system that holds one below it is left to the real `du` when the bind mount's file system is not already one of the file systems counted at or below that root.
+and a root of a file system that holds one from outside its counted file systems walks that part's entries too.
 
 Every other `du` command runs as it does today with the same output:
 one that is not summarized,

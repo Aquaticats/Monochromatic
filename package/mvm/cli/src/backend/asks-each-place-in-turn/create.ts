@@ -44,6 +44,10 @@ import {
   localOnlyReason,
   validateNameAcrossChain,
 } from './chain.ts';
+import {
+  hostJobReason,
+  tryHostPlaces,
+} from './host-places.ts';
 import type { VirtualContext, } from './chain-types.ts';
 
 /**
@@ -160,6 +164,39 @@ export async function createOverChain({
    */
   const notAboutRoom: string[] = [];
   /**
+   Why a host computer may take this job as one only it offers, or empty text.
+   */
+  const hostReason = hostJobReason(args.image === undefined ? {} : { image: args.image, },);
+  if (hostReason !== '') {
+    /**
+     What the host places answered for this special job.
+     */
+    const onHost = await tryHostPlaces({
+      args: {
+        ...args,
+        needs,
+      },
+      ctx,
+      reason: hostReason,
+      refusals,
+      rl,
+    },);
+    if (onHost.kind === 'made')
+      return onHost.made;
+    /**
+     Refusals the host places gave for this special job.
+     */
+    const hostRefusals = onHost.refusals;
+    /**
+     Why no host took this special job.
+     */
+    const why = (hostRefusals.length === 0)
+      ? 'no host place in the hosts file offers it'
+      : hostRefusals
+        .join('; ',);
+    throw new Error(`creating ${name} failed: no host could take this job, which only a host offers: ${why}`,);
+  }
+  /**
    What this workstation can be asked to do for this create.
    */
   const workstation = stepsOnThisWorkstation({
@@ -238,6 +275,23 @@ export async function createOverChain({
     gcloudKinds: kinds.gcloud,
     localCapacityRefusal: last.capacityRefusal,
   },);
+  if ((hostReason === '') && allFull) {
+    /**
+     What the host places answered when every cloud and this workstation refused.
+     */
+    const onHost = await tryHostPlaces({
+      args: {
+        ...args,
+        needs,
+      },
+      ctx,
+      reason: 'overflow',
+      refusals,
+      rl,
+    },);
+    if (onHost.kind === 'made')
+      return onHost.made;
+  }
   /**
    The line written for the owner, empty unless every provider was full.
    */

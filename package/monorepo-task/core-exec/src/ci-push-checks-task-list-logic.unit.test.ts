@@ -2,8 +2,8 @@
  One check whose work is several Pants tasks, run as one step: the task lines, and what a failure does to the lines after
  it.
 
- `logger-fuzz`, `toml-edit-fuzz`, `git-policy-cli-fuzz`, the semantic bridge's three host tasks and the env-local-json host
- job's eight tasks are each one check and one record, so each runs as one step. The runner runs a Linux step that names no
+ `logger-fuzz`, `toml-edit-fuzz`, the semantic bridge's three host tasks and the env-local-json host job's eight tasks are
+ each one check and one record, so each runs as one step. The runner runs a Linux step that names no
  shell as `bash -e`, which stops at the first failing line, so the list is a program: every line starts, and the step ends
  with status 1 once they have all run.
 

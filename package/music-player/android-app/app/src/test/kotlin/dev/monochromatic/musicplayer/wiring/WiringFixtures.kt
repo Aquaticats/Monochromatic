@@ -14,10 +14,21 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.PageEntry
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import java.util.concurrent.CopyOnWriteArrayList
+import org.junit.Assert.assertEquals
 
 // What:     `internal const val WAIT_LIMIT_MS: Long = 10_000` is the longest wall-clock wait of one condition.
 // Why:      A mutant that stops a scroll or a marker from ever happening must fail the wait, not hang the Gradle run.
@@ -28,6 +39,27 @@ import java.util.concurrent.CopyOnWriteArrayList
 // ```
 /** Longest wall-clock wait, in milliseconds, for one condition of a wiring test. */
 internal const val WAIT_LIMIT_MS: Long = 10_000
+
+/** Qualifiers of the folded cover in light: 411 dp wide, 3 px per dp. */
+internal const val COVER_LIGHT: String = "w411dp-h891dp-xxhdpi"
+
+/** Qualifiers of the folded cover in dark. */
+internal const val COVER_DARK: String = "w411dp-h891dp-night-xxhdpi"
+
+/** Qualifiers of the unfolded inner panel, where Settings shows two panes. */
+internal const val INNER_PANEL: String = "w851dp-h700dp-xxhdpi"
+
+/** Pixels per dp of the xxhdpi qualifiers. */
+internal const val PIXELS_PER_DP: Float = 3f
+
+/** Spoken label of the top bar's Settings button. */
+internal const val SETTINGS_BUTTON_LABEL: String = "Settings"
+
+/** Height in dp of a one-line Settings row. */
+internal const val ROW_HEIGHT_DP: Float = 72f
+
+/** Tolerance in dp of a measured row-height comparison. */
+internal const val ROW_HEIGHT_SLACK_DP: Float = 0.5f
 
 // What:     `internal const val CASE_LIMIT_MS: Long = 90_000` is the longest run of one whole test case.
 // Why:      Robolectric runs a timed test on its own main thread and interrupts it when the limit passes, so a stuck
@@ -60,6 +92,43 @@ internal const val FIRST_LIBRARY_INDEX: Int = 1000
 // ```
 /** Title of the invented track with the given number, such as `Track 07`. */
 internal fun titleOf(track: Int): String = "Track " + track.toString().padStart(2, '0')
+
+/** Invented tracks of one folder, `Alpha/Track NN.mp3`, with content URIs that name nothing real. */
+internal fun alpha(count: Int): List<Track> = (0 until count).map { track ->
+    Track(uri = "content://invented/alpha/$track", displayPath = "Alpha/${titleOf(track)}.mp3")
+}
+
+/** Fails unless [rowHeight] is the 72 dp height of a one-line Settings row. */
+internal fun assertOneLineRowHeight(rowHeight: Float) {
+    assertEquals("one line each keeps the ${ROW_HEIGHT_DP.toInt()} dp row", ROW_HEIGHT_DP, rowHeight, ROW_HEIGHT_SLACK_DP)
+}
+
+/** Opens the Settings page from the top bar and waits for the frames its click causes. */
+internal fun ComposeContentTestRule.openSettings() {
+    onNodeWithContentDescription(SETTINGS_BUTTON_LABEL).performClick()
+    waitForIdle()
+}
+
+/** Switches the composition to keyboard input, where the ring shows. */
+internal fun ComposeContentTestRule.useKeyboard(inputModes: InputModeManager) {
+    runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
+    waitForIdle()
+}
+
+/** Moves the ring onto the list with Alt+2, then onto a row with Down, and presses Enter [times] times. */
+internal fun ComposeContentTestRule.enterOnTheRingedRow(times: Int) {
+    onRoot().performKeyInput {
+        keyDown(Key.AltLeft)
+        pressKey(Key.Two)
+        keyUp(Key.AltLeft)
+        pressKey(Key.DirectionDown)
+    }
+    waitForIdle()
+    repeat(times) {
+        onRoot().performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+    }
+}
 
 // What:     `internal fun libraryIndexOf(track: Int): Int` gives the library index of the invented track.
 // Why:      The pane and the host name the playing track by library index, never by list position.

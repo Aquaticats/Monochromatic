@@ -1,7 +1,7 @@
 /**
  Fetching one tool's archive for the repository tools action, checking it and unpacking its program.
 
- The archive of every tool in {@link LOCKED_ARCHIVE_ROWS} is the row of that tool in `chromapm.lock.json`, checked against
+ The archive of every tool in {@link LOCKED_ARCHIVE_ROWS}, `tofu` included from the lock's `opentofu` row, is the row of that tool in `chromapm.lock.json`, checked against
  the SHA-256 recorded there; `sops` is published as the program itself, so its row names no archive but the file; the archives of `file-enforcer` and `cargo-shadow` are
  release assets of the version the lock names, checked against the checksums file of that release. The installer route of
  `cargo nextest`, whose lock row names no archive, lives in `repo-tools-setup-cargo-installs.ts`. `curl`, `sha256sum` and
@@ -22,6 +22,7 @@ import {
   StepExitError,
 } from './github-actions-step-support.ts';
 import { downloadLockedToolArchive, } from './locked-tool-archive-download.ts';
+import { LOCKED_ARCHIVE_ROWS, } from './repo-tools-setup-locked-archive-rows.ts';
 import { unzipProgram, } from './repo-tools-setup-without-tar.ts';
 import {
   checkSha256,
@@ -72,68 +73,9 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'dprint',
   'nested-wayland-session',
   'ripgrep',
+  'pwsh',
+  'tofu',
 ]);
-
-/**
- The lock row of each tool whose own row names what to download.
-
- Caddy's release archive keeps its program at the root beside the license and the readme, age's keeps `age-keygen` beside
- `age` in one folder, and sops's row names the program itself.
- */
-const LOCKED_ARCHIVE_ROWS: ReadonlyMap<string, string> = new Map([
-  [
-    'chromapm',
-    'chromapm',
-  ],
-  [
-    'git-policy-cli',
-    'cargo:monochromatic-git-policy-cli',
-  ],
-  [
-    'monochromatic-lint',
-    'cargo:monochromatic-lint',
-  ],
-  [
-    'caddy',
-    'caddy',
-  ],
-  [
-    'uv',
-    'uv',
-  ],
-  [
-    'zig',
-    'zig',
-  ],
-  [
-    'zizmor',
-    'zizmor',
-  ],
-  [
-    'age',
-    'age',
-  ],
-  [
-    'sops',
-    'sops',
-  ],
-  [
-    'bun',
-    'bun',
-  ],
-  [
-    'dprint',
-    'dprint',
-  ],
-  [
-    'nested-wayland-session',
-    'cargo:monochromatic-nested-wayland-session',
-  ],
-  [
-    'ripgrep',
-    'ripgrep',
-  ],
-],);
 
 /**
  The tools whose lock row names the program itself instead of an archive that holds it, each with the words that make it
@@ -274,9 +216,13 @@ export async function unpack(
   if (listing.status !== 0)
     throw new StepExitError(listing.status,);
   /**
-   The member's path segments, whose count tells how deep the program sits.
+   The member's path, without a leading `.` that some archives write before the first folder.
    */
-  const segments = member.split('/',);
+  const memberPath = member.startsWith('./',) ? member.slice(2,) : member;
+  /**
+   The path's segments, whose count tells how deep the program sits.
+   */
+  const segments = memberPath.split('/',);
   /**
    How many folders stand above the member, which is how many `tar` must strip for the program to land in
    `binDirectory`.

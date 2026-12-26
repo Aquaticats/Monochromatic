@@ -30,6 +30,9 @@
 //!   who tries to settle an unfinished add,
 //!   what came of it,
 //!   and the word a removal leaves to make a try let go.
+//! - `taking_the_slot_claim_over_a_try_to_settle.rs`:
+//!   taking a slot's claim,
+//!   asking a running try to let go and taking the claim when it has.
 //! - `unfinished_add_doctor_report.rs`:
 //!   the command that removes an unfinished add which stays,
 //!   and what `doctor` says about it.
@@ -111,6 +114,8 @@ pub mod add_capture_store;
 
 /// One descriptor-relative walk of many tracked paths.
 pub mod add_capture_tree;
+/// Taking a slot's claim and asking a running try to let go while it looks again.
+pub(crate) mod taking_the_slot_claim_over_a_try_to_settle;
 /// The record of who tries to settle an unfinished add and what came of it,
 /// and the word that makes a try let go.
 pub(crate) mod unfinished_add_attempt_record;

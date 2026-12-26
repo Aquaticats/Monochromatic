@@ -82,17 +82,6 @@ const KEEPER_LOG_DEADLINE: Duration = Duration::from_secs(10);
 /// ```
 const PASS_MARKER: &str = "probe-marker-between-passes";
 
-/// Import the link maker for file modes.
-/// What:
-///     `PermissionsExt` adds Unix permission bits to file permissions.
-/// Why:
-///     The copied probe must stay executable as the stand-in helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { chmodSync } from 'node:fs';
-/// ```
-use std::os::unix::fs::PermissionsExt;
 /// Import the process and stream pieces used to bound a child.
 /// What:
 ///     `Command` describes the probe,
@@ -110,12 +99,17 @@ use std::os::unix::fs::PermissionsExt;
 /// import { spawnSync } from 'node:child_process';
 /// ```
 use std::io::Read;
-use std::process::{
-    Child,
-    Command,
-    Output,
-    Stdio,
-};
+/// Import the link maker for file modes.
+/// What:
+///     `PermissionsExt` adds Unix permission bits to file permissions.
+/// Why:
+///     The copied probe must stay executable as the stand-in helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
 /// Import a borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -127,18 +121,12 @@ use std::process::{
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::path::Path;
-/// Import the temporary directory builder under the build directory.
-/// What:
-///     `tempfile::Builder::tempdir_in` makes a directory under a chosen parent and removes it on drop.
-/// Why:
-///     Each test's copied helper and mappings need a folder of their own,
-/// kept out of `/tmp`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { mkdtempSync } from 'node:fs';
-/// ```
-use tempfile::Builder;
+use std::process::{
+    Child,
+    Command,
+    Output,
+    Stdio,
+};
 /// Import a duration and an instant for deadlines.
 /// What:
 ///     `Duration` is a span of time;
@@ -154,6 +142,18 @@ use std::time::{
     Duration,
     Instant,
 };
+/// Import the temporary directory builder under the build directory.
+/// What:
+///     `tempfile::Builder::tempdir_in` makes a directory under a chosen parent and removes it on drop.
+/// Why:
+///     Each test's copied helper and mappings need a folder of their own,
+/// kept out of `/tmp`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdtempSync } from 'node:fs';
+/// ```
+use tempfile::Builder;
 
 /// What:
 ///     Runs the probe with `arguments`,
@@ -213,7 +213,9 @@ fn run_probe_before_deadline(
         if began.elapsed() >= deadline {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(format!("the probe did not end within {deadline:?}: {arguments:?}"));
+            return Err(format!(
+                "the probe did not end within {deadline:?}: {arguments:?}"
+            ));
         }
         std::thread::sleep(Duration::from_millis(10));
     }
@@ -250,13 +252,15 @@ fn collect_output(
     // if (child.stdout) stdout.push(...child.stdout.readAll());
     // ```
     if let Some(mut pipe) = child.stdout.take() {
-        pipe.read_to_end(&mut stdout)
-            .map_err(|error| return format!("the probe's standard output could not be read: {error}"))?;
+        pipe.read_to_end(&mut stdout).map_err(|error| {
+            return format!("the probe's standard output could not be read: {error}");
+        })?;
     }
     // `if let Some(mut pipe) = child.stderr.take()` reads the standard error pipe to its end.
     if let Some(mut pipe) = child.stderr.take() {
-        pipe.read_to_end(&mut stderr)
-            .map_err(|error| return format!("the probe's standard error could not be read: {error}"))?;
+        pipe.read_to_end(&mut stderr).map_err(|error| {
+            return format!("the probe's standard error could not be read: {error}");
+        })?;
     }
     return Ok(Output {
         status,
@@ -330,7 +334,10 @@ fn printed_number(
     // ```ts
     // const line = stdout.split('\n').find((line) => line.startsWith(linePrefix));
     // ```
-    let Some(line) = stdout.lines().find(|line| return line.starts_with(line_prefix)) else {
+    let Some(line) = stdout
+        .lines()
+        .find(|line| return line.starts_with(line_prefix))
+    else {
         panic!("the probe printed no line starting {line_prefix:?}; stdout was:\n{stdout}");
     };
     // What:     `format!("{key}=")` is the prefix before the number.
@@ -355,9 +362,9 @@ fn printed_number(
         panic!("the probe's line {line:?} has no {key}= number");
     };
     // `number_text.parse::<u64>().expect(...)` reads the number or fails naming it.
-    return number_text
-        .parse::<u64>()
-        .unwrap_or_else(|error| panic!("the probe's {key}= value {number_text:?} is not a number: {error}"));
+    return number_text.parse::<u64>().unwrap_or_else(|error| {
+        panic!("the probe's {key}= value {number_text:?} is not a number: {error}")
+    });
 }
 
 /// What:
@@ -460,7 +467,10 @@ fn a_helper_refusing_every_range_returns_and_holds_nothing() {
     // ```ts
     // const folderText = folder.path;
     // ```
-    let folder_text = folder.path().to_str().expect("the test folder is valid text");
+    let folder_text = folder
+        .path()
+        .to_str()
+        .expect("the test folder is valid text");
     // What:     `run_probe_before_deadline(&["--held-pages-scenario", folder_text, "refuse-all"], ...)` runs it.
     // Why:      The deadline turns the old endless restart into a failed test instead of a hang.
     //
@@ -508,7 +518,11 @@ fn a_helper_refusing_every_range_returns_and_holds_nothing() {
     // ```ts
     // assert.equal(parts.length, 2);
     // ```
-    assert_eq!(parts.len(), 2, "the scenario did not write its pass marker: {stderr}");
+    assert_eq!(
+        parts.len(),
+        2,
+        "the scenario did not write its pass marker: {stderr}"
+    );
     // What:     `parts[0].matches("are left out").count()` counts first-pass left-out lines;
     //           `parts[1].matches("are left out").count()` counts second-pass ones.
     // Why:      A refused range is named in the first pass and must not be named again in the second.
@@ -543,7 +557,10 @@ fn a_helper_refusing_one_range_of_several_keeps_the_others_and_names_it_once() {
     // `let folder = folder_with_stand_in_helper();` makes the folder with the copied stand-in.
     let folder = folder_with_stand_in_helper();
     // `let folder_text = folder.path().to_str().expect(...);` gives the folder as text for the probe.
-    let folder_text = folder.path().to_str().expect("the test folder is valid text");
+    let folder_text = folder
+        .path()
+        .to_str()
+        .expect("the test folder is valid text");
     // What:     `run_probe_before_deadline` runs the refuse-one scenario with the deadline.
     // Why:      The old code loops forever on the bad range after dropping the held ones.
     //
@@ -603,7 +620,11 @@ fn a_helper_refusing_one_range_of_several_keeps_the_others_and_names_it_once() {
     // ```
     let parts: Vec<&str> = stderr.split(PASS_MARKER).collect();
     // `assert_eq!(parts.len(), 2, ...)` requires the marker once.
-    assert_eq!(parts.len(), 2, "the scenario did not write its pass marker: {stderr}");
+    assert_eq!(
+        parts.len(),
+        2,
+        "the scenario did not write its pass marker: {stderr}"
+    );
     // What:     `assert_eq!(parts[0].matches("are left out").count(), 1, ...)` requires the refused range named once.
     // Why:      A refused range is named once, not once per retry.
     //
@@ -639,7 +660,10 @@ fn a_pass_holding_nothing_new_and_losing_nothing_writes_no_line() {
     // `let folder = folder_with_stand_in_helper();` makes the folder with the copied accept-all helper.
     let folder = folder_with_stand_in_helper();
     // `let folder_text = folder.path().to_str().expect(...);` gives the folder as text for the probe.
-    let folder_text = folder.path().to_str().expect("the test folder is valid text");
+    let folder_text = folder
+        .path()
+        .to_str()
+        .expect("the test folder is valid text");
     // What:     `run_probe_before_deadline(&["--keeper-log-scenario", folder_text], ...)` runs the log scenario.
     // Why:      The scenario prints how many summary lines each keeper pass added.
     //
@@ -647,11 +671,9 @@ fn a_pass_holding_nothing_new_and_losing_nothing_writes_no_line() {
     // ```ts
     // const outcome = runProbeBeforeDeadline(['--keeper-log-scenario', folderText], KEEPER_LOG_DEADLINE);
     // ```
-    let outcome = run_probe_before_deadline(
-        &["--keeper-log-scenario", folder_text],
-        KEEPER_LOG_DEADLINE,
-    )
-    .expect("the keeper-log scenario ended within its deadline");
+    let outcome =
+        run_probe_before_deadline(&["--keeper-log-scenario", folder_text], KEEPER_LOG_DEADLINE)
+            .expect("the keeper-log scenario ended within its deadline");
     // `assert!(outcome.status.success(), ...)` requires a normal end.
     assert!(
         outcome.status.success(),
@@ -668,7 +690,10 @@ fn a_pass_holding_nothing_new_and_losing_nothing_writes_no_line() {
     // ```ts
     // const line = stdout.split('\n').find((line) => line.startsWith('summary_counts='));
     // ```
-    let Some(line) = stdout.lines().find(|line| return line.starts_with("summary_counts=")) else {
+    let Some(line) = stdout
+        .lines()
+        .find(|line| return line.starts_with("summary_counts="))
+    else {
         panic!("the probe printed no summary_counts line; stdout was:\n{stdout}");
     };
     // What:     `line.strip_prefix("summary_counts=").expect(...)` takes the counts' text.

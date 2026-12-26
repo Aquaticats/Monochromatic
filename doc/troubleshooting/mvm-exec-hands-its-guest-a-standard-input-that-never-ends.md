@@ -237,24 +237,17 @@ The mend lives in `package/mvm/cli`.
 Nothing to file.
 No draft is kept.
 
-1. Is it really upstream's fault?
-   No.
-   nano-spawn documents `stdin: 'pipe'` as its default,
-   and it does what it says.
-   mvm passed no `stdin` option.
-2. Can upstream fix it?
-   Not applicable.
-   There is no upstream defect to fix.
-3. Are they supporting this use case?
-   Yes.
-   They document it.
-4. Would the repo welcome our contribution?
-   Not reached.
-5. Will they likely fix it?
-   Not reached.
-6. Have we prototyped a minimal fix compatible with their architecture?
-   Not reached.
-   The fix belongs in this repository's own call.
+- Is it really upstream's fault?
+  No.
+  nano-spawn documents `stdin: 'pipe'` as its default,
+  and it does what it says.
+  mvm passed no `stdin` option.
+- Are they supporting this use case?
+  Yes.
+  They document it.
+- Have we prototyped a minimal fix compatible with their architecture?
+  Not reached.
+  The fix belongs in this repository's own call.
 
 The QEMU guest agent behaves as its own source says as well.
 There is nothing to file there either.

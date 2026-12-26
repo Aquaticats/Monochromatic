@@ -149,7 +149,11 @@ impl Choice {
         // ```ts
         // if (this.opening.kind === 'start-program') { }
         // ```
-        if let Opening::StartProgram { profile_folder, .. } = &self.opening {
+        if let Opening::StartProgram {
+            profile_folder,
+            ..
+        } = &self.opening
+        {
             // What:     `anyhow::ensure!` returns a failure with this text when the condition is false; the `!`
             //           marks a macro, code that writes code. `.is_dir()` asks whether the path is a folder.
             // Why:      The text is shown in the window.
@@ -199,7 +203,9 @@ impl Choice {
         // ```
         match &self.opening {
             Opening::StartProgram {
-                program, arguments, ..
+                program,
+                arguments,
+                ..
             } => {
                 // What:     `Command::new(program)` describes the process; `.args(arguments)` appends the list and
                 //           `.arg(address)` one more; `.spawn()` starts it without waiting.
@@ -209,10 +215,7 @@ impl Choice {
                 // ```ts
                 // spawn(program, [...arguments, address], { detached: true });
                 // ```
-                Command::new(program)
-                    .args(arguments)
-                    .arg(address)
-                    .spawn()?;
+                Command::new(program).args(arguments).arg(address).spawn()?;
             }
             // The plain row uses the desktop's own start.
             Opening::Application(application) => application.open(address)?,

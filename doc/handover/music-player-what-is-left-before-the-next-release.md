@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 09:52 (UTC-05:00).
+State of 2026-12-26 18:02 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -20,40 +20,97 @@ The download page leads to it.
 The Flatpak installs from our own repository and starts;
 [the record](../runbook/release-the-music-player.md) says what was checked.
 
-Left of it:
+The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
-- The released file on the owner's phone,
-  once it is plugged in again.
+## Two alphas are out
 
-## The first alpha is running
-
-0.2.1-alpha.1,
-started by its commit on main as run
-[51963880980](https://github.com/Aquaticats/Monochromatic/actions/runs/51963880980).
-It carries two fixes since 0.2.0,
-which also belong into the changelog of the next plain version:
+[0.2.1-alpha.2](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.2),
+published on 2026-12-26 at 15:49,
+follows the first of 10:24;
+[the records](../runbook/release-the-music-player.md) say what was checked.
+What they changed since 0.2.0 also belongs into the changelog of the next plain version:
 
 - Windows ejects a stick at the first try,
   also while its songs are measured.
+- Windows runs the player's sound ahead of ordinary programs.
 - macOS asks for no keychain password at the first start after an update.
+- The Android app no longer asks for the place in the song while its screen is not visible.
+- The Android app leaves a file with a blank name out of the list.
 
-No alpha of the player came out before,
-so its run also shows whether the short path of the release workflow works.
-After it,
-its files are checked by hand,
-because an alpha has no `verify-published`.
+On `main` and in no release yet:
+the install notes of the Linux files also work while the player runs.
 
 ## Before a change lands
 
 The session reads the whole difference of a branch before it lands.
 A change to the desktop player runs on Windows and the Mac before it lands:
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
-([proposal for the push checks](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
+([the proposal](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
+No push starts it,
+because the month's units on Namespace would not last;
+the CI session decided that.
+Each night the same tests run on `main` when something they read changed since their last green night,
+as the check `music-player-desktop-tests` of `push-checks`.
+That finds what landed without a run by hand;
+it does not replace the run before landing.
+
+## The open issues at GitHub
+
+On 2026-12-26 every open issue about the player was read against the code of that day,
+199 of them,
+by agents of the coordinating session (**Written by Claude**):
+63 had been mended before and are released,
+50 no longer apply,
+2 are settled by a decision,
+59 hold and cost nobody anything,
+21 are real,
+and 4 lost their mend in a later change.
+
+- Closed:
+  what is released and in use on a computer,
+  what concerns tests,
+  tools,
+  documents and inner code,
+  and what no longer applies.
+- Open until a release with the mend is in use:
+  the priority of the sound thread on Windows (6263),
+  which needs somebody with that version on Windows,
+  and a log line when the desktop's message bus is missing (2970),
+  which needs the owner's computer to run the installed version.
+  Both are in 0.2.1-alpha.2.
+- Left as they are,
+  because nobody meets them and the mend would be more code than it saves:
+  3759,
+  5178,
+  5175 and 5222 (**Written by Claude**).
+- Being worked on:
+  shorter unit tests of the Android app,
+  which take 12 to 14 minutes at GitHub
+  ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
+  Gradle can keep the Rust parts of the build since 2026-12-26,
+  and the CI session adds the cache entry to the push checks on its branch
+  `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run`.
+  Four test processes with a smaller heap are on `main` since 2026-12-26
+  (`6a23036b6da`) and save about a minute there.
+  Once the cache is on `main`,
+  compare the three machines the Android job runs on:
+  one that is still far behind means the tasks need another split.
+- A desktop change waits for others and then runs on Windows and the Mac together with them:
+  a minute on a Mac costs ten units of the month's 250,000 on Namespace.
+- Left open and not started:
+  70 issues that ask to replace patterns (regular expressions) with other code,
+  66 of them in pages and tools of the design.
+  Nobody using the player meets them,
+  and such wishes stay open until the owner asks for them
+  ([the owner's words of 2026-12-17](questions-for-the-owner.md)).
 
 ## On the owner's phone
 
 The owner allows trials at any time.
-The state of main of 2026-12-26 02:15 is installed and plays without a dropout.
+Every release goes on it and on the owner's computer,
+alphas too ([D187](../../package/music-player/design/decisions.md)).
+0.2.1-alpha.2 is on both since 2026-12-26 18:04;
+the player that runs on the computer is still 0.1.21 until the owner quits it.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured with `measure-9.sh` in the session's folder

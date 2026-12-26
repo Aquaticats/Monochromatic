@@ -128,6 +128,7 @@ export {
   legNeedsOf,
   runnerNeedWayOf,
   stepsNeededBy,
+  toolsNeededBy,
   type LegNeeds,
   type NeededStep,
   type PackageRunnerNeed,
@@ -186,6 +187,9 @@ export {
   packageListChangesAmongShared,
   type PackageListChanges,
 } from './ci-push-checks-package-list-changes.ts';
+export {
+  fixedCheckCoverageOf,
+} from './ci-push-checks-fixed-check-coverage.ts';
 export {
   catalogueChangeOfRange,
   CHECK_CATALOGUE_DATA_PATH,

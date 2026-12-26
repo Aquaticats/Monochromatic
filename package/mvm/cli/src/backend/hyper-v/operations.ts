@@ -212,11 +212,13 @@ export async function runHostPowerShell({
   deadlineMs,
   input,
   script,
+  signal,
 }: {
   readonly alias: string;
   readonly script: string;
   readonly deadlineMs?: number;
   readonly input?: string;
+  readonly signal?: AbortSignal;
 },): Promise<{
   readonly status: number;
   readonly stdout: string;
@@ -233,6 +235,7 @@ export async function runHostPowerShell({
     ],
     ...(deadlineMs === undefined ? {} : { deadlineMs, }),
     ...(input === undefined ? {} : { input, }),
+    ...(signal === undefined ? {} : { signal, }),
   },);
 }
 
@@ -362,6 +365,7 @@ export function parseMachineStates(stdout: string,): readonly HostMachineStateAn
 export async function hyperVMachineStates({
   alias,
   notes,
+  signal,
 }: Parameters<HostAskMachineStates>[0],): Promise<readonly HostMachineStateAnswer[]> {
   if (notes.length === 0)
     return [];
@@ -370,6 +374,7 @@ export async function hyperVMachineStates({
    */
   const answer = await runHostPowerShell({
     alias,
+    ...(signal === undefined ? {} : { signal, }),
     script: machineStatesScript({ notes, },),
   },);
   if (answer.status !== 0) {
@@ -542,6 +547,21 @@ async function pushBackendFile(args: Parameters<Backend['pushFile']>[0],): Promi
 }
 
 /**
+ Saves one Hyper-V machine's screen picture through the Hyper-V backend module.
+
+ @param args - screenshot request
+
+ @returns the picture's local absolute path
+ */
+async function screenshotBackendMachine(args: Parameters<NonNullable<Backend['screenshot']>>[0],): Promise<string> {
+  /**
+   Module taking the picture, loaded only when a screenshot runs.
+   */
+  const { hyperVScreenshot, } = await import('./screenshot.ts');
+  return await hyperVScreenshot(args,);
+}
+
+/**
  Streams one guest command through the Hyper-V backend module.
 
  @param args - stream exec request
@@ -554,6 +574,21 @@ async function streamBackendCommand(args: Parameters<NonNullable<Backend['stream
    */
   const { hyperVStreamExec, } = await import('./run-command.ts');
   return await hyperVStreamExec(args,);
+}
+
+/**
+ Runs one `run-commit` on a Hyper-V host through the backend module.
+
+ @param args - run-commit arguments
+
+ @returns the command's exit status and whether its machine is gone
+ */
+async function runCommitBackendCommand(args: Parameters<NonNullable<Backend['runCommit']>>[0],): Promise<Awaited<ReturnType<NonNullable<Backend['runCommit']>>>> {
+  /**
+   Module running one command on an ephemeral machine, loaded only when a run-commit runs.
+   */
+  const { hyperVRunCommit, } = await import('./run-commit.ts');
+  return await hyperVRunCommit(args,);
 }
 
 /**
@@ -578,6 +613,8 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
     exec: execBackendCommand,
     pullFile: pullBackendFile,
     pushFile: pushBackendFile,
+    runCommit: runCommitBackendCommand,
+    screenshot: screenshotBackendMachine,
     streamExec: streamBackendCommand,
   };
 })();

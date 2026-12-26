@@ -49,6 +49,7 @@ function targetOf(
     unitTestTask: `//${folder}:test.unit`,
     typeCheckTask: '',
     testTasks: [],
+    lintTasks: [],
     taskDependencyFolders: options.taskDependencyFolders ?? [],
     tsconfigFolders: options.tsconfigFolders ?? [],
     outsideReads: [],

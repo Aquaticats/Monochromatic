@@ -164,20 +164,14 @@ Both the sweep and the sink are first-party
 (`package/logger/core`),
 so there is no external tracker.
 
-Walking the six constraints anyway:
+Walking the filing constraints anyway:
 
-1.  **Is it really upstream's fault?**
-    No;
-    there is no upstream and the debris is produced by our sudo relaunch path.
-2.  **Can upstream fix it?**
-    Not applicable;
-    the fix would land in `package/logger/core`.
-3.  **Are they supporting this use case?**
-    Not applicable.
-4.  **Would the repo welcome our contribution?**
-    Not applicable.
-5.  **Will they likely fix it?**
-    Not applicable.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
-    Not attempted;
-    the two candidate changes in [Durable fix not landed](#durable-fix-not-landed) are recorded for the owning package.
+- **Is it really upstream's fault?**
+  No;
+  there is no upstream and the debris is produced by our sudo relaunch path.
+- **Can upstream fix it?**
+  Not applicable;
+  the fix would land in `package/logger/core`.
+- **Have we prototyped a minimal fix compatible with their architecture?**
+  Not attempted;
+  the two candidate changes in [Durable fix not landed](#durable-fix-not-landed) are recorded for the owning package.

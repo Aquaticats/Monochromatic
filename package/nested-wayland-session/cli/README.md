@@ -965,10 +965,10 @@ so `ok 2 t=10 progress=0.1000 visible=true; t=20 progress=0.2000 visible=true` l
 All three answer `err no private session bus (start with --launcher-log or --color-scheme)`
 when the session has no private bus.
 
-Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.launcher` to verify the built release binary.
-It hosts a Slint client that emits these updates from inside the session and checks each answer
-against the values it sent,
-in order.
+The crate's tests check these answers on every push:
+`src/launcher_listen_tests.rs` emits updates over a real private bus and checks the merge,
+`src/launcher_history_tests.rs` and `src/launcher_format_tests.rs` check the history and every answer field,
+and `src/control_launcher_tests.rs` and `src/protocol_tests.rs` check the refusals and parsing.
 
 ### Observe notifications and Plasma jobs
 
@@ -1139,17 +1139,19 @@ printf 'notification-log\n' | nc -N -U /tmp/nws.sock
 # => ok 3 t=119 notify id=1 replaces=0 app=My%20App ... expire=5000; t=124 action-invoked id=1 key=default; t=126 closed id=1 reason=1
 ```
 
-Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.notifications` to verify the built release binary.
-It requires `busctl`,
-`gdbus`,
-`dbus-daemon`,
-`dbus-monitor`,
-and `dbus-send`.
-A hosted Node client calls the service,
-a `gdbus` monitor watches the signals,
-and the task checks every answer above,
-including the ordered log and the refusal of an unoffered action.
-It also requires that a decoy session bus in the compositor's own environment saw only a deliberate sentinel connection.
+The crate's tests check every answer above on every push:
+`tests/fake_services/notifications/what_the_list_shows.rs` covers the list,
+ids,
+replacement,
+clear,
+capabilities and server information,
+`tests/fake_services/notifications/client_requests_and_signals.rs` covers close reasons,
+the client's own close,
+actions and the ordered log,
+`tests/fake_services/notifications/the_freedesktop_mode.rs` and `tests/fake_services/none.rs` cover the mode refusals,
+`src/notification_store_tests.rs` and `src/notification_format_tests.rs` cover the store and record text,
+and `src/private_bus.rs` with `src/appearance_portal_tests.rs` keeps the private bus away from the host's service files
+and session bus.
 
 #### Record notifications without a compositor
 
@@ -1302,9 +1304,14 @@ printf 'job-log\n' | nc -N -U /tmp/nws.sock
 # => ok 3 t=137 request-view id=1 api=2 entry=org.example.inspect capabilities=3 hints=transient:b:true; t=219 update id=1 no-reply=true properties=percent:u:10,title:s:Analysing; t=521 signal id=1 name=suspendRequested
 ```
 
-Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.plasma-jobs` to verify the built release binary.
-It plays a Qt-style client with `busctl` and watches the signals with `gdbus`,
-behind the same decoy session bus.
+The crate's tests check these answers on every push:
+`tests/fake_services/jobs.rs` covers the job lifecycle and termination,
+`tests/fake_services/jobs/signals.rs` covers the four user signals,
+`tests/fake_services/jobs/older_interfaces.rs` covers the log,
+older interface and kuiserver answers,
+`tests/fake_services/contract.rs` compares the interfaces with Plasma's XML,
+and `src/job_store_tests.rs`,
+`src/job_format_tests.rs` and `src/job_view_tests.rs` cover the store and record text.
 
 #### Contract with Plasma
 
@@ -1635,6 +1642,8 @@ With `--screen-reader`,
 it takes focus after its first buffer commit only once its named toplevel appears on the
 private accessibility bus,
 or after the one-second `WINDOW_READINESS_BOUND` fallback when the app never registers,
+continuing to watch up to ten seconds after that fallback and clearing and re-giving focus
+once a late named toplevel appears,
 once per window,
 so the toolkit has exposed its accessibility object
 before the active-state event reaches the screen reader.
@@ -2526,6 +2535,9 @@ Pass each browser a local page (a `data:` URL works without any network) and a t
   (see [`doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md`](
 ../../../doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md)).
   A `user.js` proxy setting of `127.0.0.1:9` keeps it off the network.
+  `termsofuse.bypassNotification=true` keeps the Terms of Use modal official Firefox builds show on a fresh profile
+  from taking focus (see [`doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md`](
+  ../../../doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md)).
 - Electron:
   `electron44 --ozone-platform=wayland --no-sandbox <app main script>`,
   with `app.setPath('userData', <empty dir>)` and a local `data:` URL.

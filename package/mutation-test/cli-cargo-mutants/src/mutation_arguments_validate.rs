@@ -49,11 +49,7 @@ pub fn plain_name(
     option: &str,
     value: &str,
 ) -> Result<String, CargoMutantsToolingError> {
-    if !starts_then_uses(
-        value,
-        ALPHANUMERIC_CHARACTERS,
-        PLAIN_NAME_CHARACTERS,
-    ) {
+    if !starts_then_uses(value, ALPHANUMERIC_CHARACTERS, PLAIN_NAME_CHARACTERS) {
         // What: Quote the rejected value the way the TypeScript message does.
         // Why: The fixture pins punctuation and newline escaping byte for byte.
         let shown: String = javascript_json_string(value);
@@ -166,11 +162,7 @@ pub fn environment_entry(entry: &str) -> Result<String, CargoMutantsToolingError
     let valid_separator: bool = match separator {
         Some(position) => {
             let name: &str = &entry[..position];
-            starts_then_uses(
-                name,
-                WORD_START_CHARACTERS,
-                ENVIRONMENT_NAME_CHARACTERS,
-            )
+            starts_then_uses(name, WORD_START_CHARACTERS, ENVIRONMENT_NAME_CHARACTERS)
         }
         None => false,
     };
@@ -198,11 +190,7 @@ pub fn image_repository_name(
     option: &str,
     value: &str,
 ) -> Result<String, CargoMutantsToolingError> {
-    if !starts_then_uses(
-        value,
-        ALPHANUMERIC_CHARACTERS,
-        IMAGE_REPOSITORY_CHARACTERS,
-    ) {
+    if !starts_then_uses(value, ALPHANUMERIC_CHARACTERS, IMAGE_REPOSITORY_CHARACTERS) {
         let shown: String = javascript_json_string(value);
         return Err(CargoMutantsToolingError::new(format!(
             "{option} must start with a letter or digit and use only letters, digits, underscores, dots, hyphens, slashes and colons, got {shown}."
@@ -228,13 +216,7 @@ pub fn image_tag_name(
     // What: Count Unicode scalar values once for the length ceiling.
     // Why: The accepted tag is ASCII so this matches JavaScript's length for valid tags.
     let too_long: bool = value.chars().count() > MAXIMUM_IMAGE_TAG_LENGTH;
-    if too_long
-        || !starts_then_uses(
-            value,
-            IMAGE_TAG_FIRST_CHARACTERS,
-            IMAGE_TAG_CHARACTERS,
-        )
-    {
+    if too_long || !starts_then_uses(value, IMAGE_TAG_FIRST_CHARACTERS, IMAGE_TAG_CHARACTERS) {
         let shown: String = javascript_json_string(value);
         return Err(CargoMutantsToolingError::new(format!(
             "{option} must be an image tag of up to {MAXIMUM_IMAGE_TAG_LENGTH} letters, digits, underscores, dots and hyphens that does not start with a dot or hyphen, got {shown}."

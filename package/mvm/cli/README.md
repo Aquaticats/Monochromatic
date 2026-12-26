@@ -76,6 +76,24 @@ Write `~/.config/mvm/hosts.jsonc` (`MVM_HOSTS_FILE` names another path) and list
 ```
 
 Without the file those three backends refuse with a line showing how to write it.
+`auto` knows the `hyper-v` and `utm` hosts without naming one:
+it asks them first for jobs no other place offers (a macOS image,
+an Arm image),
+and for the rest only when every cloud and this workstation refused.
+A host that is off,
+asleep,
+unreachable or has no hosts file costs an `auto` create no time it would not spend anyway,
+and never fails a create another place can do.
+A host without free memory for the machine's size,
+or already holding that name,
+is passed over with a line saying so,
+and the question ends its SSH call when its bound passes.
+A failed host create ends a machine only when the host's own note proves this attempt made it;
+otherwise the machine is left untouched and the record stays.
+`mvm --backend auto list` asks only a host that a provider record here names,
+so `mvm --backend hyper-v list` or `mvm --backend utm list` shows the rest.
+The answer names the host place and why it was chosen,
+and the provider record keeps the host alias so every follow-up call reaches it.
 Name a host with `--host <ssh-alias>`;
 where only one host offers the backend,
 `--host` can be left out.
@@ -131,14 +149,205 @@ What does not work yet,
 with the answer the command gives:
 
 - `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
-  `screenshots are taken only of guests on this machine (--backend libvirt): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
+  `screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
 - `mvm --backend windows-sandbox run-commit -- true` answers
-  `mvm run-commit runs on the aws, beam, gcloud, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
+  `mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them`.
 - `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
   `--delete-after asks the provider to delete the machine after 20m whatever happens here, and the windows-sandbox backend's provider has no such setting, so nothing was created: drop --delete-after, or use --backend gcloud, whose Google Cloud Compute Engine machines carry --max-run-duration with --instance-termination-action=DELETE`.
 - `mvm --backend windows-sandbox shell sb-1` answers
   `the windows-sandbox backend does not open a shell in a machine yet: hosts, their kept connection, notes, holds, list and leftovers stand ready first`.
 
+
+### Windows machines on Hyper-V
+
+With the `hyper-v` backend and `--image windows`,
+mvm keeps a read-only Windows Server 2025 Standard Evaluation base under its base folder on the Windows host,
+installed without a person and without a click from Microsoft's evaluation ISO.
+The ISO is kept on the host as the base's source,
+`windows-server-2025-eval.iso` beside the base disks,
+so a renewal downloads nothing again;
+a download of the several gigabytes happens once.
+The base disk is `windows-server-2025-eval-<UTC timestamp>.vhdx` with its `.json` record,
+set read-only and never started itself;
+Linux bases in the same folder are matched by their own name prefix and left alone.
+The base keeps the date it was made:
+a base older than 30 days is renewed,
+and a base older than Microsoft's 180 evaluation days is refused with a line naming the date,
+because a copy inherits that clock.
+Making the base takes about 3 minutes 40 seconds on the real Windows computer
+(measured 2026-12-26:
+219.9 s,
+219.0 s and 220.4 s,
+of which the image apply is about 128 s),
+needs at least 40 GB free on `C:` and refuses before touching the host when less is free,
+and keeps the 6 GB evaluation ISO beside the base disks,
+never removing it;
+a renewal reuses that ISO without downloading it again.
+Windows Setup is never started and no boot key is pressed:
+the maker first checks the SSH session can mount the evaluation ISO read-only and read its image with DISM,
+then mounts the ISO and a new dynamic VHDX read-only on the host and gives every GPT partition (EFI,
+reserved,
+Windows) an access path under mvm's own folder and no drive letter,
+applies image index 1 of `sources\install.wim` with `Expand-WindowsImage`,
+writes the boot files with `bcdboot`,
+and copies the answer file into `Windows\Panther\unattend.xml`;
+only the `specialize` and `oobeSystem` passes of the answer file remain.
+The partitions are given back and the ISO and disk dismounted in a `finally`;
+the next making clears whatever a killed maker left by the paths its making record names and by nothing else.
+A generation 2 machine then starts on that disk alone for the first start;
+while it waits the maker asks PowerShell Direct in bounded looks,
+takes a Hyper-V thumbnail and keeps it when no answer comes for 90 seconds,
+and stores the picture on the host beside the bases and locally under mvm's data folder in `stall-pictures/`.
+The base's password is made per base,
+24 characters with every class Windows asks for,
+written to `windows-credentials.json` in the base folder by `icacls` readable only by the account that runs mvm and SYSTEM,
+and passed to host PowerShell scripts on standard input alone,
+never on a command line and never printed.
+A person sees only lines on standard error:
+the base being made and the host alias,
+the free space on `C:` and each build step with its seconds,
+a line starting `about to` before every mount and delete,
+a line naming the stall and where its thumbnail was kept when PowerShell Direct is slow,
+and a final line naming the base and how long the making took;
+nothing opens on the desktop because the partitions have no drive letter.
+`mvm --backend hyper-v create <name> --image windows` makes or renews the base when needed,
+then makes a machine from it as a differencing child disk inside the machine's attempt folder,
+never a copy of the base.
+`exec`,
+`push`,
+`pull`,
+`screenshot`,
+`list`,
+`destroy`,
+`destroy --all` of this checkout only,
+`--network none`,
+`--delete-after` and the clean-up of a cut-off create work for that machine.
+Commands and files go over PowerShell Direct from the Windows computer itself
+(`New-PSSession -VMId`),
+with both streams apart,
+the exit status,
+every byte including the last newline,
+and `push` and `pull` compare the content by its SHA-256 hash.
+The password is read from the base's credentials file on the Windows computer
+and handed to the guest script on standard input:
+never on a command line,
+never printed,
+never on this computer.
+A command of cmd and one of PowerShell both work.
+`--network none` leaves the machine with no network adapter:
+its create omits the Default Switch and removes the adapter Hyper-V adds by default,
+and commands,
+file copies and pictures still travel through PowerShell Direct and Hyper-V's thumbnail.
+`screenshot` asks Hyper-V's management service for its raw 16-bit thumbnail,
+has Windows PowerShell write it as PNG with `System.Drawing` on the Windows computer,
+brings the PNG over and checks its signature and end chunk,
+and refuses a machine that is gone,
+a machine that is off,
+and a Hyper-V answer with no picture.
+A black screen is saved like any other.
+A Linux machine still refuses `--network none`,
+naming the hv_sock socket and integration-services file-copy path the kept Ubuntu base lacks.
+The machine's attempt folder is named `windows-<name>` below mvm's folder,
+and its `windows-machine.json` marker tells a Windows machine from a Linux one.
+Each machine gets its own Windows computer name,
+at most 15 characters:
+`mvm-<name>` when it fits,
+otherwise a shortened name with a hash of the full name,
+so two machines of one base differ in the name Windows asks to be unique.
+What stays equal in every child of one base:
+the domain SID,
+the Windows machine identifier,
+the SSH host keys,
+the Administrator password and the evaluation clock and licence key.
+Those equal values do not matter for throwaway workgroup machines,
+which join no domain and live briefly;
+two machines of one base on one network still differ in computer name,
+and Hyper-V gives each its own hardware address.
+A machine whose Windows never answers PowerShell Direct before the bound
+names what was waited for and keeps the thumbnail the host saved,
+and a cut-off create is cleaned by the next create of the same name.
+Without `--image windows` the Linux path changes in no way,
+except that `--network none` is refused naming the base's missing hv_sock and file-copy paths.
+A person needs the Windows base made first on the same host,
+a host entry offering the `hyper-v` backend,
+and a short `XDG_RUNTIME_DIR` path so the kept SSH socket fits;
+then `mvm --backend hyper-v create <name> --image windows --vcpus 2 --memory 4`
+makes a child machine in about 34 s,
+`exec` runs PowerShell or `cmd` with both streams and the exit status,
+`push` and `pull` compare content by SHA-256,
+and `destroy` leaves no machine,
+disk or note behind.
+A destroy switches the machine off with `Stop-VM -TurnOff` rather than waiting for Windows to shut down;
+a freshly made machine still in its first start was destroyed in 3.2 s on 2026-12-26,
+where the earlier shutdown took 56.6 s.
+If a create is cut off,
+the next create of the same name ends what the unfinished note names
+before making the machine.
+The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`
+and `src/backend/hyper-v/windows-machine.unit.test.ts`;
+the latest real-computer state is in
+`doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
+
+#### Linux `run-commit` on Hyper-V
+
+With the `hyper-v` backend and a Linux machine,
+`mvm --backend hyper-v --host <alias> run-commit -- <command>` runs one command line
+in a checkout of the worktree's pushed commit on a fresh Linux machine made from the read-only Ubuntu base.
+The checkout is fetched in the guest by the shared `run-commit` guest script,
+its output streams over the PowerShell relay's SSH as it runs,
+and `--pull` brings a file back byte for byte from the guest:
+the guest script runs as root through `sudo` because the shared checkout and metrics live below `/root`,
+and the login account is the Ubuntu cloud image's `ubuntu` without a password.
+`--vcpus` and `--memory` reach `create` as they do for any Hyper-V machine,
+a Linux machine's child disk is made with the shared default Linux disk size (`DEFAULT_LINUX_DISK_GIB`,
+50 GiB) so its root filesystem grows past the 3.5 GB base on first boot,
+and a machine that would take more than half the memory programs could have on the host is refused with `create`'s own numbers.
+Every machine `run-commit` makes carries the scheduled deadline task that ends it on the Windows computer,
+with the same one-day end as the rented providers,
+so a killed `mvm` leaves a machine its timer ends.
+The machine is ended when the command ends,
+when the run is interrupted (`Ctrl-C`,
+`SIGTERM` or `SIGHUP`),
+and when the guest setup fails.
+
+No template is kept yet:
+the machine starts fresh from the base on every run,
+so no template is listed or saved from one run to the next.
+A second run therefore pays the full machine create from the base,
+the full anonymous checkout of the commit and every tool the command's preparation installs,
+rather than booting a prepared template.
+`run-commit` boots a Linux machine;
+`--image windows` is not accepted by it.
+
+### Linux machines on the Mac
+
+With the `utm` backend on a Mac,
+`create` makes a Linux machine as a copy of the kept Ubuntu 24.04 arm64 base on the Mac's external drive,
+rewrites its identity and seed,
+registers the bundle with UTM,
+starts it without a window and waits for SSH.
+The copy's own disk is grown to the shared default of 50 GiB when the base's copy is smaller,
+and the guest grows its root partition and filesystem to it before `create` returns;
+the base's disk is only read and keeps its bytes and size.
+Every machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid>/`.
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+`destroy --all`,
+`leftovers` and `--delete-after` work for it.
+
+`mvm --backend utm --host <alias> run-commit -- <command>` runs one command line
+in a checkout of the worktree's pushed commit on a fresh Linux machine made for that run,
+with `--vcpus` and `--memory` passed to `create` (which refuses a machine over half the Mac's available memory),
+an end set by the two launch agents of `--delete-after` one day ahead,
+live output over the guest's SSH,
+a byte-exact `--pull` as root,
+and the machine ended when the command ends,
+when the run is interrupted or when setup fails.
+No template is kept between runs:
+every run starts fresh from the base copy.
 
 ### macOS machines on the Mac
 
@@ -175,8 +384,15 @@ and removing the attempt folder only after the helper process is gone.
 
 Apple allows at most two macOS machines at a time on a Mac.
 A macOS machine takes at most 4 processors and 6 GiB of memory;
-`--network none` is refused,
-because it removes SSH and no serial agent exists yet.
+`--network none` is not made yet for a macOS machine:
+the helper gives the machine Apple's Virtualization framework network device,
+and `VZVirtualMachineConfiguration` offers a virtio socket device (`VZVirtioSocketDevice`) that something running in the guest would have to answer,
+which no helper does in macOS,
+so with the network device removed nothing here runs a command or copies a file inside it yet.
+`mvm --backend utm screenshot` does not take pictures of macOS machines yet:
+mvm's helper opens no window,
+and Apple's framework shows a screen in a `VZVirtualMachineView` (`Virtualization.framework` header `VZVirtualMachineView.h`),
+with no call that reads pixels a view did not show.
 Not built yet for macOS machines:
 `--image` other than `macos`,
 `windows` or `ubuntu`,
@@ -226,9 +442,23 @@ and words with quotes,
 spaces,
 dollar signs and umlauts;
 `push` and `pull` carry base64 over SSH.
+`mvm --backend utm screenshot <name> <file>` gives a PNG of the Windows for Arm machine's screen:
+it asks QEMU's monitor socket in the attempt folder for a PPM picture without a window,
+has the Mac's `sips -s format png` turn the PPM into a PNG beside it,
+checks the PNG's signature and end chunk,
+and removes both files from the Mac afterwards;
+an all-black screen is saved like any other,
+while a missing socket,
+a QEMU refusal (`Display output is not active.`),
+a sips failure (quoted in the message) or a cut-off PNG writes no file.
+`--network none` is not made yet for a Windows machine:
+adding UTM's own virtio-serial guest-agent device (`virtserialport` name `org.qemu.guest_agent.0`) broke the start of a fresh copy of the kept Windows base,
+which came up in Automatic Repair ("Diagnosing your PC") on two runs;
+QEMU's monitor alone carries only the screen,
+keys and power-off,
+not commands or files.
 mvm activates nothing in Windows.
-A Windows machine takes at most 4 processors and 6 GiB of memory;
-`--network none` is refused.
+A Windows machine takes at most 4 processors and 6 GiB of memory.
 The real run on the Mac succeeded on 2026-12-26:
 `create` answered in 31 s,
 `list` in 1.6 s,
@@ -994,7 +1224,13 @@ and a command whose output is larger than Beam passes on
 (the client's 16-mebibyte gRPC message ceiling) is reported in one sentence naming the command,
 saying to write its output to a file in the guest and bring it back with `mvm pull`
 or `--pull` of `mvm run-commit`,
-quoting what arrived by its beginning and end with the count left out;
+quoting what arrived by its beginning and end with the count left out.
+On `run-commit`,
+where the guest command script writes its exit status to `/root/.mvm/command-status` when the command ends,
+a streamed response over that ceiling is followed by one short exec that reads that file:
+the run still ends with the command's own exit status and still brings back its `--pull` files.
+Without that file the refusal says in words that the exit status was lost and to write the command's output to a guest file brought back with `--pull`.
+A command whose output stays below the ceiling takes the same path with no extra exec;
 `mvm --backend beam shell` is refused because
 it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without
@@ -1085,7 +1321,10 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 The command runs on `beam`,
 `gcloud`,
 `libvirt`,
-`aws` and `auto`.
+`aws`,
+`hyper-v` (Linux machines,
+through a host named in `~/.config/mvm/hosts.jsonc`,
+keeping no template so far) and `auto`.
 Before a rented `run` or `run-commit` that names neither `--vcpus` nor `--memory`,
 `mvm` prints one plain line on standard error saying which size it took from the job's run records (or the default floors when there is no history),
 why,
@@ -1591,7 +1830,9 @@ a shell and images other than Ubuntu 24.04 are not built,
 and each is refused with a sentence saying so.
 The tests answer every call with a stand-in `aws`
 (`src/backend/aws/fixture.aws-cli-stand-in.ts`)
-and stand-ins for `ssh` and `scp`.
+and stand-ins for `ssh` and `scp`;
+the direct HTTPS reads' tests answer from a local server in place of Amazon
+(`src/backend/aws/fixture.aws-direct-server.ts`).
 
 ### A machine
 
@@ -1739,6 +1980,52 @@ It calls the AWS CLI version 2 (`aws`),
 which keeps the sign-in;
 `MVM_AWS_COMMAND` names another command,
 as a JSON array.
+With `MVM_AWS_COMMAND` set,
+every read and write goes through that command,
+as before:
+how a read goes is decided in one place (`src/backend/aws/read-aws.ts`),
+and a named command is the only thing that can answer it.
+Without it,
+every read the backend makes of the account,
+the regions,
+the instance types,
+the quotas,
+the spot and on-demand prices,
+the machines,
+and the reads of the inventory below,
+goes over HTTPS to Amazon's API,
+signed with Signature Version 4:
+
+- the keys are the JSON of one `aws configure export-credentials --profile <name>`
+  call per hour,
+  kept in mvm's memory only until five minutes before their `Expiration`;
+  no key,
+  secret,
+  token or account number is written to disk or printed;
+- the answers are the CLI's own JSON shapes,
+  every page followed,
+  and the kept offers file keeps the form it had;
+- a read the direct path does not know goes to `aws` without a word;
+- arguments it does not understand,
+  keys it cannot obtain,
+  or an answer it cannot read
+  fall back to `aws` with one line on standard error saying why;
+- a refusal of Amazon's (no right,
+  an ended sign-in,
+  a throttling that outlasted its attempts)
+  is the answer itself:
+  it is thrown as before and never asked again through `aws`.
+
+Writes,
+IAM,
+STS,
+waits and `aws ssm start-session` stay on the `aws` program.
+The direct reads go at most 24 at once,
+derived from the trial of 2026-12-26 that read all 23 enabled regions at once
+in one process at 259,412 KiB peak,
+well under the about 650 MiB six `aws` programs take;
+the program's own bound of six at once stays
+(`src/backend/aws/runner.ts`).
 It signs in with the profile `mvm`,
 an IAM Identity Center profile that may rent machines and do nothing else;
 `MVM_AWS_PROFILE` names another.
@@ -1812,26 +2099,53 @@ Every price line says the day it was read and how old it is.
 
 On a default account,
 which has 17 regions enabled,
-the first listing of a day starts `aws` 70 times
-(the regions,
-the instance types,
-and in each region two quotas,
-the spot prices and the price list),
-and a later listing while the kept answers stand starts it once,
-for the regions,
-plus one for each quota whose default has to be asked.
-No more run at once than the computer has processors.
+a first listing of a day and a later one while the kept answers stand each
+start `aws` once,
+for the keys (`aws configure export-credentials`);
+every read itself goes over HTTPS,
+at most 24 signed requests at once.
+A listing whose regions,
+instance types,
+quotas,
+spot prices and price list are all kept still asks the regions over HTTPS,
+which also tells whether a sign-in still stands,
+and asks `export-credentials` once an hour.
+
+A fallback to `aws` (a read the direct path does not know,
+or keys or an answer it cannot read)
+starts it with the same bound as before:
+at most six programs at once,
+because each takes about 110 MiB of memory.
 
 Measured against Amazon on 2026-12-25,
 one run each,
-from one computer with a load average between 65 and 95:
+from one computer with a load average between 65 and 95,
+before the reads went over HTTPS:
 41 s for a first listing of a day
 and 57 s for a later one
 before the answers were kept.
-The time there is mostly `aws` starting,
+The time there was mostly `aws` starting,
 three starts one after another,
-so it follows how busy the computer is;
+so it followed how busy the computer was;
 no idle computer was measured.
+
+Measured against Amazon on 2026-12-26,
+five turns each with cold kept files,
+run from source with `node`,
+median wall time,
+programs started and peak control-group memory:
+`list` went from 8.7 s,
+24 programs and 544 MiB
+to 2.9 s,
+one program and 105 MiB;
+`sizes` went from 49.9 s,
+94 programs and 660 MiB
+to 35.8 s,
+one program and 332 MiB.
+Most of the direct `sizes` time is the on-demand price list:
+207 pages of 100 products (nine per region,
+152.8 MB of answers),
+asked one page after another per region.
 
 Amazon answers `ThrottlingException` when the price lists of all regions are asked at once
 and the CLI gives up after its three attempts,

@@ -60,7 +60,10 @@ fn ignored_signals_of_a_helper(ignore_broken_pipe: bool) -> Result<u64> {
 ///  and any other helper keeps the default.
 #[test]
 fn a_helper_ignores_broken_pipes_only_when_asked() -> Result<()> {
-    assert_eq!(ignored_signals_of_a_helper(true)? & BROKEN_PIPE_MASK, BROKEN_PIPE_MASK);
+    assert_eq!(
+        ignored_signals_of_a_helper(true)? & BROKEN_PIPE_MASK,
+        BROKEN_PIPE_MASK
+    );
     assert_eq!(ignored_signals_of_a_helper(false)? & BROKEN_PIPE_MASK, 0);
     return Ok(());
 }

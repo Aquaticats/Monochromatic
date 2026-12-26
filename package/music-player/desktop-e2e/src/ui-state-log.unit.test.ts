@@ -200,7 +200,7 @@ await describe({
         catch (error: unknown) {
           caught = error;
         }
-        const {message} = (caught as Error);
+        const { message, } = (caught as Error);
         expect(message,).toContain('"seq":4',);
         expect(message,).toContain('"seq":2',);
         expect(message,).not.toContain('"seq":1,',);

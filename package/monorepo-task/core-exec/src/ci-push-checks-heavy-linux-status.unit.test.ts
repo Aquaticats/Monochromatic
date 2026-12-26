@@ -78,6 +78,13 @@ const STATUS_PROGRAM = join(import.meta.dirname, 'ci-push-checks-status.ts',);
 const TASKS: readonly SubsetTask[] = fastSubsetTasksOf();
 
 /**
+ The heavy Linux jobs that carry fast-subset tasks and run the loop.
+ */
+const LOOP_JOBS: readonly string[] = HEAVY_LINUX_JOBS.filter(function isLoopJob(job: string,): boolean {
+  return fastSubsetTasksOf({ job, },).length > 0;
+},);
+
+/**
  The step outcome the fixture pretends for a single-step heavy check it does not run: a push whose plan deselects a check
  starts no step, and the runner reports the step it skipped as `skipped`.
  */
@@ -778,6 +785,16 @@ async function runLoops({
    Every job's run, the jobs side by side as the runner runs them.
    */
   const runs = await Promise.all(HEAVY_LINUX_JOBS.map(async function runJob(job: string,) {
+    if (!LOOP_JOBS.includes(job,)) {
+      return {
+        job,
+        loop: undefined,
+        resolved: resolvedOutputsOf({
+          answers: new Map<string, string>(),
+          job,
+        },),
+      };
+    }
     /**
      This job's loop.
      */
@@ -797,14 +814,14 @@ async function runLoops({
     };
   },),);
   return {
-    statusByJob: new Map(runs.map(function statusOf(run,) {
-      return [run.job, run.loop.status,] as const;
+    statusByJob: new Map(runs.flatMap(function statusOf(run,) {
+      return run.loop === undefined ? [] : [[run.job, run.loop.status,] as const,];
     },),),
-    stdoutByJob: new Map(runs.map(function stdoutOf(run,) {
-      return [run.job, run.loop.stdout,] as const;
+    stdoutByJob: new Map(runs.flatMap(function stdoutOf(run,) {
+      return run.loop === undefined ? [] : [[run.job, run.loop.stdout,] as const,];
     },),),
     answers: new Map(runs.flatMap(function answersOfJob(run,) {
-      return [...run.loop.output,];
+      return run.loop === undefined ? [] : [...run.loop.output,];
     },),),
     outputsByJob: new Map(runs.map(function outputsOf(run,) {
       return [run.job, run.resolved.outputs,] as const;
@@ -949,7 +966,7 @@ await describe({
           selected,
           failingTask: '',
         },);
-        for (const job of HEAVY_LINUX_JOBS) {
+        for (const job of LOOP_JOBS) {
           expect(loops.statusByJob.get(job,),).toBe(0,);
           /**
            How many tasks the catalogue gives the job.
@@ -1064,7 +1081,7 @@ await describe({
           selected,
           failingTask: pantsTargetAddressOf({ task: failedTask.task, },),
         },);
-        for (const job of HEAVY_LINUX_JOBS) {
+        for (const job of LOOP_JOBS) {
           expect(loops.statusByJob.get(job,),).toBe(job === failedJob ? 1 : 0,);
         }
         expect(loops.answers.get(`${failed}-outcome`,),).toBe(FAILED,);

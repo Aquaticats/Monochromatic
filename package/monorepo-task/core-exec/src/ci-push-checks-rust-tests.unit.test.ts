@@ -489,15 +489,21 @@ await describe({
           },
         },),
         it({
-          name: 'leaves to the checks of this repository the crates whose tests they run, and to the exemptions the rest',
+          name: 'tests the crates the removed scanner, linter, Git wrapper and rust-cli-fy checks ran, and leaves only the cargo-shadow crate and the exemptions',
           fn: async () => {
             for (const folder of [
               'package/git-policy/cli.container-tests',
               'package/git-policy/cli.e2e',
               'package/git-policy/cli.mutation',
               'package/forbidden-strings/cli',
-              'package/linter/monochromatic-lint',
               'package/fy/cli-rust',
+              'package/linter/monochromatic-lint',
+            ]) {
+              expect(TESTABLE.tested
+                .has(folder,),).toBe(true,);
+              expect(TESTABLE.leftOut,).not.toContain(folder,);
+            }
+            for (const folder of [
               'package/cargo-shadow/cli',
               'package/windows-firewall/windows-access-rust',
             ]) {
@@ -505,6 +511,10 @@ await describe({
               expect(TESTABLE.tested
                 .has(folder,),).toBe(false,);
             }
+            expect([...TESTABLE.leftOut,].toSorted(),).toStrictEqual([
+              'package/cargo-shadow/cli',
+              'package/windows-firewall/windows-access-rust',
+            ],);
             // Their speed tests are compiled only for systems other than Windows, so no other check reaches them.
             for (const folder of [
               'package/windows-firewall/rule-core-rust',
@@ -647,6 +657,73 @@ await describe({
     describe({
       name: selectTestedCrates.name,
       children: [
+        it({
+          name: 'selects the moved crates when a file their tests read outside their folders changes',
+          fn: async () => {
+            /**
+             The moved crates by the extra read that starts their tests.
+             */
+            const expected = new Map<string, readonly string[]>([
+              ['monochromatic-lint.config.jsonc', [
+                'package/git-policy/cli.container-tests',
+                'package/git-policy/cli.e2e',
+                'package/git-policy/cli.mutation',
+                'package/linter/monochromatic-lint',
+              ],],
+              ['package/crate-release/cli/releasable-crates.json', [
+                'package/git-policy/cli.container-tests',
+                'package/git-policy/cli.e2e',
+                'package/git-policy/cli.mutation',
+              ],],
+              ['doc/planning/cli-git-source-layout-groups.json', [
+                'package/git-policy/cli.container-tests',
+                'package/git-policy/cli.e2e',
+                'package/git-policy/cli.mutation',
+              ],],
+              ['doc/planning/cli-git-zfs-account-companion-cost.md', [
+                'package/git-policy/cli.container-tests',
+                'package/git-policy/cli.e2e',
+                'package/git-policy/cli.mutation',
+              ],],
+              ['package/linter/monochromatic-lint.fuzz/bin/build-image.ts', [
+                'package/git-policy/cli.container-tests',
+                'package/git-policy/cli.e2e',
+                'package/git-policy/cli.mutation',
+              ],],
+            ],);
+            /**
+             Each path with the crates its change selects.
+             */
+            const selectedEntries = await Promise.all([...expected.keys(),].map(async function selectedOf(path: string,) {
+              /**
+               What the change selects.
+               */
+              const selection = await selectTestedCrates({
+                changed: {
+                  start: BASE,
+                  paths: new Set([path,],),
+                },
+                redPackages: [],
+                testable: TESTABLE,
+                headCommit: HEAD,
+                textAt: async function noText(): Promise<string> {
+                  return '';
+                },
+              },);
+              return [
+                path,
+                selection.packages,
+              ] as const;
+            },),);
+            /**
+             The crates each change selects, by path.
+             */
+            const selectedByPath = new Map(selectedEntries);
+            for (const [path, folders,] of expected) {
+              for (const folder of folders) expect(selectedByPath.get(path,),).toContain(folder,);
+            }
+          },
+        },),
         it({
           name: 'selects a changed crate and the crates that depend on it by path, and no other',
           fn: async () => {

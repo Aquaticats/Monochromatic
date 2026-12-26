@@ -122,24 +122,21 @@ so run the made-up-key control with each check.
 `.out-of-scope/` holds no entry for Figma,
 `agent-browser` or CloudFront (checked 2026-12-04).
 
-1.  Is it really upstream's fault?
-    No.
-    Figma chose to refuse headless browsers at its edge,
-    and `agent-browser` reports its headless browser truthfully;
-    neither misbehaves.
-2.  Can upstream fix it?
-    Figma could admit headless clients,
-    but there is no defect to fix.
-3.  Are they supporting this use case?
-    Neither project promises headless access to Figma files.
-4.  Would the repo welcome our contribution?
-    Not checked:
-    constraint 1 already fails.
-5.  Will they likely fix it?
-    No:
-    the block is deliberate.
-6.  Have we prototyped a minimal fix?
-    Not applicable:
-    Figma's edge rules are closed.
+- Is it really upstream's fault?
+  No.
+  Figma chose to refuse headless browsers at its edge,
+  and `agent-browser` reports its headless browser truthfully;
+  neither misbehaves.
+- Can upstream fix it?
+  Figma could admit headless clients,
+  but there is no defect to fix.
+- Are they supporting this use case?
+  Neither project promises headless access to Figma files.
+- Will they likely fix it?
+  No:
+  the block is deliberate.
+- Have we prototyped a minimal fix?
+  Not applicable:
+  Figma's edge rules are closed.
 
 Nothing to file with either project.

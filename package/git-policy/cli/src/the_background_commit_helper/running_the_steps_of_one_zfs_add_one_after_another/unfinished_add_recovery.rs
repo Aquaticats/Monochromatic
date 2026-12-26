@@ -23,9 +23,6 @@
 //! const lines = recoverUnfinishedAdds({ realGit, overlay, start, addDestination });
 //! ```
 
-use super::add_proof_kept_path::remove_kept_path;
-use super::add_proof_retry::remove_settle_marker;
-use super::add_route_claim::take_the_claim;
 use super::refusing_a_command_in_the_folder_of_an_unfinished_add::{
     Scan,
     is_the_adds_own,
@@ -46,43 +43,23 @@ use super::unfinished_add_notices::{
     what_a_command_elsewhere_says,
     what_the_service_settled,
 };
-/// Import the question whether a removal asked this try to let go.
-/// What:
-///  `give_way_if_asked` answers a refusal when it did.
-/// Why:
-///  A try that took the claim after a removal asked gives it back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { giveWayIfAsked } from './unfinished_add_attempt_record';
-/// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
-use super::unfinished_add_finish::{
-    fill_is_ready_to_exchange,
-    finish_the_unfinished_add,
+use super::unfinished_add_recovery_refusals::{
+    refuse_a_copied_administration_in_the_slots,
+    refuse_a_selected_registration,
 };
 use super::unfinished_add_recovery_slots::{
     Meeting,
     a_typed_add_or_removal_names_this_slot,
+    a_typed_removal_settles_this_add,
+    add_the_kept_set_aside_lines,
     canonical_or_itself,
-    names_the_same_slot,
     selected_registration,
     slot_inside,
-    the_slot_path,
     the_slot_stood_in,
 };
-use super::unfinished_add_rollback::roll_back_the_unfinished_add;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_lines_of_kept_set_aside_clones;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
-    RecordRefusalAtTheFile,
-    read_binding,
-};
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    binding_name,
-    home_folder,
+use super::unfinished_add_settling_one_slot::{
+    settle_one,
+    settle_one_end,
 };
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::git_folder_roots::roots_for;
 use std::ffi::OsString;
@@ -91,197 +68,10 @@ use std::path::{
     PathBuf,
 };
 
-/// What:
-///  How one unfinished add was settled,
-///  which is the word its one line names.
-/// Why:
-///  The two endings differ in what a person may do next:
-///  an exchanged worktree may be used,
-///  and a rolled-back slot holds no worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RecoveryEnd = 'finished-the-exchange' | 'rolled-back';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum RecoveryEnd {
-    /// The fill was prepared,
-    /// or the exchange had run,
-    /// and the worktree is whole.
-    FinishedTheExchange,
-    /// The clone and snapshot were destroyed,
-    /// and the registration and records removed.
-    RolledBack,
-}
-
-impl RecoveryEnd {
-    /// The one line a person reads for this ending.
-    pub(super) fn line(
-        self,
-        slot: &str,
-    ) -> String {
-        return match self {
-            RecoveryEnd::FinishedTheExchange => format!(
-                "monochromatic-git-policy-cli: finished the exchange for the unfinished ZFS add at `{slot}`: the slot holds the registration's pointer and the worktree is whole\n"
-            ),
-            RecoveryEnd::RolledBack => format!(
-                "monochromatic-git-policy-cli: rolled back the unfinished ZFS add at `{slot}`: its clone, origin snapshot, registration and records are gone and no worktree stands there\n"
-            ),
-        };
-    }
-}
-
-/// What:
-///  What one recovery pass left for its command to print,
-///  and whether a typed removal already removed its slot.
-/// Why:
-///  A typed removal whose add rolled back has nothing left for Git to remove,
-///  so the command ends successfully with that line instead of starting Git on a gone path.
-///
-#[derive(Debug)]
-pub(crate) struct RecoveryReport {
-    /// The lines the command prints before anything else.
-    pub(crate) lines: Vec<String>,
-    /// Whether a typed removal's slot was removed by the settle that ran for it.
-    pub(crate) typed_removal_removed_the_slot: bool,
-}
-
-/// Settle one meeting under its slot's claim.
-pub(super) fn settle_one(
-    meeting: &Meeting<'_>,
-    inside_slot: Option<&Path>,
-    add_destination: Option<&Path>,
-    removal_destination: Option<&Path>,
-    real_git: &Path,
-    overlay: &[(OsString, OsString)],
-) -> Result<Option<String>, String> {
-    return Ok(settle_one_end(
-        meeting,
-        inside_slot,
-        add_destination,
-        removal_destination,
-        real_git,
-        overlay,
-    )?
-    .map(|end| return end.line(meeting.slot)));
-}
-
-/// Settle one meeting under its slot's claim and answer which ending it made.
-fn settle_one_end(
-    meeting: &Meeting<'_>,
-    inside_slot: Option<&Path>,
-    add_destination: Option<&Path>,
-    removal_destination: Option<&Path>,
-    real_git: &Path,
-    overlay: &[(OsString, OsString)],
-) -> Result<Option<RecoveryEnd>, String> {
-    let slot_path: PathBuf = match meeting.record.slot_path() {
-        Some(path) => path,
-        None => {
-            return Err(String::from(
-                "the record names no slot path, so nothing settles it",
-            ));
-        }
-    };
-    // The add continues its recorded request through the route's own resume, and the removal route clears the slot
-    //  and prints what it removed.
-    if a_typed_add_or_removal_names_this_slot(
-        meeting.record,
-        [add_destination, removal_destination],
-    ) {
-        return Ok(None);
-    }
-    let inside_this_slot: bool = match inside_slot {
-        Some(path) => names_the_same_slot(path, slot_path.as_path()),
-        None => false,
-    };
-    let home_path: PathBuf = home_folder(meeting.common_dir);
-    let mut claim = match take_the_claim(home_path.as_path(), meeting.slot) {
-        Ok(claim) => claim,
-        Err(refusal) => {
-            if inside_this_slot {
-                return Err(format!(
-                    "the slot `{}` is held by another running add ({}) and its folder may hold the clone's copied Git administration, so this command did not run there",
-                    meeting.slot, refusal.message
-                ));
-            }
-            return Ok(None);
-        }
-    };
-    let record: BindingRecord = match read_binding(home_path.as_path(), meeting.slot) {
-        Ok(record) => record,
-        Err(RecordRefusalAtTheFile::Missing) => {
-            let _released: Result<(), _> = claim.release();
-            return Ok(None);
-        }
-        Err(refusal) => {
-            let _released: Result<(), _> = claim.release();
-            if inside_this_slot {
-                return Err(format!(
-                    "the record of the slot `{}` cannot be read ({}) and its folder may hold the clone's copied Git administration, so this command did not run there",
-                    meeting.slot,
-                    refusal.message(&home_path.join(binding_name(meeting.slot)))
-                ));
-            }
-            return Ok(None);
-        }
-    };
-    if !matches!(
-        record.phase,
-        Phase::Snapshotted | Phase::Cloned | Phase::Mounted
-    ) {
-        let _released: Result<(), _> = claim.release();
-        return Ok(None);
-    }
-    // A removal that asked while this try took the claim gets it at once.
-    if let Err(word) = give_way_if_asked() {
-        let _released: Result<(), _> = claim.release();
-        return Err(word);
-    }
-    let settled: Result<RecoveryEnd, String> = if fill_is_ready_to_exchange(&record) {
-        match finish_the_unfinished_add(
-            meeting.common_dir,
-            home_path.as_path(),
-            meeting.slot,
-            &record,
-            real_git,
-            overlay,
-        ) {
-            Ok(()) => Ok(RecoveryEnd::FinishedTheExchange),
-            Err(reason) => Err(reason),
-        }
-    } else {
-        match roll_back_the_unfinished_add(
-            meeting.common_dir,
-            home_path.as_path(),
-            &record,
-            &mut claim,
-        ) {
-            Ok(()) => Ok(RecoveryEnd::RolledBack),
-            Err(reason) => Err(reason),
-        }
-    };
-    let end: RecoveryEnd = match settled {
-        Ok(end) => end,
-        Err(reason) => {
-            let _released: Result<(), _> = claim.release();
-            return Err(format!(
-                "the unfinished ZFS add at `{}` cannot be settled ({reason})",
-                meeting.slot
-            ));
-        }
-    };
-    if let Err(error) = claim.release() {
-        return Err(format!(
-            "the unfinished ZFS add at `{}` was settled and its claim could not be released ({error:?})",
-            meeting.slot
-        ));
-    }
-    remove_capture(home_path.as_path(), meeting.slot);
-    remove_kept_path(home_path.as_path(), meeting.slot);
-    let _marker: Result<(), String> = remove_settle_marker(home_path.as_path(), meeting.slot);
-    return Ok(Some(end));
-}
+use super::unfinished_add_recovery_result::{
+    RecoveryEnd,
+    RecoveryReport,
+};
 
 /// What:
 ///  Meet every unfinished ZFS add of the repository before a wrapper command's own Git,
@@ -332,9 +122,8 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 targeted.push(inside);
             }
         } else if let Some((common, registration)) = selected_registration(&resolved) {
-            let directory = common.to_path_buf();
-            if !common_dirs.contains(&directory) {
-                common_dirs.push(directory);
+            if !common_dirs.contains(&common.to_path_buf()) {
+                common_dirs.push(common.to_path_buf());
             }
             registrations.push(registration.to_path_buf());
         } else if path == start {
@@ -353,19 +142,17 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             targeted.as_slice(),
         ));
         // A set-aside copy the service keeps is named as an add that stays is: to a `git worktree` command, and to a
-        //  command that stands in its slot or names it. `|slot|` begins an arrow function over one slot's name.
-        lines.extend(the_lines_of_kept_set_aside_clones(
+        //  command that stands in its slot or names it.
+        add_the_kept_set_aside_lines(
+            &mut lines,
             directory.as_path(),
-            &|slot| {
-                return a_worktree_command
-                    || the_slot_stood_in(targeted.as_slice(), directory.as_path(), slot).is_some();
-            },
-        ));
-        let routed = [direct_add_destination, direct_removal_destination];
+            a_worktree_command,
+            targeted.as_slice(),
+        );
         let meetings = match scan_and_judge_the_folder(
             directory,
             &targeted,
-            routed,
+            [direct_add_destination, direct_removal_destination],
             &mut own,
             a_worktree_list,
         ) {
@@ -384,40 +171,26 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             if is_the_adds_own(&own, slot) {
                 continue;
             }
-            if let Some(registration) = record.registration_path()
-                && registrations.contains(&canonical_or_itself(&registration))
-            {
-                return Err(format!(
-                    "the command selected {} for unfinished worktree `{slot}`. Its registration can be removed during recovery. Finish or remove that worktree from the main checkout before using the registration",
-                    registration.display()
-                ));
-            }
+            refuse_a_selected_registration(record, registrations.as_slice(), slot.as_str())?;
             let meeting = Meeting {
                 common_dir: common.as_path(),
                 slot: slot.as_str(),
                 record,
             };
-            let inside_slot: Option<&Path> =
-                the_slot_stood_in(targeted.as_slice(), common.as_path(), slot);
-            // What: a typed removal of a `snapshotted` add with no clone GUID settles that add before Git runs.
-            // Why:  the removal route leaves a pending add before the clone to Git,
-            //  while Git refuses the add's locked registration with one force and leaves its snapshot and record.
+            // A typed removal of an add killed before its clone settles that add before Git runs: Git refuses the add's
+            //  locked registration with one force and would leave its snapshot and record.
             let settled_before_a_typed_removal: bool =
-                direct_removal_destination.is_some_and(|destination| {
-                    return match record.slot_path() {
-                        Some(slot_path) => names_the_same_slot(destination, slot_path.as_path()),
-                        None => false,
-                    } && record.phase == Phase::Snapshotted
-                        && record.clone_guid.is_none();
-                });
-            let typed_add: bool =
-                a_typed_add_or_removal_names_this_slot(record, [direct_add_destination, None]);
-            let typed_removal_elsewhere: bool =
-                a_typed_add_or_removal_names_this_slot(record, [None, direct_removal_destination])
-                    && !settled_before_a_typed_removal;
-            if typed_add || typed_removal_elsewhere {
+                a_typed_removal_settles_this_add(record, direct_removal_destination);
+            if !settled_before_a_typed_removal
+                && a_typed_add_or_removal_names_this_slot(
+                    record,
+                    [direct_add_destination, direct_removal_destination],
+                )
+            {
                 continue;
             }
+            let inside_slot: Option<&Path> =
+                the_slot_stood_in(targeted.as_slice(), common.as_path(), slot);
             // A worktree listing inside the slot is read-only, and no refusal or settle stops it.
             if a_worktree_list && inside_slot.is_some() {
                 continue;
@@ -455,39 +228,13 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             }
         }
     }
-    for slot_path in targeted.iter().map(the_slot_path) {
-        if own.contains(&slot_path.to_path_buf()) {
-            continue;
-        }
-        // The add, a removal, and a worktree listing are never stopped by the copied-administration check.
-        if a_worktree_list
-            || [direct_add_destination, direct_removal_destination]
-                .into_iter()
-                .flatten()
-                .any(|destination| return names_the_same_slot(destination, slot_path))
-        {
-            continue;
-        }
-        let git_entry: PathBuf = slot_path.join(".git");
-        let unsafe_entry: bool = match std::fs::symlink_metadata(git_entry.as_path()) {
-            Ok(metadata) => !metadata.is_file(),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
-            Err(error) => {
-                return Err(format!(
-                    "the slot `{}` `.git` entry {} cannot be examined ({error}), so this command did not run there",
-                    slot_path.display(),
-                    git_entry.display()
-                ));
-            }
-        };
-        if unsafe_entry {
-            return Err(format!(
-                "the slot `{}` holds a copied Git administration at {} that this command could not settle from its record, so this command did not run there",
-                slot_path.display(),
-                git_entry.display()
-            ));
-        }
-    }
+    refuse_a_copied_administration_in_the_slots(
+        targeted.as_slice(),
+        own.as_slice(),
+        a_worktree_list,
+        direct_add_destination,
+        direct_removal_destination,
+    )?;
     return Ok(RecoveryReport {
         lines,
         typed_removal_removed_the_slot,

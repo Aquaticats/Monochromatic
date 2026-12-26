@@ -364,10 +364,6 @@ The six-constraint check:
    Partly.
    Kopia supports filesystem repositories and documents that unsupported or inconsistent filesystems can
   corrupt repositories.
-- Would the repo welcome our contribution?
-   Not evaluated further because the first constraint failed.
-- Will they likely fix it?
-   Not evaluated further because the first constraint failed.
 - Have we prototyped a minimal fix compatible with their architecture?
    No. A code fix is not identified because the demonstrated repair was repository data repair,
    not a Kopia source change.

@@ -136,7 +136,7 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
   },
   'hyper-v': {
     meta: {
-      description: 'Hyper-V Linux machines on a host computer named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; create, exec, push, pull, list, destroy and leftovers are built; no screenshot and no --network none)',
+      description: 'Hyper-V Windows and Linux machines on a host computer named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; create, exec, push, pull, run-commit for Linux, screenshot, list, destroy and leftovers are built; --network none works for Windows machines, while a Linux machine refuses it naming what its base lacks)',
       platforms: 'all',
     },
     load: async function loadHyperV(): Promise<Backend> {
@@ -172,7 +172,7 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
   },
   utm: {
     meta: {
-      description: 'UTM and our program for the rest, on a Mac named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; list and leftovers are built)',
+      description: 'UTM and our program for the rest, on a Mac named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; create, exec, push, pull, list, destroy, leftovers and run-commit for Linux are built)',
       platforms: 'all',
     },
     load: async function loadUtm(): Promise<Backend> {

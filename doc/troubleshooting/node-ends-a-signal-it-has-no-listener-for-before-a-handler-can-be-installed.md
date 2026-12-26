@@ -169,28 +169,25 @@ What was measured follows from Node's documented signal semantics and from JavaS
 synchronous `spawn`,
 so no claim about a bug is made.
 
-1. Is it upstream's fault?
-   No.
-   The behaviour follows the documented contract:
-   a listener is what makes a signal catchable,
-   and a process with none ends the way the kernel ends it.
-2. Can upstream fix it?
-   Not without making every `spawn` asynchronous,
-   which would break every caller.
-3. Are they supporting this use case?
-   Their documented answer is a listener installed before the work starts,
-   which is the workaround this repository took.
-4. Would the repo welcome our contribution?
-   Not applicable,
-   because no change is proposed.
-5. Will they likely fix it?
-   No signal of that,
-   and none is needed.
-6. Has a minimal fix been prototyped?
-   Yes,
-   in this repository,
-   which owns the driver,
-   and it is committed with its guard (`package/git-policy/cli/bin/mvm-guest-live-steps.ts`).
+- Is it upstream's fault?
+  No.
+  The behaviour follows the documented contract:
+  a listener is what makes a signal catchable,
+  and a process with none ends the way the kernel ends it.
+- Can upstream fix it?
+  Not without making every `spawn` asynchronous,
+  which would break every caller.
+- Are they supporting this use case?
+  Their documented answer is a listener installed before the work starts,
+  which is the workaround this repository took.
+- Will they likely fix it?
+  No signal of that,
+  and none is needed.
+- Has a minimal fix been prototyped?
+  Yes,
+  in this repository,
+  which owns the driver,
+  and it is committed with its guard (`package/git-policy/cli/bin/mvm-guest-live-steps.ts`).
 
 Nothing is filed.
 The `.out-of-scope/` check and the duplicate search were not run,

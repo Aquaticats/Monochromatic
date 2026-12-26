@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T07:55-05:00.
+as of 2026-12-26T18:37:51-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -59,8 +59,7 @@ Being worked on:
   and
   "And namespace has better caching capabilities.
   Use them well."
-  Branch `ci/try-one-job-on-a-namespace-machine` holds the trials and never lands.
-  What they show so far:
+  What the trials show so far:
   - A Linux machine comes in about ten seconds and a Mac in 29 (run 51940339228),
     where a job on GitHub waited over 15 minutes for its first machine that morning (run 51943912178).
   - The plan holds 160 Linux processors at once and 250,000 unit minutes a month,
@@ -87,23 +86,80 @@ Being worked on:
     `CARGO_HOME` and `RUSTUP_HOME`,
     so a build folder set in the job's environment does not reach Clippy;
     a `.cargo/config.toml` one folder above the checkout does.
-    A writer makes the job take several crates at once
-    (`perf/monorepo-task-core-exec-clippy-looks-at-several-crates-at-once`).
+    On GitHub's machines of four processors two crates at once save nothing
+    (115 machine-minutes against 117,
+    run 51952473669).
+  - Clippy and the closure rule take one machine of 16 processors
+    when that saves twelve minutes of GitHub's machines,
+    since 2026-12-26T11:24-05:00.
+    All 91 crates took 12 and 17 minutes there on the first runs
+    (runs 51965926356 and 51970761269),
+    where GitHub took six and three machines and up to 25 and 30 minutes.
+    Since 2026-12-26T12:29-05:00 the IDE's Clippy needs no container there
+    and takes 168 seconds where it took 1,212.
+    Since 2026-12-26T14:03:12-05:00 the closure rule checks six package families at once:
+    10 minutes over all packages where it took 14
+    (runs 51983480556 and 51970761269).
+  - The Rust tests take one machine there too since 2026-12-26T14:03:12-05:00,
+    six crates at once,
+    the longest first.
+    All crates took 17 minutes with the last run's build in the cache and 28 with an empty one
+    (runs 51989568214 and 51985617526),
+    where GitHub's nine legs took up to 33
+    (run 51985899427).
+  - Since 2026-12-26T18:37:51-05:00 a Namespace machine builds only what changed:
+    in a second run over all crates it compiled 77 crates where the first compiled 8,164,
+    and took 9.5 minutes
+    (runs 52023140444 and 52019543841),
+    where a run with a full cache had taken 17.
+    What it still builds each time is `yeslogic-fontconfig-sys` and the window apps' Slint on top of it,
+    because a package install writes small caches below the system folder that crate watches;
+    `perf/monorepo-task-core-exec-the-window-apps-are-not-built-again-for-a-fresh-package-install` mends that.
+    Namespace gives a machine an empty volume now and then,
+    whatever a job wrote:
+    of four volumes written two and a half minutes earlier two came back
+    (run 52020350294).
+  - Tests that only fail beside others on a busy machine show up now,
+    and each is mended where it goes wrong:
+    a speed comparison that one misread turn decided
+    (run 51993448963 has the mended one),
+    a Ctrl-C between the start of a step and its record in the Git wrapper's guest runner,
+    with its session,
+    a comparison that called an unsteady control "nothing learned" where the verdict was certain,
+    and a picker test that asked for the end of a server a moment early.
+    Nobody knows why the Orca test of a Slint window fell silent beside other crates twice
+    (runs 51985617526 and 52003101050):
+    it did not in six runs on a rented machine under heavy load and one of all crates.
+    Its crate is tested alone,
+    which costs 25 seconds,
+    and since 2026-12-26T18:31:25-05:00 a silent test prints the session's log,
+    Orca's log and the processes,
+    so the next one shows the cause.
+  - The jobs for the scanner and linter and for the Git wrapper are gone since 2026-12-26T12:10-05:00:
+    the Rust checks run what they ran.
+    The job "heavy Linux checks" is three jobs of at most eight minutes since 2026-12-26T14:03:12-05:00,
+    where it was one of 20
+    (run 51982897923).
+  - The Android checks stay on GitHub.
+    Each of their two legs took 8 minutes on a Namespace machine of 16 processors with an empty cache
+    and 8 on one of 8 processors with a full one
+    (runs 51966338478 and 51967463857),
+    because Gradle does not use more processors there.
+    GitHub's take 12 to 21 minutes and 16 in the middle,
+    so a move saves about eight minutes and not twelve.
   - A checkout that stays on the cache volume makes the plan 10 to 12 seconds long where it took 85
     (runs 51949702422 and 51948310189).
     A volume reaches the next job about a minute after the one that wrote it;
     a job before that starts with an empty one.
-    The plan and the last job of a run move with
-    `ci/push-checks-the-plan-runs-on-a-namespace-machine-that-keeps-its-checkout`,
-    whose check on GitHub runs.
+    The plan and the last job of a run are there since 2026-12-26T09:59-05:00;
+    on `main` the plan of run 51965270788 was over within a minute of the push run's start.
   - The machine runs a job in a container.
     Without `container.privileged=true` neither `bwrap` nor a container build works in it
     (run 51946432103);
     with it all but two of the crates' tests pass there that failed without:
     `orca_firefox_browser` of `nested-wayland-session/cli` and `du_total` of `search-shadow/cli`
     (run 51947658861).
-    A writer makes one action that prepares such a machine
-    (`ci/one-action-prepares-a-namespace-machine-for-the-rust-jobs`).
+    `.github/actions/namespace-machine-setup` prepares such a machine.
     It has no `XDG_RUNTIME_DIR`,
     no `pwsh`,
     no Podman and no systemd.
@@ -146,17 +202,68 @@ Being worked on:
 - **Changes of the CI programs land together**,
   because each landing of one sends the next run of `main` over every package,
   235 to 350 machine-minutes.
-- **Four crates declare no format check**,
-  so nothing sees that their code is not formatted;
-  the music player's three have one since 2026-12-26T07:30-05:00.
-  `browser-selector/desktop-app`,
-  `nested-wayland-session/cli` and `mutation-test/cli-cargo-mutants` get it from a writer
-  (`style/three-crates-get-the-format-check-their-siblings-have`);
-  the fourth is a test fixture.
-  After that the Rust lint check turns red for a crate without one.
+- **The night's container and fuzz tasks were red and no push showed it**
+  (run 51937708363,
+  the first whole night with fuzz runs):
+  - The nine container tasks that lacked helper crates,
+    the coverage checks of `deepmerge-ts.fuzz` and `conf.fuzz` and the container task of `forbidden-strings/cli.fuzz`
+    are mended on `main`;
+    the next night shows it.
+    Every push names a crate a container task forgets to mount.
+  - Two tests of `git-policy/cli:native.test.container` failed by themselves;
+    the wrapper's session mended one and is checking the other.
+- **Lint tasks that no job ran are going into jobs**
+  (issue 1023).
+  Since 2026-12-26T16:02:31-05:00 the quick checks are red for a lint or inspection task that no job runs and no list names,
+  and a crate's type check that its Clippy covers counts as run.
+  Since 2026-12-26T17:24:27-05:00 a package's lint tasks that need only Node run with its tests,
+  and since 2026-12-26T17:25:58-05:00 five of the root's run in the quick checks:
+  and since 2026-12-26T18:30:26-05:00 the lint tasks with a tool of their own and eight inspections of the nested session run too:
+  jobs run 1,241 of the 1,483 test,
+  lint and inspection tasks.
+  What is left stands in `ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
+  - Three inspections of `ide/app` that need a tool
+    (`ci/ide-app-its-inspections-with-a-tool-run-in-the-push-checks`),
+    and 21 that use a container or a window,
+    of which nobody has looked which need the graphics card they name
+    (`docs/planning-which-inspections-of-the-source-navigator-can-run-in-the-push-checks`).
+  - No job lints the three TypeScript files of the root
+    (`ci/monorepo-task-core-exec-oxlint-reads-the-roots-own-typescript`).
+- **A crate's release mostly waits for GitHub's machines**
+  (9 of 33 minutes were work in run 51943652747);
+  the Rust tests no longer hold up to twelve of the twenty,
+  so the next releases show whether that is enough.
+- **A whole run over every package took 36 minutes**
+  (run 51981811494),
+  up to 13 of them waiting for one of GitHub's 20 machines.
+  The first run with the Rust tests on one Namespace machine,
+  which went over every crate but not over the Android app,
+  took 22 and was green
+  (run 51994114428).
+  The longest left are the Android unit tests,
+  12 to 14 minutes,
+  of which the tests take 7 to 8 and the build before them 3 to 4
+  ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
+  its session takes four test processes in place of two,
+  and has made the Rust parts of the build cacheable,
+  which `main` keeps between runs since 2026-12-26T18:34:43-05:00.
+  In two runs of a branch the three legs took 756,
+  717 and 771 seconds with an empty cache and 696,
+  681 and 426 with a full one
+  (runs 52017248542 and 52018980984);
+  whether the split by task still fits is the next question.
+  After them come the TypeScript tests,
+  whose legs took 9 to 12 minutes in run 52014726012 with the times renewed that day,
+  where they had taken 7 to 14 in run 52008228071.
+
+Since 2026-12-26T10:04-05:00 every crate has a format check,
+and `package-test-kinds` is red for one without.
 
 Since 2026-12-26T07:42-05:00 every job of the push checks prints its measured times in one form,
 and the daily update renews five lists of them from the three newest nightly runs.
+On 2026-12-26 they were renewed with the same program from runs 52008228071 and 51981811494:
+65 of 236 packages had had a time,
+and one of those was listed with 14 seconds where it takes 184.
 No night has done it yet.
 
 Since 2026-12-26T07:20-05:00 a changed program of the Oxlint,
@@ -413,8 +520,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
 - **A lock file can be written without anyone asking for the age or the publisher of a crate**,
   on this computer:
   an agent's shell finds `/usr/bin/cargo` before our shadow of it,
-  and `cargo metadata --offline` writes a missing or stale lock file
-  with the newest version the local index holds:
+  and `cargo metadata --offline` writes a missing or stale lock file with the newest version the local index holds:
   so three lock files took crates that were hours old on 2026-12-25.
   The lock check on GitHub finds them,
   but only after the push.

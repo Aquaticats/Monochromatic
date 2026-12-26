@@ -140,6 +140,10 @@ The committed [`BUILD`](BUILD) file defines this package's tasks.
 Run one with `pants --no-pantsd export-codegen //package/upstream-fork/deepmerge-ts.fuzz:<task>`.
 The unit suite runs each property 400 times from one fixed seed,
 and the coverage gate measures that bounded layer.
+When the installed deepmerge-ts version differs from the committed baseline,
+the baseline still sets the coverage floor:
+same or better coverage passes,
+and lower coverage fails for review and `fuzz:coverage -- --write`.
 Regenerate the type-level soundness corpus with `generate:type-cases` after a generator or version change.
 
 The `fuzz` task starts the unbounded property campaign in a 2 GiB,

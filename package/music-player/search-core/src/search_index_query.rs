@@ -44,14 +44,11 @@ use crate::search_index_rank::{
     Ranked,
     select_best,
 };
-/// Imports the single-character cached answer that the whole index warms.
-use crate::search_index_top::single_character_tracks;
 /// Imports the result view that row building and folder matching read.
 use crate::search_index_view::ResultView;
 /// Imports the matcher helpers that split a query and find its highlights.
 use crate::search_matcher::{
     SearchHighlight,
-    WORD_SEPARATORS,
     highlight_ranges_for_terms,
     search_terms,
     trim_kotlin_whitespace,
@@ -302,18 +299,5 @@ impl SearchIndex {
             track_matches(self, &terms, &joined, parallel_from);
         // Merge folders, select the best rows and build the state.
         return finish_track_query(self, query, &terms, &joined, candidates, track_total);
-    }
-
-    /// What:
-    /// `warm` brings the cached answer of one first character up to date.
-    /// Why:
-    /// a background pass calls it so the first keystroke of a letter reads a cache entry.
-    pub fn warm(
-        &self,
-        character: char,
-    ) {
-        if !WORD_SEPARATORS.contains(&character) {
-            let _answer = single_character_tracks(self, character);
-        }
     }
 }

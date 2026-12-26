@@ -434,29 +434,22 @@ No upstream defect is established or filed.
 No duplicate search was run and nothing is drafted,
 because there is nothing to file:
 constraint 1 fails at the first step.
-Walking the six constraints:
+Walking the filing constraints:
 
-1.  Really upstream's fault?
-    No.
-    Honoring a committed lockfile pin over a symbolic `latest` is the documented purpose of the setting,
-    stated in mise's own `[lockfile]` documentation.
-    The behavior is correct.
-2.  Can upstream fix it?
-    Not applicable;
-    there is no defect to fix.
-    A version-skew warning when a tool resolves differently across active configs would be a feature request,
-    and a noisy one.
-3.  Are they supporting this use case?
-    Yes,
-    explicitly:
-    per-project pinning with loose version strings is the stated motivation for lockfiles.
-4.  Would the repo welcome our contribution?
-    Not assessed,
-    since no contribution is warranted.
-5.  Will they likely fix it?
-    Not applicable.
-6.  Prototyped a minimal fix?
-    Not applicable.
+- Really upstream's fault?
+  No.
+  Honoring a committed lockfile pin over a symbolic `latest` is the documented purpose of the setting,
+  stated in mise's own `[lockfile]` documentation.
+  The behavior is correct.
+- Can upstream fix it?
+  Not applicable;
+  there is no defect to fix.
+  A version-skew warning when a tool resolves differently across active configs would be a feature request,
+  and a noisy one.
+- Are they supporting this use case?
+  Yes,
+  explicitly:
+  per-project pinning with loose version strings is the stated motivation for lockfiles.
 
 The two later entries in this log have the same outcome:
 the explicit locked request is a request-binding boundary in documented lockfile behavior,

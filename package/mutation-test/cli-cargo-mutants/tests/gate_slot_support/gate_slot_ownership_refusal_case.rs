@@ -63,8 +63,7 @@ pub fn refusal_case(
     let refused = take_any_slot(options);
     let error: GateSlotError = refused.expect_err("slot path refused");
     let root_text: String = root.to_string_lossy().into_owned();
-    let owner = live_owner_of(root_text.as_str(), "slot-1.owner")
-        .expect("live owner lookup");
+    let owner = live_owner_of(root_text.as_str(), "slot-1.owner").expect("live owner lookup");
     let owner_text: &str = match owner {
         Some(_) => "present",
         None => "none",

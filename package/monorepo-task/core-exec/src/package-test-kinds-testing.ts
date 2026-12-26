@@ -11,20 +11,44 @@ export {
   type ProgramStarter,
 } from './ci-push-checks-pants-reads-build-files.ts';
 export {
+  cargoCheckCoveredByClippy,
+  extraCargoLintTaskNamesOf,
+  isSidecarBuildsCheckBody,
+  sidecarCompilesCovered,
+  sidecarSiblingFoldersOf,
+} from './ci-push-checks-lint-tasks-cargo-clippy-covers.ts';
+export {
+  lintTaskNamesRunningProgram,
+  lintTaskNamesRunningTools,
+} from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
+export {
+  lintTasksOxlintWrapperCovers,
+} from './ci-push-checks-lint-tasks-other-checks-cover.ts';
+export { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
+export {
   bodiesOf,
+  isEmptyBody,
+  isLintOrInspectTaskName,
   isPackageJobTaskName,
   isTestTaskName,
-  runsRust,
+  lintAndInspectTaskNamesOf,
   testTaskNamesOf,
 } from './ci-push-checks-test-tasks.ts';
 export {
-  addressesNamedIn,
-  tasksJobsRun,
-} from './ci-push-checks-test-tasks-jobs-run.ts';
+  ownTargetsRunBy,
+  oxlintTaskNamesOf,
+  runsNode,
+  runsOxlint,
+  runsRepositoryLinter,
+  runsRust,
+} from './ci-push-checks-task-programs.ts';
+export { addressesNamedIn, } from './ci-push-checks-tasks-a-workflow-names.ts';
+export { tasksJobsRun, } from './ci-push-checks-test-tasks-jobs-run.ts';
 export {
   isListedTestTask,
   isNamedBy,
   TEST_TASK_LIST_PATH,
+  TEST_TASK_LIST_PATHS,
   type TestTaskRunAsAProgram,
   type TestTasksNoJobRuns,
 } from './ci-push-checks-test-tasks-no-job-runs.ts';

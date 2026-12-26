@@ -648,16 +648,18 @@ fn a_resumed_add_without_a_capture_refuses_and_keeps_the_worktree_file() {
         String::from_utf8_lossy(unmount.stderr.as_slice())
     );
     let _old = root_half_without_the_request(&fixture);
-    let resumed: Output = fixture.run_add(name);
+    let resumed: Output = fixture.run_add_while_nothing_mounts(name);
     let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
     assert!(
         !resumed.status.success(),
         "the resumed add refuses instead of destroying the exchanged clone: {said}"
     );
     assert!(
-        said.contains("frozen capture that proves it is gone") && said.contains("Ways forward:"),
-        "the refusal names the missing capture and what to do: {said}"
+        said.contains("already whole") && said.contains("mount --types zfs"),
+        "the refusal says that the worktree is whole and how to reach it again: {said}"
     );
+    // The add left the clone unmounted, so the control mounts it before it reads the person's file.
+    super::claims_and_kept::mount_the_clone(&fixture, slot.as_path(), fixture.clone(name).as_str());
     assert_eq!(
         std::fs::read(written.as_path()).expect("the work file stays"),
         b"written after the exchange\n",

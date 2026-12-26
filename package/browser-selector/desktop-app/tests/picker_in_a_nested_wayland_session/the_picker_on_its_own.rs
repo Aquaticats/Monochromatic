@@ -84,14 +84,16 @@ fn the_picker_on_its_own_opens_the_plain_row_and_ends() {
 fn the_picker_on_its_own_starts_a_profile_and_ends() {
     // The picker starts in the test's home, as a desktop starts it, with the page there already.
     let file_name = "a \"b\" 'c' #d 雪.html";
-    let mut picker = running_server::start_the_picker_on_its_own_with_a_page("own-profile", file_name);
+    let mut picker =
+        running_server::start_the_picker_on_its_own_with_a_page("own-profile", file_name);
     picker.wait_for_windows(1);
     picker.wait_for_text("Helium · Work");
     picker.key("down");
     picker.key("down");
     picker.key("enter");
     let (folder, fixtures) = picker.wait_for_end_keeping_folders();
-    let record = std::path::PathBuf::from(format!("{}.arguments", fixtures.helium_wrapper.display()));
+    let record =
+        std::path::PathBuf::from(format!("{}.arguments", fixtures.helium_wrapper.display()));
     wait_without_a_session("record of the wrapper", || return record.is_file());
     let written = std::fs::read_to_string(&record).expect("read the record");
     let data = std::fs::canonicalize(&fixtures.helium_data).expect("the profile data");

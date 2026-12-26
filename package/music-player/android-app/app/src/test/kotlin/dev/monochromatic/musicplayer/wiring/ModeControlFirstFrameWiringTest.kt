@@ -30,9 +30,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The window of a folded phone's cover, as the emulator's Pixel 9 Pro Fold has it. */
-private const val COVER_WINDOW: String = "w411dp-h891dp-xxhdpi"
-
 /** An unfolded window, which a half folded phone also has. */
 private const val UNFOLDED_WINDOW: String = "w852dp-h883dp-xhdpi"
 
@@ -54,7 +51,7 @@ private val PLAY_ORDER_BUTTON: SemanticsMatcher =
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = COVER_WINDOW)
+@Config(qualifiers = COVER_LIGHT)
 class ModeControlFirstFrameWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()

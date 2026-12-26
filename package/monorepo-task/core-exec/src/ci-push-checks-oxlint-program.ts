@@ -40,13 +40,10 @@ import {
   declaresTarget,
   pathWithPackageBins,
 } from './ci-push-checks-oxlint-program-helpers.ts';
+import { targetsIn, } from './ci-push-checks-build-targets.ts';
+import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 
 //region The task declarations and answer shapes
-
-/**
- Pants target name a package's Oxlint task carries.
- */
-const OXLINT_TARGET_NAME = 'lint.oxlint';
 
 /**
  Pants target name a package's full build task carries.
@@ -168,7 +165,7 @@ export async function capturedProgram({
 }
 
 /**
- Runs one package's `lint:oxlint` wrapper with its standard error passing through and its output kept.
+ Runs one package's Oxlint wrapper with its standard error passing through and its output kept.
 
  @param folder - repository-relative package directory
 
@@ -488,7 +485,7 @@ export async function buildDependencyFolders({
 }
 
 /**
- Whether one `BUILD` file declares an Oxlint task.
+ Whether one `BUILD` file declares an Oxlint task, chosen by what its targets run.
 
  @param buildText - the file's text, empty for a package without one
 
@@ -496,25 +493,24 @@ export async function buildDependencyFolders({
 
  @example
  ```ts
- declaresOxlintTask('adhoc_tool(\n    name="lint.oxlint",\n)\n'); // true
+ declaresOxlintTask('run_shell_command(\n    name="lint.oxlint",\n    command="node oxlint-wrapper",\n)\n'); // true
  ```
  */
 export function declaresOxlintTask(buildText: string,): boolean {
-  return declaresTarget({
-    buildText,
-    targetName: OXLINT_TARGET_NAME,
-  },);
+  return oxlintTaskNamesOf({ targets: targetsIn(buildText,), },)
+    .length
+    > 0;
 }
 
 /**
- Whether one package folder's committed `BUILD` file declares the Oxlint
- target.
+ Whether one package folder's committed `BUILD` file declares an Oxlint
+ task.
 
  @param folder - repository-relative package directory
 
  @param cwd - the checkout root
 
- @returns whether the package has `lint:oxlint`
+ @returns whether the package has an Oxlint task
 
  @example
  ```ts

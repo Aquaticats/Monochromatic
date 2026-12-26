@@ -184,8 +184,14 @@
 //!   unmount,
 //!   destroy,
 //!   clear and remove records.
+//! - `unfinished_add_recovery_result.rs`:
+//!   the two endings of a settle and the one line each prints.
 //! - `unfinished_add_recovery_slots.rs`:
 //!   finding the slots whose records a command meets and naming one by two spellings.
+//! - `unfinished_add_recovery_refusals.rs`:
+//!   the two refusals of a command that would work in a folder settling an add can take away.
+//! - `unfinished_add_settling_one_slot.rs`:
+//!   settling the unfinished add of one slot under that slot's claim.
 //! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
 //!   ending a command typed in the folder of an add that is still at work or did not finish.
 //! - `unfinished_add_notices.rs`:
@@ -438,8 +444,17 @@ mod unfinished_add_rollback_checks;
 /// clear and remove records.
 mod unfinished_add_rollback;
 
+/// The two endings of a settle and the one line each prints.
+mod unfinished_add_recovery_result;
+
 /// Finding the slots whose records a command meets and naming one by two spellings.
 mod unfinished_add_recovery_slots;
+
+/// The two refusals of a command that would work in a folder settling an add can take away.
+mod unfinished_add_recovery_refusals;
+
+/// Settling the unfinished add of one slot under that slot's claim.
+mod unfinished_add_settling_one_slot;
 
 /// The scan a wrapper command runs before Git when it meets an unfinished add.
 pub(crate) mod unfinished_add_recovery;

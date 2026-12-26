@@ -2,7 +2,8 @@
 
 /**
  The step of the Rust tests check of `.github/workflows/push-checks.yml`: the crates the plan selected, this matrix leg's
- part of them tested, and then the window tests of those that have one (`ci-push-checks-rust-tests-window.ts`).
+ part of them tested, and then the window tests of those that have one (`ci-push-checks-rust-tests-window.ts`) and
+ the inspections of those that declare one (`ci-push-checks-rust-tests-inspections.ts`).
 
  The work is `ci-push-checks-rust-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
  `SHARD` and the time the leg may keep starting crates, `START_LIMIT_MINUTES`, which the workflow gives the step as
@@ -23,16 +24,22 @@ import {
   summaryLinesOf,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
+import { neededStepsMetOnce, } from './ci-push-checks-needed-steps-met-once.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   publishRedState,
   startDeadlineOf,
 } from './ci-push-checks-per-package-step.ts';
+import { runNeededStep, } from './ci-push-checks-package-tests-task.ts';
 import {
   testCrates,
   type CrateTestOutcome,
 } from './ci-push-checks-rust-tests-run.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
+import {
+  testCrateInspections,
+  withInspectionOutcomes,
+} from './ci-push-checks-rust-tests-inspections.ts';
 import { crateTestTaskIn, } from './ci-push-checks-rust-tests-task.ts';
 import { testCrateWindows, } from './ci-push-checks-rust-tests-window.ts';
 import { withWindowOutcomes, } from './ci-push-checks-rust-tests-window-outcomes.ts';
@@ -146,12 +153,17 @@ async function runRustTestsStep(): Promise<void> {
   await settleToolchain({ cwd, },);
   await skipGlobalZshCompletions(cwd,);
   /**
+   Meets a build two crates or a window test need once.
+   */
+  const runNeeded = neededStepsMetOnce(runNeededStep,);
+  /**
    What became of each.
    */
   const tried = await testCrates({
     folders,
     cwd,
     deadline: startDeadlineOf(startedAt,),
+    runNeeded,
   },);
   /**
    The same, each red crate with the task that runs it again.
@@ -182,6 +194,7 @@ async function runRustTestsStep(): Promise<void> {
     outcomes: tried,
     cwd,
     deadline: startDeadlineOf(startedAt,),
+    runNeeded,
     noteCompositor: function recordCompositor(prepared,): void {
       compositorState.built = prepared.built;
     },
@@ -189,9 +202,25 @@ async function runRustTestsStep(): Promise<void> {
   /**
    Each crate with its window test in it.
    */
-  const outcomes = withWindowOutcomes({
+  const withWindows = withWindowOutcomes({
     outcomes: tested,
     windows,
+  },);
+  /**
+   The inspections of the crates that declare one, after their tests.
+   */
+  const inspections = await testCrateInspections({
+    folders,
+    outcomes: tried,
+    cwd,
+    deadline: startDeadlineOf(startedAt,),
+  },);
+  /**
+   Each crate with its inspections in it.
+   */
+  const outcomes = withInspectionOutcomes({
+    outcomes: withWindows,
+    inspections,
   },);
   for (const line of summaryLinesOf({ outcomes, },)) say(line,);
   /**

@@ -119,37 +119,6 @@ pub struct SearchIndex {
 }
 
 /// What:
-/// `FirstCharacters` is the iterator over the first characters that have a bucket,
-/// each with the size of its bucket.
-/// Why:
-/// the warm-up thread walks them to find the characters whose cached answer is behind,
-/// and a named iterator avoids a closure over the buckets.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type FirstCharacters = Iterator<[string, number]>;
-/// ```
-pub(crate) struct FirstCharacters<'index> {
-    /// The buckets still to visit.
-    buckets: std::collections::hash_map::Iter<'index, char, Vec<u32>>,
-}
-
-/// Iteration of the first-character buckets.
-impl Iterator for FirstCharacters<'_> {
-    /// Each step yields a character and the number of tracks in its bucket.
-    type Item = (char, usize);
-
-    /// What:
-    /// `next` gives the next bucket's character and size.
-    /// Why:
-    /// callers need the sizes without borrowing the lists.
-    fn next(&mut self) -> Option<(char, usize)> {
-        let (character, list) = self.buckets.next()?;
-        return Some((*character, list.len()));
-    }
-}
-
-/// What:
 /// `ListedFolders` is the iterator over the slots of the folders that Search lists.
 /// Why:
 /// a folder named like the unfiled bucket is listed only when a nested or prefixed track made it,
@@ -341,14 +310,12 @@ impl SearchIndex {
     }
 
     /// What:
-    /// `first_characters` lists each first character that has a bucket,
-    /// with the bucket's size.
+    /// `first_characters` lists each first character that has a bucket.
     /// Why:
-    /// the warm-up pass starts with the largest buckets.
-    pub(crate) fn first_characters(&self) -> FirstCharacters<'_> {
-        return FirstCharacters {
-            buckets: self.by_first.iter(),
-        };
+    /// the tests compare every single-character answer the index can give.
+    #[cfg(test)]
+    pub(crate) fn first_characters(&self) -> Vec<char> {
+        return self.by_first.keys().copied().collect();
     }
 
     /// What:

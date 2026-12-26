@@ -31,9 +31,11 @@ use crate::{
         ROOT_PATH,
     },
     bus_test_client,
-    focus::{
+    first_focus_when_accessible::{
+        LATE_ACCESSIBILITY_RECOVERY_BOUND,
         WINDOW_READINESS_BOUND,
         first_focus_is_due,
+        late_activation_is_due,
     },
     private_bus::PrivateBus,
     toplevel_accessibility_readiness::{
@@ -204,7 +206,10 @@ fn start_delayed_application() -> Result<(A11yService, Arc<AtomicBool>, zbus::Co
             .serve_at(DIALOG_PATH, DelayedDialog),
         "starting the delayed fake application",
     )?;
-    let unique = application.unique_name().map(ToString::to_string).unwrap_or_default();
+    let unique = application
+        .unique_name()
+        .map(ToString::to_string)
+        .unwrap_or_default();
     *bus_name.lock().unwrap_or_else(PoisonError::into_inner) = unique.clone();
     let registry = bus_test_client::Proxy::new(
         &application,
@@ -212,10 +217,7 @@ fn start_delayed_application() -> Result<(A11yService, Arc<AtomicBool>, zbus::Co
         ROOT_PATH,
         "org.a11y.atspi.Socket",
     )?;
-    let plug = (
-        unique,
-        zbus::OwnedObjectPath::try_from(ROOT_PATH)?,
-    );
+    let plug = (unique, zbus::OwnedObjectPath::try_from(ROOT_PATH)?);
     let _desktop: (String, zbus::OwnedObjectPath) =
         registry.call("Embed", &zbus::DynamicTuple((plug,)))?;
     return Ok((service, visible, application));
@@ -264,6 +266,45 @@ fn a_delayed_accessible_toplevel_holds_first_focus_past_the_fixed_delay() -> Res
     assert!(
         first_focus_is_due(Instant::now(), deadline, Some(&probe)),
         "first focus must be due once the named accessible toplevel appeared"
+    );
+    return Ok(());
+}
+
+/// A dialog accessible object exposed after the fallback focus requests focus a second time
+/// once its named toplevel appears.
+#[test]
+fn a_toplevel_that_appears_after_the_fallback_focus_requests_activation_again() -> Result<()> {
+    let (service, visible, _application) = start_delayed_application()?;
+    let started = Instant::now();
+    let deadline = started + WINDOW_READINESS_BOUND;
+    let probe = ToplevelAccessibilityProbe::start(ToplevelAccessibilityProbeStart {
+        accessibility_address: service.accessibility_address(),
+        expected_name: Some(DIALOG_NAME),
+        excluded_bus_name: None,
+    })?;
+    std::thread::sleep(OLD_FIXED_FOCUS_DELAY);
+    assert!(!probe.is_ready(), "the hidden dialog must stay unready");
+    assert!(
+        first_focus_is_due(deadline, deadline, Some(&probe)),
+        "the fallback bound must release first focus before the object appeared"
+    );
+    assert!(
+        !late_activation_is_due(true, Some(&probe)),
+        "an unready toplevel must not request a second focus"
+    );
+    visible.store(true, Ordering::Relaxed);
+    wait_until_ready(&probe)?;
+    assert!(
+        late_activation_is_due(true, Some(&probe)),
+        "a toplevel appearing after fallback focus must request focus again"
+    );
+    assert!(
+        !late_activation_is_due(false, Some(&probe)),
+        "a toplevel ready before fallback focus must not request a second focus"
+    );
+    assert!(
+        LATE_ACCESSIBILITY_RECOVERY_BOUND > WINDOW_READINESS_BOUND,
+        "the late recovery wait must outlast the initial fallback bound"
     );
     return Ok(());
 }

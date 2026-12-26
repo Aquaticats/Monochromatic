@@ -15,6 +15,11 @@
   --edge: #777e8d;
   --accent: #345286;
   --chassis: #17191f;
+  --frame-edge: #424751;
+  --frame-notch: #626976;
+  --frame-screen: #000;
+  --frame-label: #fff;
+  --backdrop: rgb(0 0 0 / 84%);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -26,6 +31,11 @@
     --edge: #9ea4b2;
     --accent: #bfd0ff;
     --chassis: #080a0d;
+    --frame-edge: #424751;
+    --frame-notch: #626976;
+    --frame-screen: #000;
+    --frame-label: #fff;
+    --backdrop: rgb(0 0 0 / 84%);
   }
 }
 * { box-sizing: border-box; }
@@ -55,23 +65,23 @@ a { color: var(--accent); }
   max-inline-size: 100%;
   margin: 0;
   padding: 1.1rem 0.85rem;
-  border: 0.22rem solid #424751;
+  border: 0.22rem solid var(--frame-edge);
   border-radius: 1.5rem;
   background-color: var(--chassis);
   vertical-align: top;
 }
 .frame[data-panel='inner'] { max-inline-size: min(100%, 55rem); }
-.frame[data-panel='inner']::before, .frame[data-panel='inner']::after { content: ''; position: absolute; inset-inline-start: calc(50% - 0.15rem); inline-size: 0.3rem; block-size: 0.9rem; background-color: #626976; }
+.frame[data-panel='inner']::before, .frame[data-panel='inner']::after { content: ''; position: absolute; inset-inline-start: calc(50% - 0.15rem); inline-size: 0.3rem; block-size: 0.9rem; background-color: var(--frame-notch); }
 .frame[data-panel='inner']::before { inset-block-start: 0.2rem; }
 .frame[data-panel='inner']::after { inset-block-end: 0.2rem; }
 .frame[data-panel='cover'] { max-inline-size: min(100%, 31rem); }
-.frame img { display: block; max-inline-size: 100%; block-size: auto; background-color: #000; }
+.frame img { display: block; max-inline-size: 100%; block-size: auto; background-color: var(--frame-screen); }
 .frame[data-panel='inner'] img { inline-size: 852px; }
 .frame[data-panel='cover'] img { inline-size: 443.08px; }
-.frame figcaption { color: #fff; padding-block-start: 0.6rem; font-size: 0.9rem; }
+.frame figcaption { color: var(--frame-label); padding-block-start: 0.6rem; font-size: 0.9rem; }
 .capture button { display: block; margin-block-start: 0.8rem; }
 dialog { max-inline-size: min(98vw, 95rem); max-block-size: 96vh; padding: 0.6rem; border: 0.12rem solid var(--edge); border-radius: 0.8rem; background-color: var(--panel); color: var(--ink); }
-dialog::backdrop { background-color: rgb(0 0 0 / 84%); }
+dialog::backdrop { background-color: var(--backdrop); }
 .dialog-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.55rem; }
 .dialog-bar h2 { flex-basis: 100%; margin-block: 0 0.25rem; }
 .dialog-bar p { flex-basis: 100%; margin-block: 0.15rem; }

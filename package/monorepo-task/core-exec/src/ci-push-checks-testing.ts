@@ -14,13 +14,18 @@ export {
   SHARED_INPUT_PATTERNS,
 } from './ci-push-checks-catalogue.ts';
 export {
-  GIT_WRAPPER_JOB,
+  CARGO_SHADOW_SUITE_JOB,
   HEAVY_LINUX_JOB,
   HEAVY_LINUX_JOBS,
-  SCANNER_AND_LINTER_JOB,
+  LINTER_RELEASE_BUILD_JOB,
 } from './ci-push-checks-catalogue.data.ts';
 export {
+  appendCargoSettings,
+  cargoHomeOf,
+} from './ci-push-checks-cargo-runner-settings.ts';
+export {
   HEAVY_LINUX_CHECK_MILLISECONDS,
+  HEAVY_LINUX_JOB_TARGET_MILLISECONDS,
   HEAVY_LINUX_SETUP_MILLISECONDS,
 } from './ci-push-checks-heavy-linux-times.data.ts';
 export { CLOSURE_SHARD_TARGET_MILLISECONDS, } from './ci-push-checks-closure-shards.ts';

@@ -10,7 +10,10 @@
 
 use serde_json::Value;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Reads a JSON fixture file under `fixtures/slot-usage`.
 pub fn load_fixture(name: &str) -> Value {

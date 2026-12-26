@@ -2,6 +2,17 @@
 //! each source changed while the server waits shows in the next window,
 //! and the server reads the list again only after such a change.
 
+/// The fixture helpers.
+/// What:
+///     `fixtures` writes desktop entries and programs in a test's home.
+/// Why:
+///     A browser is installed or changed through a desktop entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixtures from './fixtures.ts';
+/// ```
+use crate::fixtures;
 /// The server harness.
 /// What:
 ///     `running_server` starts a server in the test compositor and finds its log and windows.
@@ -35,17 +46,6 @@ use crate::running_server::RunningServer;
 /// import { answer } from './running_server.ts';
 /// ```
 use crate::running_server::answer;
-/// The fixture helpers.
-/// What:
-///     `fixtures` writes desktop entries and programs in a test's home.
-/// Why:
-///     A browser is installed or changed through a desktop entry.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fixtures from './fixtures.ts';
-/// ```
-use crate::fixtures;
 /// The answer of a closed window.
 /// What:
 ///     `Answer` is the shared crate's union of answers;
@@ -58,28 +58,6 @@ use crate::fixtures;
 /// import type { Answer } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
-/// A borrowed path.
-/// What:
-///     `Path` is a path someone else owns.
-/// Why:
-///     Fixture files are made under the test's home.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-use std::path::Path;
-/// A length of time.
-/// What:
-///     `Duration` is a span with its unit in the type.
-/// Why:
-///     The idle count watches a few seconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `setTimeout` takes milliseconds.
-/// ```
-use std::time::Duration;
 /// Writing into a named pipe.
 /// What:
 ///     `Write` is the trait whose `write_all` writes a whole byte slice into a file or pipe.
@@ -103,6 +81,28 @@ use std::io::Write;
 /// import { constants } from 'node:fs';
 /// ```
 use std::os::unix::fs::OpenOptionsExt;
+/// A borrowed path.
+/// What:
+///     `Path` is a path someone else owns.
+/// Why:
+///     Fixture files are made under the test's home.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::Path;
+/// A length of time.
+/// What:
+///     `Duration` is a span with its unit in the type.
+/// Why:
+///     The idle count watches a few seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `setTimeout` takes milliseconds.
+/// ```
+use std::time::Duration;
 
 /// How many times the server's log says it read the list again after a change.
 fn reads_again(server: &RunningServer) -> usize {
@@ -119,13 +119,15 @@ fn wait_for_a_reading(
     more_than: usize,
 ) -> String {
     let log_path = server.folder.path.join("program.log");
-    server.session.wait_until("the browser list read again", |_| {
-        return std::fs::read_to_string(&log_path)
-            .unwrap_or_default()
-            .matches("browser list read again")
-            .count()
-            > more_than;
-    });
+    server
+        .session
+        .wait_until("the browser list read again", |_| {
+            return std::fs::read_to_string(&log_path)
+                .unwrap_or_default()
+                .matches("browser list read again")
+                .count()
+                > more_than;
+        });
     return server.server_log();
 }
 
@@ -148,11 +150,13 @@ fn wait_for_a_reading_or_an_ignored_change(
     ignored_more_than: usize,
 ) -> String {
     let log_path = server.folder.path.join("program.log");
-    server.session.wait_until("a reading or an ignored change", |_| {
-        let log = std::fs::read_to_string(&log_path).unwrap_or_default();
-        return log.matches("browser list read again").count() > readings_more_than
-            || log.matches("browser list change ignored").count() > ignored_more_than;
-    });
+    server
+        .session
+        .wait_until("a reading or an ignored change", |_| {
+            let log = std::fs::read_to_string(&log_path).unwrap_or_default();
+            return log.matches("browser list read again").count() > readings_more_than
+                || log.matches("browser list change ignored").count() > ignored_more_than;
+        });
     return server.server_log();
 }
 
@@ -235,7 +239,10 @@ fn show_and_close(
     let shown = server.texts();
     for text in absent {
         let row = format!("name={text} states=");
-        assert!(!shown.contains(&row), "the window still shows {text:?}:\n{shown}");
+        assert!(
+            !shown.contains(&row),
+            "the window still shows {text:?}:\n{shown}"
+        );
     }
     server.key("esc");
     assert_eq!(answer(&mut connection), Some(Answer::Done));
@@ -259,7 +266,10 @@ fn write_a_profile(
     std::fs::create_dir_all(&folder).expect("make a Firefox profile folder");
     std::fs::write(
         folder.join("compatibility.ini"),
-        format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
+        format!(
+            "[Compatibility]\nLastPlatformDir={}\n",
+            installation.display()
+        ),
     )
     .expect("write a compatibility record");
     let profiles_ini = root.join("profiles.ini");
@@ -276,8 +286,12 @@ fn write_a_profile(
 /// Why:
 ///     The tests change each Firefox source while the server waits.
 fn make_firefox(home: &Path) {
-    let program = std::fs::canonicalize("/usr/bin/true").expect("find the fixture Firefox's program");
-    let installation = program.parent().expect("a program stands in a folder").to_owned();
+    let program =
+        std::fs::canonicalize("/usr/bin/true").expect("find the fixture Firefox's program");
+    let installation = program
+        .parent()
+        .expect("a program stands in a folder")
+        .to_owned();
     fixtures::register(home, "firefox.desktop", "Firefox", "/usr/bin/true %u");
     let root = home.join(".mozilla/firefox");
     std::fs::create_dir_all(&root).expect("make Firefox's folder");
@@ -294,7 +308,10 @@ fn make_firefox(home: &Path) {
     std::fs::create_dir_all(&work).expect("make the group's profile folder");
     std::fs::write(
         work.join("compatibility.ini"),
-        format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
+        format!(
+            "[Compatibility]\nLastPlatformDir={}\n",
+            installation.display()
+        ),
     )
     .expect("write the group member's compatibility record");
     let groups = root.join("Profile Groups");
@@ -345,26 +362,57 @@ fn add_a_second_firefox(home: &Path) -> std::path::PathBuf {
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn a_browser_install_change_removal_and_mimeapps_change_reach_the_next_window() {
     let mut server = running_server::start("browser-list-browsers", 300);
-    show_and_close(&mut server, "https://example.test/start", "Alpha Browser", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/start",
+        "Alpha Browser",
+        &[],
+    );
     let home = server.folder.home();
     let applications = home.join(".local/share/applications");
     let associations = home.join(".config/mimeapps.list");
     let system_data = server.folder.path.join("no-system-data/applications");
 
     after_a_change(&mut server, || {
-        fixtures::register(&home, "beta-browser.desktop", "Beta Browser", "/usr/bin/true %U");
+        fixtures::register(
+            &home,
+            "beta-browser.desktop",
+            "Beta Browser",
+            "/usr/bin/true %U",
+        );
     });
-    show_and_close(&mut server, "https://example.test/installed", "Beta Browser", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/installed",
+        "Beta Browser",
+        &[],
+    );
 
     after_a_change(&mut server, || {
-        fixtures::register(&home, "beta-browser.desktop", "Beta Renamed", "/usr/bin/true %U");
+        fixtures::register(
+            &home,
+            "beta-browser.desktop",
+            "Beta Renamed",
+            "/usr/bin/true %U",
+        );
     });
-    show_and_close(&mut server, "https://example.test/changed", "Beta Renamed", &["Beta Browser"]);
+    show_and_close(
+        &mut server,
+        "https://example.test/changed",
+        "Beta Renamed",
+        &["Beta Browser"],
+    );
 
     after_a_change(&mut server, || {
-        std::fs::remove_file(applications.join("beta-browser.desktop")).expect("remove the desktop entry");
+        std::fs::remove_file(applications.join("beta-browser.desktop"))
+            .expect("remove the desktop entry");
     });
-    show_and_close(&mut server, "https://example.test/removed", "Alpha Browser", &["Beta Renamed"]);
+    show_and_close(
+        &mut server,
+        "https://example.test/removed",
+        "Alpha Browser",
+        &["Beta Renamed"],
+    );
 
     after_a_change(&mut server, || {
         std::fs::create_dir_all(&system_data).expect("make the system applications folder");
@@ -382,13 +430,19 @@ fn a_browser_install_change_removal_and_mimeapps_change_reach_the_next_window() 
         text.push_str("x-scheme-handler/http=gamma-browser.desktop;\nx-scheme-handler/https=gamma-browser.desktop;\n");
         std::fs::write(&associations, text).expect("add the system browser to the associations");
     });
-    show_and_close(&mut server, "https://example.test/system", "Gamma Browser", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/system",
+        "Gamma Browser",
+        &[],
+    );
 
     after_a_change(&mut server, || {
         let mut text = std::fs::read_to_string(&associations).expect("read associations");
         text = text.replace("x-scheme-handler/http=gamma-browser.desktop;\n", "");
         text = text.replace("x-scheme-handler/https=gamma-browser.desktop;\n", "");
-        std::fs::write(&associations, text).expect("remove the system browser from the associations");
+        std::fs::write(&associations, text)
+            .expect("remove the system browser from the associations");
     });
     show_and_close(
         &mut server,
@@ -413,7 +467,8 @@ fn a_browser_install_change_removal_and_mimeapps_change_reach_the_next_window() 
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
-    let mut server = running_server::start_with_prepared_home("browser-list-firefox", 300, make_firefox);
+    let mut server =
+        running_server::start_with_prepared_home("browser-list-firefox", 300, make_firefox);
     let home = server.folder.home();
     let installation = std::fs::canonicalize("/usr/bin/true")
         .expect("find the fixture Firefox's program")
@@ -424,12 +479,29 @@ fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
     let root = home.join(".mozilla/firefox");
     let profiles_ini = root.join("profiles.ini");
     let database_path = root.join("Profile Groups/fixture.sqlite");
-    show_and_close(&mut server, "https://example.test/firefox-start", "Firefox · Personal", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-start",
+        "Firefox · Personal",
+        &[],
+    );
 
     after_a_change(&mut server, || {
-        write_a_profile(&config_root, "config-profile", "Config Profile", &installation, "Profile0", "");
+        write_a_profile(
+            &config_root,
+            "config-profile",
+            "Config Profile",
+            &installation,
+            "Profile0",
+            "",
+        );
     });
-    show_and_close(&mut server, "https://example.test/firefox-config-added", "Firefox · Config Profile", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-config-added",
+        "Firefox · Config Profile",
+        &[],
+    );
 
     after_a_change(&mut server, || {
         std::fs::write(
@@ -458,12 +530,20 @@ fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
     after_a_change(&mut server, || {
         write_a_profile(&root, "extra", "Extra", &installation, "Profile2", "");
     });
-    show_and_close(&mut server, "https://example.test/firefox-added", "Firefox · Extra", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-added",
+        "Firefox · Extra",
+        &[],
+    );
 
     after_a_change(&mut server, || {
         let text = std::fs::read_to_string(&profiles_ini).expect("read profiles.ini");
-        std::fs::write(&profiles_ini, text.replace("Name=Extra", "Name=Extra Renamed"))
-            .expect("rename the folder profile");
+        std::fs::write(
+            &profiles_ini,
+            text.replace("Name=Extra", "Name=Extra Renamed"),
+        )
+        .expect("rename the folder profile");
     });
     show_and_close(
         &mut server,
@@ -492,21 +572,34 @@ fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
         std::fs::create_dir_all(&group_member).expect("make the group member's folder");
         std::fs::write(
             group_member.join("compatibility.ini"),
-            format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
+            format!(
+                "[Compatibility]\nLastPlatformDir={}\n",
+                installation.display()
+            ),
         )
         .expect("write the group member's compatibility record");
-        let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
+        let database =
+            rusqlite::Connection::open(&database_path).expect("open the profile database");
         database
             .execute("INSERT INTO Profiles VALUES ('Group New', 'group-new')", [])
             .expect("add a group member");
         drop(database);
     });
-    show_and_close(&mut server, "https://example.test/firefox-group-added", "Firefox · Group New", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-group-added",
+        "Firefox · Group New",
+        &[],
+    );
 
     after_a_change(&mut server, || {
-        let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
+        let database =
+            rusqlite::Connection::open(&database_path).expect("open the profile database");
         database
-            .execute("UPDATE Profiles SET name = 'Group Renamed' WHERE name = 'Group New'", [])
+            .execute(
+                "UPDATE Profiles SET name = 'Group Renamed' WHERE name = 'Group New'",
+                [],
+            )
             .expect("rename the group member");
         drop(database);
     });
@@ -518,7 +611,8 @@ fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
     );
 
     after_a_change(&mut server, || {
-        let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
+        let database =
+            rusqlite::Connection::open(&database_path).expect("open the profile database");
         database
             .execute("DELETE FROM Profiles WHERE name = 'Group Renamed'", [])
             .expect("remove the group member");
@@ -567,7 +661,12 @@ fn helium_profile_changes_reach_the_next_window() {
     let mut server = running_server::start("browser-list-helium", 300);
     let home = server.folder.home();
     let helium = home.join(".config/net.imput.helium");
-    show_and_close(&mut server, "https://example.test/helium-start", "Helium · Work", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/helium-start",
+        "Helium · Work",
+        &[],
+    );
 
     after_a_change(&mut server, || {
         std::fs::create_dir_all(helium.join("Profile 8")).expect("make the new profile folder");
@@ -577,7 +676,12 @@ fn helium_profile_changes_reach_the_next_window() {
         )
         .expect("write the profile list with a new profile");
     });
-    show_and_close(&mut server, "https://example.test/helium-added", "Helium · Play", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/helium-added",
+        "Helium · Play",
+        &[],
+    );
 
     after_a_change(&mut server, || {
         std::fs::write(
@@ -586,7 +690,12 @@ fn helium_profile_changes_reach_the_next_window() {
         )
         .expect("rename the profile in the list");
     });
-    show_and_close(&mut server, "https://example.test/helium-renamed", "Helium · Fun", &["Helium · Play"]);
+    show_and_close(
+        &mut server,
+        "https://example.test/helium-renamed",
+        "Helium · Fun",
+        &["Helium · Play"],
+    );
 
     after_a_change(&mut server, || {
         std::fs::write(
@@ -595,7 +704,12 @@ fn helium_profile_changes_reach_the_next_window() {
         )
         .expect("remove the profile from the list");
     });
-    show_and_close(&mut server, "https://example.test/helium-removed", "Helium · Work", &["Helium · Fun"]);
+    show_and_close(
+        &mut server,
+        "https://example.test/helium-removed",
+        "Helium · Work",
+        &["Helium · Fun"],
+    );
 }
 
 /// What:
@@ -613,12 +727,18 @@ fn helium_profile_changes_reach_the_next_window() {
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn running_firefox_and_desktop_files_cause_no_reading() {
-    let mut server = running_server::start_with_prepared_home("browser-list-quiet", 300, make_firefox);
+    let mut server =
+        running_server::start_with_prepared_home("browser-list-quiet", 300, make_firefox);
     let home = server.folder.home();
     let root = home.join(".mozilla/firefox");
     let profile = root.join("personal");
     let configuration = home.join(".config");
-    show_and_close(&mut server, "https://example.test/quiet-start", "Firefox · Personal", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/quiet-start",
+        "Firefox · Personal",
+        &[],
+    );
 
     let before = reads_again(&server);
     let ignored_before_profile = ignored_changes(&server);
@@ -653,7 +773,8 @@ fn running_firefox_and_desktop_files_cause_no_reading() {
 
     let ignored_before_configuration = ignored_changes(&server);
     let configuration_temporary = configuration.join("desktop-file-coming");
-    std::fs::write(&configuration_temporary, "temporary").expect("make a file in the configuration folder");
+    std::fs::write(&configuration_temporary, "temporary")
+        .expect("make a file in the configuration folder");
     std::fs::rename(
         &configuration_temporary,
         configuration.join("desktop-file-renamed"),
@@ -668,7 +789,8 @@ fn running_firefox_and_desktop_files_cause_no_reading() {
     );
 
     let compatibility = profile.join("compatibility.ini");
-    let compatibility_text = std::fs::read_to_string(&compatibility).expect("read compatibility.ini");
+    let compatibility_text =
+        std::fs::read_to_string(&compatibility).expect("read compatibility.ini");
     let before_counting_change = reads_again(&server);
     std::fs::write(&compatibility, format!("{compatibility_text}\n"))
         .expect("change compatibility.ini");
@@ -696,7 +818,8 @@ fn running_firefox_and_desktop_files_cause_no_reading() {
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn each_source_burst_reads_once() {
-    let mut server = running_server::start_with_prepared_home("browser-list-bursts", 300, make_firefox);
+    let mut server =
+        running_server::start_with_prepared_home("browser-list-bursts", 300, make_firefox);
     let home = server.folder.home();
     let installation = std::fs::canonicalize("/usr/bin/true")
         .expect("find the fixture Firefox's program")
@@ -708,16 +831,25 @@ fn each_source_burst_reads_once() {
     let database_path = root.join("Profile Groups/fixture.sqlite");
     let profiles_ini = root.join("profiles.ini");
     let local_state = home.join(".config/net.imput.helium/Local State");
-    show_and_close(&mut server, "https://example.test/burst-start", "Firefox · Personal", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/burst-start",
+        "Firefox · Personal",
+        &[],
+    );
 
     one_reading_for_a_burst(&mut server, || {
-        let text = format!("[Compatibility]\nLastPlatformDir={}\n", installation.display());
+        let text = format!(
+            "[Compatibility]\nLastPlatformDir={}\n",
+            installation.display()
+        );
         for _ in 0..3 {
             std::fs::write(&compatibility, &text).expect("write compatibility.ini");
         }
     });
     one_reading_for_a_burst(&mut server, || {
-        let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
+        let database =
+            rusqlite::Connection::open(&database_path).expect("open the profile database");
         for name in ["Group Burst", "Group Burst Two", "Work"] {
             database
                 .execute("UPDATE Profiles SET name = ?1 WHERE path = 'work'", [name])
@@ -763,7 +895,10 @@ fn open_writer_when_a_reading_waits(path: &Path) -> std::fs::File {
             Ok(file) => return file,
             Err(error) => {
                 if std::time::Instant::now() >= deadline {
-                    panic!("no reading opened the named pipe at {}: {error}", path.display());
+                    panic!(
+                        "no reading opened the named pipe at {}: {error}",
+                        path.display()
+                    );
                 }
                 std::thread::sleep(Duration::from_millis(20));
             }
@@ -785,9 +920,18 @@ fn open_writer_when_a_reading_waits(path: &Path) -> std::fs::File {
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn a_folder_appearing_in_the_home_folder_adds_no_watch() {
-    let mut server = running_server::start_with_prepared_home("browser-list-new-folder-watch", 300, make_firefox);
+    let mut server = running_server::start_with_prepared_home(
+        "browser-list-new-folder-watch",
+        300,
+        make_firefox,
+    );
     let home = server.folder.home();
-    show_and_close(&mut server, "https://example.test/new-folder-start", "Firefox · Personal", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/new-folder-start",
+        "Firefox · Personal",
+        &[],
+    );
     let before_watches = server.inotify_watches();
     let before_readings = reads_again(&server);
     let before_ignored = ignored_changes(&server);
@@ -800,7 +944,8 @@ fn a_folder_appearing_in_the_home_folder_adds_no_watch() {
     wait_for_a_reading_or_an_ignored_change(&mut server, before_readings, before_ignored);
     let after_watches = server.inotify_watches();
     assert_eq!(
-        after_watches, before_watches,
+        after_watches,
+        before_watches,
         "a folder appearing in the home folder with everything in it added watches: {before_watches} before, {after_watches} after:\n{}",
         server.server_log()
     );
@@ -826,7 +971,11 @@ fn a_folder_appearing_in_the_home_folder_adds_no_watch() {
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn a_firefox_folder_swapped_by_two_renames_is_watched_again() {
-    let mut server = running_server::start_with_prepared_home("browser-list-replaced-firefox", 300, make_firefox);
+    let mut server = running_server::start_with_prepared_home(
+        "browser-list-replaced-firefox",
+        300,
+        make_firefox,
+    );
     let home = server.folder.home();
     let installation = std::fs::canonicalize("/usr/bin/true")
         .expect("find the fixture Firefox's program")
@@ -834,10 +983,22 @@ fn a_firefox_folder_swapped_by_two_renames_is_watched_again() {
         .expect("a program stands in a folder")
         .to_owned();
     let root = home.join(".mozilla/firefox");
-    show_and_close(&mut server, "https://example.test/swapped-start", "Firefox · Personal", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/swapped-start",
+        "Firefox · Personal",
+        &[],
+    );
     let restored = home.join(".mozilla/firefox-restored");
     std::fs::create_dir_all(&restored).expect("make the restored Firefox root");
-    write_a_profile(&restored, "personal", "Personal", &installation, "Profile0", "");
+    write_a_profile(
+        &restored,
+        "personal",
+        "Personal",
+        &installation,
+        "Profile0",
+        "",
+    );
     let moved_away = home.join(".mozilla/firefox-moved-away");
     let before_swap = reads_again(&server);
     std::fs::rename(&root, &moved_away).expect("move the old Firefox root away");
@@ -869,7 +1030,11 @@ fn a_firefox_folder_swapped_by_two_renames_is_watched_again() {
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn a_source_change_during_a_reading_reads_the_list_again() {
-    let mut server = running_server::start_with_prepared_home("browser-list-change-during-reading", 300, make_firefox);
+    let mut server = running_server::start_with_prepared_home(
+        "browser-list-change-during-reading",
+        300,
+        make_firefox,
+    );
     let home = server.folder.home();
     let installation = std::fs::canonicalize("/usr/bin/true")
         .expect("find the fixture Firefox's program")
@@ -880,7 +1045,12 @@ fn a_source_change_during_a_reading_reads_the_list_again() {
     let profiles_ini = root.join("profiles.ini");
     let local_state = home.join(".config/net.imput.helium/Local State");
     let local_state_bytes = std::fs::read(&local_state).expect("read Helium's Local State");
-    show_and_close(&mut server, "https://example.test/during-reading-start", "Firefox · Personal", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/during-reading-start",
+        "Firefox · Personal",
+        &[],
+    );
     let before = reads_again(&server);
     let late = root.join("late");
     std::fs::create_dir_all(&late).expect("make the new profile folder");
@@ -896,7 +1066,11 @@ fn a_source_change_during_a_reading_reads_the_list_again() {
         .arg(&local_state)
         .status()
         .expect("run mkfifo");
-    assert!(made.success(), "mkfifo failed for {}", local_state.display());
+    assert!(
+        made.success(),
+        "mkfifo failed for {}",
+        local_state.display()
+    );
     std::fs::write(
         &profiles_ini,
         "[Profile0]\nName=Late\nIsRelative=1\nPath=late\n\
@@ -908,7 +1082,10 @@ fn a_source_change_during_a_reading_reads_the_list_again() {
     // The new profile's compatibility file appears while the reading still waits on Local State.
     std::fs::write(
         late.join("compatibility.ini"),
-        format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
+        format!(
+            "[Compatibility]\nLastPlatformDir={}\n",
+            installation.display()
+        ),
     )
     .expect("write the new profile's compatibility file");
     // Wait past the half-second quiet time while the reading still waits on the pipe.
@@ -920,7 +1097,11 @@ fn a_source_change_during_a_reading_reads_the_list_again() {
     drop(first_writer);
     wait_for_a_reading(&mut server, before);
     let after_first = reads_again(&server);
-    assert!(after_first > before, "the held reading did not finish:\n{}", server.server_log());
+    assert!(
+        after_first > before,
+        "the held reading did not finish:\n{}",
+        server.server_log()
+    );
     // The second reading reads Helium's Local State again, so serve that named pipe once more.
     let mut second_writer = open_writer_when_a_reading_waits(&local_state);
     second_writer
@@ -952,12 +1133,27 @@ fn a_source_change_during_a_reading_reads_the_list_again() {
 fn the_browser_list_is_not_read_again_without_a_change() {
     let mut server = running_server::start("browser-list-idle", 300);
     let home = server.folder.home();
-    show_and_close(&mut server, "https://example.test/idle-start", "Alpha Browser", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/idle-start",
+        "Alpha Browser",
+        &[],
+    );
     let before = reads_again(&server);
-    fixtures::register(&home, "beta-browser.desktop", "Beta Browser", "/usr/bin/true %U");
+    fixtures::register(
+        &home,
+        "beta-browser.desktop",
+        "Beta Browser",
+        "/usr/bin/true %U",
+    );
     wait_for_a_reading(&mut server, before);
     let after_the_change = reads_again(&server);
-    show_and_close(&mut server, "https://example.test/idle-after", "Beta Browser", &[]);
+    show_and_close(
+        &mut server,
+        "https://example.test/idle-after",
+        "Beta Browser",
+        &[],
+    );
     std::thread::sleep(Duration::from_secs(3));
     let after_idle = reads_again(&server);
     assert_eq!(

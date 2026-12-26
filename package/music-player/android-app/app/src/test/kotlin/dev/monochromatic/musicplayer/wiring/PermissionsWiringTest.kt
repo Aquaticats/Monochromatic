@@ -66,12 +66,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The folded cover: 411 dp wide. */
-private const val COVER = "w411dp-h891dp-xxhdpi"
-
-/** The unfolded inner panel, where Settings shows two panes. */
-private const val INNER = "w851dp-h700dp-xxhdpi"
-
 /** Android 12L, the last version without the notification permission. */
 private const val SDK_WITHOUT_NOTIFICATION_PERMISSION: Int = 32
 
@@ -83,7 +77,7 @@ private const val MAX_TABS: Int = 30
 
 /** Renders the real host and checks the Permissions page through what the screen and Android show. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = COVER)
+@Config(qualifiers = COVER_LIGHT)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PermissionsWiringTest {
     /** Hosts the content in an activity whose lifecycle the cases move. */
@@ -152,8 +146,7 @@ class PermissionsWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription("Settings").performClick()
-        composeTestRule.waitForIdle()
+        composeTestRule.openSettings()
     }
 
     /** The Permissions row of the Settings list. */
@@ -223,7 +216,7 @@ class PermissionsWiringTest {
 
     /** Escape closes the wide Settings, as from the Licenses pane; a narrow screen leaves it to Android's Back. */
     @Test
-    @Config(qualifiers = INNER)
+    @Config(qualifiers = INNER_PANEL)
     fun unfoldedEscapeFromAnEntryClosesSettings() {
         openPage()
         composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
@@ -235,7 +228,7 @@ class PermissionsWiringTest {
     }
 
     @Test
-    @Config(qualifiers = INNER)
+    @Config(qualifiers = INNER_PANEL)
     fun unfoldedThePageFillsTheRightPaneBesideTheList() {
         openPage()
         permissionsRow()

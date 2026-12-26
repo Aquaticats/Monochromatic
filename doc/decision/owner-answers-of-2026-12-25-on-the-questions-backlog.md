@@ -32,6 +32,24 @@ which the session of the wrapper prepares.
 Not chosen:
 leaving it.
 
+### The same permission for the main checkout
+
+Asked again for this dataset alone and answered on 2026-12-26 at 17:57 -05:00:
+"Yes,
+main folder too (Recommended)".
+From version 0.6.1-alpha.148 on,
+a new worktree finds the files it leaves out by asking ZFS what changed since the last list,
+where it searches the whole folder today.
+It is given as `zfs allow -d`,
+because ZFS counts a snapshot as below its dataset;
+a dataset made below the main checkout later would be covered too.
+The wrapper asks the kernel module directly.
+The command `zfs diff` itself still refuses there,
+because it needs the hidden `.zfs` folder,
+which is switched off for this dataset (`snapdir=disabled`).
+Not chosen:
+leaving it.
+
 ### A new worktree is checked against the frozen copy
 
 "From the frozen copy (Recommended)".

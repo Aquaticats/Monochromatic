@@ -246,7 +246,7 @@ pub struct TemplateParameter {
     /// Argument name shown in the signature.
     pub name: &'static str,
     /// Sentence the editor help shows for the argument.
-    pub description: String,
+    pub description: &'static str,
 }
 
 /// What:
@@ -277,7 +277,7 @@ pub enum FunctionName {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TemplateFunction = { signature: string; minimum: number; maximum: number; parameters: TemplateParameter[] };
+/// type TemplateFunction = { signature: string; minimum: number; maximum: number; parameters: readonly TemplateParameter[] };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TemplateFunction {
@@ -291,74 +291,111 @@ pub struct TemplateFunction {
     /// Most arguments the call may take.
     pub maximum: usize,
     /// Arguments in call order,
-    ///  each with its help text.
-    pub parameters: Vec<TemplateParameter>,
+    ///  each with its help text;
+    ///  static data so a lookup allocates nothing.
+    pub parameters: &'static [TemplateParameter],
 }
 
 /// What:
-///  `pub fn template_function(name: &str) -> Option<TemplateFunction>` looks up a function by its written name.
+///  `MI` is the static table entry of `mi`.
 /// Why:
-///  A table lookup,
-///  not a property read,
-///  makes names such as `constructor` unknown functions instead of inherited members.
+///  Evaluation reads the table once per call node on the row projection path,
+///  so the entries are static data and a lookup allocates nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const functions: Record<string, FunctionHelp> = { mi: { ... }, tf: { ... }, tc: { ... } };
+/// const MI: FunctionHelp = { name: "mi", signature: "mi(field)", minimum: 1, maximum: 1, parameters: [{ name: "field", description: "Field: one of title, file, ext, folder, path, len, peak." }] };
 /// ```
-pub fn template_function(name: &str) -> Option<TemplateFunction> {
+static MI: TemplateFunction = TemplateFunction {
+    name: FunctionName::Mi,
+    signature: "mi(field)",
+    minimum: 1,
+    maximum: 1,
+    parameters: &[TemplateParameter {
+        name: "field",
+        description: "Field: one of title, file, ext, folder, path, len, peak.",
+    }],
+};
+
+/// What:
+///  `TF` is the static table entry of `tf`.
+/// Why:
+///  Evaluation and help share one static entry,
+///  so neither builds parameter text per row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TF: FunctionHelp = { name: "tf", signature: "tf(seconds, [format])", minimum: 1, maximum: 2, parameters: [{ name: "seconds", description: "Seconds: a duration, such as mi(len)." }, { name: "format", description: "Format: h, m and s for hours, minutes and seconds; a doubled letter pads with a zero; text between apostrophes is kept, and any other letter is a mistake. Without it, m:ss." }] };
+/// ```
+static TF: TemplateFunction = TemplateFunction {
+    name: FunctionName::Tf,
+    signature: "tf(seconds, [format])",
+    minimum: 1,
+    maximum: 2,
+    parameters: &[
+        TemplateParameter {
+            name: "seconds",
+            description: "Seconds: a duration, such as mi(len).",
+        },
+        TemplateParameter {
+            name: "format",
+            description: "Format: h, m and s for hours, minutes and seconds; a doubled letter pads with a zero; text between apostrophes is kept, and any other letter is a mistake. Without it, m:ss.",
+        },
+    ],
+};
+
+/// What:
+///  `TC` is the static table entry of `tc`.
+/// Why:
+///  Evaluation and help share one static entry,
+///  so neither builds parameter text per row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TC: FunctionHelp = { name: "tc", signature: "tc(mode, text, [length])", minimum: 2, maximum: 3, parameters: [{ name: "mode", description: "Mode: low, up or cap to change case; cut to keep the first characters." }, { name: "text", description: "Text: the text to convert." }, { name: "length", description: "Length: how many characters cut keeps." }] };
+/// ```
+static TC: TemplateFunction = TemplateFunction {
+    name: FunctionName::Tc,
+    signature: "tc(mode, text, [length])",
+    minimum: 2,
+    maximum: 3,
+    parameters: &[
+        TemplateParameter {
+            name: "mode",
+            description: "Mode: low, up or cap to change case; cut to keep the first characters.",
+        },
+        TemplateParameter {
+            name: "text",
+            description: "Text: the text to convert.",
+        },
+        TemplateParameter {
+            name: "length",
+            description: "Length: how many characters cut keeps.",
+        },
+    ],
+};
+
+/// What:
+///  `pub fn template_function(name: &str) -> Option<&'static TemplateFunction>` looks up a function by its written name.
+/// Why:
+///  A table lookup,
+///  not a property read,
+///  makes names such as `constructor` unknown functions instead of inherited members;
+///  the entry is static data,
+///  so no call allocates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const functions: Record<string, FunctionHelp> = { mi: MI, tf: TF, tc: TC };
+/// ```
+pub fn template_function(name: &str) -> Option<&'static TemplateFunction> {
     return match name {
-        "mi" => Some(TemplateFunction {
-            name: FunctionName::Mi,
-            signature: "mi(field)",
-            minimum: 1,
-            maximum: 1,
-            parameters: vec![TemplateParameter {
-                name: "field",
-                description: format!("Field: one of {}.", field_modes(&track_template_fields())),
-            }],
-        }),
-        "tf" => Some(TemplateFunction {
-            name: FunctionName::Tf,
-            signature: "tf(seconds, [format])",
-            minimum: 1,
-            maximum: 2,
-            parameters: vec![
-                TemplateParameter {
-                    name: "seconds",
-                    description: String::from("Seconds: a duration, such as mi(len)."),
-                },
-                TemplateParameter {
-                    name: "format",
-                    description: String::from(
-                        "Format: h, m and s for hours, minutes and seconds; a doubled letter pads with a zero; \
-                         text between apostrophes is kept, and any other letter is a mistake. Without it, m:ss.",
-                    ),
-                },
-            ],
-        }),
-        "tc" => Some(TemplateFunction {
-            name: FunctionName::Tc,
-            signature: "tc(mode, text, [length])",
-            minimum: 2,
-            maximum: 3,
-            parameters: vec![
-                TemplateParameter {
-                    name: "mode",
-                    description: String::from(
-                        "Mode: low, up or cap to change case; cut to keep the first characters.",
-                    ),
-                },
-                TemplateParameter {
-                    name: "text",
-                    description: String::from("Text: the text to convert."),
-                },
-                TemplateParameter {
-                    name: "length",
-                    description: String::from("Length: how many characters cut keeps."),
-                },
-            ],
-        }),
+        // `mi` reads one field of the track.
+        "mi" => Some(&MI),
+        // `tf` formats seconds as a duration.
+        "tf" => Some(&TF),
+        // `tc` converts text by mode.
+        "tc" => Some(&TC),
         _ => None,
     };
 }

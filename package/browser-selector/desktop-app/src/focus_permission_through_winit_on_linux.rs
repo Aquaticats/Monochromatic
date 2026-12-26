@@ -177,7 +177,9 @@ pub fn select_window_system() -> Result<FocusPermissions, slint::PlatformError> 
     // ```ts
     // return { next };
     // ```
-    return Ok(FocusPermissions { next });
+    return Ok(FocusPermissions {
+        next,
+    });
 }
 
 /// What:

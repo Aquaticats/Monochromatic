@@ -128,7 +128,9 @@ impl LinesAboutChanges {
         self.left -= 1;
         write_line(line);
         if self.left == 0 {
-            write_line("picker server: further changes to the browser list are followed and not written here");
+            write_line(
+                "picker server: further changes to the browser list are followed and not written here",
+            );
         }
     }
 }

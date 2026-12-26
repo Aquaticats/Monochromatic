@@ -271,9 +271,8 @@ pub(super) fn command() -> Command {
     // ```ts
     // atDriver.valueParser(uint16Parser().range(1, 65535));
     // ```
-    at_driver = at_driver.value_parser(
-        RangedU64ValueParser::<u16>::new().range(1..=u64::from(u16::MAX)),
-    );
+    at_driver =
+        at_driver.value_parser(RangedU64ValueParser::<u16>::new().range(1..=u64::from(u16::MAX)));
     at_driver = at_driver.help(
         "Serve the W3C AT Driver draft over WebSocket on 127.0.0.1:PORT with a random per-session secret \
          path; off unless given and requires --screen-reader orca",

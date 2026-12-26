@@ -14,22 +14,6 @@
 //! await runCaptured({ program: 'node', args: ['-e', script] });
 //! ```
 
-/// Import filesystem reading for recorded pids.
-use std::fs;
-/// Import path types for fixture files.
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// Import owned OS strings for arguments and environment keys.
-use std::ffi::OsString;
-/// Import ordered environment maps.
-use std::collections::BTreeMap;
-/// Import durations and the monotonic clock.
-use std::time::{
-    Duration,
-    Instant,
-};
 /// Import the typed request and runner under test.
 use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_command_request::BoundedToolRequest;
 /// Import the fixture directory layout.
@@ -43,6 +27,22 @@ use rustix::process::{
     Pid,
     Signal,
     kill_process,
+};
+/// Import ordered environment maps.
+use std::collections::BTreeMap;
+/// Import owned OS strings for arguments and environment keys.
+use std::ffi::OsString;
+/// Import filesystem reading for recorded pids.
+use std::fs;
+/// Import path types for fixture files.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import durations and the monotonic clock.
+use std::time::{
+    Duration,
+    Instant,
 };
 
 /// What:
@@ -68,8 +68,7 @@ fn helper_program() -> PathBuf {
 /// Object.fromEntries(Object.entries(fake.environment));
 /// ```
 fn fixture_environment(fixture: &BoundedToolFixture) -> BTreeMap<OsString, OsString> {
-    let mut environment: BTreeMap<OsString, OsString> =
-        BTreeMap::<OsString, OsString>::new();
+    let mut environment: BTreeMap<OsString, OsString> = BTreeMap::<OsString, OsString>::new();
     for (name, value) in &fixture.environment {
         environment.insert(OsString::from(name), OsString::from(value));
     }
@@ -210,8 +209,7 @@ async fn wait_gone(
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 async fn request_runs_with_cwd_args_and_stdin_bytes() {
-    let fixture: BoundedToolFixture =
-        BoundedToolFixture::create().expect("fixture directory");
+    let fixture: BoundedToolFixture = BoundedToolFixture::create().expect("fixture directory");
     let input: Vec<u8> = b"hello\0stdin\n".to_vec();
     let request: BoundedToolRequest = helper_request(
         &fixture,
@@ -232,8 +230,8 @@ async fn request_runs_with_cwd_args_and_stdin_bytes() {
     assert_eq!(printed.status, 0);
     let expected_dir = fs::canonicalize(fixture.working_directory.as_path())
         .expect("fixture working directory is real");
-    let actual_dir = fs::canonicalize(printed.standard_output_text())
-        .expect("printed directory is real");
+    let actual_dir =
+        fs::canonicalize(printed.standard_output_text()).expect("printed directory is real");
     assert_eq!(actual_dir, expected_dir);
 }
 
@@ -249,8 +247,7 @@ async fn request_runs_with_cwd_args_and_stdin_bytes() {
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 async fn deadline_ends_stuck_child_and_keeps_bounded_partial_output() {
-    let fixture: BoundedToolFixture =
-        BoundedToolFixture::create().expect("fixture directory");
+    let fixture: BoundedToolFixture = BoundedToolFixture::create().expect("fixture directory");
     let request: BoundedToolRequest = helper_request(
         &fixture,
         vec![OsString::from("write-stuck"), OsString::from("partial")],
@@ -263,17 +260,24 @@ async fn deadline_ends_stuck_child_and_keeps_bounded_partial_output() {
     let error = result.expect_err("the deadline ends the stuck child");
     assert_eq!(error.name(), "CargoMutantsToolingError");
     assert!(
-        error.message().contains("was still running after 100 ms; stopped waiting and requested SIGKILL."),
+        error
+            .message()
+            .contains("was still running after 100 ms; stopped waiting and requested SIGKILL."),
         "{}",
         error.message()
     );
-    let partial = error.partial_output().expect("deadline keeps partial output");
+    let partial = error
+        .partial_output()
+        .expect("deadline keeps partial output");
     assert_eq!(partial.standard_output, b"partial".to_vec());
     assert!(waited < Duration::from_secs(8), "waited {waited:?}");
-    let pid_text: String = fs::read_to_string(fixture.directory.join("self.pid"))
-        .expect("helper recorded its pid");
+    let pid_text: String =
+        fs::read_to_string(fixture.directory.join("self.pid")).expect("helper recorded its pid");
     let pid: u32 = pid_text.trim().parse().expect("pid is a number");
-    assert!(wait_gone(pid, Duration::from_secs(2)).await, "stuck child ended");
+    assert!(
+        wait_gone(pid, Duration::from_secs(2)).await,
+        "stuck child ended"
+    );
 }
 
 /// What:
@@ -287,14 +291,9 @@ async fn deadline_ends_stuck_child_and_keeps_bounded_partial_output() {
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 async fn cancellation_drop_ends_child_tree_and_descendant() {
-    let fixture: BoundedToolFixture =
-        BoundedToolFixture::create().expect("fixture directory");
-    let request: BoundedToolRequest = helper_request(
-        &fixture,
-        vec![OsString::from("spawn-and-wait")],
-        None,
-        None,
-    );
+    let fixture: BoundedToolFixture = BoundedToolFixture::create().expect("fixture directory");
+    let request: BoundedToolRequest =
+        helper_request(&fixture, vec![OsString::from("spawn-and-wait")], None, None);
     let task = tokio::spawn(async move {
         return request.run_awaiting().await;
     });
@@ -302,7 +301,13 @@ async fn cancellation_drop_ends_child_tree_and_descendant() {
     let descendant: Option<u32> = wait_pid_file(pid_file.as_path(), Duration::from_secs(2)).await;
     let pid: u32 = descendant.expect("helper recorded its descendant");
     task.abort();
-    let _cancelled: Result<Result<monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_output::BoundedToolOutput, monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_error::BoundedToolError>, tokio::task::JoinError> = task.await;
+    let _cancelled: Result<
+        Result<
+            monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_output::BoundedToolOutput,
+            monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_error::BoundedToolError,
+        >,
+        tokio::task::JoinError,
+    > = task.await;
     let ended: bool = wait_gone(pid, Duration::from_secs(2)).await;
     if !ended {
         kill_alone(pid);
@@ -322,8 +327,7 @@ async fn cancellation_drop_ends_child_tree_and_descendant() {
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 async fn lingering_descendant_holding_output_does_not_hold_the_wait() {
-    let fixture: BoundedToolFixture =
-        BoundedToolFixture::create().expect("fixture directory");
+    let fixture: BoundedToolFixture = BoundedToolFixture::create().expect("fixture directory");
     let request: BoundedToolRequest = helper_request(
         &fixture,
         vec![OsString::from("linger-output")],
@@ -356,12 +360,14 @@ async fn lingering_descendant_holding_output_does_not_hold_the_wait() {
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 async fn output_past_the_capture_limit_keeps_only_bounded_tail() {
-    let fixture: BoundedToolFixture =
-        BoundedToolFixture::create().expect("fixture directory");
+    let fixture: BoundedToolFixture = BoundedToolFixture::create().expect("fixture directory");
     let count: u64 = (CAPTURED_OUTPUT_LIMIT as u64) + 1024;
     let request: BoundedToolRequest = helper_request(
         &fixture,
-        vec![OsString::from("large-output"), OsString::from(count.to_string())],
+        vec![
+            OsString::from("large-output"),
+            OsString::from(count.to_string()),
+        ],
         None,
         Some(Duration::from_secs(10)),
     );
@@ -389,12 +395,19 @@ async fn output_past_the_capture_limit_keeps_only_bounded_tail() {
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 async fn failed_start_reports_missing_program() {
-    let mut request: BoundedToolRequest = BoundedToolRequest::new("definitely-not-an-installed-program");
+    let mut request: BoundedToolRequest =
+        BoundedToolRequest::new("definitely-not-an-installed-program");
     request.deadline = Some(Duration::from_secs(1));
     let began: Instant = Instant::now();
-    let error = request.run_awaiting().await.expect_err("missing program is refused");
+    let error = request
+        .run_awaiting()
+        .await
+        .expect_err("missing program is refused");
     assert_eq!(error.name(), "Error");
-    assert_eq!(error.message(), "spawn definitely-not-an-installed-program ENOENT");
+    assert_eq!(
+        error.message(),
+        "spawn definitely-not-an-installed-program ENOENT"
+    );
     assert!(began.elapsed() < Duration::from_secs(1));
 }
 
@@ -409,8 +422,7 @@ async fn failed_start_reports_missing_program() {
 /// ```
 #[test]
 fn shell_entry_runs_a_fixed_short_command() {
-    let fixture: BoundedToolFixture =
-        BoundedToolFixture::create().expect("fixture directory");
+    let fixture: BoundedToolFixture = BoundedToolFixture::create().expect("fixture directory");
     let extra: BTreeMap<String, String> = BTreeMap::<String, String>::new();
     let run = run_shell_command(
         &fixture,

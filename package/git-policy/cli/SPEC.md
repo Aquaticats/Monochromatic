@@ -7091,8 +7091,10 @@ a wrapped Git command other than a management command whose start directory,
   when that process is the commit service's running try recorded in `<slot>.attempt`,
   every other command ends with a failure and one line that says the add was cut off,
   that the commit service is settling it,
-  and that waiting for it or removing the slot from the main checkout frees the person,
-  where the removal makes the try let go;
+  and that waiting for it,
+  running the same `git worktree add` again,
+  or removing the slot from the main checkout frees the person,
+  where the add or the removal makes the try let go at its next level of folders or group of objects;
   otherwise every other command ends with a failure and one line that says the worktree is still being made,
   by which process,
   since when (the claim file's time),
@@ -7165,11 +7167,18 @@ never the reason.
 from the record folder alone,
 and the command that removes it.
 The service also tries again when the path `<slot>.kept-tree` names no longer differs.
-A removal that meets the claim of a running try writes `<slot>.give-way`;
-the try asks for that word between two folders of a walk,
+An add typed again or a removal that meets the claim of a running try writes `<slot>.give-way`;
+the try asks for that word between two levels of folders of a walk or two groups of objects it asks the pool about,
 before it unmounts and before it destroys,
 lets go,
-and the removal takes the claim.
+and the add or the removal takes the claim.
+Before a try gives the slot back after unmounting its clone it writes `cloned` in the binding,
+so the add resumes from the phase the record names.
+A try that was asked to let go is forgotten wherever in its proof the word reached it,
+and stops there rather than starting a comparison.
+A repeated add that mounts a record whose fill marker is this add's proves the tree
+and keeps it when a person changed it,
+instead of cleaning or resetting it.
 A try or a command inside the slot takes the slot's claim and re-reads the binding under it,
 so a completed add or a removed record between scan and claim is left alone;
 when the record is `mounted` and either the trash's manifest records the copied administration and its pointer entry,
@@ -28957,8 +28966,16 @@ because a command that went on would read the half-installed merge as another se
 A merge that installed nothing is settled from one look at the lock instead
 (`merge_isolation_recovery_index_lock.rs`):
 nothing of it is in the checkout,
-so a command says where the merge is saved and goes on at once,
-a path that already holds the person's captured file and index entry is not written again
+so a command says where the merge is saved and goes on at once.
+A lock a live Git command holds,
+or one whose holder nothing proved while the file still stood,
+is looked at once more within `LIVE_GIT_LOCK_LOOK_AGAIN_BOUND` in `merge_isolation_recovery_index_lock.rs`
+(the measured upper end of Git's own short holds,
+cited beside `POLL_PAUSE`),
+because two commands that meet one saved merge together must finish it,
+and a lock that outlasts the bound still leaves it for the next command,
+so no command waits for a lock that stays.
+A path that already holds the person's captured file and index entry is not written again
 (`merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`),
 so putting back what never left asks for no lock,
 and the next command finishes the merge once the lock is free,
@@ -30926,6 +30943,7 @@ numbered by occurrence as `merge-clear-file-<n>`),
 `merge-applied` (branch moved and record not yet removed),
 `merge-saved-record-written` (the saved record is durable and the record it replaces still stands),
 `merge-recovery-planned` (a recovery has read the records and settled none),
+`merge-recovery-lock-seen` (a settle with nothing of its merge installed found the index lock held by a live Git command and has not yet looked again),
 `merge-recovery-installed` (a recovery wrote the merge's index entries and files and has not moved the branch),
 `merge-carry-index` and `merge-carry-file`
 (the same two instants for the carry back),

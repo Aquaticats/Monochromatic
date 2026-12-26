@@ -30,8 +30,12 @@ use orca_browser_support::{
 };
 
 /// The Chromium program names looked up in order.
-const CHROMIUM_PROGRAMS: [&str; 4] =
-    ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"];
+const CHROMIUM_PROGRAMS: [&str; 4] = [
+    "chromium",
+    "chromium-browser",
+    "google-chrome",
+    "google-chrome-stable",
+];
 
 /// A real Orca speaks a local Chromium page's title and focused button.
 ///
@@ -76,8 +80,7 @@ fn a_real_orca_speaks_a_chromium_page() -> Result<()> {
     let outcome = (|| -> Result<()> {
         wait_for_ping(&socket, &mut session)?;
         wait_for_window_title(&socket, &mut session, PAGE_TITLE_SPOKEN)?;
-        let transcript =
-            read_speech_until(&socket, &[PAGE_TITLE_SPOKEN, FOCUSED_CONTROL_SPOKEN])?;
+        let transcript = read_speech_until(&socket, &[PAGE_TITLE_SPOKEN, FOCUSED_CONTROL_SPOKEN])?;
         assert!(
             transcript.contains(PAGE_TITLE_SPOKEN),
             "the Chromium page title was not spoken: {transcript}"

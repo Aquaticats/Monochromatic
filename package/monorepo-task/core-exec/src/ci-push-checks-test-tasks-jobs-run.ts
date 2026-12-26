@@ -18,6 +18,10 @@ import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
 import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
+import { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
+import { lintTasksOxlintWrapperCovers, } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
+import { toolsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
+import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import { testableFuzzTasksOf, } from './ci-push-checks-fuzz-targets.ts';
 import { DRIFT_CHECKS, } from './ci-push-checks-drift-check-logic.ts';
 import {
@@ -28,8 +32,13 @@ import {
   leftOutAddressesOf,
   packageTasksOf,
 } from './ci-push-checks-package-tests-targets.ts';
+import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
+import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
+import { inspectTaskAddressesOf, } from './ci-push-checks-rust-tests-inspections.ts';
+import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
+import { addressesNamedIn, } from './ci-push-checks-tasks-a-workflow-names.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
 import {
   CRATE_WINDOW_TEST_TARGET_NAME,
@@ -43,55 +52,6 @@ import {
 } from './pants-task-invocation.ts';
 
 //region The tasks named by words
-
-/**
- What separates the words of a line of a workflow that could be a task's address.
- */
-const WORD_ENDS: readonly string[] = [
-  '\t',
-  '"',
-  '\'',
-];
-
-/**
- Every task a workflow or action file names, as the runner would be given it: each word starting with `//` and holding a
- colon, on a line that is no comment.
-
- @param text - the file's text
-
- @returns each word as a Pants address, whether or not a target of that name exists
-
- @example
- ```ts
- addressesNamedIn('        run: pants export-codegen //package/a/b:test:unit\n'); // ['//package/a/b:test.unit']
- ```
- */
-export function addressesNamedIn(text: string,): readonly string[] {
-  return text.split('\n',)
-    .filter(function isNoComment(line: string,): boolean {
-      return !line.trimStart()
-        .startsWith('#',);
-    },)
-    .flatMap(function wordsOfLine(line: string,): readonly string[] {
-      return WORD_ENDS.reduce(
-        function splitAt(
-          words: readonly string[],
-          end: string,
-        ): readonly string[] {
-          return words.flatMap(function splitWord(word: string,): readonly string[] {
-            return word.split(end,);
-          },);
-        },
-        line.split(' ',),
-      );
-    },)
-    .filter(function isAddress(word: string,): boolean {
-      return word.startsWith('//',) && word.includes(':',);
-    },)
-    .map(function addressOfWord(word: string,): string {
-      return pantsTargetAddressOf({ task: word, },);
-    },);
-}
 
 /**
  The tasks the jobs' programs name: the catalogue's, the Android app's host checks, the Playwright tasks of the browser
@@ -138,8 +98,8 @@ function addressesNamedByPrograms(): readonly string[] {
 //region Everything the jobs run
 
 /**
- Every target the jobs run, as Pants addresses: the ones they name or choose, and through their execution dependencies and
- the Pants goals they start, everything those run.
+ Every target the jobs run, as Pants addresses: the ones they name or choose, through their execution dependencies and the
+ Pants goals they start everything those run, and the lint tasks of a crate that its Clippy covers.
 
  @param buildTexts - each tracked `BUILD` file's text by its folder, the root's under the empty folder
 
@@ -244,11 +204,58 @@ export function tasksJobsRun({
       targets: targetsOf(folder,),
       leftOutAddresses,
       isListed,
+      tools: [...toolsNeededBy({
+        folder,
+        needs: PACKAGE_TEST_RUNNER_NEEDS,
+      },),],
     },)
       .targetNames
       .map(function addressOfName(name: string,): string {
         return `//${folder}:${name}`;
       },);
+  },);
+  /**
+   What the Oxlint job runs: every Oxlint task each package's `BUILD` file declares, chosen by what its targets run.
+   */
+  const oxlintTasks = [...packageBuildTexts.keys(),].flatMap(function oxlintTasksOfPackage(folder: string,): readonly string[] {
+    return oxlintTaskNamesOf({ targets: targetsOf(folder,), },)
+      .map(function addressOfOxlint(name: string,): string {
+        return `//${folder}:${name}`;
+      },);
+  },);
+  /**
+   What the Rust lint job runs: each crate's Clippy targets, Windows Clippy target included, and its format check.
+   */
+  const rustLintTasks = [...cargoFolders,].filter(function isRustLintCrate(folder: string,): boolean {
+    return isRustLintCrateFolder(folder,);
+  },)
+    .flatMap(function lintTargetsOfCrate(folder: string,): readonly string[] {
+      /**
+       The lint targets of the crate's `BUILD` file.
+       */
+      const lintTargets = crateLintTargetsOf({
+        folder,
+        buildText: buildTexts.get(folder,) ?? '',
+      },);
+      return [
+        ...lintTargets.clippyTasks,
+        ...(lintTargets.formatTask === '' ? [] : [lintTargets.formatTask,]),
+        ...lintTargets.extraLintTasks,
+      ].map(function addressOfTask(task: string,): string {
+        return pantsTargetAddressOf({ task, },);
+      },);
+    },);
+  /**
+   The repository linter tasks the lint and closure jobs run: each task whose name says it is the repository linter.
+   */
+  const repositoryLinterTasks = [...buildTexts,].flatMap(function linterTasksOfFile([folder, text,]: readonly [
+    string,
+    string,
+  ],): readonly string[] {
+    return targetsIn(text,)
+      .has('lint.monochromatic-lint',)
+      ? [`//${folder}:lint.monochromatic-lint`,]
+      : [];
   },);
   /**
    The empty graph: which crates the Rust tests job runs does not depend on who depends on whom.
@@ -270,7 +277,8 @@ export function tasksJobsRun({
     exemptions: CRATE_TEST_EXEMPTIONS,
   },);
   /**
-   The test task of each of those crates, and its window test when it declares one, which the same job runs.
+   The test task of each of those crates, its window test when it declares one, and its inspections that the list does
+   not leave out, which the same job runs.
    */
   const crates = [...tested.tested
     .keys(),]
@@ -284,12 +292,23 @@ export function tasksJobsRun({
        */
       const name = crateTestTargetNameOf({ targets, },);
       if (!name.present) return [];
-      return [
+      /**
+       The crate's test task and its window test when it declares one.
+       */
+      const started = [
         name.value,
         ...(targets.has(CRATE_WINDOW_TEST_TARGET_NAME,) ? [CRATE_WINDOW_TEST_TARGET_NAME,] : []),
-      ].map(function addressOfName(started: string,): string {
-        return `//${folder}:${started}`;
+      ].map(function addressOfName(task: string,): string {
+        return `//${folder}:${task}`;
       },);
+      return [
+        ...started,
+        ...inspectTaskAddressesOf({
+          folder,
+          buildText: buildTexts.get(folder,) ?? '',
+          isListed,
+        },),
+      ];
     },);
   /**
    The targets reached so far.
@@ -302,6 +321,9 @@ export function tasksJobsRun({
     ...workflowTexts.flatMap(addressesNamedIn,),
     ...addressesNamedByPrograms(),
     ...packageTasks,
+    ...oxlintTasks,
+    ...rustLintTasks,
+    ...repositoryLinterTasks,
     ...crates,
     ...containerTasks.tested
       .keys(),
@@ -342,7 +364,23 @@ export function tasksJobsRun({
       pending.push(`//${next.folder}:${next.name}`,);
     }
   }
-  return run;
+  /**
+   The crates whose Clippy a job runs.
+   */
+  const cratesWithClippy = [...cargoFolders,].filter(function hasClippyRun(folder: string,): boolean {
+    return run.has(`//${folder}:lint.clippy`,);
+  },);
+  return run.union(lintTasksClippyCovers({
+    crates: cratesWithClippy,
+    targetsOf,
+    run,
+    cargoFolders,
+  },),)
+    .union(lintTasksOxlintWrapperCovers({
+      folders: [...packageBuildTexts.keys(),],
+      targetsOf,
+      run,
+    },),);
 }
 
 //endregion Everything the jobs run

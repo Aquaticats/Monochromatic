@@ -8,38 +8,6 @@
 //! and protocol failures with the right close codes.
 //! The opening handshake and close helpers live in sibling files.
 
-/// The loopback stream type.
-use std::net::TcpStream;
-/// The bounded outbound queue receiver and nonblocking receive errors.
-use std::sync::mpsc::{
-    Receiver,
-    SyncSender,
-    TryRecvError,
-    sync_channel,
-};
-/// The poll interval type.
-use std::time::{
-    Duration,
-    Instant,
-};
-/// The calloop channel sender that carries connection events to the main thread.
-use smithay::reexports::calloop::channel::Sender as CalloopSender;
-/// Logging for connection failures.
-use tracing::{
-    error,
-    warn,
-};
-/// The handshake entry point and its error type.
-use tungstenite::{
-    Error,
-    HandshakeError,
-    Message,
-    accept_hdr_with_config,
-};
-/// The WebSocket owner type.
-use tungstenite::protocol::WebSocket;
-/// The close code type for close frames queued by the main thread.
-use tungstenite::protocol::frame::coding::CloseCode;
 /// The connection event and outbound message boundary owned by the listener module.
 use super::loopback_listener_and_connections::{
     AtDriverEvent,
@@ -60,6 +28,38 @@ use super::websocket_close::{
 use super::websocket_handshake::{
     handshake_callback,
     websocket_config,
+};
+/// The calloop channel sender that carries connection events to the main thread.
+use smithay::reexports::calloop::channel::Sender as CalloopSender;
+/// The loopback stream type.
+use std::net::TcpStream;
+/// The bounded outbound queue receiver and nonblocking receive errors.
+use std::sync::mpsc::{
+    Receiver,
+    SyncSender,
+    TryRecvError,
+    sync_channel,
+};
+/// The poll interval type.
+use std::time::{
+    Duration,
+    Instant,
+};
+/// Logging for connection failures.
+use tracing::{
+    error,
+    warn,
+};
+/// The WebSocket owner type.
+use tungstenite::protocol::WebSocket;
+/// The close code type for close frames queued by the main thread.
+use tungstenite::protocol::frame::coding::CloseCode;
+/// The handshake entry point and its error type.
+use tungstenite::{
+    Error,
+    HandshakeError,
+    Message,
+    accept_hdr_with_config,
 };
 
 /// How long a connection read waits before checking the outbound queue.
@@ -276,10 +276,7 @@ fn connection_loop(
                 Ok(message) => match apply_outbound(websocket, message) {
                     OutboundAction::KeepOpen => {}
                     OutboundAction::CloseHandshake => {
-                        drive_close_handshake(
-                            websocket,
-                            Instant::now() + CONNECTION_IO_TIMEOUT,
-                        );
+                        drive_close_handshake(websocket, Instant::now() + CONNECTION_IO_TIMEOUT);
                         return;
                     }
                     OutboundAction::Disconnect => return,

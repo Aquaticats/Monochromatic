@@ -111,10 +111,19 @@ fn anywhere(
 pub fn allowed_for_the_client() -> Vec<Allowed> {
     // `vec![...]` is a list written in place.
     return vec![
-        anywhere("/etc/ld.so.cache", "the loader looks up the C library in it"),
+        anywhere(
+            "/etc/ld.so.cache",
+            "the loader looks up the C library in it",
+        ),
         anywhere("/libc.so.6", "the C library"),
-        anywhere("/libgcc_s.so.1", "the compiler's support library, which every Rust program loads"),
-        anywhere("/proc/self/maps", "Rust's start-up finds the main thread's stack in it"),
+        anywhere(
+            "/libgcc_s.so.1",
+            "the compiler's support library, which every Rust program loads",
+        ),
+        anywhere(
+            "/proc/self/maps",
+            "Rust's start-up finds the main thread's stack in it",
+        ),
     ];
 }
 

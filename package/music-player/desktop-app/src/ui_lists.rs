@@ -320,9 +320,9 @@ pub(crate) fn apply(
 /// or the first entry.
 pub(crate) fn list_focused(
     window: &AppWindow,
-    zone: i32,
+    zone: FocusZone,
 ) {
-    if FocusZone::from_int(zone) == FocusZone::TrackList {
+    if zone == FocusZone::TrackList {
         let (rows, ring, playing) = {
             let state = read_screen();
             (
@@ -401,6 +401,6 @@ pub(crate) fn sync_rings(window: &AppWindow) {
     if (zone == FocusZone::TrackList && track.is_none())
         || (zone == FocusZone::FolderList && folder.is_none())
     {
-        list_focused(window, if zone == FocusZone::TrackList { 2 } else { 1 });
+        list_focused(window, zone);
     }
 }

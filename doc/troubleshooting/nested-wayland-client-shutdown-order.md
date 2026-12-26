@@ -113,24 +113,18 @@ no matching exemption applies.
 The compositor is this repository's own package,
 so "upstream" is this repo and constraint 1 resolves internally.
 
-1.  Is it really upstream's fault?
-    No;
-    the compositor is this repository's own package.
-2.  Can upstream fix it?
-    Not applicable;
-    the fix is in this repository's own code.
-3.  Are they supporting this use case?
-    Not applicable;
-    the nested compositor exists to host GUI clients for these tests.
-4.  Would the repo welcome a contribution?
-    Not applicable;
-    the change stays in this repository.
-5.  Will they likely fix it?
-    Not applicable;
-    there is no external maintainer.
-6.  Have we prototyped a minimal fix?
-    Not applicable;
-    the fix is this repository's own change described under `Verified workarounds`.
+- Is it really upstream's fault?
+  No;
+  the compositor is this repository's own package.
+- Are they supporting this use case?
+  Not applicable;
+  the nested compositor exists to host GUI clients for these tests.
+- Will they likely fix it?
+  Not applicable;
+  there is no external maintainer.
+- Have we prototyped a minimal fix?
+  Not applicable;
+  the fix is this repository's own change described under `Verified workarounds`.
 
 No external issue or comment is filed,
 so no upstream duplicate search applies.

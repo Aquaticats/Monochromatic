@@ -379,33 +379,26 @@ A duplicate search on the same day,
 `gh search issues --repo git/git "worktrees directory removed automatically"`,
 returned nothing in either open or closed state.
 
-1.  Is it really upstream's fault?
-    No.
-    This is documented and intended behavior.
-    `git-maintenance(1)` documents `--auto` as running tasks whose thresholds are met.
-    `git-config(1)` documents `gc.worktreePruneExpire`.
-    `maintenance.worktree-prune.auto` changes the task's own condition.
-    The report would be about our fixture writing a folder Git is written to remove.
-2.  Can upstream fix it?
-    Not applicable after constraint 1:
-    there is no defect to fix.
-3.  Are they supporting this use case?
-    Yes,
-    as far as it is a request:
-    `git maintenance run --auto` is the documented way to run the same tasks by hand.
-4.  Would the repo welcome our contribution?
-    Not evaluated,
-    because there is nothing to contribute.
-    `git/git` carries no `CONTRIBUTING.md`;
-    its contribution rules are `Documentation/SubmittingPatches`.
-5.  Will they likely fix it?
-    No.
-    The behavior is what its documentation states,
-    and the task's own condition key exists to change it.
-6.  Have we prototyped a minimal fix?
-    Not applicable:
-    constraint 1 failed,
-    so there is no upstream patch to write.
+- Is it really upstream's fault?
+  No.
+  This is documented and intended behavior.
+  `git-maintenance(1)` documents `--auto` as running tasks whose thresholds are met.
+  `git-config(1)` documents `gc.worktreePruneExpire`.
+  `maintenance.worktree-prune.auto` changes the task's own condition.
+  The report would be about our fixture writing a folder Git is written to remove.
+- Are they supporting this use case?
+  Yes,
+  as far as it is a request:
+  `git maintenance run --auto` is the documented way to run the same tasks by hand.
+- Would the repo welcome our contribution?
+  Not evaluated,
+  because there is nothing to contribute.
+  `git/git` carries no `CONTRIBUTING.md`;
+  its contribution rules are `Documentation/SubmittingPatches`.
+- Will they likely fix it?
+  No.
+  The behavior is what its documentation states,
+  and the task's own condition key exists to change it.
 
 The record stays for the next session with no draft to post.
 

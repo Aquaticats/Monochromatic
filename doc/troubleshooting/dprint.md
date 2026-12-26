@@ -282,17 +282,11 @@ The warning correctly identifies a TypeScript configuration ambiguity.
 Suppressing it would silently mask real misconfigurations;
 dprint's diagnostic is appropriate.
 
-1.  **Is it really upstream's fault?**
-    No.
-2.  **Can upstream fix it?**
-    Nothing to fix.
-3.  **Are they supporting this use case?**
-    Yes;
-     the warning explicitly names the missing setting.
-4.  **Will they likely fix it?**
-    N/A.
-5.  **Have we prototyped a minimal fix?**
-    N/A.
+- **Is it really upstream's fault?**
+  No.
+- **Are they supporting this use case?**
+  Yes;
+   the warning explicitly names the missing setting.
 
 Decision:
 no upstream report.
@@ -850,22 +844,16 @@ Nothing filed and nothing drafted.
 and no other file in `.out-of-scope/` matches dprint,
 `markup_fmt` or `malva`.
 
-1.  **Is it really upstream's fault?**
-    No for the two HTML groups and the fixture:
-    the templates carry the defect and the fixture records the incumbent's output.
-    Possibly for `dprint-plugin-json` rejecting a valid surrogate pair,
-    unverified against its source.
-2.  **Can upstream fix it?**
-    Not assessed;
-    no source trace was made of the plugin parsers.
-3.  **Are they supporting this use case?**
-    Not assessed.
-4.  **Would the repository welcome our contribution?**
-    Not assessed.
-5.  **Will they likely fix it?**
-    Not assessed.
-6.  **Have we prototyped a compatible minimal fix?**
-    No.
+- **Is it really upstream's fault?**
+  No for the two HTML groups and the fixture:
+  the templates carry the defect and the fixture records the incumbent's output.
+  Possibly for `dprint-plugin-json` rejecting a valid surrogate pair,
+  unverified against its source.
+- **Can upstream fix it?**
+  Not assessed;
+  no source trace was made of the plugin parsers.
+- **Have we prototyped a compatible minimal fix?**
+  No.
 
 Constraints 1 and 6 do not hold,
 so no filing is recommended.

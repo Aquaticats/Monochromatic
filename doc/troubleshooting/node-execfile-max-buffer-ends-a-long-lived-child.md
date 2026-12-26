@@ -150,29 +150,27 @@ so the check tells the two apart.
 ## Upstream filing decision
 
 Nothing to file,
-and the six constraints are walked here so a future session does not repeat the audit.
+and the filing constraints are walked here so a future session does not repeat the audit.
 
-1. Is it really upstream's fault?
-   No. `maxBuffer` and `killSignal` are documented options with a documented effect,
-   and the docs already carry a "maxBuffer and Unicode" section about byte counting.
-   Our call site used a one-shot runner for a program that outlives a call.
-2. Can upstream fix it?
-   Not applicable:
-   there is nothing broken to fix.
-   `spawn` already provides the unbuffered shape.
-3. Are they supporting this use case?
-   Yes,
-   `spawn` with `stdio` and `unref` is the documented way to start a detached program.
-4. Would the repo welcome our contribution?
-   Not reached,
-   since there is nothing to contribute.
-   No issue,
-   pull request,
-   or comment is drafted in this repository for this finding.
-5. Will they likely fix it?
-   Not applicable.
-6. Have we prototyped a minimal fix?
-   The fix belongs on our side and is in `package/kwin/key-helper/src/child-process.ts`.
+- Is it really upstream's fault?
+  No. `maxBuffer` and `killSignal` are documented options with a documented effect,
+  and the docs already carry a "maxBuffer and Unicode" section about byte counting.
+  Our call site used a one-shot runner for a program that outlives a call.
+- Can upstream fix it?
+  Not applicable:
+  there is nothing broken to fix.
+  `spawn` already provides the unbuffered shape.
+- Are they supporting this use case?
+  Yes,
+  `spawn` with `stdio` and `unref` is the documented way to start a detached program.
+- Would the repo welcome our contribution?
+  Not reached,
+  since there is nothing to contribute.
+  No issue,
+  pull request,
+  or comment is drafted in this repository for this finding.
+- Have we prototyped a minimal fix?
+  The fix belongs on our side and is in `package/kwin/key-helper/src/child-process.ts`.
 
 [node-child-process]:
   https://nodejs.org/docs/latest-v26.x/api/child_process.html#:~:text=Largest%20amount%20of%20data%20in%20bytes%20allowed%20on%20stdout%20or%20stderr

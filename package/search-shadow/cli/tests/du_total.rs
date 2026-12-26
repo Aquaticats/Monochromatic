@@ -141,13 +141,13 @@ fn run(
 }
 
 /// The total of a file-system root comes from the file system and the stand-in real `du` never runs.
-/// `/` must be a file-system root,
-/// and every bind mount of a subfolder below it must lie on a file system already mounted at or below `/`,
-/// which holds on this machine's ZFS datasets and on the bind mounts an agent run puts under `/`.
+/// `/dev/shm` is a tmpfs of its own on Linux machines and in containers,
+/// so this test does not depend on whether `/` is ext4,
+/// ZFS or a container's overlay.
 #[test]
 fn a_filesystem_root_total_comes_from_the_file_system() {
     let world: World = make_world();
-    let output: Output = run(&world, &["-s", "-B1", "/"], true);
+    let output: Output = run(&world, &["-s", "-B1", "/dev/shm"], true);
     let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
 
@@ -162,7 +162,7 @@ fn a_filesystem_root_total_comes_from_the_file_system() {
         "the size on the line must be whole bytes for -B1: {stdout:?}"
     );
     assert!(
-        stdout.ends_with("\t/\n"),
+        stdout.ends_with("\t/dev/shm\n"),
         "the line must name the operand after a tab: {stdout:?}"
     );
     assert!(
@@ -170,6 +170,86 @@ fn a_filesystem_root_total_comes_from_the_file_system() {
             && stderr.contains("statvfs")
             && stderr.contains("not from a walk"),
         "the sentence must say where the size came from: {stderr}"
+    );
+}
+
+/// A container's mount layout (overlay on `/` with single files of the host mounted below it) is left to the real
+/// `du`,
+/// decided from a written mount list without mounting anything.
+#[test]
+fn a_container_root_with_an_overlay_and_host_file_mounts_is_left_to_the_real_du() {
+    let mount_list: &str = concat!(
+        "29 1 0:24 / / rw,relatime - overlay overlay rw,lowerdir=/lower,upperdir=/upper,workdir=/work\n",
+        "30 29 0:27 / /proc rw - proc proc rw\n",
+        "31 29 0:28 / /sys rw - sysfs sysfs rw\n",
+        "32 29 0:55 /etc/hostname /etc/hostname rw - ext4 /dev/sda1 rw\n",
+        "33 29 0:56 /etc/resolv.conf /etc/resolv.conf rw - ext4 /dev/sda1 rw\n"
+    );
+    assert!(
+        search_shadow::du_total::shortcut_leaves_operand_to_real_du(
+            std::path::Path::new("/"),
+            mount_list,
+            false,
+        ),
+        "the shortcut must leave a container's overlay root to the real du"
+    );
+}
+
+/// A root with a foreign mount below it is still answered,
+/// and under `-x` that mount does not stop the answer either.
+#[test]
+fn a_root_with_a_foreign_mount_below_still_answers() {
+    let mount_list: &str = concat!(
+        "36 1 0:32 / / rw - zfs zpool/root rw\n",
+        "38 36 0:33 / /dev/shm rw - overlay overlay rw\n"
+    );
+    assert!(
+        !search_shadow::du_total::shortcut_leaves_operand_to_real_du(
+            std::path::Path::new("/"),
+            mount_list,
+            false,
+        ),
+        "a root with a foreign mount below it must still answer"
+    );
+    assert!(
+        !search_shadow::du_total::shortcut_leaves_operand_to_real_du(
+            std::path::Path::new("/"),
+            mount_list,
+            true,
+        ),
+        "under -x a foreign mount below the root must not stop the answer"
+    );
+}
+
+/// One root operand and one plain folder operand are both answered by the shadow;
+/// the stand-in real `du` must not run.
+#[test]
+fn a_root_and_a_plain_operand_are_both_answered_without_the_real_du() {
+    let world: World = make_world();
+    let folder: PathBuf = world.scratch.path().join("plain");
+    fs::create_dir(&folder).expect("make the plain folder");
+    fs::write(folder.join("file.txt"), "some content\n").expect("write a file");
+
+    let output: Output = run(&world, &["-s", "-B1", "/dev/shm", "plain"], true);
+    let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+
+    assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
+    assert!(
+        !stdout.contains("WALKED"),
+        "the real du must not run when one operand holds a root and another is plain: {stdout}"
+    );
+    assert!(
+        stdout.ends_with("\tplain\n"),
+        "the plain operand must have its own answer line: {stdout:?}"
+    );
+    assert!(
+        stdout.contains("\t/dev/shm\n"),
+        "the root operand must have its own answer line: {stdout:?}"
+    );
+    assert!(
+        stderr.contains("came from the file system"),
+        "the root's answer must still say it came from the file system: {stderr}"
     );
 }
 

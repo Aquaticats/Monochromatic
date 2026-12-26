@@ -17,6 +17,7 @@ import {
   IMAGE_BUILD_INPUTS_LABEL_NAME,
   inputsDigestOf,
   isContainerImageCurrent,
+  PACMAN_MIRROR_RETRY_MOUNT_DESTINATION,
   type ContainerEngine,
   type ContainerImageInputs,
 } from '../dist/final/node/index.mjs';
@@ -149,19 +150,27 @@ await describe({
              */
             const engine = engineWith({ [FIXTURE_BASE_IMAGE]: { id: 'sha256:1', labels: {}, }, },);
             await buildContainerImage({ inputs: FIXTURE_INPUTS, engine, },);
-            expect(engine.builds,).toEqual([
-              [
-                '--memory=4g',
-                '--build-arg',
-                'ZIG_ARCHIVE_SHA256=first',
-                '--label',
-                `${IMAGE_BUILD_INPUTS_LABEL_NAME}=${await inputsDigestOf({ inputs: FIXTURE_INPUTS, engine, },)}`,
-                '--tag',
-                FIXTURE_IMAGE,
-                '--file',
-                'Containerfile',
-                '.',
-              ],
+            /**
+             Arguments of the one build the engine ran.
+             */
+            const build = engine.builds[0] ?? [];
+            /**
+             Position of the `--volume` flag and the mirror wrapper mount that follows it.
+             */
+            const volumeFlag = build.indexOf('--volume',);
+            expect(volumeFlag,).toBeGreaterThan(-1,);
+            expect((build[volumeFlag + 1] ?? '').endsWith(`:${PACMAN_MIRROR_RETRY_MOUNT_DESTINATION}:ro`,),).toBe(true,);
+            expect([...build.slice(0, volumeFlag,), ...build.slice(volumeFlag + 2,),],).toEqual([
+              '--memory=4g',
+              '--build-arg',
+              'ZIG_ARCHIVE_SHA256=first',
+              '--label',
+              `${IMAGE_BUILD_INPUTS_LABEL_NAME}=${await inputsDigestOf({ inputs: FIXTURE_INPUTS, engine, },)}`,
+              '--tag',
+              FIXTURE_IMAGE,
+              '--file',
+              'Containerfile',
+              '.',
             ],);
           },
         },),

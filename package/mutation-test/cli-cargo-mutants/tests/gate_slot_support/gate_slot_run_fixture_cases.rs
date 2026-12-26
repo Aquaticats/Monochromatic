@@ -35,7 +35,10 @@ use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_taking::{
 use serde_json::Value;
 use std::path::Path;
 use std::process::Command;
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// Builds options for one disposable slot directory.
 fn options_for(
@@ -83,14 +86,15 @@ pub async fn run_case(
                 return Box::new(PendingWatch);
             };
             let write = |_text: &str| {};
-            let now = || -> u64 { return 0; };
+            let now = || -> u64 {
+                return 0;
+            };
             let environment: GateSlotEnvironment<'_> = GateSlotEnvironment {
                 watch_directory: &watch,
                 write: &write,
                 now: &now,
             };
-            let seen: Arc<Mutex<Vec<(u64, u64, String)>>> =
-                Arc::new(Mutex::new(Vec::new()));
+            let seen: Arc<Mutex<Vec<(u64, u64, String)>>> = Arc::new(Mutex::new(Vec::new()));
             let notices: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
             let seen_inner: Arc<Mutex<Vec<(u64, u64, String)>>> = Arc::clone(&seen);
             let root_owned: String = root_text.clone();
@@ -149,7 +153,9 @@ pub async fn run_case(
                 return Box::new(PendingWatch);
             };
             let write = |_text: &str| {};
-            let now = || -> u64 { return 0; };
+            let now = || -> u64 {
+                return 0;
+            };
             let environment: GateSlotEnvironment<'_> = GateSlotEnvironment {
                 watch_directory: &watch,
                 write: &write,
@@ -184,15 +190,14 @@ pub async fn run_case(
                 command: vec![String::from("cmd")],
             };
             let held = take_any_slot(&options).expect("held slot");
-            let held_cell: Arc<Mutex<Option<SlotTaken>>> =
-                Arc::new(Mutex::new(match held {
-                    SlotAttempt::Taken {
-                        taken,
-                    } => Some(taken),
-                    SlotAttempt::Full {
-                        holders: _,
-                    } => None,
-                }));
+            let held_cell: Arc<Mutex<Option<SlotTaken>>> = Arc::new(Mutex::new(match held {
+                SlotAttempt::Taken {
+                    taken,
+                } => Some(taken),
+                SlotAttempt::Full {
+                    holders: _,
+                } => None,
+            }));
             let notice_cell: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
             let write_notices: Arc<Mutex<Vec<String>>> = Arc::clone(&notice_cell);
             let write_held: Arc<Mutex<Option<SlotTaken>>> = Arc::clone(&held_cell);
@@ -204,10 +209,7 @@ pub async fn run_case(
                 let released = write_held.lock().expect("held lock").take();
                 if let Some(mut taken) = released {
                     taken.legacy_lock.release();
-                    taken
-                        .claim
-                        .release()
-                        .expect("claim released");
+                    taken.claim.release().expect("claim released");
                 }
             };
             let watch = |_directory: &str| -> Box<dyn DirectoryWatch> {
@@ -250,7 +252,9 @@ pub async fn run_case(
                 return Box::new(PendingWatch);
             };
             let write = |_text: &str| {};
-            let now = || -> u64 { return 0; };
+            let now = || -> u64 {
+                return 0;
+            };
             let environment: GateSlotEnvironment<'_> = GateSlotEnvironment {
                 watch_directory: &watch,
                 write: &write,

@@ -209,24 +209,18 @@ which the `Suppressed 135959 messages from user@1000.service` line points at and
 no entry matches.
 Not filed.
 
-1.  Is it upstream's fault?
-    No.
-    The cap is a distribution's stated setting and does what the manual says.
-    The loss comes from this machine's logging rate.
-2.  Can upstream fix it?
-    A larger number is one line,
-    so nothing stops them.
-3.  Are they supporting this use case?
-    Nothing was found that says the cap is meant to hold on a machine that writes hundreds of mebibytes of journal an hour.
-4.  Would the repository welcome the contribution?
-    Not checked,
-    because the first constraint already fails.
-5.  Will they likely fix it?
-    Not checked,
-    for the same reason.
-6.  Is a minimal fix prototyped?
-    None is needed upstream;
-    the drop-in under "Verified workarounds" is the fix at our own boundary.
+- Is it upstream's fault?
+  No.
+  The cap is a distribution's stated setting and does what the manual says.
+  The loss comes from this machine's logging rate.
+- Can upstream fix it?
+  A larger number is one line,
+  so nothing stops them.
+- Are they supporting this use case?
+  Nothing was found that says the cap is meant to hold on a machine that writes hundreds of mebibytes of journal an hour.
+- Is a minimal fix prototyped?
+  None is needed upstream;
+  the drop-in under "Verified workarounds" is the fix at our own boundary.
 
 Searches of `CachyOS/CachyOS-Settings` on 2026-11-29:
 `gh search issues --repo CachyOS/CachyOS-Settings 'journal SystemMaxUse'` returned nothing,

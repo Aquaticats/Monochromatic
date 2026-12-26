@@ -122,10 +122,9 @@ fn assert_outcome(
 
 #[test]
 fn captured_name_builder_cases_match_the_fixture() {
-    let root: Value = serde_json::from_str(include_str!(
-        "../fixtures/mutation-arguments/names.json"
-    ))
-    .expect("the names fixture is JSON");
+    let root: Value =
+        serde_json::from_str(include_str!("../fixtures/mutation-arguments/names.json"))
+            .expect("the names fixture is JSON");
     assert_eq!(
         text(&root, "sourceCommit"),
         "ce365d5d720bc7de3d96568c809fa2a108bbd734"

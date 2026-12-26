@@ -9,8 +9,14 @@
 //! ```
 
 use std::fs;
-use std::path::{Path, PathBuf};
-use tempfile::{Builder, TempDir};
+use std::path::{
+    Path,
+    PathBuf,
+};
+use tempfile::{
+    Builder,
+    TempDir,
+};
 
 /// Creates one disposable directory under the package build directory.
 pub fn disposable_tree(prefix: &str) -> TempDir {

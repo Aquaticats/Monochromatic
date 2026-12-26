@@ -1196,8 +1196,10 @@ run the real Git unchanged.
   the line says that the commit service is settling it,
   and what a person can do meanwhile:
   wait for it to finish,
+  type the same `git worktree add` again,
   or remove the slot from the main checkout,
-  which makes the try let go.
+  each typed from there,
+  which makes the try let go at its next level of folders or group of objects.
   In the folder a failed add left with nobody holding it,
   the line names `git worktree add` to finish it,
   and for a registered slot also `git worktree remove` to remove it,
@@ -1229,8 +1231,18 @@ run the real Git unchanged.
   its clone's mount or the installed release changed,
   after a person undid the one difference that kept its tree (noticed after the next commit),
   or when a person asks with an add or a removal at that path.
-  A removal a person types does not wait behind a try:
-  it asks the try to let go and takes the slot when it has.
+  A removal a person types does not wait behind a try,
+  and neither does an add typed again:
+  the add or the removal asks the try to let go,
+  the try stops within one level of folders of a walk or one group of objects it asks the pool about,
+  and the add or the removal takes the slot when it has.
+  Before the try gives the slot back after unmounting its clone it writes `cloned` in the record,
+  so the add resumes from the phase the record names.
+  A try that was asked to let go is forgotten wherever in its proof the word reached it,
+  and stops there rather than starting a comparison.
+  A repeated add that mounts a record whose fill marker is this add's proves the tree
+  and keeps it when a person changed it,
+  instead of cleaning or resetting it.
   A command that stands inside the unfinished worktree,
   or names it with `-C`,
   `--git-dir` or `--work-tree`,

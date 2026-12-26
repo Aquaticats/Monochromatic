@@ -1,0 +1,287 @@
+/**
+ Content to time memory of the Namespace cache volume: it records for every tracked checkout file its content id and the
+ time that content was first seen, and keeps the watched system library folder as one more entry.
+
+ Imports only `node:` modules and a sibling file that does, because the action runs right after checkout with the
+ runner's Node and no installed dependencies.
+
+ @module
+ */
+
+import {
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { readTextIfPresent, } from './github-actions-step-support.ts';
+
+//region Where the list lives and what it holds
+
+/**
+ File path below the runner's home folder, beside the Cargo build folder, whose bind mount keeps the list on the cache
+ volume.
+ */
+export const FILE_TIMES_FILE_PATH = '.cargo/file-times.json';
+
+/**
+ One content and the time it was first seen beside the cache's builds.
+ */
+export type FileTimeEntry = {
+  /**
+   The content id: the Git blob id of a tracked file, or the hash of a system folder's entries and their sizes.
+   */
+  readonly id: string;
+  /**
+   Milliseconds since the Unix epoch at which this content was first seen beside the cache's builds.
+   */
+  readonly time: number;
+};
+
+/**
+ What reading the list found.
+ */
+export type FileTimesState = {
+  /**
+   Whether the list was missing, broken or usable.
+   */
+  readonly kind: 'broken' | 'missing' | 'ok';
+  /**
+   Path to content id and first-seen time; empty unless the kind is `ok`.
+   */
+  readonly entries: ReadonlyMap<string, FileTimeEntry>;
+};
+
+/**
+ Path of the list file below the runner's home folder.
+
+ @param home - The runner's home folder
+
+ @returns Absolute path of the list file
+
+ @example
+ ```ts
+ fileTimesPathOf('/home/runner'); // '/home/runner/.cargo/file-times.json'
+ ```
+ */
+export function fileTimesPathOf(home: string,): string {
+  return join(
+    home,
+    FILE_TIMES_FILE_PATH,
+  );
+}
+
+/**
+ The error code of a thrown value, such as `ENOENT`.
+
+ @param error - Thrown value
+
+ @returns Its error code, empty when it holds none
+
+ @example
+ ```ts
+ errorCodeOf(Object.assign(new Error('missing'), { code: 'ENOENT' })); // 'ENOENT'
+ ```
+ */
+export function errorCodeOf(error: unknown,): string {
+  if (((typeof error) !== 'object')
+    || (error === null)
+    || (!('code' in error))) return '';
+  /**
+   The code property read from the thrown value.
+   */
+  const code: unknown = error.code;
+  return (typeof code) === 'string' ? code : '';
+}
+
+/**
+ Whether a value is a parsed content-time entry.
+
+ @param value - Parsed JSON value
+
+ @returns Whether it holds a non-empty content id and a whole non-negative time
+
+ @example
+ ```ts
+ isFileTimeEntry({ id: 'abc', time: 1 }); // true
+ ```
+ */
+function isFileTimeEntry(value: unknown,): value is FileTimeEntry {
+  if (((typeof value) !== 'object')
+    || (value === null)
+    || Array.isArray(value,)) {
+    return false;
+  }
+  if ((!('id' in value))
+    || (!('time' in value))) return false;
+  if (((typeof value.id) !== 'string')
+    || (value.id === '')) {
+    return false;
+  }
+  return ((typeof value.time) === 'number')
+    && Number.isSafeInteger(value.time,)
+    && (value.time >= 0);
+}
+
+/**
+ Parses JSON text, answering its error text as a string when it is not JSON so the caller rejects it as a list.
+
+ @param text - JSON text
+
+ @returns The parsed value, or an error string that is not an object
+
+ @example
+ ```ts
+ parseJsonTextOf('{'); // SyntaxError text
+ ```
+ */
+function parseJsonTextOf(text: string,): unknown {
+  try {
+    return JSON.parse(text,);
+  }
+  catch (error) {
+    return String(error,);
+  }
+}
+
+/**
+ What a list whose text cannot be used comes to.
+
+ @param kind - Whether the list is missing or broken
+
+ @returns The state, with no entries
+
+ @example
+ ```ts
+ unusableList('broken').entries.size; // 0
+ ```
+ */
+function unusableList(kind: 'broken' | 'missing',): FileTimesState {
+  return {
+    kind,
+    entries: new Map(),
+  };
+}
+
+/**
+ Reads the list beside the build folder.
+
+ @param home - The runner's home folder
+
+ @returns Missing, broken or the entries, each with a path, a content id and a time
+
+ @throws When the list exists but reading it fails for a reason other than absence
+
+ @example
+ ```ts
+ const state = await readFileTimes({ home: '/home/runner' });
+ ```
+ */
+export async function readFileTimes({ home, }: { readonly home: string; },): Promise<FileTimesState> {
+  /**
+   The list file's text, empty when there is no file; binding the file on a new volume makes an empty one.
+   */
+  const text = await readTextIfPresent(fileTimesPathOf(home,),);
+  if (text.trim() === '') return unusableList('missing',);
+  /**
+   The parsed JSON, of any type.
+   */
+  const parsed: unknown = parseJsonTextOf(text,);
+  if (((typeof parsed) !== 'object')
+    || (parsed === null)
+    || Array.isArray(parsed,)) return unusableList('broken',);
+  /**
+   Every parsed entry that passed validation.
+   */
+  const entries = new Map<string, FileTimeEntry>();
+  for (const [path, value,] of Object.entries(parsed,)) {
+    if ((path === '')
+      || (!isFileTimeEntry(value,))) return unusableList('broken',);
+    entries.set(
+      path,
+      {
+        id: value.id,
+        time: value.time,
+      },
+    );
+  }
+  return {
+    kind: 'ok',
+    entries,
+  };
+}
+
+/**
+ Writes the list beside the build folder, with entries sorted by path.
+
+ @param home - The runner's home folder
+
+ @param entries - Path to content id and first-seen time
+
+ @example
+ ```ts
+ await writeFileTimes({ home: '/home/runner', entries: new Map(), });
+ ```
+ */
+export async function writeFileTimes({
+  home,
+  entries,
+}: {
+  readonly home: string;
+  readonly entries: ReadonlyMap<string, FileTimeEntry>;
+},): Promise<void> {
+  /**
+   Cargo home folder holding the list on the cache volume.
+   */
+  const folder = join(
+    home,
+    '.cargo',
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  /**
+   The entries as an object with sorted keys.
+   */
+  const object: Record<string, FileTimeEntry> = {};
+  for (const path of [...entries.keys(),].toSorted()) {
+    /**
+     The entry under that path.
+     */
+    const entry = entries.get(path,);
+    if (entry !== undefined) object[path] = entry;
+  }
+  await writeFile(
+    fileTimesPathOf(home,),
+    `${JSON.stringify(object,)}\n`,
+    'utf8',
+  );
+}
+
+/**
+ Empties the list, as the cache does whenever it clears the build folder.
+
+ @param home - The runner's home folder
+
+ @example
+ ```ts
+ await clearFileTimes({ home: '/home/runner', });
+ ```
+ */
+export async function clearFileTimes({ home, }: { readonly home: string; },): Promise<void> {
+  await mkdir(
+    join(
+      home,
+      '.cargo',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    fileTimesPathOf(home,),
+    '',
+    'utf8',
+  );
+}
+
+//endregion
