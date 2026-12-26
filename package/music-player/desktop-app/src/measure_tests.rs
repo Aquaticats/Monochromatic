@@ -270,21 +270,26 @@ fn three_fixture_tracks() -> Vec<PathBuf> {
 }
 
 /// What:
-/// `wait_for` polls `condition` every 25 ms up to `seconds` seconds.
+/// `wait_for` polls `condition` every 25 ms until it answers true,
+/// for at most `A_HANG`.
 /// Why:
 /// the sweep runs on detached threads,
-/// so tests wait for its effects.
+/// so tests wait for its effects;
+/// D184 in `design/decisions.md` holds a wait for another thread open only until `A_HANG`,
+/// so a loaded machine does not fail a valid run.
 fn wait_for(
-    seconds: u64,
     mut condition: impl FnMut() -> bool,
 ) -> bool {
-    for _ in 0..(seconds * 40) {
+    let end = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    loop {
         if condition() {
             return true;
         }
+        if std::time::Instant::now() >= end {
+            return false;
+        }
         thread::sleep(Duration::from_millis(25));
     }
-    return condition();
 }
 
 // What: a sweep started while the gate is paused claims no track, and resuming lets it measure every track.
@@ -331,12 +336,12 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
 
     gate.set_paused(false);
     assert!(
-        wait_for(20, || return final_progress_seen(&reports, tracks.len())),
+        wait_for(|| return final_progress_seen(&reports, tracks.len())),
         "the resumed sweep never finished"
     );
     for track in &tracks {
         assert!(
-            wait_for(10, || return cache.get_path(track).is_some()),
+            wait_for(|| return cache.get_path(track).is_some()),
             "the resumed sweep skipped {}",
             track.display()
         );
@@ -377,7 +382,7 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
     assert!(!final_progress_seen(&reports, tracks.len()));
     gate.close();
     assert!(
-        wait_for(20, || return final_progress_seen(&reports, tracks.len())),
+        wait_for(|| return final_progress_seen(&reports, tracks.len())),
         "the sweep hung after the gate closed"
     );
     for track in &tracks {
@@ -457,7 +462,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
         });
         if !quiet {
             assert!(
-                wait_for(20, || return reports
+                wait_for(|| return reports
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .iter()
@@ -470,7 +475,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
         }
     }
     assert!(
-        wait_for(20, || return final_progress_seen(&reports, tracks.len())),
+        wait_for(|| return final_progress_seen(&reports, tracks.len())),
         "the sweep of the load finished"
     );
     thread::sleep(Duration::from_millis(1_000));
@@ -520,7 +525,7 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
             known_facts: Arc::default(),
         });
         assert!(
-            wait_for(10, || return unreadable(&reports) >= round),
+            wait_for(|| return unreadable(&reports) >= round),
             "sweep {round} reported the broken file"
         );
     }
@@ -563,7 +568,7 @@ fn a_file_the_system_denies_is_not_reported_as_unreadable() {
             });
     };
     assert!(
-        wait_for(10, || return told().is_some()),
+        wait_for(|| return told().is_some()),
         "the sweep reported the broken file"
     );
     assert_eq!(told(), Some(vec![broken]));
@@ -691,18 +696,18 @@ fn a_sweep_whose_peek_found_the_cache_closed_asks_again_before_measuring() {
         known_facts: Arc::default(),
     });
     assert!(
-        wait_for(10, || return asks.load(std::sync::atomic::Ordering::SeqCst)
+        wait_for(|| return asks.load(std::sync::atomic::Ordering::SeqCst)
             >= 1),
         "the page peek did not ask the keystore"
     );
     release_tx.send(()).expect("the keystore answer waits");
     assert!(
-        wait_for(10, || return cache.get_path(&fixture).is_some()),
+        wait_for(|| return cache.get_path(&fixture).is_some()),
         "the cache did not open promptly with the saved level"
     );
     gate.set_paused(false);
     assert!(
-        wait_for(20, || return final_progress_seen(&reports, 1)),
+        wait_for(|| return final_progress_seen(&reports, 1)),
         "the sweep never finished"
     );
     assert!(
