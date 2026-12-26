@@ -58,7 +58,7 @@ export function passesPackage({
    The red packages the newest record names.
    */
   const red = newest.record.red;
-  return !red.includes(packageDirectory,);
+  return red.includes(packageDirectory,);
 }
 
 /**
