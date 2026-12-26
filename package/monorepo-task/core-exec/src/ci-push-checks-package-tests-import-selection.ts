@@ -537,12 +537,20 @@ export function narrowedFoldersOf({
       graph,
     },)) fallbackReached.add(reached,);
   }
+  /**
+   The packages whose files name a changed path in text, which choose themselves alone through that text.
+   */
+  const literalNaming = new Set<string>();
+  for (const path of changedPaths) {
+    for (const folder of importGraph.literalPathNamingPackagesOf.get(path,) ?? []) literalNaming.add(folder,);
+  }
   return orderedFoldersOf([
     ...seeds,
     ...declaredReached,
     ...fallbackReached,
     ...nonFileReached,
     ...readers,
+    ...literalNaming,
   ],);
 }
 

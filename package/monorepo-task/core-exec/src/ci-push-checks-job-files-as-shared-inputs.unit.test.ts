@@ -476,6 +476,23 @@ await describe({
       name: 'the job files of this checkout',
       children: [
         it({
+          name: 'holds the exact files the package tests job imports, not whole source folders or unrelated tests',
+          fn: async () => {
+            /**
+             The files the package tests job runs and imports in this checkout.
+             */
+            const files = INPUTS.testablePackages.jobFiles;
+            expect(files.some(function isFolder(path: string,): boolean {
+              return path.endsWith('/',);
+            },),).toBe(false,);
+            expect(files,).toContain('package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',);
+            expect(files,).not.toContain('package/monorepo-task/core-exec/src/time-a-program-run-of-a-dsh-plugin.ts',);
+            expect(files.some(function isUnitTest(path: string,): boolean {
+              return path.endsWith('.unit.test.ts',);
+            },),).toBe(false,);
+          },
+        },),
+        it({
           name: 'hold each job\'s own programs, those its targets run among them, and no release program',
           fn: async () => {
             /**

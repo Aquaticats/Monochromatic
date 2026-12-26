@@ -1,0 +1,310 @@
+/**
+ The files a job's programs import, directly or through other files: the exact files from the commit's tree, or, without
+ the tree's paths and workspace packages, each relative import and each imported package's source folder.
+
+ Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+
+ @module
+ */
+
+import { posix, } from 'node:path';
+
+import { treePathsOf, } from './ci-push-checks-git.ts';
+import {
+  workspacePackagesOf,
+  type WorkspacePackageIndex,
+} from './ci-push-checks-package-tests-import-paths.ts';
+import { importSpecifiersOf, } from './ci-push-checks-oxlint-import-specifiers.ts';
+import { importResolutionOf, } from './ci-push-checks-package-tests-import-resolution.ts';
+import type { ManifestFile, } from './ci-push-checks-manifests.ts';
+import type { ProgramRunner, } from './ci-push-checks-types.ts';
+
+/**
+ What following one file's imports found.
+ */
+type Imports = {
+  /**
+   The files its relative imports name.
+   */
+  readonly files: readonly string[];
+  /**
+   The workspace packages its other imports name.
+   */
+  readonly packages: readonly string[];
+};
+
+/**
+ The files and workspace packages one program imports.
+
+ @param path - the program's repository-relative path
+
+ @param text - its text
+
+ @returns the files its relative imports name and the packages its scoped ones do
+
+ @example
+ ```ts
+ importsOf({ path: 'package/a/b/src/c.ts', text: "import './d.ts';" }); // { files: ['package/a/b/src/d.ts'], packages: [] }
+ ```
+ */
+function importsOf({
+  path,
+  text,
+}: {
+  readonly path: string;
+  readonly text: string;
+},): Imports {
+  /**
+   Every specifier the program imports.
+   */
+  const specifiers = importSpecifiersOf({ text, },);
+  return {
+    files: specifiers.filter(function isRelative(specifier: string,): boolean {
+      return specifier.startsWith('.',);
+    },)
+      .map(function fileOf(specifier: string,): string {
+        return posix.join(
+          posix.dirname(path,),
+          specifier,
+        );
+      },),
+    packages: specifiers.filter(function isScoped(specifier: string,): boolean {
+      return specifier.startsWith('@',);
+    },)
+      .map(function packageOf(specifier: string,): string {
+        return specifier.split('/',)
+          .slice(
+          0,
+          2,
+          )
+          .join('/',);
+      },),
+  };
+}
+
+/**
+ What resolves the files a job's programs import against one commit's tree: its paths and its workspace packages.
+ */
+export type JobFileResolution = {
+  /**
+   Every path the commit's tree holds.
+   */
+  readonly paths: ReadonlySet<string>;
+  /**
+   The workspace packages of the commit.
+   */
+  readonly packages: WorkspacePackageIndex;
+};
+
+/**
+ The tree's paths and workspace packages at one commit, which resolve the files a job's programs import.
+
+ @param runner - runs Git on the commit
+
+ @param commit - the commit under test
+
+ @param manifests - the commit's manifest files
+
+ @returns the commit's paths and workspace packages
+
+ @example
+ ```ts
+ await jobFileResolutionOf({ runner, commit: 'HEAD', manifests });
+ ```
+ */
+export async function jobFileResolutionOf({
+  runner,
+  commit,
+  manifests,
+}: {
+  readonly runner: ProgramRunner;
+  readonly commit: string;
+  readonly manifests: readonly ManifestFile[];
+},): Promise<JobFileResolution> {
+  return {
+    paths: new Set(await treePathsOf({
+      runner,
+      commit,
+    },),),
+    packages: workspacePackagesOf(manifests,),
+  };
+}
+
+/**
+ The files some programs import, directly or through other files, resolved against the tree's paths and the workspace
+ packages' export maps.
+
+ @param entries - the programs started
+
+ @param textsOf - reads the files of the commit under test, leaving out what it does not hold
+
+ @param resolution - the tree's paths and workspace packages
+
+ @returns each file the programs import, and no whole package source folder
+
+ @example
+ ```ts
+ await exactImportClosureOf({ entries: ['package/a/b/src/c.ts'], textsOf, resolution });
+ ```
+ */
+async function exactImportClosureOf({
+  entries,
+  textsOf,
+  resolution,
+}: {
+  readonly entries: readonly string[];
+  readonly textsOf: (paths: readonly string[],) => Promise<ReadonlyMap<string, string>>;
+  readonly resolution: JobFileResolution;
+},): Promise<readonly string[]> {
+  /**
+   The files found so far.
+   */
+  const files = new Set(entries,);
+  /**
+   The files still to read, one wave of imports at a time.
+   */
+  let wave = [...new Set(entries,),];
+  /* oxlint-disable eslint/no-await-in-loop -- each wave of files is named by the one before it. */
+  while (wave.length > 0) {
+    /**
+     This wave's texts.
+     */
+    const texts = await textsOf(wave,);
+    /**
+     The files the next wave reads.
+     */
+    const next: string[] = [];
+    for (const [path, text,] of texts) {
+      files.add(path,);
+      for (const specifier of importSpecifiersOf({ text, },)) {
+        /**
+         The resolution of one import of the file.
+         */
+        const importResolution = importResolutionOf({
+          from: path,
+          specifier,
+          paths: resolution.paths,
+          packages: resolution.packages,
+        },);
+        if ((importResolution.kind === 'file')) {
+          if (!files.has(importResolution.file,)) {
+            files.add(importResolution.file,);
+            next.push(importResolution.file,);
+          }
+          continue;
+        }
+        if ((importResolution.kind === 'own-built') && (importResolution.file !== undefined)) {
+          if (!files.has(importResolution.file,)) {
+            files.add(importResolution.file,);
+            next.push(importResolution.file,);
+          }
+          continue;
+        }
+        if ((importResolution.kind === 'unmapped-built')) {
+          /**
+           The folder prefix of a built target whose source could not be mapped.
+           */
+          const prefix = `${importResolution.folder}/`;
+          for (const pathInTree of resolution.paths) {
+            if (!pathInTree.startsWith(prefix,) || files.has(pathInTree,)) continue;
+            files.add(pathInTree,);
+            next.push(pathInTree,);
+          }
+        }
+      }
+    }
+    wave = next;
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  return [...files,];
+}
+
+/**
+ The programs some entries start and everything they import, as paths of this repository: a file for each relative import,
+ and the source folder of each workspace package imported by name. With a resolution, the exact files the imports reach
+ are returned instead, with no whole source folder.
+
+ @param entries - the programs started
+
+ @param textsOf - reads the files of the commit under test, leaving out what it does not hold
+
+ @param folderOfName - the folder of each workspace package by name
+
+ @param resolution - the tree's paths and workspace packages, which makes the closure exact files
+
+ @returns each file, and, without a resolution, each imported package's source folder with a closing `/`
+
+ @example
+ ```ts
+ await importClosureOf({ entries: ['package/a/b/src/c.ts'], textsOf, folderOfName });
+ ```
+ */
+export async function importClosureOf({
+  entries,
+  textsOf,
+  folderOfName,
+  resolution,
+}: {
+  readonly entries: readonly string[];
+  readonly textsOf: (paths: readonly string[],) => Promise<ReadonlyMap<string, string>>;
+  readonly folderOfName: ReadonlyMap<string, string>;
+  readonly resolution?: JobFileResolution;
+},): Promise<readonly string[]> {
+  if (resolution !== undefined) return await exactImportClosureOf({
+    entries,
+    textsOf,
+    resolution,
+  },);
+  /**
+   The files found so far.
+   */
+  const files = new Set<string>();
+  /**
+   The package source folders found so far.
+   */
+  const folders = new Set<string>();
+  /**
+   The files still to read, one wave of imports at a time.
+   */
+  const wave = { paths: [...new Set(entries,),], };
+  /* oxlint-disable eslint/no-await-in-loop -- each wave of files is named by the one before it. */
+  while (wave.paths
+    .length
+    > 0) {
+    /**
+     This wave's texts.
+     */
+    const texts = await textsOf(wave.paths,);
+    for (const path of texts.keys()) files.add(path,);
+    /**
+     What this wave imports.
+     */
+    const imported = [...texts.keys(),].map(function importsOfFile(path: string,): Imports {
+      return importsOf({
+        path,
+        text: texts.get(path,) ?? '',
+      },);
+    },);
+    for (const found of imported) {
+      for (const name of found.packages) {
+        /**
+         The folder of a package of this workspace, or nothing for one from a registry.
+         */
+        const folder = folderOfName.get(name,);
+        if (folder !== undefined) folders.add(`${folder}/src/`,);
+      }
+    }
+    wave.paths = [
+      ...new Set(imported.flatMap(function filesOfImports(found: Imports,): readonly string[] {
+        return found.files;
+      },),),
+    ].filter(function isUnread(path: string,): boolean {
+      return !files.has(path,);
+    },);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  return [
+    ...files,
+    ...folders,
+  ];
+}

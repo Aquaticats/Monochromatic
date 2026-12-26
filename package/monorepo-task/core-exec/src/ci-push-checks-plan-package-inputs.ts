@@ -28,6 +28,7 @@ import {
   fileTextsOf,
 } from './ci-push-checks-git-file-texts.ts';
 import { importGraphReaderOf, } from './ci-push-checks-import-graph-reader.ts';
+import { jobFileResolutionOf, } from './ci-push-checks-job-files-import-closure.ts';
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
 import { programStartsOf, } from './ci-push-checks-package-tests-import-selection.ts';
 import {
@@ -414,6 +415,14 @@ export async function packageInputsOf({
     manifests,
   },);
   /**
+   Every path the commit's tree holds and its workspace packages, which resolve the files a job's programs import.
+   */
+  const jobResolution = await jobFileResolutionOf({
+    runner,
+    commit,
+    manifests,
+  },);
+  /**
    What the package tests check can test, with the files its job runs.
    */
   const testablePackages: TestablePackages = {
@@ -424,6 +433,7 @@ export async function packageInputsOf({
       buildTextOf,
       textsOf,
       folderOfName,
+      resolution: jobResolution,
     },),
     importGraphAt,
     programStarts: programStartsOf(buildFiles,),
@@ -466,6 +476,7 @@ export async function packageInputsOf({
       buildTextOf,
       textsOf,
       folderOfName,
+      resolution: jobResolution,
     },),
     rootImpactReaders: rootImpactReadersOf({
       testable: testablePackages,

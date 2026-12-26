@@ -267,26 +267,60 @@ function trimTrailingPunctuationOf(path: string,): string {
 }
 
 /**
- Adds the edges one repository path a file names carries: to the file itself, or to the source its built path maps to,
- or to the package whose built file it is.
+ Adds one edge from a repository path a file names in text to the package holding that file. The edge chooses that
+ package alone and stops there: the naming file's own users do not read the named path through it.
+
+ @param named - the graph's naming packages, by named repository path
+
+ @param target - the repository path the text names
+
+ @param packageFolder - the package folder holding the file with the text
+
+ @example
+ ```ts
+ addLiteralPathNamingPackage({ named, target: 'package/logger/core/src/index.ts', packageFolder: 'package/wg/cli-quicker' });
+ ```
+ */
+function addLiteralPathNamingPackage({
+  named,
+  target,
+  packageFolder,
+}: {
+  readonly named: Map<string, Set<string>>;
+  readonly target: string;
+  readonly packageFolder: string;
+},): void {
+  /**
+   The naming packages already recorded for the path.
+   */
+  const held = named.get(target,);
+  if (held === undefined) named.set(
+    target,
+    new Set([packageFolder,],),
+  );
+  else held.add(packageFolder,);
+}
+
+/**
+ Adds the edges one repository path a file names carries: to the package holding the text for the file itself, for the
+ source its built path maps to, or for the package whose built file it is. Each edge ends at that package and is not
+ followed through the users of the naming file.
 
  @param named - the path the string names
 
- @param path - the importing file
+ @param path - the naming file
 
- @param importerFolder - the importing file's package folder
+ @param importerFolder - the naming file's package folder
 
  @param paths - every path the commit's tree holds
 
  @param packages - the workspace packages by name and folder
 
- @param importers - the importers map being built
-
- @param readers - the built-path readers map being built
+ @param literalNamed - the naming packages map being built
 
  @example
  ```ts
- noteNamedPath({ named: 'package/logger/core/dist/final/node/index.mjs', path: from, importerFolder: 'package/wg/cli-quicker', paths, packages, importers, readers });
+ noteNamedPath({ named: 'package/logger/core/dist/final/node/index.mjs', path: from, importerFolder: 'package/wg/cli-quicker', paths, packages, literalNamed });
  ```
  */
 function noteNamedPath({
@@ -295,16 +329,14 @@ function noteNamedPath({
   importerFolder,
   paths,
   packages,
-  importers,
-  readers,
+  literalNamed,
 }: {
   readonly named: string;
   readonly path: string;
   readonly importerFolder: string;
   readonly paths: ReadonlySet<string>;
   readonly packages: WorkspacePackageIndex;
-  readonly importers: Map<string, Set<string>>;
-  readonly readers: Map<string, Set<string>>;
+  readonly literalNamed: Map<string, Set<string>>;
 },): void {
   /**
    The path without trailing punctuation a sentence around it may have left.
@@ -315,10 +347,15 @@ function noteNamedPath({
   ];
   for (const candidate of candidates) {
     if (paths.has(candidate,)) {
-      addImporter({
-        importers,
-        imported: candidate,
-        importer: path,
+      /**
+       The package folder the named file sits in, when one holds it.
+       */
+      const targetFolder = workspaceFolderOf(candidate,);
+      if ((importerFolder !== '') && targetFolder.present
+        && (targetFolder.value !== importerFolder)) addLiteralPathNamingPackage({
+        named: literalNamed,
+        target: candidate,
+        packageFolder: importerFolder,
       },);
       return;
     }
@@ -337,16 +374,27 @@ function noteNamedPath({
   if ((built.folder !== '')
     && packages.byFolder
       .has(built.folder,)) {
-    if ((importerFolder !== '') && (built.folder !== importerFolder)) addReader({
-      readers,
-      target: built.folder,
-      importer: importerFolder,
-    },);
-    if (built.file !== undefined) addImporter({
-      importers,
-      imported: built.file,
-      importer: path,
-    },);
+    if ((importerFolder !== '') && (built.folder !== importerFolder)) {
+      if (built.file !== undefined) addLiteralPathNamingPackage({
+        named: literalNamed,
+        target: built.file,
+        packageFolder: importerFolder,
+      },);
+      else {
+        /**
+         The folder prefix of the built file whose source could not be mapped.
+         */
+        const prefix = `${built.folder}/`;
+        for (const pathInTree of paths) {
+          if (!pathInTree.startsWith(prefix,)) continue;
+          addLiteralPathNamingPackage({
+            named: literalNamed,
+            target: pathInTree,
+            packageFolder: importerFolder,
+          },);
+        }
+      }
+    }
     return;
   }
   /**
@@ -363,10 +411,10 @@ function noteNamedPath({
   if (trimmed.endsWith('/',) || (!paths.has(trimmed,))) {
     for (const pathInTree of paths) {
       if (!pathInTree.startsWith(prefix,)) continue;
-      addImporter({
-        importers,
-        imported: pathInTree,
-        importer: path,
+      addLiteralPathNamingPackage({
+        named: literalNamed,
+        target: pathInTree,
+        packageFolder: importerFolder,
       },);
     }
   }
@@ -374,23 +422,21 @@ function noteNamedPath({
 
 /**
  Adds the edges from the repository paths one file names in its strings and in `new URL(..., import.meta.url)`
- expressions.
+ expressions. Each edge chooses the package holding the text and stops at that package.
 
- @param path - the importing file
+ @param path - the naming file
 
- @param text - the importing file's text
+ @param text - the naming file's text
 
  @param paths - every path the commit's tree holds
 
  @param packages - the workspace packages by name and folder
 
- @param importers - the importers map being built
-
- @param readers - the built-path readers map being built
+ @param literalNamed - the naming packages map being built
 
  @example
  ```ts
- noteLiteralPathEdges({ path, text, paths, packages, importers, readers });
+ noteLiteralPathEdges({ path, text, paths, packages, literalNamed });
  ```
  */
 export function noteLiteralPathEdges({
@@ -398,15 +444,13 @@ export function noteLiteralPathEdges({
   text,
   paths,
   packages,
-  importers,
-  readers,
+  literalNamed,
 }: {
   readonly path: string;
   readonly text: string;
   readonly paths: ReadonlySet<string>;
   readonly packages: WorkspacePackageIndex;
-  readonly importers: Map<string, Set<string>>;
-  readonly readers: Map<string, Set<string>>;
+  readonly literalNamed: Map<string, Set<string>>;
 },): void {
   /**
    The importing file's package folder.
@@ -433,8 +477,7 @@ export function noteLiteralPathEdges({
         importerFolder: folderName,
         paths,
         packages,
-        importers,
-        readers,
+        literalNamed,
       },);
     }
     /**
@@ -467,8 +510,7 @@ export function noteLiteralPathEdges({
         importerFolder: folderName,
         paths,
         packages,
-        importers,
-        readers,
+        literalNamed,
       },);
     }
   }

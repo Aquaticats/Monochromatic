@@ -923,6 +923,34 @@ await describe({
           },
         },),
         it({
+          name: 'chooses no package for a manifest whose only change is its version line, and still chooses one for another field',
+          fn: async () => {
+            /**
+             What a manifest with only its version changed selects.
+             */
+            const versionOnly = await selectionOf({
+              paths: ['package/dom/core/package.json',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? '{"version":"1.0.0"}' : '{"version":"1.0.1"}';
+              },
+            },);
+            expect(versionOnly,).toStrictEqual({
+              all: false,
+              packages: [],
+            },);
+            /**
+             What the same manifest selects when a field other than its version changed.
+             */
+            const realChange = await selectionOf({
+              paths: ['package/dom/core/package.json',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? '{"version":"1.0.0","description":"before"}' : '{"version":"1.0.1","description":"after"}';
+              },
+            },);
+            expect(realChange.packages,).toContain('package/dom/core',);
+          },
+        },),
+        it({
           name: 'reads unit_test_exempt_packages.json by its entries, selecting the package whose entry changed',
           fn: async () => {
             /**

@@ -318,7 +318,7 @@ export type TestablePackages = {
    */
   readonly sharedInputs: readonly string[];
   /**
-   The files the job itself runs, and the source folders of the workspace packages they import, a change to which selects
+   The files the job itself runs and the files they import, directly or through other files, a change to which selects
    every package. Empty until the plan reads them from the commit.
    */
   readonly jobFiles: readonly string[];

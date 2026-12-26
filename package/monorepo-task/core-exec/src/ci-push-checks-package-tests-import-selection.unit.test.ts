@@ -115,12 +115,14 @@ function dependencyGraphOf(declares: Readonly<Record<string, readonly string[]>>
 function importGraphOfEdges({
   importersOf = {},
   builtPathReadersOf = {},
+  literalPathNamingPackagesOf = {},
   unparseablePackages = [],
   unresolvedPackages = [],
   unreadableManifestFolders = [],
 }: {
   readonly importersOf?: Readonly<Record<string, readonly string[]>>;
   readonly builtPathReadersOf?: Readonly<Record<string, readonly string[]>>;
+  readonly literalPathNamingPackagesOf?: Readonly<Record<string, readonly string[]>>;
   readonly unparseablePackages?: readonly string[];
   readonly unresolvedPackages?: readonly string[];
   readonly unreadableManifestFolders?: readonly string[];
@@ -130,6 +132,7 @@ function importGraphOfEdges({
     importsOf: new Map(),
     importersOf: new Map(Object.entries(importersOf,),),
     builtPathReadersOf: new Map(Object.entries(builtPathReadersOf,),),
+    literalPathNamingPackagesOf: new Map(Object.entries(literalPathNamingPackagesOf,),),
     unparseablePackages: new Set(unparseablePackages,),
     unresolvedPackages: new Set(unresolvedPackages,),
     unreadableManifestFolders: new Set(unreadableManifestFolders,),
@@ -343,6 +346,27 @@ await describe({
               changedPaths: ['package/a/core/README.md',],
               importGraph: graph,
             },),).toContain('package/f/core',);
+          },
+        },),
+        it({
+          name: 'chooses only the package naming a changed path in text, not the packages importing that naming file',
+          fn: async () => {
+            /**
+             The graph with `g/core` naming `a/core`'s helper in text, while `f/core` imports `g/core`.
+             */
+            const graph = importGraphOfEdges({
+              importersOf: { 'package/g/core/src/namer.ts': ['package/f/core/src/user.ts',], },
+              literalPathNamingPackagesOf: { 'package/a/core/src/helper.ts': ['package/g/core',], },
+            },);
+            /**
+             What a change of the named helper selects.
+             */
+            const selected = selectFolders({
+              changedPaths: ['package/a/core/src/helper.ts',],
+              importGraph: graph,
+            },);
+            expect(selected,).toContain('package/g/core',);
+            expect(selected,).not.toContain('package/f/core',);
           },
         },),
         it({

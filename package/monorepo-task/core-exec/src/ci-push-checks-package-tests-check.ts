@@ -11,6 +11,7 @@ import {
   manifestFallbackFoldersOf,
   narrowedFoldersOf,
 } from './ci-push-checks-package-tests-import-selection.ts';
+import { pathsWithoutVersionOnly, } from './ci-push-checks-package-manifests-version-only.ts';
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
 import {
   lockImpactOfRange,
@@ -238,9 +239,20 @@ export async function selectTestedPackages({
     };
   }
   /**
+   The changed paths that matter to this check, without a manifest that changed only its version.
+   */
+  const relevantPaths = await pathsWithoutVersionOnly({
+    changed: {
+      start: changed.start,
+      paths: new Set(paths,),
+    },
+    headCommit,
+    textAt,
+  },);
+  /**
    The changed package folders themselves.
    */
-  const changedFolders = changedFoldersOf(paths,);
+  const changedFolders = changedFoldersOf(relevantPaths,);
   /**
    The graph with the edges the package targets declare beyond their manifests.
    */
@@ -273,24 +285,34 @@ export async function selectTestedPackages({
       graph: presentGraph,
     },)
     : narrowedFoldersOf({
-      changedPaths: paths,
+      changedPaths: relevantPaths,
       changedFolders,
       importGraph,
       graph: presentGraph,
       tested: testable.tested,
       readers: readersOf({
-        paths,
+        paths: relevantPaths,
         tested: testable.tested,
         named: true,
       },),
       nonFileReached,
       manifestFallback: await manifestFallbackFoldersOf({
-        paths,
+        paths: relevantPaths,
         textAt,
         startCommit: changed.start,
         headCommit,
       },),
-      ...(testable.programStarts === undefined ? {} : { programStarts: testable.programStarts, }),
+      ...(testable.programStarts === undefined ? {} : {
+        programStarts: testable.programStarts.filter(function isNotJobFile(start: {
+          readonly program: string;
+          readonly package: string
+        },): boolean {
+          return !isAmongSharedPaths({
+            path: start.program,
+            patterns: testable.jobFiles,
+          },);
+        },),
+      }),
     },);
   return {
     all: false,
@@ -298,7 +320,7 @@ export async function selectTestedPackages({
       ...[
         ...reached,
         ...readersOf({
-          paths,
+          paths: relevantPaths,
           tested: testable.tested,
           named: importGraph !== undefined,
         },),

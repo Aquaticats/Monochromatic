@@ -57,9 +57,14 @@ export type ImportGraph = {
    */
   readonly importersOf: ReadonlyMap<string, readonly string[]>;
   /**
-   Each package folder whose built file or program another package names by a literal path, and the importing packages.
+   Each package folder whose built file or program another package's real import reaches, and the importing packages.
    */
   readonly builtPathReadersOf: ReadonlyMap<string, readonly string[]>;
+  /**
+   Each repository path another package names in text, and the package folders holding that text. Such an edge selects
+   the naming package alone and is not followed through its users.
+   */
+  readonly literalPathNamingPackagesOf: ReadonlyMap<string, readonly string[]>;
   /**
    The package folders that hold a file the graph could not parse, so the present rule decides for them.
    */
@@ -152,9 +157,13 @@ export function importGraphOf({
    */
   const imports = new Map<string, string[]>();
   /**
-   The package readers of each package's built paths.
+   The package readers of each package's built paths that real imports reach.
    */
   const readers = new Map<string, Set<string>>();
+  /**
+   The naming packages of each repository path another package's text names.
+   */
+  const literalNamed = new Map<string, Set<string>>();
   /**
    The package folders holding a file the graph could not parse.
    */
@@ -234,8 +243,7 @@ export function importGraphOf({
       text,
       paths: pathSet,
       packages,
-      importers,
-      readers,
+      literalNamed,
     },);
   }
   /**
@@ -258,11 +266,20 @@ export function importGraphOf({
     folder,
     [...readerFolders,],
   );
+  /**
+   Every literal path naming package set converted to readonly arrays.
+   */
+  const literalPathNamingPackagesOf = new Map<string, readonly string[]>();
+  for (const [target, namingPackages,] of literalNamed) literalPathNamingPackagesOf.set(
+    target,
+    [...namingPackages,],
+  );
   return {
     paths: pathSet,
     importsOf,
     importersOf,
     builtPathReadersOf,
+    literalPathNamingPackagesOf,
     unparseablePackages,
     unresolvedPackages,
     unreadableManifestFolders: packages.unreadableFolders,

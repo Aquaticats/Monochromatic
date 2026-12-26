@@ -78,6 +78,7 @@ const PATHS = [
   'package/b/core/src/index.ts',
   'package/b/core/src/user.ts',
   'package/b/core/src/runner.ts',
+  'package/b/core/src/frames.ts',
   'package/broken/core/package.json',
 ];
 
@@ -94,6 +95,7 @@ const TEXTS = new Map<string, string>([
   ['package/b/core/src/index.ts', "export { user, } from './user.ts';\n",],
   ['package/b/core/src/user.ts', "import '@scope/a';\nimport '@scope/a/ts/helper.ts';\n",],
   ['package/b/core/src/runner.ts', "export const built = new URL('../../../a/core/dist/final/node/index.mjs', import.meta.url,);\n",],
+  ['package/b/core/src/frames.ts', "export const folder = 'package/a/core/src/';\n",],
 ],);
 
 /**
@@ -143,10 +145,13 @@ await describe({
           },
         },),
         it({
-          name: 'adds a file edge and a package edge for a built file named by a literal path',
+          name: 'records a literal path to a built file or a folder as a naming package edge that stops at the naming package',
           fn: async () => {
-            expect(GRAPH.importersOf.get('package/a/core/src/index.ts',),).toContain('package/b/core/src/runner.ts',);
-            expect(GRAPH.builtPathReadersOf.get('package/a/core',),).toContain('package/b/core',);
+            expect(GRAPH.literalPathNamingPackagesOf.get('package/a/core/src/index.ts',),).toContain('package/b/core',);
+            expect(GRAPH.importersOf.get('package/a/core/src/index.ts',) ?? [],).not.toContain('package/b/core/src/runner.ts',);
+            expect(GRAPH.builtPathReadersOf.has('package/a/core',),).toBe(false,);
+            expect(GRAPH.literalPathNamingPackagesOf.get('package/a/core/src/helper.ts',),).toContain('package/b/core',);
+            expect(GRAPH.importersOf.get('package/a/core/src/helper.ts',) ?? [],).not.toContain('package/b/core/src/frames.ts',);
           },
         },),
         it({

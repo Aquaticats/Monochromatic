@@ -217,8 +217,8 @@ await describe({
                 },
               ],
             },);
-            expect(graph.builtPathReadersOf.get('package/logger/core',),).toContain('package/wg/cli-quicker',);
-            expect(graph.importersOf.get(loggerEntry,),).toContain(namingFile,);
+            expect(graph.literalPathNamingPackagesOf.get(loggerEntry,),).toContain('package/wg/cli-quicker',);
+            expect(graph.importersOf.get(loggerEntry,) ?? [],).not.toContain(namingFile,);
           },
         },),
         it({

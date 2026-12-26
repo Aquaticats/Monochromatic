@@ -177,6 +177,11 @@ export {
   type ImportGraph,
 } from './ci-push-checks-package-tests-import-graph.ts';
 export {
+  manifestsDifferOnlyInVersion,
+  versionOnlyPackageManifestPathsOfRange,
+} from './ci-push-checks-package-manifests-version-only.ts';
+export type { ChangedPaths, } from './ci-push-checks-types.ts';
+export {
   declaredReadersOf,
   manifestFallbackFoldersOf,
   manifestFallbackOf,
