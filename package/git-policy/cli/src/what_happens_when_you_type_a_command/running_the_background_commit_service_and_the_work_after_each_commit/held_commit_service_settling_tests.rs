@@ -188,9 +188,9 @@ fn the_fallback_pause_grows_and_has_an_upper_bound() {
 fn a_changed_lock_tries_the_settlement_again_and_several_records_land_in_order() {
     let (root, repo, context) = world("held-service-order");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
-    std::fs::write(lock.as_path(), "").expect("the lock");
     let first: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
     let _second: Held = hold_a_commit(&context, repo.as_path(), 2, SECOND, HELD_TWO, "held two");
+    std::fs::write(lock.as_path(), "").expect("the lock");
     let work_dir: PathBuf = work_directory(first.git_dir.as_path());
     let push: WorkItem = WorkItem {
         kind: WorkKind::Push,
