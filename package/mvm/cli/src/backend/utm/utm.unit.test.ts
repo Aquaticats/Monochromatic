@@ -976,7 +976,7 @@ await describe({
           const copiedDisk = await stat(
             join(note?.folder ?? '', 'grown.utm', 'Data', 'disk.raw',),
           );
-          expect(copiedDisk.size,).toBe(Number.parseInt(DEFAULT_DISK_SIZE,), * 1_024 * 1_024 * 1_024,);
+          expect(copiedDisk.size,).toBe(Number.parseInt(DEFAULT_DISK_SIZE,) * 1_024 * 1_024 * 1_024,);
           const baseAfter = await readFile(baseDisk,);
           expect(baseAfter.equals(baseBefore,),).toBe(true,);
           const guestCalls = (await readFile(guestLog, 'utf8',))
