@@ -61,6 +61,8 @@ export function measurementsOfLog({ text, }: { readonly text: string; },): Reado
 /**
  Turns a GitHub workflow-run log archive into the text of its top-level job logs.
 
+ @param archive - the downloaded log archive bytes
+
  @returns the combined log text
 
  @internal
@@ -106,6 +108,7 @@ export async function logTextOfZip({ archive, }: { readonly archive: Uint8Array;
   }
   if (state.end < 0) throw new Error('the log archive holds no zip central directory',);
   state.central = state.bytes.readUInt32LE(state.end + RENEWAL.zip.endCentralOffsetOffset,);
+  /* oxlint-disable eslint/no-await-in-loop -- one zip entry is inflated at a time to keep memory bounded. */
   for (let entry = 0; entry < state.bytes.readUInt16LE(state.end + RENEWAL.zip.endEntryCountOffset,); entry += 1) {
     if (state.bytes.readUInt32LE(state.central,) !== RENEWAL.zip.centralSignature) throw new Error(`the log archive entry ${String(entry,)} has no central header`,);
     state.nameLength = state.bytes.readUInt16LE(state.central + RENEWAL.zip.nameLengthOffset,);
@@ -136,5 +139,6 @@ export async function logTextOfZip({ archive, }: { readonly archive: Uint8Array;
     else throw new Error(`the log archive uses unknown zip compression method ${String(state.method,)}`,);
     state.parts.push(state.text.startsWith('\uFEFF',) ? state.text.slice(1,) : state.text,);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   return state.parts.join('\n',);
 }

@@ -89,6 +89,12 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 /**
  Renews every list's JSON text from the measurements of the newest finished runs.
 
+ @param logs - the text of the newest finished runs' job logs
+
+ @param pathExists - whether a package or file path still exists in the tree
+
+ @param readText - reads one list file's current text
+
  @returns each list file whose text changed
 
  @internal
@@ -174,9 +180,11 @@ export async function renewedMeasuredTimeFiles({
       );
     }
     if ((state.renewed.size === state.table.size)
-      && [...state.table].every(function same([key, value,],) { return state.renewed.get(key,) === value; },)) continue;
+      && [...state.table].every(function same([key, value,]: readonly [string, number],) { return state.renewed.get(key,) === value; },)) continue;
     if (name === MEASURED_TIME_LISTS.packageTestFiles) {
-      for (const [key, value,] of [...state.renewed.entries(),].toSorted()) {
+      for (const [key, value,] of [...state.renewed.entries(),].toSorted(function byKey([left,], [right,]: readonly [string, number],): number {
+        return left.localeCompare(right,);
+      },)) {
         /**
          The package folder and the file path inside it.
          */
@@ -209,7 +217,9 @@ export async function renewedMeasuredTimeFiles({
     files.push({
       path,
       text: `${JSON.stringify(
-        Object.fromEntries([...state.renewed.entries(),].toSorted(),),
+        Object.fromEntries([...state.renewed.entries(),].toSorted(function byKey([left,], [right,]: readonly [string, number],): number {
+          return left.localeCompare(right,);
+        },),),
         null,
         2,
       )}\n`,
@@ -221,6 +231,12 @@ export async function renewedMeasuredTimeFiles({
 
 /**
  Lists the newest completed whole runs of `main` and reads their logs.
+
+ @param readText - reads one list file's current text
+
+ @param pathExists - whether a package or file path still exists in the tree
+
+ @param runGh - asks GitHub for the runs and their logs
 
  @returns the changed list files and the log lines to print
 
@@ -269,7 +285,7 @@ export async function renewMeasuredTimes({
     state.parsed = JSON.parse(state.answer.stdout,);
   }
   catch (error) {
-    throw new Error(`the list of whole runs of main was not JSON: ${String(error,)}`,);
+    throw new Error(`the list of whole runs of main was not JSON: ${String(error,)}`, { cause: error, },);
   }
   if (!isRecord(state.parsed,) || !Array.isArray(state.parsed.workflow_runs,)) throw new Error('the list of whole runs of main answered no workflow_runs array',);
   /* oxlint-disable eslint/no-await-in-loop -- reading one run's log archive at a time keeps memory bounded. */

@@ -10,8 +10,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { mkdir, mkdtemp, rm, } from 'node:fs/promises';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { mkdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { crc32, deflateRawSync, } from 'node:zlib';
 
@@ -83,7 +83,7 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
   /**
    Where the next local entry starts.
    */
-  let offset = 0;
+  const zipState = { offset: 0, };
   for (const [name, text,] of entries) {
     /**
      The entry name's bytes.
@@ -102,7 +102,7 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
      The entry's local header.
      */
     const local = Buffer.alloc(30 + nameBytes.length,);
-    local.writeUInt32LE(0x04034b50, 0,);
+    local.writeUInt32LE(0x0403_4B50, 0,);
     local.writeUInt16LE(20, 4,);
     local.writeUInt16LE(method, 8,);
     local.writeUInt32LE(checksum, 14,);
@@ -114,7 +114,7 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
      The entry's central directory header.
      */
     const central = Buffer.alloc(46 + nameBytes.length,);
-    central.writeUInt32LE(0x02014b50, 0,);
+    central.writeUInt32LE(0x0201_4B50, 0,);
     central.writeUInt16LE(20, 4,);
     central.writeUInt16LE(20, 6,);
     central.writeUInt16LE(method, 10,);
@@ -122,11 +122,11 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
     central.writeUInt32LE(data.length, 20,);
     central.writeUInt32LE(content.length, 24,);
     central.writeUInt16LE(nameBytes.length, 28,);
-    central.writeUInt32LE(offset, 42,);
+    central.writeUInt32LE(zipState.offset, 42,);
     nameBytes.copy(central, 46,);
     locals.push(local, data,);
     centrals.push(central,);
-    offset += local.length + data.length;
+    zipState.offset += local.length + data.length;
   }
   /**
    The central directory's bytes together.
@@ -136,11 +136,11 @@ function zipOf({ entries, method, }: { readonly entries: readonly (readonly [str
    The end-of-central-directory record.
    */
   const end = Buffer.alloc(22,);
-  end.writeUInt32LE(0x06054b50, 0,);
+  end.writeUInt32LE(0x0605_4B50, 0,);
   end.writeUInt16LE(entries.length, 8,);
   end.writeUInt16LE(entries.length, 10,);
   end.writeUInt32LE(centralBytes.length, 12,);
-  end.writeUInt32LE(offset, 16,);
+  end.writeUInt32LE(zipState.offset, 16,);
   return new Uint8Array(Buffer.concat([...locals, centralBytes, end,],),);
 }
 
@@ -225,11 +225,27 @@ await describe({
              The warning lines.
              */
             const errors: string[] = [];
+            /**
+             The console writer before this test.
+             */
             const originalLog = console.log;
+            /**
+             The console error writer before this test.
+             */
             const originalError = console.error;
             console.log = function take(line: string,) { printed.push(line,); };
             console.error = function take(line: string,) { errors.push(line,); };
-            try {
+            /**
+             Restores both console writers when its block ends.
+             */
+            const restoreConsole = {
+              [Symbol.dispose]: function restore(): void {
+                console.log = originalLog;
+                console.error = originalError;
+              },
+            };
+            {
+              using restore = restoreConsole;
               reportMeasuredTime({ list: MEASURED_TIME_LISTS.rustTests, item: 'package/a/core-rust', milliseconds: 120_000, listedMilliseconds: 100_000, passed: true, },);
               expect(printed,).toStrictEqual(['measured-time rust-tests package/a/core-rust 120000',],);
               expect(errors,).toStrictEqual([],);
@@ -238,9 +254,6 @@ await describe({
               reportMeasuredTime({ list: MEASURED_TIME_LISTS.rustTests, item: 'package/a/core-rust', milliseconds: 830_000, listedMilliseconds: 100_000, passed: true, },);
               expect(errors,).toHaveLength(1,);
               expect(errors[0],).toContain('::warning::package/a/core-rust',);
-            } finally {
-              console.log = originalLog;
-              console.error = originalError;
             }
           },
         },),
@@ -448,14 +461,15 @@ await describe({
             /**
              A scratch repository holding the package paths of the renewed items.
              */
-            const root = await mkdtemp(join(scratchRoot(), 'measured-times-renewal-',),);
+            await using scratch = await usingTempDirectory({ prefix: 'measured-times-renewal-', },);
+            const root = scratch.path;
             await mkdir(join(root, 'package/moved/core',), { recursive: true, },);
             await mkdir(join(root, 'package/same/core',), { recursive: true, },);
             await mkdir(join(root, 'package/stable/core',), { recursive: true, },);
             await mkdir(join(root, 'package/new/core',), { recursive: true, },);
             await mkdir(join(root, 'package/mvm/cli',), { recursive: true, },);
             await mkdir(join(root, 'package/b/core-rust',), { recursive: true, },);
-            try {
+            {
               /**
                The files written by the step.
                */
@@ -521,9 +535,6 @@ await describe({
                 checkEffects: { gh: ghOf({ runsAnswer: JSON.stringify({ workflow_runs: [{ id: 5, conclusion: 'success', created_at: '2026-12-26T01:00:00Z', event: 'schedule', },], },), logsById: new Map([[5, { exitCode: 0, stdout: 'nothing', stderr: '', },],],), },).runGh, } as Pick<CheckEffects, 'gh'>,
               },);
               expect(empty.commit,).toBe('',);
-            }
-            finally {
-              await rm(root, { force: true, recursive: true, },);
             }
           },
         },),
