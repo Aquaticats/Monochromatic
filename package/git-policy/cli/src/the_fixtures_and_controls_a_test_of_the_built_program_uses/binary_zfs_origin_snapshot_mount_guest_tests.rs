@@ -450,7 +450,7 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the handler sweep exits successfully: {}",
         first.said
     );
-    let private: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce);
+    let private: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce).join("snapshot");
     let row: String = wait_for_mount_row(private.as_path()).unwrap_or_else(|| {
         panic!(
             "the snapshot mount is not in the real mount table at {}",
@@ -542,7 +542,7 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the private mount is gone after its own unmount request"
     );
     assert!(
-        !private.exists(),
+        !Path::new(MOUNTS_FOLDER).join(nonce).exists(),
         "the private folder is removed after the unmount"
     );
     let unmount_receipt: String = wait_for_receipt_nonce(clone_guid_text.as_str(), nonce);
@@ -572,7 +572,7 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the handler stops right after the mount: {}",
         killed.said
     );
-    let second_private: PathBuf = Path::new(MOUNTS_FOLDER).join(second_nonce);
+    let second_private: PathBuf = Path::new(MOUNTS_FOLDER).join(second_nonce).join("snapshot");
     let standing: String = wait_for_mount_row(second_private.as_path())
         .expect("the mount made before the kill stands");
     assert!(standing.contains(" - zfs "), "{standing}");
@@ -625,7 +625,7 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the next sweep takes away the killed add's mount"
     );
     assert!(
-        !second_private.exists(),
+        !Path::new(MOUNTS_FOLDER).join(second_nonce).exists(),
         "the killed add's private folder is removed"
     );
     assert!(!record_path.exists(), "the killed add's record is removed");

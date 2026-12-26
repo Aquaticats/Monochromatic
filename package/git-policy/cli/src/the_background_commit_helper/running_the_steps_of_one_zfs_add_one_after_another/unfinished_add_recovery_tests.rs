@@ -14,7 +14,10 @@ use super::super::unfinished_add_recovery_slots::{
     meetings_for,
     slot_inside,
 };
-use super::super::unfinished_add_attempts::settle_the_unfinished_adds_no_command_waits_for;
+use super::super::unfinished_add_attempts::{
+    settle_the_unfinished_adds_no_command_waits_for,
+    settle_the_unfinished_adds_with_nudge,
+};
 use super::{
     RecoveryEnd,
     recover_unfinished_adds_before_a_command,
@@ -485,5 +488,53 @@ fn a_command_inside_a_copied_slot_without_a_readable_record_is_refused() {
         unreadable.contains("copied Git administration"),
         "{unreadable}"
     );
+    remove(root.as_path());
+}
+/// A cut-off add whose process is gone nudges a sweep,
+/// and an add whose live claim is held does not.
+#[test]
+fn a_cut_off_add_nudges_a_sweep_and_a_live_add_does_not() {
+    let (root, common, slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-nudge");
+    let home: PathBuf = home_folder(common.as_path());
+    let mut nudged: Vec<String> = Vec::new();
+    let _lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudged.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert_eq!(
+        nudged.len(),
+        1,
+        "one sweep nudge for the cut-off add: {nudged:?}"
+    );
+    assert!(nudged[0].contains("topic"), "{nudged:?}");
+    let _removed: std::io::Result<()> = std::fs::remove_file(
+        home.join(
+            crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::attempt_name("topic"),
+        ),
+    );
+    let _kept: crate::converting_the_main_checkout::single_owner_claim::OwnerClaim =
+        match crate::converting_the_main_checkout::single_owner_claim::take_claim(
+            home.as_path(),
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix("topic").as_os_str(),
+        ) {
+            Ok(crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim)) => claim,
+            _other => panic!("the live claim is taken"),
+        };
+    let mut second: Vec<String> = Vec::new();
+    let _lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            second.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert!(second.is_empty(), "a live add is not nudged: {second:?}");
+    let _slot: &str = slot.to_str().unwrap_or("topic");
     remove(root.as_path());
 }
