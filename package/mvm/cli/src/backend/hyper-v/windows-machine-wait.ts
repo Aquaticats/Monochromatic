@@ -218,8 +218,11 @@ export async function waitForWindowsMachineDirect({
      */
     const wantedName = computerName
       ?.toLowerCase();
-    if ((look.kind === 'ready') && ((wantedName === undefined) || (look.computer.toLowerCase() === wantedName))) {
-      return look.computer;
+    if (look.kind === 'ready') {
+      const answeredName = look.computer.toLowerCase();
+      if ((wantedName === undefined) || (answeredName === wantedName)) {
+        return look.computer;
+      }
     }
     if (answer.status !== 0) {
       tagged({
