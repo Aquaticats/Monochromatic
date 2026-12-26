@@ -31,7 +31,7 @@ use std::path::Path;
 /// landed sweeps,
 /// then trashes.
 pub(crate) async fn free_space_awaiting<H: WorkHandlers + Sync + ?Sized>(
-    held: HeldClaims,
+    mut held: HeldClaims,
     work_dir: &Path,
     handlers: &H,
     deletions: Vec<Claimed>,
@@ -42,7 +42,7 @@ pub(crate) async fn free_space_awaiting<H: WorkHandlers + Sync + ?Sized>(
     housekeeping_has_started: &mut bool,
     left_for_a_later_round: &mut Vec<Claimed>,
 ) -> Option<HeldClaims> {
-    let mut held: HeldClaims = match delete_subvolumes_and_run_sweeps_awaiting(
+    held = match delete_subvolumes_and_run_sweeps_awaiting(
         held,
         work_dir,
         deletions,

@@ -394,7 +394,7 @@ fn a_zfs_add_clears_the_slots_swept_mark() {
         binding_words::Phase,
         fixture_zfs_binding_record::{a_registered_slot, publish_under, record_naming},
         lock_words::lock_file_bytes,
-        registration_home::{SWEPT_CUT_OFF_ADD_SUFFIX, home_folder, slot_of},
+        registration_home::{home_folder, slot_of},
     };
     let one = a_registered_slot("zfs-add-swept-mark");
     let admin = &one.registration;
