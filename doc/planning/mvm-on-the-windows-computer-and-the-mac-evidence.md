@@ -2741,7 +2741,8 @@ with a short `XDG_RUNTIME_DIR`:
 - `screenshot win-screen-no-net-wn <local png>` while that machine was stopped
   with `Stop-VM -TurnOff`:
   exit 1,
-  `machine win-screen-no-net-wn on host x13-win is not running (Hyper-V state Off), so there is no screen picture to save, and no file was written`,
+  the answer said `machine win-screen-no-net-wn on host x13-win is not running`
+  and named Hyper-V state `Off`,
   and no file was written.
 - `create --network none` for a Linux machine:
   exit 1 before anything was made,
@@ -2754,3 +2755,10 @@ with a short `XDG_RUNTIME_DIR`:
   3.2 s,
   where the same destroy of a machine still in its first start took 56.6 s
   before the switch to `Stop-VM -TurnOff` recorded in the earlier measure above.
+- After all own machines were destroyed,
+  the host held no `mvm-*` machine,
+  no note in `notes`,
+  no `mvm-*` scheduled task,
+  no PowerShell process whose command line named mvm's scripts,
+  and its root folders were `base`,
+  `notes` and winapp's folder.

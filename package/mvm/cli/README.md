@@ -131,7 +131,7 @@ What does not work yet,
 with the answer the command gives:
 
 - `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
-  `screenshots are taken only of guests on this machine (--backend libvirt): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
+  `screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
 - `mvm --backend windows-sandbox run-commit -- true` answers
   `mvm run-commit runs on the aws, beam, gcloud, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
 - `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
@@ -245,7 +245,8 @@ and Hyper-V gives each its own hardware address.
 A machine whose Windows never answers PowerShell Direct before the bound
 names what was waited for and keeps the thumbnail the host saved,
 and a cut-off create is cleaned by the next create of the same name.
-Without `--image windows` the Linux path changes in no way.
+Without `--image windows` the Linux path changes in no way,
+except that `--network none` is refused naming the base's missing hv_sock and file-copy paths.
 A person needs the Windows base made first on the same host,
 a host entry offering the `hyper-v` backend,
 and a short `XDG_RUNTIME_DIR` path so the kept SSH socket fits;
