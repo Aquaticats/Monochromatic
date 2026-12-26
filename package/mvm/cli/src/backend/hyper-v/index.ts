@@ -44,6 +44,7 @@ export {
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
 export { hyperVBaseOf, } from './base-image.ts';
+export { hashBaseOnHost, markReadOnlyOnHost, } from './base-image-host.ts';
 export {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
@@ -154,8 +155,20 @@ export {
 } from './windows-base-scripts.ts';
 export {
   HYPERV_WINDOWS_DIRECT_MILLISECONDS,
+  DIRECT_LOOK_MILLISECONDS,
   WINDOWS_BASE_COMPUTER_NAME,
-  listWindowsBaseCandidates,
+  WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS,
+  WINDOWS_DISC_RELEASE_BYTES,
+  WINDOWS_STALL_SECONDS,
+  keepStallPicture,
   makeWindowsBase,
+  parseWindowsDirectLook,
+  parseWindowsStallLines,
+  readHostFileBytes,
+  type WindowsDirectLook,
+  type WindowsStallLines,
+} from './windows-base-making.ts';
+export {
+  listWindowsBaseCandidates,
   windowsBaseOf,
 } from './windows-base.ts';

@@ -219,10 +219,29 @@ export function pressWindowsBootKeyScript({
 
 /**
  PowerShell that asks PowerShell Direct for an answer until a deadline, with
- the base's password read from standard input's first line, and answers
- `DIRECT_READY <computer name>`, `DIRECT_WAITING` or `VM_GONE`.
+ the base's password read from standard input's first line. It watches the
+ installation disk grow; once the disk passes the release threshold it empties
+ both disc drives and boots the hard disk first, so Setup's first reboot
+ cannot wait at a disc. When neither the disk grows nor PowerShell Direct
+ answers for the stall span, it saves a thumbnail picture of the machine and
+ says so, then answers so the maker can report what it waits for.
+
+ It prints one of `DIRECT_READY <computer name>`, `DIRECT_WAITING <disk bytes>`
+ or `VM_GONE`, and beside those `DISCS_RELEASED <disk bytes> <order>` or
+ `DISCS_FAILED <disk bytes>`, and `STALL_WAITING <seconds> <disk bytes>` with
+ `PICTURE <path>` or `PICTURE_FAILED <reason>`.
 
  @param machineId - Hyper-V identifier of the machine
+
+ @param diskPath - installation disk path on the host
+
+ @param picturePath - path the stall picture is saved at on the host
+
+ @param releaseAfterBytes - disk size past which the discs are emptied and
+ the disk boots first, zero to leave the discs alone
+
+ @param stallSeconds - seconds without disk growth or an answer before a
+ picture is taken, zero to never take one
 
  @param waitSeconds - how long this call may ask
 
@@ -230,14 +249,29 @@ export function pressWindowsBootKeyScript({
 
  @example
  ```ts
- const script = waitWindowsDirectScript({ machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123', waitSeconds: 300 });
+ const script = waitWindowsDirectScript({
+   diskPath: 'C:\\ProgramData\\mvm\\base\\mvm-windows-install\\disk.vhdx',
+   machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123',
+   picturePath: 'C:\\ProgramData\\mvm\\base\\mvm-windows-stall-1.png',
+   releaseAfterBytes: 1073741824,
+   stallSeconds: 90,
+   waitSeconds: 240,
+ });
  ```
  */
 export function waitWindowsDirectScript({
+  diskPath,
   machineId,
+  picturePath,
+  releaseAfterBytes,
+  stallSeconds,
   waitSeconds,
 }: {
+  readonly diskPath: string;
   readonly machineId: string;
+  readonly picturePath: string;
+  readonly releaseAfterBytes: number;
+  readonly stallSeconds: number;
   readonly waitSeconds: number;
 },): string {
   return [
@@ -247,22 +281,76 @@ export function waitWindowsDirectScript({
     '$mvmSec = ConvertTo-SecureString $mvmPw -AsPlainText -Force',
     `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellSingleQuoted(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
     `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
+    `$mvmDisk = ${powerShellSingleQuoted(diskPath,)}`,
+    `$mvmPicture = ${powerShellSingleQuoted(picturePath,)}`,
+    `$mvmReleaseAfter = ${String(releaseAfterBytes,)}`,
+    `$mvmStallSeconds = ${String(stallSeconds,)}`,
     `$mvmDeadline = (Get-Date).AddSeconds(${String(waitSeconds,)})`,
+    '$mvmLastSize = -1',
+    '$mvmLastChange = Get-Date',
+    '$mvmReleased = $false',
+    '$mvmPictured = $false',
     'while ((Get-Date) -lt $mvmDeadline) {',
     '  $mvmVm = Get-VM -Id $mvmId -ErrorAction SilentlyContinue',
     '  if ($null -eq $mvmVm) { Write-Output \'VM_GONE\'; exit 3 }',
-    '  if ($mvmVm.State -ne \'Running\') { Start-Sleep -Milliseconds 1000; continue }',
-    '  try {',
-    '    $mvmSession = New-PSSession -VMId $mvmId -Credential $mvmCred -ErrorAction Stop',
-    '    $mvmName = Invoke-Command -Session $mvmSession -ScriptBlock { $env:COMPUTERNAME } -ErrorAction Stop',
-    '    Remove-PSSession $mvmSession',
-    '    Write-Output ("DIRECT_READY " + $mvmName)',
-    '    exit 0',
-    '  } catch {',
-    '    Start-Sleep -Milliseconds 2000',
+    '  if ($mvmVm.State -eq \'Running\') {',
+    '    try {',
+    '      $mvmSession = New-PSSession -VMId $mvmId -Credential $mvmCred -ErrorAction Stop',
+    '      $mvmName = Invoke-Command -Session $mvmSession -ScriptBlock { $env:COMPUTERNAME } -ErrorAction Stop',
+    '      Remove-PSSession $mvmSession',
+    '      Write-Output ("DIRECT_READY " + $mvmName)',
+    '      exit 0',
+    '    } catch {',
+    '    }',
     '  }',
+    '  $mvmSize = -1',
+    '  try { $mvmSize = (Get-Item -LiteralPath $mvmDisk -ErrorAction Stop).Length } catch { }',
+    '  if ($mvmSize -ne $mvmLastSize) { $mvmLastSize = $mvmSize; $mvmLastChange = Get-Date }',
+    '  if ((-not $mvmReleased) -and ($mvmReleaseAfter -gt 0) -and ($mvmSize -gt $mvmReleaseAfter)) {',
+    '    $mvmReleased = $true',
+    '    try {',
+    '      $mvmDvds = @(Get-VMDvdDrive -VM $mvmVm -ErrorAction Stop)',
+    '      foreach ($mvmDvd in $mvmDvds) {',
+    '        Set-VMDvdDrive -VMDvdDrive $mvmDvd -Path $null -ErrorAction Stop',
+    '      }',
+    '      $mvmOrder = \'discs-empty\'',
+    '      try { Set-VMFirmware -VM $mvmVm -BootOrder (Get-VMHardDiskDrive -VM $mvmVm) -ErrorAction Stop; $mvmOrder = \'discs-empty-disk-first\' } catch { }',
+    '      Write-Output ("DISCS_RELEASED " + $mvmSize + " " + $mvmOrder)',
+    '    } catch {',
+    '      Write-Output ("DISCS_FAILED " + $mvmSize)',
+    '    }',
+    '  }',
+    '  if ((-not $mvmPictured) -and ($mvmStallSeconds -gt 0)) {',
+    '    $mvmIdle = ((Get-Date) - $mvmLastChange).TotalSeconds',
+    '    if ($mvmIdle -ge $mvmStallSeconds) {',
+    '      $mvmPictured = $true',
+    '      Write-Output ("STALL_WAITING " + [int]$mvmIdle + " " + $mvmSize)',
+    '      try {',
+    '        $mvmCs = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_ComputerSystem -Filter ("Name=\'" + $mvmId + "\'") -ErrorAction Stop',
+    '        $mvmVsms = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_VirtualSystemManagementService -ErrorAction Stop',
+    '        $mvmThumb = $mvmVsms.GetVirtualSystemThumbnailImage($mvmCs, 1024, 768)',
+    '        $mvmBytes = $null',
+    '        if ($mvmThumb -is [byte[]]) { $mvmBytes = $mvmThumb } elseif ($null -ne $mvmThumb.ThumbnailImage) { $mvmBytes = $mvmThumb.ThumbnailImage }',
+    '        if ($null -eq $mvmBytes) { throw \'the thumbnail call returned no picture\' }',
+    '        Add-Type -AssemblyName System.Drawing',
+    '        $mvmBmp = New-Object System.Drawing.Bitmap(1024, 768, [System.Drawing.Imaging.PixelFormat]::Format16bppRgb565)',
+    '        $mvmRect = New-Object System.Drawing.Rectangle(0, 0, 1024, 768)',
+    '        $mvmData = $mvmBmp.LockBits($mvmRect, [System.Drawing.Imaging.ImageLockMode]::WriteOnly, $mvmBmp.PixelFormat)',
+    '        [System.Runtime.InteropServices.Marshal]::Copy($mvmBytes, 4, $mvmData.Scan0, 1024 * 768 * 2)',
+    '        $mvmBmp.UnlockBits($mvmData)',
+    '        $mvmBmp.Save($mvmPicture, [System.Drawing.Imaging.ImageFormat]::Png)',
+    '        $mvmBmp.Dispose()',
+    '        Write-Output ("PICTURE " + $mvmPicture)',
+    '      } catch {',
+    '        Write-Output ("PICTURE_FAILED " + $_.Exception.Message)',
+    '      }',
+    '      Write-Output ("DIRECT_WAITING " + $mvmSize)',
+    '      exit 0',
+    '    }',
+    '  }',
+    '  Start-Sleep -Milliseconds 2000',
     '}',
-    'Write-Output \'DIRECT_WAITING\'',
+    'Write-Output ("DIRECT_WAITING " + $mvmLastSize)',
     '',
   ]
     .join('\n',);

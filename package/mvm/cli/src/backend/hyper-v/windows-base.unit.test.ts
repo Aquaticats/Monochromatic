@@ -1,8 +1,9 @@
 /**
  The Windows Hyper-V base: the answer file, the password made for each base,
  the host scripts that never carry it on a command line, the evaluation clock,
- and the maker against the shared ssh stand-in: made once, asked for without
- work, renewed after 30 days and refused after 180.
+ the stall picture and the disc release, and the maker against the shared ssh
+ stand-in: made once, asked for without work, renewed after 30 days, refused
+ after 180, and cleaned after a dead maker.
 
  The host programs are the stand-in `../hosts/fixture.ssh-stand-in.ts`; this
  test says what each stand-in answers and no claim about real Windows rests on
@@ -16,6 +17,7 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -83,12 +85,15 @@ const {
   baseFileNameAtWindows,
   downloadWindowsIsoScript,
   finishWindowsBaseScript,
+  hashBaseOnHost,
   installWindowsBaseScript,
   listWindowsBaseCandidates,
   makeWindowsBasePassword,
   parseWindowsBaseReadySize,
   parseWindowsCredentials,
+  parseWindowsDirectLook,
   parseWindowsInstallMachineId,
+  parseWindowsStallLines,
   pressWindowsBootKeyScript,
   shutdownWindowsGuestScript,
   storeWindowsBaseCredentialsScript,
@@ -120,22 +125,33 @@ const SSH_STAND_IN = join(
 const STAND_IN_ISO_BYTES = 'stand-in windows evaluation iso bytes\n';
 
 /**
+ Alias the stand-in world answers under.
+ */
+const HOST_ALIAS = 'win-host';
+
+/**
  Host entry the maker is asked for.
  */
 const HOST_ENTRY = {
-  alias: 'x13-win',
+  alias: HOST_ALIAS,
   backends: ['hyper-v',],
 } as const;
 
 /**
  Environment installed for every call of one case.
+
+ @param options - host root, ssh state folder and extra variables
+
+ @returns variables to set
  */
 function envOf({
+  extra,
   root,
   state,
 }: {
   readonly root: string;
   readonly state: string;
+  readonly extra?: Readonly<Record<string, string>>;
 },): Readonly<Record<string, string>> {
   return {
     [HOST_ROOT_FOLDER_ENV]: root,
@@ -148,7 +164,7 @@ function envOf({
       state,
       'hosts.jsonc',
     ),
-    MVM_FAKE_HOST_ALIAS: 'x13-win',
+    MVM_FAKE_HOST_ALIAS: HOST_ALIAS,
     MVM_FAKE_SCP_LOG: join(
       state,
       'scp-calls.log',
@@ -163,6 +179,7 @@ function envOf({
       SSH_STAND_IN,
     ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
+    ...(extra ?? {}),
   };
 }
 
@@ -211,6 +228,8 @@ async function withEnv<T>(
  @returns host root and ssh state folder
  */
 async function worldOf(options: {
+  readonly directMode?: string;
+  readonly hashDelayMs?: number;
   readonly windowsIsoSource?: string;
 } = {},): Promise<{
   readonly root: string;
@@ -248,7 +267,7 @@ async function worldOf(options: {
   await writeFile(
     join(
       state,
-      'x13-win.json',
+      `${HOST_ALIAS}.json`,
     ),
     JSON.stringify(options,),
   );
@@ -257,7 +276,7 @@ async function worldOf(options: {
       state,
       'hosts.jsonc',
     ),
-    JSON.stringify({ hosts: { 'x13-win': { backends: ['hyper-v',], }, }, },),
+    JSON.stringify({ hosts: { [HOST_ALIAS]: { backends: ['hyper-v',], }, }, },),
   );
   return {
     root,
@@ -312,13 +331,11 @@ await describe({
     it({
       name: 'names the base after its moment with its own prefix',
       fn: async () => {
-        expect(
-          baseFileNameAtWindows(new Date('2026-01-02T03:04:05.000Z',),),
-        ).toBe('windows-server-2025-eval-20260102T030405Z.vhdx',);
+        expect(baseFileNameAtWindows(new Date('2026-01-02T03:04:05.000Z',),),)
+          .toBe('windows-server-2025-eval-20260102T030405Z.vhdx',);
       },
       timeout: 60_000,
-    }),
-
+    },),
     it({
       name: 'joins the ISO and credentials paths under either separator',
       fn: async () => {
@@ -328,8 +345,7 @@ await describe({
           .toBe('C:/mvm/base/windows-credentials.json',);
       },
       timeout: 60_000,
-    }),
-
+    },),
     it({
       name: 'renews after 30 days and refuses after 180',
       fn: async () => {
@@ -351,7 +367,7 @@ await describe({
         },),).toContain('180',);
       },
       timeout: 60_000,
-    }),
+    },),
   ],
 });
 
@@ -364,15 +380,22 @@ await describe({
       fn: async () => {
         const password = makeWindowsBasePassword();
         expect(password,).toHaveLength(24,);
-        expect(password,).toMatch(/[A-Z]/,);
-        expect(password,).toMatch(/[a-z]/,);
-        expect(password,).toMatch(/[0-9]/,);
-        expect(password,).toMatch(/[-_]/,);
+        expect([...password].some(function upper(character,) {
+          return (character >= 'A') && (character <= 'Z');
+        },),).toBe(true,);
+        expect([...password].some(function lower(character,) {
+          return (character >= 'a') && (character <= 'z');
+        },),).toBe(true,);
+        expect([...password].some(function digit(character,) {
+          return (character >= '0') && (character <= '9');
+        },),).toBe(true,);
+        expect([...password].some(function symbol(character,) {
+          return (character === '-') || (character === '_');
+        },),).toBe(true,);
         expect(password,).not.toBe(makeWindowsBasePassword(),);
       },
       timeout: 60_000,
-    }),
-
+    },),
     it({
       name: 'parses the stored credentials and refuses damaged text',
       fn: async () => {
@@ -381,8 +404,7 @@ await describe({
         expect(parseWindowsCredentials('{"password":3}',),).toBe('',);
       },
       timeout: 60_000,
-    }),
-
+    },),
     it({
       name: 'never puts the password into a host command line',
       fn: async () => {
@@ -407,7 +429,11 @@ await describe({
             seconds: 20,
           },),
           waitWindowsDirectScript({
+            diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',
             machineId: '11111111-2222-3333-4444-555555555555',
+            picturePath: 'C:\\b\\stall.png',
+            releaseAfterBytes: 1_073_741_824,
+            stallSeconds: 90,
             waitSeconds: 30,
           },),
           shutdownWindowsGuestScript({
@@ -428,9 +454,11 @@ await describe({
         expect(scripts[4],).toContain('[Console]::In.ReadLine()',);
         expect(scripts[6],).toContain('[Console]::In.ReadLine()',);
         expect(scripts[6],).toContain('/inheritance:r',);
+        expect(scripts[6],).toContain('SYSTEM:F',);
+        expect(scripts[6],).not.toContain('Everyone',);
       },
       timeout: 60_000,
-    }),
+    },),
   ],
 });
 
@@ -454,8 +482,7 @@ await describe({
         expect(xml,).toContain('<Value>1</Value>',);
       },
       timeout: 60_000,
-    }),
-
+    },),
     it({
       name: 'packs the answer file into an ISO holding Autounattend.xml',
       fn: async () => {
@@ -471,7 +498,7 @@ await describe({
         expect(text,).toContain('Autounattend.xml',);
       },
       timeout: 60_000,
-    }),
+    },),
   ],
 });
 
@@ -490,8 +517,7 @@ await describe({
         expect(() => parseWindowsBaseReadySize('BASE_READY 0\n',),).toThrow('no byte count',);
       },
       timeout: 60_000,
-    }),
-
+    },),
     it({
       name: 'starts a generation 2 install machine with both DVDs before the disk',
       fn: async () => {
@@ -512,7 +538,53 @@ await describe({
         expect(script,).toContain('MACHINE_ID',);
       },
       timeout: 60_000,
-    }),
+    },),
+    it({
+      name: 'watches the disk, releases the discs and takes a thumbnail at a stall',
+      fn: async () => {
+        const script = waitWindowsDirectScript({
+          diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',
+          machineId: '11111111-2222-3333-4444-555555555555',
+          picturePath: 'C:\\b\\stall.png',
+          releaseAfterBytes: 1_073_741_824,
+          stallSeconds: 90,
+          waitSeconds: 240,
+        },);
+        expect(script,).toContain('Get-VMDvdDrive',);
+        expect(script,).toContain('Set-VMDvdDrive',);
+        expect(script,).toContain('-Path $null',);
+        expect(script,).toContain('Set-VMFirmware',);
+        expect(script,).toContain('DISCS_RELEASED',);
+        expect(script,).toContain('GetVirtualSystemThumbnailImage',);
+        expect(script,).toContain('Format16bppRgb565',);
+        expect(script,).toContain('STALL_WAITING',);
+        expect(script,).toContain('PICTURE ',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'parses looks, stalls, pictures and released discs',
+      fn: async () => {
+        expect(parseWindowsDirectLook('DIRECT_READY MVM-WIN-BASE\n',),)
+          .toEqual({ computer: 'MVM-WIN-BASE', kind: 'ready', },);
+        expect(parseWindowsDirectLook('DIRECT_WAITING 4096\n',),)
+          .toEqual({ diskBytes: 4096, kind: 'waiting', },);
+        expect(parseWindowsDirectLook('VM_GONE\n',),)
+          .toEqual({ kind: 'gone', },);
+        expect(parseWindowsStallLines('STALL_WAITING 95 1234\nPICTURE C:\\b\\stall.png\nDISCS_RELEASED 2147483648 discs-empty-disk-first\n',),)
+          .toEqual({
+            discsReleased: 'discs-empty-disk-first',
+            picturePath: 'C:\\b\\stall.png',
+            stallDiskBytes: 1234,
+            stallSeconds: 95,
+          },);
+        expect(parseWindowsStallLines('DISCS_FAILED 2147483648\n',),)
+          .toEqual({ discsFailed: true, },);
+        expect(parseWindowsStallLines('PICTURE_FAILED no picture\n',),)
+          .toEqual({ pictureFailed: 'no picture', },);
+      },
+      timeout: 60_000,
+    },),
   ],
 });
 
@@ -525,7 +597,7 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'makes a base once, keeps the ISO, then answers without work',
+      name: 'makes a base once, keeps the ISO and closes the credentials file, then answers without work',
       fn: async () => {
         const source = await isoSource();
         const {
@@ -547,7 +619,7 @@ await describe({
               onLine: function ignore() {},
             },);
             expect(first,).toContain('windows-server-2025-eval-',);
-            expect(first,).toMatch(/\.vhdx$/,);
+            expect(first.endsWith('.vhdx',),).toBe(true,);
             const entries = await readdir(baseFolder,);
             expect(entries.filter(function disk(name,) {
               return name.endsWith('.vhdx',);
@@ -557,25 +629,40 @@ await describe({
             const record = JSON.parse(await readFile(`${first}.json`, 'utf8',),) as { sha256: string; size: number; madeAt: string; };
             expect(record.sha256,).toHaveLength(64,);
             expect(record.size,).toBeGreaterThan(0,);
-            const password = parseWindowsCredentials(await readFile(
-              join(
-                baseFolder,
-                'windows-credentials.json',
-              ),
-              'utf8',
-            ),);
-            expect(password,).toHaveLength(24,);
+            /**
+             Path of the credentials file in the base folder.
+             */
+            const credentialsPath = join(
+              baseFolder,
+              'windows-credentials.json',
+            );
+            expect(parseWindowsCredentials(await readFile(credentialsPath, 'utf8',),),)
+              .toHaveLength(24,);
+            /**
+             File mode of the credentials file, which the stand-in mirrors
+             from the script's icacls arguments.
+             */
+            const mode = (await stat(credentialsPath,)).mode & 0o777;
+            expect(mode,).toBe(0o600,);
+            /**
+             What the stand-in read out of the script's access rules.
+             */
+            const acl = JSON.parse(await readFile(`${credentialsPath}.acl`, 'utf8',),) as { closed: boolean; grants: readonly string[]; };
+            expect(acl.closed,).toBe(true,);
+            expect(acl.grants,).toEqual([
+              'current account',
+              'SYSTEM',
+            ],);
             const second = await windowsBaseOf({
               host: HOST_ENTRY,
               onLine: function ignore() {},
             },);
             expect(second,).toBe(first,);
-      },
-    );
+          },
+        );
       },
       timeout: 60_000,
-    }),
-
+    },),
     it({
       name: 'renews a base older than 30 days and removes the old disk',
       fn: async () => {
@@ -613,12 +700,11 @@ await describe({
             },);
             expect(disks,).toEqual([fileNameOf(second,),],);
             expect(entries,).toContain('windows-server-2025-eval.iso',);
-      },
-    );
+          },
+        );
       },
       timeout: 60_000,
-    }),
-
+    },),
     it({
       name: 'refuses a base whose 180-day evaluation clock ran out',
       fn: async () => {
@@ -645,12 +731,161 @@ await describe({
               host: HOST_ENTRY,
               onLine: function ignore() {},
             },),).rejects.toThrow('has run out',);
-      },
-    );
+          },
+        );
       },
       timeout: 60_000,
-    }),
-
+    },),
+    it({
+      name: 'clears a dead maker half-made base before making one',
+      fn: async () => {
+        const source = await isoSource();
+        const {
+          root,
+          state,
+        } = await worldOf({ windowsIsoSource: source, },);
+        const baseFolder = join(
+          root,
+          HYPERV_BASE_FOLDER_NAME,
+        );
+        /**
+         Name of the half-made base an earlier dead maker left.
+         */
+        const deadName = 'windows-server-2025-eval-20260101T000000Z.vhdx';
+        await writeFile(
+          join(
+            baseFolder,
+            deadName,
+          ),
+          'half-made windows base bytes\n',
+        );
+        await writeFile(
+          join(
+            baseFolder,
+            'making.json',
+          ),
+          JSON.stringify({
+            fileName: deadName,
+            startedAt: '2026-01-01T00:00:00.000Z',
+          },),
+        );
+        await withEnv(
+          envOf({
+            root,
+            state,
+          },),
+          async () => {
+            const lines: string[] = [];
+            const made = await windowsBaseOf({
+              host: HOST_ENTRY,
+              onLine: function collect(line,) {
+                lines.push(line,);
+              },
+            },);
+            expect(made,).toContain('windows-server-2025-eval-',);
+            expect(made,).not.toContain('20260101T000000Z',);
+            const entries = await readdir(baseFolder,);
+            expect(entries.filter(function disk(name,) {
+              return name.endsWith('.vhdx',);
+            },),).toEqual([fileNameOf(made,),],);
+            expect(entries,).not.toContain('making.json',);
+            expect(lines.some(function cleared(line,) {
+              return line.includes('clearing the half-made Hyper-V base',);
+            },),).toBe(true,);
+          },
+        );
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'names a stall and keeps its thumbnail picture',
+      fn: async () => {
+        const source = await isoSource();
+        const {
+          root,
+          state,
+        } = await worldOf({
+          directMode: 'stall-once',
+          windowsIsoSource: source,
+        },);
+        await withEnv(
+          envOf({
+            root,
+            state,
+          },),
+          async () => {
+            const lines: string[] = [];
+            await windowsBaseOf({
+              host: HOST_ENTRY,
+              onLine: function collect(line,) {
+                lines.push(line,);
+              },
+            },);
+            /**
+             Line that names the stall and the kept picture.
+             */
+            const stallLine = lines.find(function stalled(line,) {
+              return line.includes('has not grown and PowerShell Direct has not answered',);
+            },);
+            expect(stallLine,).toBeDefined();
+            expect(stallLine,).toContain('for 95 s',);
+            /**
+             Part after the saved at marker.
+             */
+            const savedAt = (stallLine ?? '').split('thumbnail of the machine saved at ',)[1] ?? '';
+            expect(savedAt.endsWith('.png',),).toBe(true,);
+            expect(await readFile(savedAt, 'utf8',),)
+              .toBe('stand-in stall picture bytes',);
+          },
+        );
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'says when the discs were released and when that failed',
+      fn: async () => {
+        const source = await isoSource();
+        const ready = await worldOf({
+          directMode: 'discs-ready',
+          windowsIsoSource: source,
+        },);
+        await withEnv(
+          envOf(ready,),
+          async () => {
+            const lines: string[] = [];
+            await windowsBaseOf({
+              host: HOST_ENTRY,
+              onLine: function collect(line,) {
+                lines.push(line,);
+              },
+            },);
+            expect(lines.some(function released(line,) {
+              return line.includes('emptied the discs and set the boot order to discs-empty-disk-first',);
+            },),).toBe(true,);
+          },
+        );
+        const failed = await worldOf({
+          directMode: 'discs-failed',
+          windowsIsoSource: source,
+        },);
+        await withEnv(
+          envOf(failed,),
+          async () => {
+            const lines: string[] = [];
+            await windowsBaseOf({
+              host: HOST_ENTRY,
+              onLine: function collect(line,) {
+                lines.push(line,);
+              },
+            },);
+            expect(lines.some(function failedLine(line,) {
+              return line.includes('could not empty the discs or change the boot order',);
+            },),).toBe(true,);
+          },
+        );
+      },
+      timeout: 60_000,
+    },),
     it({
       name: 'leaves no base and names the ISO when the host cannot download it',
       fn: async () => {
@@ -677,12 +912,11 @@ await describe({
               return name.endsWith('.vhdx',);
             },),).toEqual([],);
             expect(entries,).toContain('making.json',);
-      },
-    );
+          },
+        );
       },
       timeout: 60_000,
-    }),
-
+    },),
     it({
       name: 'ignores Linux bases in the same folder',
       fn: async () => {
@@ -723,7 +957,7 @@ await describe({
           },),
           async () => {
             const listed = await listWindowsBaseCandidates({
-              alias: 'x13-win',
+              alias: HOST_ALIAS,
               folder: join(
                 root,
                 HYPERV_BASE_FOLDER_NAME,
@@ -737,11 +971,57 @@ await describe({
             expect(made,).toContain('windows-server-2025-eval-',);
             const entries = await readdir(baseFolder,);
             expect(entries,).toContain(linuxDisk,);
-      },
-    );
+          },
+        );
       },
       timeout: 60_000,
-    }),
+    },),
+  ],
+});
+
+await describe({
+  name: 'hashing a base on the host',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'answers a slow host when given its own time bound and not without',
+      fn: async () => {
+        const {
+          root,
+          state,
+        } = await worldOf({ hashDelayMs: 700, },);
+        /**
+         Disk file standing in the host root.
+         */
+        const file = join(
+          root,
+          'base.vhdx',
+        );
+        await writeFile(
+          file,
+          'base disk bytes\n',
+        );
+        await withEnv(
+          envOf({
+            extra: { MVM_HOST_COMMAND_TIMEOUT_MS: '300', },
+            root,
+            state,
+          },),
+          async () => {
+            await expect(hashBaseOnHost({
+              alias: HOST_ALIAS,
+              deadlineMs: 5_000,
+              file,
+            },),).resolves.toHaveLength(64,);
+            await expect(hashBaseOnHost({
+              alias: HOST_ALIAS,
+              file,
+            },),).rejects.toThrow('did not answer',);
+          },
+        );
+      },
+      timeout: 60_000,
+    },),
   ],
 });
 

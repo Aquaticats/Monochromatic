@@ -8,7 +8,15 @@
 
 import { randomInt, } from 'node:crypto';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { HYPERV_BASE_MAX_AGE_DAYS, } from './base-image-facts.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Constants
 
@@ -252,7 +260,7 @@ export function makeWindowsBasePassword(): string {
     /**
      Whether the password already holds a character of this class.
      */
-    const holds = chosen.some(function inGroup(box,) {
+    const holds = chosen.some(function inGroup(box: { readonly character: string; },) {
       return group.includes(box.character,);
     },);
     if (holds)
@@ -271,15 +279,24 @@ export function makeWindowsBasePassword(): string {
      Partner position to swap with.
      */
     const partner = randomInt(index + 1,);
+    /**
+     Box at the current position.
+     */
     const left = chosen.at(index,);
+    /**
+     Box at the partner position.
+     */
     const right = chosen.at(partner,);
     if ((left === undefined) || (right === undefined))
       throw new Error('a password shuffle index fell outside its array',);
+    /**
+     Character held aside while the two swap.
+     */
     const swap = left.character;
     left.character = right.character;
     right.character = swap;
   }
-  return chosen.map(function characterOf(box,) {
+  return chosen.map(function characterOf(box: { readonly character: string; },) {
     return box.character;
   },)
     .join('',);
@@ -309,7 +326,12 @@ export function parseWindowsCredentials(text: string,): string {
     try {
       return JSON.parse(text,);
     }
-    catch {
+    catch (error: unknown) {
+      tagged({
+        tag: parseWindowsCredentials.name,
+        l,
+      },)
+        .debug(`the credentials file does not parse: ${caughtValueText(error,)}`,);
       return undefined;
     }
   })();

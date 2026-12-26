@@ -230,6 +230,8 @@ type AliasWorld = {
   readonly startFails?: string;
   readonly tasksLeftOnCutOff?: boolean;
   readonly windowsIsoSource?: string;
+  readonly hashDelayMs?: number;
+  readonly directMode?: string;
 };
 
 /**
@@ -358,6 +360,8 @@ async function readWorld({
       ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
       ...((typeof parsed.windowsIsoSource) === 'string' ? { windowsIsoSource: parsed.windowsIsoSource, } : {}),
+      ...((typeof parsed.hashDelayMs) === 'number' ? { hashDelayMs: parsed.hashDelayMs, } : {}),
+      ...((typeof parsed.directMode) === 'string' ? { directMode: parsed.directMode, } : {}),
       ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
@@ -1278,13 +1282,111 @@ async function runPowerShellScript({
       return {
         status: 0,
         stderr: '',
-        stdout: 'DIRECT_WAITING\n',
+        stdout: 'DIRECT_WAITING 0\n',
+      };
+    /**
+     Alias world this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if (world.directMode === 'stall-once') {
+      /**
+       Marker file counting how many looks happened.
+       */
+      const counterPath = join(
+        home,
+        'windows-direct-calls.txt',
+      );
+      /**
+       Whether an earlier look already ran.
+       */
+      const seen = (await (async function counter(): Promise<boolean> {
+        try {
+          return (await readFile(
+            counterPath,
+            'utf8',
+          )).trim() !== '';
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+          return false;
+        }
+      })());
+      if (!seen) {
+        await writeFile(
+          counterPath,
+          '1\n',
+        );
+        /**
+         Picture path the wait script names.
+         */
+        const picturePath = quotedAfter({
+          marker: '$mvmPicture = ',
+          script,
+        },);
+        await writeFile(
+          picturePath,
+          'stand-in stall picture bytes',
+        );
+        return {
+          status: 0,
+          stderr: '',
+          stdout: `STALL_WAITING 95 1234\nPICTURE ${picturePath}\nDIRECT_WAITING 1234\n`,
+        };
+      }
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'DIRECT_READY windows-stand-in\n',
+      };
+    }
+    if (world.directMode === 'discs-ready')
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'DISCS_RELEASED 2147483648 discs-empty-disk-first\nDIRECT_READY windows-stand-in\n',
+      };
+    if (world.directMode === 'discs-failed')
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'DISCS_FAILED 2147483648\nDIRECT_READY windows-stand-in\n',
       };
     return {
       status: 0,
       stderr: '',
       stdout: 'DIRECT_READY windows-stand-in\n',
     };
+  }
+  if (script.includes('# mvm-host-read-binary',)) {
+    /**
+     File path the script names.
+     */
+    const path = quotedAfter({
+      marker: 'ReadAllBytes(',
+      script,
+    },);
+    try {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: (await readFile(path,)).toString('base64',),
+      };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
   }
   if (script.includes('# mvm-windows-shutdown',)) {
     await readAllStdin();
@@ -1368,6 +1470,25 @@ async function runPowerShellScript({
     await writeFile(
       path,
       JSON.stringify({ password: password.split('\n',)[0] ?? '', },),
+    );
+    /**
+     Whether the script closes the file to other accounts.
+     */
+    const closed = script.includes('/inheritance:r',)
+      && script.includes('/grant:r',)
+      && script.includes('SYSTEM:F',)
+      && (!script.includes('Everyone',))
+      && (!script.includes('Users:',));
+    await writeFile(
+      `${path}.acl`,
+      JSON.stringify({
+        closed,
+        grants: closed ? ['current account', 'SYSTEM'] : ['inherited'],
+      },),
+    );
+    await chmod(
+      path,
+      closed ? 0o600 : 0o644,
     );
     return {
       status: 0,
@@ -1573,6 +1694,8 @@ async function runPowerShellScript({
         stdout: 'F'.repeat(64,),
       };
     }
+    if ((world.hashDelayMs ?? 0) > 0)
+      await delay(world.hashDelayMs ?? 0,);
     return {
       status: 0,
       stderr: '',
