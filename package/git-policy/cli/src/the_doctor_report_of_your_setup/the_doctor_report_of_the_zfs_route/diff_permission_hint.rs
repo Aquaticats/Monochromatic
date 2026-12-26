@@ -16,6 +16,11 @@ use super::check_outcome::{
     hint,
     pass,
 };
+use super::delegation_checks_grant_commands::allow_command;
+use super::delegation_checks_permissions::{
+    GrantPlace,
+    RequiredGrant,
+};
 use super::delegation_reply::{
     DelegationFacts,
     Inheritance,
@@ -37,8 +42,14 @@ pub fn check_diff_permission(facts: &DelegationFacts) -> CheckOutcome {
             ));
         }
     }
+    let command: String = allow_command(
+        &RequiredGrant {
+            place: GrantPlace::Checkout,
+            permission: "diff",
+        },
+        facts,
+    );
     return hint(format!(
-        "the account cannot ask the pool for the difference between two snapshots, so each ZFS add walks all folders; grant it with `zfs allow -l -u {} diff {}`",
-        facts.account, facts.checkout_dataset
+        "the account cannot ask the pool for the difference between two snapshots, so each ZFS add walks all folders; grant it with `{command}`"
     ));
 }
