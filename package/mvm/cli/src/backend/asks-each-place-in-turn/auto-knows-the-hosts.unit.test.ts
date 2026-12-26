@@ -1378,7 +1378,7 @@ await describe({
         expect(chain.beam.created,).toHaveLength(0,);
         expect(chain.gcloud.created,).toHaveLength(0,);
         const record = await records.read('win-screen-1',);
-        const absent = (typeof record,) === 'symbol';
+        const absent = (typeof record) === 'symbol';
         expect(absent ? undefined : {
           host: record.host,
           provider: record.provider,
@@ -1411,7 +1411,7 @@ await describe({
       },
       timeout: 60_000,
     },),
-    ...(([
+    ...([
       {
         label: 'a host that does not answer',
         notesNamed: async function off() {
