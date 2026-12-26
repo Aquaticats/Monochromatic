@@ -2027,6 +2027,39 @@ after 1df12fa7eb5:
   `macos-helper`,
   `windows-starter` and `notes.json`.
 
+## Latest verification, 2026-12-26
+
+- Cut-off create red proof,
+  commit 719339b8bf4,
+  on a rented machine with the Windows stand-in host bounds at 30000 ms:
+  `[FAIL] Error: cleans what a cut-off create left, including a live starter, before making the next one of the same name ... AssertionError: expected true to equal false @utm-windows.unit.test.ts:438 expect(await pathStands(oldFolder,),).toBe(false,)`.
+  The repair restored in ffdbc179b93 makes it pass.
+- Answer word refusal:
+  `folderStands` and `recordedProcessAlive` now throw naming the question,
+  status and word when the host answers neither allowed word;
+  the Windows test `refuses a host answer word that is neither allowed word` covers it.
+- Final rented-machine run at 4f65e52c271:
+  `//package/mvm/cli:build` BUILD=0,
+  `lint.types` TYPES=0,
+  `lint` LINT=0 (0 warnings,
+  0 errors),
+  `buildAndTest` on all `src/backend/utm/*.unit.test.ts` TESTS=0 (utm-base 11,
+  utm-macos-keys-and-delete-after 7,
+  utm-macos 4,
+  utm 25,
+  utm-windows 10).
+- Final Mac run after the maker-record ordering change,
+  commit 4f65e52c271:
+  create win-last 29.5 s,
+  exec `Write-Output "last-out ü"` 2.1 s printing the text,
+  destroy 7.7 s,
+  list printed `no VMs found`;
+  notes empty,
+  no starter/QEMU/helper process,
+  only base,
+  macos-helper,
+  windows-starter and notes.json under `/Volumes/MacData/mvm`.
+
 ## Real run of the Hyper-V backend on 2026-12-26
 
 **Written by Claude**,
