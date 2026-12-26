@@ -369,6 +369,8 @@ function startedProgramOf({
   readonly standInSsh: string;
 }): StartedProgram {
   if (raw.kind === 'exec') {
+    if (raw.name.startsWith('/',))
+      throw new Error(`unlisted absolute program start ${raw.name} with ${raw.args.join(' ',)}`,);
     if (raw.name === 'gcloud')
       return { program: 'gcloud', purpose: GCLOUD_PURPOSE, why: GCLOUD_PURPOSE, };
     if (raw.name === 'git') {
@@ -395,6 +397,12 @@ function startedProgramOf({
    Script this Node process runs.
    */
   const script = raw.args[0] ?? '';
+  if (script.startsWith('/',)
+    && (script !== standInGcloud)
+    && (script !== standInSsh)
+    && (script !== CLI_PATH)
+    && (!script.endsWith('/package/mvm/cli/src/cli.ts',)))
+    throw new Error(`unlisted absolute program start ${script} with ${raw.args.slice(1,).join(' ',)}`,);
   if (script.endsWith('/package/mvm/cli/src/cli.ts',) || script === CLI_PATH) {
     if (raw.args.includes('--internal-iap-tunnel',)) {
       /**
@@ -727,8 +735,12 @@ function storedImageRecord() {
  What one whole run-commit started and left behind.
  */
 type WholeRun = {
+  readonly createdInstances: readonly string[];
+  readonly deletedInstances: readonly string[];
   readonly ledger: readonly StartedProgram[];
   readonly result: Awaited<ReturnType<typeof runCli>>;
+  readonly worldInstances: readonly string[];
+  readonly worldDisks: readonly string[];
 };
 
 /**
@@ -800,6 +812,14 @@ async function runWhole({
   async function writeWorld(): Promise<void> {
     await writeFile(join(state, 'world.json',), JSON.stringify(world,),);
   }
+  /**
+   Names of instances this run created through HTTPS.
+   */
+  const createdInstances: string[] = [];
+  /**
+   Names of instances this run deleted through HTTPS.
+   */
+  const deletedInstances: string[] = [];
   /**
    HTTPS configuration and stand-in gcloud of this case.
    */
@@ -962,11 +982,11 @@ async function runWhole({
         answerJson({ body: { name: REGION, quotas: [], }, response, },);
         return;
       }
-      answerJson({
-        body: { error: { code: 404, message: `the stand-in does not answer GET ${path}`, }, },
+      httpsWrites.handler(
+        request,
         response,
-        status: 404,
-      },);
+        url,
+      );
       return;
     }
     /**
@@ -985,6 +1005,7 @@ async function runWhole({
       && (!world.instances.some(function same(instance,) {
         return instance.name === bodyName;
       },))) {
+      createdInstances.push(bodyName,);
       world.instances.push({
         id: INSTANCE_ID,
         labels: { mvm: 'true', },
@@ -999,6 +1020,7 @@ async function runWhole({
        Name of the deleted instance.
        */
       const name = decodeURIComponent(path.split('/instances/')[1] ?? '',);
+      deletedInstances.push(name,);
       world.instances.splice(
         0,
         world.instances.length,
@@ -1112,6 +1134,18 @@ async function runWhole({
     name: 'systemd-run',
     target: '/usr/bin/false',
   },);
+  await writeWrapper({
+    name: 'ssh-keygen',
+    target: '/usr/bin/ssh-keygen',
+  },);
+  await writeWrapper({
+    name: 'ssh',
+    target: '/usr/bin/ssh',
+  },);
+  await writeWrapper({
+    name: 'scp',
+    target: '/usr/bin/scp',
+  },);
   /**
    Short runtime folder holding the kept connection's socket.
    */
@@ -1191,8 +1225,14 @@ async function runWhole({
       },);
     },);
     return {
+      createdInstances,
+      deletedInstances,
       ledger,
       result,
+      worldDisks: [...httpsWrites.state.disks.keys()],
+      worldInstances: world.instances.map(function nameOf(instance,) {
+        return instance.name;
+      },),
     };
   }
 }
@@ -1276,6 +1316,11 @@ await describe({
           throw new Error(`the large run exited ${String(large.result.exitCode,)}: ${large.result.stderr}`,);
         expect(large.result.exitCode,).toBe(0,);
         for (const run of [small, large,]) {
+          expect(run.createdInstances.length,).toBeGreaterThan(0,);
+          for (const created of run.createdInstances)
+            expect(run.deletedInstances,).toContain(created,);
+          expect(run.worldInstances,).toEqual([],);
+          expect(run.worldDisks,).toEqual([],);
           /**
            Starts of gcloud, with what each was for.
            */
