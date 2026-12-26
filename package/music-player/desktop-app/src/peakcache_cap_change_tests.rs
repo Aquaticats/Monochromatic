@@ -151,7 +151,9 @@ fn fixture(tag: &str) -> Fixture {
     )
     .expect("the seeded cache opens");
     let opened = library
-        .unlock(&rows, KeystoreAnswer::Opened(SEED_SECRET), &mut |_| return None)
+        .unlock(&rows, KeystoreAnswer::Opened(SEED_SECRET), &mut |_| {
+            return None;
+        })
         .expect("the seeded cache unlocks");
     assert_eq!(opened.opened, truepeak_core::PrivacyCacheOpened::Keystore);
     // What:     Seed one measurement per track under the page's clusters.
@@ -251,9 +253,7 @@ fn a_higher_cap_schedules_a_preload_again_and_keeps_held_gains() {
     let held = fixture.actor.gains.entry_count();
     let reader = fixture.actor.gains.reader();
     let higher: usize = OPENING_CAP * 2;
-    fixture
-        .actor
-        .set_memory_cap(higher, higher / 4);
+    fixture.actor.set_memory_cap(higher, higher / 4);
     assert_eq!(fixture.actor.memory_cap, higher);
     assert_eq!(
         fixture
@@ -310,9 +310,7 @@ fn a_lower_cap_evicts_at_once_and_starts_no_preload() {
         Some(fixture.paths[0].clone()),
         vec![fixture.paths[1].clone()],
     );
-    fixture
-        .actor
-        .set_memory_cap(lower, lower / 4);
+    fixture.actor.set_memory_cap(lower, lower / 4);
     assert_eq!(fixture.actor.memory_cap, lower);
     assert_eq!(
         fixture
@@ -391,9 +389,7 @@ fn a_lower_cap_evicts_non_startable_entries_and_keeps_the_open_page() {
     }
     fixture.actor.gains.record_batch(&batch);
     assert_eq!(fixture.actor.gains.entry_count(), capacity_after + 25);
-    fixture
-        .actor
-        .set_memory_cap(lower, lower / 4);
+    fixture.actor.set_memory_cap(lower, lower / 4);
     assert_eq!(
         fixture.actor.gains.entry_count(),
         capacity_after,
@@ -415,9 +411,7 @@ fn a_locked_cache_takes_a_new_cap_and_starts_no_preload() {
     seed_table_and_preload_state(&mut fixture);
     fixture.actor.unlocked = false;
     let higher: usize = OPENING_CAP * 2;
-    fixture
-        .actor
-        .set_memory_cap(higher, higher / 4);
+    fixture.actor.set_memory_cap(higher, higher / 4);
     assert_eq!(fixture.actor.memory_cap, higher);
     assert_eq!(
         fixture
@@ -488,13 +482,9 @@ fn a_chosen_limit_opens_the_cache_under_the_chosen_cap() {
     // ```ts
     // const library = openLibrary(cacheDir, false, identity, chosen, transient);
     // ```
-    let library = super::run::open_library(
-        Some(dir.join("chosen-cache")),
-        identity,
-        chosen,
-        transient,
-    )
-    .expect("the library opens at the chosen cap");
+    let library =
+        super::run::open_library(Some(dir.join("chosen-cache")), identity, chosen, transient)
+            .expect("the library opens at the chosen cap");
     assert_eq!(
         library.resident_cap(),
         chosen,
@@ -507,11 +497,8 @@ fn a_chosen_limit_opens_the_cache_under_the_chosen_cap() {
     // ```ts
     // const [, , gains] = spawn(Some(cacheDir), Some(SEED_SECRET), Some(1));
     // ```
-    let (_read_tx, _write_tx, gains) = super::spawn(
-        Some(dir.join("actor-cache")),
-        Some(SEED_SECRET),
-        Some(1),
-    );
+    let (_read_tx, _write_tx, gains) =
+        super::spawn(Some(dir.join("actor-cache")), Some(SEED_SECRET), Some(1));
     assert_eq!(
         gains.entry_capacity(),
         truepeak_core::cache_budget::split(chosen).gain_table / 13,
@@ -524,14 +511,12 @@ fn a_chosen_limit_opens_the_cache_under_the_chosen_cap() {
     // ```ts
     // const [, , autoGains] = spawn(Some(autoCacheDir), Some(SEED_SECRET), None);
     // ```
-    let (_auto_read, _auto_write, auto_gains) = super::spawn(
-        Some(dir.join("auto-cache")),
-        Some(SEED_SECRET),
-        None,
-    );
+    let (_auto_read, _auto_write, auto_gains) =
+        super::spawn(Some(dir.join("auto-cache")), Some(SEED_SECRET), None);
     assert_eq!(
         auto_gains.entry_capacity(),
-        truepeak_core::cache_budget::split(truepeak_core::cache_budget::automatic_cap()).gain_table / 13,
+        truepeak_core::cache_budget::split(truepeak_core::cache_budget::automatic_cap()).gain_table
+            / 13,
         "Automatic opens at the automatic cap"
     );
 }
@@ -603,13 +588,15 @@ fn a_raise_after_a_lower_limit_holds_again_what_fits_with_startable_tracks_first
         );
         library.save().expect("the solo measurement saves");
     }
-    fixture.actor.add_page_listing(vec![crate::peakcache::pages::PageListingChunk {
-        identity: "folder:Solo".to_string(),
-        rows: vec![crate::peakcache::pages::PageListingRow {
-            path: solo.clone(),
-            listed: solo_listed,
-        }],
-    }]);
+    fixture
+        .actor
+        .add_page_listing(vec![crate::peakcache::pages::PageListingChunk {
+            identity: "folder:Solo".to_string(),
+            rows: vec![crate::peakcache::pages::PageListingRow {
+                path: solo.clone(),
+                listed: solo_listed,
+            }],
+        }]);
     let all_paths: Vec<PathBuf> = fixture
         .paths
         .iter()
@@ -622,19 +609,15 @@ fn a_raise_after_a_lower_limit_holds_again_what_fits_with_startable_tracks_first
     }
     let current = solo.clone();
     let visible = fixture.paths[0].clone();
-    fixture.actor.set_startable_tracks(
-        Some(current.clone()),
-        None,
-        vec![visible.clone()],
-    );
+    fixture
+        .actor
+        .set_startable_tracks(Some(current.clone()), None, vec![visible.clone()]);
     fixture.actor.gain_fill.preload_ran = true;
     fixture.actor.gain_fill.preload_pending = false;
     fixture.actor.gain_fill.library_done = true;
     fixture.actor.gain_fill.library_page = fixture.actor.pages.page_count();
     fixture.actor.gain_fill.library_row = 0;
-    fixture
-        .actor
-        .set_memory_cap(lower_cap, lower_cap / 4);
+    fixture.actor.set_memory_cap(lower_cap, lower_cap / 4);
     assert_eq!(
         fixture.actor.gains.entry_count(),
         1,
@@ -671,9 +654,7 @@ fn a_raise_after_a_lower_limit_holds_again_what_fits_with_startable_tracks_first
         })
         .cloned()
         .expect("the lower limit evicted a library-only track");
-    fixture
-        .actor
-        .set_memory_cap(higher_cap, higher_cap / 4);
+    fixture.actor.set_memory_cap(higher_cap, higher_cap / 4);
     assert!(
         fixture.actor.gain_fill.preload_pending,
         "the raise schedules the preload"
@@ -708,7 +689,10 @@ fn a_raise_after_a_lower_limit_holds_again_what_fits_with_startable_tracks_first
     while fixture.actor.gain_fill_wants_work() {
         fixture.actor.run_gain_fill_slice();
         slices += 1;
-        assert!(slices < 100, "the rest of the fill finishes in a few slices");
+        assert!(
+            slices < 100,
+            "the rest of the fill finishes in a few slices"
+        );
     }
     for path in &all_paths {
         assert!(
@@ -744,9 +728,7 @@ fn a_limit_change_while_locked_keeps_the_pending_preload_for_the_unlock() {
     fixture.actor.gain_fill.preload_pending = true;
     fixture.actor.gain_fill.preload_ran = false;
     let higher_cap: usize = OPENING_CAP * 2;
-    fixture
-        .actor
-        .set_memory_cap(higher_cap, higher_cap / 4);
+    fixture.actor.set_memory_cap(higher_cap, higher_cap / 4);
     assert!(
         fixture.actor.gain_fill.preload_pending,
         "a locked cap change keeps the pending preload for the unlock"
@@ -777,7 +759,10 @@ fn a_limit_change_while_locked_keeps_the_pending_preload_for_the_unlock() {
     {
         fixture.actor.run_gain_fill_slice();
         priority_guard += 1;
-        assert!(priority_guard < 100, "the priority fill finishes in a few slices");
+        assert!(
+            priority_guard < 100,
+            "the priority fill finishes in a few slices"
+        );
     }
     assert!(
         fixture.actor.preload_wants_work(),
@@ -826,9 +811,7 @@ fn a_raise_while_locked_runs_the_preload_and_the_walk_after_the_unlock() {
     seed_table_and_preload_state(&mut fixture);
     fixture.actor.unlocked = false;
     let higher_cap: usize = OPENING_CAP * 2;
-    fixture
-        .actor
-        .set_memory_cap(higher_cap, higher_cap / 4);
+    fixture.actor.set_memory_cap(higher_cap, higher_cap / 4);
     assert!(
         !fixture.actor.gain_fill.preload_pending,
         "a locked cache still starts no preload by itself"
@@ -896,7 +879,8 @@ fn the_cache_handle_sends_the_limit_message_without_waiting() {
     let _ = handle.read_stats();
     assert_eq!(
         handle.gain_capacity_for_test(),
-        truepeak_core::cache_budget::split(truepeak_core::cache_budget::automatic_cap()).gain_table / 13,
+        truepeak_core::cache_budget::split(truepeak_core::cache_budget::automatic_cap()).gain_table
+            / 13,
         "Automatic restores the automatic share"
     );
 }

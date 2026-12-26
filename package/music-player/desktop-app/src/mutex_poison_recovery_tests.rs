@@ -29,5 +29,9 @@ fn a_poisoned_lock_is_recovered_with_its_state_and_logged() {
         "the poison is logged; got {records:?}"
     );
     let guard = lock_recovering_from_poison(&mutex);
-    assert_eq!(*guard, vec![7_u8, 9_u8], "the guarded state survived the panic");
+    assert_eq!(
+        *guard,
+        vec![7_u8, 9_u8],
+        "the guarded state survived the panic"
+    );
 }

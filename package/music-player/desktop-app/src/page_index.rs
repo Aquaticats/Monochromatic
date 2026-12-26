@@ -218,7 +218,8 @@ impl PageIndex {
         // ```
         let mut indices: Vec<u32> = Vec::with_capacity(count);
         for position in 0..count {
-            indices.push(u32::try_from(position).expect("a library holds under four billion names"));
+            indices
+                .push(u32::try_from(position).expect("a library holds under four billion names"));
         }
         index.groups[slot].indices = indices;
         // What: every queue position belongs to that one page; `vec![..; count]` repeats the slot.
@@ -228,7 +229,8 @@ impl PageIndex {
         // ```ts
         // index.groupOf = Array(count).fill(slot);
         // ```
-        index.group_of = vec![u32::try_from(slot).expect("a library holds under four billion pages"); count];
+        index.group_of =
+            vec![u32::try_from(slot).expect("a library holds under four billion pages"); count];
         index.order = vec![slot];
         index.rank = vec![0];
         return index;

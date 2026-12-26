@@ -34,7 +34,11 @@ impl crate::scan_stream::BatchListener for LookListener {
 
     /// Ignore printed batches;
     /// the look reports the finished list once.
-    fn on_batch(&mut self, _batch: &[PathBuf]) {}
+    fn on_batch(
+        &mut self,
+        _batch: &[PathBuf],
+    ) {
+    }
 
     /// Collect one finished folder's observed files.
     fn on_folder_complete(
