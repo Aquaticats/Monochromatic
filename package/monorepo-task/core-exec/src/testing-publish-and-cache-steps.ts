@@ -8,5 +8,20 @@
  */
 
 export * from './cache-prune-rules.ts';
+export {
+  NESTED_COMPOSITOR_BINARY_PATH,
+  NESTED_COMPOSITOR_CACHE_KEY_PREFIX,
+  NESTED_COMPOSITOR_LINKED_LIBRARY_MODULES,
+  NESTED_COMPOSITOR_TOOLCHAIN_LOCK_PATH,
+  nestedCompositorCacheKeyOf,
+  nestedCompositorCachePartsOf,
+  pathDependencyPathsOf,
+  toolchainVersionOf,
+  unavailableLibraryVersionOf,
+  type NestedCompositorCacheKey,
+  type NestedCompositorCacheParts,
+  type NestedCompositorFileDigest,
+  type NestedCompositorRunnerImage,
+} from './ci-push-checks-nested-compositor-cache-key-rules.ts';
 export * from './kotlin-linter-release-rules.ts';
 export * from './npm-package-test-runs.ts';

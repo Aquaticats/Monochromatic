@@ -47,7 +47,14 @@ export {
   crateWindowTaskIn,
   testCrateWindows,
 } from './ci-push-checks-rust-tests-window.ts';
-export { WINDOW_COMPOSITOR_BUILD_TASK, } from './ci-push-checks-rust-tests-window-compositor.ts';
+export {
+  cachedCompositorVerdictOf,
+  compositorFailureOf,
+  drawingLinesOf,
+  WINDOW_COMPOSITOR_BUILD_TASK,
+  type CachedCompositorVerdict,
+  type CompositorPreparation,
+} from './ci-push-checks-rust-tests-window-compositor.ts';
 export {
   clearTestEvidence,
   keepWindowEvidence,

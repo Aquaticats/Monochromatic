@@ -38,6 +38,9 @@ export const FAMILIES: readonly RegExp[] = [
   // The wrapper fuzz sidecar's build folder, restored and saved by push-checks.yml: the file, the crate and the
   // operating system are the family, and the toolchain lock's hash and the two lock hashes follow it.
   /^(?<family>cargo-v2-cli-git-fuzz-[A-Za-z0-9]+)-/u,
+  // The nested compositor the Rust tests check's window tests start, restored and saved by push-checks.yml: the
+  // operating system is the family, and the digest of its source, lock, toolchain, libraries and runner image follows.
+  /^(?<family>nested-compositor-v1-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
 ];
 /* oxlint-enable no-restricted-syntax/no-regex */
 

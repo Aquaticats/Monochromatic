@@ -23,7 +23,10 @@ import {
   runStreamed,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
-import { CRATE_WINDOW_TEST_TARGET_NAME, } from './ci-push-checks-rust-tests-other-checks.ts';
+import {
+  CRATE_WINDOW_TEST_TARGET_NAME,
+  WINDOW_COMPOSITOR_CRATE,
+} from './ci-push-checks-rust-tests-other-checks.ts';
 import {
   fetchCrate,
   type CrateFetcher,
@@ -31,8 +34,11 @@ import {
 } from './ci-push-checks-rust-tests-run.ts';
 import { crateFailingLinesOf, } from './ci-push-checks-rust-tests-task.ts';
 import {
+  cachedCompositorVerdictOf,
   compositorFailureOf,
   drawingLinesOf,
+  type CachedCompositorVerdict,
+  type CompositorPreparation,
 } from './ci-push-checks-rust-tests-window-compositor.ts';
 import {
   clearTestEvidence,
@@ -178,6 +184,10 @@ async function runWindowTask({
 
  @param drawing - says which driver draws
 
+ @param verifyCompositor - checks a compositor build restored from the cache
+
+ @param noteCompositor - receives whether a fresh or cached compositor is there
+
  @param keep - keeps a red test's output and what its tests left
 
  @param clear - removes what the tests of a green one left
@@ -204,6 +214,8 @@ export async function testCrateWindows({
   runNeeded = runNeededStep,
   runWindow = runWindowTask,
   drawing = drawingLinesOf,
+  verifyCompositor = cachedCompositorVerdictOf,
+  noteCompositor = function ignoreCompositor() {},
   keep = keepWindowEvidence,
   clear = clearTestEvidence,
   print = say,
@@ -219,6 +231,8 @@ export async function testCrateWindows({
   readonly runNeeded?: NeededStepRunner;
   readonly runWindow?: CrateWindowRunner;
   readonly drawing?: typeof drawingLinesOf;
+  readonly verifyCompositor?: (request: { readonly cwd: string; },) => Promise<CachedCompositorVerdict>;
+  readonly noteCompositor?: (preparation: CompositorPreparation,) => void;
   readonly keep?: CrateWindowKeeper;
   readonly clear?: CrateWindowCleaner;
   readonly print?: (line: string,) => void;
@@ -261,13 +275,21 @@ export async function testCrateWindows({
   await clear({ cwd, },);
   print('::group::the nested compositor the window tests start',);
   /**
-   Why no window test can run, or an empty string.
+   What became of the compositor before the window tests run.
    */
-  const unusable = await compositorFailureOf({
+  const prepared = await compositorFailureOf({
     cwd,
     fetch,
     runNeeded,
+    freshBuild: folders.includes(WINDOW_COMPOSITOR_CRATE,),
+    verify: verifyCompositor,
+    print,
   },);
+  noteCompositor(prepared,);
+  /**
+   Why no window test can run, or an empty string.
+   */
+  const unusable = prepared.reason;
   print('::endgroup::',);
   // Outside the folded group, so the job's log says without a click which driver the windows are drawn with.
   if (unusable === '') {

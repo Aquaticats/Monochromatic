@@ -1113,6 +1113,23 @@ jobs:
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: ${{ steps.needs.outputs.tools }}
+      - name: Say the nested compositor's cache key
+# The key hashes the compositor's source, path dependencies, lock file, locked toolchain, linked system libraries and this
+# runner image, so a changed part never matches an older build (doc/decision/ci-caching.md). The program writes the key
+# to GITHUB_OUTPUT; a run that cannot read a part makes no key, and the leg builds the compositor as before.
+        id: compositor-cache
+        if: ${{ !cancelled() && needs.plan.outputs.check-rust-tests-runs == 'true' }}
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-nested-compositor-cache-key.ts
+      - name: Restore the nested compositor build
+        id: compositor-cache-restore
+        if: ${{ !cancelled() && needs.plan.outputs.check-rust-tests-runs == 'true' && steps.compositor-cache.outputs.key != '' }}
+# A restore that cannot reach the cache leaves the build to the leg, as a miss does, so the step does not fail the job.
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
+          key: ${{ steps.compositor-cache.outputs.key }}
       - name: Test the crates this push selected
         id: rust-tests
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-tests-runs == 'true' }}
@@ -1122,6 +1139,14 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '50'
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts
+      - name: Save the nested compositor build
+# Only a run of main saves, as doc/decision/ci-caching.md decides: a branch's entry would restore into work main never
+# proved. An exact hit has nothing to add, and the build must have happened in this leg for the binary to be stored.
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/perf/push-checks-the-test-compositor-is-built-once-for-each-version-of-its-source') && needs.plan.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outcome == 'success' && steps.rust-tests.outputs.compositor-built == 'true' && steps.compositor-cache.outputs.key != '' && steps.compositor-cache-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
+          key: ${{ steps.compositor-cache.outputs.key }}
 # As with the package tests check, the record step runs whenever the test step wrote its state, red crates included, and
 # the plan reads the record only when every shard's part is present.
       - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.rust-tests.outputs.record-state }}

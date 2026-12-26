@@ -1863,6 +1863,88 @@ await describe({
       ],
     },),
     //endregion The setup only the heavy jobs need
+    //region The nested compositor's build cache
+    describe({
+      name: 'the nested compositor\'s build cache',
+      children: [
+        it({
+          name: 'computes the key, restores the build before the Rust tests step, and saves it only from main after a fresh build',
+          fn: async () => {
+            /**
+             The Rust tests job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'rust-tests', },), },);
+            /**
+             Where the key step stands.
+             */
+            const keyAt = steps.findIndex(function isKey(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'compositor-cache';
+            },);
+            /**
+             Where the restore step stands.
+             */
+            const restoreAt = steps.findIndex(function isRestore(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'compositor-cache-restore';
+            },);
+            /**
+             Where the Rust tests step stands.
+             */
+            const testAt = steps.findIndex(function isTest(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'rust-tests';
+            },);
+            /**
+             Where the save step stands.
+             */
+            const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Save the nested compositor build';
+            },);
+            expect(keyAt,).toBeGreaterThanOrEqual(0,);
+            expect(restoreAt,).toBeGreaterThan(keyAt,);
+            expect(testAt,).toBeGreaterThan(restoreAt,);
+            expect(saveAt,).toBeGreaterThan(testAt,);
+            /**
+             The key step.
+             */
+            const keyStep = steps[keyAt];
+            expect(keyStep?.fields.get('run',),)
+              .toBe('node package/monorepo-task/core-exec/src/ci-push-checks-nested-compositor-cache-key.ts',);
+            expect(keyStep?.fields.get('if',) ?? '',).toContain('check-rust-tests-runs == \'true\'',);
+            expect(keyStep?.fields.get('continue-on-error',),).toBe('true',);
+            /**
+             The restore step and its lines without indentation.
+             */
+            const restore = steps[restoreAt];
+            const restoreLines = (restore?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(restoreLines,).toContain('path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session',);
+            expect(restoreLines,).toContain('key: \${{ steps.compositor-cache.outputs.key }}',);
+            // No restore-key prefix: a changed part must never restore an older build.
+            expect(restoreLines.some(function isPrefix(line: string,): boolean {
+              return line.startsWith('restore-keys:',);
+            },),).toBe(false,);
+            expect(restore?.fields.get('continue-on-error',),).toBe('true',);
+            /**
+             The save step, its condition and its lines without indentation.
+             */
+            const save = steps[saveAt];
+            const condition = save?.fields.get('if',) ?? '';
+            expect(condition,).toContain('github.ref == \'refs/heads/main\'',);
+            expect(condition,).toContain('steps.rust-tests.outcome == \'success\'',);
+            expect(condition,).toContain('steps.rust-tests.outputs.compositor-built == \'true\'',);
+            expect(condition,).toContain('steps.compositor-cache-restore.outputs.cache-hit != \'true\'',);
+            const saveLines = (save?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(saveLines,).toContain('path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session',);
+            expect(saveLines,).toContain('key: \${{ steps.compositor-cache.outputs.key }}',);
+          },
+        },),
+      ],
+    },),
+    //endregion The nested compositor's build cache
     //region The step that turns a job red
     describe({
       name: 'the last step of each job with a check',
