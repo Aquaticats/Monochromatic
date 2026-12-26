@@ -182,14 +182,39 @@ private const val FOLDER_B: String = "content://dev.probe.files.docs/tree/second
  */
 private const val MOST_BYTES_PER_PIECE: Long = 64L * 1024L * 1024L
 
-/**
- * Most milliseconds writing and reading a million rows may take together.
- *
- * Measured on a rented Beam machine (4 vCPUs) on 2026-12-25 in `MusicFolderHeldListPiecesTest`: the test's own
- * write and read took 3,954 ms for 58 pieces. 20,000 ms is about five times that, leaving room for a loaded
- * machine or several test processes at once while catching a far slower writer or reader.
- */
-private const val MOST_MILLION_WRITE_READ_MS: Long = 20_000L
+/** Rows the smaller timed list starts at, doubled until its work takes long enough. */
+private const val FIRST_TIMED_ROWS: Int = 4_000
+
+/** Most doublings of the smaller timed list before the work counts as never reaching the time wanted. */
+private const val MOST_TIMED_DOUBLINGS: Int = 6
+
+/** Least processor time the smaller timed list must take, in nanoseconds. */
+private const val LEAST_TIMED_NANOS: Long = 250_000L
+
+/** Runs whose quickest decides whether a timed list is large enough. */
+private const val TIMED_SIZING_RUNS: Int = 3
+
+/** How many times the larger timed list holds the smaller. */
+private const val TIMED_SCALE: Int = 4
+
+/** Runs at the larger timed size thrown away before the pairs. */
+private const val TIMED_WARM_UPS: Int = 2
+
+/** Pairs timed; the one that grew least and the one that grew most are dropped. */
+private const val TIMED_PAIRS: Int = 9
+
+/** Most times as long the larger list may take: one pass lands near four, work for every pair near sixteen. */
+private const val MOST_TIMED_RATIO: Double = 8.0
+
+/** Processor time the current thread has taken, in nanoseconds; reached by name, as [liveHeapBytes] is. */
+private fun keptListThreadNanos(): Long {
+    val threads: Any = Class.forName("java.lang.management.ManagementFactory")
+        .getMethod("getThreadMXBean")
+        .invoke(null)!!
+    return Class.forName("java.lang.management.ThreadMXBean")
+        .getMethod("getCurrentThreadCpuTime")
+        .invoke(threads) as Long
+}
 
 /** A seal that shows in the file as something else than what went in, and opens again. */
 private fun scramble(bytes: ByteArray): ByteArray = ByteArray(bytes.size) { index -> (bytes[index] + 1).toByte() }
@@ -552,27 +577,155 @@ class MusicFolderHeldListPiecesTest {
         assertEquals(1, readIo.opens)
     }
 
-    /** Writing and reading a million rows stays within the measured time bar. */
-    @Test(timeout = 300_000L)
-    fun writingAndReadingAMillionRowsStaysWithinTheMeasuredBar() {
+    /** An unchanged list leaves the old file as it was and keeps no temporary file. */
+    @Test(timeout = 30_000L)
+    fun anUnchangedListIsNotWrittenAgain() {
         /** Temporary folder of the list. */
         val directory: File = scratch.newFolder()
         /** The file class under test. */
-        val listFiles = files(directory = directory)
-        /** The million rows. */
-        val rows = SyntheticRows(MILLION_ROWS, FOLDER_A)
-        /** Time the write and read began, in nanoseconds. */
-        val started: Long = System.nanoTime()
+        val listFiles = files(directory = directory, pieceBytes = SMALL_PIECE_BYTES)
+        /** Rows written once. */
+        val rows: List<Pair<String, String>> = rowsUnder(FOLDER_A, SMALL_ROWS)
         assertTrue(listFiles.write(FOLDER_A, rows, sealed = true))
-        /** The million rows read back. */
-        val read: List<Pair<String, String>> = listFiles.read(FOLDER_A).tracks
-        /** Time both took, in milliseconds. */
-        val elapsedMs: Long = (System.nanoTime() - started) / 1_000_000L
-        assertEquals(MILLION_ROWS, read.size)
-        /** The written file's pieces. */
-        val pieces: List<ByteArray> = piecesOf(directory.listFiles()!!.single())
-        println("million rows write and read: $elapsedMs ms, ${pieces.size} pieces")
-        assertTrue("written as ${pieces.size} pieces", pieces.size >= 2)
-        assertTrue("write and read took $elapsedMs ms", elapsedMs <= MOST_MILLION_WRITE_READ_MS)
+        /** The only file in the folder. */
+        val file: File = directory.listFiles()!!.single()
+        /** The file's bytes before the unchanged walk. */
+        val beforeBytes: List<Byte> = file.readBytes().toList()
+        /** The file's last change before the unchanged walk. */
+        val beforeModified: Long = file.lastModified()
+        /** The file's stamp read from the file itself. */
+        val before: HeldListStamp = listFiles.stamp(FOLDER_A)!!
+        /** What the unchanged write answers. */
+        val after: HeldListStamp? = listFiles.writeIfChanged(FOLDER_A, rows, sealed = true, before = before)
+        assertEquals(before, after)
+        assertEquals(beforeBytes, file.readBytes().toList())
+        assertEquals(beforeModified, file.lastModified())
+        assertFalse(File(directory, file.name + ".next").exists())
+        assertEquals(1, directory.listFiles()!!.size)
+    }
+
+    /** A killed write that left its temporary file leaves the old list whole and the next write replaces it. */
+    @Test(timeout = 30_000L)
+    fun aKillInTheMiddleLeavesTheOldList() {
+        /** Temporary folder of the list. */
+        val directory: File = scratch.newFolder()
+        /** The file class under test. */
+        val listFiles = files(directory = directory, pieceBytes = SMALL_PIECE_BYTES)
+        /** The list from before. */
+        val before: List<Pair<String, String>> = rowsUnder(FOLDER_A, SMALL_ROWS)
+        assertTrue(listFiles.write(FOLDER_A, before, sealed = true))
+        /** The only file in the folder. */
+        val file: File = directory.listFiles()!!.single()
+        /** The old list's bytes. */
+        val oldBytes: List<Byte> = file.readBytes().toList()
+        /** The new list a killed write was part way through. */
+        val after: List<Pair<String, String>> = rowsUnder(FOLDER_B, SMALL_ROWS)
+        /** A whole write of the new list, to cut part way. */
+        val wholeDirectory: File = scratch.newFolder()
+        /** The file class of the whole new write. */
+        val whole = files(directory = wholeDirectory, pieceBytes = SMALL_PIECE_BYTES)
+        assertTrue(whole.write(FOLDER_A, after, sealed = true))
+        /** The new file's complete bytes. */
+        val newBytes: ByteArray = wholeDirectory.listFiles()!!.single().readBytes()
+        // A killed process leaves its temporary file behind and never renames it over the old list.
+        File(directory, file.name + ".next").writeBytes(newBytes.copyOfRange(0, newBytes.size / 2))
+        assertEquals(oldBytes, file.readBytes().toList())
+        assertEquals(before, listFiles.read(FOLDER_A).tracks)
+        assertTrue(listFiles.write(FOLDER_A, after, sealed = true))
+        assertFalse(File(directory, file.name + ".next").exists())
+        assertEquals(after, listFiles.read(FOLDER_A).tracks)
+    }
+
+    /** Unusual document ids and names come back exactly the same in clear and sealed lists. */
+    @Test(timeout = 60_000L)
+    fun unusualNamesAreReadBackTheSame() {
+        /** The folder parsed as a tree address. */
+        val tree: Uri = Uri.parse(FOLDER_A)
+        /** One row built as the provider builds an address. */
+        fun row(id: String, path: String): Pair<String, String> =
+            DocumentsContract.buildDocumentUriUsingTree(tree, id).toString() to path
+        /** A very long ASCII name. */
+        val longAscii = "a".repeat(20_000) + ".flac"
+        /** A long name of characters that take several bytes each. */
+        val longUnicode = "🎵é%".repeat(2_000) + ".opus"
+        /** Rows with percent signs, emoji, quoting, newlines and long text. */
+        val rows: List<Pair<String, String>> = listOf(
+            row("primary:Music/Artist %20/🎵 #1 ?.flac", "Artist %20/🎵 #1 ?.flac"),
+            row("percent%25%20name%2F", "100% done/50% off.flac"),
+            row("emoji-🎵-é-😀", "Dossier 🎵/Été 😀.flac"),
+            row("escaped \"quote\" \\ back\nline\ttab", "escaped \"quote\" \\ back\nline\ttab.flac"),
+            row("document-00000000", "100% folded/very " + longAscii),
+            row("unicode-long", "long/" + longUnicode),
+            row("audio:123", "123.flac"),
+        )
+        /** The same rows in packed columns, which write their ids from parts. */
+        val builder = PackedTracksBuilder()
+        for ((uri, path) in rows) {
+            builder.add(
+                uri = uri,
+                displayPath = path,
+                sizeBytes = 1_000L,
+                modifiedMs = 1_700_000_000_000L,
+                name = path.substringAfterLast('/'),
+                unit = FOLDER_A,
+            )
+        }
+        /** The packed view of [rows]. */
+        val packed = PackedFileList(builder.snapshot())
+        /** The plain rows keep the order they were given. */
+        val plainExpected: List<Pair<String, String>> = rows
+        /** The packed rows are written in path order. */
+        val packedExpected: List<Pair<String, String>> = packed.toList()
+        for (sealed in listOf(false, true)) {
+            for ((source, expected) in listOf(rows to plainExpected, packed to packedExpected)) {
+                /** Temporary folder of this list. */
+                val directory: File = scratch.newFolder()
+                /** The file class under test. */
+                val listFiles = files(directory = directory)
+                assertTrue(listFiles.write(FOLDER_A, source, sealed = sealed))
+                assertEquals(expected, listFiles.read(FOLDER_A).tracks)
+            }
+        }
+    }
+
+    /** Writing and reading time grows with the number of rows, not much faster than the rows do. */
+    @Test(timeout = 120_000L)
+    fun theTimeToWriteAndReadGrowsWithTheRows() {
+        /** Temporary folder of the timed list. */
+        val directory: File = scratch.newFolder()
+        /** The file class under test. */
+        val listFiles = files(directory = directory)
+        /** One round trip over [count] rows, timed in nanoseconds. */
+        fun timed(count: Int): Long {
+            /** Rows of the timed round trip. */
+            val rows = SyntheticRows(count, FOLDER_A)
+            /** Processor time when the round trip began. */
+            val began: Long = keptListThreadNanos()
+            assertTrue(listFiles.write(FOLDER_A, rows, sealed = true))
+            assertEquals(count, listFiles.read(FOLDER_A).tracks.size)
+            return keptListThreadNanos() - began
+        }
+        /** Rows of the smaller timed list. */
+        var count: Int = FIRST_TIMED_ROWS
+        /** Doublings tried so far. */
+        var doublings = 0
+        while ((1..TIMED_SIZING_RUNS).minOf { timed(count) } < LEAST_TIMED_NANOS) {
+            count += count
+            doublings += 1
+            check(doublings <= MOST_TIMED_DOUBLINGS) { "the work never took $LEAST_TIMED_NANOS ns: $count rows" }
+        }
+        repeat(TIMED_WARM_UPS) { timed(count * TIMED_SCALE) }
+        /** Ratios of the larger round trip to the smaller, in interleaved pairs. */
+        val ratios: List<Double> = List(TIMED_PAIRS) { pair ->
+            /** Time of the size run first in this pair. */
+            val first: Long = timed(if (pair % 2 == 0) count else count * TIMED_SCALE)
+            /** Time of the size run second in this pair. */
+            val second: Long = timed(if (pair % 2 == 0) count * TIMED_SCALE else count)
+            if (pair % 2 == 0) second.toDouble() / first else first.toDouble() / second
+        }
+        /** Average of the middle pairs, dropping the smallest and largest. */
+        val ratio: Double = ratios.sorted().subList(1, TIMED_PAIRS - 1).average()
+        println("kept list write and read: $count rows to ${count * TIMED_SCALE} took $ratio times as long")
+        assertTrue("$ratio times as long for $TIMED_SCALE times the rows", ratio <= MOST_TIMED_RATIO)
     }
 }

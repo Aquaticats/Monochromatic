@@ -426,13 +426,18 @@ class MusicFolderHeldListProbeTest {
         directory.deleteRecursively()
     }
 
-    /** Walks one sealed file as the reader does, timing pieces, readUTF, the address, the packed row and the digest. */
-    private fun readSplit(size: Int, directory: File, cipher: SealingCipher) {
+    /**
+     * Walks one sealed file as the reader does, timing pieces, readUTF, the address, the packed row and the digest.
+     * [style] is "uri" for building the address and taking it apart again, or "direct" for the stored row.
+     */
+    private fun readSplit(size: Int, directory: File, cipher: SealingCipher, style: String) {
         /** The file written in this run. */
         val file: File = directory.listFiles()!!.first { file -> !file.name.endsWith(".next") }
         /** The tree address parsed once. */
         val tree: Uri = Uri.parse(PROBE_FOLDER)
-        /** Packed rows built the way the reader builds them. */
+        /** Text every track address begins with. */
+        val base: String = DocumentsContract.buildDocumentUriUsingTree(tree, "x").toString().removeSuffix("x")
+        /** Packed rows built the way the style builds them. */
         val builder = PackedTracksBuilder()
         builder.knowsUnit(PROBE_FOLDER)
         /** Hash fed with each row as the reader feeds it. */
@@ -469,12 +474,18 @@ class MusicFolderHeldListProbeTest {
                         val id: String = data.readUTF()
                         val path: String = data.readUTF()
                         readUtfNanos += System.nanoTime() - utfBegan
-                        val addressBegan: Long = System.nanoTime()
-                        val uri: String = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
-                        addressNanos += System.nanoTime() - addressBegan
-                        val packBegan: Long = System.nanoTime()
-                        builder.add(uri = uri, displayPath = path, sizeBytes = 0L, modifiedMs = 0L)
-                        packNanos += System.nanoTime() - packBegan
+                        if (style == "uri") {
+                            val addressBegan: Long = System.nanoTime()
+                            val uri: String = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
+                            addressNanos += System.nanoTime() - addressBegan
+                            val packBegan: Long = System.nanoTime()
+                            builder.add(uri = uri, displayPath = path, sizeBytes = 0L, modifiedMs = 0L)
+                            packNanos += System.nanoTime() - packBegan
+                        } else {
+                            val packBegan: Long = System.nanoTime()
+                            builder.addStored(base = base, documentId = id, displayPath = path)
+                            packNanos += System.nanoTime() - packBegan
+                        }
                         val digestBegan: Long = System.nanoTime()
                         feedDigest(digest = digest, documentId = id, path = path)
                         digestNanos += System.nanoTime() - digestBegan
@@ -487,7 +498,7 @@ class MusicFolderHeldListProbeTest {
             }
         }
         say(
-            "read-split size=$size piecesMs=${piecesNanos / 1_000_000L} readUtfMs=${readUtfNanos / 1_000_000L} " +
+            "read-split-$style size=$size piecesMs=${piecesNanos / 1_000_000L} readUtfMs=${readUtfNanos / 1_000_000L} " +
                 "addressMs=${addressNanos / 1_000_000L} packMs=${packNanos / 1_000_000L} " +
                 "digestMs=${digestNanos / 1_000_000L} rows=$rowsRead",
         )
@@ -555,7 +566,8 @@ class MusicFolderHeldListProbeTest {
                     "bytes=${readIo.bytes} reads=${readIo.reads}",
             )
             if (sealed) {
-                readSplit(size, directory, cipher)
+                readSplit(size, directory, cipher, "uri")
+                readSplit(size, directory, cipher, "direct")
             }
             directory.deleteRecursively()
         }
