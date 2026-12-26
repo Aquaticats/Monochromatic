@@ -78,8 +78,9 @@ the second target's binary timestamp was `1792105610`.
 The stale build reported 0.00 seconds.
 Cleaning only the generated `cache-probe` package made it rebuild and return the changed string.
 
-The runnable fixture is preserved in the trial branch under
-`package/music-player/desktop-app/depot-trial/cache-repro/mise.toml`.
+The runnable fixture is preserved on branch `trial/depot-20261015` under
+`package/music-player/desktop-app/depot-trial/cache-repro/mise.toml`;
+that path is absent from the default branch.
 From that directory,
 run `mise run reproduce` after the production Alpine build image exists.
 The fixture checks the original program,
@@ -91,9 +92,9 @@ The committed fixture at trial revision `67f7340dd5` passed on rerun.
 Its initial container startup failed with local task-allocation pressure;
 that attempt provided no cache verification evidence.
 
-`package/music-player/desktop-app/depot-trial/cache-repro/mise.toml` exists only on an unmerged
-branch (newest commit `67f7340dd5` (test(music-player-desktop-app):
-preserve stale-source cache reproducer [skip ci]) on 2026-10-15) and is not in the working tree.
+`package/music-player/desktop-app/depot-trial/cache-repro/mise.toml` exists only on branch
+`trial/depot-20261015` (newest commit `67f7340dd5` (test(music-player-desktop-app):
+preserve stale-source cache reproducer [skip ci]) on 2026-10-15) and is not in the default branch working tree.
 
 Working patterns are a newly timestamped source change and a package clean followed by a rebuild.
 The failing pattern is an older changed source snapshot paired with a newer artifact for different source content.
@@ -111,7 +112,7 @@ and clean `music-player` plus `truepeak-core` when they differ.
 Record the new hash only after compilation succeeds.
 
 ```dockerfile
-# package/music-player/desktop-app/depot-trial/Containerfile, trial branch
+# package/music-player/desktop-app/depot-trial/Containerfile on branch trial/depot-20261015
 RUN find /src -type f -exec sha256sum {} + | sort | sha256sum > /out/source-checksum.txt
 ```
 
