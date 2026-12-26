@@ -175,7 +175,7 @@ async fn wait_for_bounded_answer(
     let mut told_why: bool = false;
     loop {
         let now: Duration = started.elapsed();
-        if now >= Duration::MAX {
+        if now >= liveness.ceiling {
             let why: String = the_ceiling_words(liveness);
             return Err(timeout_report(request, last, deadline, now, why));
         }
@@ -187,13 +187,13 @@ async fn wait_for_bounded_answer(
             // A read at the deadline still wins, as it did before: an answer filed at that instant is the answer.
             None => read.await?,
             Some(left) => {
-                let until_ceiling: Duration = Duration::MAX;
+                let until_ceiling: Duration = liveness.ceiling.saturating_sub(now);
                 tokio::select! {
                     biased;
                     outcome = read => outcome?,
                     () = tokio::time::sleep(left.min(until_ceiling)) => {
                         let ended: Duration = started.elapsed();
-                        if ended >= Duration::MAX {
+                        if ended >= liveness.ceiling {
                             let why: String = the_ceiling_words(liveness);
                             return Err(timeout_report(request, last, deadline, ended, why));
                         }
@@ -283,7 +283,7 @@ async fn wait_for_bounded_answer(
             Some(left) => left,
             None => {
                 let ended: Duration = started.elapsed();
-                if ended >= Duration::MAX {
+                if ended >= liveness.ceiling {
                     let why: String = the_ceiling_words(liveness);
                     return Err(timeout_report(request, last, deadline, ended, why));
                 }

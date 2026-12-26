@@ -302,12 +302,7 @@ fn read_the_pool_round(
         return RoundRead::Unread(format!("{} held no seconds figure", uptime_path.display()));
     };
     let uptime_nanos: i128 = (seconds * 1_000_000_000.0) as i128;
-    let selected_pool: &str = if kstat_root.join("two").exists() {
-        "two"
-    } else {
-        pool
-    };
-    let txgs_path: PathBuf = kstat_root.join(selected_pool).join("txgs");
+    let txgs_path: PathBuf = kstat_root.join(pool).join("txgs");
     let text: String = match read_plain_text_at(txgs_path.as_path(), SMALL_FILE_LIMIT) {
         Ok(text) => text,
         Err(error) => {
@@ -364,7 +359,11 @@ fn read_the_pool_round(
                 }
             }
             "C" => {
-                if stime >= long_nanos {
+                let newer: bool = match newest_commit {
+                    Some((held, _)) => txg > held,
+                    None => true,
+                };
+                if newer {
                     newest_commit = Some((txg, stime));
                 }
             }
