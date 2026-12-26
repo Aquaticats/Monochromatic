@@ -4347,17 +4347,26 @@ The red packages are written into the record step's state token so the next push
 the judgement cases,
 and the system-library mapping.
 
-#### One target folder for the packages of a shard
+#### One target folder for each family of packages
 
 Written by Claude on 2026-12-25,
 no review by another vendor has read it,
 and no owner acceptance is recorded.
 
-`src/ci-push-checks-closure-build-folder.ts` names one folder under the runner's temporary folder,
-and `src/ci-push-checks-closure-changed.ts` gives it as `CARGO_TARGET_DIR` to the warm run and to every package.
+`src/ci-push-checks-closure-build-folder.ts` names one folder for each family under
+`<runner temporary folder>/closure-rule-target/<family>`,
+and `src/ci-push-checks-closure-changed.ts` gives a family's packages that folder as `CARGO_TARGET_DIR`.
 `cargo dylint` builds the rule's library under the target folder of the package it checks,
-and every Rust package here is a workspace of its own with a folder of its own,
-so before this each package compiled the library again,
+and every Rust package here is a workspace of its own with a folder of its own.
+Families run beside each other in `src/ci-push-checks-closure-package-pool.ts` through `runInBoundedPool`,
+as many as the machine's processors and memory hold,
+and the packages of one family run one after another in its folder because Cargo locks a target folder.
+The pool removes a family's folder when its packages are done.
+Each package's output stays one group,
+and a measured time is reported only when the pool ran one package at a time.
+Before families had folders of their own,
+a shard shared one folder across all its packages,
+so each package compiled the library again,
 and every dependency another package already had.
 
 Measured on a rented 4-processor machine on 2026-12-25T04:50:00-05:00,
