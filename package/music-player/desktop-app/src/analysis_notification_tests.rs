@@ -46,7 +46,7 @@ fn a_given_up_indicator_is_tried_again_after_the_permission_changed_and_only_the
     notifier.report(2, 10);
     notifier.try_again();
     notifier.report(3, 10);
-    let end = Instant::now() + Duration::from_secs(10);
+    let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while calls.lock().expect("not poisoned").is_empty() && Instant::now() < end {
         std::thread::sleep(Duration::from_millis(10));
     }
@@ -85,12 +85,12 @@ fn an_indicator_whose_update_fails_is_withdrawn() {
         }),
     });
     notifier.report(1, 10);
-    let shown = Instant::now() + Duration::from_secs(10);
+    let shown = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while calls.lock().expect("not poisoned").is_empty() && Instant::now() < shown {
         std::thread::sleep(Duration::from_millis(10));
     }
     notifier.report(2, 10);
-    let end = Instant::now() + Duration::from_secs(5);
+    let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while closed.lock().expect("not poisoned").is_empty() && Instant::now() < end {
         std::thread::sleep(Duration::from_millis(10));
     }

@@ -64,7 +64,7 @@ mod private_bus_to_a_running_player {
     use std::time::Duration;
 
     /// How long a test waits for the bus or the child's answer.
-    const PATIENCE: Duration = Duration::from_secs(15);
+    const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
     /// The variable that says a process is a child of these tests.
     const ROLE: &str = "SONGS_HANDOVER_TEST_ROLE";
     /// The role of the running player's holder.

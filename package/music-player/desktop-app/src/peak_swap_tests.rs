@@ -73,14 +73,15 @@ fn test_cache(path: &Path) -> CacheHandle {
     return CacheHandle::open_at(path.to_path_buf());
 }
 
-// What:     `fn wait_cached(cache: &CacheHandle, key: u64)`. Poll until the key is cached,
-//           up to ~2s, then return whether it landed.
+// What:     `fn wait_cached(cache: &CacheHandle, key: u64)`. Poll until the key is cached
+//           or the wait counts as a hang, then return whether it landed.
 // Why:      Writes are fire-and-forget, so a test must wait before reading the value back.
 fn wait_cached(
     cache: &CacheHandle,
     path: &Path,
 ) -> bool {
-    for _ in 0..100 {
+    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    while std::time::Instant::now() < hang {
         if cache.get_path(path).is_some() {
             return true;
         }
