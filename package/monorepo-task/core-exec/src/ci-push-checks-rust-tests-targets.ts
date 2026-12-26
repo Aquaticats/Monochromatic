@@ -316,6 +316,7 @@ function crateTargetOf({
       ? `//${folder}:${CRATE_WINDOW_TEST_TARGET_NAME}`
       : '',
     testTasks: [],
+    lintTasks: [],
     tsconfigFolders: [],
     taskDependencyFolders: [...new Set(dependencyFolders,),],
     outsideReads: [

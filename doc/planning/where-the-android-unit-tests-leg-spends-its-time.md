@@ -7,6 +7,21 @@ with no review by another vendor.
 Nothing here is adopted by this page;
 the app's build files belong to the player's session.
 
+## What has been taken from it since
+
+- Four test processes on 4 processors in place of two,
+  each with a heap of 1 GiB in place of 3,
+  on `main` since 2026-12-26T16:52-05:00 (6a23036b6da).
+  The player's session measured the test task in turns on one rented machine of 4 processors and 16 GB:
+  435.5 and 430.2 s before,
+  343.8 and 344.4 s after,
+  with at most 6.5 GB in use on the whole machine.
+- `generateUniffiKotlin` and `buildHeadingHost` can be kept by Gradle's build cache,
+  on `main` since 2026-12-26T16:23-05:00 (33a2534476b).
+  `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run` keeps that cache between runs.
+
+Every number on the rest of this page is from before both.
+
 ## What was measured
 
 - Both baseline runs used GitHub's `ubuntu-latest` machine:

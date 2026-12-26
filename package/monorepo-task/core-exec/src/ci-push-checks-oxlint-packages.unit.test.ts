@@ -480,7 +480,7 @@ await describe({
                 errors.push(line,);
               },
             },),).toBe(1,);
-            expect(errors.join('\n',),).toContain('::error::package/a/core failed lint:oxlint with 2 warnings and 1 errors (exit status 1)',);
+            expect(errors.join('\n',),).toContain('::error::package/a/core failed Oxlint with 2 warnings and 1 errors (exit status 1)',);
             expect(printed.join('\n',),).toContain('typescript(no-unsafe-assignment)',);
           },
         },),
@@ -551,7 +551,7 @@ await describe({
                 red.push([...redPackages,],);
               },
             },),).toBe(1,);
-            expect(errors.join('\n',),).toContain('::error::package/b/core failed lint:oxlint with 0 warnings and 2 errors (exit status 1)',);
+            expect(errors.join('\n',),).toContain('::error::package/b/core failed Oxlint with 0 warnings and 2 errors (exit status 1)',);
             expect(red,).toStrictEqual([['package/b/core',],],);
           },
         },),
@@ -743,7 +743,7 @@ await describe({
                 failedErrors.push(line,);
               },
             },),).toBe(1,);
-            expect(failedErrors.join('\n',),).toContain('::error::package/a/core failed its build before lint:oxlint with exit status 1',);
+            expect(failedErrors.join('\n',),).toContain('::error::package/a/core failed its build before Oxlint with exit status 1',);
             expect(failedPrinted.join('\n',),).toContain('build broke',);
           },
         },),
@@ -781,7 +781,7 @@ await describe({
                 red.push([...redPackages,],);
               },
             },),).toBe(1,);
-            expect(errors.join('\n',),).toContain('::error::package/a/core failed its build before lint:oxlint with exit status 1',);
+            expect(errors.join('\n',),).toContain('::error::package/a/core failed its build before Oxlint with exit status 1',);
             expect(red,).toStrictEqual([['package/a/core',],],);
           },
         },),
@@ -916,7 +916,7 @@ await describe({
                 errors.push(line,);
               },
             },),).toBe(1,);
-            expect(errors.join('\n',),).toContain('::error::package/a/core failed before lint:oxlint: its imported dependency package/dep/core failed its build with exit status 1',);
+            expect(errors.join('\n',),).toContain('::error::package/a/core failed before Oxlint: its imported dependency package/dep/core failed its build with exit status 1',);
           },
         },),
         it({
@@ -962,7 +962,7 @@ await describe({
             },),).toBe(1,);
             expect(errors.join('\n',),).toContain('package/a/core was not looked at');
             expect(errors.join('\n',),).toContain('neither a pass nor a finding of the package');
-            expect(errors.join('\n',),).not.toContain('failed lint:oxlint');
+            expect(errors.join('\n',),).not.toContain('failed Oxlint');
             expect(printed.join('\n',),).not.toContain('Passed package/a/core');
           },
         },),
@@ -1062,7 +1062,7 @@ await describe({
                 prepared += 1;
               },
             },),).toBe(0,);
-            expect(printed.join('\n',),).toContain('No changed TypeScript package has a lint:oxlint task',);
+            expect(printed.join('\n',),).toContain('No changed TypeScript package has an Oxlint task',);
             expect(prepared,).toBe(0,);
           },
         },),

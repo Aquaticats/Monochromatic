@@ -294,11 +294,21 @@ export async function askEc2(
     ...((signal === undefined) ? {} : { signal, }),
     what: options.what,
   },);
-  return parseEc2Answer({
+  /**
+   Moment parsing starts.
+   */
+  const parseStarted = performance.now();
+  /**
+   Parsed answer.
+   */
+  const parsed = parseEc2Answer({
     operation: options.operation,
     text: answer.text,
     what: options.what,
   },);
+  l.debug(`aws timing ${options.what}: parseMs=${(performance.now() - parseStarted).toFixed(1,)} bytes=${String(answer.text
+    .length,)}`,);
+  return parsed;
 }
 
 //endregion Helpers
@@ -355,8 +365,18 @@ export async function askJson(
     target: options.target,
     what: options.what,
   },);
-  return parseJsonAnswer({
+  /**
+   Moment parsing starts.
+   */
+  const parseStarted = performance.now();
+  /**
+   Parsed answer.
+   */
+  const parsed = parseJsonAnswer({
     text: answer.text,
     what: options.what,
   },);
+  l.debug(`aws timing ${options.what}: parseMs=${(performance.now() - parseStarted).toFixed(1,)} bytes=${String(answer.text
+    .length,)}`,);
+  return parsed;
 }

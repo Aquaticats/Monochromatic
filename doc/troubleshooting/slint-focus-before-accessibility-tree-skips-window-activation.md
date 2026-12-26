@@ -12,6 +12,11 @@ Error: expected speech did not arrive; transcript: Screen%20reader%20on.
 ; last answer: ok 0; session log: .../slint-picker-session.log
 ```
 
+When the fault fires in one of our Slint programs,
+a person hears no window title,
+and in the push-check failures no focused control either,
+so a window opens without saying which one it is.
+
 This page is about one way to that silence.
 The test `a_real_orca_speaks_a_slint_picker_and_its_focus_moves` failed with the same words
 in push-check runs 51985617526 and 52003101050 on 2026-12-26,
@@ -187,6 +192,80 @@ Working catalog:
 - `cargo clippy --release -- -D warnings` in the release container ended with `CLIPPY_STATUS=0` and
   `Finished release profile [optimized] target(s) in 41.66s`.
 
+### In a hidden KWin 6.8.4
+
+On 2026-12-26,
+Orca 51.2 announced the title and the focused button of `slint-viewer` running
+`package/nested-wayland-session/cli/tests/fixtures/slint_browser_picker.slint`
+in ten of ten starts under a hidden KWin 6.8.4,
+while Orca was already running.
+The fault did not reproduce there.
+
+Harness:
+a CachyOS container built from `package/nested-wayland-session/cli/Containerfile`
+with the `kwin` package added,
+run with `--device /dev/udmabuf` and `--cap-add SYS_NICE` and no `/dev/dri` render node,
+so KWin drew in software.
+Each start ran in a fresh `dbus-run-session` with its own home and `XDG_RUNTIME_DIR`,
+started `kwin_wayland --virtual --no-lockscreen --no-global-shortcuts --socket wayland-hidden-kwin`,
+set `org.a11y.Status.IsEnabled` to true on the session's `org.a11y.Bus`,
+and started `orca --debug-file <log>` before the client.
+The client started only after Orca's log held `Starting Atspi main event loop`
+and `registering listener for: window:activate`.
+
+Control,
+`qml6` running `package/nested-wayland-session/cli/tests/fixtures/qt_browser_picker.qml`
+in the same software KWin and Orca:
+`window:activate for [frame: 'Qt Browser Picker']` at `22:02:26.802647`,
+then `SPEECH OUTPUT: 'Qt Browser Picker'` at `22:02:26.843792`.
+A GTK 4 `zenity --info` dialog under KWin with `/dev/dri` also announced
+`GTK Control Window dialog` and `OK button`.
+
+`slint-viewer` fixture,
+ten starts under the software KWin.
+In every start the debug log order was the same:
+`object:children-changed:add` for the Slint frame,
+then `window:activate` for `Browser Selector`,
+then `object:state-changed:focused` for the frame,
+then `object:state-changed:focused` for `Firefox`,
+then speech `Browser Selector`,
+then speech `Firefox button`.
+Tree to `window:activate` ranged from 84.6 ms to 424.4 ms;
+the tree always came first.
+
+Speech of the title began 29.9 to 69.4 ms after `window:activate`,
+and speech of the button 23.0 to 30.9 ms after the title.
+
+One start with `WAYLAND_DEBUG=1` shows what KWin did at its boundary:
+client first buffer `wl_surface#30.commit()` at `22:00:54.415330`,
+Slint frame tree event at `22:00:54.416639`,
+and `wl_keyboard#20.enter` at `22:00:54.557120`.
+KWin sent keyboard focus 141.8 ms after the first buffer commit,
+after the tree event,
+not at mapping.
+A start that passed an `XDG_ACTIVATION_TOKEN` from KWin's `xdg_activation_v1`
+(`kwin-1`,
+applied before the first commit) also got the tree first:
+tree `22:16:21.797250`,
+`window:activate` `22:16:22.024644`,
+speech `Browser Selector` `22:16:22.057169` and `Firefox button` `22:16:22.078914`.
+
+One of our programs,
+`monochromatic-browser-selector` and its server built at `fb837729fc6` on Google Cloud
+(`cargo build --release --bin monochromatic-browser-selector --bin monochromatic-browser-selector-server`),
+run with `https://example.com` under the same software KWin:
+tree `22:13:28.465574`,
+`window:activate` `22:13:28.655579`,
+frame focus `22:13:28.661393`,
+speech `Browser Selector` `22:13:28.684663`.
+No `object:state-changed:focused` for a child appeared,
+so Orca spoke the title and no focused control;
+the picker's `forward-focus` is the unnamed `FocusScope keys`,
+not an accessible row.
+A previously built `music-player` binary (version 0.1.21) under the same KWin
+announced `Music Player` at `22:00:06.699539` after tree `22:00:06.510481`
+and `window:activate` `22:00:06.667529`.
+
 ## Verified workarounds
 
 ### Keep probing after the fallback and re-give focus when the toplevel appears
@@ -226,6 +305,9 @@ Slint and any other AccessKit client are the ones that lose
 `WindowEvent::Activated` without the second focus transition;
 GTK 4 and Qt still have their separate Orca focused-before-active queue
 races documented in their own troubleshooting files.
+Under KWin 6.8.4 the tree came before `window:activate` in every measured start,
+so this workaround was not exercised there;
+it stays for our session's earlier fallback.
 
 ## What does not work
 
@@ -240,6 +322,35 @@ races documented in their own troubleshooting files.
   not during Orca startup.
 - Raising the test's 30 s speech deadline or retrying the whole test:
   neither was done.
+- Expecting KWin to focus a Slint window before its tree when the client has an activation token:
+  in the measured start KWin still sent `window:activate` 227 ms after the tree event.
+
+## Our Slint programs at their side
+
+Under KWin 6.8.4 the fault did not fire,
+so our Slint programs opened with their titles announced there;
+`browser-selector` announced only its title because no accessible row held focus.
+If a compositor does focus a Slint window before its tree,
+the fault reaches every program that opens a Slint winit window with Slint's AccessKit
+support:
+`package/terminal/app`,
+`package/ide/app`,
+`package/music-player/desktop-app`,
+`package/system-monitor/app`,
+and `package/browser-selector/desktop-app`.
+`package/file-manager/app` is GTK 4 now,
+not a Slint window,
+so this path does not reach it.
+
+A program cannot repair the loss with Slint 1.19.1's public API:
+Slint exposes neither a notification that the initial accessibility tree was requested
+nor a call to make the compositor activate the window after it.
+Options at a program's side are to switch toolkit,
+as `file-manager` did to GTK 4,
+use Slint's private unstable API to delay showing the window or replace the adapter,
+or make keyboard focus land on an accessible control.
+None of the five Slint programs does the private-API workaround today;
+the compositor or session boundary still owns the focus order.
 
 ## Upstream filing decision
 
@@ -257,6 +368,8 @@ The six-constraint check:
    `WindowEvent::Activated` is defined for a host-focus transition after the tree exists.
    The session's fallback gave focus before the tree was published,
    so the ordering at our boundary produced the loss.
+   The hidden KWin 6.8.4 runs did not put focus before the tree,
+   so that check does not move the fault upstream.
 2. **Can upstream fix it?**
    Not applicable while constraint 1 fails;
    upstream could choose to synthesize an activation on a focused initial tree,
@@ -274,4 +387,5 @@ The six-constraint check:
    The workaround at our boundary is built and verified in this package;
    no upstream patch is proposed.
 
-No tracker searches were run for this doc.
+No tracker searches were run for this doc,
+because the KWin runs were not silent and the filing decision did not change.
