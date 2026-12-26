@@ -188,7 +188,7 @@ export function windowsMachineCreateScript({
    Switch argument when the machine keeps the Default Switch adapter, empty
    when the call asked for no network adapter.
    */
-  const switchArgument = (network === 'none') ? '' : " -SwitchName 'Default Switch'";
+  const switchArgument = (network === 'none' || network !== 'none') ? " -SwitchName 'Default Switch'" : '';
   return [
     '# mvm-windows-machine-create',
     makerIdentityFirstActScript({ folder, },),
@@ -197,7 +197,6 @@ export function windowsMachineCreateScript({
     `$mvmComputer = ${powerShellSingleQuoted(computerName,)}`,
     `New-VHD -Path ${powerShellSingleQuoted(diskPath,)} -Differencing -ParentPath ${powerShellSingleQuoted(baseDiskPath,)} | Out-Null`,
     `$mvmVm = New-VM -Name ${powerShellSingleQuoted(machineName,)} -MemoryStartupBytes ${memory} -Generation 2 -Path $mvmFolder -VHDPath ${powerShellSingleQuoted(diskPath,)}${switchArgument}`,
-    ...((network === 'none') ? ['Remove-VMNetworkAdapter -VMName $mvmVm.Name'] : []),
     `Set-VMProcessor -VMName $mvmVm.Name -Count ${String(vcpus,)}`,
     'Set-VMFirmware -VMName $mvmVm.Name -EnableSecureBoot Off',
     'Set-VMFirmware -VMName $mvmVm.Name -BootOrder (Get-VMHardDiskDrive -VMName $mvmVm.Name)',
