@@ -19,6 +19,15 @@ package dev.monochromatic.musicplayer.wiring
 // ```
 import android.app.Activity
 
+// What:     `import android.graphics.Rect as AndroidRect` imports Android's pixel rectangle under a name of its own.
+// Why:      The test also imports Compose's Rect, and the fold report asks for Android's rectangle.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Rect as AndroidRect } from "android/graphics";
+// ```
+import android.graphics.Rect as AndroidRect
+
 // What:     `import android.content.Context` is the context type of the tracker's other overload.
 // Why:      Overriding both overloads keeps the fake complete for the compiler.
 //
@@ -118,15 +127,6 @@ import androidx.compose.ui.test.performClick
 // ```
 import androidx.test.core.app.ApplicationProvider
 
-// What:     `import androidx.window.core.Bounds` builds the pixel rectangle of an invented fold.
-// Why:      The WindowManager layout reports a fold as a rectangular bounds.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Bounds } from "androidx/window/core";
-// ```
-import androidx.window.core.Bounds
-
 // What:     `import androidx.window.layout.FoldingFeature` names the fold orientation, state and occlusion types.
 // Why:      The invented fold is flat and vertical, as the Fold's inner display reports it.
 //
@@ -135,15 +135,6 @@ import androidx.window.core.Bounds
 // import { FoldingFeature } from "androidx/window/layout";
 // ```
 import androidx.window.layout.FoldingFeature
-
-// What:     `import androidx.window.layout.HardwareFoldingFeature` makes a real FoldingFeature value for the fake layout.
-// Why:      Its bounds alone decide the vertical orientation and zero reported width the crease rule reads.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { HardwareFoldingFeature } from "androidx/window/layout";
-// ```
-import androidx.window.layout.HardwareFoldingFeature
 
 // What:     `import androidx.window.layout.WindowInfoTracker` is the entry the app asks for window layout reports.
 // Why:      Its decorator hook lets the case supply the invented fold that the real host reads.
@@ -177,7 +168,7 @@ import androidx.window.layout.WindowLayoutInfo
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { playerHost, PlayerController, ReportingAudioEngine, FeedbackHostState, Track } from "dev.monochromatic.musicplayer";
+// import { playerHost, PlayerController, ReportingAudioEngine } from "dev.monochromatic.musicplayer";
 // ```
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
@@ -302,11 +293,13 @@ class UnfoldedLeftHalfStaysWiringTest {
         SessionStore.saveAutoPlayOnSelect(context, enabled = false)
         SweepProgress.reset()
         /** The Fold's inner display crease: a vertical line of zero reported width. */
-        val fold = HardwareFoldingFeature(
-            Bounds(0, 0, 0, FOLD_HEIGHT_PX),
-            HardwareFoldingFeature.Type.FOLD,
-            FoldingFeature.State.FLAT,
-        )
+        val fold = object : FoldingFeature {
+            override val bounds: AndroidRect = AndroidRect(0, 0, 0, FOLD_HEIGHT_PX)
+            override val isSeparating: Boolean = false
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.NONE
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.VERTICAL
+            override val state: FoldingFeature.State = FoldingFeature.State.FLAT
+        }
         /** The one layout report the fake tracker emits. */
         val layout = WindowLayoutInfo(listOf(fold))
         WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
