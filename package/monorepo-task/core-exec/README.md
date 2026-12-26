@@ -1462,8 +1462,7 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   `namespace-features:container.privileged=true` when the device cannot be made.
 - Always:
   gives a job without `XDG_RUNTIME_DIR` the folder `/run/user/<uid>` and appends the variable to `GITHUB_ENV`,
-  and installs
-  `strace`.
+  and installs `ninja-build` and `strace`.
 
 Its tests,
 `src/namespace-machine-setup.unit.test.ts`,
