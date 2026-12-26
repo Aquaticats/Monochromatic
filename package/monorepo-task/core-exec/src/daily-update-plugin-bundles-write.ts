@@ -160,8 +160,6 @@ export async function takePluginBundlesArtifact({
    Restores a file this step wrote back to its text before the writes.
 
    @param choice - the artifact file to restore
-
-   @returns the restoration promise
    */
   async function restoreOne(choice: BundleChoice,): Promise<void> {
     /**
