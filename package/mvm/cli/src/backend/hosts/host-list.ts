@@ -70,36 +70,15 @@ export async function listMachinesOnHost({
     alias: entry.alias,
     os,
   },);
-  /**
-   Entries in mvm's folder.
-   */
-  const entries = await listHostFolder({
-    alias: entry.alias,
-    os,
-    path: hostRootFolder(os,),
+  return notes.map(function row(note,) {
+    return {
+      name: note.name,
+      owner: note.computer,
+      provider: backend,
+      region: entry.alias,
+      state: (note.state === 'ready') ? 'recorded' : 'making',
+    };
   },);
-  return [
-    ...notes.map(function row(note,) {
-      return {
-        name: note.name,
-        owner: note.computer,
-        provider: backend,
-        region: entry.alias,
-        state: (note.state === 'ready') ? 'recorded' : 'making',
-      };
-    },),
-    ...entries.filter(function unNoted(name,) {
-      return (name !== 'notes.json') && (name !== 'hold.json');
-    },)
-      .map(function extra(name,) {
-        return {
-          name,
-          provider: backend,
-          region: entry.alias,
-          state: 'running',
-        };
-      },),
-  ];
 }
 
 /**
@@ -153,7 +132,7 @@ export async function hostLeftoversOnHost({
   const entries = await listHostFolder({
     alias: entry.alias,
     os,
-    path: root.slice(0, root.lastIndexOf('/',),),
+    path: root,
   },);
   /**
    Names of mvm's own bookkeeping files, not machines.
@@ -217,11 +196,8 @@ async function askEveryHost<T>({
   /**
    Settled answers of the hosts, in the file's order.
    */
-  const settled = await Promise.all(hosts.map(async function one(entry,) {
-    return {
-      status: 'fulfilled' as const,
-      value: await ask(entry,),
-    };
+  const settled = await Promise.allSettled(hosts.map(async function one(entry,) {
+    return await ask(entry,);
   },),);
   /**
    Answers of hosts that answered.

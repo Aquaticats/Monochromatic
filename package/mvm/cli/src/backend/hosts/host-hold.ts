@@ -335,6 +335,12 @@ async function tryHoldOnce({
     computer,
     record: holder,
   },))) {
+    await removeHostFileIfMatches({
+      alias,
+      os,
+      path,
+      text: existing,
+    },);
     return {
       held: false,
       text: '',
