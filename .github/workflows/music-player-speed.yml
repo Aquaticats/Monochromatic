@@ -11,8 +11,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    # TEMPORARY measurement trigger on this branch; removed before the final commit.
-    branches: ['main', 'ci/music-player-the-release-times-the-new-version-against-the-last-one']
+    branches: ['main']
     # Cargo.toml and Cargo.lock are left out: a version bump changes both, and the release it starts calls this workflow.
     paths:
       - 'package/music-player/desktop-app/src/**'

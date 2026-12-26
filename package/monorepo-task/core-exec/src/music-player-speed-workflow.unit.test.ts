@@ -176,7 +176,7 @@ function functionsOf(source: string,): readonly RustFunction[] {
         const called = match[1] ?? '';
         if (called !== start.name)
           calls.add(called,);
-        if (called === HOLD_TO_THE_LIMIT)
+        if ((called === HOLD_TO_THE_LIMIT) && (called !== start.name))
           callsLimit = true;
       }
     }

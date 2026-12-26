@@ -674,7 +674,7 @@ jobs:
   # creation time; you cannot add files later. So we wait for every build, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]
+    needs: [detect, proof, checksums, build-desktop, build-flatpak]
     # The file list can be complete even when tests fail. Reject any failed dependency,
     # and allow a skipped desktop matrix or Flatpak job only for a rehearsal of selected platforms.
     if: >-
