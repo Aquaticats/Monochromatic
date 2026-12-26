@@ -196,7 +196,7 @@ export async function runRunCommitGuestPhases({
         templatePresent: false,
       },);
       earlyTemplate.created = true;
-      if (port.templateIsStaged !== true)
+      if (!port.templateIsStaged)
         templateState.saved = true;
     }
     catch (error: unknown) {
