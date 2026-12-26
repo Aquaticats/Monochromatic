@@ -21,10 +21,6 @@ export const CRATE_TEST_EXEMPTIONS: readonly CrateTestExemption[] = [
     coveredBy: 'cargo-shadow-suite',
   },
   {
-    task: '//package/forbidden-strings/cli:test',
-    reason: 'a planted fault: no other check runs it either',
-  },
-  {
     task: '//package/windows-firewall/windows-access-rust:test',
     reason: 'every test of it also runs on Windows, in the Windows firewall tests check',
   },
