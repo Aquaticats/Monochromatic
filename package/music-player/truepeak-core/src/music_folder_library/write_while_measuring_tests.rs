@@ -106,12 +106,7 @@ fn pass(
 
 #[test]
 fn the_wait_grows_with_the_file_and_never_falls_below_half_a_minute() {
-    for (songs, seconds) in [
-        (1_000, 30),
-        (10_000, 30),
-        (100_000, 216),
-        (1_000_000, 2168),
-    ] {
+    for (songs, seconds) in [(1_000, 30), (10_000, 30), (100_000, 216), (1_000_000, 2168)] {
         assert_eq!(
             wait_between_writes(songs * BYTES_A_SONG).as_secs(),
             seconds,
