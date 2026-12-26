@@ -70,11 +70,10 @@ fn decode_all(path: &Path) -> Result<(AudioSpec, Vec<f32>), PlayerError> {
 //           a fixture file and check the output is sane.
 // Why:      One body reused by every per-codec test below.
 fn check_fixture(name: &str) {
-    // What:     `let path = Path::new("fixture").join(name);`. `Path::new`
-    //           borrows a `&str` as a `&Path`; `.join(name)` returns an owned
-    //           `PathBuf` ("fixture/<name>").
-    // Why:      Build the path to the committed test file.
-    let path = Path::new("fixture").join(name);
+    // What:     `let path = crate::test_fixture::fixture(name);`. The shared helper joins
+    //           the package's `fixture` folder with `name` and returns an owned `PathBuf`.
+    // Why:      Build the path to the committed test file from the package folder.
+    let path = crate::test_fixture::fixture(name);
 
     // What:     `let (spec, samples) = decode_all(&path).expect(...)`. Call the
     //           helper (lending `&path`); `.expect(msg)` UNWRAPS `Ok`, or
@@ -164,10 +163,10 @@ fn decodes_opus() {
 //           bug) if the seek is ever reverted to `SeekTo::Time`.
 #[test]
 fn seek_to_start_of_offset_opus_succeeds() {
-    // What:     `let path = Path::new("fixture").join("offset.opus");`. Build the
+    // What:     `let path = crate::test_fixture::fixture("offset.opus")`. Build the
     //           path to the committed offset fixture (see `gen:fixtures`).
     // Why:      This is the only fixture with a non-zero start frame.
-    let path = Path::new("fixture").join("offset.opus");
+    let path = crate::test_fixture::fixture("offset.opus");
 
     // What:     `let mut source = open(&path).expect("offset.opus should open");`.
     //           `open(&path)` lends the path and returns `Result<Box<dyn Source>>`;

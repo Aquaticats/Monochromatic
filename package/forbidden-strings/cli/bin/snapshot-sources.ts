@@ -4,6 +4,11 @@
 import { cp } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import {
+  diskCrateRepository,
+  pathDependencyClosureOfCrate,
+} from '../../../container-limit/core/src/crate-path-dependency-mounts.ts';
+
 import { mapInSequence } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
 import {
@@ -175,11 +180,73 @@ export async function copySources({
   readonly context: string;
   readonly fuzzing: boolean;
 }): Promise<void> {
+  /**
+   Packages the snapshot always copies.
+   */
+  const basePackages = [
+    scannerPackage,
+    enginePackage,
+    ...(fuzzing ? [fuzzPackage] : []),
+  ];
+  /**
+   Destinations base packages already own.
+   */
+  const baseDestinations = new Set(basePackages.map(function destinationOf(item) {
+    return item.destination;
+  }));
+  /**
+   Files a path-dependency crate brings into the snapshot.
+   */
+  const dependencyFiles = [
+    'Cargo.toml',
+    'Cargo.lock',
+    'build.rs',
+    'src',
+    'tests',
+    'fixtures',
+    'data',
+    '.cargo',
+    'README.md',
+    'LICENSES',
+  ];
+  /**
+   Repository files read from the checkout.
+   */
+  const repositoryFilesForCrates = diskCrateRepository({ root: repository, },);
+  /**
+   Path-dependency packages the snapshot copies after the base packages.
+   */
+  const dependencyPackages: SourcePackage[] = [];
+  for (const item of basePackages) {
+    for (const dependency of pathDependencyClosureOfCrate({
+      crate: item.destination,
+      repository: repositoryFilesForCrates,
+    })) {
+      if ((dependency === '')
+        || baseDestinations.has(dependency)
+        || dependencyPackages.some(function alreadyCopied(copied) {
+          return copied.destination === dependency;
+        })) continue;
+      /**
+       Host folder of the dependency package.
+       */
+      const source = join(
+        repository,
+        dependency,
+      );
+      dependencyPackages.push({
+        source,
+        destination: dependency,
+        files: dependencyFiles.filter(function present(name) {
+          return repositoryFilesForCrates.hasFile(`${dependency}/${name}`,);
+        },),
+      });
+    }
+  }
   await mapInSequence({
     items: [
-      scannerPackage,
-      enginePackage,
-      ...(fuzzing ? [fuzzPackage] : []),
+      ...basePackages,
+      ...dependencyPackages,
     ].flatMap(function copiesFor(item) {
       return copiesOf({
         item,

@@ -236,6 +236,28 @@ pub(crate) fn advance(milliseconds: u64) {
 }
 
 /// What:
+/// `wire_test_window` wires the window's callbacks to a fresh recording host,
+/// shows the window,
+/// marks it active and projects the screen state onto it.
+/// Why:
+/// the focus tests and the rendered tests share one setup of callbacks,
+/// so a callback added for one is present in the other.
+pub(crate) fn wire_test_window(app: &AppWindow) -> Rc<RecordingHost> {
+    let host = Rc::new(RecordingHost::default());
+    let as_host: Rc<dyn Host> = Rc::clone(&host) as Rc<dyn Host>;
+    crate::ui_wire::wire_host_callbacks(app, &as_host);
+    crate::ui_settings::wire_callbacks(app);
+    crate::ui_search::wire_route(app);
+    crate::ui_search::wire_open(app, Rc::clone(&as_host));
+    crate::ui_menu::wire_request(app);
+    app.show().expect("the window should show");
+    app.window()
+        .dispatch_event(WindowEvent::WindowActiveChanged(true));
+    project(app);
+    return host;
+}
+
+/// What:
 /// `fresh_window_at` builds a window with the host-only callbacks wired to a recording host.
 /// Why:
 /// the app wires the same callbacks to the engine;
@@ -258,18 +280,7 @@ pub(crate) fn fresh_window_at(
     app.window()
         .set_size(slint::LogicalSize::new(width, height));
     app.global::<crate::Theme>().set_scheme_override(1);
-    let host = Rc::new(RecordingHost::default());
-    let as_host: Rc<dyn Host> = Rc::clone(&host) as Rc<dyn Host>;
-    crate::ui_wire::wire_host_callbacks(&app, &as_host);
-    crate::ui_settings::wire_callbacks(&app);
-    crate::ui_search::wire_route(&app);
-    crate::ui_search::wire_open(&app, Rc::clone(&as_host));
-    crate::ui_menu::wire_request(&app);
-    app.show()
-        .expect("the window should show on the testing backend");
-    app.window()
-        .dispatch_event(WindowEvent::WindowActiveChanged(true));
-    project(&app);
+    let host = wire_test_window(&app);
     settle();
     return (app, host);
 }

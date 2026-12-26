@@ -38,6 +38,7 @@ import {
   UtmNoAnswerError,
   utmAgentPlist,
   utmBackend,
+  utmScreenshot,
   utmBaseBuildScript,
   utmCopyMakerScript,
   runUtmctl,
@@ -1296,6 +1297,66 @@ await describe({
         const world = await makeWorld();
         await withWorld(world, async () => {
           expect(utmDataDir(),).toBe(join(world.state, 'utm-data',),);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a screenshot of a Linux machine, naming the sources',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          const folder = join(world.root, 'linux-shot-1',);
+          await mkdir(folder, { recursive: true, },);
+          await writeNote({
+            note: {
+              attempt: 'linux-shot-attempt',
+              backend: 'utm',
+              computer: 'test',
+              createdAt: '2026-12-26T20:00:00.000Z',
+              folder,
+              machineId: 'UUID-LINUX-SHOT',
+              name: 'linux-shot',
+              pid: 1,
+              state: 'ready',
+            },
+            root: world.root,
+            state: world.state,
+          },);
+          const out = join(world.state, 'linux-shot.png',);
+          let shot: unknown;
+          try {
+            await utmScreenshot({ file: out, name: 'linux-shot', },);
+          }
+          catch (error: unknown) {
+            shot = error;
+          }
+          expect(String(shot,),).toContain('does not take a picture of Linux machine',);
+          expect(String(shot,),).toContain('Display array is empty',);
+          expect(String(shot,),).toContain('utmctl has no screenshot subcommand',);
+          expect(await pathStands(out,),).toBe(false,);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses --network none on a Linux machine, naming what utmctl answered',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          let net: unknown;
+          try {
+            await utmBackend.create({
+              host: world.alias,
+              image: 'ubuntu',
+              name: 'linux-none',
+              network: 'none',
+            },);
+          }
+          catch (error: unknown) {
+            net = error;
+          }
+          expect(String(net,),).toContain('does not make a Linux machine with --network none',);
+          expect(String(net,),).toContain('Operation not supported by the backend.',);
+          expect(String(net,),).toContain('no machine was made',);
         },);
       },
     },),

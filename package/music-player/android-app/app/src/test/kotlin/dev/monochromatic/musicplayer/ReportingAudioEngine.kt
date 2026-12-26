@@ -27,6 +27,9 @@ class ReportingAudioEngine : AudioEngine {
     /** Every seek position the controller asked for, in seconds and in order, which a resume case reads. */
     val seeks: MutableList<Double> = mutableListOf()
 
+    /** True when a seek only sends its message, so the playhead moves when a case sets it on a later frame. */
+    var seekDeferred: Boolean = false
+
     /** Number of times the controller asked the engine to pause. */
     var pauseCount: Int = 0
 
@@ -35,6 +38,10 @@ class ReportingAudioEngine : AudioEngine {
 
     /** Length of the loaded track in seconds, which a case sets when the end of a track matters; 0 means unknown. */
     var durationSecValue: Double = 0.0
+
+    /** How many times the player asked the engine for its playhead, so a case can count those questions. */
+    var positionReads: Int = 0
+        private set
 
     /** Whether the engine is playing now, which the controller learns only through its callback. */
     var playing: Boolean = false
@@ -96,18 +103,23 @@ class ReportingAudioEngine : AudioEngine {
         setPlaying(false)
     }
 
-    /** Records the seek position and moves the playhead there, as the real engine's worker does. */
+    /** Records the seek position and moves the playhead there, as the real engine's worker does, unless deferred. */
     override fun seekTo(positionSec: Double) {
         seeks += positionSec
-        positionSecValue = positionSec
+        if (!seekDeferred) {
+            positionSecValue = positionSec
+        }
     }
 
     /** Ignores the output gain, which no row test reads. */
     override fun setVolume(volume: Float) {
     }
 
-    /** Reports the playhead the engine holds now. */
-    override fun positionSec(): Double = positionSecValue
+    /** Reports the playhead the engine holds now and counts the question. */
+    override fun positionSec(): Double {
+        positionReads += 1
+        return positionSecValue
+    }
 
     /** Handler told when a missing output opened again, or null before the controller registers one. */
     private var onOutputReturned: (() -> Unit)? = null

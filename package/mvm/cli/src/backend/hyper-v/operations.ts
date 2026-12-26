@@ -542,6 +542,21 @@ async function pushBackendFile(args: Parameters<Backend['pushFile']>[0],): Promi
 }
 
 /**
+ Saves one Hyper-V machine's screen picture through the Hyper-V backend module.
+
+ @param args - screenshot request
+
+ @returns the picture's local absolute path
+ */
+async function screenshotBackendMachine(args: Parameters<NonNullable<Backend['screenshot']>>[0],): Promise<string> {
+  /**
+   Module taking the picture, loaded only when a screenshot runs.
+   */
+  const { hyperVScreenshot, } = await import('./screenshot.ts');
+  return await hyperVScreenshot(args,);
+}
+
+/**
  Streams one guest command through the Hyper-V backend module.
 
  @param args - stream exec request
@@ -578,6 +593,7 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
     exec: execBackendCommand,
     pullFile: pullBackendFile,
     pushFile: pushBackendFile,
+    screenshot: screenshotBackendMachine,
     streamExec: streamBackendCommand,
   };
 })();

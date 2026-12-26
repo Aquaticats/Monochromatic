@@ -14,6 +14,8 @@ the cause that was read from the image,
 and the change that fixed it.
 The pacman hook failure in rootless builds has its own record:
 [pacman-hook-sandbox-rootless-podman-build](pacman-hook-sandbox-rootless-podman-build.md).
+The invalid database signature failure during a mirror refresh has its own record:
+[pacman-refresh-invalid-database-signature-does-not-try-another-mirror](pacman-refresh-invalid-database-signature-does-not-try-another-mirror.md).
 
 ## `zlib` conflicts with the preinstalled `zlib-ng-compat`
 

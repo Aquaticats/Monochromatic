@@ -12,7 +12,6 @@ import {
   type HostMadeMachine,
   type HostMachinePlace,
 } from '../hosts/host-machine.ts';
-import { refuseNetworkNoneOnRentedMachine, } from '../../network-mode.ts';
 import { durationSeconds, } from '../aws/machine-end.ts';
 import {
   DEFAULT_FLOOR_MEMORY_GIB,
@@ -111,10 +110,6 @@ export async function createHyperVMachine({
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   validateName(name,);
-  refuseNetworkNoneOnRentedMachine({
-    backend: 'hyper-v',
-    ...(network === undefined ? {} : { network, }),
-  },);
   if (image === 'windows') {
     /**
      Module making a Windows machine, loaded only when one is asked for.
@@ -134,6 +129,9 @@ export async function createHyperVMachine({
     && (image !== 'ubuntu')
     && (image !== 'default')) {
     throw new Error(`the hyper-v backend boots Ubuntu 24.04 only so far: leave out --image, which named "${image}"`,);
+  }
+  if (network === 'none') {
+    throw new Error('--network none on a Linux machine under Hyper-V is refused because what is missing in the kept Ubuntu base is a command and file path that uses no network device: SSH needs the Default Switch adapter and its guest address, and the base carries neither Hyper-V\'s hv_sock socket (no hv_sock kernel module or hvc client answers on it) nor the integration services\' file-copy service; make the machine without --network none, or use a base prepared with one of them',);
   }
   /**
    Moment the create began, so a deadline message can say how long the start

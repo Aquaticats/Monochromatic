@@ -11,16 +11,6 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `private const val TRACK_PATH_SEPARATOR: Char = '/'` separates the segments of a display path.
-// Why:      Display paths use `/`, so the file name and the folder name are cut on the same character.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const TRACK_PATH_SEPARATOR = "/";
-// ```
-/** Separator between the segments of a relative display path. */
-private const val TRACK_PATH_SEPARATOR: Char = '/'
-
 // What:     `private const val EXTENSION_SEPARATOR: Char = '.'` separates a file name from its extension.
 // Why:      Only the text after the last dot is the extension, so the title and the `ext` field cut on this character.
 //
@@ -131,7 +121,7 @@ sealed interface TrackListEntry {
 /** File name of a display path with its last extension removed, keeping the name of a hidden file whole. */
 fun trackTitleFor(displayPath: String): String {
     /** The file name, which is the last segment of the display path. */
-    val fileName: String = displayPath.substringAfterLast(TRACK_PATH_SEPARATOR)
+    val fileName: String = displayPath.substringAfterLast(PATH_SEPARATOR_CHAR)
     /** Position of the last dot in the file name, where a dot at the start marks a hidden file. */
     val dotIndex: Int = fileName.lastIndexOf(EXTENSION_SEPARATOR)
     if (dotIndex <= 0) {
@@ -160,27 +150,34 @@ private fun extensionOf(fileName: String): String {
     return fileName.substring(dotIndex + 1)
 }
 
-// What:     `private fun trackFieldsFor(displayPath: String): TrackFields` gathers the template fields of one track.
-// Why:      The supporting line reads its fields from `TrackFields`, and duration and true peak are unknown per row,
-//           so both are passed as null.
+// What:     `internal fun trackFieldsFor(displayPath: String, measure: TrackMeasure?, folderOverride: String?,
+//           lengthSec: Double?)` gathers the template fields of one track.
+// Why:      Row supporting lines and the playing track's deck line read the same fields, so both call this one owner;
+//           `lengthSec` lets the deck pass a length it already knows, and otherwise the measure's duration stands in.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function trackFieldsFor(displayPath: string, measure?: TrackMeasure): TrackFields {
-//   return { title, file: title, ext, folder, path: displayPath, len: measure?.durationSec, peak: peakText(measure) };
+// function trackFieldsFor(displayPath: string, measure?: TrackMeasure, folderOverride?: string,
+//   lengthSec = measure?.durationSec): TrackFields {
+//   return { title, file: title, ext, folder, path: displayPath, len: lengthSec, peak: peakText(measure) };
 // }
 // ```
 /**
  * Builds the template fields of one track from its display path, with duration and exact peak taken from its measure.
  * `folderOverride` replaces the folder the display path would give, and an empty string means no folder is known.
  */
-private fun trackFieldsFor(displayPath: String, measure: TrackMeasure?, folderOverride: String? = null): TrackFields {
+internal fun trackFieldsFor(
+    displayPath: String,
+    measure: TrackMeasure?,
+    folderOverride: String? = null,
+    lengthSec: Double? = measure?.durationSec,
+): TrackFields {
     /** The file name, which is the last segment of the display path. */
-    val fileName: String = displayPath.substringAfterLast(TRACK_PATH_SEPARATOR)
+    val fileName: String = displayPath.substringAfterLast(PATH_SEPARATOR_CHAR)
     /** The folder path that holds the file, empty for a file at the library root. */
-    val parentPath: String = displayPath.substringBeforeLast(TRACK_PATH_SEPARATOR, "")
+    val parentPath: String = displayPath.substringBeforeLast(PATH_SEPARATOR_CHAR, "")
     /** The innermost folder name, which is the last segment of the parent path. */
-    val derivedFolder: String = parentPath.substringAfterLast(TRACK_PATH_SEPARATOR)
+    val derivedFolder: String = parentPath.substringAfterLast(PATH_SEPARATOR_CHAR)
     /** What the folder field shows: a caller's answer when given, else the display path's folder. */
     val folderName: String = folderOverride ?: derivedFolder
     /** The file name without its extension, which is also the row title. */
@@ -191,7 +188,7 @@ private fun trackFieldsFor(displayPath: String, measure: TrackMeasure?, folderOv
         ext = extensionOf(fileName),
         folder = folderName,
         path = displayPath,
-        len = measure?.durationSec,
+        len = lengthSec,
         peak = measurePeakText(measure),
     )
 }

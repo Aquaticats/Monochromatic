@@ -25,6 +25,7 @@ import {
   leftovers,
   list,
 } from './utm-host-listing-operations.ts';
+import { screenshot, } from './utm-screenshot.ts';
 
 /**
  The UTM backend: Linux machines on a Mac.
@@ -44,6 +45,7 @@ export const utmBackend: Backend = {
   run: function run(): Promise<never> {
     return Promise.reject(new Error('the utm backend runs no throwaway machine yet: run-commit comes last',),);
   },
+  screenshot,
   shell: function shell(): Promise<never> {
     return Promise.reject(new Error('the utm backend opens no interactive shell yet: use exec',),);
   },

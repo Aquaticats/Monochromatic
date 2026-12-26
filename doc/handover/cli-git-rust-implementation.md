@@ -223,59 +223,76 @@ the others that of 2026-12-25 13:20.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
 - **State of the parts of the next release,
-  2026-12-26 at 12:32.**
-  Each is joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
-  only after its own whole suite.
-  Joined:
-  the linter's findings in files nobody else changes (task 285).
-  Kept out until mended:
-  a repeated add takes its claim from the service (task 282).
-  As it was,
-  it could overwrite what a person changed in a half-made worktree:
-  the add killed in its fill,
-  the clone unmounted by a restart,
-  a try of the service that lets go,
-  the same add typed again.
-  The installed release refuses that add.
-  In their last runs:
-  the service of a deleted repository ends within a minute (task 286;
-  pushes waiting for a retry stay when a person moves the repository,
-  and only file systems on a local disk count),
-  the quick way to an add typed in a worktree (task 265),
-  and the three branches of tasks 287 and 288.
-  Still being mended:
-  the leave-out list (task 254).
-  A Claude Sonnet reader found on 2026-12-26 at 12:41 that the short way can differ from the walk in three rare cases:
-  an add run again after it moved folders,
-  a nested worktree that loses its registration while its folder stays,
-  and a folder moved out of `.git` or out of the trash.
-  `fix/git-policy-cli-the-kept-list-equals-the-walk` mends them.
-  `doctor` names every kept list as unknown,
-  and the permission it asks for (`zfs allow -l`) grants nothing,
-  because ZFS checks a snapshot against descendent grants only:
-  `fix/git-policy-cli-doctor-knows-the-kept-lists`.
+  2026-12-26 at 14:25.**
+  All parts but one are joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
+  (`1e8a66d4a95`),
+  each after its own whole suite.
+  Missing:
+  a repeated add takes its claim from the service (task 282,
+  `fix/git-policy-cli-an-add-takes-its-claim-from-the-service`),
+  and the answers to the read of 2026-12-26 at 14:45 (task 295),
+  each confirmed in the code:
+  a stopped add can end in a worktree nothing can remove,
+  or in a record every later command refuses
+  (`fix/git-policy-cli-a-stopped-add-leaves-no-stuck-record`);
+  a second add resets a worktree a person already works in
+  (`fix/git-policy-cli-a-second-add-keeps-a-worktree-in-use`);
+  a removal left the kept leave-out list behind (mended at `f451259244b`).
+  A Claude Sonnet reader found on 2026-12-26 at 13:42 four rare interruptions
+  in which it writes over a person's work or never records a finished worktree.
+  All four are mended at `b2f19055bca`;
+  their controls and both suites are still to come.
+  The leave-out list (task 254) needs `zfs allow -d` on the dataset of the main checkout,
+  shown on a real pool;
+  `-l` grants nothing,
+  because ZFS checks a snapshot against descendent grants only.
   Without the permission every add walks,
-  so none of this can happen on this computer yet.
-  Its red control on a real pool held the service in only one of its two ways to prove a copy;
-  mended on the branch at `5866c21203c`.
-  Held commits (task 268) go into the release after this one:
-  one pull still lands two merges in one of two finished runs of ten rounds at `be7a2d6d9d1`.
-  An author looks for the program that lands its merge again after the branch moved.
-- **What the first reads of the next release found** (tasks 287 and 288).
-  Its finished parts are read while the others are still made
-  (two Claude Sonnet readers,
-  2026-12-26 11:16 and 11:18,
-  at `2bae1296b52`).
-  An add on ZFS that goes back to the older order and is stopped there leaves a record no later command can read:
-  `fix/git-policy-cli-a-killed-add-that-went-back-runs-again`.
-  A filling of build folders can run before or beside the relink:
-  `fix/git-policy-cli-the-filling-waits-for-the-relink`.
-  The two passes of the root half can meet on one clone:
-  `fix/git-policy-cli-root-claims-a-clone-by-one-name`,
-  whose root lines are read by hand before it is joined.
-  Left to read at the end:
-  held commits
-  and these three.
+  so the list is not used on this computer yet.
+  Two of its tests on a real pool were wrong themselves and are mended;
+  they run with the ZFS suite of the release.
+  Left to do after the last join:
+  a second person reads tasks 282 and 295 (254 and 287 are read),
+  then the whole suite,
+  the ZFS suite,
+  the gate,
+  the release and the install.
+- **Held commits** (task 268) go into the release after this one.
+  The second merge of one pull is made by the reconcile of the automatic push,
+  which did not know a merge the remote holds under another id
+  (`auto_push_reconcile_run.rs`);
+  mended,
+  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` at `90a381a57e7`.
+  It is not ready:
+  the whole suite of 14:15 has 25 reds of its own,
+  most of them because a merge now owes a push where no remote exists (`26466eafb48`),
+  and the pull behind a held commit was red in 17 of 30 rounds.
+  Back with its author since 14:49.
+- **A landing answered with "unavailable"** (task 291) in five whole suites of 2026-12-26 since 12:53,
+  after 257 and 275 landings where the log says it;
+  never in real use between 06:55 and 13:21.
+  The cause is open.
+  A queue of open files in the background sync was suspected,
+  but at the end of the service only one batch of 1 to 6 records waited.
+  `fix/git-policy-cli-a-landing-is-answered-unavailable` bounds that queue and writes the system's words to the log;
+  it is not joined until a run has shown the cause.
+- **A removal gives up while the pool still writes** (task 294),
+  met by two removals of another session on 2026-12-26 between 14:29 and 14:31;
+  nothing was lost and both went through at 14:35.
+  One waited 30 seconds for root's receipt while three write rounds of the pool took 18.7,
+  30.2 and 15.0 seconds.
+  The other was held by a `du` in another shell,
+  which the message did not name.
+  `fix/git-policy-cli-a-removal-waits-while-the-pool-writes`,
+  for the release after the next one.
+- **A real case for the next release**:
+  `.claude/worktrees/pi-ci-count-launcher`,
+  left by an add cut off on 2026-12-25 at 05:52 and by a removal that did not end
+  (`doctor` names it as `blocked-removal`);
+  its branch is on `main`.
+  Remove it with `git worktree remove` after the install of the next release and record what happens (tasks 223 and 262).
+- **A Beam run loses its exit status when its command prints more than Beam's client accepts** (task 296),
+  met twice on 2026-12-26 with whole test suites;
+  `fix/mvm-cli-a-long-output-at-beam-keeps-its-result`.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
@@ -460,18 +477,30 @@ the others that of 2026-12-25 13:20.
   Left:
   one real run with card and `/dev/kvm` together,
   which waits until the account's only card is free.
-- **`mvm` starts as many `aws` programs at once as there are processors** (task 289).
+- **`mvm` started as many `aws` programs at once as there are processors** (task 289,
+  done).
   Each takes 99 to 110 MiB,
   so 23 of them filled the 3 GB of an agent's unit:
   the kernel ended four Pi runs on 2026-12-26,
   at 12:03,
   12:20 (two) and 12:24.
   Node does not see such a limit.
-  `fix/mvm-cli-amazon-calls-fit-the-free-memory` reads what is left from the control groups.
-  Until it is on `main`,
-  an agent's unit gets 6 GB and rents with `--backend gcloud` or `--backend beam`.
-  Afterwards `mvm` asks Amazon directly,
-  as it asks Google (task 290).
+  At most six run at once since 2026-12-26 13:34 (`1e2fb7a44a7`).
+  `fix/mvm-cli-amazon-calls-fit-the-free-memory` reads the control groups instead and does not land:
+  it is 1,800 lines,
+  and a full price listing takes 300 s with it in an agent's unit.
+  Delete it when task 290 is on `main`.
+- **`mvm` asks Amazon itself** (task 290).
+  A trial that only read gave the same answers as the program:
+  a full price listing over 23 regions takes 6.4 s and 0.9 s of processor time,
+  where `aws` is started 94 times today.
+  The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md` on `feat/mvm-cli-mvm-asks-amazon-directly`.
+  The keys,
+  the signed request and seven readers are built;
+  seven real reads equal the program's answers field for field (2026-12-26 14:12).
+  They land once every check is clean,
+  then the callers are switched,
+  then the changes.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
   with a test that counts the programs one whole `run-commit` starts.
@@ -485,11 +514,12 @@ the others that of 2026-12-25 13:20.
   one command makes the base and a machine from it in 257.6 s without a click,
   a machine from the kept base takes about 35 s,
   a command 6 to 9 s.
-  In work:
-  screenshots and machines without a network,
-  on `feat/mvm-cli-a-windows-machine-shows-its-screen-and-runs-without-a-network`,
-  where a destroyed machine is also switched off instead of shut down.
+  Screenshots of Windows and Linux machines (3 s) and Windows machines without a network
+  are on `main` since 2026-12-26 13:34 (`1e2fb7a44a7`);
+  a machine is switched off and gone in 3.2 s.
+  A Linux machine without a network is refused with what its base lacks.
   Next:
+  a machine without network (the Mac's three kinds answered on 2026-12-26 as in the [evidence][windows-mac-evidence]),
   the dev tools with `run-commit`,
   and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
@@ -505,9 +535,14 @@ the others that of 2026-12-25 13:20.
   ending 6.4 s.
   Left:
   its base without a click,
-  screenshots and a machine without network,
   the dev tools in the bases,
   and `auto`.
+  Pictures of a Windows for Arm machine are on `main` since 2026-12-26 13:39 (`c453b37ff54`):
+  QEMU writes them,
+  the Mac's own `sips` turns them into PNG.
+  A picture of a macOS or a Linux machine,
+  and a machine without a network,
+  are refused with the reasons recorded in [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
   UTM may be closed and opened again when it hangs and no machine runs.
 - **Before `mvm` reaches either computer from a normal shell**,
   AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs

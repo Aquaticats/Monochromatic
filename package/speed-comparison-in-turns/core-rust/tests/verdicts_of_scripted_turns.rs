@@ -312,7 +312,7 @@ fn the_report_holds_every_number_the_verdict_was_made_from() {
     assert_eq!(
         judged.line("scripted"),
         "scripted | Within | ratio 1.100, at most 1.5 allowed | control against itself 1.000, at most 1.2 allowed \
-         | Fastest turn 11.00 ms against 10.00 ms | ms of the subject, arm 0: 11.00 11.00 11.00 \
+         | NearFastest turn 11.00 ms against 10.00 ms | ms of the subject, arm 0: 11.00 11.00 11.00 \
          | ms of the control, arm 1: 10.00 10.00 10.00; arm 2: 10.00 10.00 10.00"
     );
 }

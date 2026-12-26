@@ -742,7 +742,8 @@ One shared crate is easier to migrate than several premature crates.
 #### Preconditions
 
 Settled from the current crates:
-there is no root Cargo workspace,
+there is no root Cargo workspace
+(see [`doc/decision/no-root-cargo-workspace.md`](../decision/no-root-cargo-workspace.md)),
 `desktop-app` is a standalone crate (edition 2024),
 and `android-app/rust` is its own isolated workspace (empty `[workspace]`,
 edition 2021).
