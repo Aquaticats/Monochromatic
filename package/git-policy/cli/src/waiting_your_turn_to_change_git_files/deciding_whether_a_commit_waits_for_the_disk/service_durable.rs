@@ -62,7 +62,6 @@ use std::time::{
     Duration,
     Instant,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What a landing holds while it runs:
 /// its syncs are queued,
@@ -207,13 +206,10 @@ impl Deferral {
             return;
         }
         if published {
-            if hand(batch).is_some() {
-                // No task takes the queue, and the decision for a landing that published is "Force at leaving, else background":
-                //  the records reach the disk with the operating system's own write-back rather than on the commit's thread.
-                warn(
-                    "the runtime has no task for the syncs of a landing that published or the queue of syncs is full, so none waits for them here and the records reach the disk with the operating system's own write-back",
-                );
-            }
+            // No task takes the queue, or the queue is full: the hand says so once for the state, and the decision for a
+            //  landing that published is "Force at leaving, else background", so the records reach the disk with the
+            //  operating system's own write-back rather than on the commit's thread.
+            let _not_taken: Option<Vec<Pending>> = hand(batch);
         } else {
             force(batch);
         }
@@ -289,18 +285,12 @@ fn defer_file_with(
         took: Duration::ZERO,
     });
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::note(format!("sync-queued:{what}").as_str());
-    if hand(vec![Pending {
+    // No task takes the flush, or the queue is full: the hand says so once for the state, and the flush is the operating
+    //  system's, which loses on a power cut only what the page cache held; the step before a landing removes such a marker at once.
+    let _not_taken: Option<Vec<Pending>> = hand(vec![Pending {
         handle,
         what,
-    }])
-    .is_some()
-    {
-        // No task takes the flush, so it is the operating system's: the marker names the holder and nothing else, which a power
-        //  cut loses as it loses any write the page cache held, and the step before a landing removes such a marker at once.
-        warn(format!(
-            "the runtime has no task for the flush of the {what} or the queue of syncs is full, so nothing waits for it here and the write reaches the disk with the operating system's own write-back"
-        ).as_str());
-    }
+    }]);
     return Ok(());
 }
 

@@ -486,32 +486,62 @@ fn a_full_background_sync_queue_hands_records_back() {
         HoldAwaitingOnAnyThread,
         hold_awaiting_on_any_thread,
     };
-    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::making_a_commits_records_reach_the_disk_in_the_background::service_durable_the_background_sync_thread::{
-        BEFORE_A_BATCHES_SYNCS_FULL,
-        SYNC_QUEUE_RECORD_LIMIT,
-        hand_to_the_background,
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::making_a_commits_records_reach_the_disk_in_the_background::service_durable_the_background_sync_thread as queue;
+    let small: usize = 8;
+    assert_eq!(
+        queue::queue_record_limit_from_soft(64),
+        small,
+        "the queue takes one eighth of the soft limit of open files"
+    );
+    // What: the limit the queue uses is read from this process's own soft open-file limit.
+    // Why:  the bound is the system's number, not one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(syncQueueRecordLimit()).toBe(floor(process.getrlimit('nofile').soft / 8));
+    // ```
+    let mut found: libc::rlimit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
     };
+    // SAFETY: `getrlimit` writes only the one `rlimit` this function owns.
+    let read: libc::c_int = unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut found) };
+    assert_eq!(read, 0, "getrlimit: {}", std::io::Error::last_os_error());
+    assert_eq!(
+        queue::sync_queue_record_limit(),
+        queue::queue_record_limit_from_soft(found.rlim_cur),
+        "the queue's bound is one eighth of this process's soft limit of open files"
+    );
+    assert!(
+        queue::queue_takes_the_batch(0, small + 1, small),
+        "a batch larger than the bound still goes to a task on an empty queue"
+    );
+    assert!(
+        !queue::queue_takes_the_batch(small, 1, small),
+        "a queue holding its whole share hands another record back"
+    );
     let (reached, reached_wait) = tokio::sync::oneshot::channel::<()>();
     let (let_go, held) = tokio::sync::oneshot::channel::<()>();
     hold_awaiting_on_any_thread(HoldAwaitingOnAnyThread {
-        point: String::from(BEFORE_A_BATCHES_SYNCS_FULL),
+        point: String::from(queue::BEFORE_A_BATCHES_SYNCS_FULL),
         reached,
         let_go: held,
     });
     let (root, file) = record("durable-queue-full");
-    let mut accepted: usize = 0;
     let mut rejected: bool = false;
-    for _ in 0..SYNC_QUEUE_RECORD_LIMIT + 8 {
+    for _ in 0..small + 8 {
         let handle: File = file.try_clone().expect("a descriptor");
-        match hand_to_the_background(vec![Pending {
-            handle,
-            what: "x",
-        }]) {
-            None => accepted += 1,
-            Some(_returned) => {
-                rejected = true;
-                break;
-            }
+        if queue::hand_within_limit(
+            vec![Pending {
+                handle,
+                what: "x",
+            }],
+            small,
+        )
+        .is_some()
+        {
+            rejected = true;
+            break;
         }
     }
     let _reached = reached_wait.blocking_recv();
@@ -519,18 +549,29 @@ fn a_full_background_sync_queue_hands_records_back() {
         rejected,
         "a full queue handed a record back instead of holding another descriptor"
     );
-    assert!(
-        accepted <= SYNC_QUEUE_RECORD_LIMIT,
-        "the queue holds no more than its bound of records"
-    );
     let _let_go = let_go.send(());
+    drain();
+    let mut one_batch: Vec<Pending> = Vec::new();
+    for _ in 0..=small {
+        one_batch.push(Pending {
+            handle: file.try_clone().expect("a descriptor"),
+            what: "x",
+        });
+    }
+    assert!(
+        queue::hand_within_limit(one_batch, small).is_none(),
+        "a batch larger than the bound still goes to a task on an empty queue"
+    );
     drain();
     let handle: File = file.try_clone().expect("a descriptor");
     assert!(
-        hand_to_the_background(vec![Pending {
-            handle,
-            what: "x",
-        }])
+        queue::hand_within_limit(
+            vec![Pending {
+                handle,
+                what: "x",
+            }],
+            small,
+        )
         .is_none(),
         "a drained queue takes records again"
     );

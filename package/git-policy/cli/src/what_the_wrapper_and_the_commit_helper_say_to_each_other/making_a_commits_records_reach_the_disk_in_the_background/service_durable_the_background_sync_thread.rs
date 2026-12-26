@@ -32,6 +32,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use std::fs::File;
 use std::sync::OnceLock;
 use std::sync::atomic::{
+    AtomicBool,
     AtomicUsize,
     Ordering,
 };
@@ -76,27 +77,68 @@ enum Job {
 /// started by the first landing that publishes.
 static BACKGROUND: OnceLock<UnboundedSender<Job>> = OnceLock::new();
 
-/// How many records the queue to the background task may hold open at once.
-/// Why this figure:
+/// The share of the soft limit of open files the queue of the background syncs may hold as descriptors.
+/// Why one eighth:
 ///  Each queued record holds a duplicate of its file's descriptor (`flush_file`,
 /// `defer_file`),
-///  so a background task that falls behind holds a descriptor per record it has not synced yet.
-///  Measured on 2026-12-26 in whole suites on loaded machines:
-/// a landing issued about five
-///  records,
-/// the background task took 44 ms for a batch of six,
-/// and about 250 landings' records
-///  stood in the queue when the service met its descriptor limit and a landing answered
-///  `unavailable`.
-///  Thirty-two records keep the queue's descriptors under a twentieth of a 1024-descriptor limit,
-///  and a full queue hands its records back so they reach the disk with the operating system's
-///  write-back,
+///  so a background task that falls behind holds a descriptor per record it has not synced yet,
+///  and the limit of open files belongs to the system and is read from it at run time.
+///  Seven eighths of the process's descriptors stay for everything else a landing needs at once
+///  (pipes of a Git step,
+/// the index lock's marker,
+/// connections,
+/// index copies).
+///  A pool stalled for half a minute outlasts any such share,
+///  so records beyond it are handed back and reach the disk with the operating system's write-back,
 /// which is the rule already applied when no task takes a batch.
-pub(crate) const SYNC_QUEUE_RECORD_LIMIT: usize = 32;
+const QUEUE_SHARE_OF_SOFT_OPEN_FILES: u128 = 8;
+
+/// The share of the soft limit of open files `soft` grants the queue.
+pub(crate) fn queue_record_limit_from_soft(soft: u64) -> usize {
+    return usize::try_from(u128::from(soft) / QUEUE_SHARE_OF_SOFT_OPEN_FILES)
+        .unwrap_or(usize::MAX);
+}
+
+/// The soft limit of open files this process has,
+/// read once,
+/// less the share the queue keeps.
+/// Why once:
+///  The limit is the system's,
+/// fixed for the life of the process,
+/// and the read is a system call.
+fn queue_record_limit() -> usize {
+    static LIMIT: OnceLock<usize> = OnceLock::new();
+    return *LIMIT.get_or_init(|| {
+        let mut held: libc::rlimit = libc::rlimit {
+            rlim_cur: 0,
+            rlim_max: 0,
+        };
+        // SAFETY: `getrlimit` writes the one `rlimit` this function owns.
+        let read: libc::c_int = unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut held) };
+        if read != 0 {
+            // No limit could be read: the queue holds no descriptor and every sync reaches the disk by write-back.
+            return 0;
+        }
+        return queue_record_limit_from_soft(held.rlim_cur);
+    });
+}
+
+/// How many records the queue to the background task may hold open at once.
+#[cfg(test)]
+pub(crate) fn sync_queue_record_limit() -> usize {
+    return queue_record_limit();
+}
 
 /// How many records the queue holds now,
 /// including a batch the background task is syncing.
 static QUEUED_RECORDS: AtomicUsize = AtomicUsize::new(0);
+
+/// Whether the line about a full queue has been written for the present full state.
+/// Why:
+///  A full queue would otherwise write one line per landing while it stays full;
+///  one line names the state and its bound,
+/// and the flag clears when the queue drains.
+static QUEUE_FULL_SAID: AtomicBool = AtomicBool::new(false);
 
 /// How many syncs the background task has made,
 /// for a control that waits for them.
@@ -273,7 +315,12 @@ async fn background(mut jobs: UnboundedReceiver<Job>) {
                     sync_batch(batch);
                 })
                 .await;
-                let _released = QUEUED_RECORDS.fetch_sub(records, Ordering::SeqCst);
+                let left: usize = QUEUED_RECORDS
+                    .fetch_sub(records, Ordering::SeqCst)
+                    .saturating_sub(records);
+                if left == 0 {
+                    QUEUE_FULL_SAID.store(false, Ordering::SeqCst);
+                }
                 if let Err(error) = outcome {
                     // Nobody waits for this: the records are as a power cut leaves them, which the next landing or restart handles.
                     warn(
@@ -358,23 +405,55 @@ pub fn drain() {
 /// ```ts
 /// const hand = (batch) => { try { sender().send({ batch }); return undefined; } catch { return batch; } };
 /// ```
-pub(crate) fn hand_to_the_background(batch: Vec<Pending>) -> Option<Vec<Pending>> {
+/// What:
+///  Whether a queue holding `held` records takes `records` more within `limit`:
+///  an empty queue always takes a batch,
+///  even one larger than the whole share.
+/// Why:
+///  A batch larger than the share is one landing's own records;
+///  refusing it on an empty queue would leave every sync of that landing to write-back even when the disk is idle.
+pub(crate) fn queue_takes_the_batch(
+    held: usize,
+    records: usize,
+    limit: usize,
+) -> bool {
+    return held == 0 || held.saturating_add(records) <= limit;
+}
+
+/// What:
+///  Hands one batch to the background task within `limit` records,
+///  or answers it back when the queue cannot take it.
+/// Why:
+///  The limit is passed so a control can bound the queue at a stated small number
+///  without changing the process's own open-file limit.
+pub(crate) fn hand_within_limit(
+    batch: Vec<Pending>,
+    limit: usize,
+) -> Option<Vec<Pending>> {
     let records: usize = batch.len();
     // What: the room this batch needs is taken before the send, and given back when the task has synced it.
     // Why:  a queue that cannot keep up must hand the records back instead of holding a descriptor per record.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!reserve(heldRecords, batch.length)) return batch;
+    // if (!reserve(heldRecords, batch.length, limit)) return batch;
     // ```
     let mut held: usize = QUEUED_RECORDS.load(Ordering::SeqCst);
     loop {
-        if held.saturating_add(records) > usize::MAX {
+        if !queue_takes_the_batch(held, records, limit) {
+            if !QUEUE_FULL_SAID.swap(true, Ordering::SeqCst) {
+                warn(
+                    format!(
+                        "the queue of the background syncs holds {held} records, its whole share of the open-file limit, so further records reach the disk with the operating system's own write-back until it drains"
+                    )
+                    .as_str(),
+                );
+            }
             return Some(batch);
         }
         match QUEUED_RECORDS.compare_exchange(
             held,
-            held + records,
+            held.saturating_add(records),
             Ordering::SeqCst,
             Ordering::SeqCst,
         ) {
@@ -392,4 +471,15 @@ pub(crate) fn hand_to_the_background(batch: Vec<Pending>) -> Option<Vec<Pending>
             }
         }
     };
+}
+
+/// What:
+///  Hands one batch to the background task within this process's share of its open-file limit,
+///  or answers it back when the queue cannot take it.
+/// Why:
+///  Each queued record holds a duplicate of its file's descriptor (`flush_file`,
+/// `defer_file`),
+///  so a queue that cannot keep up would hold a descriptor per record and exhaust the open-file limit.
+pub(crate) fn hand_to_the_background(batch: Vec<Pending>) -> Option<Vec<Pending>> {
+    return hand_within_limit(batch, queue_record_limit());
 }
