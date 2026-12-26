@@ -98,6 +98,7 @@ export async function createHyperVMachine({
   memoryGiB = DEFAULT_FLOOR_MEMORY_GIB,
   name,
   network,
+  screen,
   vcpus = DEFAULT_FLOOR_VCPUS,
 }: {
   readonly deleteAfter?: string;
