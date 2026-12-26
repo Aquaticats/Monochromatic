@@ -1,9 +1,10 @@
-//! Controls for the removal of an `index.lock` that no process holds:
+//! Controls for the removal of an `index.lock` that no living record and no live Git using this index holds:
 //! the proof the owner named (a complete scan that finds no holder,
-//! no Git lock PID file),
+//! no usable PID file naming a live maker,
+//! no live Git using this index),
 //! the cases that must never be removed (a holder in another process,
 //! a holder inside this one,
-//! a PID file,
+//! a PID file naming a living process,
 //! a scan that did not finish,
 //! a lock another program put in its place),
 //! the words of the journal and of the person,
@@ -204,7 +205,7 @@ fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file
     let lock: PathBuf = lock_path_of(&index);
     std::fs::write(&lock, "").expect("empty foreign lock");
     let before: std::fs::Metadata = std::fs::metadata(&lock).expect("lock");
-    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
     let Unheld::Removed(proof) = outcome else {
         panic!("an unheld lock was not removed: {outcome:?}")
     };
@@ -213,7 +214,7 @@ fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file
         Proof {
             set_aside: proof.set_aside.clone(),
             lock: lock.clone(),
-            disuse: Disuse::NoPidFile,
+            disuse: Disuse::Unowned,
             gone_pid: None,
             device: before.dev(),
             inode: before.ino(),
@@ -286,7 +287,7 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         seen.holders.is_empty(),
         "the scan sees a holder the measurement says there is none: {seen:?}"
     );
-    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
     std::fs::write(root.join("editor.release"), "").expect("release");
     let status: std::process::ExitStatus =
         wait_within(commit, FIXTURE_GIT_BOUND).expect("the commit ends");
@@ -318,7 +319,7 @@ fn a_lock_a_live_process_has_open_is_never_removed() {
         }),
         "the scan does not see the holder: {seen:?}"
     );
-    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &the_bounded_holder_scan);
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
     release(holder);
     assert_eq!(outcome, Unheld::Kept);
     assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");
@@ -338,34 +339,36 @@ fn a_lock_with_a_pid_file_naming_a_live_process_is_never_removed() {
     )
     .expect("PID file");
     assert_eq!(
-        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");
     remove(root.as_path());
 }
 
-/// "There is no Git PID file" means no file at all:
-/// a PID file that is damaged,
-/// or that names a process that is gone,
-/// is evidence the removal does not judge,
-/// so the lock stands for the wait to name.
+/// A PID file that names nobody,
+/// whether it is damaged or names a gone process,
+/// does not keep the lock:
+/// the lock and the PID file are set aside together.
+/// Only a PID file that names a living process keeps the lock.
 #[test]
-fn a_lock_with_any_pid_file_at_all_is_never_removed() {
+fn a_pid_file_that_names_nobody_does_not_keep_the_lock() {
     for (name, text) in [
         ("malformed", String::from("not a pid line\n")),
         ("gone", format!("pid {}\n", dead_pid())),
     ] {
-        let (root, index) = index_in(format!("unheld-pid-file-{name}").as_str());
+        let (root, index) = index_in(format!("unowned-pid-file-{name}").as_str());
         let lock: PathBuf = lock_path_of(&index);
+        let pid_path: PathBuf = lock_pid_path(&index);
         std::fs::write(&lock, "").expect("empty foreign lock");
-        std::fs::write(lock_pid_path(&index), text).expect("PID file");
-        assert_eq!(
-            remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
-            Unheld::Kept,
-            "{name}"
+        std::fs::write(&pid_path, text).expect("PID file");
+        let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+        assert!(
+            matches!(outcome, Unheld::Removed(_)),
+            "{name}: a PID file that names nobody does not keep the lock: {outcome:?}"
         );
-        assert!(lock.exists(), "{name}");
+        assert!(!lock.exists(), "{name}");
+        assert!(!pid_path.exists(), "{name}: the PID file is set aside too");
         remove(root.as_path());
     }
 }
@@ -390,7 +393,7 @@ fn a_lock_replaced_between_the_scan_and_the_unlink_is_never_removed() {
         }),
     );
     assert_eq!(
-        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Changed
     );
     assert_eq!(
@@ -422,7 +425,7 @@ fn a_lock_filled_during_the_scan_is_never_removed() {
             std::fs::write(&hook_lock, "DIRC".repeat(48)).expect("the index written into the lock");
         }),
     );
-    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
     hooks::clear();
     assert_eq!(
         outcome,
@@ -448,7 +451,7 @@ fn a_lock_filled_during_the_scan_is_never_removed() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const capture = memfdCreate('capture'); expect(removeIfUnheld(SYSTEM, index, completeAndEmpty)).toEqual({ kind: 'removed' });
+/// const capture = memfdCreate('capture'); expect(removeIfUnowned(SYSTEM, index, completeAndEmpty)).toEqual({ kind: 'removed' });
 /// ```
 #[test]
 #[cfg(target_os = "linux")]
@@ -475,7 +478,7 @@ fn a_memory_file_of_this_process_does_not_keep_an_abandoned_lock() {
         "the link names a memory file: {}",
         named.display()
     );
-    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
     drop(capture);
     assert!(
         matches!(outcome, Unheld::Removed(_)),
@@ -491,7 +494,7 @@ fn a_memory_file_of_this_process_does_not_keep_an_abandoned_lock() {
 fn a_lock_that_is_gone_asks_for_another_placement() {
     let (root, index) = index_in("unheld-gone");
     assert_eq!(
-        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Changed
     );
     remove(root.as_path());
@@ -556,7 +559,7 @@ fn only_a_scan_that_finished_may_prove_a_lock_unheld() {
         let (root, index) = index_in(format!("unheld-scan-{}", name.replace(' ', "-")).as_str());
         let lock: PathBuf = lock_path_of(&index);
         std::fs::write(&lock, "").expect("empty foreign lock");
-        let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, scan);
+        let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, scan);
         match (removed, outcome) {
             (true, Unheld::Removed(proof)) => assert_eq!(proof.unreadable, 1, "{name}"),
             (false, Unheld::Kept) => assert!(lock.exists(), "{name}"),
@@ -578,14 +581,14 @@ fn a_lock_a_thread_of_this_process_holds_open_is_never_removed() {
     std::fs::write(&lock, "").expect("empty foreign lock");
     let held: std::fs::File = std::fs::File::open(&lock).expect("another thread's descriptor");
     assert_eq!(
-        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert!(lock.exists());
     drop(held);
     assert!(
         matches!(
-            remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+            remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
             Unheld::Removed(_)
         ),
         "closing the descriptor makes it removable"
@@ -603,7 +606,7 @@ fn a_lock_with_the_services_marker_is_not_judged_here() {
     std::fs::write(&lock, marker_text(7, &own_identity).expect("an identity"))
         .expect("a marked lock");
     assert_eq!(
-        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert!(lock.exists());
@@ -620,7 +623,7 @@ fn a_link_named_as_the_lock_is_left_and_its_target_is_untouched() {
     std::fs::write(&target, "the person's file").expect("target");
     std::os::unix::fs::symlink(&target, &lock).expect("link");
     assert_eq!(
-        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert!(
@@ -642,7 +645,7 @@ fn a_link_named_as_the_lock_is_left_and_its_target_is_untouched() {
 fn the_journal_and_the_person_are_given_the_proof_and_its_limit() {
     let proof: Proof = Proof {
         lock: PathBuf::from("/repo/.git/index.lock"),
-        disuse: Disuse::NoPidFile,
+        disuse: Disuse::Unowned,
         gone_pid: None,
         device: 2049,
         inode: 9183,
@@ -847,7 +850,7 @@ fn a_descriptor_the_scan_could_not_identify_keeps_the_lock() {
             )],
         };
     };
-    assert_eq!(remove_if_unheld(&SYSTEM, &index, &refused), Unheld::Kept);
+    assert_eq!(remove_if_unowned(&SYSTEM, &index, &refused), Unheld::Kept);
     assert!(lock.exists());
     remove(root.as_path());
 }
@@ -1048,11 +1051,14 @@ fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on
 }
 
 /// What:
-///  The state of issue 7289 exactly: an empty index lock, no living process holding it,
+///  The state of issue 7289 exactly:
+///  an empty index lock,
+///  no living process holding it,
 ///  and an older `index~pid.lock` of a process that no longer exists.
 /// Why:
 ///  An older PID file belongs to an earlier holder and is not a sign of this lock's maker;
-///  the lock is set aside, and the leftover PID file goes with it.
+///  the lock is set aside,
+///  and the leftover PID file goes with it.
 #[test]
 fn an_empty_lock_beside_an_older_dead_pid_file_is_set_aside_with_it() {
     let (root, index) = index_in("unowned-older-pid-file");

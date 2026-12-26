@@ -147,7 +147,7 @@ pub(crate) fn wait_and_place(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // removeIfUnheldRecordingTheWalk(platform, index, holdersWalked);
+        // removeIfUnownedRecordingTheWalk(platform, index, holdersWalked);
         // ```
         // What the reclaim of this round found: a stale lock another reclaimer holds (looked at again at the poll pace, because
         //  the end of a hold leaves no event in the directory), and a stale lock that is not removed here (told to the person).

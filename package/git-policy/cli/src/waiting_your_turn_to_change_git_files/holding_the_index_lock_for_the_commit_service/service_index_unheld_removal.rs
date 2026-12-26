@@ -1,5 +1,5 @@
 //! What:
-//!  The removal of an empty `index.lock` that no process holds and no Git lock PID file stands behind,
+//!  The removal of an empty `index.lock` that no living record names and no live Git using this index stands behind,
 //! by the service that is waiting for it or by a forwarded command it stands in the way of
 //!  (`removing_a_dead_lock_before_a_command_begins.rs`),
 //! with the proof it acted on written to the journal and told to the person.
@@ -58,7 +58,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! removeIfUnheld(platform, index, scan) // open; empty and unmarked? no pid file? scan complete and empty; own descriptors == 1; same file; unlink
+//! removeIfUnowned(platform, index, scan) // open; empty and unmarked? no living record? no live Git using this index? scan complete and empty; own descriptors == 1; same file; unlink
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_of_file;
@@ -186,37 +186,6 @@ pub(crate) fn remove_if_the_owner_is_gone(
 }
 
 /// What:
-///  Removes the empty `index.lock` of `index` when nothing proves a program uses it,
-/// on the proof the owner named,
-/// and says what it acted on.
-/// Why:
-///   The lock is judged through the descriptor it was opened with,
-/// so the identity in the proof,
-/// the file the scan looked for and the file removed are one file;
-/// the name is looked at once more before the unlink.
-/// A lock with content,
-/// a lock with the service's marker,
-/// a PID file of any kind,
-/// a holder the scan saw,
-/// a scan that did not finish,
-/// a descriptor of this process on it,
-/// or anything that is not a plain file leaves the lock where it is.
-/// Only Linux can scan every process,
-/// so elsewhere nothing is proven and nothing is removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// removeIfUnheld(platform, index, scan) // 'removed' | 'changed' | 'kept'
-/// ```
-pub(crate) fn remove_if_unheld(
-    platform: &Platform,
-    index: &Path,
-    scan: &dyn Fn(&Path, u64, u64) -> HolderEvidence,
-) -> Unheld {
-    return remove_when(platform, index, Walk::Given(scan), Disuse::NoPidFile);
-}
-
-/// What:
 ///  Removes the empty `index.lock` of `index` when no living program can still need it:
 ///  no readable process holds it open in every namespace this account can see,
 ///  no record names a live maker,
@@ -238,7 +207,8 @@ pub(crate) fn remove_if_unowned(
     return remove_when(platform, index, Walk::Given(scan), Disuse::Unowned);
 }
 
-/// `remove_if_unowned`, recording the holder walk for the caller's later look.
+/// `remove_if_unowned`,
+/// recording the holder walk for the caller's later look.
 pub(crate) fn remove_if_unowned_recording_the_walk(
     platform: &Platform,
     index: &Path,
@@ -272,7 +242,7 @@ enum Walk<'a> {
 }
 
 /// What:
-///  `remove_if_unheld` with the evidence of disuse given.
+///  `remove_if_unowned` with the evidence of disuse given.
 /// Why:
 ///   One body judges and removes,
 /// so the identity that was opened,
@@ -309,8 +279,7 @@ fn remove_when(
         inode: opened.ino(),
         ctime_ms: opened.ctime() * 1000 + opened.ctime_nsec() / 1_000_000,
     };
-    // A damaged PID file, a file naming a process this table has, and (for the service) any PID file at all are evidence
-    //  this removal does not act on.
+    // A PID file that names a living process keeps the lock, while one that names nobody is no record of a live maker.
     let pid_file: PidFile =
         read_pid_file_evidence(lock_pid_path(index).as_path(), host_pid_process);
     let pid_meta: Option<std::fs::Metadata> =
@@ -320,7 +289,6 @@ fn remove_when(
     let mut stale_pid_file: bool = matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone());
     let no_live_writer: bool = (platform.live_git_writer)(index, identity.ctime_ms);
     let disuse_proved: bool = match disuse {
-        Disuse::NoPidFile => pid_file == PidFile::Absent,
         // A number this table does not have may also be a live Git's of another PID namespace; the empty lock and the
         //  complete scan that finds no holder are the rest of the proof, and only an empty lock is reached here
         //  (cross-vendor review of 2026-11-09, findings 1 and 2).

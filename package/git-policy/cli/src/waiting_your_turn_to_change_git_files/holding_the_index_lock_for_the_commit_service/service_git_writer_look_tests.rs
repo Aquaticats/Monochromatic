@@ -145,7 +145,7 @@ fn a_git_of_a_linked_worktree_keeps_only_its_own_index() {
         .expect("clock")
         .as_millis() as i64;
     // SAFETY: the signal goes to a child this control started, named by its returned handle.
-    let _stopped = unsafe { libc::kill(main_process.id() as i32, libc::SIGSTOP) };
+    let _main_stopped = unsafe { libc::kill(main_process.id() as i32, libc::SIGSTOP) };
     assert!(
         no_live_git_writer_in_repository(linked_index.as_path(), main_lock_time),
         "a stopped Git in the main checkout does not keep a linked worktree's lock"
@@ -155,7 +155,7 @@ fn a_git_of_a_linked_worktree_keeps_only_its_own_index() {
         "the stopped Git in the main checkout keeps the main checkout's own lock"
     );
     // SAFETY: resume before reaping the child.
-    let _resumed = unsafe { libc::kill(main_process.id() as i32, libc::SIGCONT) };
+    let _main_resumed = unsafe { libc::kill(main_process.id() as i32, libc::SIGCONT) };
     stop_and_reap(main_process);
     remove(root.as_path());
 }

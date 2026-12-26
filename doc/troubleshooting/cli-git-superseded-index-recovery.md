@@ -1,5 +1,20 @@
 # Cli-git journal schema 2 recovery rejects a superseded index
 
+Note 2026-12-25T23:09:43-05:00:
+The current wrapper removes an empty `index.lock` with no service marker when no Git lock PID file names a living process
+(one that names nobody does not keep the lock),
+no process a complete scan finds holds it open,
+and no live Git uses this very index:
+one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
+or that holds the lock or a file directly in this Git directory open;
+a Git of a linked worktree does not,
+and neither does the commit service.
+A process which cannot be read keeps nothing:
+the scan counts it as unreadable in the proof and it does not keep the lock.
+The removed lock and any PID file that named nobody are set aside in the common Git directory's
+`monochromatic-git-policy-cli/discarded/<stamp>` folder.
+A commit that meets a used lock at the lock ceiling is held and not withdrawn.
+
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/policy-engine/commit-transaction-recovery-completion.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 
@@ -187,9 +202,10 @@ or ref was restored.
 The scoped documentation commit then passed as `proc_10e4`.
 The lock creator and cause of its abandonment remain unestablished.
 
-This is not a generic permission to delete `index.lock`.
-An active or uncertain writer requires preserving its lock.
-The incident demonstrates an evidence-preserving local recovery,
+Under the rule recorded at the top of this page,
+a lock a living process or a live Git using this index keeps is preserved,
+while a process which cannot be read keeps nothing;
+the incident remains an evidence-preserving local recovery,
 not a defect in Git or cli-git's refusal.
 
 ## Upstream filing decision
