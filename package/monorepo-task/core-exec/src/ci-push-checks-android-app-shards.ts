@@ -277,9 +277,10 @@ export function androidAppShardMatrixOf({
       /**
        Whether this leg fills the Gradle build cache with the two Rust codegen entries, and so saves it.
        */
-      const savesGradleBuildCache = tasks.some(function isUnitApp(task: AndroidAppTask,): boolean {
-        return task.task === ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK;
-      },);
+      const savesGradleBuildCache = runs
+        && tasks.some(function isUnitApp(task: AndroidAppTask,): boolean {
+          return task.task === ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK;
+        },);
       return {
         shard: shard.index,
         shards: shard.total,
