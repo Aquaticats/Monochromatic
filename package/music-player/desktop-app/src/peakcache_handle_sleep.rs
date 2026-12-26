@@ -23,7 +23,12 @@ use super::CacheHandle;
 /// import { ForgottenLevels, RetryClock, service } from './peakcache_handle';
 /// ```
 #[cfg(test)]
-use super::{ForgottenLevels, KeystoreAnswer, RetryClock, service};
+use super::{
+    ForgottenLevels,
+    KeystoreAnswer,
+    RetryClock,
+    service,
+};
 /// The folder a counting test handle opens its store in.
 ///
 /// In TS you'd write (pseudocode):
@@ -123,7 +128,9 @@ impl CacheHandle {
         let shared_release = std::sync::Mutex::new(release);
         let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
             asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            let guard = shared_release.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let guard = shared_release
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let _ = guard.recv();
             return answer;
         });
@@ -153,14 +160,8 @@ fn handle_over_a_source(
     events: crate::peakcache_events::KeystoreNoticeSink,
 ) -> CacheHandle {
     let clock: RetryClock = RetryClock::production();
-    let (read_tx, write_tx, gains) = service::spawn_with_keystore_source(
-        Some(path),
-        source,
-        true,
-        clock.clone(),
-        events,
-        None,
-    );
+    let (read_tx, write_tx, gains) =
+        service::spawn_with_keystore_source(Some(path), source, true, clock.clone(), events, None);
     return CacheHandle {
         read_tx,
         write_tx,

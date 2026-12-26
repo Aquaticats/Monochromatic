@@ -2,17 +2,6 @@
 //! a responsive engine saves,
 //! and an engine held by a call that never returns loses nothing of the place
 
-/// Imports the channels that hold a thread and let it go.
-/// What:
-///     `mpsc` is the standard library's module of channels with many senders and one receiver.
-/// Why:
-///     A test holds the engine for as long as it wants to see what a quit does meanwhile.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a Promise and its resolve function.
-/// ```
-use std::sync::mpsc;
 /// Import the module under test.
 use super::*;
 /// Import the engine and its messages.
@@ -24,6 +13,17 @@ use crate::command::{
 use crate::engine::Engine;
 /// Import the flag the window sets.
 use std::sync::atomic::AtomicBool;
+/// Imports the channels that hold a thread and let it go.
+/// What:
+///     `mpsc` is the standard library's module of channels with many senders and one receiver.
+/// Why:
+///     A test holds the engine for as long as it wants to see what a quit does meanwhile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a Promise and its resolve function.
+/// ```
+use std::sync::mpsc;
 /// Import the clock.
 use std::time::{
     Duration,
@@ -43,8 +43,11 @@ fn saved_library(label: &str) -> PathBuf {
     ));
     std::fs::create_dir_all(&root).expect("the scratch folder is created");
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    std::fs::copy(manifest.join("fixture").join("tone.flac"), root.join("tone.flac"))
-        .expect("the fixture track is copied");
+    std::fs::copy(
+        manifest.join("fixture").join("tone.flac"),
+        root.join("tone.flac"),
+    )
+    .expect("the fixture track is copied");
     Session {
         source_root: Some(PathBuf::from("/the/folder/before")),
         track_rows_template: Some("kept".to_string()),
@@ -52,7 +55,7 @@ fn saved_library(label: &str) -> PathBuf {
     }
     .save()
     .expect("the session before is written");
-    return root
+    return root;
 }
 
 /// The window saves on a thread of its own,
@@ -62,26 +65,38 @@ fn saved_library(label: &str) -> PathBuf {
 #[test]
 fn a_quit_waits_for_the_setting_the_window_saved_last() {
     let path: PathBuf = crate::session::disposable_session_path();
-    std::fs::create_dir_all(path.parent().expect("the profile folder")).expect("the profile folder is made");
+    std::fs::create_dir_all(path.parent().expect("the profile folder"))
+        .expect("the profile folder is made");
     // A named pipe holds the save while it reads, as a slow disk does.
-    let made = std::process::Command::new("mkfifo").arg(&path).status().expect("mkfifo runs");
+    let made = std::process::Command::new("mkfifo")
+        .arg(&path)
+        .status()
+        .expect("mkfifo runs");
     assert!(made.success(), "the named pipe is made");
     // Handed over on a thread of its own, so that a save done on the calling thread fails here instead of hanging.
     let window = std::thread::spawn(|| {
-        Session::update_later("the playback mode", (), |session, ()| session.playback_mode = PlaybackMode::Repeat)
+        Session::update_later("the playback mode", (), |session, ()| {
+            session.playback_mode = PlaybackMode::Repeat
+        })
     });
-    let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).expect("the pipe opens");
+    let mut pipe = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&path)
+        .expect("the pipe opens");
     let release = std::thread::spawn(move || {
         // The disk answers after the quit has begun.
         std::thread::sleep(Duration::from_millis(100));
-        std::io::Write::write_all(&mut pipe, br#"{"playback_mode":"in_order"}"#).expect("the reader gets the text");
+        std::io::Write::write_all(&mut pipe, br#"{"playback_mode":"in_order"}"#)
+            .expect("the reader gets the text");
     });
     // The end of a quit whose engine thread has already put everything away.
     let (stages, reached) = mpsc::channel();
     stages.send(QuitStage::Finished).expect("the stage is sent");
     wait_for_the_engine(&reached, None, &CacheHandle::open_degraded());
     // Looked at without waiting: what the quit leaves is what a process that ends now leaves.
-    let saved: bool = std::fs::symlink_metadata(&path).expect("the session is there").is_file();
+    let saved: bool = std::fs::symlink_metadata(&path)
+        .expect("the session is there")
+        .is_file();
     release.join().expect("the release ran");
     window.join().expect("the window's part ran");
     assert!(saved, "the save is finished when the quit returns");
@@ -107,22 +122,32 @@ fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
             }
         },
         CacheHandle::open_degraded(),
-        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
     );
     engine.send(Command::OpenRoot {
         root: root.clone(),
         select: Some(root.join("tone.flac")),
         play: false,
     });
-    opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
+    opened
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the folder opens");
     engine.send(Command::SetPlaybackMode(PlaybackMode::Repeat));
-    held.recv_timeout(Duration::from_secs(10)).expect("the engine thread is held");
+    held.recv_timeout(Duration::from_secs(10))
+        .expect("the engine thread is held");
     let started = Instant::now();
     engine.quit();
     let quit_took = started.elapsed();
     let saved = Session::load();
     let _ = release.send(());
-    assert!(quit_took < Duration::from_secs(5), "the quit took {quit_took:?}");
+    assert!(
+        quit_took < Duration::from_secs(5),
+        "the quit took {quit_took:?}"
+    );
     assert_eq!(saved.source_root, Some(root));
     assert_eq!(saved.track_rows_template, Some("kept".to_string()));
 }
@@ -152,18 +177,27 @@ fn a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had() {
             }
         },
         CacheHandle::open_degraded(),
-        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
     );
     engine.send(Command::OpenRoot {
         root: root.clone(),
         select: Some(root.join("tone.flac")),
         play: false,
     });
-    opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
+    opened
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the folder opens");
     let started = Instant::now();
     engine.quit();
     let took: Duration = started.elapsed();
-    assert!(took <= SESSION_SAVE_WAIT + ENGINE_END_WAIT, "the quit took {took:?}");
+    assert!(
+        took <= SESSION_SAVE_WAIT + ENGINE_END_WAIT,
+        "the quit took {took:?}"
+    );
     assert_eq!(Session::load().source_root, Some(root));
 }
 
@@ -216,7 +250,8 @@ fn a_drive_that_hangs_in_one_read_ends_the_process_in_time() {
     // if (process.env[HUNG_READ_CHILD] !== undefined) { ... }
     // ```
     if std::env::var_os(HUNG_READ_CHILD).is_some() {
-        let root = PathBuf::from(std::env::var_os(HUNG_READ_ROOT).expect("the parent named the folder"));
+        let root =
+            PathBuf::from(std::env::var_os(HUNG_READ_ROOT).expect("the parent named the folder"));
         let (opened_out, opened) = mpsc::channel::<()>();
         let engine = Engine::spawn_with_cache_and_audio(
             move |update| {
@@ -225,17 +260,26 @@ fn a_drive_that_hangs_in_one_read_ends_the_process_in_time() {
                 }
             },
             CacheHandle::open_degraded(),
-            |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+            |_worker| {
+                return Err(crate::error::PlayerError::Audio(
+                    "no device in this test".to_string(),
+                ));
+            },
         );
         engine.send(Command::OpenRoot {
             root: root.clone(),
             select: None,
             play: false,
         });
-        opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
+        opened
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the folder opens");
         let track = root.join("tone.flac");
         std::fs::remove_file(&track).expect("the fixture is removed");
-        let made = std::process::Command::new("mkfifo").arg(&track).status().expect("mkfifo runs");
+        let made = std::process::Command::new("mkfifo")
+            .arg(&track)
+            .status()
+            .expect("mkfifo runs");
         assert!(made.success(), "the fifo is made");
         engine.send(Command::SelectIndex(0));
         let deadline = Instant::now() + HUNG_READ_BEGINS_WITHIN;
@@ -255,18 +299,24 @@ fn a_drive_that_hangs_in_one_read_ends_the_process_in_time() {
         .map_or(module_path!(), |(_crate_name, rest)| return rest);
     let name: String = format!("{module}::a_drive_that_hangs_in_one_read_ends_the_process_in_time");
     let started = Instant::now();
-    let child: std::process::Output = std::process::Command::new(
-        std::env::current_exe().expect("the test program has a path"),
-    )
-    .args([name.as_str(), "--exact", "--nocapture"])
-    .env(HUNG_READ_CHILD, "1")
-    .env(HUNG_READ_ROOT, root.display().to_string())
-    .output()
-    .expect("the test program starts again");
+    let child: std::process::Output =
+        std::process::Command::new(std::env::current_exe().expect("the test program has a path"))
+            .args([name.as_str(), "--exact", "--nocapture"])
+            .env(HUNG_READ_CHILD, "1")
+            .env(HUNG_READ_ROOT, root.display().to_string())
+            .output()
+            .expect("the test program starts again");
     let took: Duration = started.elapsed();
     let printed = String::from_utf8_lossy(&child.stdout);
-    assert!(child.status.success(), "the child ended with {}: {printed}", child.status);
-    assert!(!printed.contains("test result"), "the child was not ended: {printed}");
+    assert!(
+        child.status.success(),
+        "the child ended with {}: {printed}",
+        child.status
+    );
+    assert!(
+        !printed.contains("test result"),
+        "the child was not ended: {printed}"
+    );
     assert!(
         took < PROCESS_EXIT_WAIT + CHILD_START_ALLOWANCE,
         "the hung read held the process for {took:?}"
@@ -337,13 +387,12 @@ fn a_process_that_does_not_finish_closing_is_ended() {
     // ```ts
     // const child = spawnSync(process.execPath, [name, '--exact'], { env: { ...process.env, [PROCESS_TO_BE_ENDED]: '1' } });
     // ```
-    let child: std::process::Output = std::process::Command::new(
-        std::env::current_exe().expect("the test program has a path"),
-    )
-    .args([name.as_str(), "--exact", "--nocapture"])
-    .env(PROCESS_TO_BE_ENDED, "1")
-    .output()
-    .expect("the test program starts again");
+    let child: std::process::Output =
+        std::process::Command::new(std::env::current_exe().expect("the test program has a path"))
+            .args([name.as_str(), "--exact", "--nocapture"])
+            .env(PROCESS_TO_BE_ENDED, "1")
+            .output()
+            .expect("the test program starts again");
     // What:     `from_utf8_lossy(&child.stdout)` lends the printed bytes and reads them as text,
     //           replacing bytes that are no text.
     // Why:      What the child printed says whether it ran the test and whether it got to the end.
@@ -353,9 +402,19 @@ fn a_process_that_does_not_finish_closing_is_ended() {
     // const printed = child.stdout.toString('utf8');
     // ```
     let printed = String::from_utf8_lossy(&child.stdout);
-    assert!(child.status.success(), "the child ended with {}: {printed}", child.status);
-    assert!(printed.contains("running 1 test"), "the child ran no test: {printed}");
-    assert!(!printed.contains("test result"), "the child was not ended: {printed}");
+    assert!(
+        child.status.success(),
+        "the child ended with {}: {printed}",
+        child.status
+    );
+    assert!(
+        printed.contains("running 1 test"),
+        "the child ran no test: {printed}"
+    );
+    assert!(
+        !printed.contains("test result"),
+        "the child was not ended: {printed}"
+    );
 }
 
 #[test]
@@ -451,17 +510,24 @@ fn held_engine(root: &std::path::Path) -> (Engine, mpsc::Sender<()>) {
             }
         },
         CacheHandle::open_degraded(),
-        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
     );
     engine.send(Command::OpenRoot {
         root: root.to_path_buf(),
         select: Some(root.join("tone.flac")),
         play: false,
     });
-    opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
+    opened
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the folder opens");
     engine.send(Command::SetPlaybackMode(PlaybackMode::Repeat));
-    held.recv_timeout(Duration::from_secs(10)).expect("the engine thread is held");
-    return (engine, release)
+    held.recv_timeout(Duration::from_secs(10))
+        .expect("the engine thread is held");
+    return (engine, release);
 }
 
 /// A window that answers nothing does not keep a media control's quit from ending the app,
@@ -473,11 +539,17 @@ fn a_quit_from_outside_ends_the_app_when_the_window_does_not_leave_its_event_loo
     let root = saved_library("window-stuck");
     let (engine, release) = held_engine(&root);
     let (ended_out, ended) = mpsc::channel::<Session>();
-    engine.quit_handle().end_unless_the_window_leaves(Duration::from_millis(50), &LEFT, move || {
-        // What a process that ends here leaves behind.
-        let _ = ended_out.send(Session::load());
-    });
-    let saved = ended.recv_timeout(Duration::from_secs(5)).expect("the app is ended");
+    engine.quit_handle().end_unless_the_window_leaves(
+        Duration::from_millis(50),
+        &LEFT,
+        move || {
+            // What a process that ends here leaves behind.
+            let _ = ended_out.send(Session::load());
+        },
+    );
+    let saved = ended
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the app is ended");
     let _ = release.send(());
     assert_eq!(saved.source_root, Some(root));
     assert_eq!(saved.track_rows_template, Some("kept".to_string()));
@@ -490,9 +562,13 @@ fn a_quit_from_outside_leaves_a_window_that_left_its_event_loop_alone() {
     let root = saved_library("window-left");
     let (engine, release) = held_engine(&root);
     let (ended_out, ended) = mpsc::channel::<()>();
-    engine.quit_handle().end_unless_the_window_leaves(Duration::from_millis(50), &LEFT, move || {
-        let _ = ended_out.send(());
-    });
+    engine.quit_handle().end_unless_the_window_leaves(
+        Duration::from_millis(50),
+        &LEFT,
+        move || {
+            let _ = ended_out.send(());
+        },
+    );
     // The sender goes with the thread that decided not to end anything.
     let answer = ended.recv_timeout(Duration::from_secs(5));
     let _ = release.send(());
@@ -519,8 +595,20 @@ fn a_place_of_a_visit_gives_only_the_settings() {
         away: true,
     };
     let next = session_with_place(stored.clone(), &place, Some(Some("aa".to_string())));
-    assert_eq!(next, Session { playback_mode: PlaybackMode::Repeat, ..stored.clone() });
+    assert_eq!(
+        next,
+        Session {
+            playback_mode: PlaybackMode::Repeat,
+            ..stored.clone()
+        }
+    );
     // A place in the stored folder itself ends what a visit left behind.
-    let here = PlaceAtQuit { root: stored.source_root.clone(), away: false, ..place };
-    assert!(!session_with_place(stored, &here, Some(Some("aa".to_string()))).visited_since_the_place);
+    let here = PlaceAtQuit {
+        root: stored.source_root.clone(),
+        away: false,
+        ..place
+    };
+    assert!(
+        !session_with_place(stored, &here, Some(Some("aa".to_string()))).visited_since_the_place
+    );
 }

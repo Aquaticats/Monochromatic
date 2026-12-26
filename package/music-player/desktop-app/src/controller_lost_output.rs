@@ -69,7 +69,9 @@ impl Controller {
             return;
         }
         self.new_ring(spec);
-        let notices = self.keeper.open_on_current_ring(Instant::now(), self.audio.is_playing());
+        let notices = self
+            .keeper
+            .open_on_current_ring(Instant::now(), self.audio.is_playing());
         self.apply_output_notices(notices);
     }
 
@@ -79,7 +81,9 @@ impl Controller {
         &mut self,
         now: Instant,
     ) {
-        let notices = self.keeper.ask_for_sound_output(now, self.audio.is_playing());
+        let notices = self
+            .keeper
+            .ask_for_sound_output(now, self.audio.is_playing());
         self.apply_output_notices(notices);
     }
 
@@ -115,7 +119,10 @@ impl Controller {
                     self.no_sound_output = false;
                     self.emit(Update::AudioOutputBack);
                 }
-                OutputNotice::Told { asked, reason } => {
+                OutputNotice::Told {
+                    asked,
+                    reason,
+                } => {
                     if asked {
                         self.no_sound_output = true;
                         self.emit(Update::PlayUnheard);

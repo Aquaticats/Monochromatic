@@ -88,19 +88,18 @@ fn servers_wanted() -> anyhow::Result<()> {
 }
 
 /// What:
-///  Enter the project directory,
-///  check that servers are wanted,
-///  and start the language worker.
+///  Start the language worker for a project whose directory is already entered.
+///  `Result<LanguageWorker>` is the started handle or the error that keeps language support unavailable.
 /// Why:
-///  Either failure leaves the window usable;
-///  language features then explain the reason.
+///  The worker builds the language registry and asks the toolchain,
+///  which is more than the first picture needs;
+///  the window calls this after its first frame begins instead of before its window exists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function startLanguageWorker(root: string): LanguageWorker // throws
 /// ```
 fn start_language_worker(root: &Path) -> anyhow::Result<LanguageWorker> {
-    enter_project_directory(root)?;
     servers_wanted()?;
     return LanguageWorker::new(root);
 }
@@ -124,15 +123,15 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     let workspace = Workspace::new(&options.project)?;
     // Helix roots every server at the working directory it reads first, so the project root
     // becomes the working directory before any thread starts or any Helix call is made.
-    // What: `and_then` starts the worker only when entering the directory succeeded.
-    // Why: Either failure leaves the window usable; language features then explain the reason.
+    // What: `enter_project_directory` changes the working directory and keeps its error instead of ending the start.
+    // Why: The deferred language start returns that error after the first picture,
+    //      so a folder that cannot be entered leaves the window usable and language features give the reason.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let worker: LanguageWorker | Error;
-    // try { process.chdir(root); worker = new LanguageWorker(root); } catch (error) { worker = error; }
+    // const enteringProjectDirectory = enterProjectDirectory(root);
     // ```
-    let language_worker = start_language_worker(workspace.root());
+    let entering_project_directory = enter_project_directory(workspace.root());
     let project_root = workspace.root().to_path_buf();
     // Resolve initial-file paths relative to the explicit root, never the caller's ambient cwd.
     let file_path = if let Some(file) = options.file {
@@ -198,12 +197,29 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     let _find_timer = find::bind(&window, &state)?;
     let (_navigation_timer, navigation_state) =
         navigation::bind_shared(&window, &state, workspace)?;
-    let language_binding = language::bind(
+    // What: `language_root` is the root the deferred worker starts in after the first frame begins,
+    //       and `entering_project_directory` is the result of making it the working directory.
+    // Why: Building the language registry and asking the toolchain does more than the first picture needs;
+    //      the deferred start answers with the directory's error first, as language features used to explain it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const languageRoot = projectRoot;
+    // const languageBinding = language.bindAfterFirstFrame(window, state, navigation, root, () => {
+    //   enteringProjectDirectory?.throw();
+    //   return startLanguageWorker(languageRoot);
+    // });
+    // ```
+    let language_root = project_root.clone();
+    let language_binding = language::bind_after_first_frame(
         &window,
         &state,
         &navigation_state,
         &project_root,
-        language_worker,
+        move || {
+            entering_project_directory?;
+            return start_language_worker(&language_root);
+        },
     );
     render(&window, &state);
     // Debug builds started with `IDE_INSPECT_ANNOTATIONS` show that file's hints and diagnostics; see `inspect`.

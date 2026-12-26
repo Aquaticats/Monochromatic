@@ -36,11 +36,8 @@ use std::io::{
 /// Imports the borrowed path type for side-file locations.
 use std::path::Path;
 
-/// Imports `anyhow` helpers for application-level error returns.
-use anyhow::{
-    Context,
-    Result,
-};
+/// Imports `anyhow`'s result alias for application-level error returns.
+use anyhow::Result;
 /// Imports serde's derive so side-file rows parse straight from each JSON line.
 use serde::Deserialize;
 /// Imports the shared dB conversion,
@@ -138,7 +135,7 @@ pub enum Bucket {
 ///  Why:
 ///  one source of truth;
 ///  the bench validates the engine's dials instead of carrying its own copy.
-fn bucket_probe(
+pub(crate) fn bucket_probe(
     policy: &Policy,
     bucket: Bucket,
     bones_present: bool,
@@ -203,6 +200,37 @@ fn bucket_from_extension(path: &str) -> Bucket {
     }
 }
 
+/// What:
+///     `fn byte_count_descending(left: &(u64, usize), right: &(u64, usize))`
+///     compares two `(byte count, slot index)` pairs,
+///     heavier byte count first.
+/// Why:
+///     `load_bones` sorts profile slots with one named comparator instead of
+///     the closure the closure rule reports;
+///     ties stay in slot order because
+///     `sort_by` is stable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function byteCountDescending(a: [number, number], b: [number, number]): number {
+///   return b[0] - a[0];
+/// }
+/// ```
+fn byte_count_descending(
+    left: &(u64, usize),
+    right: &(u64, usize),
+) -> std::cmp::Ordering {
+    // What:     `.cmp` compares the right pair's byte count against the left's,
+    //           returning `Ordering::Less`, `Equal` or `Greater` (TS `-1 | 0 | 1`).
+    // Why:      Descending order puts the hottest slot first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return right[0] - left[0];
+    // ```
+    return right.0.cmp(&left.0);
+}
+
 /// Read the FLAC frame-size profiles into a per-path top-slot list.
 ///
 /// What:
@@ -225,9 +253,56 @@ pub fn load_bones(
             continue;
         }
         let row: ProfileRow = serde_json::from_str(&text)?;
-        let mut order: Vec<usize> = (0..row.bytes.len()).collect();
-        order.sort_by(|&a, &b| return row.bytes[b].cmp(&row.bytes[a]));
-        order.truncate(top);
+        // What:     `Vec::with_capacity` allocates room for one `(u64, usize)` pair
+        //           per slot; the pair is a tuple type (TS `[number, number]`).
+        // Why:      Sorting pairs carries each slot's byte count beside its index,
+        //           so the comparator needs no closure over `row`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const weighted: [number, number][] = [];
+        // ```
+        let mut weighted: Vec<(u64, usize)> = Vec::with_capacity(row.bytes.len());
+        // What:     `for (index, &byte_count) in row.bytes.iter().enumerate()` borrows
+        //           each byte count and pairs it with its enumerated index.
+        // Why:      Build the pairs in original slot order before sorting.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // row.bytes.forEach((byteCount, index) => weighted.push([byteCount, index]));
+        // ```
+        for (index, &byte_count) in row.bytes.iter().enumerate() {
+            weighted.push((byte_count, index));
+        }
+        // What:     `.sort_by(byte_count_descending)` orders pairs with the named
+        //           comparator; no closure stands at the call.
+        // Why:      Hottest slots must come first for the truncation below.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // weighted.sort(byteCountDescending);
+        // ```
+        weighted.sort_by(byte_count_descending);
+        // What:     `Vec::with_capacity` reserves room for at most `top` indices;
+        //           `usize` matches slice indexing widths (`u32`/`u64` would need casts).
+        // Why:      The result holds only the kept slot indices.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const order: number[] = [];
+        // ```
+        let mut order: Vec<usize> = Vec::with_capacity(top.min(weighted.len()));
+        // What:     `for &(_, index) in weighted.iter().take(top)` walks at most the
+        //           first `top` pairs and copies out only each slot index.
+        // Why:      Keep the hottest slots in sorted order, dropping the byte counts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [, index] of weighted.slice(0, top)) order.push(index);
+        // ```
+        for &(_, index) in weighted.iter().take(top) {
+            order.push(index);
+        }
         map.insert(
             row.path,
             BonesProfile {
@@ -261,17 +336,65 @@ fn hybrid_probe(
 ) -> (f64, f64) {
     let bins = &track.bin_peaks;
     // Convert each profile slot to the corpus bin covering the slot's own centre time.
-    let hot_bins: Option<Vec<usize>> = bones.map(|profile| {
-        return profile
-            .slots
-            .iter()
-            .map(|&slot| {
-                return (((slot as f64 + SLOT_CENTER_FRACTION) * profile.slot_secs)
-                    / track.bin_seconds)
-                    .floor() as usize;
-            })
-            .collect();
-    });
+    // What:     `let hot_bins: Option<Vec<usize>> = ...` holds either the converted
+    //           slot indices or `None` when no profile exists; `Option` is Rust's
+    //           may-be-missing value (TS `number[] | undefined`).
+    // Why:      A `match` replaces the `bones.map(...)` closure so the profile and
+    //           track are read directly in the arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let hotBins: number[] | undefined = undefined;
+    // ```
+    let hot_bins: Option<Vec<usize>> = match bones {
+        Some(profile) => {
+            // What:     `Vec::with_capacity(profile.slots.len())` reserves one bin
+            //           index per profile slot; `usize` indexes slices.
+            // Why:      Convert every hot slot into the corpus bin covering it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const converted: number[] = [];
+            // ```
+            let mut converted: Vec<usize> = Vec::with_capacity(profile.slots.len());
+            // What:     `for &slot in &profile.slots` borrows the slot list and copies
+            //           each `usize` index out of the borrow.
+            // Why:      Each slot needs one bin conversion.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const slot of profile.slots) {
+            // ```
+            for &slot in &profile.slots {
+                let centre_secs: f64 = (slot as f64 + SLOT_CENTER_FRACTION) * profile.slot_secs;
+                // What:     `.floor() as usize` rounds the quotient down and converts
+                //           to a slice index width.
+                // Why:      Map the slot's centre time to the corpus bin containing it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // converted.push(Math.floor(centreSecs / track.binSeconds));
+                // ```
+                converted.push((centre_secs / track.bin_seconds).floor() as usize);
+            }
+            // What:     `Some(converted)` wraps the list as the present Option variant.
+            // Why:      Tell `ProbeGrid` bones seeding is available.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return converted;
+            // ```
+            Some(converted)
+        }
+        // What:     `None` is the absent Option variant.
+        // Why:      No bones profile means no hot-bin seed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        None => None,
+    };
     let selection = select_over_bin_peaks(
         ProbeGrid {
             bin_count: bins.len(),
@@ -304,93 +427,6 @@ pub struct BucketRow {
     pub bucket: Bucket,
 }
 
-/// Print the decided composite's report:
-///  budget,
-///  three measures,
-///  clamp breakdown.
-///
-/// What:
-///  loads the two side files (tag sweep,
-///  FLAC profiles),
-///  evaluates the decided assignment,
-///  and prints the letter's measures.
-///  Why:
-///  the committed,
-///  reproducible evaluation of the bucket-first answer.
-pub fn report_buckets(
-    tracks: &[Track],
-    full_secs: f64,
-    target_secs: f64,
-    args: &[String],
-) -> Result<()> {
-    // The side files are the non-flag arguments after the corpus path, in order.
-    let side: Vec<&String> = args
-        .iter()
-        .skip(2)
-        .filter(|arg| return !arg.starts_with("--"))
-        .collect();
-    let tags_path = side.first().context(
-        "usage: truepeak-core-bench <corpus> <tags-full.jsonl> [flac-profiles.jsonl] --buckets",
-    )?;
-    let buckets = load_buckets(Path::new(tags_path))?;
-    let policy = truepeak_core::default_policy();
-    let bones = match side.get(1) {
-        Some(profiles_path) => load_bones(Path::new(profiles_path), policy.bones_top_slots)?,
-        None => HashMap::new(),
-    };
-    let (decoded, rows) = evaluate_buckets(tracks, &policy, &buckets, &bones);
-    println!("\nbucket composite (the SHIPPED default_policy table; flac bones-guided):");
-    for bucket in [Bucket::Flac, Bucket::Store, Bucket::Purl, Bucket::Bare] {
-        let probe = bucket_probe(&policy, bucket, bucket == Bucket::Flac && !bones.is_empty());
-        let members = rows
-            .iter()
-            .filter(|row| return row.bucket == bucket)
-            .count();
-        println!(
-            "  {bucket:?}: coverage={} margin={}dB long_tracks={members}",
-            probe.coverage_fraction, probe.probe_margin_db
-        );
-    }
-    println!(
-        "decoded={decoded:.0}s ({:.2}% of corpus) target={target_secs:.0}s {}",
-        100.0 * decoded / full_secs,
-        if decoded <= target_secs {
-            "IN BUDGET"
-        } else {
-            "OVER"
-        }
-    );
-    // The letter's three measures over every track (shorts are exact, zero error).
-    let mut clamps: HashMap<Bucket, usize> = HashMap::new();
-    let mut quiet_sum = 0.0f64;
-    let mut worst_quiet = 0.0f64;
-    let mut worst_over = 0.0f64;
-    for row in &rows {
-        let necessary = (row.full_db - policy.ceiling_dbtp).max(0.0);
-        let applied = (row.probe_db + row.margin_db - policy.ceiling_dbtp).max(0.0);
-        quiet_sum += (applied - necessary).max(0.0);
-        worst_quiet = worst_quiet.max((applied - necessary).max(0.0));
-        worst_over = worst_over.max((necessary - applied).max(0.0));
-        if row.full_db > policy.ceiling_dbtp
-            && row.full_db - row.probe_db - row.margin_db > policy.max_too_loud_db
-        {
-            *clamps.entry(row.bucket).or_insert(0) += 1;
-        }
-    }
-    let clamp_total: usize = clamps.values().sum();
-    println!(
-        "clamped={clamp_total} (flac={} store={} purl={} bare={}) avg_quiet={:.3}dB worst_quiet={:.2}dB worst_over={:.2}dB",
-        clamps.get(&Bucket::Flac).unwrap_or(&0),
-        clamps.get(&Bucket::Store).unwrap_or(&0),
-        clamps.get(&Bucket::Purl).unwrap_or(&0),
-        clamps.get(&Bucket::Bare).unwrap_or(&0),
-        quiet_sum / tracks.len() as f64,
-        worst_quiet,
-        worst_over,
-    );
-    return Ok(());
-}
-
 /// Evaluate the shipped composite over the corpus.
 ///
 /// What:
@@ -407,20 +443,50 @@ pub fn evaluate_buckets(
     bones: &HashMap<String, BonesProfile>,
 ) -> (f64, Vec<BucketRow>) {
     // Fold each track into the decoded total and its measured row.
-    let mut decoded: f64 = tracks
-        .iter()
-        .filter(|track| return track.duration_secs <= policy.short_scan_max_secs)
-        .map(|track| return track.duration_secs)
-        .sum();
+    // What:     `let mut decoded = 0.0f64` starts the running sum; `f64` is a
+    //           64-bit float (TS `number`); the alternatives `f32`/`i64` cannot
+    //           hold the exact sums this budget compares.
+    // Why:      Short tracks add their length here and long tracks add below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let decoded = 0;
+    // ```
+    let mut decoded = 0.0f64;
+    // What:     `Vec::new()` creates an empty owned growable array of `BucketRow`
+    //           (TS `BucketRow[]`); siblings `&[BucketRow]` and `[BucketRow; N]` are
+    //           fixed or borrowed.
+    // Why:      One row per long track is what the report measures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rows: BucketRow[] = [];
+    // ```
     let mut rows = Vec::new();
+    // What:     `for track in tracks` borrows each `Track` in corpus order.
+    // Why:      Short tracks pay their length; long tracks probe once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const track of tracks) {
+    // ```
     for track in tracks {
         if track.duration_secs <= policy.short_scan_max_secs {
+            decoded += track.duration_secs;
             continue;
         }
-        let bucket = buckets
-            .get(&track.path)
-            .copied()
-            .unwrap_or_else(|| return bucket_from_extension(&track.path));
+        // What:     `match buckets.get(&track.path).copied()` inspects the copied
+        //           bucket option; `Some` means the tag sweep knew the track.
+        // Why:      A track missing from the sweep falls back to its extension.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bucket = buckets.get(track.path) ?? bucketFromExtension(track.path);
+        // ```
+        let bucket = match buckets.get(&track.path).copied() {
+            Some(bucket) => bucket,
+            None => bucket_from_extension(&track.path),
+        };
         let track_bones = if bucket == Bucket::Flac {
             bones.get(&track.path)
         } else {

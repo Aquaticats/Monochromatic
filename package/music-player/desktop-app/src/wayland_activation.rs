@@ -238,9 +238,7 @@ pub(crate) fn activate_standing_window(
         // ```ts
         // window.displayHandle().asRaw();
         // ```
-        window
-            .display_handle()?
-            .as_raw(),
+        window.display_handle()?.as_raw(),
         // What:     `window.window_handle()` hands the window handle; `.as_raw()` views it as the raw enum.
         // Why:      The Wayland surface pointer is the second field of the pair.
         //
@@ -248,9 +246,7 @@ pub(crate) fn activate_standing_window(
         // ```ts
         // window.windowHandle().asRaw();
         // ```
-        window
-            .window_handle()?
-            .as_raw(),
+        window.window_handle()?.as_raw(),
     ) else {
         // What:     `return Err("window is not on Wayland".into());` leaves with an error made of that text.
         // Why:      X11 and macOS windows have other raw handles and another raise path.
@@ -288,8 +284,7 @@ pub(crate) fn activate_standing_window(
     // ```ts
     // const { globals, queue } = registryQueueInit(connection);
     // ```
-    let (globals, queue) =
-        registry_queue_init::<QueueState>(&connection)?;
+    let (globals, queue) = registry_queue_init::<QueueState>(&connection)?;
     // What:     `queue.handle()` borrows the queue's handle.
     // Why:      `globals.bind` needs the queue handle that receives the new object's events.
     //
@@ -306,8 +301,7 @@ pub(crate) fn activate_standing_window(
     // ```ts
     // const activation = globals.bind(XdgActivationV1, 1, 1);
     // ```
-    let activation = globals
-        .bind::<XdgActivationV1, _, _>(&queue_handle, 1..=1, ())?;
+    let activation = globals.bind::<XdgActivationV1, _, _>(&queue_handle, 1..=1, ())?;
 
     // What:     `unsafe { ObjectId::from_ptr(WlSurface::interface(), handle.surface.as_ptr().cast()) }`
     //           names the existing one-wayland-object identity of winit's surface from its pointer.

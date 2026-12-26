@@ -13,6 +13,8 @@
 mod bones_profiles;
 /// The bucket-first composite with the FLAC bones-guided probe.
 mod buckets;
+/// The bucket composite's printed report.
+mod buckets_report;
 /// The classifier that routes risky long tracks to a full scan from probe features.
 mod classify;
 /// The per-track corpus record and loader.
@@ -61,7 +63,7 @@ use crate::bones_profiles::{
     report_bones,
 };
 /// Imports the bucket-composite report.
-use crate::buckets::report_buckets;
+use crate::buckets_report::report_buckets;
 /// Imports the classifier search,
 ///  the feature diagnostic,
 ///  and the per-track dump.
@@ -112,11 +114,92 @@ fn frange(
     end: f64,
     step: f64,
 ) -> Vec<f64> {
-    // Count the steps, then map each index to its value (functional, no mutable cursor).
+    // Count the steps, then fill one value per index by hand (no closure).
     let steps = ((end - start) / step).round() as i64;
-    return (0..=steps)
-        .map(|index| return start + index as f64 * step)
-        .collect();
+    // What:     `Vec::new()` creates an empty owned growable float list
+    //           (TS `number[]`); `&[f64]` and `[f64; N]` are borrowed or fixed.
+    // Why:      The grid is filled by the loop below and returned as a list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const values: number[] = [];
+    // ```
+    let mut values: Vec<f64> = Vec::new();
+    // What:     `for index in 0..=steps` walks every inclusive float-grid index.
+    // Why:      Compute each grid value directly instead of mapping a closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let index = 0; index <= steps; index++) values.push(start + index * step);
+    // ```
+    for index in 0..=steps {
+        // What:     `index as f64` widens the signed count to a 64-bit float;
+        //           `start + ... * step` multiplies before adding.
+        // Why:      Float grid arithmetic needs float operands.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // values.push(start + index * step);
+        // ```
+        values.push(start + index as f64 * step);
+    }
+    // What:     `return values` hands the grid to the caller.
+    // Why:      The sweep loops read every threshold and margin from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return values;
+    // ```
+    return values;
+}
+
+/// What:
+///     `fn has_flag(args: &[String], flag: &str) -> bool` checks whether any
+///     argument equals `flag`;
+///     `&[String]` borrows a slice and `&str` borrows
+///     the flag text.
+/// Why:
+///     The entry point tests several mode flags without the closures the
+///     closure rule reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasFlag(args: string[], flag: string): boolean {
+///   for (const arg of args) if (arg === flag) return true;
+///   return false;
+/// }
+/// ```
+fn has_flag(
+    args: &[String],
+    flag: &str,
+) -> bool {
+    // What:     `for arg in args` borrows each argument string in order.
+    // Why:      Compare every argument against the wanted flag.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const arg of args) {
+    // ```
+    for arg in args {
+        if arg == flag {
+            // What:     `true` is the boolean success answer returned early.
+            // Why:      One matching argument is enough.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return true;
+            // ```
+            return true;
+        }
+    }
+    // What:     `false` is the boolean answer when the loop ended without a match.
+    // Why:      No argument selected this mode.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return false;
+    // ```
+    return false;
 }
 
 /// Entry point:
@@ -126,11 +209,21 @@ fn frange(
 ///  and print the report.
 fn main() -> Result<()> {
     // Send tracing events (including truepeak-core's) to stderr; the report is stdout.
+    // What:     `match ... { Ok(filter) => ..., Err(_) => ... }` chooses the
+    //           default info filter when the environment variable is absent or
+    //           invalid; `_ ` discards the error value.
+    // Why:      A `match` replaces the `unwrap_or_else` closure the closure rule reports.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const filter = EnvFilter.tryFromDefaultEnv() ?? EnvFilter.new("info");
+    // ```
+    let env_filter = match tracing_subscriber::EnvFilter::try_from_default_env() {
+        Ok(filter) => filter,
+        Err(_) => tracing_subscriber::EnvFilter::new("info"),
+    };
     tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| return tracing_subscriber::EnvFilter::new("info")),
-        )
+        .with_env_filter(env_filter)
         .with_writer(std::io::stderr)
         .init();
     let args: Vec<String> = env::args().collect();
@@ -139,7 +232,25 @@ fn main() -> Result<()> {
         .context("usage: truepeak-core-bench <tracks.jsonl>")?;
 
     let tracks = load_tracks(Path::new(corpus_path))?;
-    let full_secs: f64 = tracks.iter().map(|track| return track.duration_secs).sum();
+    // What:     `let mut full_secs = 0.0f64` starts the running total of track
+    //           durations; `f64` matches the record's `duration_secs` field.
+    // Why:      A loop replaces the `.map(...).sum()` closure chain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let fullSecs = 0;
+    // ```
+    let mut full_secs = 0.0f64;
+    // What:     `for track in &tracks` borrows each loaded track in corpus order.
+    // Why:      Add every track's decoded duration.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const track of tracks) fullSecs += track.durationSecs;
+    // ```
+    for track in &tracks {
+        full_secs += track.duration_secs;
+    }
     let target_secs = full_secs / TARGET_DIVISOR;
 
     println!("corpus: {} tracks", tracks.len());
@@ -148,25 +259,25 @@ fn main() -> Result<()> {
 
     // The bones side file: `--bones <out.jsonl>` walks the corpus's loud long FLACs
     // through the shared frame walk and writes the profile rows `--buckets` joins.
-    if args.iter().any(|arg| return arg == BONES_FLAG) {
+    if has_flag(&args, BONES_FLAG) {
         return report_bones(&tracks, &args);
     }
 
     // The superseded stage-two policy: `--proportional [metadata.jsonl]` evaluates it on the corpus and
     // prints the under-read distribution and the margin/clamp tradeoff, then returns.
-    if args.iter().any(|arg| return arg == "--proportional") {
+    if has_flag(&args, "--proportional") {
         return report_proportional(&tracks, full_secs, target_secs, &args);
     }
 
     // The quarter-measure answer: `--zoom [metadata.jsonl]` evaluates the frontier-zoom
     // probe at the full budget and prints the letter's three measures per margin.
-    if args.iter().any(|arg| return arg == "--zoom") {
+    if has_flag(&args, "--zoom") {
         return report_zoom(&tracks, full_secs, target_secs, &args);
     }
 
     // The bucket-first composite: `--buckets <tags-full.jsonl> [flac-profiles.jsonl]`
     // evaluates the decided per-provenance coverage/margin table with FLAC bones.
-    if args.iter().any(|arg| return arg == "--buckets") {
+    if has_flag(&args, "--buckets") {
         return report_buckets(&tracks, full_secs, target_secs, &args);
     }
 
@@ -177,10 +288,26 @@ fn main() -> Result<()> {
     let margin_grid = frange(0.30, 2.00, 0.02);
     let mut scored = Vec::new();
     for &window_count in WINDOW_COUNTS {
-        let seconds_grid: Vec<f64> = thresholds
-            .iter()
-            .map(|&threshold| return threshold / window_count as f64)
-            .collect();
+        // What:     `Vec::with_capacity(thresholds.len())` reserves one second-grid
+        //           value per threshold.
+        // Why:      The loop below converts each threshold to window seconds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const secondsGrid: number[] = [];
+        // ```
+        let mut seconds_grid: Vec<f64> = Vec::with_capacity(thresholds.len());
+        // What:     `for &threshold in &thresholds` copies each threshold out of the
+        //           borrowed grid.
+        // Why:      Convert each threshold to window seconds without a closure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const threshold of thresholds) secondsGrid.push(threshold / windowCount);
+        // ```
+        for &threshold in &thresholds {
+            seconds_grid.push(threshold / window_count as f64);
+        }
         let mut points = sweep(
             &tracks,
             window_count,
@@ -256,11 +383,29 @@ fn main() -> Result<()> {
     println!(
         "\nfeasible no-classifier model (no full scans; single fixed margin), best densities:"
     );
-    for point in feasibles
-        .iter()
-        .filter(|point| return point.feasible)
-        .take(30)
-    {
+    // What:     `let mut printed = 0usize` counts how many feasible points were
+    //           printed so the loop stops after thirty.
+    // Why:      A plain loop replaces the `.filter(...).take(30)` closure chain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let printed = 0;
+    // ```
+    let mut printed = 0usize;
+    // What:     `for point in &feasibles` borrows each density result.
+    // Why:      Only feasible points are printed, at most thirty of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const point of feasibles) {
+    // ```
+    for point in &feasibles {
+        if !point.feasible {
+            continue;
+        }
+        if printed >= 30 {
+            break;
+        }
         let threshold = point.candidate.window_count as f64 * point.candidate.window_seconds;
         println!(
             "  count={} thr={:.1}s ws={:.4}s | margin={:.3}dB worst_quiet={:+.3}dB | probe_decoded={:.0}s delta={:+.0}s",
@@ -272,6 +417,7 @@ fn main() -> Result<()> {
             point.probe_decoded_secs,
             point.probe_decoded_secs - target_secs,
         );
+        printed += 1;
     }
 
     // Provenance-dependent margin: a smaller margin for reliably-not-hot sources. Pass the

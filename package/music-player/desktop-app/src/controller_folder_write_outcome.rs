@@ -113,7 +113,9 @@ impl Controller {
         if let Some(notifier) = self.music_folder_start.notifier.as_ref() {
             notifier.notify(&folder, failure);
         }
-        self.emit(Update::FolderWriteNotice(Some(crate::folder_write_notice::notice_view(failure))));
+        self.emit(Update::FolderWriteNotice(Some(
+            crate::folder_write_notice::notice_view(failure),
+        )));
     }
 
     /// A write reached the folder:
