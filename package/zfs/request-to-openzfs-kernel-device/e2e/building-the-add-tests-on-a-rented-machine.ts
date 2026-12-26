@@ -6,10 +6,13 @@
 // Why not here: this computer's CachyOS glibc is 2.44 while the guests carry Ubuntu 24.04's 2.39, and the owner asked
 //        that nothing be compiled or packed on this computer; the pushed commit is what the rented machine checks out.
 
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   chmod,
   copyFile,
   mkdir,
+  open,
   readFile,
   rename,
   rm,
@@ -22,7 +25,6 @@ import {
   ZFS_ADD_TESTS_NEXTEST_NAME,
   ZFS_ADD_TESTS_WORKSPACE_NAME,
 } from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
-import { host, } from './host-commands.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region Constants
@@ -48,6 +50,65 @@ const PULLED_LIST_JSON = 'add-tests-list.json';
 //endregion Constants
 
 //region Building on the rented machine
+
+/**
+ Run the archive `mvm run-commit` command asynchronously so the test guests' create and prepare start beside it.
+
+ @param options - the run's options, whose log directory receives the command output
+ @param args - the words after `mvm`
+ @param log - the log name under the run's log directory
+ @param timeoutMs - the bound in milliseconds the command is given
+ @param workingFolder - the checkout the command runs in
+
+ @throws Error naming the log when the command exits nonzero or ends past its bound
+ */
+async function runArchiveCommand({
+  options,
+  args,
+  log,
+  timeoutMs,
+  workingFolder,
+}: {
+  readonly options: Options;
+  readonly args: readonly string[];
+  readonly log: string;
+  readonly timeoutMs: number;
+  readonly workingFolder: string;
+},): Promise<void> {
+  /**
+   The log file the command's whole output goes into.
+   */
+  await using output = await open(
+    join(
+      options.logDir,
+      log,
+    ),
+    'w',
+    0o600,
+  );
+  /**
+   The command process.
+   */
+  const child = spawn(
+    'mvm',
+    args,
+    {
+      stdio: [
+        'ignore',
+        output.fd,
+        output.fd,
+      ],
+      timeout: timeoutMs,
+      cwd: workingFolder,
+    },
+  );
+  /**
+   What the close event carried: the status first.
+   */
+  const closed: readonly unknown[] = await once(child, 'close',);
+  if (closed[0] !== 0)
+    throw new Error(`mvm run-commit exited ${String(closed[0],)}; see ${log}`,);
+}
 
 /**
  The shell script the rented machine runs inside its checkout of the pushed commit.
@@ -110,9 +171,8 @@ export async function buildAddTestsOnRentedMachine({
     '/root/add-tests-nextest.toml',
     `/root/${PULLED_LIST_JSON}`,
   ];
-  host({
+  await runArchiveCommand({
     options,
-    command: 'mvm',
     args: [
       ...options.backend
         .mvmArgumentWords,
