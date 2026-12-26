@@ -156,11 +156,11 @@ const SCHEDULING_FIELDS: ReadonlySet<string> = new Set([
 const TAGS_FIELDS: ReadonlySet<string> = new Set(['items',],);
 
 /**
- Fields a disk patch body may carry.
+ Fields a disk label-setting body may carry.
  */
-const DISK_PATCH_FIELDS: ReadonlySet<string> = new Set([
+const SET_LABELS_FIELDS: ReadonlySet<string> = new Set([
+  'labelFingerprint',
   'labels',
-  'name',
 ],);
 
 /**
@@ -363,6 +363,10 @@ export type GcloudHttpsStandInResource = {
    Labels the resource carries.
    */
   labels: Record<string, string>;
+  /**
+   Fingerprint of the resource's labels.
+   */
+  labelFingerprint: string;
   /**
    Resource status.
    */
@@ -748,6 +752,30 @@ function collectionPartsOf(path: string,): GcloudHttpsStandInParts {
   };
 }
 
+/**
+ Key the lost-answer option uses for one mutating request.
+
+ @param method - HTTP method
+
+ @param path - API path below the root
+
+ @returns key text
+
+ @example
+ ```ts
+ mutationKeyFor({ method: 'POST', path: '/projects/p/zones/z/disks' });
+ ```
+ */
+function mutationKeyFor({
+  method,
+  path,
+}: {
+  readonly method: string;
+  readonly path: string;
+},): string {
+  return `${method} ${path}`;
+}
+
 //endregion Helpers
 
 //region Fixture
@@ -1012,16 +1040,6 @@ export function createGcloudHttpsWriteStandIn({
           : unknown;
         return (nestedUnknown === '') ? '' : `Unknown field of the request body: ${nestedUnknown}`;
       }
-      if ((method === 'PATCH') && isRecordLike(body,)) {
-        /**
-         Unknown field of the patch body, or empty text.
-         */
-        const unknown = unknownFieldOf({
-          allowed: DISK_PATCH_FIELDS,
-          value: body,
-        },);
-        return (unknown === '') ? '' : `Unknown field of the request body: ${unknown}`;
-      }
       return '';
     }
     if (malformed !== '') {
@@ -1047,7 +1065,10 @@ export function createGcloudHttpsWriteStandIn({
     /**
      Mutating request key for the lost-answer option.
      */
-    const mutationKey = `${method} ${path}`;
+    const mutationKey = mutationKeyFor({
+      method,
+      path,
+    },);
     /**
      Whether this is a mutating call a repeat may repeat.
      */
@@ -1126,6 +1147,79 @@ export function createGcloudHttpsWriteStandIn({
           : [], },
         response,
         status: OK_STATUS,
+      },);
+      return;
+    }
+    if ((method === 'POST') && path.endsWith('/setLabels',)) {
+      /**
+       Resource path without the setLabels suffix.
+       */
+      const resourcePath = path.slice(
+        0,
+        -'/setLabels'.length,
+      );
+      /**
+       Parts of the disk path being labeled.
+       */
+      const labeledParts = collectionPartsOf(resourcePath,);
+      /**
+       Key of the disk in the store.
+       */
+      const labeledKey = `${labeledParts.zone}${PATH_SEPARATOR}${labeledParts.name}`;
+      /**
+       Disk being labeled.
+       */
+      const labeled = state.disks
+        .get(labeledKey,);
+      if (labeled === undefined) {
+        answerJson({
+          body: notFoundBody({
+            kind: labeledParts.kind,
+            name: labeledParts.name,
+            zone: labeledParts.zone,
+          },),
+          response,
+          status: NOT_FOUND_STATUS,
+        },);
+        return;
+      }
+      /**
+       Body of the label-setting call.
+       */
+      const labelCall = isRecordLike(body,) ? body : {};
+      /**
+       Fingerprint the disk's labels currently carry.
+       */
+      const fingerprint = ((typeof labeled.labelFingerprint) === 'string')
+        ? labeled.labelFingerprint
+        : '';
+      if (((typeof labelCall.labelFingerprint) === 'string')
+        && (labelCall.labelFingerprint !== fingerprint)) {
+        answerJson({
+          body: { error: {
+            code: 412,
+            errors: [{
+              code: 'conditionNotMet',
+              message: 'label fingerprint mismatch',
+              reason: 'conditionNotMet',
+            },],
+            message: 'label fingerprint mismatch',
+          }, },
+          response,
+          status: 412,
+        },);
+        return;
+      }
+      labeled.labels = labelsLike(labelCall.labels,);
+      labeled.labelFingerprint = `fp-${String(counter.next + 1,)}`;
+      finishMutation({
+        mutationKey: mutationKeyFor({
+          method: 'POST',
+          path,
+        },),
+        operation: operationFor({ zone: labeledParts.zone, },),
+        requestId: requestIdValue,
+        response,
       },);
       return;
     }
@@ -1239,6 +1333,7 @@ export function createGcloudHttpsWriteStandIn({
        */
       const resource: GcloudHttpsStandInResource = {
         ...created,
+        labelFingerprint: `fp-${String(counter.next + 1,)}`,
         labels: labelsLike(created.labels,),
         name: createdName,
         status: (kind === 'disks') ? 'READY' : RUNNING_STATUS,
