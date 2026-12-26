@@ -170,8 +170,8 @@ export {
   worktreeDigestOf,
 } from '../run-commit/run-commit-name-words.ts';
 export { runCommitWordsOf, } from '../run-commit/run-commit-name-thinning.ts';
+export { BEAM_FULL_NAME_MAX_CHARS, } from '../machine-name-rules.ts';
 export {
-  BEAM_FULL_NAME_MAX_CHARS,
   BEAM_PLACE_NAME_LIMITS,
   GCLOUD_FULL_NAME_MAX_CHARS,
   GCLOUD_PLACE_NAME_LIMITS,

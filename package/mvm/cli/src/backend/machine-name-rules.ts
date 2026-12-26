@@ -16,14 +16,6 @@ import { VM_PREFIX, } from '../config.ts';
 export const BEAM_FULL_NAME_MAX_CHARS = 24;
 
 /**
- Maximum length of a Beam template name as passed to Beam, without mvm's
- machine prefix: Beam's SDK says "VM and artifact names are at most 24
- lowercase letters, digits and hyphens, starting with a letter"
- (`https://docs.beam.cloud/v2/vm/sdk`, read on 2026-12-26).
- */
-const MAX_BEAM_TEMPLATE_NAME_LENGTH = 24;
-
-/**
  Checks whether `c` is allowed in a hostname label body: ASCII alphanumeric or
  hyphen.
 
@@ -129,9 +121,9 @@ export function validateBeamName(name: string,): void {
 export function validateBeamTemplateName(name: string,): void {
   if (name.length === 0)
     throw new Error('invalid template name: must not be empty',);
-  if (name.length > MAX_BEAM_TEMPLATE_NAME_LENGTH) {
+  if (name.length > BEAM_FULL_NAME_MAX_CHARS) {
     throw new Error(
-      `invalid template name "${name}": template name exceeds ${String(MAX_BEAM_TEMPLATE_NAME_LENGTH,)} characters`,
+      `invalid template name "${name}": template name exceeds ${String(BEAM_FULL_NAME_MAX_CHARS,)} characters`,
     );
   }
   if (name.startsWith('-',) || name.endsWith('-',))

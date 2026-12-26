@@ -6,6 +6,8 @@
  @module
  */
 
+import { BEAM_FULL_NAME_MAX_CHARS, } from '../machine-name-rules.ts';
+
 //region Shapes
 
 /**
@@ -38,15 +40,6 @@ export type PlaceNameLimits = {
 //endregion Shapes
 
 //region The places
-
-/**
- Beam's full name limit, 24 characters of lowercase letters, digits and
- hyphens (`https://docs.beam.cloud/v2/vm/sdk`:
- "VM and artifact names are at most 24 lowercase letters, digits and
- hyphens", read on 2026-12-26). A machine name carries `mvm-` in front; a
- template name does not, so a template may use all 24.
- */
-export const BEAM_FULL_NAME_MAX_CHARS = 24;
 
 /**
  The random digits one Beam machine name carries: 4 hexadecimal digits are

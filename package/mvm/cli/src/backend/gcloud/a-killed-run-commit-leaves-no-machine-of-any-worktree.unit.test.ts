@@ -75,17 +75,17 @@ const OTHER_HOST_MARK = 'fedcba9876543210';
 /**
  Run name of a run whose machine must be removed.
  */
-const DEAD_RUN = 'wt-dead';
+const DEAD_RUN = 'memory-rented-dead-run';
 
 /**
  Run name of a run whose lock a live process holds.
  */
-const LIVE_RUN = 'wt-live';
+const LIVE_RUN = 'memory-rented-live-run';
 
 /**
  Run name of a machine labelled for another host.
  */
-const OTHER_HOST_RUN = 'wt-other-host';
+const OTHER_HOST_RUN = 'memory-rented-other-host';
 
 /**
  Machine a dead run of another worktree left.
@@ -110,7 +110,7 @@ const CREATED_MACHINE = 'memory-rented-e0123';
 /**
  Run name of a lock whose owner stands in another process namespace.
  */
-const FOREIGN_NAMESPACE_RUN = 'wt-foreign-namespace';
+const FOREIGN_NAMESPACE_RUN = 'memory-rented-foreign-namespace';
 
 /**
  Machine whose lock owner stands in another process namespace.
@@ -174,7 +174,7 @@ const INSTANCES_LIST = [
 
  @example
  ```ts
- runMachine({ name: 'mvm-dead', runName: 'wt-dead', hostMark: HOST_MARK });
+ runMachine({ name: 'mvm-memory-rented-e0dead', runName: 'memory-rented-dead-run', hostMark: HOST_MARK });
  ```
  */
 function runMachine({
