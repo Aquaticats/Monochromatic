@@ -72,7 +72,8 @@ export type RunCommandOptions = {
    */
   readonly detached?: boolean;
   /**
-   Environment handed to the command, or this process's own when absent.
+   Variables laid over this process's own environment, one set to `undefined` left out. Node's own `env`
+   would replace the whole environment, and the command would have no `PATH`.
    */
   readonly env?: NodeJS.ProcessEnv;
   /**
@@ -152,7 +153,7 @@ async function textOfStream(stream: NodeJS.ReadableStream,): Promise<string> {
 
  @param detached - whether the command stands in a process group of its own
 
- @param env - environment handed to the command, or this process's own when absent
+ @param env - variables laid over this process's own environment
 
  @param executable - executable to start
 
@@ -202,7 +203,10 @@ export async function runCommandKeepingItsOutput({
     {
       detached,
       ...(cwd === undefined ? {} : { cwd, }),
-      ...(env === undefined ? {} : { env, }),
+      env: {
+        ...process.env,
+        ...env,
+      },
       stdio: [
         stdinMode,
         'pipe',

@@ -66,6 +66,30 @@ await describe({
       },
     },),
     it({
+      name: 'lays the given variables over its own environment and leaves out one set to undefined',
+      fn: async () => {
+        /**
+         What the command saw of a variable of its own, of the search path and of one that was taken away.
+         */
+        const answer = await runCommandKeepingItsOutput({
+          args: [
+            '-e',
+            'process.stdout.write(JSON.stringify([process.env.MVM_TEST_LAID_OVER, process.env.PATH, process.env.HOME ?? null]))',
+          ],
+          env: {
+            HOME: undefined,
+            MVM_TEST_LAID_OVER: 'laid over',
+          },
+          executable: process.execPath,
+        },);
+        expect(JSON.parse(answer.stdout,),).toEqual([
+          'laid over',
+          process.env.PATH,
+          null,
+        ],);
+      },
+    },),
+    it({
       name: 'adds no newline to either stream',
       fn: async () => {
         /**
