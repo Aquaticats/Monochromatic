@@ -147,6 +147,19 @@ pub struct Pruned {
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::Trash;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;
 
+/// Whether `path` is `ancestor` or lies below it.
+fn path_is_at_or_below(
+    path: &[u8],
+    ancestor: &[u8],
+) -> bool {
+    if path == ancestor {
+        return true;
+    }
+    return path.len() > ancestor.len()
+        && path.starts_with(ancestor)
+        && path.get(ancestor.len()) == Some(&b'/');
+}
+
 /// Whether the path is a directory itself,
 /// not a link to one;
 /// a path that cannot be examined is not.
@@ -199,6 +212,8 @@ pub fn prune_snapshot(
 
 /// The same leave-out for one ZFS add that follows an earlier kept list,
 /// or walks when no list can serve.
+/// The kept list is written before the trash folder is made,
+/// so a kill at the list write leaves no trash that no record explains.
 pub(crate) fn prune_snapshot_for_a_zfs_add(
     stage: &Path,
     source: &SnapshotSource,
@@ -281,59 +296,13 @@ fn prune_snapshot_with(
         Prune::Never
     };
     let tracked: HashSet<Vec<u8>> = tracked_paths(source)?;
-    let nested_copies: Vec<PathBuf> = protected_nested_copies(source, stage, &tracked)?;
+    let nested_copies: Vec<PathBuf> =
+        protected_nested_copies(source, stage, destination, &tracked)?;
     let root: File = subject_failure(
         open_root(stage),
         &format!("the snapshot {}", stage.display()),
         "cannot be opened",
     )?;
-    let trash: Option<Trash> = if source.trash_ignored {
-        match make_trash(&root) {
-            Ok(made) => Some(made),
-            Err(reason) => {
-                debug(
-                    TAG,
-                    format!("{reason}; the left-out directories are removed in place instead")
-                        .as_str(),
-                );
-                None
-            }
-        }
-    } else {
-        None
-    };
-    let mut worktree_folder_paths: Vec<PathBuf> = Vec::new();
-    for folder in worktree_folders(source.nested.as_slice(), destination, source.root.as_path()) {
-        let Ok(relative) = folder.strip_prefix(source.root.as_path()) else {
-            continue;
-        };
-        worktree_folder_paths.push(relative.to_path_buf());
-    }
-    let mut aside: Aside = Aside {
-        root,
-        stage: stage.to_path_buf(),
-        trash,
-        entries: Vec::new(),
-        count: 0,
-        worktree_folders: worktree_folder_paths,
-    };
-    // A trash an earlier add left is not this add's, and nothing would ever empty it once the snapshot became a worktree: the
-    //  disposal is handed only this add's manifest. Its directories go into this add's trash, so the emptying that runs before
-    //  this command returns covers them and no snapshot carries a trash folder forward.
-    let mut taken_over: usize = 0;
-    let mut inherited_into_trash: usize = 0;
-    for inherited in inherited_trash_entries(stage, &aside)? {
-        if tracked.contains(inherited.as_os_str().as_bytes()) {
-            continue;
-        }
-        let before: usize = aside.entries.len();
-        aside.put(inherited.as_path())?;
-        if aside.entries.len() > before {
-            inherited_into_trash += 1;
-        }
-        taken_over += 1;
-    }
-    copied_worktrees::set_aside_nested(&mut aside, &nested_copies)?;
     // What:     `Instant::now()` reads a monotonic clock.
     // Why:      The add's timing record says how the step divides between finding and moving.
     //
@@ -341,7 +310,7 @@ fn prune_snapshot_with(
     // ```ts
     // const walkBegan = performance.now();
     // ```
-    let (left_out_found, walked, walk_ms, list_to_save): (
+    let (mut left_out_found, walked, walk_ms, mut list_to_save): (
         Vec<leave_out_walk::LeftOut>,
         WalkWork,
         u64,
@@ -407,11 +376,78 @@ fn prune_snapshot_with(
             None,
         )
     };
+    // The nested copies are set aside by name before the leave-out moves anything, so the walk sees
+    //  them and their paths are not left-outs of the kept list or its moves.
+    let nested_bytes: Vec<Vec<u8>> = nested_copies
+        .iter()
+        .map(|nested| return nested.as_os_str().as_bytes().to_vec())
+        .collect();
+    left_out_found.retain(|entry| {
+        return !nested_bytes
+            .iter()
+            .any(|nested| return path_is_at_or_below(entry.relative.as_slice(), nested.as_slice()));
+    });
+    if let Some(list) = list_to_save.as_mut() {
+        list.entries.retain(|entry| {
+            return !nested_bytes
+                .iter()
+                .any(|nested| return path_is_at_or_below(entry.relative.as_slice(), nested.as_slice()));
+        });
+    }
+    // The kept list is the record of what the leave-out will move, so it is written before the trash folder exists; a kill at the
+    //  list write leaves no trash the clone cannot explain, and the add run again writes the list the full walk gives.
     note_the_walked_list(route.as_deref(), list_to_save.as_ref());
     note("leaveOutWalkMs", &walk_ms.to_string());
     note("leaveOutFoldersListed", &walked.folders_listed.to_string());
     note("leaveOutEntriesListed", &walked.entries_listed.to_string());
     note("leaveOutEntryLookups", &walked.entry_lookups.to_string());
+    let trash: Option<Trash> = if source.trash_ignored {
+        match make_trash(&root) {
+            Ok(made) => Some(made),
+            Err(reason) => {
+                debug(
+                    TAG,
+                    format!("{reason}; the left-out directories are removed in place instead")
+                        .as_str(),
+                );
+                None
+            }
+        }
+    } else {
+        None
+    };
+    let mut worktree_folder_paths: Vec<PathBuf> = Vec::new();
+    for folder in worktree_folders(source.nested.as_slice(), destination, source.root.as_path()) {
+        let Ok(relative) = folder.strip_prefix(source.root.as_path()) else {
+            continue;
+        };
+        worktree_folder_paths.push(relative.to_path_buf());
+    }
+    let mut aside: Aside = Aside {
+        root,
+        stage: stage.to_path_buf(),
+        trash,
+        entries: Vec::new(),
+        count: 0,
+        worktree_folders: worktree_folder_paths,
+    };
+    // A trash an earlier add left is not this add's, and nothing would ever empty it once the snapshot became a worktree: the
+    //  disposal is handed only this add's manifest. Its directories go into this add's trash, so the emptying that runs before
+    //  this command returns covers them and no snapshot carries a trash folder forward.
+    let mut taken_over: usize = 0;
+    let mut inherited_into_trash: usize = 0;
+    for inherited in inherited_trash_entries(stage, &aside)? {
+        if tracked.contains(inherited.as_os_str().as_bytes()) {
+            continue;
+        }
+        let before: usize = aside.entries.len();
+        aside.put(inherited.as_path())?;
+        if aside.entries.len() > before {
+            inherited_into_trash += 1;
+        }
+        taken_over += 1;
+    }
+    copied_worktrees::set_aside_nested(&mut aside, &nested_copies)?;
     let moving_began: std::time::Instant = std::time::Instant::now();
     for left_out in left_out_found {
         // What:     `from_bytes` reads the stored bytes as a path, copying nothing.

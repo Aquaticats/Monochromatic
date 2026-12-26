@@ -84,16 +84,24 @@ fn tracked_below(
 /// The registered nested worktrees that are ordinary directories in the stage
 /// and hold no tracked content,
 /// or the refusal naming the tracked path when one does.
+/// The destination this add fills is no nested worktree,
+/// so a resumed add whose registration already stands leaves its own underlay to the walk.
 pub(crate) fn protected_nested_copies(
     source: &SnapshotSource,
     stage: &Path,
+    destination: &Path,
     tracked: &HashSet<Vec<u8>>,
 ) -> Result<Vec<PathBuf>, String> {
     let mut nested_copies: Vec<PathBuf> = Vec::new();
+    let destination_relative: Option<&Path> = destination.strip_prefix(source.root.as_path()).ok();
     for nested in &source.nested {
         let Ok(relative) = nested.strip_prefix(source.root.as_path()) else {
             continue;
         };
+        // The slot this add is filling is the destination, not another worktree inside the source.
+        if Some(relative) == destination_relative {
+            continue;
+        }
         if is_subvolume_root(nested.as_path()).unwrap_or(false) {
             continue;
         }

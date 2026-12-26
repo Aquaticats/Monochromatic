@@ -71,8 +71,15 @@ Both the capture and the pool difference therefore describe the same origin snap
 The walk that writes a new list walks the mounted clone at the add's destination,
 which is a clone of that origin snapshot,
 and asks the pool for each left-out folder's identity in the add's own origin snapshot.
-Before the walk or the kept-list route runs,
-the copied nested worktrees registered inside the source are set aside into the trash.
+After the walk or the kept-list route and its list write,
+and before any folder moves,
+the copied nested worktrees registered inside the source are set aside into the trash;
+they are not in the kept list.
+The add's own destination is not one of them,
+even on a resumed add whose registration already names the slot.
+The kept list is written before the trash folder is made,
+so an add killed at that list write leaves the clone unchanged;
+the same add run again writes the list the full walk gives.
 A kept list entry whose folder is already gone from the clone after that is dropped from the new list and its move,
 so a second add beside an earlier worktree fails no add;
 an entry still present is handled as before.
@@ -250,6 +257,44 @@ The median walk is 90 microseconds per folder;
 the range's endpoints are 27 microseconds and 567 microseconds per folder.
 The brief's 65,268 folders falls in this range.
 
+### Five measured pairs on a real pool
+
+On 2026-12-26 between 11:12Z and 11:14Z,
+on a rented Google Cloud machine with 8 vCPUs and 32 GiB,
+at commit `04015f7cae0dceb92aa048152129642e89f07a79`,
+each pair ran one full-search add and then one list-following add on the same
+65,000-folder tree with 502 left-out folders.
+The guest ran OpenZFS 2.4.4 and the account held `diff` on the checkout dataset.
+The two ways printed the following `LEAVE_OUT_POOL_MEASURE` lines from
+`binary_zfs_leave_out_pool_guest_tests.rs`.
+
+- Full search,
+  all five pairs:
+  `folders_listed=66006`,
+  `entries_listed=136512`,
+  `entry_lookups=66505`,
+  `pool_requests=0`,
+  `objects_asked=0`,
+  `asking_ms=0`,
+  `walk_ms=874/889/880/887/905`,
+  `left_out=502`.
+- List way,
+  pairs zero to four:
+  `folders_listed=2`,
+  `entries_listed=3`,
+  `entry_lookups=1`,
+  `pool_requests=431/437/433/435/432`,
+  `objects_asked=398/402/398/400/398`,
+  `asking_ms=33/34/33/33/34`,
+  `walk_ms=0`,
+  `left_out=502`.
+
+The list way asked the pool 431 to 437 times about 398 to 402 objects,
+which is 0.86 requests per left-out folder and 33 to 34 ms,
+3.7 % to 3.8 % of the walk's 874 to 905 ms,
+against the quarter-of-the-walk budget of 218 to 226 ms.
+Both ways left out the same 502 folders in every pair.
+
 ### Verdict and the threshold
 
 The old object-count threshold compared the count of in-use objects with `folders_walked`.
@@ -261,10 +306,13 @@ The route therefore gives the pool one quarter of the kept list's recorded walk 
 It checks the budget before asking and after each diff record,
 and answers walk with no further object requests when the budget is spent.
 The walk cost measured here is 5.881 s at median for 65,357 folders,
-90 microseconds per folder;
-the per-request cost was not measured on this host because the first `ZFS_IOC_DIFF` request was refused,
-so four pool requests per folder at one quarter of the walk time is an assumption to check on a
-machine whose account holds `diff`.
+90 microseconds per folder.
+The five guest pairs on a machine whose account holds `diff`
+asked the pool 431 to 437 requests about 398 to 402 objects for 502 left-out folders,
+33 to 34 ms against a walk of 874 to 905 ms.
+That is 0.86 requests per left-out folder and 3.7 % to 3.8 % of the walk time,
+inside the quarter-of-the-walk budget of 218 to 226 ms,
+in place of the four-requests-per-folder estimate.
 Free-range requests where nothing was removed cost one `ZFS_IOC_NEXT_OBJ` per non-bogus free range,
 no `ZFS_IOC_OBJ_TO_STATS`,
 and none for the skipped bogus full-space range.
