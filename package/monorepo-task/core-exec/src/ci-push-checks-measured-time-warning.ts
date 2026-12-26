@@ -18,7 +18,7 @@ export const MEASURED_TIME_WARNING_RATIO = 2;
 /**
  How far beyond its listed time an item must take before its overrun is worth a warning.
  */
-export const MEASURED_TIME_WARNING_EXCESS_MILLISECONDS = 5 * 60 * 1_000;
+export const MEASURED_TIME_WARNING_EXCESS_MILLISECONDS: number = 5 * 60 * 1_000;
 
 /**
  How many milliseconds one second holds.
