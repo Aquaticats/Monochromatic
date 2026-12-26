@@ -190,16 +190,20 @@ export async function createGcloudRunCommitMachine({
       route: setup.route,
     },);
     /**
+     Kept template disk when one stands, narrowed for the option orders below.
+     */
+    const bootKeptDisk = (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+      ? undefined
+      : setup.keptDisk;
+    /**
      Options whose zone can hold this run's disk, the kept disk's zone among them.
      */
     const open = setup.ordered
       .filter(function zoneIsOpen(option,) {
         return (!takenZones.has(option.attempt
           .zone,))
-          || ((setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
-            && (option.attempt
-              .zone
-              === setup.keptDisk.zone));
+          || ((bootKeptDisk !== undefined)
+            && (option.attempt.zone === bootKeptDisk.zone));
       },);
     if ((open.length === 0) && (setup.ordered
       .length
@@ -213,7 +217,7 @@ export async function createGcloudRunCommitMachine({
      Options ordered by effective hourly cost, keeping the kept template disk's
      zone first when one exists and ordering the rest with standing NAT pairs.
      */
-    const ordered = (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    const ordered = (bootKeptDisk === undefined)
       ? orderGcloudOptionsByStandingNatPairs({
         options: open,
         ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
@@ -221,9 +225,10 @@ export async function createGcloudRunCommitMachine({
       : [
         ...orderGcloudOptionsByStandingNatPairs({
           options: open.filter(function bootsFromTheKeptDisk({ attempt, },) {
-            return (attempt.zone === setup.keptDisk.zone)
+            return (bootKeptDisk !== undefined)
+              && (attempt.zone === bootKeptDisk.zone)
               && machineTypeBootsFromDiskType({
-                diskType: setup.keptDisk.type,
+                diskType: bootKeptDisk.type,
                 machineType: attempt.machineType,
               },);
           },),
@@ -231,9 +236,8 @@ export async function createGcloudRunCommitMachine({
         },),
         ...orderGcloudOptionsByStandingNatPairs({
           options: open.filter(function outsideKeptZone(option,) {
-            return option.attempt
-              .zone
-              !== setup.keptDisk.zone;
+            return (bootKeptDisk !== undefined)
+              && (option.attempt.zone !== bootKeptDisk.zone);
           },),
           ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
         },),
@@ -243,7 +247,7 @@ export async function createGcloudRunCommitMachine({
       options: open,
       ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
     },);
-    setup.startImageBake = (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    setup.startImageBake = (bootKeptDisk === undefined)
       && setup.startImageBakeWithoutKeptDisk;
     if (state.interrupted === undefined) {
       await runGcloudRunCommitAttempts({

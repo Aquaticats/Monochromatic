@@ -130,18 +130,20 @@ export async function tryGcloudRunCommitOption({
   readonly state: GcloudRunCommitAttemptState;
 },): Promise<GcloudRunCommitOptionAnswer> {
   /**
+   Kept template disk this option may attach, before any refusal drops it.
+   */
+  const keptDisk = setup.keptDisk;
+  /**
    Whether this option attaches the kept template disk.
    */
-  let usesKept = (setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
-    && (option.attempt
-      .zone
-      === setup.keptDisk
-        .zone);
+  let usesKept = (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
+    && (option.attempt.zone === keptDisk.zone);
   /**
    Disk name this option boots from.
    */
-  let diskName = usesKept ? setup.keptDisk
-    .name : setup.templateDiskName;
+  let diskName = (usesKept && (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK))
+    ? keptDisk.name
+    : setup.templateDiskName;
   if (!usesKept) {
     /**
      Whether the disk stands, or what this option came to without one.

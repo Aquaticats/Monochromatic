@@ -189,7 +189,7 @@ export function runCommitOptionInstanceCreateArgs({
   readonly diskName: string;
   readonly option: GcloudCreateOption;
   readonly request: RunCommitCreateRequest;
-  readonly setup: Pick<GcloudRunCommitSetup, 'fullName' | 'hostMark' | 'project' | 'publicKey' | 'route' | 'templateName'>;
+  readonly setup: Pick<GcloudRunCommitSetup, 'fullName' | 'hostMark' | 'project' | 'publicKey' | 'route'>;
 },): readonly string[] {
   return [
     'compute',
