@@ -57,7 +57,6 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Held,
-    list,
     path_of,
 };
 use std::collections::{
@@ -284,7 +283,7 @@ impl HeldService {
                     },
                 );
                 self.waiting.insert(key.clone());
-                self.last.insert(key, fingerprint);
+                self.last.insert(key.clone(), fingerprint);
                 if known.is_none() || known.as_ref().is_some_and(holder_alive) || !pause {
                     continue;
                 }
