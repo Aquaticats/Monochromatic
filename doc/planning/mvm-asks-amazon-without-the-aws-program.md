@@ -350,7 +350,8 @@ Catalog entries found in `pnpm-workspace.yaml`:
 and `@lezer/xml` at line 88.
 No `@aws-sdk` or `@smithy` package is in the catalog.
 
-- **`node:crypto` by hand** (chosen):
+- **`node:crypto` by hand** (not chosen;
+  see the ranking):
   zero dependencies,
   62 trial lines for signing and sending,
   uses the runtime's own HMAC and SHA-256,
@@ -458,7 +459,8 @@ No `@aws-sdk` or `@smithy` package is in the catalog.
   the trial's first all-regions run got a CloudFront 403 until the host matched
   the CLI's endpoint from its installed model.
 - **What parses XML:**
-  - **A hand parser** (chosen):
+  - **A hand parser** (not chosen;
+    see the ranking):
     the trial's `parseXml` and entity decoder are 66 lines,
     one linear pass with an element stack,
     skipping attributes and processing instructions,
@@ -644,11 +646,13 @@ parsing and credentials add up.
   one `export-credentials` call per hour.
   Pros:
   a tested signer (AWS's 31-request SigV4 suite) and a maintained XML parser,
-  with a catalog entry already present for both.
+  both already in the pnpm catalog (`pnpm-workspace.yaml:127` and `:367`),
+  so LCR uses them and neither adds a dependency the repository does not carry.
   Cons:
-  a signer last pushed in December 2024 with 33 open issues,
-  a 6-dependency XML parser with a CVE history in the workspace overrides,
-  and more total code shipped than route A.
+  the options the parser is trusted with,
+  and a signer unchanged since 2024
+  for a signing scheme that has not changed either;
+  what a review still has to look at is named beside the ranking.
 - C.
   `@smithy/signature-v4` plus a hand or library XML parser,
   one `export-credentials` call per hour.
@@ -670,26 +674,33 @@ parsing and credentials add up.
   and an expired SSO token needs mvm to run the OIDC refresh and role-credentials calls itself,
   which is more secret-bearing code than route A for a process saved once an hour.
 
-Ranking:
-A > B > C > D.
+Ranking after the session's decision of 2026-12-26:
+B > A > C > D.
 
-- A beats B because both answered the trial and A needs no dependency,
-  while B's signer has had no release since August 2024
-  and B's XML parser brings six packages and a CVE patch history for a response with no attributes.
-- B beats C because B reaches the same job with 2 packages
-  and no smithy stack,
-  and C still leaves XML mapping and credential keeping to mvm.
+- B beats A because `aws4fetch` and `fast-xml-parser` stand in the pnpm catalog
+  (`pnpm-workspace.yaml:127` and `:367`),
+  and LCR in `AGENTS.md` says a library of the catalog is used whenever that leaves fewer lines of our own;
+  neither adds a dependency the repository does not carry,
+  and a signer unchanged since 2024 signs a signing scheme that has not changed either.
+  A review still has to look at two things:
+  `fast-xml-parser` runs with entities off (`processEntities: false`,
+  only the five XML entities and numeric references decoded in our code) and with numbers and
+  dates kept as text (`parseTagValue: false`,
+  `parseAttributeValue: false`,
+  typed only by the EC2 model table);
+  and the signer's source and tests are read at the pinned commit.
+- A beats C because both answer the trial with no smithy stack,
+  and A's own lines stay small beside C's dependency tree.
 - C beats D because C reuses Amazon's maintained signer and keeps the CLI as the one owner of the credential format,
   where D reimplements the CLI's private cache key and an SSO refresh flow to save one measured 2 s call an hour.
 
-Within the chosen route:
+Within the chosen route (B):
 
 - Keys:
-  `export-credentials` once per hour beats direct cache reading for the same reason as A over D.
-- XML:
-  the hand parser beats `fast-xml-parser` because the response shape has no attributes
-  and the field mapping must be written either way;
-  it beats `@lezer/xml` because a syntax tree still needs that mapping.
+  `export-credentials` once per hour beats direct cache reading for the same reason as C over D.
+- XML and signing:
+  `aws4fetch` and `fast-xml-parser` from the catalog,
+  the parser with the two options a review must confirm.
 
 The choosing-technology gates were walked narrowly:
 the catalog entries and npm metadata of the five candidates were read,
@@ -710,8 +721,8 @@ Each step lands by itself and keeps the CLI path working.
    Add a credential provider that starts one `export-credentials` call per profile and keeps
    the JSON in memory until near `Expiration`,
    masking every value in logs and errors,
-   and a SigV4 signer with `node:crypto`.
-   Tests cover the canonical request and signature against AWS's SigV4 test vectors,
+   and a signed request through `aws4fetch`.
+   Tests cover the signed request headers and retry pauses,
    the credential cache lifetime,
    the `MVM_AWS_COMMAND` stand-in,
    and the mapping of `export-credentials` stderr and HTTP auth failures to the exact
@@ -721,7 +732,7 @@ Each step lands by itself and keeps the CLI path working.
    nothing reads network in tests.
 2. **Answers,
    with tests only.**
-   Add the hand XML reader plus the lower-camel to record mapping for the EC2 Query reads,
+   Add the `fast-xml-parser` reader with entities off and text values typed by the EC2 model table,
    the `nextToken` loops,
    and the JSON readers for Service Quotas and Pricing.
    Tests use real captures of each answer with all identifiers left out,
