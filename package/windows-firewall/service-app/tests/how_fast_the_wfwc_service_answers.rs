@@ -117,6 +117,22 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::Figure;
 /// ```
 use std::ffi::c_void;
 
+/// Import the owned and borrowed path types.
+/// What:
+///     `Path` lends a filesystem path and `PathBuf` owns one.
+/// Why:
+///     The copied service and empty program run from a trusted folder,
+///     and that folder and both program paths must be cleaned up after the test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
 /// Import the way to read text from a child's error stream.
 /// What:
 ///     `Read` is the trait that gives a stream `read_to_string`.
@@ -251,7 +267,60 @@ use std::time::{
 /// ```ts
 /// import type { HANDLE } from 'win32-api';
 /// ```
-use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Foundation::{
+    ERROR_SUCCESS,
+    HANDLE,
+    HLOCAL,
+    LocalFree,
+};
+
+/// Import the Windows security types and calls that make a program folder trusted.
+/// What:
+///     `ConvertStringSecurityDescriptorToSecurityDescriptorW` turns SDDL text into a descriptor,
+///     `GetSecurityDescriptorDacl` reads its DACL,
+///     `ConvertStringSidToSidW` turns an account SID text into a SID,
+///     and `SetNamedSecurityInfoW` writes the owner and DACL onto a path.
+/// Why:
+///     The service refuses to run from a folder an ordinary account can change,
+///     and the hosted runner's `D:\` root is such a folder,
+///     so the test copies the service and control into its own trusted folder under Program Files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Win32 security calls for setting an owner and DACL.
+/// ```
+use windows::Win32::Security::Authorization::{
+    ConvertStringSecurityDescriptorToSecurityDescriptorW,
+    ConvertStringSidToSidW,
+    SDDL_REVISION_1,
+    SE_FILE_OBJECT,
+    SetNamedSecurityInfoW,
+};
+use windows::Win32::Security::{
+    ACL,
+    DACL_SECURITY_INFORMATION,
+    GetSecurityDescriptorDacl,
+    OWNER_SECURITY_INFORMATION,
+    PROTECTED_DACL_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR,
+    PSID,
+};
+
+/// Import the Win32 wide-string types for the security calls.
+/// What:
+///     `HSTRING` owns a null-terminated UTF-16 string and `PCWSTR` lends one to a Win32 call.
+/// Why:
+///     The security calls take UTF-16 paths,
+/// SDDL text and account SID text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // UTF-16 strings for Win32.
+/// ```
+use windows::core::{
+    HSTRING,
+    PCWSTR,
+};
 
 /// Import the Windows flag that starts a program without a console window.
 /// What:
@@ -422,6 +491,240 @@ const MOST_TIMES_OF_AN_EMPTY_PROGRAM: f64 = 1000.0;
 const MEASUREMENTS: usize = 5;
 
 /// What:
+///     The trusted folder under Program Files that holds the copied service and control during the test.
+///     The process id keeps it apart from any other run on the machine.
+/// Why:
+///     The built programs live under the checkout's `target` folder on `D:\`,
+///     whose root an ordinary account can re-permission on GitHub's runners.
+///     Program Files is the folder the installed service runs from,
+///     and the test removes its own folder after the last turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SAFE_PROGRAM_FOLDER_PREFIX = 'C:\\Program Files\\wfwc-service-speed-test';
+/// ```
+const SAFE_PROGRAM_FOLDER_PREFIX: &str = r"C:\Program Files\wfwc-service-speed-test";
+
+/// What:
+///     The SDDL text for the trusted program folder:
+///     a protected list giving SYSTEM and Administrators full control and Users read and execute.
+/// Why:
+///     The service's program-folder check accepts this owner and rights list,
+///     and copying a program into such a folder does not expose the folder to ordinary writers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROGRAM_FOLDER_SAFE_SDDL = 'D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)';
+/// ```
+const PROGRAM_FOLDER_SAFE_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)";
+
+/// What:
+///     The SDDL text for each copied executable:
+///     a protected list giving SYSTEM and Administrators full control and Users read and execute.
+/// Why:
+///     The service's program-file check accepts this rights list on the executable itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROGRAM_FILE_SAFE_SDDL = 'D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;BU)';
+/// ```
+const PROGRAM_FILE_SAFE_SDDL: &str = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;BU)";
+
+/// What:
+///     The SID text of Builtin Administrators,
+///     the owner the service's checks trust.
+/// Why:
+///     Setting the copied folder and programs to this owner makes the service accept them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ADMINISTRATORS_SID = 'S-1-5-32-544';
+/// ```
+const ADMINISTRATORS_SID: &str = "S-1-5-32-544";
+
+/// What:
+///     `enable_restore_privilege` enables the token's restore and take-ownership privileges.
+///     The token is the test process's access token.
+/// Why:
+///     Windows needs these privileges to set the owner of the copied folder and programs to Administrators.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function enableRestorePrivilege(): void
+/// ```
+fn enable_restore_privilege() {
+    use windows::Win32::Foundation::LUID;
+    use windows::Win32::Security::{
+        AdjustTokenPrivileges,
+        LUID_AND_ATTRIBUTES,
+        LookupPrivilegeValueW,
+        SE_PRIVILEGE_ENABLED,
+        TOKEN_ADJUST_PRIVILEGES,
+        TOKEN_PRIVILEGES,
+    };
+    use windows::Win32::System::Threading::{
+        GetCurrentProcess,
+        OpenProcessToken,
+    };
+    let mut token: HANDLE = HANDLE::default();
+    let _ = unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &mut token) };
+    for name in [
+        windows::Win32::Security::SE_RESTORE_NAME,
+        windows::Win32::Security::SE_TAKE_OWNERSHIP_NAME,
+    ] {
+        let mut luid: LUID = LUID::default();
+        let _ = unsafe { LookupPrivilegeValueW(PCWSTR::null(), name, &mut luid) };
+        let privileges: TOKEN_PRIVILEGES = TOKEN_PRIVILEGES {
+            PrivilegeCount: 1,
+            Privileges: [LUID_AND_ATTRIBUTES {
+                Luid: luid,
+                Attributes: SE_PRIVILEGE_ENABLED,
+            }],
+        };
+        let _ = unsafe { AdjustTokenPrivileges(token, false, Some(&privileges), 0, None, None) };
+    }
+    let _ = token;
+}
+
+/// What:
+///     `apply_admin_sddl` writes one SDDL DACL and Administrators ownership onto one path.
+///     `path` names an existing folder or file and `sddl` is its security descriptor text.
+/// Why:
+///     The service refuses a folder or program whose owner or DACL an ordinary account can change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyAdminSddl(path: string, sddl: string): void
+/// ```
+fn apply_admin_sddl(
+    path: &Path,
+    sddl: &str,
+) {
+    let mut descriptor: PSECURITY_DESCRIPTOR = PSECURITY_DESCRIPTOR::default();
+    let sddl_text: HSTRING = HSTRING::from(sddl);
+    // SAFETY: the SDDL text outlives the call and the descriptor is freed before return.
+    unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            PCWSTR(sddl_text.as_ptr()),
+            SDDL_REVISION_1,
+            &mut descriptor,
+            None,
+        )
+    }
+    .expect("parse the program folder security text");
+    let mut present = windows::core::BOOL(0);
+    let mut dacl: *mut ACL = std::ptr::null_mut();
+    let mut defaulted = windows::core::BOOL(0);
+    // SAFETY: the descriptor is valid while its DACL is read.
+    unsafe { GetSecurityDescriptorDacl(descriptor, &mut present, &mut dacl, &mut defaulted) }
+        .expect("read the program folder DACL");
+    let owner_text: HSTRING = HSTRING::from(ADMINISTRATORS_SID);
+    let mut owner_sid: PSID = PSID::default();
+    // SAFETY: the SID text outlives the call and the SID is freed before return.
+    unsafe { ConvertStringSidToSidW(PCWSTR(owner_text.as_ptr()), &mut owner_sid) }
+        .expect("parse the Administrators SID");
+    let path_text: HSTRING = HSTRING::from(path.as_os_str());
+    // SAFETY: the wide path, SID and descriptor's DACL outlive the call.
+    let status = unsafe {
+        SetNamedSecurityInfoW(
+            PCWSTR(path_text.as_ptr()),
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION
+                | DACL_SECURITY_INFORMATION
+                | PROTECTED_DACL_SECURITY_INFORMATION,
+            Some(owner_sid),
+            None,
+            Some(dacl),
+            None,
+        )
+    };
+    // SAFETY: the SID and descriptor are owned allocations freed once.
+    unsafe {
+        let _ = LocalFree(Some(HLOCAL(owner_sid.0)));
+        let _ = LocalFree(Some(HLOCAL(descriptor.0)));
+    }
+    assert_eq!(
+        status,
+        ERROR_SUCCESS,
+        "set the trusted rights on {}",
+        path.display()
+    );
+}
+
+/// What:
+///     `SafeProgramFolder` owns the copied service and empty program in a trusted folder
+///     and removes that folder when the test ends.
+/// Why:
+///     Both programs must start from a folder only administrators can write,
+///     and no copied program or folder may be left behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SafeProgramFolder { servicePath: string; emptyPath: string; [Symbol.dispose](): void }
+/// ```
+struct SafeProgramFolder {
+    /// The trusted folder holding both copied programs.
+    folder: PathBuf,
+    /// The copied built service program.
+    service_program: PathBuf,
+    /// The copied built empty program.
+    empty_program: PathBuf,
+}
+
+impl SafeProgramFolder {
+    /// What:
+    ///     `new` creates the trusted folder,
+    ///     copies both built programs into it and secures each one.
+    /// Why:
+    ///     The service checks its folder,
+    ///     ancestors and executable before running,
+    ///     while the control runs beside it under the same conditions.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(): SafeProgramFolder
+    /// ```
+    fn new() -> Self {
+        enable_restore_privilege();
+        let folder: PathBuf = PathBuf::from(format!(
+            "{SAFE_PROGRAM_FOLDER_PREFIX}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).expect("create the trusted test program folder");
+        apply_admin_sddl(folder.as_path(), PROGRAM_FOLDER_SAFE_SDDL);
+        let service_program: PathBuf = folder.join("wfwc-svc.exe");
+        let empty_program: PathBuf = folder.join("wfwc-svc-empty-program.exe");
+        std::fs::copy(env!("CARGO_BIN_EXE_wfwc-svc"), &service_program)
+            .expect("copy the built service into the trusted folder");
+        std::fs::copy(env!("CARGO_BIN_EXE_wfwc-svc-empty-program"), &empty_program)
+            .expect("copy the built empty program into the trusted folder");
+        apply_admin_sddl(service_program.as_path(), PROGRAM_FILE_SAFE_SDDL);
+        apply_admin_sddl(empty_program.as_path(), PROGRAM_FILE_SAFE_SDDL);
+        return Self {
+            folder,
+            service_program,
+            empty_program,
+        };
+    }
+}
+
+impl Drop for SafeProgramFolder {
+    /// What:
+    ///     `drop` removes the copied programs and their trusted folder.
+    /// Why:
+    ///     The speed test leaves no program or folder behind on the runner.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// [Symbol.dispose](): void { rmSync(this.folder, { recursive: true, force: true }); }
+    /// ```
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.folder);
+    }
+}
+
+/// What:
 ///     `stderr_of` reads the text the program wrote to its error stream.
 ///     `&mut Child` lends the child so taking its stream changes it.
 /// Why:
@@ -517,7 +820,7 @@ fn stop_and_errors_of(child: &mut Child) -> String {
 /// ```ts
 /// function processorCyclesUntilTheServiceAnswers(): number
 /// ```
-fn processor_cycles_until_the_service_answers() -> Duration {
+fn processor_cycles_until_the_service_answers(service_program: &Path) -> Duration {
     // What:     `Command::new(program)` begins the description of the program to start.
     // Why:      The test starts this build and not a `wfwc-svc` that is installed.
     //
@@ -525,7 +828,7 @@ fn processor_cycles_until_the_service_answers() -> Duration {
     // ```ts
     // const command = new Command(builtService);
     // ```
-    let mut command: Command = Command::new(env!("CARGO_BIN_EXE_wfwc-svc"));
+    let mut command: Command = Command::new(service_program);
     // What:     `.arg(RUN_WORD)` adds the word `run`;
     //           `.stdin` and `.stdout` connect those streams to nothing;
     //           `.stderr(Stdio::piped())` connects the error stream to a pipe the test reads on failure.
@@ -560,9 +863,7 @@ fn processor_cycles_until_the_service_answers() -> Duration {
     // ```ts
     // const child = spawn(...);
     // ```
-    let mut child: Child = command
-        .spawn()
-        .expect("start the built wfwc-svc program");
+    let mut child: Child = command.spawn().expect("start the built wfwc-svc program");
     // What:     `Instant::now()` records the moment the startup wait starts.
     // Why:      The retry loop needs a deadline of its own.
     //
@@ -744,7 +1045,7 @@ fn processor_cycles_until_the_service_answers() -> Duration {
 /// ```ts
 /// function processorCyclesOfAnEmptyProgram(): number
 /// ```
-fn processor_cycles_of_an_empty_program() -> Duration {
+fn processor_cycles_of_an_empty_program(empty_program: &Path) -> Duration {
     // What:     `Command::new(program)` begins the description of the program to start.
     // Why:      The control is built beside the service with the same toolchain and profile.
     //
@@ -752,7 +1053,7 @@ fn processor_cycles_of_an_empty_program() -> Duration {
     // ```ts
     // const command = new Command(builtEmptyProgram);
     // ```
-    let mut command: Command = Command::new(env!("CARGO_BIN_EXE_wfwc-svc-empty-program"));
+    let mut command: Command = Command::new(empty_program);
     // What:     `.stdin`, `.stdout` and `.stderr` connect its streams to nothing.
     // Why:      Nobody answers it and its output is not read while timing.
     //
@@ -850,7 +1151,12 @@ fn processor_cycles_of_an_empty_program() -> Duration {
 /// ```ts
 /// type ServiceAndAnEmptyProgram = Record<string, never>;
 /// ```
-struct ServiceAndAnEmptyProgram;
+struct ServiceAndAnEmptyProgram {
+    /// The copied service program the subject turns start.
+    service_program: PathBuf,
+    /// The copied empty program the control turns start.
+    empty_program: PathBuf,
+}
 
 /// What:
 ///     `impl TimeASide for ServiceAndAnEmptyProgram` gives the comparison the method it asks for.
@@ -886,9 +1192,9 @@ impl TimeASide for ServiceAndAnEmptyProgram {
         // if (side === 'subject') { ... }
         // ```
         if side == Side::Subject {
-            return processor_cycles_until_the_service_answers();
+            return processor_cycles_until_the_service_answers(self.service_program.as_path());
         }
-        return processor_cycles_of_an_empty_program();
+        return processor_cycles_of_an_empty_program(self.empty_program.as_path());
     }
 }
 
@@ -910,6 +1216,7 @@ fn a_service_answer_costs_little_beside_an_empty_rust_program() {
     // ```ts
     // for (let measurement = 0; measurement < MEASUREMENTS; measurement += 1) { ... }
     // ```
+    let safe_folder: SafeProgramFolder = SafeProgramFolder::new();
     for measurement in 0..MEASUREMENTS {
         // What:     `ServiceAndAnEmptyProgram` makes the value the comparison asks for turns.
         //           `mut` lets the comparison time through it.
@@ -919,7 +1226,10 @@ fn a_service_answer_costs_little_beside_an_empty_rust_program() {
         // ```ts
         // const programs = new ServiceAndAnEmptyProgram();
         // ```
-        let mut programs: ServiceAndAnEmptyProgram = ServiceAndAnEmptyProgram;
+        let mut programs: ServiceAndAnEmptyProgram = ServiceAndAnEmptyProgram {
+            service_program: safe_folder.service_program.clone(),
+            empty_program: safe_folder.empty_program.clone(),
+        };
         // What:     `compare_two_programs` runs the subject once and the control twice each round,
         //           takes more rounds while the verdict is not `Within`,
         //           and answers the judgement.
