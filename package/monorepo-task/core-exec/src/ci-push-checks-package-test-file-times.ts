@@ -307,4 +307,48 @@ export function fileMillisecondsOf({
   return Math.round(leftMilliseconds / unknownCount,);
 }
 
+/**
+ The files in the order the discovery program should start them: the longest measured time first so a slow file does not
+ start after the others have taken the workers, ties by path.
+
+ @param folder - the package folder
+
+ @param files - the package's unit test files, relative to its folder
+
+ @param fileTimes - the last known file times by package folder and file
+
+ @returns the files, longest first
+
+ @example
+ ```ts
+ longestFirstFilesOf({ folder: 'package/a/core', files: ['src/a.unit.test.ts'] });
+ ```
+ */
+export function longestFirstFilesOf({
+  folder,
+  files,
+  fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
+}: {
+  readonly folder: string;
+  readonly files: readonly string[];
+  readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
+},): readonly string[] {
+  /**
+   The package's known file times, when it has any.
+   */
+  const known = fileTimes.get(folder,);
+  return [...files,]
+    .toSorted(function longestFirst(
+      left: string,
+      right: string,
+    ): number {
+      /**
+       The difference between the two files' known times.
+       */
+      const difference = (known?.get(right,) ?? 0) - (known?.get(left,) ?? 0);
+      if (difference !== 0) return difference;
+      return left.localeCompare(right,);
+    },);
+}
+
 //endregion Reading one package's times

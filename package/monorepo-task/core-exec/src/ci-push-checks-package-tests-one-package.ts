@@ -215,7 +215,7 @@ export type ShardTools = RunTools & {
   /**
    Builds one folder as an imported dependency, once a run however many packages import it.
    */
-  readonly build: (folder: string,) => Promise<OxlintProgramAnswer>;
+  readonly build: (folder: string, useFullBuild?: boolean) => Promise<OxlintProgramAnswer>;
   /**
    Runs one part of one package's unit test files.
    */
@@ -228,6 +228,10 @@ export type ShardTools = RunTools & {
    Reads the builds of one package that come before its own tests.
    */
   readonly ownBuildsOf: (folder: string,) => Promise<OwnBuilds>;
+  /**
+   Reads the folders whose build targets a package's `test.unit` task declares, except its own.
+   */
+  readonly unitTestBuildFoldersOf: (folder: string,) => Promise<readonly string[]>;
   /**
    What one package needs done before its tests.
    */
@@ -338,8 +342,12 @@ export async function outcomeOf({
         },),
     };
   /**
+   The folders whose build targets its unit test task declares, when this runs one part of the package.
+   */
+  const unitTestBuildFolders = split ? await tools.unitTestBuildFoldersOf(folder,) : [];
+  /**
    Everything run before the checks, in order: the tasks and images the package needs, its imported dependencies' builds,
-   its own.
+   the builds its unit test task declares, its own.
    */
   const steps: readonly (() => Promise<Absence<BuildRefusal>>)[] = [
     ...tools.stepsOf(folder,)
@@ -377,6 +385,18 @@ export async function outcomeOf({
       },),
     // A test task that builds the package itself is left to do it, which saves a second start of Pants and a second build.
     // A part of a package runs its files through the discovery program, so it builds the package itself first.
+    ...unitTestBuildFolders.map(function unitTestBuild(buildFolder: string,) {
+      return async function buildUnitTestDependency(): Promise<Absence<BuildRefusal>> {
+        return buildRefusalOf({
+          built: await tools.build(
+            buildFolder,
+            true,
+          ),
+          named: `the build of ${buildFolder}, which its unit test task needs,`,
+          task: `//${buildFolder}:build`,
+        },);
+      };
+    },),
     ...((!split) && own.testsRunThem ? [] : own.builds)
       .map(function building(build: () => Promise<OxlintProgramAnswer>,) {
         return async function buildSelf(): Promise<Absence<BuildRefusal>> {

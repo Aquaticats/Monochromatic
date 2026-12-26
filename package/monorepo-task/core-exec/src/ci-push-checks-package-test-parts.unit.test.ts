@@ -26,6 +26,7 @@ import {
   averageFileMillisecondsOf,
   fileMillisecondsOf,
   filePartCommandOf,
+  longestFirstFilesOf,
   fileTimesFromJobLog,
   fileTimesJsonOf,
   fileTimeTextOfLine,
@@ -48,6 +49,7 @@ import {
   TESTED_PACKAGE_FILE_MILLISECONDS,
   testPackages,
   TYPE_CHECK_MILLISECONDS,
+  unitTestBuildFoldersOf,
   unitTestFilesAtATime,
   unitTestFilesOfPackage,
   unknownFileMillisecondsOf,
@@ -505,6 +507,32 @@ await describe({
               folder: 'package/mvm/cli',
               fileCount: measuredFiles.length,
             },),).toBe(Math.round((packageMeasuredMillisecondsOf({ folder: 'package/mvm/cli', },) * PACKAGE_TESTS_RUNNER_PROCESSORS) / measuredFiles.length,),);
+          },
+        },),
+        it({
+          name: 'starts the longest measured files first within a part',
+          fn: async () => {
+            const folder = 'package/a/core';
+            const fileTimes = new Map([[folder, new Map([
+              ['src/fast.unit.test.ts', 1_000,],
+              ['src/slow.unit.test.ts', 5_000,],
+              ['src/mid.unit.test.ts', 3_000,],
+            ],),],],);
+            expect(longestFirstFilesOf({
+              folder,
+              files: ['src/fast.unit.test.ts', 'src/mid.unit.test.ts', 'src/slow.unit.test.ts',],
+              fileTimes,
+            },),).toStrictEqual(['src/slow.unit.test.ts', 'src/mid.unit.test.ts', 'src/fast.unit.test.ts',],);
+          },
+        },),
+        it({
+          name: 'builds the other packages a unit test task names before one of its parts runs',
+          fn: async () => {
+            const targets = targetsIn('adhoc_tool(\n    name="test.unit",\n    execution_dependencies=["//package/a/third:build", ":build", "//package/a/other:build", "//:sources"],\n)\n',);
+            expect(unitTestBuildFoldersOf({
+              folder: 'package/a/core',
+              targets,
+            },),).toStrictEqual(['package/a/other', 'package/a/third',],);
           },
         },),
       ],

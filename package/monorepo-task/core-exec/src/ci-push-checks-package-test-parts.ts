@@ -20,10 +20,10 @@ import {
 //region Constants
 
 /**
- The sum of file run seconds one part of a package's unit test files aims for: 8 minutes. Measured on 2026-12-25, the
- slowest `package/mvm/cli` files took 324 s and 320 s on GitHub's four-processor runners and the package's 213 files took
- about 1,450 processor seconds, so eight minutes of file time a part divides that package into parts no longer than its
- slowest file while leaving smaller packages whole.
+ The sum of file run seconds one part of a package's unit test files aims for: 8 minutes. Measured on 2026-12-25 in run
+ 51901013856, the slowest `package/mvm/cli` files took 93 s and 85 s on GitHub's four-processor runners and the package's
+ 213 files took about 1,860 processor seconds, so eight minutes of file time a part divides that package into four parts
+ of about 116 s on the clock while leaving smaller packages whole.
  */
 export const PACKAGE_PART_TARGET_MILLISECONDS: number = 480_000;
 

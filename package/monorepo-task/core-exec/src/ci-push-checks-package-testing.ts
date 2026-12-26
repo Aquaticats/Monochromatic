@@ -25,6 +25,7 @@ export {
 } from './ci-push-checks-package-tests-window.ts';
 export {
   buildLayoutOf,
+  unitTestBuildFoldersOf,
   type PackageNeeds,
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
@@ -78,6 +79,7 @@ export {
 export {
   averageFileMillisecondsOf,
   fileMillisecondsOf,
+  longestFirstFilesOf,
   packageMeasuredMillisecondsOf,
   testedPackageMillisecondsOf,
   TYPE_CHECK_MILLISECONDS,
