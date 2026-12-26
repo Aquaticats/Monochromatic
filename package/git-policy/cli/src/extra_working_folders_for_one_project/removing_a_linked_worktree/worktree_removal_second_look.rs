@@ -553,9 +553,7 @@ fn in_a_btrfs_snapshot(worktree: &Path) -> bool {
 /// const inABtrfsSnapshot = (_worktree) => false;
 /// ```
 #[cfg(not(target_os = "linux"))]
-fn in_a_btrfs_snapshot(
-    _worktree: &Path,
-) -> bool {
+fn in_a_btrfs_snapshot(_worktree: &Path) -> bool {
     return false;
 }
 

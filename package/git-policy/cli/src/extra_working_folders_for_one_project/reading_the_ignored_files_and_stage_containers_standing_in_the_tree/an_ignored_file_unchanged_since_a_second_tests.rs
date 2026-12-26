@@ -582,10 +582,7 @@ struct CopyScene {
 fn copy_scene(label: &str) -> CopyScene {
     let root: PathBuf = fixture(label);
     let source: PathBuf = root.join("source.secret");
-    write(
-        source.as_path(),
-        "the text the add brought\n",
-    );
+    write(source.as_path(), "the text the add brought\n");
     // A copied file keeps the source's older modification time.
     std::fs::File::options()
         .write(true)
@@ -618,6 +615,9 @@ fn copy_scene(label: &str) -> CopyScene {
 /// const add = addMomentAfterRecord(scene);
 /// ```
 fn add_moment_after_record(scene: &CopyScene) -> AddMoment {
+    // The record is written past the clock tick the copy's own change time may share,
+    // so the copy stays strictly before the moment.
+    std::thread::sleep(Duration::from_millis(20));
     let moment: (i64, u32) = record_written_now(scene.root.as_path());
     return AddMoment::ordinary(moment.0, moment.1, scene.admin.as_path());
 }
@@ -770,7 +770,8 @@ fn a_file_hard_linked_from_a_stage_after_the_registration_folder_is_unchanged() 
     copy_file_exclusive_with(scene.source.as_path(), stage.as_path(), no_clone)
         .expect("the stage copy fills the file");
     let copied: PathBuf = scene.worktree.join("local/draft.secret");
-    std::fs::hard_link(stage.as_path(), copied.as_path()).expect("the staged file is linked into place");
+    std::fs::hard_link(stage.as_path(), copied.as_path())
+        .expect("the staged file is linked into place");
     let add: AddMoment = add_moment_after_record(&scene);
     std::thread::sleep(Duration::from_millis(20));
     write(
@@ -795,11 +796,13 @@ fn a_build_folder_filled_after_the_record_and_moved_into_the_worktree_whole_is_u
     let add: AddMoment = add_moment_after_record(&scene);
     let staging: PathBuf = scene.root.join("target-staging");
     let staged_file: PathBuf = staging.join("debug/artifact.rlib");
-    std::fs::create_dir_all(staged_file.parent().expect("a parent folder")).expect("the staging folder");
+    std::fs::create_dir_all(staged_file.parent().expect("a parent folder"))
+        .expect("the staging folder");
     copy_file_exclusive_with(scene.source.as_path(), staged_file.as_path(), no_clone)
         .expect("the build file is copied into the staging folder");
     let target: PathBuf = scene.worktree.join("target");
-    std::fs::rename(staging.as_path(), target.as_path()).expect("the folder moves into place whole");
+    std::fs::rename(staging.as_path(), target.as_path())
+        .expect("the folder moves into place whole");
     assert!(
         unchanged_since(
             scene.worktree.as_path(),
