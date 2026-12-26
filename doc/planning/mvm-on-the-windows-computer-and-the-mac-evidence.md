@@ -2762,6 +2762,12 @@ the kept base has neither hv_sock nor the integration services' file copy.
   naming the `hv_sock` socket,
   the integration services' file-copy service,
   and the Default Switch adapter SSH needs.
+- Inside a Linux machine made without `--network none` (18 s from the base):
+  `lsmod` listed `hv_utils` and `hv_vmbus` but no `hv_sock`,
+  `command -v hvc` found nothing,
+  `command -v hv_fcopy_daemon` found nothing,
+  and `/dev/vsock` did not exist;
+  its destroy took 3.7 s.
 - `create win-screen-no-net-fd --image windows`:
   47.5 s from the existing base;
   `destroy win-screen-no-net-fd` right after its create returned:
