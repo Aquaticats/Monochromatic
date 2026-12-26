@@ -188,7 +188,7 @@ impl RequestRefusal {
 /// Read one canonical decimal count,
 /// refusing a sign or leading zero.
 fn canonical_count(text: &str) -> Option<u64> {
-    if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
+    if text.is_empty() || !text.bytes().all(|byte| return byte.is_ascii_digit()) {
         return None;
     }
     if text.len() > 1 && text.starts_with('0') {
@@ -248,36 +248,43 @@ pub(crate) fn parse_request(text: &str) -> Result<OriginSnapshotMountRequest, Re
             word: String::from(*operation_word),
         });
     };
-    let nonce: RequestNonce =
-        RequestNonce::parse(digits).map_err(|refusal| RequestRefusal::Nonce(refusal.message()))?;
-    let dataset_guid: DatasetGuid =
-        DatasetGuid::parse(dataset).map_err(|refusal| RequestRefusal::Guid(refusal.message()))?;
-    let snapshot_guid: DatasetGuid =
-        DatasetGuid::parse(snapshot).map_err(|refusal| RequestRefusal::Guid(refusal.message()))?;
-    let snapshot_createtxg: u64 =
-        canonical_count(createtxg).ok_or_else(|| RequestRefusal::Count {
+    let nonce: RequestNonce = RequestNonce::parse(digits)
+        .map_err(|refusal| return RequestRefusal::Nonce(refusal.message()))?;
+    let dataset_guid: DatasetGuid = DatasetGuid::parse(dataset)
+        .map_err(|refusal| return RequestRefusal::Guid(refusal.message()))?;
+    let snapshot_guid: DatasetGuid = DatasetGuid::parse(snapshot)
+        .map_err(|refusal| return RequestRefusal::Guid(refusal.message()))?;
+    let snapshot_createtxg: u64 = canonical_count(createtxg).ok_or_else(|| {
+        return RequestRefusal::Count {
             field: "snapshot creation transaction",
             value: String::from(*createtxg),
-        })?;
-    let account_number: u64 = canonical_count(account).ok_or_else(|| RequestRefusal::Count {
-        field: "account",
-        value: String::from(*account),
+        };
     })?;
-    let account: u32 = u32::try_from(account_number).map_err(|_| RequestRefusal::Count {
-        field: "account",
-        value: String::from(*account),
+    let account_number: u64 = canonical_count(account).ok_or_else(|| {
+        return RequestRefusal::Count {
+            field: "account",
+            value: String::from(*account),
+        };
+    })?;
+    let account: u32 = u32::try_from(account_number).map_err(|_| {
+        return RequestRefusal::Count {
+            field: "account",
+            value: String::from(*account),
+        };
     })?;
     let owner_pid: i64 = canonical_count(pid)
-        .and_then(|value| i64::try_from(value).ok())
-        .filter(|value| *value > 0)
-        .ok_or_else(|| RequestRefusal::OwnerPid {
-            value: String::from(*pid),
+        .and_then(|value| return i64::try_from(value).ok())
+        .filter(|value| return *value > 0)
+        .ok_or_else(|| {
+            return RequestRefusal::OwnerPid {
+                value: String::from(*pid),
+            };
         })?;
     if birth.is_empty()
         || birth.len() > MAXIMUM_BIRTH_BYTES
-        || birth
-            .bytes()
-            .any(|byte| byte.is_ascii_control() || byte == b' ' || byte == REQUEST_SEPARATOR as u8)
+        || birth.bytes().any(|byte| {
+            return byte.is_ascii_control() || byte == b' ' || byte == REQUEST_SEPARATOR as u8;
+        })
     {
         return Err(RequestRefusal::OwnerBirth {
             value: String::from(*birth),

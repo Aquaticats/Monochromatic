@@ -489,7 +489,7 @@ fn a_proved_mount_is_read_only_private_and_unmounted_by_its_own_request() {
     assert!(
         origin_snapshot_mount_doctor_lines(&fixture.places)
             .iter()
-            .any(|line| line.contains("a snapshot mount stands"))
+            .any(|seen| return seen.contains("a snapshot mount stands"))
     );
     let unmount_request: OriginSnapshotMountRequest = OriginSnapshotMountRequest {
         operation: MountOperation::Unmount,
@@ -528,7 +528,9 @@ fn a_mount_left_by_a_killed_add_is_taken_away_by_the_next_sweep() {
     write_record(&fixture, &record, "77");
     let lines: Vec<String> = reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME);
     assert!(
-        lines.iter().any(|line| line.contains("no longer runs")),
+        lines
+            .iter()
+            .any(|seen| return seen.contains("no longer runs")),
         "{lines:?}"
     );
     assert_eq!(*calls.unmounts.borrow(), 1);
@@ -601,7 +603,7 @@ fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
     };
     let lines: Vec<String> = reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME);
     assert!(
-        lines.iter().any(|line| line.contains("filed again")),
+        lines.iter().any(|seen| return seen.contains("filed again")),
         "{lines:?}"
     );
     let receipt = fixture
@@ -650,7 +652,7 @@ fn a_busy_unmount_leaves_the_mount_and_names_it_to_doctor() {
     assert!(
         origin_snapshot_mount_doctor_lines(&fixture.places)
             .iter()
-            .any(|line| line.contains("a snapshot mount stands"))
+            .any(|seen| return seen.contains("a snapshot mount stands"))
     );
     let _ = Path::new(".");
 }

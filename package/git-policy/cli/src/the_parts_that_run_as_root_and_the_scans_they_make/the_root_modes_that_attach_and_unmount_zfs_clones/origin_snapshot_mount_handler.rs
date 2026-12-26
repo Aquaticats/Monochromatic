@@ -180,8 +180,8 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         attributes: u64,
     ) -> Result<u64, String> {
         return match attach_with_attributes(source, folder, attributes) {
-            Ok(attached) => Ok(attached.mount_id),
-            Err(refusal) => Err(refusal.message()),
+            Ok(attached) => return Ok(attached.mount_id),
+            Err(refusal) => return Err(refusal.message()),
         };
     }
 
@@ -190,8 +190,8 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         folder: &File,
     ) -> Result<(), (i32, String)> {
         return match unmount_through_descriptor(folder) {
-            Ok(()) => Ok(()),
-            Err(refusal) => Err((refusal.errno, refusal.message())),
+            Ok(()) => return Ok(()),
+            Err(refusal) => return Err((refusal.errno, refusal.message())),
         };
     }
 
@@ -199,7 +199,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         &self,
         folder: &File,
     ) -> Result<u64, String> {
-        return mount_id_of(folder).map_err(|error| error.to_string());
+        return mount_id_of(folder).map_err(|error| return error.to_string());
     }
 
     fn remove_dir(
@@ -208,8 +208,8 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         name: &str,
     ) -> Result<(), String> {
         return match rustix::fs::unlinkat(base, OsStr::new(name), rustix::fs::AtFlags::REMOVEDIR) {
-            Ok(()) => Ok(()),
-            Err(error) => Err(error.to_string()),
+            Ok(()) => return Ok(()),
+            Err(error) => return Err(error.to_string()),
         };
     }
 }
@@ -328,10 +328,12 @@ fn read_record(
             }
         };
     let text: String = String::from_utf8(bytes)
-        .map_err(|_error| format!("the record {} is not UTF-8 text", path.display()))?;
+        .map_err(|_error| return format!("the record {} is not UTF-8 text", path.display()))?;
     return OriginSnapshotMountRecord::parse(text.as_str())
         .map(Some)
-        .ok_or_else(|| format!("the record {} is not one this route wrote", path.display()));
+        .ok_or_else(|| {
+            return format!("the record {} is not one this route wrote", path.display());
+        });
 }
 
 /// Write one clone's record whole.
@@ -355,7 +357,7 @@ fn remove_record(
 ) -> Result<(), String> {
     let path: PathBuf = record_path(places, dataset);
     return match std::fs::remove_file(path.as_path()) {
-        Ok(()) => Ok(()),
+        Ok(()) => return Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(format!(
             "the origin snapshot mount record {} could not be removed ({error})",
@@ -404,9 +406,9 @@ fn path_on_or_below(
         return true;
     }
     let real_candidate: PathBuf =
-        std::fs::canonicalize(candidate).unwrap_or_else(|_| candidate.to_path_buf());
+        std::fs::canonicalize(candidate).unwrap_or_else(|_| return candidate.to_path_buf());
     let real_folder: PathBuf =
-        std::fs::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
+        std::fs::canonicalize(folder).unwrap_or_else(|_| return folder.to_path_buf());
     return real_candidate == real_folder
         || real_candidate.starts_with(&real_folder)
         || real_folder.starts_with(&real_candidate);
@@ -728,7 +730,7 @@ fn mount_for_request(
                 places
                     .receipts
                     .publish(&receipt)
-                    .map_err(|error| error.message())?;
+                    .map_err(|error| return error.message())?;
                 return Ok(format!(
                     "origin snapshot `{}` already mounted at {} for `{}`",
                     facts.origin,
@@ -877,7 +879,7 @@ fn unmount_for_request(
             places
                 .receipts
                 .publish(&receipt)
-                .map_err(|error| error.message())?;
+                .map_err(|error| return error.message())?;
             return Ok(format!(
                 "origin snapshot of `{}` already unmounted",
                 verified.dataset_name
@@ -922,7 +924,7 @@ fn unmount_for_request(
             places
                 .receipts
                 .publish(&receipt)
-                .map_err(|error| error.message())?;
+                .map_err(|error| return error.message())?;
             return Ok(format!(
                 "origin snapshot of `{}` was already gone",
                 verified.dataset_name
@@ -945,7 +947,7 @@ fn unmount_for_request(
         places
             .receipts
             .publish(&receipt)
-            .map_err(|error| error.message())?;
+            .map_err(|error| return error.message())?;
         return Err(format!(
             "the origin snapshot `{}` at {} is still mounted and the next sweep will report it again: {said}",
             facts.origin,
@@ -969,7 +971,7 @@ fn unmount_for_request(
     places
         .receipts
         .publish(&receipt)
-        .map_err(|error| error.message())?;
+        .map_err(|error| return error.message())?;
     return Ok(format!(
         "origin snapshot `{}` unmounted for `{}`",
         facts.origin, verified.dataset_name
@@ -1158,7 +1160,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
                     continue;
                 }
             };
-            let mounted_id: u64 = match folder.as_ref().map(|folder| calls.mount_id(folder)) {
+            let mounted_id: u64 = match folder.as_ref().map(|held| return calls.mount_id(held)) {
                 Some(Ok(id)) if id != base_id => id,
                 _ => 0,
             };
