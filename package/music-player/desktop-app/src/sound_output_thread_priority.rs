@@ -7,21 +7,6 @@
 //!  one line is logged and the thread keeps the normal priority it had.
 //!  Playback never fails because of the request.
 
-/// Import the wide-string literal macro.
-/// What:
-///     `w!` turns a Rust string literal into a `PCWSTR`,
-///     a pointer to NUL-terminated UTF-16 text that Windows APIs take.
-///     Its sibling is a `PCSTR` 8-bit pointer,
-/// which `...W` functions do not take.
-/// Why:
-///     `AvSetMmThreadCharacteristicsW` takes the MMCSS task name as `PCWSTR`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const taskName = "Pro Audio"; // encoded as UTF-16 for the Win32 call
-/// ```
-#[cfg(windows)]
-use windows::core::w;
 /// Import the raw Windows handle type.
 /// What:
 ///     `HANDLE` wraps a pointer Windows hands out for a kernel object;
@@ -54,6 +39,21 @@ use windows::Win32::System::Threading::{
     AvRevertMmThreadCharacteristics,
     AvSetMmThreadCharacteristicsW,
 };
+/// Import the wide-string literal macro.
+/// What:
+///     `w!` turns a Rust string literal into a `PCWSTR`,
+///     a pointer to NUL-terminated UTF-16 text that Windows APIs take.
+///     Its sibling is a `PCSTR` 8-bit pointer,
+/// which `...W` functions do not take.
+/// Why:
+///     `AvSetMmThreadCharacteristicsW` takes the MMCSS task name as `PCWSTR`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const taskName = "Pro Audio"; // encoded as UTF-16 for the Win32 call
+/// ```
+#[cfg(windows)]
+use windows::core::w;
 
 /// What:
 ///     `fn refusal_line(code: u32) -> String` makes the one log line for a refusal by Windows.
@@ -162,7 +162,17 @@ pub(crate) struct SoundThreadTask {
     task: Option<HANDLE>,
 }
 
-// SAFETY: the handle is created by the callback thread after the closure reaches cpal's worker thread;
+/// What:
+///     `unsafe impl Send for SoundThreadTask {}` promises the compiler that this value may move to another thread,
+///     which it does not assume for a type that holds a raw Windows handle.
+/// Why:
+///     cpal takes the callback closure on the engine's thread and moves it into the thread it makes for the sound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // no equivalent: a TypeScript value never changes threads
+/// ```
+// SAFETY: when the closure moves it holds no handle yet; the handle is created by the callback thread itself,
 // the closure is never moved again while it runs, and `Drop` reverts it on that same thread.
 #[cfg(windows)]
 unsafe impl Send for SoundThreadTask {}
