@@ -376,7 +376,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'proof', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
+        },),).toEqual(['detect', 'proof', 'speed', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
       },
     },),
 
@@ -517,11 +517,38 @@ await describe({
           name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
           fn: async function platformTestsGatePublication() {
             const release = flattened('release',);
-            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak]',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
             expect(release,).toContain('!cancelled() && !failure()',);
             expect(release,).toContain(
               "needs.detect.outputs.dry_run == 'true' || " +
                 "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
+            );
+          },
+        },),
+        it({
+          name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
+          fn: async function speedGatesPublication() {
+            const speed = flattened('speed',);
+            expect(speed,).toContain('if: ${{ needs.detect.outputs.should_build == \'true\' }}',);
+            expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
+            expect(flattened('release',),).toContain(
+              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+            );
+          },
+        },),
+        it({
+          name: 'runs the limits profile of the desktop tests in a release build in the speed workflow',
+          fn: async function speedWorkflowRunsLimits() {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/music-player-speed.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('  workflow_call:',);
+            expect(workflow,).toContain('  workflow_dispatch:',);
+            expect(workflow,).not.toContain('  push:',);
+            expect(workflow,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(workflow,).toContain(
+              'run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast',
             );
           },
         },),

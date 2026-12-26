@@ -167,6 +167,42 @@ its tag and its files can never be replaced or added to,
 so a bad release is fixed only by releasing a higher version.
 This is why the first real release of a new version is a deliberate act and not an experiment.
 
+## Speed checks
+
+The `speed` job of the release workflow calls the reusable `.github/workflows/music-player-speed.yml`
+beside the builds,
+and the `release` job needs it,
+so a slower build is not published (D184).
+A real release and a dry run both run it.
+Its `limits` job builds the desktop player's tests in a release build on `ubuntu-24.04`,
+without fat LTO,
+and runs only the tests that call `hold_to_the_limit`,
+one at a time with `--no-capture`,
+so the log shows each `TIME` line and a passed limit fails the job.
+The nextest profile `limits` in the desktop app's `.config/nextest.toml` selects those tests;
+`hold_to_the_limit` checks every test's `NEXTEST_TEST_NAME` against that filter in every build,
+so a caller missing from it fails the ordinary suite.
+A second job,
+`turns`,
+will compare the last release against this build taking turns and is not written yet.
+
+Run the limits by hand from `package/music-player/desktop-app`:
+
+```bash
+# package/music-player/desktop-app
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
+  cargo nextest run --profile limits --release --locked --no-capture
+```
+
+Or dispatch the workflow on a branch,
+once the workflow file exists on `main`:
+
+```bash
+# Repository root
+gh workflow run music-player-speed.yml --ref <branch>
+```
+
 ## The version
 
 The product has one version.

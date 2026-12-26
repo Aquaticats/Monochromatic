@@ -213,6 +213,15 @@ jobs:
         JOB_STATUS: ${{ job.status }}
       run: node package/monorepo-task/core-exec/src/product-release-proof-cleanup.ts
 
+  # The desktop player's speed checks on a GitHub runner: its time limits now, and later the last release
+  # against this build taking turns (D184). A release and a dry run both run it, and publication needs it.
+  speed:
+    needs: detect
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/music-player-speed.yml
+
   # One workspace per native OS and CPU. A partial run omits the unselected action inputs.
   build-desktop:
     name: Desktop (${{ matrix.runner }})
@@ -671,7 +680,7 @@ jobs:
   # creation time; you cannot add files later. So we wait for every build, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, proof, checksums, build-desktop, build-flatpak]
+    needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]
     # The file list can be complete even when tests fail. Reject any failed dependency,
     # and allow a skipped desktop matrix or Flatpak job only for a rehearsal of selected platforms.
     if: >-
