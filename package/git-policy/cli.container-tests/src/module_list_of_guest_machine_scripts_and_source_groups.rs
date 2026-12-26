@@ -309,6 +309,19 @@ pub mod rented_options_machine_image;
 pub mod rented_options_command_line;
 
 /// What:
+///  The rented gate prefix and machine name verdicts,
+///  kept beside the parser that calls them.
+/// Why:
+///  The parser splits its verdict helpers into a sibling file under the linter's line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { gateNameVerdict, gatePrefixVerdict } from './native-rented-gate-options.ts';
+/// ```
+#[path = "rented_options_gate_verdicts.rs"]
+pub mod rented_options_gate_verdicts;
+
+/// What:
 ///  The reader for controls a gate log names as not run.
 /// Why:
 ///  The summary reports them without counting any as passed.

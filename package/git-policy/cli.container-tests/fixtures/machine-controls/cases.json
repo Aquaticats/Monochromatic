@@ -788,7 +788,7 @@
       },
       "expected": {
         "kind": "ok",
-        "value": "the round's prefix 'zh-' on the ovh backend already holds 'zh-r3', and one round keeps one machine at a time, so this call made no machine: end it with: mvm --backend ovh destroy zh-r3, and run this call again"
+        "value": "the round's prefix 'zh-' on the ovh backend already holds 'zh-r3', which belongs to another round that is still running, so this call made no machine: give this round a prefix of its own (two other lowercase Latin letters), then wait for that round to end, and run this call again"
       }
     },
     {
@@ -810,7 +810,7 @@
       },
       "expected": {
         "kind": "ok",
-        "value": "the round's prefix 'zh-' on the auto backend already holds 'zh-r2', 'zh-r3', and one round keeps one machine at a time, so this call made no machine: end them with: mvm --backend auto destroy zh-r2, mvm --backend auto destroy zh-r3, and run this call again"
+        "value": "the round's prefix 'zh-' on the auto backend already holds 'zh-r2', 'zh-r3', which belongs to another round that is still running, so this call made no machine: give this round a prefix of its own (two other lowercase Latin letters), then wait for that round to end, and run this call again"
       }
     },
     {
@@ -1027,7 +1027,7 @@
       },
       "expected": {
         "kind": "ok",
-        "value": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing."
+        "value": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it ends the machines this destroy names and reads the listing again before it says none of them is left standing."
       }
     },
     {
@@ -3450,7 +3450,7 @@
           "outcome": {
             "kind": "error",
             "name": "RentedMachineError",
-            "message": "the round's prefix 'zh-' on the ovh backend already holds 'zh-r2', and one round keeps one machine at a time, so this call made no machine: end it with: mvm --backend ovh destroy zh-r2, and run this call again"
+            "message": "the round's prefix 'zh-' on the ovh backend already holds 'zh-r2', which belongs to another round that is still running, so this call made no machine: give this round a prefix of its own (two other lowercase Latin letters), then wait for that round to end, and run this call again"
           },
           "mvmCalls": [
             {
@@ -3492,7 +3492,7 @@
           "outcome": {
             "kind": "error",
             "name": "RentedMachineError",
-            "message": "the round's prefix 'zh-' on the auto backend already holds 'zh-r2', and one round keeps one machine at a time, so this call made no machine: end it with: mvm --backend auto destroy zh-r2, and run this call again"
+            "message": "the round's prefix 'zh-' on the auto backend already holds 'zh-r2', which belongs to another round that is still running, so this call made no machine: give this round a prefix of its own (two other lowercase Latin letters), then wait for that round to end, and run this call again"
           },
           "mvmCalls": [
             {
@@ -4089,7 +4089,7 @@
           "outcome": {
             "kind": "error",
             "name": "RentedMachineError",
-            "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing."
+            "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it ends the machines this destroy names and reads the listing again before it says none of them is left standing."
           },
           "mvmCalls": [
             {
@@ -4135,7 +4135,7 @@
           "outcome": {
             "kind": "error",
             "name": "RentedMachineError",
-            "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing."
+            "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it ends the machines this destroy names and reads the listing again before it says none of them is left standing."
           },
           "mvmCalls": [
             {
