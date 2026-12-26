@@ -928,6 +928,9 @@ await describe({
         const hdiutilAt = script.indexOf('hdiutil makehybrid',);
         expect(removedAt,).toBeGreaterThanOrEqual(0,);
         expect(hdiutilAt,).toBeGreaterThan(removedAt,);
+        expect(script,).toContain('mkdir -p "$folder/seed"',);
+        expect(script,).toContain('> "$folder/seed/user-data"',);
+        expect(script,).toMatch(/hdiutil makehybrid[^\n]*"\$folder\/seed"/,);
       },
     },),
     it({

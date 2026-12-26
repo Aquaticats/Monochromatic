@@ -122,15 +122,16 @@ printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > "$fo
 cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
 disk=${posixQuote(`${bundle}/Data/disk.raw`,)}
 wanted_bytes=${String(DEFAULT_LINUX_DISK_GIB * BYTES_PER_GIBIBYTE,)}
-current_bytes="$(wc -c < "$disk" | tr -d ' ')"
+current_bytes="$(stat -f %z "$disk")"
 if [ "$current_bytes" -lt "$wanted_bytes" ]; then
   truncate -s "$wanted_bytes" "$disk"
 fi
 printf %s ${posixQuote(encodedPlist,)} | base64 -d > ${posixQuote(`${bundle}/config.plist`,)}
-printf %s ${posixQuote(encodedUserData,)} | base64 -d > "$folder/user-data"
-printf 'instance-id: ${utmDisplayName(name,)}\nlocal-hostname: ${utmDisplayName(name,)}\n' > "$folder/meta-data"
+mkdir -p "$folder/seed"
+printf %s ${posixQuote(encodedUserData,)} | base64 -d > "$folder/seed/user-data"
+printf 'instance-id: ${utmDisplayName(name,)}\nlocal-hostname: ${utmDisplayName(name,)}\n' > "$folder/seed/meta-data"
 rm -f -- ${posixQuote(`${bundle}/Data/seed.iso`,)}
-hdiutil makehybrid -iso -joliet -default-volume-name cidata -o ${posixQuote(`${bundle}/Data/seed.iso`,)} "$folder"
+hdiutil makehybrid -iso -joliet -default-volume-name cidata -o ${posixQuote(`${bundle}/Data/seed.iso`,)} "$folder/seed"
 open -g -a /Applications/UTM.app ${posixQuote(bundle,)}
 `;
 }
