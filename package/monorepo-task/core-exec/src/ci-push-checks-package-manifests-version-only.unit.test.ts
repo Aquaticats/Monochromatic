@@ -170,6 +170,8 @@ await describe({
           name: 'reads each changed manifest at both ends and returns only the paths whose texts differ in version alone',
           fn: async () => {
             const texts: Readonly<Record<string, string>> = {
+              [`${RECORDED}:package.json`]: '{"version":"1.0.0","name":"root"}',
+              [`${HEAD}:package.json`]: '{"version":"1.0.1","name":"root"}',
               [`${RECORDED}:package/a/only/package.json`]: manifestOf({
                 version: '1.0.0',
                 other: 'same',
@@ -209,6 +211,7 @@ await describe({
             };
             expect(await versionOnlyPackageManifestPathsOfRange({
               changed: rangeOf([
+                'package.json',
                 'package/a/only/package.json',
                 'package/a/real/package.json',
                 'package/a/new/package.json',
@@ -217,7 +220,7 @@ await describe({
               ],),
               headCommit: HEAD,
               textAt,
-            },),).toStrictEqual(new Set(['package/a/only/package.json',],),);
+            },),).toStrictEqual(new Set(['package.json', 'package/a/only/package.json',],),);
           },
         },),
         it({
