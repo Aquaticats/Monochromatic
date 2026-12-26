@@ -168,7 +168,7 @@ jobs:
         if (-not $main) { $main = Get-ChildItem -Recurse -Filter '*-setup.exe' "$env:RUNNER_TEMP\binaries\main" | Select-Object -First 1 }
         Write-Host "branch setup: $($branch.FullName)"
         Write-Host "main setup: $($main.FullName)"
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./.github/workflows/trial-windows-drop-target-round4.ps1 -BranchSetup $branch.FullName -MainSetup $main.FullName -OutDir "$env:RUNNER_TEMP\trial-out"
+        pwsh -NoProfile -ExecutionPolicy Bypass -File ./.github/workflows/trial-windows-drop-target-round4.ps1 -BranchSetup $branch.FullName -MainSetup $main.FullName -OutDir "$env:RUNNER_TEMP\trial-out"
     - name: Upload trial output always
       if: ${{ always() }}
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

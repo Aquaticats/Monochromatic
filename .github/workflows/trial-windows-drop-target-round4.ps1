@@ -615,7 +615,9 @@ Trace "main setup: $MainSetup"
 $fixtures = Make-Fixtures
 Install-Setup $BranchSetup 'branch'
 Set-DefaultWav
-Trace "installed version: $(& $exe --version 2>&1 | Out-String)"
+$env:RUST_LOG = 'error'
+$ver = try { & $exe --version 2>&1 | Out-String } catch { $_.Exception.Message }
+Trace "installed version: $ver"
 
 $r1 = Run-Case 'branch_closed_20' $fixtures.songs20 'closed' $false 20 30
 if ($r1.rows -ne 20 -or $r1.stay -ne 1 -or $r1.started -lt 1) { $ok = $false }
@@ -637,7 +639,9 @@ if ($r7.rows -ne 3 -or $r7.stay -ne 1) { $ok = $false }
 Uninstall-Player
 Install-Setup $MainSetup 'main'
 Set-DefaultWav
-Trace "main version: $(& $exe --version 2>&1 | Out-String)"
+$env:RUST_LOG = 'error'
+$verMain = try { & $exe --version 2>&1 | Out-String } catch { $_.Exception.Message }
+Trace "main version: $verMain"
 $m1 = Run-Case 'main_closed_20' $fixtures.songs20 'closed' $false 20 30
 $m2 = Run-Case 'main_running_20' $fixtures.songs20 'running' $false 20 15
 $m3 = Run-Case 'main_closed_120' $fixtures.songs120 'closed' $false 120 25
