@@ -22,10 +22,16 @@ import {
   type CommitTextReader,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { decideBrowserTestsCheck, } from '../dist/final/node/ci-push-checks-browser-tests-testing.mjs';
-import { selectClosurePackages, } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
+import {
+  decideClosureRustCheck,
+  selectClosurePackages,
+} from '../dist/final/node/ci-push-checks-closure-testing.mjs';
 import { selectTestedCrates, } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
 import { selectRustLintCrates, } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
-import { selectWindowsFirewallCrates, } from '../dist/final/node/ci-push-checks-windows-firewall-testing.mjs';
+import {
+  PUSH_CHECKS_WORKFLOW_PATH,
+  selectWindowsFirewallCrates,
+} from '../dist/final/node/ci-push-checks-windows-firewall-testing.mjs';
 
 //region Fixtures
 
@@ -478,6 +484,22 @@ await describe({
             },).reason,).toBe(
               'chromapm.lock.json changed the row(s) rust the closure rule reads, so it checks every Rust package',
             );
+            expect((await decideClosureRustCheck({
+              record: { kind: 'absent', },
+              kind: 'request',
+              requestChanged: rangeOf(['monochromatic-lint.config.jsonc',],),
+              changedPathsFrom: async function nothing() {
+                return rangeOf([],);
+              },
+              graph: NO_GRAPH,
+              cargoFolders,
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },)).reason,).toBe(
+              'shared input monochromatic-lint.config.jsonc changed, so it checks every Rust package',
+            );
           },
         },),
         it({
@@ -652,6 +674,20 @@ await describe({
               },
             },)).reason,).toBe(
               'shared input .cargo/config.toml changed as part of the job, so it tests every crate',
+            );
+            expect((await selectWindowsFirewallCrates({
+              changed: rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],),
+              redPackages: [],
+              crates: [PACKAGE_FOLDER,],
+              headCommit: HEAD,
+              textAt: textsOf({
+                [PUSH_CHECKS_WORKFLOW_PATH]: {
+                  before: 'jobs:\n  windows-firewall-tests:\n    runs-on: ubuntu-latest\n',
+                  after: 'jobs:\n  windows-firewall-tests:\n    runs-on: windows-latest\n',
+                },
+              },),
+            },)).reason,).toBe(
+              `shared input ${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own part, so it tests every crate`,
             );
             expect((await selectWindowsFirewallCrates({
               changed: rangeOf(['chromapm.lock.json',],),
