@@ -52,6 +52,7 @@ import {
 import {
   copyGitRepository,
 } from '../../fixture.git-repository.ts';
+import { installGuestSyncStandIn, } from '../../fixture.guest-sync-stand-in.ts';
 import {
   it,
 } from '../../fixture.test-limits.ts';
@@ -278,6 +279,7 @@ await describe({
           name: 'leaves the command exit status in the guest file beside its Git configuration even when the command line exits',
           fn: async () => {
             await using sandbox = await createSandbox({},);
+            await installGuestSyncStandIn({ home: sandbox.home, },);
             /**
              Checkout and bare remote the setup script fetches.
              */

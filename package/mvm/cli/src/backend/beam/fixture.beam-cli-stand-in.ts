@@ -1257,7 +1257,8 @@ async function vmExec({
    */
   const refusalMatches = (world.execRefusalContains === undefined)
     ? true
-    : command.join(' ',).includes(world.execRefusalContains,);
+    : command.join(' ',)
+      .includes(world.execRefusalContains,);
   /**
    Whether this exec is the scenario's refused long-output command.
    */
@@ -1362,23 +1363,29 @@ async function vmExec({
       },);
     return;
   }
-  if ((command[0] === 'sh')
-    && ((command[1] === '-c')
-      && ((typeof command[2]) === 'string')
-      && (command[2].startsWith("cat -- '",)
-        && command[2].endsWith("'",)))) {
+  /**
+   Words of a command read through a shell: the shell, its option and the line.
+   */
+  const [
+    shell,
+    option,
+    shellLine = '',
+  ] = command;
+  /**
+   Prefix a status-read `cat` command starts with.
+   */
+  const catPrefix = "cat -- '";
+  if ((shell === 'sh')
+    && (option === '-c')
+    && shellLine.startsWith(catPrefix,)
+    && shellLine.endsWith("'",)) {
     /**
-     Prefix a status-read `cat` command starts with.
+     Path the command reads, without its closing quote.
      */
-    const catPrefix = "cat -- '";
-    /**
-     Guest path the status-read `cat` names.
-     */
-    const catCommand = command[2];
-    /**
-     Trimmed path the command reads.
-     */
-    const guestPath = catCommand.slice(catPrefix.length, catCommand.length - 1);
+    const guestPath = shellLine.slice(
+      catPrefix.length,
+      -1,
+    );
     if (guestPath.length > 0) {
       /**
        Content saved by a push or a scenario.
