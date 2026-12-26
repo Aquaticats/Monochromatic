@@ -20,7 +20,7 @@ The download page leads to it.
 The Flatpak installs from our own repository and starts;
 [the record](../runbook/release-the-music-player.md) says what was checked.
 
-The published file is on the owner's phone since 2026-12-26 17:58 and plays there.
+The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
 ## Two alphas are out
 
@@ -36,6 +36,9 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - macOS asks for no keychain password at the first start after an update.
 - The Android app no longer asks for the place in the song while its screen is not visible.
 - The Android app leaves a file with a blank name out of the list.
+
+On `main` and in no release yet:
+the install notes of the Linux files also work while the player runs.
 
 ## Before a change lands
 
@@ -71,9 +74,10 @@ and 4 lost their mend in a later change.
   and what no longer applies.
 - Open until a release with the mend is in use:
   the priority of the sound thread on Windows (6263),
-  a log line when the desktop's message bus is missing (2970),
-  the Android app's questions for the position (3073) and its songs with a blank name (5112).
-  All four are in 0.2.1-alpha.2.
+  which needs somebody with that version on Windows,
+  and a log line when the desktop's message bus is missing (2970),
+  which needs the owner's computer to run the installed version.
+  Both are in 0.2.1-alpha.2.
 - Left as they are,
   because nobody meets them and the mend would be more code than it saves:
   3759,
@@ -102,7 +106,10 @@ and 4 lost their mend in a later change.
 ## On the owner's phone
 
 The owner allows trials at any time.
-Release 0.2.0 is installed.
+Every release goes on it and on the owner's computer,
+alphas too ([D187](../../package/music-player/design/decisions.md)).
+0.2.1-alpha.2 is on both since 2026-12-26 18:04;
+the player that runs on the computer is still 0.1.21 until the owner quits it.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured with `measure-9.sh` in the session's folder
