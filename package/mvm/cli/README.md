@@ -104,6 +104,28 @@ The `windows-sandbox` backend makes one sandbox at a time on the Windows host:
 and `destroy` ends exactly the sandbox the note names.
 A sandbox already open is refused and touched in no way;
 a create cut off in the middle leaves a note whose next clean-up ends exactly its sandbox.
+What works on `windows-sandbox`:
+`create`,
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+and the clean-up of a create cut off in the middle.
+The real run on 2026-12-25 and what stayed on the host are in
+`doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
+What does not work yet,
+with the answer the command gives:
+
+- `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
+  `screenshots are taken only of guests on this machine (--backend libvirt): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
+- `mvm --backend windows-sandbox run-commit -- true` answers
+  `mvm run-commit runs on the aws, beam, gcloud, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
+- `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
+  `--delete-after asks the provider to delete the machine after 20m whatever happens here, and the windows-sandbox backend's provider has no such setting, so nothing was created: drop --delete-after, or use --backend gcloud, whose Google Cloud Compute Engine machines carry --max-run-duration with --instance-termination-action=DELETE`.
+- `mvm --backend windows-sandbox shell sb-1` answers
+  `the windows-sandbox backend does not open a shell in a machine yet: hosts, their kept connection, notes, holds, list and leftovers stand ready first`.
+
 The `hyper-v` and `utm` backends still refuse making a machine,
 holding the note written before a machine,
 the hold for one maker at a time and the memory check.

@@ -127,8 +127,8 @@ export async function runCliDispatch({
     console.error(
       rawArgs
         .slice(
-          0,
-          boundary,
+        0,
+        boundary,
         )
         .includes('--verbose',)
         ? inspect(
