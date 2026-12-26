@@ -601,7 +601,7 @@ export type Backend = {
   /**
    Runs one command line on an ephemeral machine in a checkout of the caller's
    pushed commit, streaming its output and returning its exit code. The Beam,
-   Google Cloud, Hyper-V, libvirt and virtual backends implement it.
+   Google Cloud, Hyper-V, UTM, libvirt and virtual backends implement it.
    */
   readonly runCommit?: (args: {
     readonly name?: string;

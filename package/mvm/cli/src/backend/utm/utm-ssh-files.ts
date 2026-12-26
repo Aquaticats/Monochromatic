@@ -84,6 +84,8 @@ export async function utmPushFile({
 
  @param guestPath - file to read in the guest
 
+ @param asRoot - whether the guest reads the file through sudo, for a file only root can read
+
  @returns its bytes
 
  @throws Error when the guest's command ended nonzero
@@ -96,11 +98,13 @@ export async function utmPushFile({
 export async function utmPullFile({
   address,
   alias,
+  asRoot = false,
   guestPath,
   keyPath,
 }: {
   readonly alias: string;
   readonly address: string;
+  readonly asRoot?: boolean;
   readonly guestPath: string;
   readonly keyPath: string;
 },): Promise<Buffer> {
@@ -111,7 +115,9 @@ export async function utmPullFile({
     args: guestSshArgs({
       address,
       alias,
-      command: `sh -c ${posixQuote(`base64 < ${posixQuote(guestPath,)}`,)}`,
+      command: asRoot
+        ? `sudo --non-interactive -- base64 ${posixQuote(guestPath,)}`
+        : `sh -c ${posixQuote(`base64 < ${posixQuote(guestPath,)}`,)}`,
       keyPath,
     },),
   },);

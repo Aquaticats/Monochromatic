@@ -1,9 +1,10 @@
 /**
- Which targets of a `BUILD` file are test tasks, and what each one's work is run with.
+ Which targets of a `BUILD` file are test tasks, lint tasks or inspections, and what each one's work is run with.
 
- A test task is a task whose name says it tests or checks. Lint, format, build and watch tasks are other families, and
- inspections, benchmarks and audits are measurements. A wrapper with an empty body is none either: what it runs after is
- counted by its own name.
+ A test task is a task whose name says it tests or checks. A lint task is one whose first word is `lint`, and an
+ inspection is one whose first word is `inspect`; a fixer is neither. Format, build, watch, bench and audit tasks are
+ other families. A wrapper with an empty body is none either: what it runs after is counted by its own name, and a
+ composite `lint` with an empty body counts by its members.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 
@@ -47,6 +48,24 @@ const OTHER_FAMILIES: ReadonlySet<string> = new Set([
   'bench',
   'audit',
 ]);
+
+/**
+ The first words of the lint and inspection families the check accounts for.
+ */
+const LINT_AND_INSPECT_FAMILIES: ReadonlySet<string> = new Set([
+  'lint',
+  'inspect',
+]);
+
+/**
+ The word of a task that fixes what a lint task reports, which is no check itself.
+ */
+const FIXER_WORD = 'fix';
+
+/**
+ The start of the names of the fixture targets, which are no checks.
+ */
+const LINT_FIXTURE_PREFIX = 'lint-fixture';
 
 /**
  The kinds of target that run something. A `files` target only names files.
@@ -120,6 +139,30 @@ export function isTestTaskName(name: string,): boolean {
 }
 
 /**
+ Whether a target's name is a lint task or an inspection, rather than a fixer or a fixture.
+
+ @param name - the target's name
+
+ @returns whether it is a lint task or an inspection
+
+ @example
+ ```ts
+ isLintOrInspectTaskName('lint.types'); // true
+ isLintOrInspectTaskName('lint.oxlint.fix'); // false
+ isLintOrInspectTaskName('lint-fixture'); // false
+ ```
+ */
+export function isLintOrInspectTaskName(name: string,): boolean {
+  if (name.startsWith(STEP_MARK,) || name.startsWith(LINT_FIXTURE_PREFIX,)) return false;
+  /**
+   The name's words.
+   */
+  const words = name.split('.',);
+  return LINT_AND_INSPECT_FAMILIES.has(words[0] ?? '',)
+    && (!words.includes(FIXER_WORD,));
+}
+
+/**
  Whether the package tests job runs a test task of this name, unless the task runs Cargo, another job runs it or the list
  of tasks no job runs names it.
 
@@ -158,7 +201,7 @@ export function isPackageJobTaskName(name: string,): boolean {
  isEmptyBody(targetsIn(buildText).get('test'));
  ```
  */
-function isEmptyBody(target: BuildTarget,): boolean {
+export function isEmptyBody(target: BuildTarget,): boolean {
   /**
    The words the runnable is given.
    */
@@ -244,6 +287,49 @@ export function testTaskNamesOf({ targets, }: { readonly targets: ReadonlyMap<st
   return [...targets.keys(),]
     .filter(function isTestTask(name: string,): boolean {
       if (!isTestTaskName(name,)) return false;
+      /**
+       What does its own work.
+       */
+      const bodies = bodiesOf({
+        targets,
+        name,
+      },);
+      return bodies.length > 0;
+    },)
+    .toSorted(function byName(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
+}
+
+/**
+ The names of the lint tasks and inspections one `BUILD` file declares, ordered. A composite `lint` whose own body is
+ empty counts by its members, so it is none itself; a task with no body at all is none either.
+
+ @param targets - the targets of the file
+
+ @returns each name
+
+ @example
+ ```ts
+ lintAndInspectTaskNamesOf({ targets: targetsIn(buildText) }); // ['lint.types', 'inspect.bundle']
+ ```
+ */
+export function lintAndInspectTaskNamesOf({
+  targets,
+}: {
+  readonly targets: ReadonlyMap<string, BuildTarget>;
+},): readonly string[] {
+  return [...targets.keys(),]
+    .filter(function isLintOrInspectTask(name: string,): boolean {
+      if (!isLintOrInspectTaskName(name,)) return false;
+      /**
+       The target's own body.
+       */
+      const target = targets.get(name,);
+      if ((target === undefined) || ((name === 'lint') && isEmptyBody(target,))) return false;
       /**
        What does its own work.
        */

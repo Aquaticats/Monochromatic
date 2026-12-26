@@ -42,6 +42,11 @@ export const hostShare = 0.9;
 export const dedicatedHostShare = 1;
 
 /**
+ Memory in GiB a container leaves to Podman and the runner on a machine that runs nothing else.
+ */
+export const ciRunnerMemoryReserveGiB = 4;
+
+/**
  Smallest memory in GiB that the toolchain image and a cargo build work in.
  */
 export const minimumMemoryGiB = 2;
@@ -219,6 +224,30 @@ export function hostBound(host: Host): HostBound {
     host,
     share: hostShare,
   });
+}
+
+/**
+ CPU count and memory size a container may use on a CI runner, leaving room for Podman and the runner.
+
+ @returns Every processor and the host's memory less {@link ciRunnerMemoryReserveGiB} GiB, at least
+ {@link minimumMemoryGiB}.
+
+ @param host - Maximum CPU count and memory of the machine.
+
+ @internal
+ */
+export function ciRunnerBound(host: Host): HostBound {
+  return {
+    cpus: Math.max(
+      1,
+      Math.floor(host.cpus)
+    ),
+    memoryGiB: Math.max(
+      minimumMemoryGiB,
+      Math.floor(host.memoryBytes / (2
+        ** VALUE_30)) - ciRunnerMemoryReserveGiB
+    ),
+  };
 }
 
 /**

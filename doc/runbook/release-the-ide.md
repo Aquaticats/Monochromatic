@@ -25,8 +25,10 @@ A release holds four files
   `LICENSES/`,
   `THIRD-PARTY-LICENSES.txt`,
   and `INSTALL.txt`.
-  Each is built natively on its own runner
-  (`ubuntu-24.04` and `ubuntu-24.04-arm`).
+  Each is built natively on its own runner:
+  `x64` on a Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB,
+  or on GitHub's `ubuntu-24.04` while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+  and `arm64` on GitHub's `ubuntu-24.04-arm`.
 - `ide-<version>-third-party-licenses.txt`:
   the license notices,
   byte for byte what `monochromatic-ide --licenses` prints and what each archive holds as `THIRD-PARTY-LICENSES.txt`
@@ -131,6 +133,9 @@ Start one with `gh workflow run ide-release.yml --ref <branch> --field dry-run=t
 `main` before `gh workflow run` can find it).
 A dispatch from any ref other than `main` is always a dry run,
 and the run refuses `dry-run=false` there.
+Dry run 52005098646 (2026-12-26) took 22 minutes in all:
+11 for the tests and 8 and 20 for the two builds.
+The job times and the gates are in [a product release runs its own tests](../decision/a-product-release-runs-its-own-tests.md#how-much-later-a-release-comes).
 
 The `build` job runs once per architecture (`build (x64)` and `build (arm64)`),
 and both legs must pass before the `checksums` and `release` jobs start.
@@ -141,7 +146,8 @@ so read the log of both legs.
 Read these steps of each `build` leg:
 
 - "Check the runner architecture" prints the machine name the runner reports (`x86_64` or `aarch64`).
-- "Free disk space on the runner" and the later `df` lines print how much of the disk the build used.
+- "Free disk space on the runner" and the later `df` lines print how much of the disk the build used;
+  a folder the machine does not have is named and left alone.
   The first dry run's numbers and the cold build time are in the decision document,
   section "First dry run".
 - "Record the toolchain of the build image" prints `rustc`,
@@ -214,7 +220,7 @@ the upload then conflicts with the file already uploaded and a fresh dispatch is
 Failures that belong to this workflow:
 
 - "Check the runner architecture" fails:
-  the label in the matrix (`ubuntu-24.04` or `ubuntu-24.04-arm`) no longer gives the machine the entry names.
+  the matrix's `runner` or `preferred` label no longer gives the machine the entry names.
   Fix the matrix;
   do not weaken the check.
 - The arm64 leg fails and the x64 leg passes (or the other way round):
@@ -231,6 +237,10 @@ Failures that belong to this workflow:
   the two build graphs now differ in a crate that `about.toml` does not cover.
   Both release targets must be listed in `targets` there;
   rerun the `notices` task on each architecture and compare.
+- The tests or a build fail with `could not find slirp4netns` (podman status 127):
+  the Namespace machine setup did not install `slirp4netns`.
+  `package/monorepo-task/core-exec/src/namespace-machine-setup-machine.ts` lists it now,
+  and `.github/actions/namespace-machine-setup` runs that program.
 - The step "Build the base image (terminal release)" or "Build the IDE release build image" fails while downloading:
   the release images (Ubuntu 24.04,
   `Containerfile.release` of `package/terminal/app` and `package/ide/app`,
@@ -246,7 +256,7 @@ Failures that belong to this workflow:
   `--cpus`,
   `--pids-limit` or `--ulimit`).
   The music player's Alpine jobs prove `--memory` and `--cpus` only.
-  Change the limit in that step and in the bound (`IDE_CONTAINER_*` in the job `env`) together.
+  Change the process limit in that step and the bound in `package/ide/app/bin/container-bounds.ts` together.
 - "Build and bundle the single executable" fails with no space left on the device:
   the `df` lines of the job show where the disk ran out.
   Free more of the runner (the step "Free disk space on the runner") or move the container storage.

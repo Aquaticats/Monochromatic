@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T14:03:12-05:00.
+as of 2026-12-26T16:35:21-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -110,16 +110,26 @@ Being worked on:
   - With the last run's build in the cache the Rust tests still compile 900 crates,
     this repository's unchanged ones among them
     (run 51989568214);
-    `perf/monorepo-task-core-exec-a-namespace-machine-builds-no-unchanged-crate-again` looks for the reason.
+    Building takes 58% of the crates' time there.
+    Four causes are found:
+    the switch for comparing contents did nothing alone,
+    the IDE builds in a folder the cache did not keep,
+    one build script watches the system's library folder,
+    and build scripts compare times and never contents.
+    `perf/monorepo-task-core-exec-the-cache-remembers-when-each-file-changed` mends them.
   - Tests that only fail beside others on a busy machine show up now,
     and each is mended where it goes wrong:
     a speed comparison that one misread turn decided
     (run 51993448963 has the mended one),
     a Ctrl-C between the start of a step and its record in the Git wrapper's guest runner,
     with its session,
-    and the Orca test of a Slint window,
-    whose crate runs alone until
-    `fix/nested-wayland-session-cli-orca-speaks-a-slint-window-that-opens-on-a-busy-machine` finds why.
+    a comparison that called an unsteady control "nothing learned" where the verdict was certain,
+    and a picker test that asked for the end of a server a moment early.
+    The Orca test of a Slint window still falls silent beside other crates:
+    a Slint window that gets the focus before its accessibility tree exists is mended,
+    and run 52003101050 shows that it was not the cause.
+    Its crate runs alone until
+    `fix/nested-wayland-session-cli-orca-speaks-while-other-crates-tests-run-beside-it` finds it.
   - The jobs for the scanner and linter and for the Git wrapper are gone since 2026-12-26T12:10-05:00:
     the Rust checks run what they ran.
     The job "heavy Linux checks" is three jobs of at most eight minutes since 2026-12-26T14:03:12-05:00,
@@ -197,11 +207,24 @@ Being worked on:
     Every push names a crate a container task forgets to mount.
   - Two tests of `git-policy/cli:native.test.container` failed by themselves;
     the wrapper's session mended one and is checking the other.
-- **Lint and inspection tasks can run in no job without anybody saying so**
-  (issue 1023):
-  the check that names a test task no job runs leaves them out.
-  `ci/monorepo-task-core-exec-a-lint-task-that-no-job-runs-turns-the-quick-checks-red` extends it,
-  and what it lists as run by no job goes into jobs after that.
+- **Lint tasks that no job ran are going into jobs**
+  (issue 1023).
+  Since 2026-12-26T16:02:31-05:00 the quick checks are red for a lint or inspection task that no job runs and no list names,
+  and a crate's type check that its Clippy covers counts as run.
+  What is left stands in `ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`,
+  and three branches put the lint tasks among it into jobs:
+  `ci/monorepo-task-core-exec-the-lint-tasks-that-need-only-node-run-with-their-package`,
+  `ci/monorepo-task-core-exec-the-roots-lint-tasks-run-in-the-push-checks` and
+  `ci/monorepo-task-core-exec-the-lint-tasks-with-a-tool-of-their-own-run-in-the-push-checks`.
+- **One test of `cargo-shadow/cli` is red now and then**
+  (`a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent`,
+  run 52008228071),
+  with the wrapper's session
+  (`fix/cargo-shadow-a-fault-armed-while-the-last-scope-still-runs`).
+- **A crate's release mostly waits for GitHub's machines**
+  (9 of 33 minutes were work in run 51943652747);
+  the Rust tests no longer hold up to twelve of the twenty,
+  so the next releases show whether that is enough.
 - **A whole run over every package took 36 minutes**
   (run 51981811494),
   up to 13 of them waiting for one of GitHub's 20 machines.
@@ -213,8 +236,9 @@ Being worked on:
   12 to 14 minutes,
   of which the tests take 7 to 8 and the build before them 3 to 4
   ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
-  four test processes in place of two is one line of the player's build file,
-  with its session.
+  its session takes four test processes in place of two,
+  and has made the Rust parts of the build cacheable,
+  which `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run` keeps between runs.
   After them come the TypeScript tests,
   most of whose nine legs passed their ten minutes
   because the listed times are too low;

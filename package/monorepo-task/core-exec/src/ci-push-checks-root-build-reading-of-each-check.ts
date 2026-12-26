@@ -32,7 +32,7 @@ import {
 import { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
-import { TEST_TASK_LIST_PATH, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import { TEST_TASK_LIST_PATHS, } from './ci-push-checks-test-tasks-no-job-runs.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 import {
   NOTHING_FOUND,
@@ -252,8 +252,8 @@ async function ownTextsOf({
     ...steps,
     ...(await textsOf([
       ...programs.filter(function isFile(path: string,): boolean {
-        // The list of test tasks no job runs is imported, and what it names is what the job does not run.
-        return (!path.endsWith('/',)) && (path !== TEST_TASK_LIST_PATH);
+        // The list of tasks no job runs is imported, and what it names is what the job does not run.
+        return (!path.endsWith('/',)) && (!TEST_TASK_LIST_PATHS.includes(path,));
       },),
       PANTS_SETTINGS_PATH,
     ],)).values(),

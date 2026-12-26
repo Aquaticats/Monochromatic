@@ -3023,3 +3023,79 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   `notes` and `winapp`;
   `mvm --backend hyper-v list` answered `no VMs found`,
   and the rented Beam machine `hyper-v-run-commit` was destroyed.
+
+## Linux `run-commit` on the Mac, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on host `m1` through `node package/mvm/cli/src/cli.ts` with a
+`MVM_HOSTS_FILE` copy naming `m1` and a short `XDG_RUNTIME_DIR` under the run's
+scratch folder;
+one machine stood at a time.
+
+- Root filesystem check on a fresh Linux machine before the change:
+  `df -h /` showed `/dev/vda1` 2.4G with 1.8G used and 638M available,
+  while the checkout needs 904.8 MiB in about 58,000 files beside the fetched
+  pack;
+  `lsblk` showed `vda` 3.5G with `vda1` 2.5G.
+  The shared default is 50 GiB (`DEFAULT_LINUX_DISK_GIB`).
+  The copy maker now grows only the copy's `Data/disk.raw` to the shared default
+  and the guest runs `growpart /dev/vda 1` and `resize2fs /dev/vda1` after SSH
+  answers;
+  the base disk stayed 3,758,096,384 bytes.
+- A first attempt with `wc -c` and with the whole attempt folder handed to
+  `hdiutil` made a 50 GiB seed ISO and timed out;
+  the maker now reads the disk
+  size with the Mac's `stat -f %z` and seeds from `$folder/seed`.
+  The leftover machine and folder of that attempt were ended with
+  `mvm destroy diskcheck2` and verified gone.
+- Real run 1 (`uname -m; git log -1 --format=%h; ls package | head`):
+  started 20:31:41.038Z,
+  preflight plan 20:31:56.174Z,
+  create announced 20:31:56.187Z and timed-end agents scheduled 20:32:08.959Z,
+  ran 20:32:09.149Z,
+  setup 117.60 s (checkout 104.64 s),
+  command 0.00 s,
+  destroying 20:33:55.743Z,
+  ended 20:33:59.139Z with status 0;
+  printed `aarch64`,
+  `80b7b684`,
+  and the first package names.
+- Real run 2 (`--pull mvm-pull-check.txt`):
+  started 20:34:25.827Z,
+  plan 20:34:35.194Z,
+  create announced 20:34:35.201Z and agents scheduled 20:34:47.256Z,
+  ran 20:34:47.452Z,
+  setup 110.46 s (checkout 98.21 s),
+  command 0.00 s,
+  destroying 20:36:28.101Z,
+  ended 20:36:30.874Z with status 0;
+  the pulled file held `hello pull` and a newline,
+  bytes `68 65 6c 6c 6f 20 70 75 6c 6c 0a`.
+- Real run 3 (`echo RUN_STARTED; sleep 300`,
+  interrupted):
+  started 20:41:29.337Z,
+  plan 20:41:32.053Z,
+  create announced 20:41:32.059Z and agents scheduled 20:41:43.834Z,
+  ran 20:41:44.014Z,
+  signal `SIGINT` 20:43:23.692Z,
+  destroying 20:43:23.695Z,
+  ended 20:43:27.322Z with status 130;
+  standard output held `RUN_STARTED`.
+  An earlier attempt sent the signal to its subshell rather than the node
+  process;
+  the machine it left was ended with `mvm destroy` and verified gone.
+- After each run `/Volumes/MacData/mvm` held only `base`,
+  `macos-helper`,
+  `windows-starter` and an empty `notes` folder,
+  no `mvm` launch agent plist stood in the Mac home,
+  UTM listed no `mvm-run-commit-*` machine,
+  and the base disk stayed
+  3,758,096,384 bytes.
+- Red proof commit `e4050bce156` (test syntax fixed in `520efb30dc6` and the
+  following commit) ran
+  `//package/mvm/cli:build` and `utm.unit.test.ts` on a rented Beam machine:
+  the seed test failed with
+  `expected 'set -e\nfolder=\'/Volumes/MacData/mvm…' to include 'mkdir -p "$folder/seed"'`
+  and the disk test failed with `expected 9 to equal 53687091200`.
+  Commit `2cf681d5737` restored the repair.
