@@ -136,7 +136,7 @@ function parseProfileDuration(duration: string,): number {
      Character at the current position.
      */
     const character = duration[index] ?? '';
-    if (character === '.' || (character >= '0' && character <= '9')) {
+    if ((character === '.') || ((character >= '0') && (character <= '9'))) {
       number += character;
       index += 1;
       continue;
@@ -154,7 +154,7 @@ function parseProfileDuration(duration: string,): number {
       total += value * MILLISECONDS_PER_HOUR;
       index += 1;
     }
-    else if (character === 'm' && duration[index + 1] === 's') {
+    else if ((character === 'm') && (duration[index + 1] === 's')) {
       total += value;
       index += 2;
     }
@@ -192,7 +192,7 @@ function totalBuildTimeMilliseconds(report: string,): number {
    Where the row label stands.
    */
   const label = report.indexOf('Total Build Time',);
-  if (label === -1) throw new Error('Gradle\'s profile report holds no Total Build Time row',);
+  if (label === (-1)) throw new Error('Gradle\'s profile report holds no Total Build Time row',);
   /**
    Opening of the numeric cell that follows the label.
    */
@@ -200,8 +200,11 @@ function totalBuildTimeMilliseconds(report: string,): number {
   /**
    Where the cell starts.
    */
-  const cellStart = report.indexOf(cell, label,);
-  if (cellStart === -1) throw new Error('Gradle\'s profile report holds no numeric cell after Total Build Time',);
+  const cellStart = report.indexOf(
+    cell,
+    label,
+  );
+  if (cellStart === (-1)) throw new Error('Gradle\'s profile report holds no numeric cell after Total Build Time',);
   /**
    Where the cell's text starts.
    */
@@ -209,9 +212,17 @@ function totalBuildTimeMilliseconds(report: string,): number {
   /**
    Where the cell's text ends.
    */
-  const textEnd = report.indexOf('<', textStart,);
-  if (textEnd === -1) throw new Error('Gradle\'s profile report ends inside the Total Build Time cell',);
-  return parseProfileDuration(report.slice(textStart, textEnd,),);
+  const textEnd = report.indexOf(
+    '<',
+    textStart,
+  );
+  if (textEnd === (-1)) throw new Error('Gradle\'s profile report ends inside the Total Build Time cell',);
+  return parseProfileDuration(
+    report.slice(
+      textStart,
+      textEnd,
+    ),
+  );
 }
 
 /**

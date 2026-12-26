@@ -18,7 +18,7 @@ import {
   BUILDS,
   SCRIPT,
 } from './stand-in-gradle-build.ts';
-import { type SiteBehaviour, } from './stand-in-library-sites.ts';
+import type { SiteBehaviour, } from './stand-in-library-sites.ts';
 import {
   type BuildStage,
   stageFor,

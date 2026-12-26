@@ -111,13 +111,13 @@ await describe({
         /**
          When the silent first site received its first request.
          */
-        const firstAsked = stage.first
-          .requestTimes()[0];
+        const [firstAsked,] = stage.first
+          .requestTimes();
         /**
          When the second site received the script's first request for that file.
          */
-        const secondAsked = stage.second
-          .requestTimes()[0];
+        const [secondAsked,] = stage.second
+          .requestTimes();
         if ((firstAsked === undefined) || (secondAsked === undefined))
           throw new Error('a site received no request in the build whose first site hangs',);
         /**
