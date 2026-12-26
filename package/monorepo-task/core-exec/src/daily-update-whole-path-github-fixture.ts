@@ -50,7 +50,8 @@ const BEFORE_RECORDS = JSON.stringify([
  The fake `gh`: records its calls and answers like an empty tracker.
  */
 export const FAKE_GH: string = `#!/usr/bin/env node
-const { appendFileSync, readFileSync } = require('node:fs');
+const { appendFileSync, copyFileSync, mkdirSync, readFileSync } = require('node:fs');
+const { dirname, join } = require('node:path');
 ${
   // `process.stdin` is never touched: reading that property makes the descriptor non-blocking, and the read that
   // follows then fails when the text has not arrived yet.
@@ -64,11 +65,22 @@ const exitCode = Number(process.env.FIXTURE_GH_EXIT ?? '0');
 if (exitCode !== 0) { process.stderr.write('error connecting to api.github.com\\n'); process.exit(exitCode); }
 if (args[0] === 'api') {
   const path = args[args.length - 1];
+  const [route, query = ''] = path.split('?');
+  const conclusion = process.env.FIXTURE_PLUGIN_BUNDLES_CONCLUSION ?? 'success';
   if (/\\/jobs\\/1\\/logs/.test(path)) {
     process.stdout.write('##[error]package/a/broken-crate failed the Rust lint: //package/a/broken-crate:lint:clippy ended with exit status 101\\n');
+  } else if (/\\/jobs\\/3\\/logs/.test(path)) {
+    process.stdout.write(process.env.FIXTURE_PLUGIN_BUNDLES_LOG ?? '');
   } else if (/\\/runs\\/[12]\\/jobs/.test(path)) {
     const records = /\\/runs\\/1\\//.test(path) ? ${NIGHT_BEFORE_RECORDS} : ${BEFORE_RECORDS};
     process.stdout.write(JSON.stringify({ jobs: [{ id: 1, steps: records.map((name) => ({ name, conclusion: 'success' })) }] }));
+  } else if (/\\/runs\\/3\\/jobs/.test(path)) {
+    process.stdout.write(JSON.stringify({ jobs: [{ id: 3, steps: [{ name: 'Check every committed plugin bundle against its source', conclusion }] }] }));
+  } else if (query.includes('head_sha=')) {
+    const head = new URLSearchParams(query).get('head_sha');
+    process.stdout.write(JSON.stringify({ total_count: 1, workflow_runs: [
+      { id: 3, head_sha: head, head_branch: 'main', event: 'push', status: 'completed', conclusion: conclusion === 'failure' ? 'failure' : 'success' },
+    ] }));
   } else {
     const run = (id, head_sha, created_at) => ({ id, head_sha, created_at, conclusion: 'failure' });
     process.stdout.write(JSON.stringify({ total_count: 2, workflow_runs: [
@@ -77,6 +89,19 @@ if (args[0] === 'api') {
     ] }));
   }
   process.exit(0);
+}
+if (args[0] === 'run' && args[1] === 'download') {
+  const dir = args[args.indexOf('--dir') + 1];
+  const path = process.env.FIXTURE_PLUGIN_BUNDLES_ARTIFACT_REPO_PATH;
+  const source = process.env.FIXTURE_PLUGIN_BUNDLES_ARTIFACT_PATH;
+  if (path && source) {
+    const destination = join(dir, path);
+    mkdirSync(dirname(destination), { recursive: true });
+    copyFileSync(source, destination);
+    process.exit(0);
+  }
+  process.stderr.write('no artifact named plugin-bundles-built\\n');
+  process.exit(1);
 }
 const verb = process.argv[3];
 if (verb === 'view' && process.argv[2] === 'repo') process.stdout.write('github.com/example/fixture\\n');

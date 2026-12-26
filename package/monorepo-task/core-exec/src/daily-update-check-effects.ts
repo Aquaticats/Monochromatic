@@ -8,6 +8,7 @@
 import spawn from 'nano-spawn';
 import { spawn as spawnChild, } from 'node:child_process';
 import { once, } from 'node:events';
+import { homedir, } from 'node:os';
 import {
   mkdir,
   readFile,
@@ -19,6 +20,7 @@ import {
 } from 'node:path';
 
 import { GH_CALL_TIMEOUT_MS, } from './daily-update-check-bounds.ts';
+import { changedPathsBetweenCommits, changedPathsOfOneCommit, } from './daily-update-check-git.ts';
 import { readCommitsBetween, } from './daily-update-effects.ts';
 import {
   type CheckState,
@@ -380,6 +382,27 @@ export function realCheckEffects(repository: string,): CheckEffects {
         to,
       },);
     },
+    changedPathsBetween: function changedPathsBetween({
+      from,
+      to,
+    },): Promise<readonly string[]> {
+      return changedPathsBetweenCommits({
+        repository,
+        from,
+        to,
+      },);
+    },
+    changedPathsOfCommit: function changedPathsOfCommit({ commit, },): Promise<readonly string[]> {
+      return changedPathsOfOneCommit({
+        repository,
+        commit,
+      },);
+    },
+    temporaryRoot: join(
+      homedir(),
+      'temp',
+      'agent',
+    ),
     readCheckState: function readCheckStateEffect(): Promise<CheckState> {
       return readCheckState(statePath,);
     },

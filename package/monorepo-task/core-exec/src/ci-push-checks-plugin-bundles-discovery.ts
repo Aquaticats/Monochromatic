@@ -258,4 +258,23 @@ export function pluginBuildCommandOf({ plugin, }: { readonly plugin: string; },)
   return pantsCommandLineOf({ task: pluginBuildTaskOf({ plugin, },), },);
 }
 
+/**
+ The package folder and built folder one repository-relative path sits under, when it names a committed build file.
+
+ @param path - repository-relative path
+
+ @returns the package folder and built folder, or nothing for a path outside a package's built folder
+
+ @example
+ ```ts
+ builtFolderOfPath({ path: 'package/a/plugin/bundle/node/index.mjs' });
+ ```
+ */
+export function builtFolderOfPath({ path, }: { readonly path: string; },): Absence<{
+ readonly plugin: string;
+ readonly folder: string;
+}> {
+ return builtFolderOf({ path, },);
+}
+
 //endregion Finding every committed build

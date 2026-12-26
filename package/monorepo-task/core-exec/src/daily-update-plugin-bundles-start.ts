@@ -1,0 +1,182 @@
+/**
+ Starting a `plugin-bundles` run for one commit on a temporary branch, and removing that branch again.
+
+ The branch gives the run a concurrency group of its own, so a push to `main` replaces it never. The run carries only
+ the check `plugin-bundles`.
+
+ @module
+ */
+
+import { setTimeout as pause, } from 'node:timers/promises';
+
+import type { CheckEffects, } from './daily-update-package-check-types.ts';
+import {
+  apiChange,
+  changeTextOf,
+  PLUGIN_BUNDLES_BRANCH_PREFIX,
+  PLUGIN_BUNDLES_RUN_WAIT,
+  REPOSITORY,
+  runsListed,
+  type ListedRun,
+} from './daily-update-plugin-bundles-gh.ts';
+
+/**
+ Removes one branch, accepting GitHub's answer that it is not there.
+
+ @param checkEffects - the outside world of the report
+
+ @param branch - branch name without `refs/heads/`
+
+ @throws Error when GitHub refuses for another reason
+
+ @example
+ ```ts
+ await removeBranch({ checkEffects, branch: 'daily-update-plugin-bundles/abc', },);
+ ```
+ */
+export async function removeBranch({
+  checkEffects,
+  branch,
+}: {
+  readonly checkEffects: CheckEffects;
+  readonly branch: string;
+},): Promise<void> {
+  const answer = await apiChange({
+    checkEffects,
+    method: 'DELETE',
+    path: `repos/${REPOSITORY}/git/refs/heads/${branch}`,
+    fields: [],
+  },);
+  if ((answer.exitCode !== 0) && (!changeTextOf(answer,).includes('Reference does not exist',)))
+    throw new Error(`the temporary branch ${branch} could not be removed: ${changeTextOf(answer,)}`,);
+}
+
+/**
+ Makes a branch at a commit, replacing a leftover branch of the same name.
+
+ @param checkEffects - the outside world of the report
+
+ @param commit - commit the branch stands at
+
+ @param branch - branch name without `refs/heads/`
+
+ @throws Error when GitHub refuses
+
+ @example
+ ```ts
+ await createBranch({ checkEffects, commit: 'abc', branch: 'daily-update-plugin-bundles/abc', },);
+ ```
+ */
+async function createBranch({
+  checkEffects,
+  commit,
+  branch,
+}: {
+  readonly checkEffects: CheckEffects;
+  readonly commit: string;
+  readonly branch: string;
+},): Promise<void> {
+  const fields = [
+    `ref=refs/heads/${branch}`,
+    `sha=${commit}`,
+  ];
+  let answer = await apiChange({
+    checkEffects,
+    method: 'POST',
+    path: `repos/${REPOSITORY}/git/refs`,
+    fields,
+  },);
+  if ((answer.exitCode !== 0) && changeTextOf(answer,).includes('Reference already exists',)) {
+    await removeBranch({ checkEffects, branch, },);
+    answer = await apiChange({
+      checkEffects,
+      method: 'POST',
+      path: `repos/${REPOSITORY}/git/refs`,
+      fields,
+    },);
+  }
+  if (answer.exitCode !== 0)
+    throw new Error(`the branch ${branch} at ${commit} could not be made: ${changeTextOf(answer,)}`,);
+}
+
+/**
+ Starts a run for one commit with only the check `plugin-bundles`, on a temporary branch at that commit, and waits for it.
+
+ @param checkEffects - the outside world of the report
+
+ @param commit - the update's commit
+
+ @param wait - how often the run is looked for and how long one look waits
+
+ @returns the run's number and the branch it was started on
+
+ @throws Error when GitHub refuses, when the run is cancelled, or when no run appears within the wait
+
+ @example
+ ```ts
+ await startPluginBundlesRun({ checkEffects, commit: 'abc', wait: PLUGIN_BUNDLES_RUN_WAIT, },);
+ ```
+ */
+export async function startPluginBundlesRun({
+  checkEffects,
+  commit,
+  wait,
+}: {
+  readonly checkEffects: CheckEffects;
+  readonly commit: string;
+  readonly wait: typeof PLUGIN_BUNDLES_RUN_WAIT;
+},): Promise<{
+  readonly runId: string;
+  readonly branch: string;
+}> {
+  const branch = `${PLUGIN_BUNDLES_BRANCH_PREFIX}${commit}`;
+  let made = false;
+  try {
+    await createBranch({ checkEffects, commit, branch, },);
+    made = true;
+    const dispatch = await apiChange({
+      checkEffects,
+      method: 'POST',
+      path: `repos/${REPOSITORY}/actions/workflows/push-checks.yml/dispatches`,
+      fields: [
+        `ref=${branch}`,
+        'inputs[checks]=plugin-bundles',
+      ],
+    },);
+    if (dispatch.exitCode !== 0)
+      throw new Error(`GitHub refused to start a plugin-bundles run for commit ${commit}: ${changeTextOf(dispatch,)}`,);
+    /* oxlint-disable eslint/no-await-in-loop -- one look at a time, each after a pause, until the run appears and ends. */
+    for (let look = 0; look < wait.looks; look += 1) {
+      const runs = await runsListed({
+        checkEffects,
+        query: `event=workflow_dispatch&head_sha=${encodeURIComponent(commit,)}&per_page=100`,
+      },);
+      const run = runs.find(function isTheStartedRun(one: ListedRun,): boolean {
+        return (one.branch === branch) && (one.id !== '');
+      },);
+      if (run !== undefined) {
+        if (run.status === 'completed') {
+          if (run.conclusion === 'cancelled')
+            throw new Error(`the plugin-bundles run ${run.id} of commit ${commit} was cancelled`,);
+          return { runId: run.id, branch, };
+        }
+      }
+      if (look < (wait.looks - 1)) await pause(wait.pauseMs,);
+    }
+    /* oxlint-enable eslint/no-await-in-loop */
+    throw new Error(
+      `no run of commit ${commit} appeared within ${String(wait.looks * wait.pauseMs,)} ms, so its plugin bundles were not taken`,
+    );
+  }
+  catch (error) {
+    if (made) {
+      try {
+        await removeBranch({ checkEffects, branch, },);
+      }
+      catch (cleanupError) {
+        throw new Error(`${String(error,)}; removing branch ${branch} also failed: ${String(cleanupError,)}`,);
+      }
+    }
+    throw error;
+  }
+}

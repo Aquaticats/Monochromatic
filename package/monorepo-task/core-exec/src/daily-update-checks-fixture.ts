@@ -90,6 +90,9 @@ export function emptyWorld(options: FixtureOptions,): FixtureWorld {
     pending: options.pending ?? [],
     checkState: options.checkState ?? { kind: 'missing', },
     history: new Map(),
+    head: options.earlierCommits
+      ?.at(-1,)
+      ?? 'c0',
   };
   world.files
     .set(
@@ -138,19 +141,10 @@ export function fixture(options: FixtureOptions,): Fixture {
    The world the effects act on.
    */
   const world = emptyWorld(options,);
-  /**
-   The commit the repository is at.
-   */
-  const state = {
-    head: options.earlierCommits
-      ?.at(-1,)
-      ?? 'c0',
-  };
   return {
     effects: updateEffects({
       options,
       world,
-      state,
     },),
     checkEffects: githubEffects({
       options,

@@ -133,6 +133,7 @@ export async function runWholePath({
   hasGlobalToolchain,
   mvmFailBackends = [],
   mvmUnusableBackends = [],
+  pluginBundles,
 }: WholePathOptions,): Promise<WholePathResult> {
   /**
    The disposable folder that holds the whole run, removed when the function ends.
@@ -213,6 +214,13 @@ export async function runWholePath({
   /**
    Environment of every process: the stand-ins first on `PATH`, fixture-owned homes, no ambient credentials.
    */
+  /**
+   File holding the artifact content the stand-in `gh run download` copies, empty when no artifact is asked for.
+   */
+  const pluginBundlesArtifactSource = join(
+    base,
+    'plugin-bundles-artifact-content',
+  );
   const environment: Readonly<Record<string, string>> = {
     PATH: [
       bin,
@@ -252,6 +260,12 @@ export async function runWholePath({
     FIXTURE_PNPM_SKIPS_LOCKFILE_WRITE: pnpmSkipsLockfileWrite ? '1' : '0',
     FIXTURE_CARGO_SHADOW_SKIPS_LOCK_WRITE: cargoShadowSkipsLockWrite ? '1' : '0',
     FIXTURE_GLOBAL_LOCK: globalLock,
+    FIXTURE_PLUGIN_BUNDLES_CONCLUSION: pluginBundles?.conclusion ?? 'success',
+    FIXTURE_PLUGIN_BUNDLES_ARTIFACT_REPO_PATH: pluginBundles?.artifact?.path ?? '',
+    FIXTURE_PLUGIN_BUNDLES_ARTIFACT_PATH: pluginBundles?.artifact === undefined
+      ? ''
+      : pluginBundlesArtifactSource,
+    FIXTURE_PLUGIN_BUNDLES_LOG: pluginBundles?.log ?? '',
     ...mvmFixture.environment,
   };
   // Only the program folders the fixture names are on `PATH`: the folder that holds the node symlink also holds the
@@ -288,6 +302,14 @@ export async function runWholePath({
       name: 'pnpm',
       content: FAKE_PNPM,
     },),
+    ...pluginBundles?.artifact === undefined
+      ? []
+      : [
+        put({
+          path: pluginBundlesArtifactSource,
+          content: pluginBundles.artifact.text,
+        },),
+      ],
     // A machine that never had a machine-global toolchain has neither file; the fixture must not paint one in.
     ...hasGlobalToolchain
       ? [
@@ -397,5 +419,14 @@ export async function runWholePath({
     ),),
     mvmCalls: parseMvmCalls(await readTextOrEmpty(mvmFixture.mvmLog,),),
     systemdRunCalls: parseSystemdRunCalls(await readTextOrEmpty(mvmFixture.systemdRunLog,),),
+    launcherBundleText: await readTextOrEmpty(join(
+      root,
+      'package',
+      'environment',
+      'launcher',
+      'bundle',
+      'node',
+      'bin.mjs',
+    ),),
   };
 }
