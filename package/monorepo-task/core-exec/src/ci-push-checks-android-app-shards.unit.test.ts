@@ -47,6 +47,7 @@ type MatrixLeg = {
   readonly shards: number;
   readonly linter: boolean;
   readonly tools: string;
+  readonly savesGradleBuildCache: boolean;
 };
 
 /**
@@ -200,6 +201,17 @@ await describe({
             const legs = everyLegOf(total,);
             expect(legs[0],).toStrictEqual([UNIT_APP_TASK,],);
             /**
+             The matrix legs that save the Gradle build cache.
+             */
+            const cacheLegs = matrixLegsOf({ runs: true, linterKotlinRuns: true, },)
+              .filter(function savesCache(leg: MatrixLeg,): boolean {
+                return leg.savesGradleBuildCache;
+              },);
+            expect(cacheLegs.map(function shardOf(leg: MatrixLeg,): number {
+              return leg.shard;
+            },),).toStrictEqual([1,],);
+            expect(addressesOf(androidAppShardTasksOf({ shard: { index: 1, total, }, },),),).toStrictEqual([UNIT_APP_TASK,],);
+            /**
              What each leg's tasks take together.
              */
             const milliseconds = legs.map(function timeOf(tasks: readonly string[],): number {
@@ -284,10 +296,12 @@ await describe({
             const linterOnly = matrixLegsOf({ runs: false, linterKotlinRuns: true, },);
             expect(linterOnly,).toHaveLength(1,);
             expect(linterOnly[0]?.linter,).toBe(true,);
+            expect(linterOnly[0]?.savesGradleBuildCache,).toBe(false,);
             expect(toolWordsOf(linterOnly[0]?.tools ?? '',),).toStrictEqual(['java',],);
             const neither = matrixLegsOf({ runs: false, linterKotlinRuns: false, },);
             expect(neither,).toHaveLength(1,);
             expect(neither[0]?.linter,).toBe(false,);
+            expect(neither[0]?.savesGradleBuildCache,).toBe(false,);
             expect(toolWordsOf(neither[0]?.tools ?? '',),).toStrictEqual([],);
           },
         },),

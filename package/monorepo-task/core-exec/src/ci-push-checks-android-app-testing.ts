@@ -65,6 +65,7 @@ export {
   androidAppToolsOfTasks,
 } from './ci-push-checks-android-app-tools.ts';
 export {
+  ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK,
   ANDROID_APP_LINTER_KOTLIN_SHARD_TASK,
   ANDROID_APP_SETUP_MILLISECONDS,
   ANDROID_APP_SHARD_TARGET_MILLISECONDS,
@@ -79,6 +80,22 @@ export {
   ANDROID_APP_TASK_DEPENDENCIES,
   DEFAULT_ANDROID_APP_MILLISECONDS,
 } from './ci-push-checks-android-app-times.data.ts';
+export {
+  GRADLE_BUILD_CACHE_ENTRY_NAMES_FILE_NAME,
+  GRADLE_BUILD_CACHE_KEY_FAMILY,
+  gradleBuildCacheDigestOf,
+  gradleBuildCacheDirectoryOf,
+  gradleBuildCacheEntryNamesFileOf,
+  gradleBuildCacheEntryNamesOf,
+  gradleBuildCacheFileNamesOf,
+  gradleBuildCacheKeyOf,
+  gradleUserHomeOf,
+  readGradleBuildCacheEntryNames,
+  trimGradleBuildCacheToUses,
+  writeGradleBuildCacheEntryNames,
+  writeGradleBuildCacheLogging,
+  type GradleBuildCacheTrim,
+} from './ci-push-checks-android-app-gradle-build-cache-logic.ts';
 export {
   installAndroidAppToolchain,
   planOfTools,

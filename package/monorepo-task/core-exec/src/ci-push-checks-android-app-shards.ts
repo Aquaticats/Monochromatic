@@ -52,6 +52,12 @@ export const ANDROID_APP_SETUP_MILLISECONDS: number = 140_000;
 export const ANDROID_APP_LINTER_KOTLIN_SHARD_TASK: string = '//package/music-player/android-app:lint:detekt';
 
 /**
+ The task whose leg fills the Gradle build cache with the two Rust codegen entries: `test.unit.app` runs
+ `buildHeadingHost` beside `generateUniffiKotlin`, while each other leg runs at most `generateUniffiKotlin`.
+ */
+export const ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK: string = '//package/music-player/android-app:test:unit:app';
+
+/**
  The id of the Android music player's check, whose job runs the Kotlin linter's check in the same matrix.
  */
 const ANDROID_APP_CHECK_ID = 'music-player-android-app';
@@ -206,7 +212,7 @@ export function androidAppShardTasksOf({
 
 /**
  The matrix a workflow's `fromJSON` reads for the Android app's legs: each leg names its shard, whether the Kotlin
- linter's test runs there, and the tools its tasks need.
+ linter's test runs there, the tools its tasks need, and whether it saves the Gradle build cache.
 
  @param runs - whether the plan selected the app check
 
@@ -268,11 +274,18 @@ export function androidAppShardMatrixOf({
           : [],
         linterKotlin,
       },);
+      /**
+       Whether this leg fills the Gradle build cache with the two Rust codegen entries, and so saves it.
+       */
+      const savesGradleBuildCache = tasks.some(function isUnitApp(task: AndroidAppTask,): boolean {
+        return task.task === ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK;
+      },);
       return {
         shard: shard.index,
         shards: shard.total,
         linter: linterKotlin,
         tools: tools.join(' ',),
+        savesGradleBuildCache,
       };
     },
   ),);
