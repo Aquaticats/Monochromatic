@@ -45,13 +45,16 @@ export function packageTestsOutputLinesOf({
    The commands that run again each task that failed, each once.
    */
   const again = [
-    ...new Set(outcomes.flatMap(function tasksOfOutcome(outcome: PackageTestOutcome,): readonly string[] {
-      return outcome.redTasks;
-    },)
-      .map(function commandOfTask(task: string,): string {
-        // A task with forwarded words, such as the browser tests' files, is written with them after a space.
-        return commandLineOfTask({ words: task.split(' ',), },);
-      },),),
+    ...new Set(outcomes.flatMap(function commandsOfOutcome(outcome: PackageTestOutcome,): readonly string[] {
+      return [
+        ...outcome.redTasks
+          .map(function commandOfTask(task: string,): string {
+            // A task with forwarded words, such as the browser tests' files, is written with them after a space.
+            return commandLineOfTask({ words: task.split(' ',), },);
+          },),
+        ...(outcome.redCommands ?? []),
+      ];
+    },),),
   ];
   return [
     `record-state=${encodePackageRecordState(red,)}${shardToken === '' ? '' : ` ${shardToken}`}`,
