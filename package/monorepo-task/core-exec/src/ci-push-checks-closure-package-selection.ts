@@ -14,7 +14,10 @@ import {
 } from './ci-push-checks-closure-record-state.ts';
 import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import { sharedPathsAmong, } from './ci-push-checks-per-package-selection.ts';
+import {
+  isAmongSharedPaths,
+  sharedPathsAmong,
+} from './ci-push-checks-per-package-selection.ts';
 import { namedListOf, sharedInputsChangedOf, } from './ci-push-checks-reason-lists.ts';
 import {
   orderedCrateFoldersOf,

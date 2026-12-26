@@ -202,6 +202,14 @@ export async function decideClosureRustCheck({
   }
   if (kind === 'request') {
     /**
+     What the request's range changed of the tool lock rows the closure rule reads.
+     */
+    const requestToolLockChange = await closureToolLockRowsChangeOfRange({
+      changed: requestChanged,
+      headCommit,
+      textAt,
+    },);
+    /**
      The packages the request's cumulative range selects.
      */
     const selection = selectClosurePackages({
@@ -209,11 +217,7 @@ export async function decideClosureRustCheck({
       graph,
       cargoFolders,
       redPackages: [],
-      toolLockChange: await closureToolLockRowsChangeOfRange({
-        changed: requestChanged,
-        headCommit,
-        textAt,
-      },),
+      ...(requestToolLockChange === undefined ? {} : { toolLockChange: requestToolLockChange, }),
       ...(await rootBuildOfRange({
         changed: requestChanged,
         ...reader,
@@ -299,6 +303,14 @@ export async function decideClosureRustCheck({
    */
   const changed = await changedPathsFrom(record.commit,);
   /**
+   What this push's range changed of the tool lock rows the closure rule reads.
+   */
+  const toolLockChange = await closureToolLockRowsChangeOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
    The packages this push checks.
    */
   const selection = selectClosurePackages({
@@ -306,11 +318,7 @@ export async function decideClosureRustCheck({
     graph,
     cargoFolders,
     redPackages: decoded.value,
-    toolLockChange: await closureToolLockRowsChangeOfRange({
-      changed,
-      headCommit,
-      textAt,
-    },),
+    ...(toolLockChange === undefined ? {} : { toolLockChange, }),
     ...(await rootBuildOfRange({
       changed,
       ...reader,

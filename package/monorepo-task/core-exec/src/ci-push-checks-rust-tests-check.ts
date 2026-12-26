@@ -144,11 +144,17 @@ async function toolLockImpactOf({
   readonly textAt: CommitTextReader;
   readonly crates: readonly string[];
   readonly needs: readonly PackageRunnerNeed[];
-},): Promise<{
-  readonly all: boolean;
-  readonly reason?: string;
-  readonly folders: readonly string[];
-}> {
+},): Promise<
+  | {
+    readonly all: true;
+    readonly reason: string;
+    readonly folders: readonly string[];
+  }
+  | {
+    readonly all: false;
+    readonly folders: readonly string[];
+  }
+> {
   /**
    The lock at each end of the range.
    */
