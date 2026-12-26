@@ -126,7 +126,7 @@ struct Reconciler<'a> {
 /// The parent folder of a relative path,
 /// the root being the empty path.
 fn parent_of(relative: &[u8]) -> Vec<u8> {
-    return match relative.iter().rposition(|byte| *byte == b'/') {
+    return match relative.iter().rposition(|byte| return *byte == b'/') {
         Some(index) => relative[..index].to_vec(),
         None => Vec::new(),
     };
@@ -181,7 +181,7 @@ fn valid_relative(relative: &[u8]) -> bool {
     if relative.is_empty() || relative[0] == b'/' || relative.contains(&0) {
         return false;
     }
-    for component in relative.split(|byte| *byte == b'/') {
+    for component in relative.split(|byte| return *byte == b'/') {
         if component.is_empty() || component == b"." || component == b".." {
             return false;
         }
@@ -273,11 +273,12 @@ impl Reconciler<'_> {
         self.work.folders_listed += 1;
         self.work.entries_listed += children.len();
         let names: Vec<Vec<u8>> = children.iter().map(|child| return child.name.clone()).collect();
-        if !relative.is_empty() && self.prune.skips_checkout(names.as_slice()) {
-            if !self.tracked.contains(relative) {
-                self.drop_at_or_below(relative);
-                return self.add_left_out(relative, true);
-            }
+        if !relative.is_empty()
+            && self.prune.skips_checkout(names.as_slice())
+            && !self.tracked.contains(relative)
+        {
+            self.drop_at_or_below(relative);
+            return self.add_left_out(relative, true);
         }
         return Ok(());
     }
@@ -348,10 +349,10 @@ pub fn leave_outs_from_kept_list_and_changes(
             return LeaveOutAnswer::Walk(String::from("a changed path is not a relative repository path"));
         }
         let renamed_from: Option<&Vec<u8>> = change.renamed_from.as_ref();
-        if let Some(old) = renamed_from {
-            if !valid_relative(old.as_slice()) {
-                return LeaveOutAnswer::Walk(String::from("a renamed path's old name is not a relative repository path"));
-            }
+        if let Some(old) = renamed_from
+            && !valid_relative(old.as_slice())
+        {
+            return LeaveOutAnswer::Walk(String::from("a renamed path's old name is not a relative repository path"));
         }
         if change.folder.is_none() {
             return LeaveOutAnswer::Walk(String::from(
@@ -361,15 +362,13 @@ pub fn leave_outs_from_kept_list_and_changes(
         if change.kind == ChangeKind::Renamed && renamed_from.is_none() {
             return LeaveOutAnswer::Walk(String::from("a rename names no old path"));
         }
-        if the_walk_never_reads(change.relative.as_slice()) {
-            if change.kind != ChangeKind::Renamed {
-                continue;
-            }
+        if the_walk_never_reads(change.relative.as_slice()) && change.kind != ChangeKind::Renamed {
+            continue;
         }
-        if let Some(old) = renamed_from {
-            if the_walk_never_reads(old.as_slice()) {
-                continue;
-            }
+        if let Some(old) = renamed_from
+            && the_walk_never_reads(old.as_slice())
+        {
+            continue;
         }
         relevant.push(change);
     }
@@ -434,14 +433,15 @@ pub fn leave_outs_from_kept_list_and_changes(
         }
     }
     for change in &relevant {
-        if change.kind == ChangeKind::Modified && change.folder == Some(true) {
-            if let Some(found) = reconciler.left_out.get_mut(change.relative.as_slice()) {
-                found.1 = ObjectIdentity {
-                    object: change.object,
-                    generation: change.generation,
-                    mode: change.mode,
-                };
-            }
+        if change.kind == ChangeKind::Modified
+            && change.folder == Some(true)
+            && let Some(found) = reconciler.left_out.get_mut(change.relative.as_slice())
+        {
+            found.1 = ObjectIdentity {
+                object: change.object,
+                generation: change.generation,
+                mode: change.mode,
+            };
         }
     }
     let mut dropped_subtrees: Vec<Vec<u8>> = Vec::new();
@@ -530,7 +530,7 @@ pub fn leave_outs_from_kept_list_and_changes(
         return left
             .len()
             .cmp(&right.len())
-            .then_with(|| left.cmp(right));
+            .then_with(|| return left.cmp(right));
     });
     new_roots.dedup();
     for directory in &directories {
@@ -586,12 +586,12 @@ pub fn leave_outs_from_kept_list_and_changes(
     let mut previous: Option<Vec<u8>> = None;
     let mut kept_entries: Vec<KeptLeftOut> = Vec::new();
     for (path, (entry, identity)) in &reconciler.left_out {
-        if let Some(before) = previous.as_deref() {
-            if is_below(path.as_slice(), before) {
-                return LeaveOutAnswer::Walk(String::from(
-                    "the changed list would leave out a folder below another folder it leaves out",
-                ));
-            }
+        if let Some(before) = previous.as_deref()
+            && is_below(path.as_slice(), before)
+        {
+            return LeaveOutAnswer::Walk(String::from(
+                "the changed list would leave out a folder below another folder it leaves out",
+            ));
         }
         if tracked.contains(path.as_slice()) {
             return LeaveOutAnswer::Walk(format!(

@@ -233,7 +233,7 @@ fn check_relative_path(path: &[u8]) -> Result<(), String> {
     if path[0] == b'/' || path.contains(&0) {
         return Err(String::from("a kept path is absolute or holds a zero byte"));
     }
-    for component in path.split(|byte| *byte == b'/') {
+    for component in path.split(|byte| return *byte == b'/') {
         if component.is_empty() || component == b"." || component == b".." {
             return Err(String::from("a kept path holds an empty or parent component"));
         }
@@ -362,7 +362,7 @@ pub fn write_kept_list_atomically(
             .create_new(true)
             .open(temporary.as_path())?;
         file.write_all(bytes.as_slice())?;
-        Ok(())
+        return Ok(())
     })();
     if let Err(error) = written {
         let _ignored: std::io::Result<()> = std::fs::remove_file(temporary.as_path());
