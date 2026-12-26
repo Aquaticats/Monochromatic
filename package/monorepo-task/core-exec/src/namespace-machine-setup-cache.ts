@@ -362,7 +362,7 @@ export async function writeCargoConfig({
   );
   await writeFile(
     configPath,
-    `[build]\nbuild-dir = ${JSON.stringify(buildDir,)}\n[unstable]\nchecksum-freshness = true\n`,
+    `[build]\nbuild-dir = ${JSON.stringify(buildDir,)}\nfingerprint = "content"\n[unstable]\nchecksum-freshness = true\n`,
     'utf8',
   );
   say(`namespace-machine-setup: wrote ${configPath} so Cargo below this checkout builds in ${join(

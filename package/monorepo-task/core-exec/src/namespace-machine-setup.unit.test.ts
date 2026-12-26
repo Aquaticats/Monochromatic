@@ -374,7 +374,7 @@ function expectedCargoConfig(fixture: StepFixture,): string {
     '.cargo',
     'build',
   )}/{workspace-path-hash}`;
-  return `[build]\nbuild-dir = ${JSON.stringify(buildDir,)}\n[unstable]\nchecksum-freshness = true\n`;
+  return `[build]\nbuild-dir = ${JSON.stringify(buildDir,)}\nfingerprint = "content"\n[unstable]\nchecksum-freshness = true\n`;
 }
 
 //endregion
