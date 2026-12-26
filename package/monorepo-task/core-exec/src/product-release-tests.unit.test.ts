@@ -80,6 +80,13 @@ type Job = {
   readonly permissions?: Readonly<Record<string, string>> | string;
   readonly steps?: readonly Step[];
   readonly 'timeout-minutes'?: number;
+  readonly 'runs-on'?: unknown;
+  readonly env?: Readonly<Record<string, string>>;
+  readonly strategy?: {
+    readonly matrix?: {
+      readonly include?: readonly Readonly<Record<string, unknown>>[];
+    };
+  };
 };
 
 /**
@@ -421,6 +428,65 @@ await describe({
               expect(needsOf(release,),).toContain(needed,);
             expect(checksums.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(release.if,).toContain("needs.detect.outputs.should_build == 'true'",);
+          },
+        },),
+        it({
+          name: 'runs the tests and both builds on Namespace machines without a cache, with the way back to GitHub\'s',
+          fn: async function namespaceMachines() {
+            const { jobs, } = await workflowOf('ide-release.yml',);
+            const tests = jobs.tests ?? {};
+            const build = jobs.build ?? {};
+            /**
+             The expression that picks the tests job's machine.
+             */
+            const testsRunsOn = typeof tests['runs-on'] === 'string' ? tests['runs-on'] : '';
+            expect(testsRunsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
+            expect(testsRunsOn,).toContain("'ubuntu-latest'",);
+            expect(testsRunsOn,).toContain('nscloud-ubuntu-24.04-amd64-16x32-with-features',);
+            expect(testsRunsOn,).toContain('namespace-features:container.privileged=true',);
+            expect(testsRunsOn,).not.toContain('nscloud-cache',);
+            /**
+             The expression that picks a build leg's machine.
+             */
+            const buildRunsOn = typeof build['runs-on'] === 'string' ? build['runs-on'] : '';
+            expect(buildRunsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
+            expect(buildRunsOn,).toContain('matrix.runner',);
+            expect(buildRunsOn,).toContain('matrix.namespaceRunner',);
+            /**
+             The build matrix legs with their GitHub and Namespace runners.
+             */
+            const include = build.strategy?.matrix?.include ?? [];
+            for (const [arch, namespaceArch,] of [['x64', 'amd64',], ['arm64', 'arm64',],] as const) {
+              /**
+               The matrix entry of this architecture.
+               */
+              const entry = include.find(function isArch(candidate: Readonly<Record<string, unknown>>,): boolean {
+                return candidate.arch === arch;
+              },);
+              expect(entry,).toBeDefined();
+              expect(entry?.runner,).toBe(arch === 'x64' ? 'ubuntu-24.04' : 'ubuntu-24.04-arm',);
+              /**
+               The labels the Namespace machine asks for, read from its JSON text.
+               */
+              const namespaceLabels: unknown = JSON.parse(String(entry?.namespaceRunner ?? ''),);
+              expect(namespaceLabels,).toStrictEqual([
+                `nscloud-ubuntu-24.04-${namespaceArch}-16x32-with-features`,
+                'namespace-features:container.privileged=true',
+              ],);
+            }
+            for (const job of [tests, build,]) {
+              /**
+               The Namespace preparation step of this job.
+               */
+              const setup = stepThatUses(job, './.github/actions/namespace-machine-setup',);
+              expect(setup.with?.caches,).toBe('false',);
+              expect(setup.with?.containers,).toBe('true',);
+              expect(stepRunning(job, 'container-bounds-for-ci-runner.ts',),).toBeGreaterThanOrEqual(0,);
+            }
+            expect(build.env?.IDE_CONTAINER_CPUS,).toBeUndefined();
+            expect(build.env?.IDE_CONTAINER_MEMORY,).toBeUndefined();
+            for (const id of ['detect', 'checksums', 'release',])
+              expect(jobs[id]?.['runs-on'],).toBe('ubuntu-latest',);
           },
         },),
       ],

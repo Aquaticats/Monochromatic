@@ -2,7 +2,8 @@
 
 /**
  The "Free disk space on the runner" step of a release build: removes preinstalled software the job does not use, as
- root, and prints the disk use before and after, which shows how much room the build had.
+ root, and prints the disk use before and after, which shows how much room the build had. A folder the runner does not
+ have is named and left out, so a machine without GitHub's preinstalled folders removes nothing for them.
 
  Each argument is one folder to remove; the workflow spells them literally. Imports only `node:` modules and sibling
  files that do, so it runs on the runner's own Node.
@@ -13,10 +14,13 @@
  ```
  */
 
+import { existsSync, } from 'node:fs';
+
 import {
   failWith,
   runProgramOrEnd,
   runStep,
+  say,
 } from './github-actions-step-support.ts';
 
 /**
@@ -53,15 +57,29 @@ await runStep(async function freeRunnerDiskSpace(): Promise<void> {
     },);
   }
   await printDiskUse();
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'rm',
-      '--recursive',
-      '--force',
-      ...folders,
-    ],
-    cwd: process.cwd(),
+  /**
+   The named folders this machine has, which are the ones it can remove.
+   */
+  const present = folders.filter(function presentOnThisMachine(folder: string,): boolean {
+    return existsSync(folder,);
   },);
+  for (const folder of folders) {
+    if (!present.includes(folder,)) say(`free-runner-disk-space: ${folder} is not on this machine, so it is left alone.`,);
+  }
+  if (present.length === 0) {
+    say('free-runner-disk-space: none of the named folders is on this machine, so nothing is removed.',);
+  }
+  else {
+    await runProgramOrEnd({
+      file: 'sudo',
+      args: [
+        'rm',
+        '--recursive',
+        '--force',
+        ...present,
+      ],
+      cwd: process.cwd(),
+    },);
+  }
   await printDiskUse();
 },);

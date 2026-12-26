@@ -3,7 +3,8 @@
  `record-rust-toolchain-of-container-image.ts` and `write-license-notices-of-program.ts`.
 
  `sudo`, `df`, `podman` and the released program are stand-ins that record their arguments; nothing is deleted and no
- container starts. The folders named to the disk step exist nowhere. The compiler report is `rustc --version --verbose`
+ container starts. The folders the disk step removes are made under the fixture root, so even a real `rm` would
+ remove only fixture folders. The compiler report is `rustc --version --verbose`
  of rustc 1.102.0-nightly on x86_64 (read 2026-12-24, its commit and LLVM lines left out), and the notices' first line has
  the form of the file of the release ide-v0.2.0.
 
@@ -16,6 +17,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  mkdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -29,11 +31,11 @@ import {
 } from './recording-stand-in-programs-fixture.ts';
 
 /**
- Folders that exist on no machine, so that even a real `rm` reached by mistake would remove nothing.
+ Names of folders under the fixture root that the disk step is given.
  */
 const FOLDERS: readonly string[] = [
-  '/nonexistent-release-step-test/android',
-  '/nonexistent-release-step-test/dotnet',
+  'android',
+  'dotnet',
 ];
 
 /**
@@ -69,13 +71,40 @@ const BOUNDS: Readonly<Record<string, string>> = {
 async function runDiskStep(
   {
     folders,
+    present = folders,
     sudoStatus = 0,
   }: {
     readonly folders: readonly string[];
+    readonly present?: readonly string[];
     readonly sudoStatus?: number;
   },
 ) {
   await using fixture = await createStepFixture();
+  /**
+   The folders as the step sees them on this machine.
+   */
+  const paths: string[] = [];
+  /**
+   The folders made under the fixture root, which are the ones this machine has.
+   */
+  const presentPaths: string[] = [];
+  for (const folder of folders) {
+    /**
+     The folder's path under the fixture root.
+     */
+    const path = join(
+      fixture.root,
+      folder,
+    );
+    paths.push(path,);
+    if (present.includes(folder,)) {
+      await mkdir(
+        path,
+        { recursive: true, },
+      );
+      presentPaths.push(path,);
+    }
+  }
   await writeRecorder({
     fixture,
     name: 'sudo',
@@ -88,10 +117,12 @@ async function runDiskStep(
   const run = await runStepProgram({
     fixture,
     program: 'free-runner-disk-space.ts',
-    args: folders,
+    args: paths,
   },);
   return {
     run,
+    paths,
+    presentPaths,
     sudo: await callsOf({
       fixture,
       name: 'sudo',
@@ -249,14 +280,14 @@ await describe({
         it({
           name: 'removes the named folders as root between two readings of the disk',
           fn: async function removes() {
-            const { run, sudo, df, } = await runDiskStep({ folders: FOLDERS, },);
+            const { run, sudo, df, presentPaths, } = await runDiskStep({ folders: FOLDERS, },);
             expect(run.status,).toBe(0,);
             expect(sudo,).toEqual([
               [
                 'rm',
                 '--recursive',
                 '--force',
-                ...FOLDERS,
+                ...presentPaths,
               ],
             ],);
             expect(df,).toEqual([
@@ -269,6 +300,40 @@ await describe({
                 '/',
               ],
             ],);
+          },
+        },),
+        it({
+          name: 'leaves out folders this machine does not have',
+          fn: async function missing() {
+            const { run, sudo, df, paths, presentPaths, } = await runDiskStep({
+              folders: FOLDERS,
+              present: ['android',],
+            },);
+            expect(run.status,).toBe(0,);
+            expect(sudo,).toEqual([
+              [
+                'rm',
+                '--recursive',
+                '--force',
+                ...presentPaths,
+              ],
+            ],);
+            expect(presentPaths.length,).toBe(1,);
+            expect(run.stdout,).toContain(`${paths[1] ?? ''} is not on this machine`,);
+            expect(df.length,).toBe(2,);
+          },
+        },),
+        it({
+          name: 'removes nothing as root when none of the named folders is on this machine',
+          fn: async function nonePresent() {
+            const { run, sudo, df, } = await runDiskStep({
+              folders: FOLDERS,
+              present: [],
+            },);
+            expect(run.status,).toBe(0,);
+            expect(sudo,).toEqual([],);
+            expect(run.stdout,).toContain('none of the named folders is on this machine',);
+            expect(df.length,).toBe(2,);
           },
         },),
         it({
