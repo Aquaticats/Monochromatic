@@ -866,6 +866,110 @@ fn a_record_write_is_atomic_and_world_readable() {
     );
 }
 
+/// A named-user ACL entry gives one other account its own permissions and leaves every other
+/// account out through group and other bits of zero.
+#[test]
+fn the_acl_entries_name_only_the_account_and_leave_others_out() {
+    use std::os::fd::AsRawFd as _;
+    let fixture: Fixture = Fixture::made("acl-second-account");
+    let account: u32 = if fixture.account == 65_534 {
+        65_533
+    } else {
+        65_534
+    };
+    let base: File =
+        super::super::origin_snapshot_mount_folders::prepare_base(&fixture.places, Some(account))
+            .expect("base");
+    let read_acl = |path: &PathBuf| -> Vec<(u16, u16, u32)> {
+        let file: File = File::open(path.as_path()).expect("entry");
+        let mut bytes: [u8; 256] = [0u8; 256];
+        let read: isize = unsafe {
+            libc::fgetxattr(
+                file.as_raw_fd(),
+                b"system.posix_acl_access\0".as_ptr() as *const libc::c_char,
+                bytes.as_mut_ptr() as *mut libc::c_void,
+                bytes.len(),
+            )
+        };
+        assert!(read >= 4, "the entry carries an ACL xattr: {read}");
+        let read: usize = read as usize;
+        assert_eq!(&bytes[0..4], &2u32.to_le_bytes(), "POSIX ACL version 2");
+        let mut entries: Vec<(u16, u16, u32)> = Vec::new();
+        let mut at: usize = 4;
+        while at + 8 <= read {
+            entries.push((
+                u16::from_le_bytes([bytes[at], bytes[at + 1]]),
+                u16::from_le_bytes([bytes[at + 2], bytes[at + 3]]),
+                u32::from_le_bytes([bytes[at + 4], bytes[at + 5], bytes[at + 6], bytes[at + 7]]),
+            ));
+            at += 8;
+        }
+        return entries;
+    };
+    assert_eq!(
+        read_acl(&fixture.places.records()),
+        vec![
+            (1, 7, u32::MAX),
+            (2, 5, account),
+            (4, 0, u32::MAX),
+            (16, 5, u32::MAX),
+            (32, 0, u32::MAX),
+        ],
+        "the records folder names the account for read and search, with group and other empty"
+    );
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let mount_point: File = super::super::origin_snapshot_mount_folders::make_private_folder(
+        &base,
+        request.nonce.as_str(),
+        account,
+    )
+    .expect("private folder and mount point");
+    drop(mount_point);
+    for path in [
+        fixture.places.private_path(&request.nonce),
+        fixture.places.mount_path(&request.nonce),
+    ] {
+        assert_eq!(
+            read_acl(&path),
+            vec![
+                (1, 7, u32::MAX),
+                (2, 1, account),
+                (4, 0, u32::MAX),
+                (16, 1, u32::MAX),
+                (32, 0, u32::MAX),
+            ],
+            "the private folder and mount point give the account search alone, with group and other empty: {}",
+            path.display()
+        );
+    }
+    let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
+        clone: String::from(CLONE),
+        dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+        nonce: request.nonce.clone(),
+        source: String::from(ORIGIN),
+        snapshot_guid: request.snapshot_guid,
+        snapshot_createtxg: CREATETXG,
+        account,
+        owner_pid: 1,
+        owner_birth: String::from("linux:1"),
+        mount_id: None,
+    };
+    super::super::origin_snapshot_mount_record::write_record(&fixture.places, &record)
+        .expect("record write");
+    let path: PathBuf = fixture.places.records().join(CLONE_GUID.to_string());
+    assert_eq!(
+        read_acl(&path),
+        vec![
+            (1, 6, u32::MAX),
+            (2, 4, account),
+            (4, 0, u32::MAX),
+            (16, 4, u32::MAX),
+            (32, 0, u32::MAX),
+        ],
+        "the record file gives the account read alone, with group and other empty"
+    );
+}
+
 /// The private folder and its mount point stay the owner's with traverse-only mode for others.
 #[test]
 fn the_private_folder_stays_the_roots_and_traversable() {
