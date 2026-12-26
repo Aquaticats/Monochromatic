@@ -127,8 +127,9 @@ const TYPES_WITH_NO_BLOCKS_OF_ITS_OWN: &[&str] = &[
 ///   return TYPES_COUNTING_OWN_BLOCKS.includes(type) || TYPES_WITH_NO_BLOCKS_OF_ITS_OWN.includes(type);
 /// }
 /// ```
-pub(crate) fn filesystem_counts_its_own_tree(_filesystem_type: &str) -> bool {
-    return true;
+pub(crate) fn filesystem_counts_its_own_tree(filesystem_type: &str) -> bool {
+    return TYPES_COUNTING_OWN_BLOCKS.contains(&filesystem_type)
+        || TYPES_WITH_NO_BLOCKS_OF_ITS_OWN.contains(&filesystem_type);
 }
 
 /// What:

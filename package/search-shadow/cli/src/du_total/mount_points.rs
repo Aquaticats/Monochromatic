@@ -150,18 +150,13 @@ fn entry_at<'a>(
 /// ```
 pub(crate) fn is_filesystem_root(
     place: &Place,
-    _mounts: &[MountEntry],
+    mounts: &[MountEntry],
 ) -> bool {
-    let parent: Option<&Path> = place.canonical.parent();
-    let parent_path: &Path = match parent {
-        Some(path) => path,
-        None => return true,
+    let Some(entry) = entry_at(place, mounts) else {
+        return false;
     };
-    let parent_metadata: fs::Metadata = match fs::metadata(parent_path) {
-        Ok(value) => value,
-        Err(_) => return false,
-    };
-    return parent_metadata.dev() != place.device;
+    return entry.whole_filesystem
+        && filesystem_counts_its_own_tree(entry.filesystem_type.as_str());
 }
 
 /// What:
