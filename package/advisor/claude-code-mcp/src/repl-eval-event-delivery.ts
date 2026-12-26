@@ -6,7 +6,10 @@
  @module
  */
 
-import type { KnownSessionRecord, } from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
+import type {
+  KnownSessionRecord,
+  UserRecord,
+} from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 //region Constants
@@ -357,7 +360,7 @@ function userRecordDeliversEvalId({
   record,
   digits,
 }: {
-  readonly record: KnownSessionRecord;
+  readonly record: UserRecord;
   readonly digits: string;
 },): boolean {
   /**
@@ -473,9 +476,9 @@ function recordDeliversEvalId({
   }
   if (record.type === 'queue-operation') {
     /**
-     Queued content string.
+     Queued content value.
      */
-    const { content, } = record;
+    const content = 'content' in record ? record.content : undefined;
     if ((typeof content) !== 'string') return false;
     return eventDeliversEval({
       text: content,
