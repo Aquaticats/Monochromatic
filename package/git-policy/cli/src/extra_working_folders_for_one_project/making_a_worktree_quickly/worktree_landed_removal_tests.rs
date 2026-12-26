@@ -6133,10 +6133,22 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
     let main: PathBuf = repository(root.as_path(), "main");
     commit_file_in(main.as_path(), "README.md", "# fixture\n");
     let common: PathBuf = main.join(".git");
+    let integration: PathBuf = root.join("integration");
     let feature: PathBuf = root.join("feature");
     let later: PathBuf = root.join("later");
+    git(main.as_path(), &["branch", "integration", "main"]);
     git(
         main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            integration.to_str().expect("a UTF-8 fixture path"),
+            "integration",
+        ],
+    );
+    git(
+        integration.as_path(),
         &[
             "worktree",
             "add",
@@ -6144,12 +6156,12 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
             "-b",
             "feature",
             feature.to_str().expect("a UTF-8 fixture path"),
-            "main",
+            "integration",
         ],
     );
     record(common.as_path(), feature.as_path()).expect("the feature worktree's record");
     commit_file_in(feature.as_path(), "feature.txt", "the feature work\n");
-    let before: String = head_of(main.as_path());
+    let before: String = head_of(integration.as_path());
     let registered_before: RegisteredBefore = registrations_now(&Landed {
         root: root.clone(),
         main: main.clone(),
@@ -6157,12 +6169,23 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
         worktree: feature.clone(),
     });
     git(
+        integration.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=collect the feature",
+            "feature",
+        ],
+    );
+    // Main holds the feature tip by its own landing, so every branch made from main contains it.
+    git(
         main.as_path(),
         &[
             "merge",
             "--quiet",
             "--no-ff",
-            "--message=land the feature",
+            "--message=land the feature on main",
             "feature",
         ],
     );
@@ -6179,12 +6202,14 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
         ],
     );
     commit_file_in(later.as_path(), "later.txt", "work after the landing\n");
+    // Move main on so the branch made from it does not contain the receiving branch's present tip.
+    commit_file_in(main.as_path(), "after.txt", "main after later was made\n");
     let sweep: LandedSweep = sweep_merge_run_in(
         root.as_path(),
         main.as_path(),
         common.as_path(),
-        main.as_path(),
-        "main",
+        integration.as_path(),
+        "integration",
         before.as_str(),
         &registered_before,
     );
@@ -6201,13 +6226,200 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
     remove(root.as_path());
 }
 
-/// What:
-///  A piece that lands on an integration branch by a merge commit and by a fast-forward is seen,
-///  and its worktree goes both ways.
-/// Why:
-///  Whether Git writes a merge commit says how the histories stood,
-///  not what the person meant:
-///  a branch merged into the branch it was made from has landed there.
+#[test]
+fn a_branch_the_receiving_branch_was_made_from_is_not_built_on_the_landed_one() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-receiving-made-from-holder");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    git(main.as_path(), &["branch", "base", "main"]);
+    git(main.as_path(), &["switch", "--quiet", "--create", "topic", "base"]);
+    commit_file_in(main.as_path(), "topic.txt", "the topic work\n");
+    let tip: String = head_of(main.as_path()).trim().to_string();
+    git(main.as_path(), &["switch", "--quiet", "--create", "other", "base"]);
+    git(main.as_path(), &["merge", "--quiet", "--no-ff", "--message=collect topic", "topic"]);
+    git(main.as_path(), &["switch", "--quiet", "--create", "receiving", "other"]);
+    commit_file_in(main.as_path(), "receiving.txt", "receiving work\n");
+    git(main.as_path(), &["switch", "--quiet", "main"]);
+    let context = git_context();
+    let lineage: Lineage<'_> = Lineage::read(&context, common.as_path());
+    let finished: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let builder = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::a_branch_builds_on_tip(
+        &context,
+        main.as_path(),
+        &lineage,
+        "refs/heads/topic",
+        tip.as_str(),
+        "receiving",
+        &finished,
+        None,
+    )
+    .expect("the built-upon question");
+    assert_eq!(
+        builder, None,
+        "other is the branch receiving was made from, so it is not built on topic"
+    );
+    remove(root.as_path());
+}
+
+#[test]
+fn a_branch_that_moved_onto_the_tip_is_built_on_it() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-branch-moved-onto-tip");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    git(main.as_path(), &["branch", "integration", "main"]);
+    git(main.as_path(), &["switch", "--quiet", "--create", "feature", "main"]);
+    commit_file_in(main.as_path(), "feature.txt", "the feature work\n");
+    let tip: String = head_of(main.as_path()).trim().to_string();
+    git(main.as_path(), &["switch", "--quiet", "integration"]);
+    git(main.as_path(), &["merge", "--quiet", "--no-ff", "--message=collect feature", "feature"]);
+    let landing: String = head_of(main.as_path()).trim().to_string();
+    git(main.as_path(), &["branch", "other", "main"]);
+    git(main.as_path(), &["branch", "--force", "other", "feature"]);
+    git(main.as_path(), &["switch", "--quiet", "main"]);
+    let context = git_context();
+    let lineage: Lineage<'_> = Lineage::read(&context, common.as_path());
+    let finished: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let builder = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::a_branch_builds_on_tip(
+        &context,
+        main.as_path(),
+        &lineage,
+        "refs/heads/feature",
+        tip.as_str(),
+        "integration",
+        &finished,
+        Some(landing.as_str()),
+    )
+    .expect("the built-upon question");
+    assert_eq!(
+        builder.as_deref(),
+        Some("refs/heads/other"),
+        "a branch that moved onto the tip is built on it, unlike one merely made there"
+    );
+    remove(root.as_path());
+}
+
+#[test]
+fn a_remembered_worktree_kept_again_names_the_branch_still_building_on_it() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-retry-kept-by-builder");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    let integration: PathBuf = root.join("integration");
+    let feature: PathBuf = root.join("feature");
+    let child: PathBuf = root.join("child");
+    git(main.as_path(), &["branch", "integration", "main"]);
+    git(main.as_path(), &["worktree", "add", "--quiet", integration.to_str().expect("a UTF-8 fixture path"), "integration"]);
+    git(main.as_path(), &["worktree", "add", "--quiet", "-b", "feature", feature.to_str().expect("a UTF-8 fixture path"), "integration"]);
+    record(common.as_path(), feature.as_path()).expect("the feature worktree's record");
+    commit_file_in(feature.as_path(), "feature.txt", "the feature work\n");
+    let feature_tip: String = head_of(feature.as_path()).trim().to_string();
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "child", child.to_str().expect("a UTF-8 fixture path"), "integration"],
+    );
+    git(child.as_path(), &["merge", "--quiet", "feature"]);
+    commit_file_in(child.as_path(), "child.txt", "work built on the feature\n");
+    git(integration.as_path(), &["merge", "--quiet", "--no-ff", "--message=collect feature", "feature"]);
+    let landing: String = head_of(integration.as_path()).trim().to_string();
+    let registration: PathBuf = admin_of(feature.as_path());
+    let identity: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
+        feature.as_path(),
+        registration.as_path(),
+    )
+    .expect("the identity");
+    let record = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+        worktree: feature.clone(),
+        registration,
+        identity,
+        branch: String::from("refs/heads/feature"),
+        destination: String::from("integration"),
+        tip: feature_tip,
+        landed_commit: Some(landing),
+        source_root: Some(integration.clone()),
+    };
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+        common.as_path(),
+        &record,
+    )
+    .expect("the remembered worktree");
+    let landed = Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: feature.clone(),
+    };
+    let later: LandedSweep = a_later_sweep_on_main(&landed);
+    assert_eq!(later.kept.len(), 1, "the builder keeps the remembered worktree again: {later:?}");
+    assert!(
+        later.kept[0].why.contains("refs/heads/child"),
+        "the kept line names the branch built on it: {later:?}"
+    );
+    assert!(feature.exists(), "the worktree stays");
+    remove(root.as_path());
+}
+
+#[test]
+fn a_queued_landing_refused_while_a_branch_still_builds_on_the_tip() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-queued-kept-by-builder");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    let integration: PathBuf = root.join("integration");
+    let feature: PathBuf = root.join("feature");
+    let child: PathBuf = root.join("child");
+    git(main.as_path(), &["branch", "integration", "main"]);
+    git(main.as_path(), &["worktree", "add", "--quiet", integration.to_str().expect("a UTF-8 fixture path"), "integration"]);
+    git(main.as_path(), &["worktree", "add", "--quiet", "-b", "feature", feature.to_str().expect("a UTF-8 fixture path"), "integration"]);
+    commit_file_in(feature.as_path(), "feature.txt", "the feature work\n");
+    let feature_tip: String = head_of(feature.as_path()).trim().to_string();
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "child", child.to_str().expect("a UTF-8 fixture path"), "integration"],
+    );
+    git(child.as_path(), &["merge", "--quiet", "feature"]);
+    commit_file_in(child.as_path(), "child.txt", "work built on the feature\n");
+    git(integration.as_path(), &["merge", "--quiet", "--no-ff", "--message=collect feature", "feature"]);
+    let landing: String = head_of(integration.as_path()).trim().to_string();
+    let registration: PathBuf = admin_of(feature.as_path());
+    let identity: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
+        feature.as_path(),
+        registration.as_path(),
+    )
+    .expect("the identity");
+    let record = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+        worktree: feature.clone(),
+        registration: registration.clone(),
+        identity,
+        branch: String::from("refs/heads/feature"),
+        destination: String::from("integration"),
+        tip: feature_tip,
+        landed_commit: Some(landing),
+        source_root: Some(integration.clone()),
+    };
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+        registration.as_path(),
+        &record,
+    )
+    .expect("the queued proof");
+    let checked: Result<(), String> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::check_queued_landing(
+        &git_context(),
+        common.as_path(),
+        feature.as_path(),
+        registration.as_path(),
+    );
+    assert!(
+        matches!(&checked, Err(reason) if reason.contains("refs/heads/child")),
+        "the queued removal is refused while the child branch builds on it: {checked:?}"
+    );
+    remove(root.as_path());
+}
+
 #[test]
 fn a_piece_landing_on_an_integration_branch_is_seen_by_merge_commit_and_fast_forward() {
     crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
