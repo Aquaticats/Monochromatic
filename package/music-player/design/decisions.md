@@ -6476,8 +6476,10 @@ as for 0.2.0.
 **Written by Claude,**
 none of it said by the owner:
 
-- The authorization is read as the music player and the packages taken out of it.
-  Other crates have their own sessions.
+- The first sentence was read as the music player and the packages taken out of it.
+  The owner then made it a rule for everything:
+  `AGENTS.md` rule `ALR`,
+  an alpha release on GitHub is pre-authorized.
 - The workflow learns them at once and not after 0.2.0.
   0.2.0 is not out yet,
   so the first alpha may be one of 0.2.0 itself:
