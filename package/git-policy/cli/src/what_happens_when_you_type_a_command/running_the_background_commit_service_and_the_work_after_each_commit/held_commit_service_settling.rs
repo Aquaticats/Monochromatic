@@ -334,38 +334,125 @@ impl HeldService {
 }
 
 /// What:
-///  Waits for the next queued item or the change of a held commit's lock or branch,
-///  entered from the serving loop's thread.
+///  The serving loop's held commit state and the places it looks and wakes.
 /// Why:
-///  A change and a fallback look come back as an activity item,
-///  so the loop takes the same path it takes for any queued job and then looks at the held commits again;
-///  a timeout with nothing held ends as the service's idle bound always did.
+///  One value carries the service,
+///  its count of busy and its wait between looks,
+///  so the loop starts it once and looks again with one call after each batch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// receiveNext(receiver, wait, service, held)
+/// const tasks = HeldTasks.start(context, instance, ownGitDir, work, busy, reports);
+/// tasks.receive(receiver, wait); tasks.look();
 /// ```
-pub(crate) fn receive_next(
-    receiver: &mut UnboundedReceiver<Job>,
-    wait: Duration,
-    service: &mut HeldService,
-    held: &mut HeldWait,
-) -> Received<Job> {
-    let bound: Duration = effective_wait(wait, held);
-    return match wait_next(receiver, Some(bound), held.watch.as_ref()) {
-        Arrival::Job(job) => Received::Item(job),
-        Arrival::Changed => Received::Item(Job::Activity),
-        Arrival::TimedOut if held.has_held => {
-            // The lock file may stand while the Git that holds it ends, and that changes no file to watch:
-            //  the growing pause bounds how long a held commit waits for a look at its state again,
-            //  watch or no watch.
-            service.grow();
-            held.fallback_pause = service.fallback;
-            Received::Item(Job::Activity)
-        }
-        Arrival::TimedOut => Received::Timeout,
-        Arrival::Closed => Received::Closed,
-    };
+pub(crate) struct HeldTasks<'a> {
+    /// The landing context the settlement runs in.
+    context: &'a LandContext,
+    /// The instance this service answers to.
+    instance: Option<&'a str>,
+    /// The worktree's own Git directory.
+    own_git_dir: Option<&'a Path>,
+    /// The after-commit work channel.
+    work: &'a UnboundedSender<Wake>,
+    /// How many things keep the service from its idle exit.
+    busy: &'a Arc<AtomicUsize>,
+    /// The service's memory of the held commits it looked at.
+    service: HeldService,
+    /// Whether this value counted itself busy.
+    counted: bool,
+    /// What the last look found.
+    wait: HeldWait,
+}
+
+impl<'a> HeldTasks<'a> {
+    /// What:
+    ///  Starts the held commit state and looks once.
+    /// Why:
+    ///  A held record an earlier service left is settled at this service's start.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// HeldTasks.start(context, instance, ownGitDir, work, busy, reports)
+    /// ```
+    pub(crate) fn start(
+        context: &'a LandContext,
+        instance: Option<&'a str>,
+        own_git_dir: Option<&'a Path>,
+        work: &'a UnboundedSender<Wake>,
+        busy: &'a Arc<AtomicUsize>,
+        reports: &[RecoveryReport],
+    ) -> Self {
+        let mut tasks: Self = Self {
+            context,
+            instance,
+            own_git_dir,
+            work,
+            busy,
+            service: HeldService::at_start(reports),
+            counted: false,
+            wait: HeldWait {
+                has_held: false,
+                watch: None,
+                fallback_pause: HELD_LOCK_POLL_FIRST,
+            },
+        };
+        tasks.look();
+        return tasks;
+    }
+
+    /// What:
+    ///  Looks at the held commits again and updates the wait.
+    /// Why:
+    ///  The loop calls this after each batch and after an activity item.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tasks.look()
+    /// ```
+    pub(crate) fn look(&mut self) {
+        self.wait = self.service.look(
+            self.context,
+            self.instance,
+            self.own_git_dir,
+            self.work,
+            self.busy,
+            &mut self.counted,
+        );
+    }
+
+    /// What:
+    ///  Waits for the next queued item or the change of a held commit's lock or branch,
+    ///  entered from the serving loop's thread.
+    /// Why:
+    ///  A change and a fallback look come back as an activity item,
+    ///  so the loop takes the same path it takes for any queued job and then looks at the held commits again;
+    ///  a timeout with nothing held ends as the service's idle bound always did.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tasks.receive(receiver, wait)
+    /// ```
+    pub(crate) fn receive(
+        &mut self,
+        receiver: &mut UnboundedReceiver<Job>,
+        wait: Duration,
+    ) -> Received<Job> {
+        let bound: Duration = effective_wait(wait, &self.wait);
+        return match wait_next(receiver, Some(bound), self.wait.watch.as_ref()) {
+            Arrival::Job(job) => Received::Item(job),
+            Arrival::Changed => Received::Item(Job::Activity),
+            Arrival::TimedOut if self.wait.has_held => {
+                // The lock file may stand while the Git that holds it ends, and that changes no file to watch:
+                //  the growing pause bounds how long a held commit waits for a look at its state again,
+                //  watch or no watch.
+                self.service.grow();
+                self.wait.fallback_pause = self.service.fallback;
+                Received::Item(Job::Activity)
+            }
+            Arrival::TimedOut => Received::Timeout,
+            Arrival::Closed => Received::Closed,
+        };
+    }
 }
 
 /// What:

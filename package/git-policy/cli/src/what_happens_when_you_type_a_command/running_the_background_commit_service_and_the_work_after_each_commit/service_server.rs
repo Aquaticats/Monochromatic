@@ -291,15 +291,13 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         settings.instance.as_deref(),
         settings.own_git_dir.as_deref(),
     );
-    let mut held = crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::HeldService::at_start(reports.as_slice());
-    let mut held_counted: bool = false;
-    let mut held_wait = held.look(
+    let mut held = crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::HeldTasks::start(
         &in_the_landing,
         settings.instance.as_deref(),
         settings.own_git_dir.as_deref(),
         &work_sender,
         &busy,
-        &mut held_counted,
+        reports.as_slice(),
     );
     // The memory of landed requests is bounded: a finished record goes only when no client of it may still read it,
     //  and only past the newest `DONE_RETAINED` of the journal, before the rest are read into that memory.
@@ -361,7 +359,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         } else {
             idle
         };
-        let first: Job = match crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::receive_next(&mut receiver, wait, &mut held, &mut held_wait) {
+        let first: Job = match held.receive(&mut receiver, wait) {
             Received::Item(job) => job,
             // Work: The worktree whose units are this service's may have been removed while the service runs, and that
             //       question is answered before any other answer to a timeout.
@@ -435,14 +433,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
                 break;
             }
         }
-        held_wait = held.look(
-            &in_the_landing,
-            settings.instance.as_deref(),
-            settings.own_git_dir.as_deref(),
-            &work_sender,
-            &busy,
-            &mut held_counted,
-        );
+        held.look();
         // A lock this thread could not settle names this process: the restart reclaims it once this process is gone.
         if unsettled_locks() > 0 {
             error(
