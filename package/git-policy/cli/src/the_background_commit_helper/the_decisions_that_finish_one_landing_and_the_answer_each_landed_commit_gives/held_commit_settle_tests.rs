@@ -969,9 +969,9 @@ fn a_held_commit_whose_change_is_already_on_the_branch_keeps_its_message_and_aut
     git(
         repo.as_path(),
         &[
-            "--author=Other <other@example.invalid>",
             "commit",
             "--quiet",
+            "--author=Other <other@example.invalid>",
             "--message=another hand",
         ],
     );

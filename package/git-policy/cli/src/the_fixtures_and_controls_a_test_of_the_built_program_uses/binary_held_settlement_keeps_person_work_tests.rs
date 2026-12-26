@@ -318,12 +318,12 @@ fn a_held_commit_from_a_detached_head_does_not_land_on_main() {
 }
 
 /// What:
-///  A held commit whose change already is the branch tip's tree makes no empty commit,
-///  and the branch and remote stay exactly as they were.
+///  A held commit whose change is already on the branch by another commit
+///  lands as an empty commit with its own message and author,
+///  while the remote stays where it was.
 /// Why:
-///  When the change reaches the branch another way while the lock stands,
-///  carrying it again would write a commit with no change;
-///  it counts as there already and the record goes.
+///  The same tree on the branch does not mean the same commit;
+///  dropping the held commit would take its message and author out of the history.
 #[test]
 fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     let mut scene: Scene = scene_stalled("held-empty-change-is-already-there", None, "");
@@ -390,19 +390,30 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     });
     assert_eq!(
         git_text(&scene.fixture, &scene.repo, &["log", "--format=%s"]),
-        history,
-        "no empty commit with the held message lands"
+        format!("held behind the lock\n{history}"),
+        "the held commit lands as an empty commit with its own message"
+    );
+    let landed: String = git_text(
+        &scene.fixture,
+        &scene.repo,
+        &["rev-parse", "refs/heads/main"],
+    )
+    .trim()
+    .to_string();
+    assert_ne!(landed, other, "the branch moved to the held commit");
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["rev-parse", "HEAD^"]).trim(),
+        other,
+        "the held commit sits on the other session's commit"
     );
     assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["rev-parse", "HEAD^{tree}"]),
         git_text(
             &scene.fixture,
             &scene.repo,
-            &["rev-parse", "refs/heads/main"]
-        )
-        .trim()
-        .to_string(),
-        other,
-        "the branch stays at the other session's commit"
+            &["rev-parse", format!("{other}^{{tree}}").as_str()]
+        ),
+        "the held commit brings no change"
     );
     assert_eq!(
         git_text(
