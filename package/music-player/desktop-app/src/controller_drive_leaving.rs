@@ -249,7 +249,7 @@ impl Controller {
         // The next track may already be decoding while the end of this one still sounds.
         // What: `match` asks the staged track, if there is one.
         let next_reads_the_drive: bool = match self.staged_path.as_ref() {
-            Some((_, path)) => !self.read_ahead.holds_whole(path),
+            Some((_, staged_path)) => !self.read_ahead.holds_whole(staged_path),
             None => false,
         };
         if audible_is_whole && self.audio.has_staged() && (next_reads_the_drive || self.source_reads_the_file()) {

@@ -21,6 +21,14 @@ use ringbuf::{
     HeapCons,
     HeapRb,
 };
+// What:     `use std::path::PathBuf;` brings the owned path type.
+// Why:      The rig stores the folder path on its struct.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a path is a string in TS
+// ```
+use std::path::PathBuf;
 
 // What:     `use std::sync::{Arc, Mutex};`.
 // Why:      The update callback appends what the controller emits to a list the test reads.

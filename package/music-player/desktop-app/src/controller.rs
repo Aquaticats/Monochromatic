@@ -170,8 +170,6 @@ use crate::peak_swap::{
     fallback_track_gain,
     prepare_track_gain,
 };
-/// Import the shared late-gain movement that applies a late measured gain by at most 1 dB per second.
-
 /// What:
 ///      `use monochromatic_sound_engine::PlaybackClock;`.
 ///  The audible-position counters,

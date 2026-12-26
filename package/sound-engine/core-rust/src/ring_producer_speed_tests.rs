@@ -236,7 +236,7 @@ fn old_turn(
         let mut fresh = chunk();
         // What:     The old pump asked the level movement to gain the chunk in place.
         // Why:      Same gain stage the old code ran.
-        pump.gainChange.process(&mut fresh, 1.0);
+        pump.gain_change.process(&mut fresh, 1.0);
         // What:     Clamps every sample through the crate's per-sample helper.
         // Why:      Same clamp the old pump ran.
         for sample in fresh.iter_mut() {
