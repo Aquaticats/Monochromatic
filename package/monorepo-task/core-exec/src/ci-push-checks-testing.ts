@@ -111,8 +111,8 @@ export {
   type RecordMark,
   type RecordTable,
 } from './ci-push-checks-records.ts';
+export { decideOxlintCheck, } from './ci-push-checks-oxlint-check-decision.ts';
 export {
-  decideOxlintCheck,
   dependentFoldersOf,
   selectOxlintPackages,
   type LintableFolders,

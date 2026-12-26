@@ -880,6 +880,48 @@ fn what_has_no_score_yet_is_counted_and_the_rest_is_shown() {
 }
 
 /// What:
+///     Checks a text that stands in several files is printed once,
+///     and its other places name the first one.
+/// Why:
+///     One note stood in more than thirty files in the first report over this repository,
+///     and its repeated text hid everything else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('an equal text is printed once', () => { ... });
+/// ```
+#[test]
+fn an_equal_text_is_printed_once() {
+    let shared: String = passage_text("sharednote");
+    let fixture: Fixture = fixture_with(
+        "printedonce",
+        &[
+            ("a.md", shared.as_str()),
+            ("b.md", shared.as_str()),
+            ("c.md", shared.as_str()),
+        ],
+        "{\"excludedPatterns\": [], \"neverComparedPairs\": []}\n",
+    );
+    fixture.create_database();
+    let output: Output = fixture.run_report(&[]);
+    expect_success(&output);
+    let text: String = stdout_text(&output);
+    assert_eq!(
+        text.matches(shared.as_str()).count(),
+        1,
+        "printed again:\n{text}"
+    );
+    assert!(
+        text.contains("  b.md:1: the same text as a.md:1\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains("  c.md:1: the same text as a.md:1\n"),
+        "{text}"
+    );
+}
+
+/// What:
 ///     Checks a chain whose neighbours all match shows its last pair in a group of its own.
 /// Why:
 ///     The last passage pairs with one of three and does not join them,
@@ -970,17 +1012,16 @@ fn plain_text_cuts_non_ascii_safely_and_json_keeps_whole_texts() {
         2,
         "both passages appear:\n{plain_text}"
     );
-    for line in passage_lines {
-        let displayed: &str = line
-            .split_once(": ")
-            .expect("passage line has path:line: text")
-            .1;
-        assert_eq!(displayed, expected_prefix, "cut keeps whole characters");
-        assert!(
-            !displayed.contains('\u{fffd}'),
-            "no broken character marker"
-        );
-    }
+    // The second line only names the first place, because both texts are equal.
+    let displayed: &str = passage_lines[0]
+        .split_once(": ")
+        .expect("passage line has path:line: text")
+        .1;
+    assert_eq!(displayed, expected_prefix, "cut keeps whole characters");
+    assert!(
+        !displayed.contains('\u{fffd}'),
+        "no broken character marker"
+    );
     let json: Output = fixture.run_report(&["--json"]);
     expect_success(&json);
     let lines: Vec<Value> = json_lines(&json);

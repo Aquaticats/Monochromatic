@@ -889,7 +889,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "the round's prefix 'zh-' on the libvirt backend already holds 'zh-r2', and one round keeps one machine at a time, so this call made no machine: end it with: mvm --backend libvirt destroy zh-r2, and run this call again",
+        "message": "the round's prefix 'zh-' on the libvirt backend already holds 'zh-r2', which belongs to another round that is still running, so this call made no machine: give this round a prefix of its own (two other lowercase Latin letters), then wait for that round to end, and run this call again",
         "stdout": "",
         "stderr": "",
         "calls": [
@@ -1007,7 +1007,7 @@
         "kind": "ok",
         "value": 0,
         "stdout": "",
-        "stderr": "git-policy rented machine: ending 'zh-r1' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: ending 'zh-r2' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: nothing of the prefix 'zh-' is left standing on the libvirt backend: 2 ended, and the listing read again named none\n",
+        "stderr": "git-policy rented machine: --all ends every machine of the prefix 'zh-' on the libvirt backend whose round still answers: 'zh-r1', 'zh-r2'\ngit-policy rented machine: ending 'zh-r1' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: ending 'zh-r2' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: nothing of the prefix 'zh-' is left standing on the libvirt backend: 2 ended, and the listing read again named none\n",
         "calls": [
           {
             "program": "mvm",
@@ -1088,7 +1088,7 @@
         "kind": "ok",
         "value": 1,
         "stdout": "",
-        "stderr": "git-policy rented machine: ending 'zh-r1' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: on the libvirt backend the round's prefix 'zh-' still holds 1 machine after 1 ended, and each one bills by the second: end it with: mvm --backend libvirt destroy zh-r1\n",
+        "stderr": "git-policy rented machine: --all ends every machine of the prefix 'zh-' on the libvirt backend whose round still answers: 'zh-r1'\ngit-policy rented machine: ending 'zh-r1' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: on the libvirt backend the round's prefix 'zh-' still holds 1 machine after 1 ended, and each one bills by the second: end it with: mvm --backend libvirt destroy zh-r1\n",
         "calls": [
           {
             "program": "mvm",
@@ -1159,7 +1159,7 @@
         "kind": "ok",
         "value": 1,
         "stdout": "",
-        "stderr": "git-policy rented machine: ending 'zh-r1' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: ending 'zh-r1' on the libvirt backend failed and said: the guest recipe's destroy step exited 1; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each\ngit-policy rented machine: ending 'zh-r2' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: nothing of the prefix 'zh-' is left standing on the libvirt backend: the listing read again named none after 1 ended, and 1 step failed for 'zh-r1', which the listing no longer names, so it is gone and that failure is no reason to run this call again\n",
+        "stderr": "git-policy rented machine: --all ends every machine of the prefix 'zh-' on the libvirt backend whose round still answers: 'zh-r1', 'zh-r2'\ngit-policy rented machine: ending 'zh-r1' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: ending 'zh-r1' on the libvirt backend failed and said: the guest recipe's destroy step exited 1; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each\ngit-policy rented machine: ending 'zh-r2' on the libvirt backend, which the prefix 'zh-' holds\ngit-policy rented machine: nothing of the prefix 'zh-' is left standing on the libvirt backend: the listing read again named none after 1 ended, and 1 step failed for 'zh-r1', which the listing no longer names, so it is gone and that failure is no reason to run this call again\n",
         "calls": [
           {
             "program": "mvm",
@@ -1230,7 +1230,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend libvirt list --prefix zh- failed and said:\nprovider unreachable\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing.",
+        "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend libvirt list --prefix zh- failed and said:\nprovider unreachable\nRun the same call again when that listing answers: it ends the machines this destroy names and reads the listing again before it says none of them is left standing.",
         "stdout": "",
         "stderr": "",
         "calls": [
@@ -1276,9 +1276,9 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend libvirt list --prefix zh- failed and said:\nprovider unreachable\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing.",
+        "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend libvirt list --prefix zh- failed and said:\nprovider unreachable\nRun the same call again when that listing answers: it ends the machines this destroy names and reads the listing again before it says none of them is left standing.",
         "stdout": "",
-        "stderr": "git-policy rented machine: ending 'zh-r1' on the libvirt backend, which the prefix 'zh-' holds\n",
+        "stderr": "git-policy rented machine: --all ends every machine of the prefix 'zh-' on the libvirt backend whose round still answers: 'zh-r1'\ngit-policy rented machine: ending 'zh-r1' on the libvirt backend, which the prefix 'zh-' holds\n",
         "calls": [
           {
             "program": "mvm",

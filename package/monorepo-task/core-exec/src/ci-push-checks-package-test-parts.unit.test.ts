@@ -27,9 +27,6 @@ import {
   fileMillisecondsOf,
   filePartCommandOf,
   longestFirstFilesOf,
-  fileTimesFromJobLog,
-  fileTimesJsonOf,
-  fileTimeTextOfLine,
   mergePackageRecordStates,
   packageMeasuredMillisecondsOf,
   packageTestsOutputLinesOf,
@@ -42,8 +39,6 @@ import {
   PART_LIMIT_MILLISECONDS,
   partitionOfPackageTestFiles,
   partitionProblemsOf,
-  renewedFileTimesOf,
-  renewedFileTimesJsonOf,
   summaryLinesOf,
   targetsIn,
   TESTED_PACKAGE_FILE_MILLISECONDS,
@@ -684,148 +679,6 @@ await describe({
             }
             expect(caught,).toBeInstanceOf(Error,);
             expect((caught as Error).message,).toContain('src/c.unit.test.ts is in no part',);
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: 'renewing the file times from a job log',
-      children: [
-        it({
-          name: 'reads the discovery program\'s pass and fail lines and refuses other text',
-          fn: async () => {
-            // Built from root-unit-test-discovery.ts, which prints `unit test file <passed|failed>: <name> after <N> s`.
-            const passedLine = fileTimeTextOfLine('unit test file passed: src/a.unit.test.ts after 12 s',);
-            expect(passedLine.present,).toBe(true,);
-            if (passedLine.present) {
-              expect(passedLine.value,).toStrictEqual({
-                file: 'src/a.unit.test.ts',
-                seconds: 12,
-              },);
-            }
-            const failedLine = fileTimeTextOfLine('unit test file failed: src/b.unit.test.ts after 324 s, ended at its limit',);
-            expect(failedLine.present,).toBe(true,);
-            if (failedLine.present) {
-              expect(failedLine.value,).toStrictEqual({
-                file: 'src/b.unit.test.ts',
-                seconds: 324,
-              },);
-            }
-            expect(fileTimeTextOfLine('unit test file started: src/a.unit.test.ts',).present,).toBe(false,);
-            expect(fileTimeTextOfLine('unit test file passed: src/a.unit.test.ts after nope s',).present,).toBe(false,);
-          },
-        },),
-        it({
-          name: 'reads a GitHub job log line with its timestamp, colour escapes and group mark',
-          fn: async () => {
-            // Capture: run 51901013856 package-tests job 160464797093 line 541 and its file lines, which GitHub wrote as
-            // `2026-...Z ##[group]package/mvm/cli part 1/4 (1 of 1)` and `2026-...Z unit test file passed: ...`.
-            const passedLine = '\uFEFF2026-12-26T05:17:49.3630679Z unit test file passed: package/mvm/cli/src/a.unit.test.ts after 12 s';
-            const passed = fileTimeTextOfLine(passedLine,);
-            expect(passed.present,).toBe(true,);
-            if (passed.present) {
-              expect(passed.value,).toStrictEqual({
-                file: 'package/mvm/cli/src/a.unit.test.ts',
-                seconds: 12,
-              },);
-            }
-            const coloured = '\u001B[32m2026-12-26T05:17:49.3630679Z unit test file failed: src/b.unit.test.ts after 20 s\u001B[0m';
-            const failed = fileTimeTextOfLine(coloured,);
-            expect(failed.present,).toBe(true,);
-            if (failed.present) {
-              expect(failed.value,).toStrictEqual({
-                file: 'src/b.unit.test.ts',
-                seconds: 20,
-              },);
-            }
-            const log = [
-              '2026-12-26T05:12:26.0852521Z ##[group]package/mvm/cli part 1/4 (1 of 1)',
-              '2026-12-26T05:17:49.3630679Z unit test file passed: package/mvm/cli/src/a.unit.test.ts after 10 s',
-              '2026-12-26T05:17:50.3630679Z ##[endgroup]',
-            ].join('\n',);
-            expect(fileTimesFromJobLog({ text: log, },),).toStrictEqual([{
-              folder: 'package/mvm/cli',
-              file: 'src/a.unit.test.ts',
-              milliseconds: 10_000,
-            },],);
-          },
-        },),
-        it({
-          name: 'groups the log\'s times by package folder and replaces only the files one log names',
-          fn: async () => {
-            /**
-             A log with one package group and one file named from the repository root.
-             */
-            const log = [
-              '::group::package/mvm/cli part 1/4 (1 of 2)',
-              'unit test file passed: package/mvm/cli/src/a.unit.test.ts after 10 s',
-              'unit test file failed: package/mvm/cli/src/b.unit.test.ts after 20 s',
-              '::endgroup::',
-              'unit test file passed: package/not/in/a/group.unit.test.ts after 99 s',
-            ].join('\n',);
-            /**
-             The times the log names.
-             */
-            const times = fileTimesFromJobLog({ text: log, },);
-            expect(times,).toStrictEqual([
-              {
-                folder: 'package/mvm/cli',
-                file: 'src/a.unit.test.ts',
-                milliseconds: 10_000,
-              },
-              {
-                folder: 'package/mvm/cli',
-                file: 'src/b.unit.test.ts',
-                milliseconds: 20_000,
-              },
-            ],);
-            /**
-             The previous table, with one other file in the same package.
-             */
-            const previous = new Map([[
-              'package/mvm/cli',
-              new Map([
-                ['src/old.unit.test.ts', 1_000,],
-                ['src/a.unit.test.ts', 5_000,],
-              ],),
-            ],],);
-            /**
-             The renewed table.
-             */
-            const renewed = renewedFileTimesOf({
-              previous,
-              times,
-            },);
-            expect(renewed.get('package/mvm/cli',)
-              ?.get('src/a.unit.test.ts',),).toBe(10_000,);
-            expect(renewed.get('package/mvm/cli',)
-              ?.get('src/b.unit.test.ts',),).toBe(20_000,);
-            expect(renewed.get('package/mvm/cli',)
-              ?.get('src/old.unit.test.ts',),).toBe(1_000,);
-            // The previous table is left as it was.
-            expect(previous.get('package/mvm/cli',)
-              ?.get('src/a.unit.test.ts',),).toBe(5_000,);
-            /**
-             The JSON the data file holds.
-             */
-            const json = renewedFileTimesJsonOf(log,);
-            /**
-             The parsed JSON.
-             */
-            const parsed: unknown = JSON.parse(json,);
-            /**
-             The renewed package's file times.
-             */
-            const parsedTimes = (parsed as Record<string, Record<string, number>>)['package/mvm/cli'] ?? {};
-            expect(parsedTimes['src/a.unit.test.ts'],).toBe(10_000,);
-            expect(parsedTimes['src/b.unit.test.ts'],).toBe(20_000,);
-            for (const file of TESTED_PACKAGE_FILE_MILLISECONDS.get('package/mvm/cli',)
-              ?.keys() ?? []) {
-              expect(parsedTimes[file],).toBeDefined();
-            }
-            expect(
-              fileTimesJsonOf(new Map(),),
-            ).toBe('{}\n',);
           },
         },),
       ],

@@ -8,37 +8,13 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 is on its third run
+## Release 0.2.0 is running
 
-The owner was told and the release branch merged on 2026-12-26 at 02:53.
-Two runs published nothing,
-[51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737)
-and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
-What they met is in [the release runbook](../runbook/release-the-music-player.md),
+Run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237),
+started from main at 08:05 on 2026-12-26 (**Written by Claude**).
+The runs before it published nothing;
+what stopped them is in [the release runbook](../runbook/release-the-music-player.md),
 "Failure modes a previous run met".
-The mends are on main,
-the last of them since 04:57.
-The third run was started from main at 04:58:
-[51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706).
-State at 06:05:
-every build of the run is green except the Mac's,
-which never started:
-GitHub has no free Mac and drops the job after 15 minutes.
-Its second try is queued since 05:52.
-The unit `mp-release-mac-again-2` runs only the failed jobs again (`gh run rerun 51931393706 --failed`),
-up to eight times while no Mac is free,
-and stops when any other job is red
-(the checksum job is red as long as the Mac's file is missing).
-Its output is `mac-again.out` in the session's scratch folder `keep/release-0-2-0`.
-Without that unit,
-run that one command by hand once the run has ended.
-Do not start another run while this one is open,
-a dry run of the same workflow included:
-all of them share one queue.
-If another job is red,
-read every red job of the run and of its push checks,
-the Android ones too,
-before another run.
 
 When the run has ended:
 
@@ -56,8 +32,7 @@ When the run has ended:
 The session reads the whole difference of a branch before it lands.
 
 Finished and on main since 05:30,
-for the release after 0.2.0
-(its changelog does not name them yet):
+so they come with 0.2.0:
 
 - Windows notifications that are clicked.
 - The last song among a million on Android.
@@ -71,21 +46,36 @@ for the release after 0.2.0
 - The two Windows builds of a release take less time
   ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
   the next release that is not an alpha shows how much.
+- Alphas of the player come out of the release workflow
+  ([D185](../../package/music-player/design/decisions.md),
+  [the runbook's section](../runbook/release-the-music-player.md#an-alpha-release));
+  no alpha has tried it yet.
 
 Still being worked on,
-each on its own branch:
+each on its own branch,
+for the release after 0.2.0:
 
-- Alphas of the player come out of the release workflow,
-  `feat/music-player-release-workflow-brings-out-alphas-without-the-long-gates`
-  ([D185](../../package/music-player/design/decisions.md)):
-  built and read;
-  its own tests have not run yet,
-  and an alpha must save no Alpine cache.
-  The first alpha may come before or after 0.2.0.
-- The release times the new version against the last one,
-  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
-- Why Windows refuses to eject a stick while its songs are measured,
+- Windows refuses a first ejection while songs are measured:
+  the mend is proven (10 of 10 against 4 of 10),
+  a gap beside it is being closed,
   `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
+- macOS asks for the keychain password at the first start after an update,
+  because every release has another signature,
+  `fix/music-player-desktop-app-an-update-on-the-mac-asks-for-no-keychain-password`.
+- The player's Windows and Mac tests for a branch,
+  so that no test meets Windows first in a release,
+  `ci/music-player-its-windows-and-mac-tests-run-for-a-branch-on-namespace`.
+- The release times the new version against the last one,
+  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`:
+  it lands once 0.2.0 is published,
+  so that 0.2.0 is what it compares with.
+
+For the owner to decide:
+
+- Whether the Windows files of a release may come from a Namespace machine:
+  a release gets 7 minutes shorter,
+  and they are built on Windows Server 2022 instead of 2025
+  ([measured](../planning/music-player-release-builds-on-namespace-measured-2026-12-26.md)).
 
 ## On the owner's phone
 

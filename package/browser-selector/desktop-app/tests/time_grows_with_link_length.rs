@@ -133,16 +133,37 @@ const LINK_START: &str = "https://example.test/";
 ///     which the helper doubles until one run is long enough to time.
 ///     `usize` is the whole number type for lengths.
 /// Why:
-///     The helper's shortest trusted time is a quarter of a millisecond;
-///     in the debug test build a
-///     request of a 1024-byte link stayed under it through all six doublings,
-///     so the link starts at 64 KiB instead.
+///     The helper's shortest trusted time is a quarter of a millisecond,
+///     and all passes over a link of this length take longer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const FIRST_LINK_LENGTH = 65536;
 /// ```
 const FIRST_LINK_LENGTH: usize = 64 * 1_024;
+
+/// How often one measured run writes and reads its link.
+/// What:
+///     A whole number,
+///     the count of passes over the same link.
+/// Why:
+///     One pass over the first link takes about a hundredth of a millisecond,
+///     too short for the growth helper,
+///     which would double the link until a pass took a quarter of one:
+///     links of 4 and 16 MiB.
+///     Their copies do not both fit the processor's cache,
+///     so copying memory alone takes 9 to 12 times as long for four times the bytes
+///     (measured 2026-12-26 with nothing but `memcpy`),
+///     and the test failed on GitHub's machines with code that makes one pass.
+///     Many passes over the first link are long enough,
+///     and both lengths stay inside the cache,
+///     where the same copying takes 4.3 times as long.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PASSES_OVER_ONE_LINK = 64;
+/// ```
+const PASSES_OVER_ONE_LINK: usize = 64;
 
 /// What:
 ///     Builds the request whose link has `link_length` bytes and an empty write buffer.
@@ -206,34 +227,45 @@ fn writing_and_reading_a_link_grows_with_its_length() {
         FIRST_LINK_LENGTH,
         link_message_of,
         |message: &mut LinkMessage| {
-            // What:     `.clear()` keeps the buffer's memory and sets its length to zero; `to_fields()` lends the
-            //           request's fields; `write_message` writes them into the buffer.
-            // Why:      Writing the request is one of the two passes over the link.
+            // What:     `for _pass in 0..PASSES_OVER_ONE_LINK` runs the block that many times.
+            // Why:      The passes together are long enough to time while the link stays short.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // message.written.clear();
-            // writeMessage(message.written, message.request.toFields());
+            // for (let pass = 0; pass < PASSES_OVER_ONE_LINK; pass += 1) { ... }
             // ```
-            message.written.clear();
-            let lent_fields = message.request.to_fields();
-            write_message(&mut message.written, &lent_fields).expect("the request fits a message");
-            // What:     `Cursor::new(&message.written[..])` reads over the bytes just written; `read_message`
-            //           reads the fields; `Request::from_fields` turns them back into a request.
-            // Why:      Reading the request is the other pass, and the server does it for every link.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const received = readMessage(new Cursor(message.written));
-            // const request = Request.fromFields(received);
-            // blackBox(request);
-            // ```
-            let mut reader = Cursor::new(message.written.as_slice());
-            let received_fields = read_message(&mut reader)
-                .expect("the message reads")
-                .expect("the message is complete");
-            let request = Request::from_fields(received_fields).expect("the request fields decode");
-            black_box(request);
+            for _pass in 0..PASSES_OVER_ONE_LINK {
+                // What:     `.clear()` keeps the buffer's memory and sets its length to zero; `to_fields()` lends the
+                //           request's fields; `write_message` writes them into the buffer.
+                // Why:      Writing the request is one of the two passes over the link.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // message.written.clear();
+                // writeMessage(message.written, message.request.toFields());
+                // ```
+                message.written.clear();
+                let lent_fields = message.request.to_fields();
+                write_message(&mut message.written, &lent_fields)
+                    .expect("the request fits a message");
+                // What:     `Cursor::new(&message.written[..])` reads over the bytes just written; `read_message`
+                //           reads the fields; `Request::from_fields` turns them back into a request.
+                // Why:      Reading the request is the other pass, and the server does it for every link.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const received = readMessage(new Cursor(message.written));
+                // const request = Request.fromFields(received);
+                // blackBox(request);
+                // ```
+                let mut reader = Cursor::new(message.written.as_slice());
+                let received_fields = read_message(&mut reader)
+                    .expect("the message reads")
+                    .expect("the message is complete");
+                let request =
+                    Request::from_fields(received_fields).expect("the request fields decode");
+                black_box(request);
+            }
         },
     );
 }
