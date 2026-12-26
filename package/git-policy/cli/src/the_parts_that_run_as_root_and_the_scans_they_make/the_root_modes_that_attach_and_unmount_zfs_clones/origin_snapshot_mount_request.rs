@@ -222,8 +222,17 @@ pub(crate) fn parse_request(text: &str) -> Result<OriginSnapshotMountRequest, Re
         });
     }
     let fields: Vec<&str> = text.split(REQUEST_SEPARATOR).collect();
-    let [version, digits, operation_word, dataset, snapshot, createtxg, account, pid, birth] =
-        fields.as_slice()
+    let [
+        version,
+        digits,
+        operation_word,
+        dataset,
+        snapshot,
+        createtxg,
+        account,
+        pid,
+        birth,
+    ] = fields.as_slice()
     else {
         return Err(RequestRefusal::FieldCount {
             fields: fields.len(),
@@ -243,14 +252,13 @@ pub(crate) fn parse_request(text: &str) -> Result<OriginSnapshotMountRequest, Re
         RequestNonce::parse(digits).map_err(|refusal| RequestRefusal::Nonce(refusal.message()))?;
     let dataset_guid: DatasetGuid =
         DatasetGuid::parse(dataset).map_err(|refusal| RequestRefusal::Guid(refusal.message()))?;
-    let snapshot_guid: DatasetGuid = DatasetGuid::parse(snapshot)
-        .map_err(|refusal| RequestRefusal::Guid(refusal.message()))?;
-    let snapshot_createtxg: u64 = canonical_count(createtxg).ok_or_else(|| {
-        RequestRefusal::Count {
+    let snapshot_guid: DatasetGuid =
+        DatasetGuid::parse(snapshot).map_err(|refusal| RequestRefusal::Guid(refusal.message()))?;
+    let snapshot_createtxg: u64 =
+        canonical_count(createtxg).ok_or_else(|| RequestRefusal::Count {
             field: "snapshot creation transaction",
             value: String::from(*createtxg),
-        }
-    })?;
+        })?;
     let account_number: u64 = canonical_count(account).ok_or_else(|| RequestRefusal::Count {
         field: "account",
         value: String::from(*account),
@@ -322,11 +330,9 @@ pub(crate) fn read_request(
             Ok(request) => RequestReading::Request(request),
             Err(refusal) => RequestReading::Refused(refusal),
         },
-        PropertyReading::Malformed(refusal) => {
-            RequestReading::Refused(RequestRefusal::Property(refusal.message(
-                ORIGIN_SNAPSHOT_MOUNT_PROPERTY,
-            )))
-        }
+        PropertyReading::Malformed(refusal) => RequestReading::Refused(RequestRefusal::Property(
+            refusal.message(ORIGIN_SNAPSHOT_MOUNT_PROPERTY),
+        )),
     };
 }
 

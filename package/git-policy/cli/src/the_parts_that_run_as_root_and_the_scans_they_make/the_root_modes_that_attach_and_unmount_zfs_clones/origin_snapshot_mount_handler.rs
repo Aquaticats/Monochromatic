@@ -108,10 +108,7 @@ impl OriginSnapshotMountPlaces {
         return OriginSnapshotMountPlaces {
             base: PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER),
             root_owner: 0,
-            receipts: ReceiptsFolder::at(
-                PathBuf::from(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER),
-                0,
-            ),
+            receipts: ReceiptsFolder::at(PathBuf::from(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER), 0),
         };
     }
 
@@ -155,9 +152,15 @@ pub(crate) trait OriginSnapshotMountCalls {
     ) -> Result<u64, String>;
     /// Unmount the mount at the held private folder.
     /// The error is the errno and its words.
-    fn unmount(&self, folder: &File) -> Result<(), (i32, String)>;
+    fn unmount(
+        &self,
+        folder: &File,
+    ) -> Result<(), (i32, String)>;
     /// The mount id of the held folder.
-    fn mount_id(&self, folder: &File) -> Result<u64, String>;
+    fn mount_id(
+        &self,
+        folder: &File,
+    ) -> Result<u64, String>;
     /// Remove the now-empty private folder below the base folder.
     fn remove_dir(
         &self,
@@ -182,14 +185,20 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         };
     }
 
-    fn unmount(&self, folder: &File) -> Result<(), (i32, String)> {
+    fn unmount(
+        &self,
+        folder: &File,
+    ) -> Result<(), (i32, String)> {
         return match unmount_through_descriptor(folder) {
             Ok(()) => Ok(()),
             Err(refusal) => Err((refusal.errno, refusal.message())),
         };
     }
 
-    fn mount_id(&self, folder: &File) -> Result<u64, String> {
+    fn mount_id(
+        &self,
+        folder: &File,
+    ) -> Result<u64, String> {
         return mount_id_of(folder).map_err(|error| error.to_string());
     }
 
@@ -198,11 +207,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         base: &File,
         name: &str,
     ) -> Result<(), String> {
-        return match rustix::fs::unlinkat(
-            base,
-            OsStr::new(name),
-            rustix::fs::AtFlags::REMOVEDIR,
-        ) {
+        return match rustix::fs::unlinkat(base, OsStr::new(name), rustix::fs::AtFlags::REMOVEDIR) {
             Ok(()) => Ok(()),
             Err(error) => Err(error.to_string()),
         };
@@ -361,9 +366,7 @@ fn remove_record(
 
 /// Make and prove the folders and return the base folder's descriptor.
 fn prepare_base(places: &OriginSnapshotMountPlaces) -> Result<File, String> {
-    if let Err(refusal) =
-        make_and_prove(places.base.as_path(), places.root_owner, BASE_MODE)
-    {
+    if let Err(refusal) = make_and_prove(places.base.as_path(), places.root_owner, BASE_MODE) {
         return Err(format!(
             "the origin snapshot mount base folder {} cannot be used ({refusal:?})",
             places.base.display()
@@ -400,8 +403,10 @@ fn path_on_or_below(
     if candidate == folder || candidate.starts_with(folder) || folder.starts_with(candidate) {
         return true;
     }
-    let real_candidate: PathBuf = std::fs::canonicalize(candidate).unwrap_or_else(|_| candidate.to_path_buf());
-    let real_folder: PathBuf = std::fs::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
+    let real_candidate: PathBuf =
+        std::fs::canonicalize(candidate).unwrap_or_else(|_| candidate.to_path_buf());
+    let real_folder: PathBuf =
+        std::fs::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
     return real_candidate == real_folder
         || real_candidate.starts_with(&real_folder)
         || real_folder.starts_with(&real_candidate);
@@ -440,7 +445,9 @@ fn make_private_folder(
             ));
         }
     };
-    if let Err(error) = rustix::fs::fchmod(&folder, rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE)) {
+    if let Err(error) =
+        rustix::fs::fchmod(&folder, rustix::fs::Mode::from_bits_truncate(PRIVATE_MODE))
+    {
         return Err(format!(
             "the private snapshot folder `{name}` could not be made private ({error})"
         ));
@@ -629,9 +636,7 @@ fn prove_request(
             "snapshot-createtxg",
             format!(
                 "the request names creation transaction {}, and the pool shows {} for `{}`",
-                request.snapshot_createtxg,
-                identity.stats.dds_creation_txg,
-                facts.origin
+                request.snapshot_createtxg, identity.stats.dds_creation_txg, facts.origin
             ),
         ));
     }
@@ -720,7 +725,10 @@ fn mount_for_request(
                     boot,
                     time,
                 );
-                places.receipts.publish(&receipt).map_err(|error| error.message())?;
+                places
+                    .receipts
+                    .publish(&receipt)
+                    .map_err(|error| error.message())?;
                 return Ok(format!(
                     "origin snapshot `{}` already mounted at {} for `{}`",
                     facts.origin,
@@ -746,11 +754,7 @@ fn mount_for_request(
             );
         }
     }
-    let folder: File = match make_private_folder(
-        &base,
-        request.nonce.as_str(),
-        request.account,
-    ) {
+    let folder: File = match make_private_folder(&base, request.nonce.as_str(), request.account) {
         Ok(folder) => folder,
         Err(said) => {
             return refuse_with_receipt(
@@ -870,7 +874,10 @@ fn unmount_for_request(
                 boot,
                 time,
             );
-            places.receipts.publish(&receipt).map_err(|error| error.message())?;
+            places
+                .receipts
+                .publish(&receipt)
+                .map_err(|error| error.message())?;
             return Ok(format!(
                 "origin snapshot of `{}` already unmounted",
                 verified.dataset_name
@@ -912,7 +919,10 @@ fn unmount_for_request(
                 boot,
                 time,
             );
-            places.receipts.publish(&receipt).map_err(|error| error.message())?;
+            places
+                .receipts
+                .publish(&receipt)
+                .map_err(|error| error.message())?;
             return Ok(format!(
                 "origin snapshot of `{}` was already gone",
                 verified.dataset_name
@@ -932,7 +942,10 @@ fn unmount_for_request(
             boot,
             time,
         );
-        places.receipts.publish(&receipt).map_err(|error| error.message())?;
+        places
+            .receipts
+            .publish(&receipt)
+            .map_err(|error| error.message())?;
         return Err(format!(
             "the origin snapshot `{}` at {} is still mounted and the next sweep will report it again: {said}",
             facts.origin,
@@ -953,11 +966,13 @@ fn unmount_for_request(
         boot,
         time,
     );
-    places.receipts.publish(&receipt).map_err(|error| error.message())?;
+    places
+        .receipts
+        .publish(&receipt)
+        .map_err(|error| error.message())?;
     return Ok(format!(
         "origin snapshot `{}` unmounted for `{}`",
-        facts.origin,
-        verified.dataset_name
+        facts.origin, verified.dataset_name
     ));
 }
 
@@ -974,13 +989,15 @@ pub(crate) fn answer_origin_snapshot_request(
     boot: &str,
     time: &str,
 ) -> Result<Option<String>, String> {
-    let request: OriginSnapshotMountRequest =
-        match read_request(Some(&facts.properties), facts.name.as_str()) {
-            RequestReading::Absent => return Ok(None),
-            RequestReading::Inherited {
-                from,
-            } => {
-                warn(
+    let request: OriginSnapshotMountRequest = match read_request(
+        Some(&facts.properties),
+        facts.name.as_str(),
+    ) {
+        RequestReading::Absent => return Ok(None),
+        RequestReading::Inherited {
+            from,
+        } => {
+            warn(
                     TAG,
                     format!(
                         "the origin snapshot mount request of `{}` is inherited from {from} and authorizes nothing",
@@ -988,15 +1005,15 @@ pub(crate) fn answer_origin_snapshot_request(
                     )
                     .as_str(),
                 );
-                return Ok(None);
-            }
-            RequestReading::Refused(refusal) => {
-                let said: String = refusal.message();
-                warn(TAG, said.as_str());
-                return Err(said);
-            }
-            RequestReading::Request(request) => request,
-        };
+            return Ok(None);
+        }
+        RequestReading::Refused(refusal) => {
+            let said: String = refusal.message();
+            warn(TAG, said.as_str());
+            return Err(said);
+        }
+        RequestReading::Request(request) => request,
+    };
     if let Err((step, said)) = prove_request(
         &request,
         verified,
@@ -1020,26 +1037,12 @@ pub(crate) fn answer_origin_snapshot_request(
     }
     return match request.operation {
         MountOperation::Mount => mount_for_request(
-            places,
-            calls,
-            &request,
-            verified,
-            facts,
-            checkout,
-            boot,
-            time,
+            places, calls, &request, verified, facts, checkout, boot, time,
         )
         .map(Some),
-        MountOperation::Unmount => unmount_for_request(
-            places,
-            calls,
-            &request,
-            verified,
-            facts,
-            boot,
-            time,
-        )
-        .map(Some),
+        MountOperation::Unmount => {
+            unmount_for_request(places, calls, &request, verified, facts, boot, time).map(Some)
+        }
     };
 }
 
@@ -1055,7 +1058,15 @@ fn take_record_away(
     let folder: Option<File> = match open_standing_folder(base, name) {
         Ok(folder) => folder,
         Err(said) => {
-            warn(TAG, format!("the origin snapshot mount of `{}` at {}: {said}", record.clone, places.private_path(&record.nonce).display()).as_str());
+            warn(
+                TAG,
+                format!(
+                    "the origin snapshot mount of `{}` at {}: {said}",
+                    record.clone,
+                    places.private_path(&record.nonce).display()
+                )
+                .as_str(),
+            );
             return;
         }
     };
@@ -1069,7 +1080,14 @@ fn take_record_away(
         warn(TAG, error.as_str());
     }
     if let Err(error) = calls.remove_dir(base, name) {
-        warn(TAG, format!("the private snapshot folder {} could not be removed: {error}", places.private_path(&record.nonce).display()).as_str());
+        warn(
+            TAG,
+            format!(
+                "the private snapshot folder {} could not be removed: {error}",
+                places.private_path(&record.nonce).display()
+            )
+            .as_str(),
+        );
     }
 }
 
@@ -1096,13 +1114,21 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
     let entries = match std::fs::read_dir(records.as_path()) {
         Ok(entries) => entries,
         Err(error) => {
-            warn(TAG, format!("the origin snapshot mount record folder {} could not be listed ({error})", records.display()).as_str());
+            warn(
+                TAG,
+                format!(
+                    "the origin snapshot mount record folder {} could not be listed ({error})",
+                    records.display()
+                )
+                .as_str(),
+            );
             return lines;
         }
     };
     let base_id: u64 = calls.mount_id(&base).unwrap_or(0);
     for entry in entries.flatten() {
-        let Some(dataset) = DatasetGuid::parse(entry.file_name().to_string_lossy().as_ref()).ok() else {
+        let Some(dataset) = DatasetGuid::parse(entry.file_name().to_string_lossy().as_ref()).ok()
+        else {
             continue;
         };
         let record: OriginSnapshotMountRecord = match read_record(places, dataset) {
@@ -1210,7 +1236,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
 
 /// The lines `doctor` prints for every origin snapshot mount a record names.
 pub(crate) fn origin_snapshot_mount_doctor_lines(
-    places: &OriginSnapshotMountPlaces,
+    places: &OriginSnapshotMountPlaces
 ) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let records: PathBuf = places.records();
@@ -1227,7 +1253,8 @@ pub(crate) fn origin_snapshot_mount_doctor_lines(
         }
     };
     for entry in entries.flatten() {
-        let Some(dataset) = DatasetGuid::parse(entry.file_name().to_string_lossy().as_ref()).ok() else {
+        let Some(dataset) = DatasetGuid::parse(entry.file_name().to_string_lossy().as_ref()).ok()
+        else {
             continue;
         };
         match read_record(places, dataset) {
@@ -1237,7 +1264,8 @@ pub(crate) fn origin_snapshot_mount_doctor_lines(
                 } else {
                     "a snapshot mount was requested and not recorded as complete"
                 };
-                let owner: &str = if owner_still_runs(record.owner_pid, record.owner_birth.as_str()) {
+                let owner: &str = if owner_still_runs(record.owner_pid, record.owner_birth.as_str())
+                {
                     "its add process still runs"
                 } else {
                     "its add process no longer runs and the next sweep takes the mount away"
@@ -1252,9 +1280,7 @@ pub(crate) fn origin_snapshot_mount_doctor_lines(
                 ));
             }
             Ok(None) => {}
-            Err(said) => lines.push(format!(
-                "zfs: origin-snapshot-mount: unknown: {said}"
-            )),
+            Err(said) => lines.push(format!("zfs: origin-snapshot-mount: unknown: {said}")),
         }
     }
     return lines;
