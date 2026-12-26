@@ -130,6 +130,8 @@ function measuredMillisecondsOf(folder: string,): number {
 
  @param millisecondsOf - reads one package's measured time
 
+ @param profile - ways and cost when another check chooses its own job sample
+
  @returns the chosen package by way, the missing ways and the sample folders
 
  @example
@@ -255,7 +257,7 @@ export function sampleTestRunWaysOf({
  @returns the selected packages and the note
 
  @example
- selectionWithSampleOf({ reachedPackages: [], changedJobFiles: ['package/a/b/src/run.ts'], sample, candidates });
+ selectionWithSampleOf({ reachedPackages: [], changedJobFiles: ['package/a/b/src/run.ts'], profile: { allWays: ['linted'] } });
  */
 export function selectionWithSampleOf(request: {
   readonly reachedPackages: readonly string[];
