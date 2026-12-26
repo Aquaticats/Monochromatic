@@ -130,6 +130,8 @@ function linesOfOutput({ text, }: { readonly text: string; },): readonly string[
 
  @param prerequisites - what a crate needs before its targets
 
+ @param job - the job this runs in, empty outside GitHub
+
  @param print - where the step's lines go
 
  @param printError - where the step's error lines go
@@ -155,6 +157,9 @@ export async function lintCrates({
   otherSystemLints = otherSystemLintsOfCrate,
   runCargo = runCrateCargo,
   prerequisites = RUST_JOB_PREREQUISITES,
+  job = process.env
+    .GITHUB_JOB
+    ?? '',
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -171,6 +176,7 @@ export async function lintCrates({
   readonly otherSystemLints?: CrateOtherSystemReader;
   readonly runCargo?: CrateCargoRunner;
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
+  readonly job?: string;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly CrateLintOutcome[]> {
@@ -185,6 +191,7 @@ export async function lintCrates({
     otherSystemLints,
     runCargo,
     prerequisites,
+    job,
     print,
   };
   /**

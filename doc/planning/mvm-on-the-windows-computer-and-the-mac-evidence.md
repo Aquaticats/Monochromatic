@@ -2332,3 +2332,444 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
   The
   earlier 2 GiB attempt hit the command's own 120 s timeout and was not
   reproduced at the default size.
+## The Windows base under Hyper-V on the real computer, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+The Windows host is named by its SSH alias in the hosts file;
+no name,
+address
+or account of it is written here.
+Its own machine and disks were not touched;
+one `mvm-*` machine at a time stood and none was left.
+
+### What the thumbnail of the stall showed
+
+The stall was seen twice and photographed with
+`Msvm_VirtualSystemManagementService.GetVirtualSystemThumbnailImage`
+(1024x768 RGB565,
+1,572,868 bytes including the 4-byte prefix,
+converted to a
+PNG on the host and copied to the maker).
+
+- **First picture:**
+  Windows Setup at 10% complete with the dialog
+  `Are you sure you want to quit? [Yes] [No]` open.
+  Cause:
+  the maker pressed
+  Enter every 400 ms for 20 s;
+  after the disc boot prompt had passed,
+  an Enter
+  activated Setup's Cancel button,
+  and the last Enter of an odd count left the
+  dialog open.
+  `Start-Sleep 400 ms` loop stopped at 20 s in the trial;
+  the loop
+  now presses Enter twice a second,
+  at most 60 s,
+  and stops as soon as the
+  install disk grows past 64 MiB,
+  so no Enter lands on Setup's progress screen.
+- **Second picture** (same thumbnail call):
+  the Microsoft Hyper-V UEFI
+  `Virtual Machine Boot Summary`,
+  every entry `The boot loader failed` or
+  `did not load an operating system`.
+  Cause:
+  a 10 s press loop ended before
+  the UEFI disc boot prompt appeared (it appeared some time after 10 s on the
+  loaded host);
+  the boot prompt was missed.
+  The 60 s,
+  disk-stopped loop covers
+  that window.
+- **Thumbnail call details:**
+  `TargetSystem` must be the machine's
+  `Msvm_VirtualSystemSettingData` (found through `Associators of` /
+  `Msvm_SettingsDefineState`,
+  `VirtualSystemType` realized),
+  the output
+  property is `ImageData`,
+  and rows are copied one by one (2048 bytes per row
+  at 1024 wide) into a `Format16bppRgb565` bitmap.
+
+A stall picture is kept on the host as
+`C:\ProgramData\mvm\base\mvm-windows-stall-<moment>.png` and locally under
+mvm's data folder in `stall-pictures/`,
+and a line names the disk size and
+seconds waited.
+
+### Repairs the real computer forced
+
+- **Hash time bound:**
+  hashing the finished 11.4 GB base disk took longer than
+  the default 15 s host command bound (`did not answer within 15000 ms`,
+  10:02:10).
+  `hashBaseOnHost` and `markReadOnlyOnHost` now take a
+  `deadlineMs`;
+  the maker gives the hash 1,800,000 ms,
+  read-only 120,000 ms.
+- **Wait script over the command line:**
+  the wait script grew to 9,856
+  characters of base64 (UTF-16LE) and the host shell refused it with
+  `The command line is too long.` The maker uploads it as
+  `mvm-windows-wait-<moment>.ps1` into the base folder,
+  runs it with
+  `powershell -File` and hands the password on standard input as before;
+  the
+  finish step removes it.
+- **Hanging PowerShell Direct attempts:**
+  `New-PSSession -VMId` on a machine
+  that is not ready can block for minutes inside the wait loop,
+  so the stall
+  watch never ran.
+  Each attempt now runs in a background job with
+  `Wait-Job -Timeout 8` and is stopped if it does not answer.
+- **Disc release:**
+  when the install disk is at least 1 GiB the wait script
+  empties both DVD drives and sets the boot order to the hard disk first,
+  so
+  Setup's restart cannot wait at a disc prompt;
+  a stall past that size
+  restarts the machine from its disk.
+  The PowerShell call uses the machine
+  object (`Get-VMDvdDrive -VM`,
+  `Set-VMDvdDrive -VMDvdDrive -Path $null`,
+  `Set-VMFirmware -VM`) because those cmdlets have no `-VMId`.
+- **The hold file:**
+  `C:\ProgramData\mvm\hold.json` after 10:15 held
+  `{"attempt":"cea68e4f-…","createdAt":1798279505624,"pid":552872,…}`,
+  the
+  hold of this run's own base maker killed at 10:15.
+  The shared host-hold code
+  treats a holder whose process is gone as stale and replaces the file on the
+  next acquire (observed:
+  one second wait at 10:35:59);
+  it is our own
+  leftover,
+  handled by the existing code,
+  and no change was made to it.
+
+### Runs measured
+
+- 09:58:40 to 10:01:36:
+  install started 09:59:00 (17 s ISO digest check and
+  answer ISO upload before it);
+  Windows Setup answered PowerShell Direct
+  `DIRECT_READY MVM-WIN-BASE` 2 min 36 s later;
+  the base disk stood at
+  11,446,255,616 bytes and the temporary machine,
+  folder and answer ISO were
+  removed,
+  then hashing timed out at 15 s as above (the half-made base was
+  cleared by the next call).
+- 10:05:04 to 10:11:56:
+  a second install wrote 9,466,544,128 bytes and
+  stopped at the Cancel dialog described above;
+  stopped by the run at 10:15.
+- 11:02 to 11:15:
+  after the PressKey loop was shortened to 10 s the missed
+  boot prompt produced the UEFI boot summary picture;
+  with the 60 s
+  disk-stopped loop the install booted and wrote 11.1 GB of disk,
+  but the
+  hanging `New-PSSession` inside the wait script kept the stall watch from
+  answering before the run's clock ended.
+  `The base disk` reached
+  11,110,711,296 bytes in that last attempt.
+  No run after these repairs reached
+  a standing record (hash,
+  read-only,
+  record,
+  making record gone) on the real
+  computer;
+  three such runs in a row remain open.
+- Host state after cleanup at 11:15:
+  only the owner's machine (Off) and the
+  Linux base with its record and the kept evaluation ISO (6,014,152,704 bytes)
+  in the base folder;
+  no `mvm-*` machine,
+  task,
+  answer ISO or wait script.
+  The ISO was copied once to the host from mvm's local image cache (scp,
+  487 s) after a host-side download reached about 0.65 MB/s.
+
+### The Windows base made offline with DISM, three times in a row, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+The maker no longer boots Windows Setup or presses a boot key.
+It first checks that the SSH session is Administrator and can mount the
+kept evaluation ISO read-only and read `sources\install.wim` with DISM.
+It then mounts the ISO read-only with no drive letter and reaches its UDF
+volume by volume-GUID path,
+creates a dynamic 40 GB VHDX and mounts it,
+makes GPT partitions for EFI,
+reserved and Windows,
+formats and gives the EFI and Windows partitions access paths under
+`C:\ProgramData\mvm\base\mvm-windows-work-<moment>` with no drive letter,
+applies image index 1 with `Expand-WindowsImage`,
+writes the boot files with `bcdboot <windows>\Windows /s <efi> /f UEFI`,
+and copies the answer file to `Windows\Panther\unattend.xml`
+(only the `specialize` and `oobeSystem` passes remain).
+The PowerShell `finally` removes the access paths and dismounts the VHDX and
+the ISO,
+and a failed build deletes its work folder;
+the maker's `finally` calls the same marker-driven cleanup on any early end.
+A killed maker is cleared by the next making from the paths its `making.json`
+names and nothing else.
+The build and cleanup scripts are uploaded as `.ps1` files and run with
+`powershell -File` because the encoded command line was too long;
+the wait script's bounded PowerShell Direct session now lives inside its
+`Start-Job` (a deserialized session from a job cannot take `Invoke-Command`),
+and the thumbnail reads the WMI `ImageData` property.
+
+Measured on the real computer,
+all three runs made the base from the kept ISO
+and ended with a standing record,
+`windows-credentials.json`,
+read-only disk,
+record and no `making.json`:
+
+- Run 1,
+  14:32:12 to 14:35:52 (219.9 s):
+  ISO and answer upload and rights probe 16.9 s;
+  build 140.3 s (prepare 0.2 s,
+  mount-iso 1.3 s,
+  new-vhd 1.2 s,
+  partitions 6.8 s,
+  apply-image 127.5 s,
+  bcdboot 0.3 s,
+  answer-file 0 s);
+  start machine 4.4 s;
+  first start answered PowerShell Direct `MVM-WIN-BASE` 37.7 s after start;
+  shutdown 6.6 s;
+  finish,
+  credentials,
+  read-only,
+  hash and record 12.8 s.
+  Before it,
+  the maker cleared the killed run's `making.json` paths and its
+  running `mvm-windows-base-machine` in 2.4 s.
+- Run 2,
+  14:36:09 to 14:39:48 (219.0 s):
+  ISO and answer upload and rights probe 16.8 s;
+  build 140.0 s (prepare 0.2 s,
+  mount-iso 1.3 s,
+  new-vhd 1.2 s,
+  partitions 6.8 s,
+  apply-image 127.1 s,
+  bcdboot 0.3 s,
+  answer-file 0 s);
+  start 4.4 s;
+  first start answer 37.9 s;
+  shutdown 6.1 s;
+  finish,
+  credentials,
+  read-only,
+  hash and record 13.0 s.
+- Run 3,
+  14:40:00 to 14:43:40 (220.4 s):
+  ISO and answer upload and rights probe 16.8 s;
+  build 141.4 s (prepare 0.2 s,
+  mount-iso 1.3 s,
+  new-vhd 1.2 s,
+  partitions 6.8 s,
+  apply-image 128.4 s,
+  bcdboot 0.3 s,
+  answer-file 0 s);
+  start 4.4 s;
+  first start answer 37.5 s;
+  shutdown 6.1 s;
+  finish,
+  credentials,
+  read-only,
+  hash and record 13.6 s.
+
+Between runs only the base disk and record mvm had just made were removed,
+each print saying so;
+the ISO stayed at 6,014,152,704 bytes.
+Leftovers from the early failed runs before the `-File` and
+`writeHostBinary` fixes remain as empty `mvm-windows-work-*` folders not
+named by any `making.json` and were not touched.
+An AppArmor rule on this computer still refuses `ssh -E` a log in
+`/run/user/1000/mvm-host-ssh`;
+the real runs used a short
+`XDG_RUNTIME_DIR` under the run's scratch folder,
+as the
+troubleshooting page records.
+
+## Windows machines under Hyper-V on the real computer, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Branch `feat/mvm-cli-a-windows-machine-from-the-hyper-v-base`.
+The Windows computer is named by its SSH alias only;
+no address,
+host name or account name is written here.
+One `mvm-*` machine stood at a time;
+none,
+no disk and no note of mvm were left,
+and the kept base disk's SHA-256 stayed `d29c4cc2a76ae5a56a2a4182224a4be7d1f4c43c758c7a8f9fe17b37e863d06a`
+(the same hash as its record)
+with its read-only attribute set before and after.
+
+### What the real computer showed
+
+The first create failed after 208.3 s:
+Windows names the computer in capitals
+(`MVM-WIN-REAL-1`),
+and the wait for the renamed computer compared it with `mvm-win-real-1`
+case-sensitively.
+Repair:
+the comparison is case-insensitive.
+The stand-in now prints the computer name in capitals too,
+and its unit test is red without the repair
+(`expected 'MVM-WIN-1' to equal 'mvm-win-1'` in the wait's name match).
+
+The first command printed a PowerShell progress banner on standard error:
+`#< CLIXML <Objs ... Preparing modules for first use ...`.
+Repair:
+`$ProgressPreference = 'SilentlyContinue'` is sent before the first statement
+of the host script,
+the guest script and the command body.
+The stand-in adds the banner to standard error when the first line does not
+silence progress,
+so the test that expects empty standard error is red without the repair.
+
+A 2 MiB push did not finish in its 300 s bound,
+and a host PowerShell process stayed running after the client ended.
+Cause:
+the push sent the file base64 in 24000-character chunks over individual
+`Invoke-Command` round trips,
+one call per chunk (about 175 round trips for 2 MiB),
+and the pull read it back the same way.
+Repair:
+the push uploads the file to the machine's folder on the host once
+and copies it into the guest with `Copy-Item -ToSession` in one call;
+the pull copies the guest file to the host with `Copy-Item -FromSession`
+in one call and then prints it base64 in host-side slices.
+Both uploaded and downloaded host files are removed by an `await using`
+cleanup.
+The stand-in's fake guest scripts read and write the same host-file paths;
+a missing guest file still prints `GUEST_MISSING`,
+and the test now requires that the error text carries no progress banner.
+
+### Steps measured on the real computer
+
+All commands ran through
+`node package/mvm/cli/src/cli.ts --backend hyper-v ...`
+with a short `XDG_RUNTIME_DIR`:
+the AppArmor rule on this computer still refuses `ssh -E` a log in
+`/run/user/1000/mvm-host-ssh`.
+
+- `create win-real-1 --image windows --vcpus 2 --memory 4`:
+  34.4 s from an existing base
+  (PowerShell Direct answered `MVM-WIN-BASE` at 15.6 s,
+  the renamed computer `MVM-WIN-REAL-1` at 31.7 s).
+- `exec win-real-1 -- "Write-Output 'real-out'; exit 0"`:
+  8.5 s,
+  status 0,
+  stdout `real-out`,
+  empty stderr.
+- `exec win-real-1 -- "Write-Output 'before-fail'; [Console]::Error.WriteLine('real-err'); exit 7"`:
+  6.1 s,
+  status 7,
+  stdout `before-fail`,
+  stderr `real-err`.
+- `exec win-real-1 -- "cmd /c echo cmd-out"`:
+  6.1 s,
+  status 0,
+  stdout `cmd-out`,
+  empty stderr.
+- `push win-real-1 <2 MiB file> C:\ProgramData\mvm\transfer.bin`:
+  8.3 s;
+  `pull win-real-1 C:\ProgramData\mvm\transfer.bin <local>`:
+  6.8 s;
+  both files' SHA-256 was the same,
+  `5a2fcd3833048142fff94158316f14a16dca0396683b2165a58f1f673910201f`,
+  2,097,152 bytes.
+- `list`:
+  1.3 s,
+  named `win-real-1 running hyper-v on its host`.
+- `create win-real-2 --image windows --vcpus 2 --memory 4`:
+  39.2 s beside the first;
+  `exec` asking `$env:COMPUTERNAME` answered `MVM-WIN-REAL-1` (7.9 s)
+  and `MVM-WIN-REAL-2` (10.4 s);
+  `list` named both (1.5 s).
+- `destroy win-real-1`:
+  56.6 s;
+  `destroy win-real-2`:
+  3.8 s;
+  `list` then printed `no VMs found` (0.4 s).
+  The host then held only the owner's own machine,
+  the base folder,
+  `notes`,
+  and the other author's `winapp` folder;
+  no `mvm-*` scheduled task stood.
+- Cut-off create:
+  `create win-cut` was ended with SIGTERM after 8.0 s
+  while the maker was running (a host PowerShell process and a making note
+  were left,
+  machine `mvm-win-cut` Off);
+  the next `create win-cut` took 55.6 s,
+  first ending what the note left (`beginHostMachine` logged it at 5.6 s),
+  and left one ready note and `mvm-win-cut Running`.
+  `destroy win-cut` took 3.8 s and `list` printed `no VMs found`.
+
+### Controls added to the stand-in
+
+- The stand-in reports the guest computer name in capitals,
+  as Windows does.
+- The stand-in puts the PowerShell progress banner on standard error when
+  the host script,
+  guest script or command body does not set
+  `$ProgressPreference = 'SilentlyContinue'` before its first statement.
+- The stand-in's push and pull scripts read and write the host-file paths the
+  new scripts name;
+  the test requires `Copy-Item -ToSession` and `-FromSession`
+  and the absence of the chunk round-trip loop.
+
+### Final base and machine run 2026-12-26T16:07Z
+
+- The three old base files were removed (disk,
+  `.json`,
+  `windows-credentials.json`);
+  the ISO and the Linux base stayed.
+- One `create win-base-final --image windows --vcpus 2 --memory 4` took 257.6 s:
+  the base part (download,
+  first start,
+  rename) 221.8 s,
+  the machine part 33.8 s (Direct as `MVM-WIN-BASE` at 16.0 s,
+  renamed at 33.8 s).
+- `exec` `Write-Output 'final-out'` exited 0 in 9.3 s with `final-out` on stdout and empty stderr.
+- `destroy` took 3.9 s;
+  `list` printed `no VMs found`.
+- The new base is `windows-server-2025-eval-20261226T160738Z.vhdx`,
+  7,218,397,184 bytes,
+  SHA-256 `e35a58aef86dffcbf51797d4da838261fa7af359b0aa47aa039d57581d140fc3`,
+  ReadOnly,
+  with its `.json` record and `windows-credentials.json`.
+- The host then held only the owner's own machine,
+  the base folder (`ubuntu-*` base,
+  ISO,
+  new Windows base),
+  `notes` and `winapp`;
+  no `mvm-*` task,
+  no `mvm-win-*` note,
+  no PowerShell process of mvm.
+- Why the first `destroy win-real-1` took 56.6 s while the second and later ones took about 4 s:
+  `destroy.ts` runs `Stop-VM -Force` without `-TurnOff`,
+  so Hyper-V asks Windows to shut down cleanly.
+  The first machine was destroyed while still in its first-start setup phase
+  (it had only just started),
+  which took about 53 s to shut down;
+  every later machine had finished starting and shut down in about 4 s.
+  This is read from the logs and the script,
+  not measured with a separate shutdown probe.
+- Cut-off cleanup process answer:
+  host scripts now start with `makerIdentityFirstActScript` writing `maker.json`
+  (pid and start time) into the attempt folder,
+  and `endMakerProcessScript` stops only the process with that pid and start time.
+  In the cut-off run the next `create win-cut` finished that cleanup in 5.6 s;
+  the stopped process itself was not listed before and after.

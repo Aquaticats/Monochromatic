@@ -5364,10 +5364,12 @@ pants --no-pantsd run //package/ide/app:test -- 'not test(/every_row_of_real_sou
 With a filter the run does not stop at the first failure.
 Without one the task runs what it always ran.
 
-On the `rust-tests` job of the push checks (`GITHUB_JOB=rust-tests`),
+On the `rust-lint` and `rust-tests` jobs of the push checks (`GITHUB_JOB` names either),
+which `bin/ci-job-runs-without-a-container.ts` lists,
 `fetch`,
 `runtime`,
-`notices` and `test` run on the runner itself without the container image.
+`notices`,
+`lint.clippy` and `test` run on the runner itself without the container image.
 `runtime` and `notices` write the same `target` files,
 and `test` runs the release profile with `cpu-vulkan-for-tests` (whose default `gui` feature is on)
 in the package's `target` folder.
@@ -5612,7 +5614,10 @@ the application does not inherit Helix's modal commands or editing features.
 `pants --no-pantsd export-codegen //package/ide/app:lint` runs these gates in order:
 
 - Clippy over all targets with warnings denied,
-  in the bounded container.
+  in the bounded container,
+  except on the `rust-lint` job of the push checks,
+  where it runs on the runner itself
+  (see [Running the tests](#running-the-tests) for the host jobs).
 - `cargo fmt --check`,
   in the bounded container,
   which mounts the repository-root `rustfmt.toml` read-only at `/rustfmt.toml` so rustfmt reads the same layout as the host.

@@ -140,6 +140,119 @@ with the answer the command gives:
   `the windows-sandbox backend does not open a shell in a machine yet: hosts, their kept connection, notes, holds, list and leftovers stand ready first`.
 
 
+### Windows machines on Hyper-V
+
+With the `hyper-v` backend and `--image windows`,
+mvm keeps a read-only Windows Server 2025 Standard Evaluation base under its base folder on the Windows host,
+installed without a person and without a click from Microsoft's evaluation ISO.
+The ISO is kept on the host as the base's source,
+`windows-server-2025-eval.iso` beside the base disks,
+so a renewal downloads nothing again;
+a download of the several gigabytes happens once.
+The base disk is `windows-server-2025-eval-<UTC timestamp>.vhdx` with its `.json` record,
+set read-only and never started itself;
+Linux bases in the same folder are matched by their own name prefix and left alone.
+The base keeps the date it was made:
+a base older than 30 days is renewed,
+and a base older than Microsoft's 180 evaluation days is refused with a line naming the date,
+because a copy inherits that clock.
+Making the base takes about 3 minutes 40 seconds on the real Windows computer
+(measured 2026-12-26:
+219.9 s,
+219.0 s and 220.4 s,
+of which the image apply is about 128 s),
+needs at least 40 GB free on `C:` and refuses before touching the host when less is free,
+and keeps the 6 GB evaluation ISO beside the base disks,
+never removing it;
+a renewal reuses that ISO without downloading it again.
+Windows Setup is never started and no boot key is pressed:
+the maker first checks the SSH session can mount the evaluation ISO read-only and read its image with DISM,
+then mounts the ISO and a new dynamic VHDX read-only on the host and gives every GPT partition (EFI,
+reserved,
+Windows) an access path under mvm's own folder and no drive letter,
+applies image index 1 of `sources\install.wim` with `Expand-WindowsImage`,
+writes the boot files with `bcdboot`,
+and copies the answer file into `Windows\Panther\unattend.xml`;
+only the `specialize` and `oobeSystem` passes of the answer file remain.
+The partitions are given back and the ISO and disk dismounted in a `finally`;
+the next making clears whatever a killed maker left by the paths its making record names and by nothing else.
+A generation 2 machine then starts on that disk alone for the first start;
+while it waits the maker asks PowerShell Direct in bounded looks,
+takes a Hyper-V thumbnail and keeps it when no answer comes for 90 seconds,
+and stores the picture on the host beside the bases and locally under mvm's data folder in `stall-pictures/`.
+The base's password is made per base,
+24 characters with every class Windows asks for,
+written to `windows-credentials.json` in the base folder by `icacls` readable only by the account that runs mvm and SYSTEM,
+and passed to host PowerShell scripts on standard input alone,
+never on a command line and never printed.
+A person sees only lines on standard error:
+the base being made and the host alias,
+the free space on `C:` and each build step with its seconds,
+a line starting `about to` before every mount and delete,
+a line naming the stall and where its thumbnail was kept when PowerShell Direct is slow,
+and a final line naming the base and how long the making took;
+nothing opens on the desktop because the partitions have no drive letter.
+`mvm --backend hyper-v create <name> --image windows` makes or renews the base when needed,
+then makes a machine from it as a differencing child disk inside the machine's attempt folder,
+never a copy of the base.
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+`destroy --all` of this checkout only,
+`--delete-after` and the clean-up of a cut-off create work for that machine.
+Commands and files go over PowerShell Direct from the Windows computer itself
+(`New-PSSession -VMId`),
+with both streams apart,
+the exit status,
+every byte including the last newline,
+and `push` and `pull` compare the content by its SHA-256 hash.
+The password is read from the base's credentials file on the Windows computer
+and handed to the guest script on standard input:
+never on a command line,
+never printed,
+never on this computer.
+A command of cmd and one of PowerShell both work.
+The machine's attempt folder is named `windows-<name>` below mvm's folder,
+and its `windows-machine.json` marker tells a Windows machine from a Linux one.
+Each machine gets its own Windows computer name,
+at most 15 characters:
+`mvm-<name>` when it fits,
+otherwise a shortened name with a hash of the full name,
+so two machines of one base differ in the name Windows asks to be unique.
+What stays equal in every child of one base:
+the domain SID,
+the Windows machine identifier,
+the SSH host keys,
+the Administrator password and the evaluation clock and licence key.
+Those equal values do not matter for throwaway workgroup machines,
+which join no domain and live briefly;
+two machines of one base on one network still differ in computer name,
+and Hyper-V gives each its own hardware address.
+A machine whose Windows never answers PowerShell Direct before the bound
+names what was waited for and keeps the thumbnail the host saved,
+and a cut-off create is cleaned by the next create of the same name.
+Without `--image windows` the Linux path changes in no way.
+A person needs the Windows base made first on the same host,
+a host entry offering the `hyper-v` backend,
+and a short `XDG_RUNTIME_DIR` path so the kept SSH socket fits;
+then `mvm --backend hyper-v create <name> --image windows --vcpus 2 --memory 4`
+makes a child machine in about 34 s,
+`exec` runs PowerShell or `cmd` with both streams and the exit status,
+`push` and `pull` compare content by SHA-256,
+and `destroy` leaves no machine,
+disk or note behind.
+The first destroy of a freshly made machine can wait about a minute while Windows shuts down after its first start;
+a destroy of a later machine took 4 s.
+If a create is cut off,
+the next create of the same name ends what the unfinished note names
+before making the machine.
+The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`
+and `src/backend/hyper-v/windows-machine.unit.test.ts`;
+the latest real-computer state is in
+`doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
+
 ### macOS machines on the Mac
 
 With the `utm` backend on a Mac,

@@ -31,9 +31,8 @@ import {
  The marker the checks of the two fast subsets carry, which is what tells a task this loop runs from a check whose job
  runs its own steps.
 
- The catalogue gives this marker to the fast-subset tasks (the eleven `advisory-core.yml` named and the wrapper
- package's tests), and to no other check, so a check added later with its own steps is never picked up here by
- accident.
+ The catalogue gives this marker to the fast-subset tasks, and to no other check, so a check added later with its own
+ steps is never picked up here by accident.
  */
 export const FAST_SUBSET_MARKER = 'ci-push-checks-task-v1';
 
@@ -66,7 +65,7 @@ export type SubsetTask = {
 
  @example
  ```ts
- fastSubsetTasksOf({ job: 'heavy-linux-git-wrapper' });
+ fastSubsetTasksOf({ job: 'heavy-linux' });
  ```
  */
 export function fastSubsetTasksOf({
