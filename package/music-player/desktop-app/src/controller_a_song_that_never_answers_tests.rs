@@ -645,6 +645,8 @@ fn pause_or_toggle_leaves_the_hung_song_selected_paused_and_play_opens_it() {
             return matches!(update, Update::Playing(false));
         });
         hung.release();
+        let quiet = rig.updates.recv_timeout(Duration::from_millis(300));
+        assert!(quiet.is_err(), "the paused song did not start by itself");
         rig.engine.send(Command::Play);
         rig.wait_for(Duration::from_secs(5), |update| {
             return matches!(update, Update::NowPlaying { name, .. } if name.ends_with("a-hung.flac"));
