@@ -753,10 +753,11 @@ not the update's.
 A run records its own commits as waiting for each of the three checks,
 and a later run judges them (`src/daily-update-github-judgment.ts`):
 
-- The result read is that of the first listed push that holds the commits
+- The result read for what the update broke is that of the first listed push that holds the commits
   and whose job recorded a result of its own.
-  A later push is not read,
-  because every push adds other people's commits.
+  A later push is not blamed,
+  because every push adds other people's commits;
+  it is read only for whether a package is still red.
 - A package gets an issue when that result names it red
   and the last push from before the update did not.
   A package already red is never reported.

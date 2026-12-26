@@ -2,8 +2,9 @@
  Judging one update run's commits against one of GitHub's push checks: what was red in the last push before them, against
  what is red in the first push that holds them.
 
- The first push that holds them is asked and not the newest one, because every later push adds other people's commits,
- which the update would be blamed for.
+ The first push that holds them is asked for what the update broke and not the newest one, because every later push adds
+ other people's commits, which the update would be blamed for. The newest finished run with a record of the same check is
+ asked separately whether a package is still red, because only the newest record says what is left to do.
 
  @module
  */
