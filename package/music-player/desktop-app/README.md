@@ -1269,6 +1269,15 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    keystore retries and listing-time folder-lock attempts.
    `peakcache_keystore.rs` adapts Linux Secret Service,
    macOS Keychain and Windows DPAPI.
+   On macOS the legacy file-based Keychain ignores `kSecUseAuthenticationUIFail` for an item made by another ad-hoc signature,
+   so every quiet call holds `SecKeychainSetUserInteractionAllowed(false)` around the call and restores it afterwards.
+   The one automatic system ask the keystore notices design allows,
+   and the notice's Unlock button,
+   still read with UI allowed.
+   A refused quiet read is treated as an unreadable item (`Lost`),
+   not `NeedsYou`,
+   so a signature change measures again silently
+   and reseals without a dialog (see [`doc/troubleshooting/macos-legacy-keychain-quiet-read-prompts.md`](../../../doc/troubleshooting/macos-legacy-keychain-quiet-read-prompts.md)).
    The synchronous `CacheHandle` in `peakcache_handle.rs` is what the controller,
    sweep and restore workers call.
 - `src/keystore_notices.rs` and `src/keystore_notices_model.rs`:
