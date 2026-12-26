@@ -48,10 +48,10 @@ await describe({
       },
     },),
     it({
-      name: 'runs the dialog session for its prefix and for its check id, which also brings the wide session',
+      name: 'runs the dialog session for its prefix and its check id',
       fn: async ({ expect, }) => {
         expect(sessionsFor({ only: 'dialog', },),).toEqual(['dialog',],);
-        expect(sessionsFor({ only: 'browse/ctrl-shift-o', },),).toEqual(['wide', 'dialog',],);
+        expect(sessionsFor({ only: 'dialog/ctrl-shift-o', },),).toEqual(['dialog',],);
         expect(sessionsFor({ only: 'browse', },),).toEqual(['wide',],);
       },
     },),

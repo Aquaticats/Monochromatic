@@ -22,10 +22,9 @@
 export type SessionName = 'auto-play' | 'dialog' | 'memory' | 'merged' | 'music-folder-cache' | 'narrow' | 'quit' | 'states' | 'text-size' | 'visual' | 'wide';
 
 /**
- The group prefixes and exact ids that bring a session into a filtered run.
+ The group prefixes that bring a session into a filtered run.
  */
 export type SessionRule = {
-  readonly exact: readonly string[];
   readonly name: SessionName;
   readonly prefixes: readonly string[];
 };
@@ -59,7 +58,6 @@ export const SESSION_RULES: readonly SessionRule[] = [
       'lists',
       'layout',
     ],
-    exact: [],
   },
   {
     name: 'narrow',
@@ -68,53 +66,42 @@ export const SESSION_RULES: readonly SessionRule[] = [
       'editor-page',
       'click-through',
     ],
-    exact: [],
   },
-  // The dialog session also runs for its one check by exact id, while the prefix `browse` selects the wide session only.
   {
     name: 'dialog',
     prefixes: ['dialog',],
-    exact: ['browse/ctrl-shift-o',],
   },
   {
     name: 'auto-play',
     prefixes: ['auto-play',],
-    exact: [],
   },
   {
     name: 'text-size',
     prefixes: ['text-size',],
-    exact: [],
   },
   {
     name: 'memory',
     prefixes: ['memory',],
-    exact: [],
   },
   {
     name: 'quit',
     prefixes: ['quit',],
-    exact: [],
   },
   {
     name: 'states',
     prefixes: ['states',],
-    exact: [],
   },
   {
     name: 'visual',
     prefixes: ['visual',],
-    exact: [],
   },
   {
     name: 'music-folder-cache',
     prefixes: ['music-folder-cache',],
-    exact: [],
   },
   {
     name: 'merged',
     prefixes: ['merged',],
-    exact: [],
   },
 ];
 
@@ -140,8 +127,6 @@ export function sessionsFor(
   return SESSION_RULES
     .filter(function isNeeded(rule,): boolean {
       return (only === '')
-        || rule.exact
-          .includes(only,)
         || rule.prefixes
           .some(function startsWithPrefix(prefix,): boolean {
             return only.startsWith(prefix,);

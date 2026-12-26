@@ -149,7 +149,7 @@ export async function runDialogSession(context: RunContext,): Promise<void> {
   },);
   recorder.setGroup('dialog',);
   await recorder.check({
-    id: 'browse/ctrl-shift-o',
+    id: 'dialog/ctrl-shift-o',
     title: 'Ctrl+Shift+O opens the system folder dialog',
     body: async function ctrlShiftOOpensDialog(): Promise<string> {
       /**
