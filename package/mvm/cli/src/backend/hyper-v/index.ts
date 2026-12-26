@@ -252,12 +252,11 @@ export {
   windowsMachinePullFile,
   windowsMachinePushFile,
 } from './windows-machine-host.ts';
-export { hyperVScreenshot, } from './screenshot.ts';
 export {
-  decodeHyperVThumbnail,
-  HYPERV_SCREEN_HEADER_BYTES,
-  HYPERV_SCREEN_HEIGHT,
-  HYPERV_SCREEN_WIDTH,
+  hyperVScreenshot,
+  isWholePng,
+} from './screenshot.ts';
+export {
   hyperVScreenScript,
   parseHyperVScreenAnswer,
   type HyperVScreenAnswer,

@@ -1,11 +1,11 @@
 /**
- Reading the raw 16-bit thumbnail Hyper-V's management service returns for a
- machine's screen, its answer lines, and the PowerShell that asks for it.
+ Asking Hyper-V's management service for a machine's screen thumbnail, having
+ Windows PowerShell write its PNG with System.Drawing, and reading the script's
+ answer lines.
 
  @module
  */
 
-import type { ScreenPicture, } from '../../screen-png.ts';
 import { powerShellSingleQuoted, } from './maker-identity.ts';
 
 //region Values
@@ -14,171 +14,26 @@ import { powerShellSingleQuoted, } from './maker-identity.ts';
  Width of the thumbnail mvm asks Hyper-V for, matching the width of the one the
  Windows wait script already saved.
  */
-export const HYPERV_SCREEN_WIDTH = 1_024;
+const HYPERV_SCREEN_WIDTH = 1_024;
 
 /**
  Height of the thumbnail mvm asks Hyper-V for, matching the height of the one
  the Windows wait script already saved.
  */
-export const HYPERV_SCREEN_HEIGHT = 768;
+const HYPERV_SCREEN_HEIGHT = 768;
 
 /**
  Bytes Hyper-V puts before the thumbnail picture: four bytes the wait script
  already skips when it copies the picture into a bitmap.
  */
-export const HYPERV_SCREEN_HEADER_BYTES = 4;
+const HYPERV_SCREEN_HEADER_BYTES = 4;
 
 /**
  Bytes of one 16-bit RGB565 thumbnail pixel.
  */
 const THUMBNAIL_BYTES_PER_PIXEL = 2;
 
-/**
- Bits of red in one little-endian RGB565 pixel.
- */
-const RGB565_RED_BITS = 5;
-
-/**
- Bits of green in one little-endian RGB565 pixel.
- */
-const RGB565_GREEN_BITS = 6;
-
-/**
- Bits of blue in one little-endian RGB565 pixel.
- */
-const RGB565_BLUE_BITS = 5;
-
-/**
- Shift of the blue channel in one little-endian RGB565 pixel.
- */
-const RGB565_BLUE_SHIFT = 0;
-
-/**
- Shift of the green channel in one little-endian RGB565 pixel.
- */
-const RGB565_GREEN_SHIFT = RGB565_BLUE_BITS;
-
-/**
- Shift of the red channel in one little-endian RGB565 pixel.
- */
-const RGB565_RED_SHIFT = RGB565_BLUE_BITS + RGB565_GREEN_BITS;
-
-/**
- Mask of a five-bit channel.
- */
-const FIVE_BIT_MASK = 0x1F;
-
-/**
- Mask of a six-bit channel.
- */
-const SIX_BIT_MASK = 0x3F;
-
-/**
- Shift widening a five-bit channel to eight bits.
- */
-const FIVE_TO_EIGHT_SHIFT = 3;
-
-/**
- Shift widening a six-bit channel to eight bits.
- */
-const SIX_TO_EIGHT_SHIFT = 2;
-
-/**
- Complement shift spreading the high bits of a five-bit channel into the low
- bits of its eight-bit value.
- */
-const FIVE_BIT_REPLICATION_SHIFT = 2;
-
-/**
- Complement shift spreading the high bits of a six-bit channel into the low
- bits of its eight-bit value.
- */
-const SIX_BIT_REPLICATION_SHIFT = 4;
-
-/**
- Bytes of one RGB pixel written to the picture.
- */
-const RGB_CHANNELS = 3;
-
-/**
- Number of pixels in one thumbnail.
- */
-const PIXEL_COUNT = HYPERV_SCREEN_WIDTH * HYPERV_SCREEN_HEIGHT;
-
-/**
- Number of bytes in one RGB picture.
- */
-const RGB_BYTE_COUNT = PIXEL_COUNT * RGB_CHANNELS;
-
 //endregion Values
-
-//region Decoding
-
-/**
- Converts the raw 16-bit RGB565 thumbnail Hyper-V returned to the 8-bit RGB
- picture the shared PNG writer takes, skipping the four-byte header the
- management service puts before the picture.
-
- @param raw - file bytes the host script saved
-
- @returns width, height and RGB pixels
-
- @throws Error when the bytes are shorter than a complete thumbnail
-
- @example
- ```ts
- const picture = decodeHyperVThumbnail(raw);
- ```
- */
-export function decodeHyperVThumbnail(raw: Buffer,): ScreenPicture {
-  /**
-   Pixel bytes expected after the header.
-   */
-  const pixelBytes = PIXEL_COUNT * THUMBNAIL_BYTES_PER_PIXEL;
-  /**
-   Whole thumbnail length expected.
-   */
-  const expected = HYPERV_SCREEN_HEADER_BYTES + pixelBytes;
-  if (raw.length < expected) {
-    throw new Error(`the Hyper-V thumbnail holds ${String(raw.length,)} bytes, less than the ${String(expected,)} bytes of a ${String(HYPERV_SCREEN_WIDTH,)}x${String(HYPERV_SCREEN_HEIGHT,)} 16-bit picture`,);
-  }
-  /**
-   RGB pixels decoded so far.
-   */
-  const pixels = Buffer.alloc(RGB_BYTE_COUNT,);
-  for (let index = 0; index < PIXEL_COUNT; index += 1) {
-    /**
-     Little-endian RGB565 value of this pixel.
-     */
-    const value = raw.readUInt16LE(HYPERV_SCREEN_HEADER_BYTES + (index * THUMBNAIL_BYTES_PER_PIXEL),);
-    /**
-     Five-bit red channel.
-     */
-    const red = (value >> RGB565_RED_SHIFT) & FIVE_BIT_MASK;
-    /**
-     Six-bit green channel.
-     */
-    const green = (value >> RGB565_GREEN_SHIFT) & SIX_BIT_MASK;
-    /**
-     Five-bit blue channel.
-     */
-    const blue = (value >> RGB565_BLUE_SHIFT) & FIVE_BIT_MASK;
-    /**
-     Offset of this pixel in the RGB buffer.
-     */
-    const at = index * RGB_CHANNELS;
-    pixels[at] = (red << FIVE_TO_EIGHT_SHIFT) | (red >> FIVE_BIT_REPLICATION_SHIFT);
-    pixels[at + 1] = (green << SIX_TO_EIGHT_SHIFT) | (green >> SIX_BIT_REPLICATION_SHIFT);
-    pixels[at + 2] = (blue << FIVE_TO_EIGHT_SHIFT) | (blue >> FIVE_BIT_REPLICATION_SHIFT);
-  }
-  return {
-    height: HYPERV_SCREEN_HEIGHT,
-    pixels,
-    width: HYPERV_SCREEN_WIDTH,
-  };
-}
-
-//endregion Decoding
 
 //region Script and answer
 
@@ -187,14 +42,14 @@ export function decodeHyperVThumbnail(raw: Buffer,): ScreenPicture {
 
  @example
  ```ts
- parseHyperVScreenAnswer('SCREEN_RAW 1024 768\n'); // { kind: 'raw' }
+ parseHyperVScreenAnswer('SCREEN_PNG\n'); // { kind: 'png' }
  ```
  */
 export type HyperVScreenAnswer =
   | {
     readonly kind: 'gone';
   }
-    | { readonly kind: 'raw'; }
+    | { readonly kind: 'png'; }
     | {
       readonly kind: 'off';
       readonly state: string
@@ -209,13 +64,13 @@ export type HyperVScreenAnswer =
     };
 
 /**
- PowerShell that asks Hyper-V's management service for a machine's thumbnail and
- saves its raw bytes to a file in the machine's attempt folder, printing what it
+ PowerShell that asks Hyper-V's management service for a machine's thumbnail,
+ has Windows PowerShell write it as PNG with System.Drawing, and prints what it
  found instead when the machine is gone, off or gives no picture.
 
  @param machineId - Hyper-V identifier of the machine
 
- @param rawPath - file path the raw thumbnail is saved at on the host
+ @param pngPath - file path the PNG is saved at on the host
 
  @param width - thumbnail width to ask for
 
@@ -227,7 +82,7 @@ export type HyperVScreenAnswer =
  ```ts
  const script = hyperVScreenScript({
    machineId: 'abc',
-   rawPath: 'C:\\ProgramData\\mvm\\w\\screen.bin',
+   pngPath: 'C:\\ProgramData\\mvm\\w\\screen.png',
    width: 1024,
    height: 768,
  });
@@ -236,31 +91,46 @@ export type HyperVScreenAnswer =
 export function hyperVScreenScript({
   height = HYPERV_SCREEN_HEIGHT,
   machineId,
-  rawPath,
+  pngPath,
   width = HYPERV_SCREEN_WIDTH,
 }: {
   readonly height?: number;
   readonly machineId: string;
-  readonly rawPath: string;
+  readonly pngPath: string;
   readonly width?: number;
 },): string {
+  /**
+   Text width the script writes.
+   */
+  const widthText = String(width,);
+  /**
+   Text height the script writes.
+   */
+  const heightText = String(height,);
   return [
     '# mvm-hyper-v-screenshot',
     '$ErrorActionPreference = \'Stop\'',
     `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
-    `$mvmRaw = ${powerShellSingleQuoted(rawPath,)}`,
+    `$mvmPng = ${powerShellSingleQuoted(pngPath,)}`,
     '$mvmVm = Get-VM -Id $mvmId -ErrorAction SilentlyContinue',
     'if ($null -eq $mvmVm) { Write-Output \'SCREEN_GONE\'; exit 0 }',
     'if ($mvmVm.State -ne \'Running\') { Write-Output ("SCREEN_STATE " + $mvmVm.State); exit 0 }',
     'try {',
     String.raw`  $mvmCs = Get-WmiObject -Namespace root\virtualization\v2 -Class Msvm_ComputerSystem -Filter ("Name='" + $mvmId + "'") -ErrorAction Stop`,
     String.raw`  $mvmVsms = Get-WmiObject -Namespace root\virtualization\v2 -Class Msvm_VirtualSystemManagementService -ErrorAction Stop`,
-    `  $mvmThumb = $mvmVsms.GetVirtualSystemThumbnailImage($mvmCs, ${String(width,)}, ${String(height,)})`,
+    `  $mvmThumb = $mvmVsms.GetVirtualSystemThumbnailImage($mvmCs, ${widthText}, ${heightText})`,
     '  $mvmBytes = $null',
     '  if ($mvmThumb -is [byte[]]) { $mvmBytes = $mvmThumb } elseif ($null -ne $mvmThumb.ImageData) { $mvmBytes = $mvmThumb.ImageData } elseif ($null -ne $mvmThumb.ThumbnailImage) { $mvmBytes = $mvmThumb.ThumbnailImage }',
     '  if ($null -eq $mvmBytes) { throw \'the thumbnail call returned no picture\' }',
-    '  [System.IO.File]::WriteAllBytes($mvmRaw, [byte[]]$mvmBytes)',
-    `  Write-Output 'SCREEN_RAW ${String(width,)} ${String(height,)}'`,
+    '  Add-Type -AssemblyName System.Drawing',
+    `  $mvmBitmap = New-Object System.Drawing.Bitmap(${widthText}, ${heightText}, [System.Drawing.Imaging.PixelFormat]::Format16bppRgb565)`,
+    `  $mvmRect = New-Object System.Drawing.Rectangle(0, 0, ${widthText}, ${heightText})`,
+    '  $mvmData = $mvmBitmap.LockBits($mvmRect, [System.Drawing.Imaging.ImageLockMode]::WriteOnly, $mvmBitmap.PixelFormat)',
+    `  for ($mvmY = 0; $mvmY -lt ${heightText}; $mvmY += 1) { [System.Runtime.InteropServices.Marshal]::Copy([byte[]]$mvmBytes, ${String(HYPERV_SCREEN_HEADER_BYTES,)} + ($mvmY * ${widthText} * ${String(THUMBNAIL_BYTES_PER_PIXEL,)}), [IntPtr]::Add($mvmData.Scan0, $mvmY * $mvmData.Stride), ${widthText} * ${String(THUMBNAIL_BYTES_PER_PIXEL,)}) }`,
+    '  $mvmBitmap.UnlockBits($mvmData)',
+    '  $mvmBitmap.Save($mvmPng, [System.Drawing.Imaging.ImageFormat]::Png)',
+    '  $mvmBitmap.Dispose()',
+    '  Write-Output \'SCREEN_PNG\'',
     '} catch {',
     '  Write-Output ("SCREEN_ERROR " + $_.Exception.Message)',
     '}',
@@ -290,8 +160,8 @@ export function parseHyperVScreenAnswer(stdout: string,): HyperVScreenAnswer {
     const trimmed = line.trim();
     if (trimmed === 'SCREEN_GONE')
       return { kind: 'gone', };
-    if (trimmed.startsWith('SCREEN_RAW '))
-      return { kind: 'raw', };
+    if (trimmed === 'SCREEN_PNG')
+      return { kind: 'png', };
     if (trimmed.startsWith('SCREEN_STATE ')) {
       return {
         kind: 'off',

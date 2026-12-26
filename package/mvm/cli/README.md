@@ -221,9 +221,12 @@ its create omits the Default Switch and removes the adapter Hyper-V adds by defa
 and commands,
 file copies and pictures still travel through PowerShell Direct and Hyper-V's thumbnail.
 `screenshot` asks Hyper-V's management service for its raw 16-bit thumbnail,
-refuses a machine that is off,
-a thumbnail that is absent or a frame that is all black,
-and encodes the picture as PNG.
+has Windows PowerShell write it as PNG with `System.Drawing` on the Windows computer,
+brings the PNG over and checks its signature and end chunk,
+and refuses a machine that is gone,
+a machine that is off,
+and a Hyper-V answer with no picture.
+A black screen is saved like any other.
 A Linux machine still refuses `--network none`,
 naming the hv_sock socket and integration-services file-copy path the kept Ubuntu base lacks.
 The machine's attempt folder is named `windows-<name>` below mvm's folder,

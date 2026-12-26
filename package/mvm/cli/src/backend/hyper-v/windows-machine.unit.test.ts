@@ -65,20 +65,15 @@ process.env.XDG_CACHE_HOME = join(
 );
 
 const {
-  decodeHyperVThumbnail,
-  encodePng,
   HOST_ROOT_FOLDER_ENV,
   HOST_SCP_COMMAND_ENV,
   HOSTS_FILE_ENV,
   HYPERV_BASE_FOLDER_NAME,
-  HYPERV_SCREEN_HEADER_BYTES,
-  HYPERV_SCREEN_HEIGHT,
-  HYPERV_SCREEN_WIDTH,
   HYPERV_WINDOWS_DIRECT_TIMEOUT_ENV,
   hostNotesPath,
   hyperVBackend,
   hyperVScreenScript,
-  isAllBlack,
+  isWholePng,
   parseHyperVScreenAnswer,
   isWindowsMachineFolder,
   NOT_WINDOWS_EXEC_RESULT,
@@ -468,32 +463,33 @@ await describe({
       timeout: 60_000,
     },),
     it({
-      name: 'asks the Hyper-V management service for a raw 16-bit thumbnail and decodes it to RGB, refusing a short one',
+      name: 'asks the Hyper-V management service for a thumbnail, has Windows write the PNG with System.Drawing, and checks the PNG ends as a whole file',
       fn: async () => {
         const script = hyperVScreenScript({
           machineId: '11111111-2222-3333-4444-555555555555',
-          rawPath: String.raw`C:\ProgramData\mvm\win-1\screen.bin`,
+          pngPath: String.raw`C:\ProgramData\mvm\win-1\screen.png`,
         },);
         expect(script,).toContain('GetVirtualSystemThumbnailImage',);
+        expect(script,).toContain('Add-Type -AssemblyName System.Drawing',);
+        expect(script,).toContain('Format16bppRgb565',);
+        expect(script,).toContain('$mvmBitmap.Save($mvmPng, [System.Drawing.Imaging.ImageFormat]::Png)',);
         expect(script,).toContain('SCREEN_STATE',);
         expect(script,).toContain('Get-VM -Id $mvmId',);
-        expect(parseHyperVScreenAnswer('SCREEN_RAW 1024 768\n'),).toEqual({ kind: 'raw', },);
+        expect(parseHyperVScreenAnswer('SCREEN_PNG\n'),).toEqual({ kind: 'png', },);
         expect(parseHyperVScreenAnswer('SCREEN_STATE Off\n'),).toEqual({ kind: 'off', state: 'Off', },);
         expect(parseHyperVScreenAnswer('SCREEN_ERROR no picture\n'),).toEqual({ kind: 'error', reason: 'no picture', },);
         expect(parseHyperVScreenAnswer('SCREEN_GONE\n'),).toEqual({ kind: 'gone', },);
-        const raw = Buffer.alloc(
-          HYPERV_SCREEN_HEADER_BYTES
-            + (HYPERV_SCREEN_WIDTH * HYPERV_SCREEN_HEIGHT * 2),
-        );
-        raw.writeUInt16LE(0xF8_00, HYPERV_SCREEN_HEADER_BYTES,);
-        const picture = decodeHyperVThumbnail(raw,);
-        expect(picture.width,).toBe(HYPERV_SCREEN_WIDTH,);
-        expect(picture.height,).toBe(HYPERV_SCREEN_HEIGHT,);
-        expect([...picture.pixels.subarray(0, 3,),],).toEqual([255, 0, 0,],);
-        expect(isAllBlack(picture,),).toBe(false,);
-        const png = await encodePng(picture,);
-        expect([...png.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
-        expect(() => decodeHyperVThumbnail(Buffer.alloc(4,),),).toThrow('less than',);
+        /**
+         Signature and end chunk of a whole PNG, made-up bytes between them.
+         */
+        const whole = Buffer.concat([
+          Buffer.from('89504e470d0a1a0a', 'hex',),
+          Buffer.from('body', 'ascii',),
+          Buffer.from('0000000049454e44ae426082', 'hex',),
+        ],);
+        expect(isWholePng(whole,),).toBe(true,);
+        expect(isWholePng(Buffer.from('89504e470d0a1a0a', 'hex',),),).toBe(false,);
+        expect(isWholePng(Buffer.from('89504e470d0a1a0a62756479', 'hex',),),).toBe(false,);
       },
       timeout: 60_000,
     },),
@@ -790,7 +786,7 @@ await describe({
       timeout: 180_000,
     },),
     it({
-      name: 'saves a PNG of a running machine screen and refuses an off machine, a black frame and no picture',
+      name: 'saves a PNG of a running machine screen, saves a black frame like any other, and refuses an off machine, no picture and a file that is not a whole PNG',
       fn: async () => {
         const world = await worldOf({},);
         await withEnv(
@@ -811,17 +807,12 @@ await describe({
             expect(await hyperVBackend.screenshot?.({ file: target, name: 'win-shot', },),).toBe(target,);
             const png = await readFile(target,);
             expect([...png.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
-            const refused = join(world.root, 'refused.png',);
+            expect([...png.subarray(-12,),],).toEqual([0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,],);
             await world.setWorld({ screenMode: 'black', },);
-            let black: unknown;
-            try {
-              await hyperVBackend.screenshot?.({ file: refused, name: 'win-shot', },);
-            }
-            catch (error: unknown) {
-              black = error;
-            }
-            expect(String(black,),).toContain('all black',);
-            expect(await pathStands(refused,),).toBe(false,);
+            const blackTarget = join(world.root, 'win-shot-black.png',);
+            expect(await hyperVBackend.screenshot?.({ file: blackTarget, name: 'win-shot', },),).toBe(blackTarget,);
+            expect(await pathStands(blackTarget,),).toBe(true,);
+            const refused = join(world.root, 'refused.png',);
             await world.setWorld({ screenMode: 'no-picture', },);
             let noPicture: unknown;
             try {
@@ -832,6 +823,16 @@ await describe({
             }
             expect(String(noPicture,),).toContain('no thumbnail',);
             expect(String(noPicture,),).toContain('no display',);
+            expect(await pathStands(refused,),).toBe(false,);
+            await world.setWorld({ screenMode: 'truncated', },);
+            let truncated: unknown;
+            try {
+              await hyperVBackend.screenshot?.({ file: refused, name: 'win-shot', },);
+            }
+            catch (error: unknown) {
+              truncated = error;
+            }
+            expect(String(truncated,),).toContain('not a whole PNG',);
             expect(await pathStands(refused,),).toBe(false,);
             await world.setWorld({},);
             const vmFile = join(world.state, 'x13-win', 'hyperv-vms.json',);

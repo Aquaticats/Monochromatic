@@ -51,32 +51,29 @@ const SILENT_HOLD_MS = 86_400_000;
 const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
 
 /**
- Width of the stand-in Hyper-V thumbnail, matching the 1024 the mvm scripts ask
- for.
+ Signature a stand-in PNG begins with, the PNG format's own eight bytes.
  */
-const STAND_IN_SCREEN_WIDTH = 1_024;
+const STAND_IN_PNG_SIGNATURE = Buffer.from(
+  '89504e470d0a1a0a',
+  'hex',
+);
 
 /**
- Height of the stand-in Hyper-V thumbnail, matching the 768 the mvm scripts ask
- for.
+ Middle bytes of a stand-in whole PNG, made-up body that stands for the chunks
+ between the signature and the end chunk.
  */
-const STAND_IN_SCREEN_HEIGHT = 768;
+const STAND_IN_PNG_BODY = Buffer.from(
+  'stand-in screen png body',
+  'ascii',
+);
 
 /**
- Bytes the stand-in Hyper-V thumbnail puts before its 16-bit pixels.
+ End chunk a whole stand-in PNG ends with: zero-length IEND and its CRC.
  */
-const STAND_IN_SCREEN_HEADER_BYTES = 4;
-
-/**
- Bytes of one stand-in 16-bit RGB565 thumbnail pixel.
- */
-const STAND_IN_SCREEN_BYTES_PER_PIXEL = 2;
-
-/**
- One non-black stand-in pixel value, a made-up boundary value standing for a
- drawn frame rather than any real screen.
- */
-const STAND_IN_SCREEN_PIXEL = 0x00_1F;
+const STAND_IN_PNG_IEND = Buffer.from(
+  '0000000049454e44ae426082',
+  'hex',
+);
 
 /**
  Progress text a guest PowerShell writes to standard error when
@@ -2664,10 +2661,10 @@ async function runPowerShellScript({
       script,
     },);
     /**
-     Raw file path the script writes.
+     PNG file path the script writes.
      */
-    const rawPath = quotedAfter({
-      marker: '$mvmRaw = ',
+    const pngPath = quotedAfter({
+      marker: '$mvmPng = ',
       script,
     },);
     /**
@@ -2705,39 +2702,34 @@ async function runPowerShellScript({
       };
     }
     /**
-     Byte length of the raw stand-in thumbnail.
+     Whole stand-in PNG bytes, or only its signature when the world asks for a
+     truncated file; a black screen is a whole PNG with a zero body.
      */
-    const length = STAND_IN_SCREEN_HEADER_BYTES
-      + (STAND_IN_SCREEN_WIDTH * STAND_IN_SCREEN_HEIGHT
-        * STAND_IN_SCREEN_BYTES_PER_PIXEL);
-    /**
-     Raw stand-in thumbnail bytes.
-     */
-    const raw = Buffer.alloc(length,);
-    if (world.screenMode !== 'black') {
-      raw.writeUInt16LE(
-        STAND_IN_SCREEN_PIXEL,
-        STAND_IN_SCREEN_HEADER_BYTES,
-      );
-    }
+    const png = (world.screenMode === 'truncated')
+      ? STAND_IN_PNG_SIGNATURE
+      : Buffer.concat([
+        STAND_IN_PNG_SIGNATURE,
+        (world.screenMode === 'black') ? Buffer.alloc(STAND_IN_PNG_BODY.length,) : STAND_IN_PNG_BODY,
+        STAND_IN_PNG_IEND,
+      ],);
     await mkdir(
-      rawPath.slice(
+      pngPath.slice(
         0,
         Math.max(
-          rawPath.lastIndexOf('/',),
-          rawPath.lastIndexOf('\\',),
+          pngPath.lastIndexOf('/',),
+          pngPath.lastIndexOf('\\',),
         ),
       ),
       { recursive: true, },
     );
     await writeFile(
-      rawPath,
-      raw,
+      pngPath,
+      png,
     );
     return {
       status: 0,
       stderr: '',
-      stdout: `SCREEN_RAW ${String(STAND_IN_SCREEN_WIDTH,)} ${String(STAND_IN_SCREEN_HEIGHT,)}\n`,
+      stdout: 'SCREEN_PNG\n',
     };
   }
   if (script.includes('# mvm-windows-iso',)) {

@@ -2742,7 +2742,15 @@ the kept base has neither hv_sock nor the integration services' file copy.
   3.0 s,
   PNG 1024 x 768 8-bit RGB,
   11,800 bytes,
-  decoded from Hyper-V's raw 16-bit thumbnail.
+  written on the Windows computer earlier from Hyper-V's raw 16-bit thumbnail.
+  On 2026-12-26 the session measured Windows PowerShell 5.1 on x13-win writing
+  six RGB565 pixels through `System.Drawing` into a PNG whose pixels are those
+  the old decoder computed (0x1234 became 16,
+  69,
+  165),
+  so the script itself
+  writes the PNG there now and mvm only brings it over and checks its signature
+  and end chunk.
 - `create win-screen-no-net-l2 --vcpus 2 --memory 2`:
   21.2 s;
   `screenshot win-screen-no-net-l2 <local png>`:
@@ -2773,6 +2781,15 @@ the kept base has neither hv_sock nor the integration services' file copy.
   3.2 s,
   where the same destroy of a machine still in its first start took 56.6 s
   before the switch to `Stop-VM -TurnOff` recorded in the earlier measure above.
+- On 2026-12-26 with the PNG now written on the host by Windows PowerShell's
+  `System.Drawing`:
+  `create win-screen-no-net-pic --image windows --network none --vcpus 4 --memory 4`
+  took 32 s with no adapter;
+  `screenshot` took 3 s and brought a 1024 x 768 RGBA PNG of 9,056 bytes
+  whose signature and IEND end chunk were whole;
+  the picture showed a Windows logon window titled `C:\Windows\system32\LogonUI.exe`
+  with `Press Ctrl-Alt-Del to unlock` on a dark background;
+  `destroy` took 3 s and left no machine or note.
 - After all own machines were destroyed,
   the host held no `mvm-*` machine,
   no note in `notes`,
