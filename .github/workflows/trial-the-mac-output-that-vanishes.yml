@@ -36,6 +36,9 @@ jobs:
         say "system"; sw_vers; uname -m; id
         say "audio before"; system_profiler SPAudioDataType || true
         ls -la /Library/Audio/Plug-Ins/HAL || true
+        ls -la /System/Library/Audio/Plug-Ins/HAL || true
+        csrutil status || true
+        kextstat | grep -iE 'audio|virt' || true
         command -v brew && brew --version | head -2 || true
         sudo -n true && echo "sudo works" || echo "sudo needs a password"
 
@@ -124,20 +127,22 @@ jobs:
             free(devices);
         }
 
+        static NSString *audioKey(const char *name) { return [NSString stringWithUTF8String:name]; }
+
         static int createAggregate(NSString *name, NSString *uid, NSString *subuid, int empty) {
             NSMutableDictionary *subDevice = [NSMutableDictionary dictionary];
-            subDevice[(__bridge NSString *)kAudioSubDeviceUIDKey] = subuid;
-            subDevice[(__bridge NSString *)kAudioSubDeviceDriftCompensationKey] = @NO;
+            subDevice[audioKey(kAudioSubDeviceUIDKey)] = subuid;
+            subDevice[audioKey(kAudioSubDeviceDriftCompensationKey)] = @NO;
             NSArray *subDevices = @[ subDevice ];
             NSMutableDictionary *description = [NSMutableDictionary dictionary];
-            description[(__bridge NSString *)kAudioAggregateDeviceNameKey] = name;
-            description[(__bridge NSString *)kAudioAggregateDeviceUIDKey] = uid;
-            description[(__bridge NSString *)kAudioAggregateDeviceIsPrivateKey] = @NO;
-            description[(__bridge NSString *)kAudioAggregateDeviceIsStackedKey] = @NO;
+            description[audioKey(kAudioAggregateDeviceNameKey)] = name;
+            description[audioKey(kAudioAggregateDeviceUIDKey)] = uid;
+            description[audioKey(kAudioAggregateDeviceIsPrivateKey)] = @NO;
+            description[audioKey(kAudioAggregateDeviceIsStackedKey)] = @NO;
             if (!empty) {
-                description[(__bridge NSString *)kAudioAggregateDeviceSubDeviceListKey] = subDevices;
-                description[(__bridge NSString *)kAudioAggregateDeviceMainSubDeviceKey] = subuid;
-                description[(__bridge NSString *)kAudioAggregateDeviceClockDeviceKey] = subuid;
+                description[audioKey(kAudioAggregateDeviceSubDeviceListKey)] = subDevices;
+                description[audioKey(kAudioAggregateDeviceMainSubDeviceKey)] = subuid;
+                description[audioKey(kAudioAggregateDeviceClockDeviceKey)] = subuid;
             }
             AudioDeviceID created = 0;
             OSStatus status = AudioHardwareCreateAggregateDevice((__bridge CFDictionaryRef)description, &created);
@@ -184,6 +189,23 @@ jobs:
         "$PROBE" list || true
         "$PROBE" default || true
 
+        BUILTIN_UID="$("$PROBE" list | awk '/default=1/{for(i=1;i<=NF;i++) if($i ~ /^uid=/){sub(/^uid=/,"",$i); print $i; exit}}')"
+        echo "BUILTIN_UID='$BUILTIN_UID'"
+        say "create aggregate over built-in"
+        "$PROBE" create "Trial Builtin Aggregate" "com.monochromatic.trial.builtin" "$BUILTIN_UID" || true
+        sleep 1
+        "$PROBE" list || true
+        "$PROBE" default || true
+        say "set default to builtin aggregate"
+        "$PROBE" set-default "com.monochromatic.trial.builtin" || true
+        "$PROBE" default || true
+        sleep 1
+        say "destroy builtin aggregate while default"
+        "$PROBE" destroy "com.monochromatic.trial.builtin" || true
+        sleep 1
+        "$PROBE" list || true
+        "$PROBE" default || true
+
         say "install blackhole"
         export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
         brew install --cask blackhole-2ch 2>&1 || say "brew install failed"
@@ -205,6 +227,13 @@ jobs:
         sleep 4
         "$PROBE" list || true
         "$PROBE" default || true
+
+        say "uninstall blackhole"
+        brew uninstall --cask blackhole-2ch 2>&1 || say "brew uninstall failed"
+        sudo -n killall coreaudiod 2>/dev/null || killall coreaudiod 2>/dev/null || true
+        sleep 3
+        ls -la /Library/Audio/Plug-Ins/HAL || true
+        "$PROBE" list || true
 
         say "done"
     - name: Upload probe output
