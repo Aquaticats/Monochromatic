@@ -217,7 +217,7 @@ export function relayScript({
 
     public static int Run(string guestAddress, int guestPort)
     {
-        System.Net.Sockets.TcpListener listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 40000);
+        System.Net.Sockets.TcpListener listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
         listener.Start();
         int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
         int pid = System.Diagnostics.Process.GetCurrentProcess().Id;
@@ -1080,7 +1080,7 @@ export async function waitForHyperVSshReady({
     while ((Date.now() - waitStartedAt) < HYPER_V_SSH_READY_MILLISECONDS) {
       if ((deadlineMs !== undefined) && (Date.now() >= deadlineMs)) {
         await waitUntilGone();
-        throw new Error(`the machine did not answer SSH in time`,);
+        throw new Error(`the time given ran out before machine ${name} on host ${alias} answered SSH: the start had taken ${startSeconds()} s so far, and nothing is left`,);
       }
       /**
        What the host address lookup answered.
@@ -1099,7 +1099,7 @@ export async function waitForHyperVSshReady({
         lastReason = (error instanceof Error) ? error.message : String(error,);
       }
       if (lookup?.state === 'gone') {
-        throw new Error(`the machine did not answer SSH`,);
+        throw new Error(`machine ${name} on host ${alias} is gone before it answered SSH: the start had taken ${startSeconds()} s so far, and nothing is left`,);
       }
       if (lookup?.state === 'address')
         address = lookup.address;
@@ -1125,7 +1125,7 @@ export async function waitForHyperVSshReady({
           if (probe.exitCode === 0) {
             if ((deadlineMs !== undefined) && (Date.now() >= deadlineMs)) {
               await waitUntilGone();
-              throw new Error(`the machine did not answer SSH in time`,);
+              throw new Error(`the time given ran out before machine ${name} on host ${alias} answered SSH: the start had taken ${startSeconds()} s so far, and nothing is left`,);
             }
             rl.debug(`machine ${name} answered SSH after ${String(Date.now() - waitStartedAt,)} ms`,);
             return;
