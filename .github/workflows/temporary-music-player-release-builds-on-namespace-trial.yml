@@ -108,11 +108,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends podman crun fuse-overlayfs passt slirp4netns
 
-      - name: Give rootless podman its runtime folder
+      - name: Give rootless podman its runtime folder and a usable tun device
         shell: bash
         run: |
           sudo install --directory --owner=runner --group=runner --mode=0700 "/run/user/$UID"
           echo "XDG_RUNTIME_DIR=/run/user/$UID" >> "$GITHUB_ENV"
+          ls -l /dev/net/tun || true
+          sudo chmod 0666 /dev/net/tun || sudo mkdir --parents /dev/net
+          sudo test -c /dev/net/tun || sudo mknod /dev/net/tun c 10 200
+          sudo chmod 0666 /dev/net/tun
 
       - name: Build the native target
         uses: ./.github/actions/music-player-desktop
@@ -181,11 +185,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends podman crun fuse-overlayfs passt slirp4netns
 
-      - name: Give rootless podman its runtime folder
+      - name: Give rootless podman its runtime folder and a usable tun device
         shell: bash
         run: |
           sudo install --directory --owner=runner --group=runner --mode=0700 "/run/user/$UID"
           echo "XDG_RUNTIME_DIR=/run/user/$UID" >> "$GITHUB_ENV"
+          ls -l /dev/net/tun || true
+          sudo chmod 0666 /dev/net/tun || sudo mkdir --parents /dev/net
+          sudo test -c /dev/net/tun || sudo mknod /dev/net/tun c 10 200
+          sudo chmod 0666 /dev/net/tun
 
       - name: Build the native target
         uses: ./.github/actions/music-player-desktop
