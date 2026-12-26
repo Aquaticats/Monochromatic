@@ -161,6 +161,9 @@ pub struct UpdateReport {
     pub added: Vec<LockedVersion>,
     /// Findings that refused the update.
     pub problems: Vec<String>,
+    /// The two-line way back to an older release,
+    /// printed after the findings and not counted as one.
+    pub way_back: Option<String>,
     /// Findings reported without refusing,
     /// including set-asides.
     pub warnings: Vec<String>,
