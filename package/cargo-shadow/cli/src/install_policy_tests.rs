@@ -653,6 +653,21 @@ fn settings_with_trust_lockfile() -> Settings {
     return with_base;
 }
 
+/// The registry of the indirect fixtures:
+/// the dependency's given history,
+/// and one mature release of the crate above it.
+fn indirect_registry(dep_history: Vec<VersionRecord>) -> FakeRegistry {
+    return FakeRegistry {
+        histories: BTreeMap::from([
+            ("dep".to_string(), dep_history),
+            (
+                "outer".to_string(),
+                vec![record("1.0.0", OLD_ENOUGH, "7", "")],
+            ),
+        ]),
+    };
+}
+
 fn install_against_base(
     root: &Path,
     dirs: &[String],
@@ -693,7 +708,7 @@ fn a_frozen_refusal_names_the_trust_base_way_back_and_a_local_install_takes_it()
     let old: String = lock_with_indirect("1.0.0");
     let (root, base) = repository_with_base(&young, Some(&old));
     let dirs: Vec<String> = vec![CRATE_DIR.to_string()];
-    let registry: FakeRegistry = registry_of(vec![
+    let registry: FakeRegistry = indirect_registry(vec![
         record("1.0.0", OLD_ENOUGH, "7", ""),
         record("1.0.1", THREE_HOURS_AGO, "7", ""),
     ]);
@@ -755,7 +770,7 @@ fn a_base_commit_without_the_lockfile_still_sets_a_young_indirect_release_back()
     let old: String = lock_with_indirect("1.0.0");
     let (root, base) = repository_with_base(&young, None);
     let dirs: Vec<String> = vec![CRATE_DIR.to_string()];
-    let registry: FakeRegistry = registry_of(vec![
+    let registry: FakeRegistry = indirect_registry(vec![
         record("1.0.0", OLD_ENOUGH, "7", ""),
         record("1.0.1", THREE_HOURS_AGO, "7", ""),
     ]);
