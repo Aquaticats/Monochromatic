@@ -834,7 +834,7 @@ await describe({
           catch (error: unknown) {
             caught = error;
           }
-          expect((caught as Error).name,).toBe('AwsCallError',);
+          expect((caught as Error).name,).toBe('AwsUncertainError',);
           expect((caught as Error).message,).toBe('aws service-quotas list-service-quotas in us-east-1 did not finish before its 40ms deadline; set MVM_AWS_CALL_DEADLINE_MS to give it longer',);
         },);
       },
@@ -879,7 +879,7 @@ await describe({
           catch (error: unknown) {
             caught = error;
           }
-          expect((caught as Error).name,).toBe('AwsCallError',);
+          expect((caught as Error).name,).toBe('AwsUncertainError',);
           expect((caught as Error).message,).toContain('did not finish before its',);
         },);
       },
