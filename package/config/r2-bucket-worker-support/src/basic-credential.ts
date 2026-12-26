@@ -31,28 +31,28 @@ export type BasicCredentialResult =
      */
     readonly password: string;
   }
-  | {
-    /**
-     Discriminant: no header was sent.
-     */
-    readonly kind: 'absent';
-  }
-  | {
-    /**
-     Discriminant: the header names a scheme other than Basic.
-     */
-    readonly kind: 'other-scheme';
-  }
-  | {
-    /**
-     Discriminant: the credential is not base64.
-     */
-    readonly kind: 'not-base64';
-    /**
-     Why the decoder refused, which names no part of the header.
-     */
-    readonly reason: string;
-  };
+    | {
+      /**
+       Discriminant: no header was sent.
+       */
+      readonly kind: 'absent';
+    }
+    | {
+      /**
+       Discriminant: the header names a scheme other than Basic.
+       */
+      readonly kind: 'other-scheme';
+    }
+    | {
+      /**
+       Discriminant: the credential is not base64.
+       */
+      readonly kind: 'not-base64';
+      /**
+       Why the decoder refused, which names no part of the header.
+       */
+      readonly reason: string;
+    };
 
 /**
  Parameters for {@link parseBasicCredential}.
@@ -140,16 +140,16 @@ type Base64TextResult =
      */
     readonly text: string;
   }
-  | {
-    /**
-     Discriminant: the text is not base64.
-     */
-    readonly kind: 'refused';
-    /**
-     The decoder's own message, which names no part of the input.
-     */
-    readonly reason: string;
-  };
+    | {
+      /**
+       Discriminant: the text is not base64.
+       */
+      readonly kind: 'refused';
+      /**
+       The decoder's own message, which names no part of the input.
+       */
+      readonly reason: string;
+    };
 
 /**
  Parameters for {@link decodeBase64Text}.
