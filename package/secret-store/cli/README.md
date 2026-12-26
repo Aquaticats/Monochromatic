@@ -16,9 +16,8 @@ It needs Linux with systemd.
 # in any folder
 secret set GH_TOKEN      # asks for the value and does not show it
 secret rules             # opens your editor
-secret shell             # starts a shell with stand-ins
-gh pr list               # works as usual in there
-exit
+secret init              # gives every new terminal stand-ins
+gh pr list               # works as usual in a new terminal
 ```
 
 - `secret list` shows the names of your secrets and where each may go.
@@ -32,24 +31,40 @@ exit
 - `secret set NAME` asks for the value first.
   `sudo` comes after it,
   and with that you confirm the change.
+- Before `sudo` asks,
+  `secret` always says what you are about to allow.
+  A question without such a line does not come from `secret`.
 - For a value with several lines,
   type `secret set NAME < file`.
 
 ## In every terminal
 
-With one line in the settings of fish,
-every new terminal has stand-ins and you type programs as usual.
-
-```fish
-# ~/.config/fish/config.fish, below everything that changes PATH
-test -x /usr/local/bin/secret; and status is-interactive; and /usr/local/bin/secret init fish | source
+```sh
+# in any folder
+secret init
 ```
+
+It shows fish,
+bash and zsh,
+if they are on your computer,
+and you tick the ones that should have stand-ins in every new terminal.
+All of them are ticked at first,
+and one that you turned down stays without a tick.
+You then type programs as usual.
+The installation shows the same list.
+A tick adds one line at the end of the file that the shell reads,
+and taking the tick away removes it again.
+To see that line,
+type `secret init fish`.
 
 - Changed rules count from the next command on,
   also in terminals that are already open.
+  In bash it is the next prompt.
 - A rule with `inFolders` counts in these folders and in everything inside them.
   Its variables are there after `cd` into one,
   and gone after `cd` out of it.
+  In bash that counts from the next prompt,
+  and not yet in `cd project && program`.
 - A program that needs `secret run` is typed as usual too,
   if its rule names one path.
   fish cannot send such a program into the background with `&`.
@@ -65,7 +80,9 @@ test -x /usr/local/bin/secret; and status is-interactive; and /usr/local/bin/sec
   A firewall that asks about each program sees `/usr/local/bin/secret` for all of them.
 - The service stays for as long as such a terminal is open.
 
-bash and other shells have no such line yet and use `secret shell`.
+Any other shell can use `secret shell`.
+Where everything is there already,
+that says so and starts nothing.
 
 ## Seeing it in the prompt
 
@@ -267,7 +284,7 @@ That line has to stay below every other line that changes `PATH`.
 ```sh
 # in the folder with the program
 ./secret install         # asks for your password
-secret uninstall         # takes everything away but your secrets
+secret uninstall         # takes everything away but your secrets, also from the files of your shells
 ```
 
 - `~/.config/secret/` belongs to the administrator.

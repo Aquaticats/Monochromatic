@@ -11,6 +11,7 @@ import { randomUUID, } from 'node:crypto';
 import type { HostOs, } from './config.ts';
 import {
   folderOf,
+  hostFolderChildPath,
   hostRootFolder,
   posixQuote,
   powerShellQuote,
@@ -37,7 +38,10 @@ export function hostNotesFolderPath(os: HostOs,): string {
    Root folder of the host.
    */
   const root = hostRootFolder(os,);
-  return (os === 'macos') ? `${root}/notes` : `${root}\\notes`;
+  return hostFolderChildPath({
+    child: 'notes',
+    folder: root,
+  },);
 }
 
 /**
@@ -63,7 +67,10 @@ export function hostNotePath({
    Notes folder on the host.
    */
   const folder = hostNotesFolderPath(os,);
-  return (os === 'macos') ? `${folder}/${attempt}.json` : `${folder}\\${attempt}.json`;
+  return hostFolderChildPath({
+    child: `${attempt}.json`,
+    folder,
+  },);
 }
 
 //endregion Paths

@@ -4309,13 +4309,9 @@
         "kind": "store",
         "version": "7.3.3"
       },
-      "yuku-ast": {
+      "yuku": {
         "kind": "store",
-        "version": "0.19.0"
-      },
-      "yuku-parser": {
-        "kind": "store",
-        "version": "0.19.0"
+        "version": "0.30.2"
       }
     },
     "package/mutation-test/cli-cargo-mutants": {
@@ -4385,9 +4381,9 @@
         "kind": "store",
         "version": "3.0.0-2"
       },
-      "yuku-analyzer": {
+      "yuku": {
         "kind": "store",
-        "version": "0.19.0"
+        "version": "0.30.2"
       }
     },
     "package/mutation-test/cli.fixture": {

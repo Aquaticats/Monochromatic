@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T03:20-05:00.
+as of 2026-12-26T03:45-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -113,14 +113,14 @@ Being worked on:
 - **Changes of the CI programs land together**,
   because each landing of one sends the next run of `main` over every package,
   235 to 350 machine-minutes.
-- `perf/push-checks-the-test-compositor-is-built-once-for-each-version-of-its-source`:
-  every machine with window tests builds the nested compositor,
-  2 to 3.5 minutes each and four times in run 51897793452.
-  With a writer.
 - `perf/ide-app-its-tests-and-its-window-test-build-the-program-once`:
   25 minutes build the source navigator twice for 73 seconds of tests,
   in the longest job of a run over every crate.
   With a writer.
+
+Since 2026-12-26T03:33-05:00 window tests take the nested compositor from GitHub's cache,
+where each job built it for 2 to 3.5 minutes:
+one job took 138 seconds with it and 377 without.
 
 Since 2026-12-26T03:16-05:00 `mvm/cli` runs its tests in parts of about 165 seconds each,
 where they took 97 to 191 before,
@@ -249,24 +249,31 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51912606032 (commit of 2026-12-26T02:00-05:00),
-  which took 59 minutes from its first job to its last and 458 machine-minutes:
-  - `git-policy/cli`,
-    three tests of 3,359,
-    and `mvm/cli`,
-    one finding of Oxlint:
-    mended since 02:56.
+  by its run 51918901939 (commit of 2026-12-26T03:00-05:00).
+  It is the first that chose by what a push reaches:
+  5 packages for Oxlint,
+  18 for the TypeScript tests,
+  13 crates for Clippy and 12 for the Rust tests.
+  It took 34 minutes and 242 machine-minutes,
+  where the run before took 59 and 458;
+  54 of the 242 are the closure rule,
+  which went over every crate because a block of `monochromatic-lint.config.jsonc` got another name.
+  Red are:
+  - `music-player/desktop-app`:
+    35 descriptions missing in its new code (`rust/require-rustdoc`),
+    with its session,
+    and one test of the sound loop,
+    mended at 03:29.
+  - `git-policy/cli.container-tests`,
+    one finding of Clippy,
+    and `file-enforcer/core-rust`,
+    two files over the line limit.
+    With their session.
   - `system-monitor/core-rust`,
-    the test that one look at everything is quick:
-    500 ms on GitHub's machine where 100 are allowed.
-    Some of GitHub's machines have a drive of Amazon
-    that answers its temperature only once each 500 ms after two or three reads.
-    Mended since 94ad95fed06:
-    each sensor is read on a thread of its own,
-    a look waits at most 50 ms for all of them,
-    and the limit of the test stays
+    mended since 94ad95fed06:
+    some of GitHub's machines have a drive of Amazon that answers its temperature only once each 500 ms
     ([cause](../troubleshooting/amazon-local-disks-answer-one-temperature-read-every-half-second.md)).
-    A pass on a machine with such a drive is still to come.
+    A pass on such a machine is still to come.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,

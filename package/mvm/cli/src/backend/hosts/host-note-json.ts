@@ -26,7 +26,9 @@ export type HostNoteBase = {
   /**
    Folder mvm chose on the host for this attempt. A machine whose files lie in
    this folder is what the note names from the first moment, under Hyper-V too,
-   since New-VM has no notes parameter.
+   since New-VM has no notes parameter. The maker's script on the host writes
+   its own process number and start time into this folder as its first act,
+   because no maker process exists when the note is written.
    */
   readonly folder: string;
   /**

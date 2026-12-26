@@ -13,18 +13,21 @@ parser family across the repo beats per-package parser diversity.
 
 ## Adopted components
 
-- `yuku-parser` (npm,
-   native bindings):
-   ESTree/TS-ESTree parsing with UTF-16 span semantics,
-   probe-verified on astral characters.
-- `yuku-ast`:
-   structural walk (`walk`,
-   `WalkContext`),
-   node guards
-  (`is`),
+- `yuku` (npm,
+   native bindings,
+   WebAssembly where no binding loads):
+   `parse` for ESTree/TS-ESTree parsing with UTF-16 span semantics,
+   probe-verified on astral characters;
+   `walk` for structural traversal;
+   `Project` for the cross-file semantic model powering `@monochromatic-dev/mutation-test-cli-unused-export`.
+- `yuku/utils`:
+   node guards (`is`),
    used wherever repository code traverses parse output.
-- `yuku-analyzer`:
-   cross-file semantic model powering `@monochromatic-dev/mutation-test-cli-unused-export`.
+- Adopted as three packages,
+  `yuku-parser`,
+  `yuku-ast` and `yuku-analyzer`,
+  which upstream deprecated at 0.19.0 in favour of the single `yuku`.
+  Moved on 2026-12-26.
 - Catalog floors sit at `>=0.7.3` because 0.7.4 was younger than pnpm's `minimumReleaseAge` at adoption time;
   the range adopts newer versions as they age past the cutoff.
   See `doc/troubleshooting/pnpm-minimum-release-age-trust-lockfile.md`
@@ -42,31 +45,23 @@ parser family across the repo beats per-package parser diversity.
 
 ## Integration boundary
 
-- Repository code imports `yuku-parser`,
-  `yuku-ast`,
-  and `yuku-analyzer` through the pnpm catalog only.
-- The readonly-parameter lint rule's audited-call catalogue pins the shipped `yuku-ast` 0.7.3 bundle by sha256
-  (`package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/yuku-ast-package-effect-catalog.ts`);
-  version bumps fail the evidence validation loudly and force a re-audit,
-  the same contract the dot-prop and postcss audits use.
+- Repository code imports `yuku` and `yuku/utils` through the pnpm catalog only.
+- The two users are `package/mutation-test/cli` and `package/mutation-test/cli-unused-export`.
+  The readonly-parameter lint rule's audited-call catalogue for yuku went on 2026-07-23 (`2bf5f6bc5df`),
+  and the Git wrapper's trust validator on 2026-10-13 (`642b6d72cb9`).
 - `rolldown-plugin-dts` already depended on yuku before this adoption,
   so the build chain exercised the parser on every build regardless.
 
 ## Rollback
 
-Reverse the three adoption commits
-(mutation-test swap,
-git-policy swap,
-cli-unused-export addition),
-restore the oxc/acorn catalog entries,
-and drop the yuku audited-call catalogue;
+Replace `yuku` in its two users
+(the mutation-test parser and walker,
+and the unused-export semantic model)
+and drop its catalog entry;
 no other component depends on yuku directly.
 
 ## Revisit triggers
 
-- A yuku minor release removes the deprecated `yuku-parser` walk re-export;
-   repository code already imports walk from `yuku-ast`,
-  so only the audit catalogue digest needs re-pinning.
 - Yuku 1.0 or a security advisory on the native bindings warrants the
   full `choosing-technology` vet that adoption skipped.
 - `parse(source, { sourceType: 'script' })` accepted `export` syntax without diagnostics during probing;

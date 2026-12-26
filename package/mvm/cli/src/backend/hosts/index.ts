@@ -59,6 +59,7 @@ export {
 export {
   createHostFileExclusively,
   HOST_ROOT_FOLDER_ENV,
+  hostFolderChildPath,
   hostHoldPath,
   hostNotesPath,
   hostRootFolder,
@@ -140,18 +141,10 @@ export {
 /**
  The Hyper-V host backend.
  */
-/**
- The Hyper-V host backend.
- */
-/**
- The Hyper-V host backend.
- */
 export const hyperVBackend: Backend = hostBackend({ backend: 'hyper-v', },);
-/**
- The Windows Sandbox host backend.
- */
-/**
- The Windows Sandbox host backend.
- */
-export const windowsSandboxBackend: Backend = hostBackend({ backend: 'windows-sandbox', },);
 export { parser, } from '../../index-parsers.ts';
+export * from '../hyper-v/index.ts';
+export {
+  windowsSandboxBackend,
+} from '../windows-sandbox/index.ts';
+export * from '../windows-sandbox/index.ts';
