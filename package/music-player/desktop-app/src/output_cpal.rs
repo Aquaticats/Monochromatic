@@ -195,16 +195,15 @@ use monochromatic_sound_engine::MeterSnapshot;
 ///     `SoundThreadTask` is one stream callback thread's Windows MMCSS request state:
 ///     whether it asked,
 ///     and the task handle when Windows accepted it.
-///     Its sibling on macOS is the same type with a no-op request,
-///     because CoreAudio already supplies the real-time render thread.
 /// Why:
-///     Each newly opened stream makes its callback thread ask Windows once for sound scheduling,
+///     Each newly opened Windows stream makes its callback thread ask Windows once for sound scheduling,
 ///     and holds the task until that thread ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { SoundThreadTask } from "./soundOutputThreadPriority";
 /// ```
+#[cfg(target_os = "windows")]
 use crate::sound_output_thread_priority::SoundThreadTask;
 
 /// What:
@@ -587,6 +586,7 @@ impl Output {
         // ```ts
         // let soundThreadTask = SoundThreadTask.notAsked();
         // ```
+        #[cfg(target_os = "windows")]
         let mut sound_thread_task = SoundThreadTask::not_asked();
 
         // What:     `let stream = self.device.build_output_stream(config, move |data, _| { ... }, move |err| { ... }, None).map_err(...)?;`.
@@ -639,6 +639,7 @@ impl Output {
                     // ```ts
                     // soundThreadTask.askOnceOnThisThread();
                     // ```
+                    #[cfg(target_os = "windows")]
                     sound_thread_task.ask_once_on_this_thread();
 
                     // What:     `let is_playing = playing.load(Ordering::Relaxed);`.

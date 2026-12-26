@@ -1,4 +1,4 @@
-//! Scheduling priority for the sound output callback thread.
+//! Scheduling priority for the Windows sound output callback thread.
 //!  On Windows the thread cpal creates to hand samples to WASAPI asks Windows'
 //!  Multimedia Class Scheduler Service (MMCSS) for the "Pro Audio" task once,
 //!  on the callback thread itself.
@@ -6,15 +6,6 @@
 //!  When Windows refuses,
 //!  one line is logged and the thread keeps the normal priority it had.
 //!  Playback never fails because of the request.
-//!  On every other system this module does nothing:
-//!  macOS gets its real-time render thread from CoreAudio,
-//!  and Linux uses PipeWire's own real-time loop.
-//!
-//! Mental model for a TypeScript reader:
-//!  there is no TS equivalent.
-//!  This is a request to the operating system's scheduler,
-//!  made from the callback thread,
-//!  that changes how Windows schedules that one thread while the stream plays.
 
 /// Import the wide-string literal macro.
 /// What:
@@ -65,74 +56,37 @@ use windows::Win32::System::Threading::{
 };
 
 /// What:
-///     `struct PriorityOutcome` is what the callback thread does with Windows' answer
-///     to its request for MMCSS scheduling.
-///     `line` is the one log line to write,
-///     or `None` when Windows accepted;
-///     `held` says whether the thread keeps the MMCSS task.
+///     `fn refusal_line(code: u32) -> String` makes the one log line for a refusal by Windows.
+///     `code` is the unsigned 32-bit Windows error value (`HRESULT`);
+///     `u32` lets it print as one unsigned hexadecimal word,
+///     and `u64` would add unused width.
 /// Why:
-///     Keeping the decision here lets a test show that a refusal leaves one log line
-///     and never stops the song;
-///     the callback only carries the decision out.
+///     A refusal must leave exactly one log line naming the code and saying the sound keeps ordinary priority;
+///     keeping the text separate lets a test check it without a sound device or Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PriorityOutcome = { held: boolean; line?: string };
+/// function refusalLine(code: number): string {
+///   return `Windows refused the sound thread's priority (HRESULT ${toHex(code)}); the sound plays at the normal priority`;
+/// }
 /// ```
-#[derive(Debug, PartialEq, Eq)]
-pub struct PriorityOutcome {
-    /// The one line to log when Windows refused,
-    /// or none when it accepted.
-    pub line: Option<String>,
-    /// Whether Windows held the thread in the task,
-    /// so the handle must be kept and later reverted.
-    pub held: bool,
-}
-
-/// What:
-///     `fn what_the_answer_leaves(answer: Result<(), u32>) -> PriorityOutcome`
-///     decides what to do with Windows' answer to the priority request.
-///     `Ok(())` means Windows accepted;
-///     `Err(code)` carries the unsigned 32-bit
-///     Windows error value (`HRESULT`) as the bit pattern of `i32` and `windows_core::HRESULT`'s inner field.
-///     `u32` is used here rather than `i32` so the code prints as one unsigned hexadecimal word;
-///     `u64` would add unused width.
-/// Why:
-///     A refusal must leave exactly one log line and ordinary priority while the song plays on;
-///     this pure rule is tested without a sound device or Windows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function whatTheAnswerLeaves(answer: { ok: true } | { ok: false; code: number }): PriorityOutcome { ... }
-/// ```
-pub fn what_the_answer_leaves(answer: Result<(), u32>) -> PriorityOutcome {
-    // What:     `match answer` selects the two variants of `Result`.
-    //           `Ok(())` is Windows' acceptance, `Err(code)` its refusal with the numeric error.
-    // Why:      Acceptance needs no line; a refusal names the code in its one line.
+fn refusal_line(code: u32) -> String {
+    // What:     `format!(...)` builds the text with `{code:#010x}` as a zero-padded `0x` hexadecimal word.
+    // Why:      The one line names the HRESULT and tells the reader the song still plays at normal priority.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (answer.ok) return { held: true };
-    // return { held: false, line: `...${answer.code}...` };
+    // return `Windows refused ... ${hex} ... normal priority`;
     // ```
-    return match answer {
-        Ok(()) => PriorityOutcome {
-            line: None,
-            held: true,
-        },
-        Err(code) => PriorityOutcome {
-            line: Some(format!(
-                "Windows refused the sound thread's priority (HRESULT {code:#010x}); the sound plays at the normal priority"
-            )),
-            held: false,
-        },
-    };
+    return format!(
+        "Windows refused the sound thread's priority (HRESULT {code:#010x}); the sound plays at the normal priority"
+    );
 }
 
 /// What:
 ///     `fn ask_windows_for_sound_scheduling() -> Result<HANDLE, u32>` asks Windows'
 ///     Multimedia Class Scheduler Service for the "Pro Audio" task on the calling thread.
-///     `Err` carries the Windows error value as unsigned 32-bit hexadecimal input for `what_the_answer_leaves`.
+///     `Err` carries the Windows error value as unsigned 32-bit hexadecimal input for `refusal_line`.
 /// Why:
 ///     The sound callback thread names its work to Windows so MMCSS schedules it for audio;
 ///     the "Pro Audio" task has the High scheduling category Windows reserves for sound work.
@@ -190,7 +144,6 @@ fn ask_windows_for_sound_scheduling() -> Result<HANDLE, u32> {
 ///     `struct SoundThreadTask` remembers,
 ///     for one sound stream's callback thread,
 ///     whether the MMCSS request was made and the task handle Windows returned.
-///     On systems without Windows it has no fields and the request is a no-op.
 /// Why:
 ///     Each opened stream gets a fresh callback closure on its own cpal thread,
 ///     so each new thread asks once and reverts on that thread when cpal drops the closure.
@@ -199,14 +152,13 @@ fn ask_windows_for_sound_scheduling() -> Result<HANDLE, u32> {
 /// ```ts
 /// class SoundThreadTask { asked = false; task: Handle | null = null; }
 /// ```
-pub struct SoundThreadTask {
+#[cfg(windows)]
+pub(crate) struct SoundThreadTask {
     /// Whether this callback thread already asked,
     /// so a refusal is not logged on every callback.
-    #[cfg(windows)]
     asked: bool,
     /// The MMCSS task handle while Windows holds the thread,
     /// or `None` before asking or after refusal.
-    #[cfg(windows)]
     task: Option<HANDLE>,
 }
 
@@ -218,7 +170,7 @@ unsafe impl Send for SoundThreadTask {}
 /// What:
 ///     `impl SoundThreadTask` gives the callback thread its one-time request.
 /// Why:
-///     `output_cpal.rs` creates one before each stream's callback closure and calls it inside that closure.
+///     `output_cpal.rs` creates one before each Windows stream's callback closure and calls it inside that closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,7 +187,7 @@ impl SoundThreadTask {
     /// ```ts
     /// function notAsked(): SoundThreadTask { return { asked: false, task: null }; }
     /// ```
-    pub fn not_asked() -> SoundThreadTask {
+    pub(crate) fn not_asked() -> SoundThreadTask {
         // What:     `SoundThreadTask { asked: false, task: None }` is the state before the first callback.
         //           `None` is the "no task handle yet" variant of `Option`.
         // Why:      No request is made until the callback thread runs, because the request names the calling thread.
@@ -267,12 +219,11 @@ impl SoundThreadTask {
     ///   if (this.asked) return;
     ///   this.asked = true;
     ///   const answer = askWindows();
-    ///   const outcome = whatTheAnswerLeaves(answer);
-    ///   if (outcome.line) log.warn(outcome.line);
-    ///   if (outcome.held) this.task = answer.handle;
+    ///   if (answer.ok) this.task = answer.handle;
+    ///   else log.warn(refusalLine(answer.code));
     /// }
     /// ```
-    pub fn ask_once_on_this_thread(&mut self) {
+    pub(crate) fn ask_once_on_this_thread(&mut self) {
         // What:     `if self.asked { return; }`. Once this callback thread asked, later callbacks do nothing.
         // Why:      One request per stream thread, as the README states; no repeated log lines or calls.
         //
@@ -291,51 +242,36 @@ impl SoundThreadTask {
         // this.asked = true;
         // ```
         self.asked = true;
-        // What:     `let answer = ask_windows_for_sound_scheduling();` calls Windows on this callback thread.
-        // Why:      MMCSS associates the calling thread; calling from anywhere else would boost the wrong thread.
+        // What:     `match ask_windows_for_sound_scheduling()` turns the two answers into actions here:
+        //           `Ok(handle)` keeps the task handle, `Err(code)` logs the one refusal line.
+        // Why:      The match is the whole decision; acceptance and refusal both let playback continue.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const answer = askWindowsForSoundScheduling();
+        // if (answer.ok) this.task = answer.handle;
+        // else log.warn(refusalLine(answer.code));
         // ```
-        let answer = ask_windows_for_sound_scheduling();
-        // What:     `match answer` produces the plain `Result<(), u32>` the decision rule takes.
-        //           `Ok(_)` discards the handle; the handle itself stays in `answer` to be stored below.
-        // Why:      The decision rule deals in acceptance or a refusal code, not the raw handle.
-        // Gotcha:   `HANDLE` and `u32` are `Copy`, so `answer` can still be matched after this borrow-like use.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const outcome = whatTheAnswerLeaves(answer.ok ? { ok: true } : { ok: false, code: answer.error });
-        // ```
-        let outcome = match answer {
-            Ok(_) => what_the_answer_leaves(Ok(())),
-            Err(code) => what_the_answer_leaves(Err(code)),
-        };
-        // What:     `if let Some(line) = outcome.line { tracing::warn!("{line}"); }`.
-        //           `Some(line)` is the lone log line of a refusal; `tracing::warn!` writes it at warning level,
-        //           one log event, so it stays one line.
-        // Why:      The person's log shows why the thread kept ordinary priority, and acceptance logs nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (outcome.line !== undefined) logger.warn(outcome.line);
-        // ```
-        if let Some(line) = outcome.line {
-            tracing::warn!("{line}");
-        }
-        // What:     `if outcome.held { if let Ok(handle) = answer { self.task = Some(handle); } }`.
-        //           `Some(handle)` stores the task handle so `Drop` can revert it on this thread;
-        //           `if let Ok` unwraps the success variant of `Result`.
-        // Why:      Only an accepted request has a task to revert; a refusal leaves the thread at ordinary priority.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (outcome.held && answer.ok) this.task = answer.handle;
-        // ```
-        if outcome.held {
-            if let Ok(handle) = answer {
-                self.task = Some(handle);
+        match ask_windows_for_sound_scheduling() {
+            // What:     `Ok(handle)` stores the task handle so `Drop` can revert it on this thread.
+            // Why:      Only an accepted request has a task to revert; a refusal leaves the thread at ordinary priority.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.task = answer.handle;
+            // ```
+            Ok(handle) => self.task = Some(handle),
+            // What:     `Err(code)` formats the refusal line with `refusal_line` and writes it once at warning level.
+            //           `tracing::warn!` writes one log event, so it stays one line.
+            // Why:      The person's log shows why the thread kept ordinary priority.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // log.warn(refusalLine(answer.code));
+            // ```
+            Err(code) => {
+                let line = refusal_line(code);
+                tracing::warn!("{line}");
             }
         }
     }
@@ -398,58 +334,10 @@ impl Drop for SoundThreadTask {
     }
 }
 
-/// What:
-///     `impl SoundThreadTask` on systems without Windows keeps the same two methods as no-ops.
-/// Why:
-///     `output_cpal.rs` is shared by macOS and Windows;
-///     macOS gets real-time scheduling from CoreAudio
-///     and needs no request of ours.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SoundThreadTask { askOnceOnThisThread(): void {} }
-/// ```
-#[cfg(not(windows))]
-impl SoundThreadTask {
-    /// What:
-    ///     `fn not_asked() -> SoundThreadTask` makes the empty state used on macOS.
-    /// Why:
-    ///     The shared callback code needs the same constructor on every non-Linux target.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function notAsked(): SoundThreadTask { return new SoundThreadTask(); }
-    /// ```
-    pub fn not_asked() -> SoundThreadTask {
-        // What:     `SoundThreadTask {}` is the empty state of a system with no request to make.
-        // Why:      Keeps the callback code identical to Windows without compiling Windows calls here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return new SoundThreadTask();
-        // ```
-        return SoundThreadTask {};
-    }
-
-    /// What:
-    ///     `fn ask_once_on_this_thread(&mut self)` does nothing on systems without Windows.
-    /// Why:
-    ///     CoreAudio on macOS already supplies a real-time render thread,
-    ///     so there is no request to make.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// askOnceOnThisThread(): void {}
-    /// ```
-    pub fn ask_once_on_this_thread(&mut self) {
-        // No Windows MMCSS here; the operating system's audio engine owns the thread's scheduling.
-    }
-}
-
-/// Unit tests of `sound_output_thread_priority`,
+/// Unit tests of the refusal line,
 /// in the sidecar file `sound_output_thread_priority_tests.rs`.
 /// Role of the module:
-/// scheduling priority for the sound output callback thread.
+/// scheduling priority for the Windows sound output callback thread.
 #[cfg(test)]
 #[path = "sound_output_thread_priority_tests.rs"]
 mod tests;

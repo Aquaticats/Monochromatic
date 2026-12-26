@@ -307,17 +307,18 @@ mod controller_lost_output;
 pub mod thread_priority;
 
 /// What:
-///      `pub mod sound_output_thread_priority;` holds the Windows MMCSS request for the cpal output callback thread (`src/sound_output_thread_priority.rs`).
+///      `#[cfg(any(windows, test))] mod sound_output_thread_priority;` holds the Windows MMCSS request for the cpal output callback thread (`src/sound_output_thread_priority.rs`).
 /// Why:
 ///       The callback thread asks Windows once for the scheduling Windows gives sound work,
 ///  and a refusal leaves one log line and keeps the song playing.
-///  macOS and the Linux PipeWire path need no request from us.
+///       Its refusal text is pure logic and unit-tested without Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as soundOutputThreadPriority from "./soundOutputThreadPriority";
+/// import * as soundOutputThreadPriority from "./soundOutputThreadPriority";
 /// ```
-pub mod sound_output_thread_priority;
+#[cfg(any(windows, test))]
+mod sound_output_thread_priority;
 
 /// What:
 ///      `pub mod playback;` the device-free playback helpers (`src/playback.rs`):
