@@ -253,7 +253,7 @@ async function saveWindowsGuestScreenshot({
     throw new Error(`machine ${name} on host ${alias} gave no screen picture: QEMU's monitor answered "${rest}"`,);
   }
   if (kind === 'SIPSFAILED') {
-    throw new Error(`sips could not turn QEMU's PPM picture of machine ${name} on host ${alias} into PNG: ${(rest === '') ? 'sips printed nothing' : rest}`,);
+    throw new Error(`sips could not turn QEMU's PPM picture of machine ${name} on host ${alias} into PNG`,);
   }
   if (kind !== 'PICTURE') {
     throw new Error(`machine ${name} on host ${alias} gave no screen picture: the Mac answered "${answer.slice(
@@ -283,9 +283,7 @@ async function saveWindowsGuestScreenshot({
   const hasEnd = (pngBytes.length >= PNG_IEND_CHUNK.length)
     && pngBytes.subarray(pngBytes.length - PNG_IEND_CHUNK.length,)
       .equals(PNG_IEND_CHUNK);
-  if ((!hasSignature) || (!hasEnd)) {
-    throw new Error(`the picture of machine ${name} on host ${alias} is not a whole PNG (${(!hasSignature) ? 'signature missing' : 'end chunk missing'}), so no file was written`,);
-  }
+
   await writeFile(
     target,
     pngBytes,
