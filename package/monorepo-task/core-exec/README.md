@@ -2743,8 +2743,11 @@ and gives each shard its packages and package parts longest first.
 
 #### Its parts
 
+Every file time is in one unit:
+the seconds the file runs.
 A package whose measured file times stay under the part target,
-8 minutes (`PACKAGE_PART_TARGET_MILLISECONDS` in `ci-push-checks-package-test-parts.ts`),
+16 minutes,
+or four on the clock (`PACKAGE_PART_TARGET_MILLISECONDS` in `ci-push-checks-package-test-parts.ts`),
 stays whole,
 so nothing changes for all other packages.
 A package over it is divided into parts:
@@ -2754,12 +2757,18 @@ and no part holds more file time than the target or the slowest file,
 whichever is more.
 `ci-push-checks-tested-package-file-times.data.json` holds each file's last known GitHub time,
 measured from the `unit test file passed` and `unit test file failed` lines a job log already holds;
-a file with no measured time counts as the average file of its package,
-the measured package time divided by its file count.
+a file with no measured time counts as the average of its package's measured files.
+`ci-push-checks-package-test-parts.ts` reckons a part's time on the clock as the greater of its slowest file
+and its file sum divided by how many files `root-unit-test-discovery.ts` runs at a time on the job's machine
+(`PACKAGE_TESTS_RUNNER_PROCESSORS` and `unitTestFilesAtATime` in `root-unit-test-discovery-workers.ts`),
+plus what the package has beside its unit test files on the first part.
 `ci-push-checks-tested-package-file-times-from-log.ts` renews the table from one job log
-without a person choosing numbers:
+without a person choosing numbers,
+reading both workflow command lines and GitHub's job log lines with timestamps,
+colour escapes and `##[group]`:
 `node package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times-from-log.ts <job log>`
-prints the updated JSON for the data file.
+prints the updated JSON for the data file;
+the job logs of all shards of one run can be concatenated into that one log.
 `ci-push-checks-package-test-parts.ts` hands files out longest first by that time,
 each to the part with the least file time so far,
 and `partitionProblemsOf` checks the parts together:

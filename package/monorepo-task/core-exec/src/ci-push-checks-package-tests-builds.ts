@@ -6,7 +6,10 @@
  @module
  */
 
-import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
+import {
+  addressOf,
+  type BuildTarget,
+} from './ci-push-checks-build-targets.ts';
 import type {
   OxlintProgramAnswer,
   OxlintTaskRunner,
@@ -365,6 +368,62 @@ export async function buildLayoutOf({
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return layout;
+}
+
+/**
+ The folders of the package build targets a package's `test.unit` task declares it runs after, except its own.
+
+ A part of a package runs selected files through the shared unit files target, which does not declare the package's own
+ test dependencies. Those builds are run once per shard before a package's parts, so every part sees what the whole
+ `test.unit` task would have built.
+
+ @param folder - the package folder
+
+ @param targets - the targets of the package's `BUILD` file
+
+ @returns the dependency folders whose build target the unit tests declare, sorted and once each
+
+ @example
+ ```ts
+ unitTestBuildFoldersOf({ folder: 'package/a/core', targets: targetsIn(buildText) });
+ ```
+ */
+export function unitTestBuildFoldersOf({
+  folder,
+  targets,
+}: {
+  readonly folder: string;
+  readonly targets: ReadonlyMap<string, BuildTarget>;
+},): readonly string[] {
+  /**
+   The package's unit test target, when it declares one.
+   */
+  const unitTest = targets.get(UNIT_TEST_TARGET,);
+  if (unitTest === undefined) return [];
+  /**
+   The folders whose build targets its unit test target declares.
+   */
+  const folders = new Set<string>();
+  for (const dependency of unitTest.dependencies) {
+    /**
+     The dependency's folder and target name.
+     */
+    const address = addressOf({
+      from: folder,
+      address: dependency,
+    },);
+    if (address.name !== 'build') continue;
+    if (address.folder === '') continue;
+    if (address.folder === folder) continue;
+    folders.add(address.folder,);
+  }
+  return [...folders,]
+    .toSorted(function byPath(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
 }
 
 //endregion Planning the builds
