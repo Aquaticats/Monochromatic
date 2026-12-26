@@ -6,8 +6,12 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import {
+  GCLOUD_COMMAND_ENV,
+  gcloudCommand,
+} from './config.ts';
+import { IAP_TUNNEL_PORT, } from './iap-tunnel-protocol.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
-import { gcloudCommand, } from './config.ts';
 import { gcloudOpenSshOptionTokens, } from './ssh-arguments.ts';
 import {
   gcloudKnownHostsPath,
@@ -94,23 +98,45 @@ function tunnelOptions({
   readonly name: string;
 },): readonly string[] {
   /**
-   The tunnel's command, each word quoted for the shell OpenSSH runs it with.
+   Whether this run stands in for gcloud through MVM_GCLOUD_COMMAND, where the
+   stand-in tunnel is the only tunnel a test has.
+   */
+  const gcloudIsStandIn = ((process.env[GCLOUD_COMMAND_ENV] ?? '') !== '');
+  /**
+   The tunnel's command: mvm's own WebSocket tunnel, which falls back to gcloud
+   on one line when it cannot open, or gcloud itself when a stand-in `gcloud`
+   is named, each word quoted for the shell OpenSSH runs it with.
    */
   const quoted = shellLineFromWords({
     osFamily: 'linux',
-    words: [
-      ...gcloudCommand(),
-      'compute',
-      'start-iap-tunnel',
-      `${VM_PREFIX}${name}`,
-      '22',
-      '--listen-on-stdin',
-      `--zone=${target.machine
-        .zone}`,
-      ...target.project
-        .projectArgs,
-      '--verbosity=warning',
-    ],
+    words: gcloudIsStandIn
+      ? [
+        ...gcloudCommand(),
+        'compute',
+        'start-iap-tunnel',
+        `${VM_PREFIX}${name}`,
+        String(IAP_TUNNEL_PORT,),
+        '--listen-on-stdin',
+        `--zone=${target.machine
+          .zone}`,
+        ...target.project
+          .projectArgs,
+        '--verbosity=warning',
+      ]
+      : [
+        process.execPath,
+        ...process.argv.slice(
+          1,
+          2,
+        ),
+        '--internal-iap-tunnel',
+        target.project
+          .id,
+        target.machine
+          .zone,
+        `${VM_PREFIX}${name}`,
+        String(IAP_TUNNEL_PORT,),
+      ],
   },);
   /**
    The command with each `%` doubled, so OpenSSH expands nothing in it.

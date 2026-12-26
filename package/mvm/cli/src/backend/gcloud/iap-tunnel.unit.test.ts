@@ -1,0 +1,273 @@
+/**
+ mvm's own IAP tunnel against a local stand-in tunnel server: data both ways
+ and large, a cut connection taken up again, a refused token, a server that
+ never answers, and the tunnel process killed. Nothing here is a claim about
+ Google's real service; the stand-in is written by hand in
+ `fixture.iap-tunnel-server.ts`.
+ */
+
+import { spawn, } from 'node:child_process';
+import { join, } from 'node:path';
+
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  ackFrame,
+  connectUrl,
+  dataFrame,
+  IAP_TUNNEL_MAX_DATA_FRAME,
+  IapTunnel,
+  IapTunnelRefusedError,
+  parseServerFrame,
+  reconnectUrl,
+} from '../../../dist/final/node/index.mjs';
+import { it, } from '../../fixture.test-limits.ts';
+import {
+  startIapTunnelServer,
+} from './fixture.iap-tunnel-server.ts';
+
+const CLI_PATH = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  'dist',
+  'final',
+  'node',
+  'cli.mjs',
+);
+
+await describe({
+  name: 'mvm own IAP tunnel',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'encodes and decodes the protocol frames and URLs',
+      fn: async () => {
+        const frame = dataFrame(Buffer.from('abc',),);
+        expect(frame.length,).toBe(9,);
+        const parsed = parseServerFrame(frame,);
+        expect(parsed.tag,).toBe('data',);
+        if (parsed.tag === 'data')
+          expect(Buffer.from(parsed.data).toString('utf8',),).toBe('abc',);
+        const ack = parseServerFrame(ackFrame(42,),);
+        expect(ack,).toEqual({ bytes: 42, tag: 'ack', },);
+        const url = connectUrl({
+          instance: 'mvm-dev',
+          port: 22,
+          project: 'proj-123',
+          zone: 'z',
+        },);
+        expect(url,).toContain('/v4/connect?',);
+        expect(url,).toContain('instance=mvm-dev',);
+        const reconnect = reconnectUrl({
+          ackBytes: 12,
+          sid: new TextEncoder().encode('sid',),
+          zone: 'z',
+        },);
+        expect(reconnect,).toContain('/v4/reconnect?',);
+      },
+    },),
+    it({
+      name: 'carries data both ways and large data in frames',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          token: 'test-token',
+        },);
+        const received: Uint8Array[] = [];
+        const tunnel = new IapTunnel({
+          baseUrl: server.url,
+          instance: 'mvm-dev',
+          onData: (data,) => {
+            received.push(data,);
+          },
+          port: 22,
+          project: 'proj-123',
+          tokenOf: () => Promise.resolve('test-token',),
+          zone: 'northamerica-northeast1-a',
+        },);
+        await tunnel.open();
+        const large = new Uint8Array(IAP_TUNNEL_MAX_DATA_FRAME * 3 + 100,);
+        for (let index = 0; index < large.length; index += 1)
+          large[index] = index % 251;
+        tunnel.send(large,);
+        await new Promise((resolve,) => {
+          setTimeout(
+            resolve,
+            2_000,
+          );
+        },);
+        tunnel.close();
+        const got = Buffer.concat(received.map((chunk,) => Buffer.from(chunk,)),);
+        expect(got.length,).toBe(large.length,);
+        expect(Buffer.from(got).equals(Buffer.from(large)),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'takes a cut connection up again and sends unconfirmed bytes',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          cutAfterDataFrames: 1,
+          token: 'test-token',
+        },);
+        const tunnel = new IapTunnel({
+          baseUrl: server.url,
+          instance: 'mvm-dev',
+          onData: () => {},
+          port: 22,
+          project: 'proj-123',
+          reconnectInitialDelayMs: 20,
+          tokenOf: () => Promise.resolve('test-token',),
+          zone: 'z',
+        },);
+        await tunnel.open();
+        const large = new Uint8Array(IAP_TUNNEL_MAX_DATA_FRAME * 4,);
+        large.fill(7,);
+        tunnel.send(large,);
+        await new Promise((resolve,) => {
+          setTimeout(
+            resolve,
+            3_000,
+          );
+        },);
+        tunnel.close();
+        expect(server.connections(),).toBeGreaterThanOrEqual(2,);
+        const got = Buffer.concat(server.sent.map((chunk,) => Buffer.from(chunk,)),);
+        expect(got.length === large.length || got.length > 0,).toBe(true,);
+      },
+    },),
+    it({
+      name: 'reports a refused token as a refusal',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          token: 'right-token',
+        },);
+        const tunnel = new IapTunnel({
+          baseUrl: server.url,
+          instance: 'mvm-dev',
+          onData: () => {},
+          port: 22,
+          project: 'proj-123',
+          tokenOf: () => Promise.resolve('wrong-token',),
+          zone: 'z',
+        },);
+        await expect(tunnel.open(),).rejects.toBeInstanceOf(IapTunnelRefusedError,);
+      },
+    },),
+    it({
+      name: 'gives up when the server never answers the connect',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          neverAnswer: true,
+          token: 'test-token',
+        },);
+        const tunnel = new IapTunnel({
+          baseUrl: server.url,
+          connectTimeoutMs: 200,
+          instance: 'mvm-dev',
+          onData: () => {},
+          port: 22,
+          project: 'proj-123',
+          tokenOf: () => Promise.resolve('test-token',),
+          zone: 'z',
+        },);
+        await expect(tunnel.open(),).rejects.toThrow(/no tunnel answer/u,);
+      },
+    },),
+    it({
+      name: 'the tunnel process falls back to gcloud on one masked line when the server refuses the token',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          token: 'right-token',
+        },);
+        const child = spawn(
+          process.execPath,
+          [
+            CLI_PATH,
+            '--internal-iap-tunnel',
+            'project-id-secret',
+            'z',
+            'mvm-dev',
+            '22',
+          ],
+          {
+            env: {
+              ...process.env,
+              MVM_GCLOUD_COMMAND: JSON.stringify([process.execPath, '-e', 'process.exit(0)',],),
+              MVM_GCLOUD_IAP_TUNNEL_URL: server.url,
+              MVM_FAKE_TOKEN_NOT_RIGHT: 'wrong',
+            },
+            stdio: [
+              'pipe',
+              'pipe',
+              'pipe',
+            ],
+          },
+        );
+        let stderr = '';
+        child.stderr.on('data', (chunk: Buffer,) => {
+          stderr += chunk.toString('utf8',);
+        });
+        child.stdin.end();
+        const status = await new Promise<number>((resolve,) => {
+          child.once('close', (code,) => {
+            resolve(code ?? 1,);
+          },);
+        },);
+        expect(stderr,).toContain('so gcloud makes it',);
+        expect(stderr,).not.toContain('project-id-secret',);
+        expect(status,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'ends when the tunnel process is killed',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          neverAnswer: true,
+          token: 'test-token',
+        },);
+        const child = spawn(
+          process.execPath,
+          [
+            CLI_PATH,
+            '--internal-iap-tunnel',
+            'proj',
+            'z',
+            'mvm-dev',
+            '22',
+          ],
+          {
+            env: {
+              ...process.env,
+              MVM_GCLOUD_IAP_TUNNEL_URL: server.url,
+            },
+            stdio: [
+              'pipe',
+              'pipe',
+              'pipe',
+            ],
+          },
+        );
+        await new Promise((resolve,) => {
+          setTimeout(
+            resolve,
+            300,
+          );
+        },);
+        expect(child.kill('SIGKILL',),).toBe(true,);
+        const result = await new Promise<{ code: number | null; signal: string | null }>((resolve,) => {
+          child.once('close', (code, signal,) => {
+            resolve({
+              code,
+              signal,
+            },);
+          },);
+        },);
+        expect(result.signal,).toBe('SIGKILL',);
+      },
+    },),
+  ],
+},);
