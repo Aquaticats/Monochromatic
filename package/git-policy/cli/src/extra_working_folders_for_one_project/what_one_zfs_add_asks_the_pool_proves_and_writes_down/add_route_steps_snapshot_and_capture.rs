@@ -86,9 +86,9 @@ pub fn step_snapshot(
         match installed_root_half_names_the_request() {
             Ok(true) => false,
             Ok(false) => {
-                return Err(StepRefusal::refused(
+                return Err(StepRefusal::refused(String::from(
                     "the installed root half does not know the origin snapshot mount request",
-                ));
+                )));
             }
             Err(said) => {
                 return Err(StepRefusal::refused(format!(
