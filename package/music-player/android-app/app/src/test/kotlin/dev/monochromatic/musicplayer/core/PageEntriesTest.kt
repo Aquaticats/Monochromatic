@@ -7,6 +7,7 @@ import dev.monochromatic.musicplayer.Track
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -132,6 +133,13 @@ class PageEntriesTest {
         )
         val queue: Queue = Queue.withRngSeed(1L)
         queue.setTracks(paths, built)
+        /** The entries of the first page, whose array the queue's scope shares. */
+        val firstPage: PageEntries = pages[0].entries as PageEntries
+        assertSame(
+            "the page's numbers are shared, not copied",
+            firstPage.loadOrderIndices().numbers,
+            (queue.playbackOrder() as LoadOrderIndices).numbers,
+        )
         queue.playIndex(0)
         names.reads = 0
         assertEquals(1, queue.playIndex(1))
