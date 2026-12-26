@@ -23,6 +23,7 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     take_claim,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentityReading;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
@@ -113,14 +114,10 @@ impl PoolLook for LivePoolLook {
             Ok(device) => device,
             Err(reason) => return Err(reason.clone()),
         };
-        return match device.identity_of(name) {
-            Ok(_identity) => Ok(false),
-            Err(reason)
-                if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
-            {
-                Ok(true)
-            }
-            Err(reason) => Err(reason),
+        return match device.identity_reading(name) {
+            ObjectIdentityReading::Present(_identity) => Ok(false),
+            ObjectIdentityReading::Absent(_) => Ok(true),
+            ObjectIdentityReading::Refused(reason) => Err(reason),
         };
     }
 

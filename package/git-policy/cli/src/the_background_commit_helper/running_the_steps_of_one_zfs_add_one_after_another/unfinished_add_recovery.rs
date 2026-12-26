@@ -360,14 +360,35 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             };
             let inside_slot: Option<&Path> =
                 the_slot_stood_in(targeted.as_slice(), common.as_path(), slot);
-            if a_typed_add_or_removal_names_this_slot(
-                record,
-                [direct_add_destination, direct_removal_destination],
-            ) {
+            // What: a typed removal of a `snapshotted` add with no clone GUID settles that add before Git runs.
+            // Why:  the removal route leaves a pending add before the clone to Git,
+            //  while Git refuses the add's locked registration with one force and leaves its snapshot and record.
+            let settled_before_a_typed_removal: bool =
+                direct_removal_destination.is_some_and(|destination| {
+                    return match record.slot_path() {
+                        Some(slot_path) => names_the_same_slot(destination, slot_path.as_path()),
+                        None => false,
+                    } && record.phase == Phase::Snapshotted
+                        && record.clone_guid.is_none();
+                });
+            let typed_add: bool =
+                a_typed_add_or_removal_names_this_slot(record, [direct_add_destination, None]);
+            let typed_removal_elsewhere: bool =
+                a_typed_add_or_removal_names_this_slot(record, [None, direct_removal_destination])
+                    && !settled_before_a_typed_removal;
+            if typed_add || typed_removal_elsewhere {
                 continue;
             }
             // A worktree listing inside the slot is read-only, and no refusal or settle stops it.
             if a_worktree_list && inside_slot.is_some() {
+                continue;
+            }
+            if settled_before_a_typed_removal {
+                match settle_one(&meeting, inside_slot, None, None, real_git, overlay) {
+                    Ok(Some(line)) => lines.push(line),
+                    Ok(None) => {}
+                    Err(reason) => return Err(reason),
+                }
                 continue;
             }
             // Only a command inside the worktree settles it itself. For every other command the add costs a record
