@@ -387,9 +387,7 @@ fn copies_of_the_kept_lock(
     encode: EncodedNameOfAPath,
     lock: &Path,
 ) -> Option<PathBuf> {
-    let Some(git_directory) = kept_in else {
-        return None;
-    };
+    let git_directory: &Path = kept_in?;
     return Some(copies_directory(git_directory, encode(lock).as_str()));
 }
 
