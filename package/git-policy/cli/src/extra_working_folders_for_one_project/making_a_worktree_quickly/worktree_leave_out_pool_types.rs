@@ -125,22 +125,60 @@ pub enum PoolDifference {
     },
 }
 
-/// The elapsed time since asking the pool began,
-/// either read from a started instant or told by a control.
-pub(crate) enum AskingClock<'a> {
-    /// Read from the instant asking began.
-    Since(std::time::Instant),
-    /// Told by a control.
-    #[allow(dead_code)]
-    Told(&'a mut dyn FnMut() -> u64),
+/// What:
+///  `trait AskingClock` is what tells how long the pool has been asked.
+///  A trait is a list of functions a type promises to have,
+///  as an interface is in TypeScript.
+/// Why:
+///  An add reads real time,
+///  and a control tells the time it wants,
+///  so the control needs no waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface AskingClock { millis(): number }
+/// ```
+pub(crate) trait AskingClock {
+    /// Milliseconds elapsed since asking the pool began.
+    fn millis(&mut self) -> u64;
 }
 
-impl AskingClock<'_> {
+/// What:
+///  The clock of a real add:
+///  the instant at which asking the pool began.
+/// Why:
+///  The time is read from it at each question,
+///  so nothing has to be counted along.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SinceAskingBegan implements AskingClock { constructor(readonly began: number) {} }
+/// ```
+pub(crate) struct SinceAskingBegan(pub(crate) std::time::Instant);
+
+/// The real time that has passed since then.
+impl AskingClock for SinceAskingBegan {
     /// Milliseconds elapsed since asking the pool began.
-    pub(crate) fn millis(&mut self) -> u64 {
-        return match self {
-            AskingClock::Since(began) => began.elapsed().as_millis() as u64,
-            AskingClock::Told(told) => told(),
-        };
+    fn millis(&mut self) -> u64 {
+        return self.0.elapsed().as_millis() as u64;
+    }
+}
+
+/// What:
+///  Every function without arguments that answers a number of milliseconds is a clock too.
+///  `F: FnMut() -> u64` says that `F` is any such function,
+///  also one that changes what it remembers.
+/// Why:
+///  A control writes its time as one small function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const told: AskingClock = { millis: () => 250 };
+/// ```
+#[cfg(test)]
+impl<F: FnMut() -> u64> AskingClock for F {
+    /// The milliseconds the control tells.
+    fn millis(&mut self) -> u64 {
+        return self();
     }
 }

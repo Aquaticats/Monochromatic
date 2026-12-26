@@ -115,7 +115,7 @@ pub(crate) struct ZfsLeaveOutRoute<'a> {
     /// The live pool or a control's stand-in.
     pub(crate) pool: &'a mut dyn EarlierListPool,
     /// Milliseconds elapsed since asking the pool began.
-    pub(crate) clock: AskingClock<'a>,
+    pub(crate) clock: &'a mut dyn AskingClock,
     /// The control's stop switch,
     /// when one names this add.
     pub(crate) stops: Option<&'a crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops>,

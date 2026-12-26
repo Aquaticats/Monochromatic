@@ -261,7 +261,7 @@ fn prune_snapshot_with(
             prune,
             &mut tree,
             active_route.pool,
-            &mut active_route.clock,
+            &mut *active_route.clock,
             now_seconds,
         );
         note_the_list_route(&followed);

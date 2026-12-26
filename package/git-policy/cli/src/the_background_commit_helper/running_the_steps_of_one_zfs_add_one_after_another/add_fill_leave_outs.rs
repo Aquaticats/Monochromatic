@@ -34,7 +34,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::SnapshotIdentity;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::AskingClock;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::SinceAskingBegan;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_notes::ZfsLeaveOutRoute;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_live_pool::LiveEarlierListPool;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::{
@@ -56,7 +56,7 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
                 guid: guid.value(),
                 creation_txg,
             };
-            let asking_began: std::time::Instant = std::time::Instant::now();
+            let mut clock: SinceAskingBegan = SinceAskingBegan(std::time::Instant::now());
             let mut pool =
                 LiveEarlierListPool::new(input.device, input.home, input.checkout_dataset);
             let mut route: ZfsLeaveOutRoute<'_> = ZfsLeaveOutRoute {
@@ -65,7 +65,7 @@ pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashM
                 origin_snapshot: input.origin_snapshot,
                 origin_identity,
                 pool: &mut pool,
-                clock: AskingClock::Since(asking_began),
+                clock: &mut clock,
                 stops: Some(input.stops),
             };
             prune_snapshot_for_a_zfs_add(

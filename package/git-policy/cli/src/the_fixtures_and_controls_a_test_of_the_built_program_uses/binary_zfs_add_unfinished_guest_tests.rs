@@ -21,6 +21,7 @@ use super::{
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::os::unix::process::ExitStatusExt as _;
 use std::path::PathBuf;
+use std::time::Instant;
 use std::process::{
     Child,
     Command,
@@ -55,6 +56,47 @@ fn an_add_killed_after(
         Some(libc::SIGKILL),
         "{}",
         String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+}
+
+/// What the service did when the held try did not happen.
+fn what_the_service_did(
+    fixture: &Fixture,
+    name: &str,
+) -> String {
+    let runtime: PathBuf = PathBuf::from("/run/cli-git-arm")
+        .join(name)
+        .join("monochromatic-git-policy-cli");
+    let mut log: String = String::new();
+    if let Ok(listing) = std::fs::read_dir(runtime.as_path()) {
+        for entry in listing.flatten() {
+            if entry
+                .path()
+                .extension()
+                .is_some_and(|found| return found == "log")
+            {
+                log.push_str(
+                    String::from_utf8_lossy(
+                        std::fs::read(entry.path())
+                            .unwrap_or_default()
+                            .as_slice(),
+                    )
+                    .as_ref(),
+                );
+            }
+        }
+    }
+    let attempt: String = fixture.the_try_of(name);
+    let record: String = std::fs::read_to_string(fixture.home().join(format!("{name}.binding")))
+        .unwrap_or_default();
+    let timing: String = std::fs::read_to_string(
+        fixture
+            .common()
+            .join("monochromatic-git-policy-cli-worktree-add-timing.jsonl"),
+    )
+    .unwrap_or_default();
+    return format!(
+        "the service log:\n{log}\nthe attempt of {name}:\n{attempt}\nthe record of {name}:\n{record}\nthe timing record:\n{timing}\n"
     );
 }
 
@@ -114,9 +156,17 @@ fn a_typed_removal_succeeds_while_a_try_to_settle_is_held_open() {
     let asked: Output =
         fixture.a_command_that_wakes_the_service("recovery-comparison", release.as_path());
     assert!(asked.status.success());
-    fixture.serve_the_real_handler_until("the held try", &|| {
-        return release.with_extension("waiting").exists();
-    });
+    let started: Instant = Instant::now();
+    while !release.with_extension("waiting").exists() {
+        if started.elapsed() >= super::WAIT {
+            panic!(
+                "the held try did not happen\n{}",
+                what_the_service_did(&fixture, name)
+            );
+        }
+        fixture.run_the_real_handler();
+        std::thread::sleep(super::POLL);
+    }
     // The release file is never written: only the removal's word ends the try.
     let slot: PathBuf = fixture.slot(name);
     let removed: Output = fixture.run_wrapper_at_with_handler(

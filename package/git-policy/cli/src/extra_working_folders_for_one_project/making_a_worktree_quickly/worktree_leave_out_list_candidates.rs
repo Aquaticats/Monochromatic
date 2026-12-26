@@ -37,7 +37,10 @@ fn newest_snapshot_first(
     left: &Candidate,
     right: &Candidate,
 ) -> std::cmp::Ordering {
-    let by_txg: std::cmp::Ordering = right.snapshot.creation_txg.cmp(&left.snapshot.creation_txg);
+    let by_txg: std::cmp::Ordering = right
+        .snapshot
+        .creation_txg
+        .cmp(&left.snapshot.creation_txg);
     return match by_txg {
         std::cmp::Ordering::Equal => right.snapshot.guid.cmp(&left.snapshot.guid),
         other => other,

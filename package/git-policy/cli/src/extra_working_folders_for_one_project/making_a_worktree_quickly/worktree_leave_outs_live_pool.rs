@@ -71,8 +71,7 @@ impl EarlierListPool for LiveEarlierListPool<'_> {
             Err(RecordRefusalAtTheFile::Missing) => return Ok(None),
             Err(_refusal) => return Ok(None),
         };
-        let recorded_guid: Option<u64> =
-            record.origin_snapshot_guid.map(|guid| return guid.value());
+        let recorded_guid: Option<u64> = record.origin_snapshot_guid.map(crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid::value);
         if recorded_guid != Some(snapshot.guid)
             || record.origin_snapshot_createtxg != Some(snapshot.creation_txg)
         {

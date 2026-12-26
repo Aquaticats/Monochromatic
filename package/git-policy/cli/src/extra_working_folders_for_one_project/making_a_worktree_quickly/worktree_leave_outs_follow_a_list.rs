@@ -112,7 +112,7 @@ pub(crate) fn follow_an_earlier_list(
     prune: Prune,
     tree: &mut dyn TreeOfTheSnapshot,
     pool: &mut dyn EarlierListPool,
-    elapsed_ms: &mut AskingClock<'_>,
+    elapsed_ms: &mut dyn AskingClock,
     now_seconds: u64,
 ) -> Followed {
     let candidates: Vec<Candidate> = match candidate_lists(home) {
