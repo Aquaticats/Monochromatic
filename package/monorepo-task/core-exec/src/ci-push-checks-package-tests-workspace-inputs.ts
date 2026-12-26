@@ -361,7 +361,7 @@ export function workspaceImpactOf({
   /**
    The lock's importer entries, one per package folder and the root.
    */
-  const importers = lock.importers;
+  const { importers, } = lock;
   if (importers.size === 0) return {
     all: true,
     reason: 'pnpm-workspace.yaml changed its catalog and pnpm-lock.yaml could not be read to tell which packages declare the changed tools',

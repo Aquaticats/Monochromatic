@@ -28,8 +28,8 @@ import {
   type DependencyGraph,
   type LintableFolders,
   type ManifestFile,
-  type ProgramRequest,
   type ProgramRun,
+  type ProgramRunner,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { packageInputsOf, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 
@@ -274,7 +274,7 @@ const REPOSITORY_LINTABLE: LintableFolders = (function lintableOf(): LintableFol
  ```
  */
 async function oxlintJobFilesOfCheckout(): Promise<readonly string[]> {
-  async function inCheckout(request: ProgramRequest,): Promise<ProgramRun> {
+  async function inCheckout(request: Parameters<ProgramRunner>[0],): Promise<ProgramRun> {
     return await runProgram({
       ...request,
       args: [
@@ -464,29 +464,27 @@ await describe({
         it({
           name: 'reads the workspace lock at both ends, selecting every package for an absent or unreadable one',
           fn: async () => {
-            const lockOf = (version: string,): string => {
-              return [
-                'lockfileVersion: \'9.0\'',
-                'importers:',
-                '  package/logger/core:',
-                '    dependencies:',
-                '      left-pad:',
-                `        specifier: ${version}`,
-                `        version: ${version}`,
-                '  package/other/core:',
-                '    dependencies:',
-                '      left-pad:',
-                '        specifier: 1.0.0',
-                '        version: 1.0.0',
-                'packages:',
-                '  left-pad@1.0.0: {}',
-                '  left-pad@2.0.0: {}',
-                'snapshots:',
-                '  left-pad@1.0.0: {}',
-                '  left-pad@2.0.0: {}',
-                '',
-              ].join('\n',);
-            };
+            const lockOf = (version: string,): string => [
+              'lockfileVersion: \'9.0\'',
+              'importers:',
+              '  package/logger/core:',
+              '    dependencies:',
+              '      left-pad:',
+              `        specifier: ${version}`,
+              `        version: ${version}`,
+              '  package/other/core:',
+              '    dependencies:',
+              '      left-pad:',
+              '        specifier: 1.0.0',
+              '        version: 1.0.0',
+              'packages:',
+              '  left-pad@1.0.0: {}',
+              '  left-pad@2.0.0: {}',
+              'snapshots:',
+              '  left-pad@1.0.0: {}',
+              '  left-pad@2.0.0: {}',
+              '',
+            ].join('\n',);
             const textAt = async ({ commit, path, }: { readonly commit: string; readonly path: string; },): Promise<string> => {
               if ((path !== 'pnpm-lock.yaml') || (commit === 'missing')) return '';
               return commit === BASE ? lockOf('1.0.0',) : lockOf('2.0.0',);
