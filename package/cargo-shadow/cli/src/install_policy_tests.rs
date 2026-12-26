@@ -629,7 +629,15 @@ fn repository_with_base(
     git_in(root.path(), &["init", "--quiet"]);
     if let Some(text) = base {
         fs::write(root.path().join(CRATE_DIR).join("Cargo.lock"), text).expect("base lock");
-        git_in(root.path(), &["add", "--", "package/p/one/Cargo.toml", "package/p/one/Cargo.lock"]);
+        git_in(
+            root.path(),
+            &[
+                "add",
+                "--",
+                "package/p/one/Cargo.toml",
+                "package/p/one/Cargo.lock",
+            ],
+        );
     } else {
         git_in(root.path(), &["add", "--", "package/p/one/Cargo.toml"]);
     }
@@ -691,15 +699,9 @@ fn a_frozen_refusal_names_the_trust_base_way_back_and_a_local_install_takes_it()
     ]);
 
     let frozen_runner: FakeCargo = cargo(&young, true);
-    let frozen: InstallReport = install_against_base(
-        root.path(),
-        &dirs,
-        &base,
-        true,
-        &frozen_runner,
-        &registry,
-    )
-    .expect("reports");
+    let frozen: InstallReport =
+        install_against_base(root.path(), &dirs, &base, true, &frozen_runner, &registry)
+            .expect("reports");
     assert_eq!(frozen.problems.len(), 1, "{:?}", frozen.problems);
     let text: &String = &frozen.problems[0];
     assert!(text.contains("CARGO_SHADOW_TRUST_BASE"), "{text}");
@@ -714,15 +716,9 @@ fn a_frozen_refusal_names_the_trust_base_way_back_and_a_local_install_takes_it()
     assert!(!text.contains("cargo update --package"), "{text}");
 
     let local_runner: FakeCargo = cargo(&old, false);
-    let local: InstallReport = install_against_base(
-        root.path(),
-        &dirs,
-        &base,
-        false,
-        &local_runner,
-        &registry,
-    )
-    .expect("installs");
+    let local: InstallReport =
+        install_against_base(root.path(), &dirs, &base, false, &local_runner, &registry)
+            .expect("installs");
     assert!(local.problems.is_empty(), "{:?}", local.problems);
     assert_eq!(lock_text(root.path()), old);
     assert!(
@@ -741,15 +737,9 @@ fn a_frozen_refusal_names_the_trust_base_way_back_and_a_local_install_takes_it()
         local_runner.commands.borrow()
     );
 
-    let frozen_again: InstallReport = install_against_base(
-        root.path(),
-        &dirs,
-        &base,
-        true,
-        &frozen_runner,
-        &registry,
-    )
-    .expect("passes");
+    let frozen_again: InstallReport =
+        install_against_base(root.path(), &dirs, &base, true, &frozen_runner, &registry)
+            .expect("passes");
     assert!(
         frozen_again.problems.is_empty(),
         "the frozen install still refuses after the way back: {:?}",
@@ -771,15 +761,9 @@ fn a_base_commit_without_the_lockfile_still_sets_a_young_indirect_release_back()
     ]);
     let runner: FakeCargo = cargo(&old, false);
 
-    let report: InstallReport = install_against_base(
-        root.path(),
-        &dirs,
-        &base,
-        false,
-        &runner,
-        &registry,
-    )
-    .expect("installs");
+    let report: InstallReport =
+        install_against_base(root.path(), &dirs, &base, false, &runner, &registry)
+            .expect("installs");
 
     assert!(report.problems.is_empty(), "{:?}", report.problems);
     assert_eq!(lock_text(root.path()), old);
