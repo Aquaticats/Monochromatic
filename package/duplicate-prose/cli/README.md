@@ -89,6 +89,8 @@ Each `passages` output line is one JSON object:
 - `path` is the tracked file's path relative to the repository root.
 - `startLine` and `endLine` are inclusive 1-based source line numbers.
 - `text` joins the passage's source line breaks with single spaces and collapses every whitespace run to one space.
+  `<address>` stands where the source has a mail address,
+  so no address is sent to Voyage.
 
 A passage is one paragraph,
 inside a list item or not.
