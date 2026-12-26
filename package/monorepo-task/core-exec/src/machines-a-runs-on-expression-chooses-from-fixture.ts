@@ -29,35 +29,9 @@ const BETWEEN_THE_MACHINES: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Where the parenthesis that opens a text closes, with the ones inside quotes left out.
-
- @param text - the text, which starts with the parenthesis
-
- @returns the position after the closing one, or -1 when it never closes
-
- @example
- ```ts
- endOfCondition("(a == ')') && 'x'"); // 10
- ```
+ What ends the condition. Neither machine holds it, so its last place in the expression is the one that counts.
  */
-function endOfCondition(text: string,): number {
-  /**
-   How many parentheses are open.
-   */
-  let depth = 0;
-  /**
-   Whether the character stands inside a quoted text.
-   */
-  let quoted = false;
-  for (const [at, character,] of [...text,].entries()) {
-    if (character === "'") quoted = !quoted;
-    if (quoted) continue;
-    if (character === '(') depth += 1;
-    if (character === ')') depth -= 1;
-    if (depth === 0) return at + 1;
-  }
-  return -1;
-}
+const END_OF_CONDITION = ') && ';
 
 /**
  The label that names a machine.
@@ -111,27 +85,32 @@ export function machinesChosenBy(expression: string,): readonly string[] {
     -EXPRESSION_END.length,
   )
     .trim();
-  if (!inner.startsWith('(',)) return [];
   /**
-   Where the condition ends.
+   Where the condition's closing parenthesis stands.
    */
-  const conditionEnd = endOfCondition(inner,);
-  if (conditionEnd === -1) return [];
+  const conditionEnd = inner.lastIndexOf(END_OF_CONDITION,);
+  if ((!inner.startsWith('(',)) || (conditionEnd < 0)) return [];
   /**
    The texts after the condition, cut at each quote: those with an odd position stood inside quotes.
    */
-  const pieces = inner.slice(conditionEnd,)
+  const pieces = inner.slice(conditionEnd + 1,)
     .trim()
     .split("'",);
   /**
    What stands outside the quotes, with a bar for each quoted text.
    */
-  const form = pieces.filter(function isOutside(_piece, at,): boolean {
+  const form = pieces.filter(function isOutside(
+    _piece,
+    at,
+  ): boolean {
     return (at % 2) === 0;
   },)
     .join('|',);
   if (!BETWEEN_THE_MACHINES.has(form,)) return [];
-  return pieces.filter(function isQuoted(_piece, at,): boolean {
+  return pieces.filter(function isQuoted(
+    _piece,
+    at,
+  ): boolean {
     return (at % 2) === 1;
   },)
     .map(machineOf,);
