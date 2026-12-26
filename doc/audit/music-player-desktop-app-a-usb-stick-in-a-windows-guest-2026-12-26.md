@@ -239,15 +239,129 @@ and the player was started with `E:\Music` while the folder was absent.
   started after the stick was plugged in,
   it listed and played `01.wav`.
 
+## Case 5: paused on a song, then ejected or pulled, plugged in and Play
+
+**Written by Claude.**
+Both runs used folder `E:\Music` with 24 tracks,
+started the player with `E:\Music --start-playing`,
+let `01.wav` play past 3 s,
+pressed Pause,
+waited for the paused state,
+and took a snapshot before the drive left.
+- Before,
+  both runs (`case5a-before.png`,
+  `case5b-before.png`):
+  window row 01 selected,
+  `1 of 24`,
+  `0:03` of `10:00`,
+  Play button;
+  `ui_state` 5a 09:27:40.404042Z and 5b 09:25:19.394095Z had
+  `playing:false`,
+  `position:3.9034920634920636`,
+  `current_index:0`.
+  The `Folder not there` toast from case 4 is still visible at the bottom right.
+- Case 5a,
+  eject while paused:
+  `eject-armed.cmd` invoked Eject at 09:27:53.5684954,
+  `invoked Eject after_ms=5`,
+  `first gone wall_ms=431`,
+  `result gone=True exists_now=False total_ms=433`.
+  Log:
+  `UnmountRequested` 09:27:53.579910,
+  `let go of the drive; answering the system clear=true still_open=0 microseconds=500`
+  at 09:27:53.580507,
+  `Removed` 09:27:54.009890,
+  `the opened folder is gone; the list and the music in memory stay` 09:27:54.010126.
+  There was no `RemovalCancelled` in this run.
+  The script's detach removed the device (`device_del` 09:27:54.152 to .162);
+  `blockdev-del` and the orphan node delete answered `Node stick0 is in use`.
+  `after_leave` snapshot (`case5a-after-leave.png`):
+  rows 01 to 04,
+  `1 of 24`,
+  `Folder not there`,
+  `01`,
+  `0:03` of `10:00`,
+  Play button;
+  `ui_state` was unchanged since 09:27:40.404042Z.
+- Case 5b,
+  pull while paused:
+  `device_del` 09:25:24.484 to .495;
+  `blockdev-del` answered `Node stick0 is in use` and the orphan node delete succeeded;
+  log `Removed` 09:25:24.502475,
+  `the opened folder is gone; the list and the music in memory stay` 09:25:24.504063,
+  and no `UnmountRequested`.
+  `after_leave` snapshot (`case5b-after-leave.png`):
+  rows 01 to 04,
+  `1 of 24`,
+  `Folder not there`,
+  `01`,
+  `0:03` of `10:00`,
+  Play button;
+  `ui_state` was unchanged since 09:25:19.394095Z.
+- Plug in again,
+  both runs:
+  5a attached at 09:28:01.365 to .445;
+  Windows saw `E:` in 28 ms at 09:28:01.8508483;
+  `Mounted` 09:28:01.662706;
+  `folder walk started root=E:\Music` 09:28:03.042309,
+  `folder walk finished tracks=24 elapsed_ms=0` 09:28:03.042774.
+  5b attached at 09:25:31.707 to .788;
+  Windows saw `E:` in 29 ms at 09:25:32.1660678;
+  `Mounted` 09:25:32.005854;
+  `folder walk started root=E:\Music` 09:25:33.527708,
+  `folder walk finished tracks=24 elapsed_ms=0` 09:25:33.527976.
+  `after_replug` snapshots (`case5a-after-replug.png`,
+  `case5b-after-replug.png`):
+  `Folder not there` is gone from the deck,
+  rows 01 to 04,
+  `1 of 24`,
+  `01`,
+  `0:03` of `10:00`,
+  Play button;
+  `ui_state` was still the paused state from before the drive left.
+- Play,
+  both runs:
+  5a pressed 09:28:11.413;
+  `ui_state` seq 19 at 09:28:11.907008 had
+  `playing:true`,
+  `position:3.9034920634920636`,
+  `current_index:0`;
+  the next position update,
+  seq 20 at 09:28:13.469357,
+  was `4.003492063492064`.
+  5b pressed 09:25:42.199;
+  seq 19 at 09:25:42.685799 had
+  `playing:true`,
+  `position:3.9034920634920636`,
+  `current_index:0`;
+  seq 20 at 09:25:44.256206 was `4.003492063492064`.
+  `after_play` snapshots (`case5a-after-play.png`,
+  `case5b-after-play.png`):
+  window `01`,
+  `1 of 24`,
+  `0:07` of `10:00`,
+  Pause button;
+  `ui_state` 5a 09:28:16.169495 and 5b 09:25:46.956176 had
+  `playing:true`,
+  `position:6.703492063492064`,
+  `current_index:0`.
+  The pictures,
+  taken after the snapshot,
+  show `0:09` and Pause.
+- Result:
+  paused at `0:03`,
+  after eject or pull and plugging in again at `E:`,
+the list and the paused place stayed in the window,
+and Play resumed `01.wav` from the paused place (`3.903` s) instead of `0:00`.
+This differs from case 3,
+  where the drive came back at `D:` and the place was lost.
+
 ## Not shown
 
 **Written by Claude.**
-- Case 5 (paused on a song:
-  eject,
-  pull,
-  plug in again,
-  Play) is in the section below when completed;
-  its results before that section was written are not shown here.
 - The cause of the place being lost in case 3 was not searched for.
-- The toast in the case 4 pictures was still visible after the folder was back;
+- The toast in the case 4 and case 5 pictures was still visible after the folder was back;
   whether Windows withdrew it in the notification centre was not checked.
+- Case 5a's `after_leave` and `after_replug` `ui_state` values were stale,
+  because the player only emits that state on change;
+  the window text and pictures are the evidence for those steps.
