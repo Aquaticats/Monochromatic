@@ -256,6 +256,74 @@ pub(super) fn meetings_for(
     return Ok(found);
 }
 
+/// Whether a command that starts at `inside_slot` stands in the folder of `slot_path`.
+pub(super) fn inside_this_slot(
+    slot_path: &Path,
+    inside_slot: Option<&Path>,
+) -> bool {
+    return match inside_slot {
+        Some(path) => names_the_same_slot(path, slot_path),
+        None => false,
+    };
+}
+
+/// Whether one of the two command destinations names `slot_path`.
+fn a_command_names_the_slot(
+    slot_path: &Path,
+    destinations: [Option<&Path>; 2],
+) -> bool {
+    for destination in destinations.into_iter().flatten() {
+        if names_the_same_slot(destination, slot_path) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Refuse a command beside a slot whose copied Git administration stands and whose record could not settle it.
+pub(super) fn refuse_a_copied_administration_in_the_slots(
+    targeted: &[(PathBuf, PathBuf)],
+    own: &[PathBuf],
+    a_worktree_list: bool,
+    direct_add_destination: Option<&Path>,
+    direct_removal_destination: Option<&Path>,
+) -> Result<(), String> {
+    for slot_path in targeted.iter().map(the_slot_path) {
+        if own.contains(&slot_path.to_path_buf()) {
+            continue;
+        }
+        // The add, a removal, and a worktree listing are never stopped by the copied-administration check.
+        if a_worktree_list
+            || a_command_names_the_slot(
+                slot_path,
+                [direct_add_destination, direct_removal_destination],
+            )
+        {
+            continue;
+        }
+        let git_entry: PathBuf = slot_path.join(".git");
+        let unsafe_entry: bool = match std::fs::symlink_metadata(git_entry.as_path()) {
+            Ok(metadata) => !metadata.is_file(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+            Err(error) => {
+                return Err(format!(
+                    "the slot `{}` `.git` entry {} cannot be examined ({error}), so this command did not run there",
+                    slot_path.display(),
+                    git_entry.display()
+                ));
+            }
+        };
+        if unsafe_entry {
+            return Err(format!(
+                "the slot `{}` holds a copied Git administration at {} that this command could not settle from its record, so this command did not run there",
+                slot_path.display(),
+                git_entry.display()
+            ));
+        }
+    }
+    return Ok(());
+}
+
 /// A command can select the registration under the main Git directory directly.
 /// That directory can disappear on rollback even though it is outside the clone.
 pub(super) fn selected_registration(path: &Path) -> Option<(&Path, &Path)> {

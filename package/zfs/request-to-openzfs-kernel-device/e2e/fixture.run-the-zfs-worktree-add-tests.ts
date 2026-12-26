@@ -73,6 +73,7 @@ export const asRoot = [
   'a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for',
   'a_dirty_checkout_add_counts_the_git_listings_it_starts',
   'unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself',
+  'unfinished_add::a_typed_add_takes_the_claim_from_a_held_try_and_finishes',
   'unfinished_add::a_typed_removal_succeeds_while_a_try_to_settle_is_held_open',
   'a_write_between_the_capture_and_the_snapshot_still_makes_a_clone',
   'a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason',

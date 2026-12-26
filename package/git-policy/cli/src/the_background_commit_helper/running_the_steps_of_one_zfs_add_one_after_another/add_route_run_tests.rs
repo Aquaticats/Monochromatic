@@ -801,16 +801,12 @@ fn a_slot_left_settling_without_its_registration_is_not_sent_to_the_removal() {
 /// A fake try to settle an add holds `slot`'s claim and watches for the word that asks it to give way.
 /// The handle joins the try,
 /// the receiver answers once the try holds the claim,
-/// and
-/// the try lingers after the word stands for `linger` so a second add can meet it too.
+/// and the try lingers after the word stands for `linger` so a second add can meet it too.
 fn a_try_holding(
     slot: &str,
     home: &std::path::Path,
     linger: std::time::Duration,
-) -> (
-    std::thread::JoinHandle<()>,
-    std::sync::mpsc::Receiver<()>,
-) {
+) -> (std::thread::JoinHandle<()>, std::sync::mpsc::Receiver<()>) {
     let home_path: PathBuf = home.to_path_buf();
     let slot_name: String = String::from(slot);
     let (ready, ready_rx) = std::sync::mpsc::channel::<()>();
@@ -877,7 +873,9 @@ fn an_add_takes_the_claim_from_a_running_try_finishes_and_removes_the_word() {
     holder.join().expect("the try ends");
     let result: PathBuf = root.join("the-add-finished");
     std::fs::write(result.as_path(), b"finished\n").expect("the add writes its result");
-    claim.release().expect("the add releases the claim when it finishes");
+    claim
+        .release()
+        .expect("the add releases the claim when it finishes");
     assert_eq!(
         std::fs::read(result.as_path()).expect("the add's result"),
         b"finished\n"

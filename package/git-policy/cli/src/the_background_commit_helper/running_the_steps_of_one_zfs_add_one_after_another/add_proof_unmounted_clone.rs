@@ -18,6 +18,7 @@ use super::add_proof_unanswered::{
     receipts_for_this_thread,
     unanswered_proof_line,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
     the_mount_at,
@@ -89,6 +90,22 @@ pub(super) fn the_record_names_an_unmounted_clone(
             "the add's record cannot be written with the unmounted clone ({error})"
         )),
     };
+}
+
+/// What:
+///  Mark a `mounted` record as `cloned` once its clone left its slot,
+///  before a stop may hand the claim to an add.
+/// Why:
+///  The add resumes from the phase the record names.
+pub(super) fn note_the_clone_left_its_slot(
+    common_dir: &Path,
+    home_path: &Path,
+    slot: &str,
+    record: &BindingRecord,
+) -> Result<(), StepRefusal> {
+    let mut unmounted: BindingRecord = record.clone();
+    return the_record_names_an_unmounted_clone(common_dir, home_path, slot, &mut unmounted)
+        .map_err(StepRefusal::refused);
 }
 
 /// One unmounted clone proof's two steps,

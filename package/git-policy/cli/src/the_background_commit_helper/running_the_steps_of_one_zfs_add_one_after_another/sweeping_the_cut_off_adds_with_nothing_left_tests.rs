@@ -255,6 +255,15 @@ fn a_living_claim_keeps_the_record_untouched() {
     let home: PathBuf = home_folder(common.as_path());
     let slot: &str = "living-add";
     plant_record(home.as_path(), slot, ".capture");
+    let slot_path: PathBuf = root.join(".claude").join("worktrees").join(slot);
+    let registration: PathBuf = common.join("worktrees").join(slot);
+    let record = record_naming(
+        Phase::Claimed,
+        slot_path.as_path(),
+        registration.as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/living-add\n".to_vec()),
+    );
+    publish_under(common.as_path(), &record, slot);
     let prefix = claim_prefix(slot);
     let _claim = match take_claim(home.as_path(), prefix.as_os_str()).expect("the claim") {
         ClaimOutcome::Held(claim) => claim,
@@ -265,6 +274,16 @@ fn a_living_claim_keeps_the_record_untouched() {
     assert!(
         home.join(format!("{slot}.capture")).exists(),
         "the record stays"
+    );
+    assert!(
+        home.join(format!("{slot}.binding")).exists(),
+        "the binding of an add that just took the claim stays"
+    );
+    assert!(
+        !home
+            .join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "no swept mark stands for a living add"
     );
     assert!(
         !home.join(format!("{slot}.attempt")).exists(),

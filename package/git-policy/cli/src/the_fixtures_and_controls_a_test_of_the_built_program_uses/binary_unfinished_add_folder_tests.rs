@@ -453,12 +453,15 @@ fn a_command_in_the_folder_of_an_add_the_commit_service_is_settling_says_so() {
     claimed_by(case.repo.as_path(), holder.id());
     try_running(case.repo.as_path(), holder.id());
     let process: String = format!("process {}", holder.id());
-    let words: [&str; 5] = [
+    let words: [&str; 8] = [
         "cut-off",
         "commit service",
         process.as_str(),
+        "git -C",
+        "worktree add",
         "worktree remove --force",
         "makes the try let go",
+        "next folder or group of objects",
     ];
     all_refused(&fixture, &case, case.slot.as_path(), &[], &words);
     let said: String = stderr_of(&typed(

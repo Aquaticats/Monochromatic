@@ -175,6 +175,8 @@
 //!   unmount,
 //!   destroy,
 //!   clear and remove records.
+//! - `unfinished_add_recovery_result.rs`:
+//!   the two endings of a settle and the one line each prints.
 //! - `unfinished_add_recovery_slots.rs`:
 //!   finding the slots whose records a command meets and naming one by two spellings.
 //! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
@@ -409,6 +411,9 @@ mod unfinished_add_rollback_checks;
 /// destroy,
 /// clear and remove records.
 mod unfinished_add_rollback;
+
+/// The two endings of a settle and the one line each prints.
+mod unfinished_add_recovery_result;
 
 /// Finding the slots whose records a command meets and naming one by two spellings.
 mod unfinished_add_recovery_slots;

@@ -524,7 +524,7 @@ pub(crate) fn the_live_owner_is_a_try_to_settle(
         && a_process_runs(attempt.pid);
 }
 
-/// Whether the word at `marker` is one of a removal that still runs.
+/// Whether the word at `marker` is one of a command that still runs.
 pub(crate) fn a_command_asks(marker: &Path) -> bool {
     let Ok(bytes) = read_regular_file(marker, ATTEMPT_LIMIT) else {
         return false;

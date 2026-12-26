@@ -61,7 +61,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::stamp_of_a_file_time;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_git_directory_a_pointer_file_names::git_directory_of_a_pointer_file::directory_named_by;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git_the_process_chain::parent_of;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::{
+    operand_after_the_end_of_options,
+    operand_under_a_dot_slash,
+};
 /// Import the one reading of a repository's records and the comparison of two spellings of a slot.
 /// What:
 ///  `meetings_for` answers the unfinished adds and keeps the records of the slots a command stands in,
@@ -280,6 +283,7 @@ fn still_being_made(
 ///  that the service is settling it,
 ///  and what they can do meanwhile:
 ///  wait,
+///  run the same add again,
 ///  or remove the slot,
 ///  which makes the try let go.
 ///
@@ -292,11 +296,16 @@ fn the_service_settles_it(
     slot_path: &Path,
     owner: &BusyOwner,
 ) -> String {
-    let command: String = the_command_that_removes(common_dir, slot_path);
+    let removal: String = the_command_that_removes(common_dir, slot_path);
+    let checkout: &Path = common_dir.parent().unwrap_or(common_dir);
+    let from: String = operand_under_a_dot_slash(checkout.as_os_str().as_encoded_bytes());
+    let added: String = operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
+    let addition: String = format!("git -C {from} worktree add {added}");
     return format!(
         "the worktree {} was left by a cut-off `git worktree add`, and the commit service (process {}) holds its claim \
-         to settle it, so this command did not run there. Meanwhile, wait for the commit service to settle it, or \
-         remove the slot with `{command}`, which makes the try let go",
+         to settle it, so this command did not run there. Meanwhile, wait for the commit service to settle it, run \
+         the same add again with `{addition}`, or remove the slot with `{removal}`; either command makes the try \
+         let go at its next folder or group of objects, and takes the slot",
         slot_path.display(),
         owner.pid
     );

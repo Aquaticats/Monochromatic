@@ -69,13 +69,15 @@ use super::unfinished_add_recovery_slots::{
     Meeting,
     a_typed_add_or_removal_names_this_slot,
     canonical_or_itself,
+    inside_this_slot,
     names_the_same_slot,
+    refuse_a_copied_administration_in_the_slots,
     selected_registration,
     slot_inside,
     the_slot_path,
     the_slot_stood_in,
 };
-use super::add_proof_unmounted_clone::the_record_names_an_unmounted_clone;
+use super::add_proof_unmounted_clone::the_record_names_an_unmounted_clone as note_an_unmounted_clone;
 use super::unfinished_add_rollback::roll_back_the_unfinished_add;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_lines_of_kept_set_aside_clones;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
@@ -96,45 +98,7 @@ use std::path::{
     PathBuf,
 };
 
-/// What:
-///  How one unfinished add was settled,
-///  which is the word its one line names.
-/// Why:
-///  The two endings differ in what a person may do next:
-///  an exchanged worktree may be used,
-///  and a rolled-back slot holds no worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RecoveryEnd = 'finished-the-exchange' | 'rolled-back';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum RecoveryEnd {
-    /// The fill was prepared,
-    /// or the exchange had run,
-    /// and the worktree is whole.
-    FinishedTheExchange,
-    /// The clone and snapshot were destroyed,
-    /// and the registration and records removed.
-    RolledBack,
-}
-
-impl RecoveryEnd {
-    /// The one line a person reads for this ending.
-    pub(super) fn line(
-        self,
-        slot: &str,
-    ) -> String {
-        return match self {
-            RecoveryEnd::FinishedTheExchange => format!(
-                "monochromatic-git-policy-cli: finished the exchange for the unfinished ZFS add at `{slot}`: the slot holds the registration's pointer and the worktree is whole\n"
-            ),
-            RecoveryEnd::RolledBack => format!(
-                "monochromatic-git-policy-cli: rolled back the unfinished ZFS add at `{slot}`: its clone, origin snapshot, registration and records are gone and no worktree stands there\n"
-            ),
-        };
-    }
-}
+pub(super) use super::unfinished_add_recovery_result::RecoveryEnd;
 
 /// Settle one meeting under its slot's claim.
 pub(super) fn settle_one(
@@ -161,10 +125,7 @@ pub(super) fn settle_one(
     ) {
         return Ok(None);
     }
-    let inside_this_slot: bool = match inside_slot {
-        Some(path) => names_the_same_slot(path, slot_path.as_path()),
-        None => false,
-    };
+    let inside_this_slot: bool = inside_this_slot(slot_path.as_path(), inside_slot);
     let home_path: PathBuf = home_folder(meeting.common_dir);
     let mut claim = match take_the_claim(home_path.as_path(), meeting.slot) {
         Ok(claim) => claim,
@@ -205,12 +166,9 @@ pub(super) fn settle_one(
     }
     // The phase follows the clone out of its slot before a stop can hand the claim to an add,
     // so the add resumes from the phase the record names.
-    if let Err(reason) = the_record_names_an_unmounted_clone(
-        meeting.common_dir,
-        home_path.as_path(),
-        meeting.slot,
-        &mut record,
-    ) {
+    if let Err(reason) =
+        note_an_unmounted_clone(meeting.common_dir, &home_path, meeting.slot, &mut record)
+    {
         let _released: Result<(), _> = claim.release();
         return Err(reason);
     }
@@ -407,39 +365,13 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             }
         }
     }
-    for slot_path in targeted.iter().map(the_slot_path) {
-        if own.contains(&slot_path.to_path_buf()) {
-            continue;
-        }
-        // The add, a removal, and a worktree listing are never stopped by the copied-administration check.
-        if a_worktree_list
-            || [direct_add_destination, direct_removal_destination]
-                .into_iter()
-                .flatten()
-                .any(|destination| return names_the_same_slot(destination, slot_path))
-        {
-            continue;
-        }
-        let git_entry: PathBuf = slot_path.join(".git");
-        let unsafe_entry: bool = match std::fs::symlink_metadata(git_entry.as_path()) {
-            Ok(metadata) => !metadata.is_file(),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
-            Err(error) => {
-                return Err(format!(
-                    "the slot `{}` `.git` entry {} cannot be examined ({error}), so this command did not run there",
-                    slot_path.display(),
-                    git_entry.display()
-                ));
-            }
-        };
-        if unsafe_entry {
-            return Err(format!(
-                "the slot `{}` holds a copied Git administration at {} that this command could not settle from its record, so this command did not run there",
-                slot_path.display(),
-                git_entry.display()
-            ));
-        }
-    }
+    refuse_a_copied_administration_in_the_slots(
+        targeted.as_slice(),
+        own.as_slice(),
+        a_worktree_list,
+        direct_add_destination,
+        direct_removal_destination,
+    )?;
     return Ok(lines);
 }
 

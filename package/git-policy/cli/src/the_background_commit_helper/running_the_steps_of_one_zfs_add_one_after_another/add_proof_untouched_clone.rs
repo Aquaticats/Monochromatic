@@ -45,10 +45,11 @@ use super::add_proof_shown_untouched::{
     EveryEntry,
     Shown,
     show_the_mounted_copy_untouched,
+    the_copy_holds_what_it_was_made_with,
     why_it_changed_since_it_was_shown,
+    written_now,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::{
-    ReadsWrittenSpace,
     say,
     written_space_when_made,
 };
@@ -69,9 +70,9 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use super::add_proof_unmounted_clone::{
     mount_the_clone_at_its_slot,
     refuse_a_slot_that_holds_other_entries,
+    note_the_clone_left_its_slot,
     the_clone_is_mounted,
     the_clone_stands,
-    the_record_names_an_unmounted_clone,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
@@ -80,7 +81,6 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,
@@ -97,41 +97,6 @@ const HOLD_BEFORE_THE_UNMOUNT_STEP: &str = "untouched-before-unmount";
 
 /// The hold-step word a guest control names to stop a settle between the unmount and the last read.
 const HOLD_AFTER_THE_UNMOUNT_STEP: &str = "untouched-unmounted";
-
-/// What:
-///  Whether the copy still counts the written space it had when it was made.
-///  A read that fails is said and answers no.
-/// Why:
-///  Only the very same value proves nobody wrote:
-///  every change to a file rewrites its metadata in new space.
-pub(crate) fn the_copy_holds_what_it_was_made_with(
-    pool: &dyn ReadsWrittenSpace,
-    slot: &str,
-    record: &BindingRecord,
-    made_with: u64,
-) -> bool {
-    return match pool.written_after_a_sync(
-        record.pool.as_str(),
-        record.clone_dataset.as_str(),
-        record.origin_snapshot.as_str(),
-    ) {
-        Ok(now) if now == made_with => true,
-        Ok(now) => {
-            say(format!(
-                "the first copy for `{slot}` counts {now} bytes as written and counted {made_with} when it was made, so something may have written into it"
-            )
-            .as_str());
-            false
-        }
-        Err(reason) => {
-            say(format!(
-                "the pool cannot say what was written into the first copy for `{slot}` ({reason})"
-            )
-            .as_str());
-            false
-        }
-    };
-}
 
 /// What:
 ///  What asking about an untouched copy came to.
@@ -225,24 +190,6 @@ fn compare_after_all(
     return AsItWasMade::ProveIt;
 }
 
-/// The written space the copy counts now,
-/// or the sentence saying why the pool cannot say.
-fn written_now(
-    place: TheProofPlace<'_>,
-    record: &BindingRecord,
-) -> Result<u64, String> {
-    return match place.device.written_after_a_sync(
-        record.pool.as_str(),
-        record.clone_dataset.as_str(),
-        record.origin_snapshot.as_str(),
-    ) {
-        Ok(written) => Ok(written),
-        Err(reason) => Err(format!(
-            "the pool cannot say what was written into the copy ({reason})"
-        )),
-    };
-}
-
 /// The read and unmount behind [`unmount_a_clone_nobody_wrote_into`],
 /// apart so its timing step ends on every return.
 fn ask_and_unmount(
@@ -325,18 +272,8 @@ fn ask_and_unmount(
             return Ok((AsItWasMade::Held, lines));
         }
     }
-    if record.phase == Phase::Mounted {
-        // A command that asked may take the claim at the next stop, and the add resumes from the phase
-        // the record names, so the record says `cloned` once the clone no longer stands at its slot.
-        let mut unmounted_record: BindingRecord = record.clone();
-        the_record_names_an_unmounted_clone(
-            place.common_dir,
-            place.home,
-            place.slot,
-            &mut unmounted_record,
-        )
-        .map_err(StepRefusal::refused)?;
-    }
+    // The record says `cloned` once the clone left its slot, before a command may take the claim at the next stop.
+    note_the_clone_left_its_slot(place.common_dir, place.home, place.slot, record)?;
     hold_at(HOLD_AFTER_THE_UNMOUNT_STEP)?;
     // The written space a later ask for the destroy compares with is read before the last proof that follows: a
     // write after this read changes it, and a write before it is one that proof sees. Where the written space was
