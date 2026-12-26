@@ -580,48 +580,6 @@ impl ActorState {
     }
 
 
-    /// What:
-    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one track's cached decision.
-    /// Why:
-    ///     The playing and staged tracks keep one lookup each;
-    ///     the lookup uses the track's page clusters so it finds
-    ///     the record written for that page and prefetches that page.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// getPath(path: string): Decision | null { return this.lookupPage([path]).decisions[0]; }
-    /// ```
-    /// What:
-    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one cached decision.
-    /// Why:
-    ///     playback reads one track's decision.
-    pub(super) fn get_path(
-        &mut self,
-        path: &Path,
-    ) -> Option<Decision> {
-        // What:     Count one single-path lookup for the page-read test.
-        // Why:      The page peek path must never call this entry point.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.pathLookups += 1;
-        // ```
-        #[cfg(test)]
-        {
-            self.path_lookups += 1;
-        }
-        // What:     Look up the one path and return its decision. Tail expression.
-        // Why:      One call keeps the single-track lookup shape while reusing the page-cluster path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.lookupPage([path]).decisions[0];
-        // ```
-        let mut result = self.lookup_page(std::slice::from_ref(&path.to_path_buf()), false);
-        return result.decisions.first_mut().and_then(Option::take);
-    }
-
-
     /// Seal a selected track path using the working generation's secret.
     pub(super) fn seal_selected(
         &self,

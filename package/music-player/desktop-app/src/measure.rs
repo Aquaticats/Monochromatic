@@ -181,6 +181,21 @@ use self::shared_by_sweeps::SharedBySweeps;
 /// ```
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
+/// Sending one progress report for a sweep.
+#[path = "measure/report_progress.rs"]
+mod report_progress;
+/// Import the progress report helper.
+use report_progress::report_progress;
+
+/// The number of decode workers a sweep spawns.
+#[path = "measure/worker_count.rs"]
+mod worker_count;
+/// Import the worker count and core count.
+use worker_count::{
+    cores,
+    worker_count,
+};
+
 /// Starting a sweep on its thread.
 mod spawn_sweep;
 /// Import the two ways a sweep is started.
@@ -429,74 +444,6 @@ fn run_sweep(job: SweepJob) {
         job.cache.relock_unit(&shared.tracks);
     }
     tracing::info!(generation = job.generation, "warming sweep finished");
-}
-
-/// What:
-///      `fn report_progress(shared: &SweepShared, done: usize)`.
-///  Sends one progress report for the sweep's generation.
-/// Why:
-///       The window shows `done` of `total` while the sweep runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const reportProgress = (shared: SweepShared, done: number) => shared.sink({ kind: "progress", done, total: shared.tracks.length });
-/// ```
-fn report_progress(
-    shared: &SweepShared,
-    done: usize,
-) {
-    (shared.sink)(SweepReport::Progress {
-        generation: shared.generation,
-        done,
-        total: shared.tracks.len(),
-    });
-}
-
-/// Cores the operating system reports,
-/// or one when it cannot say.
-fn cores() -> usize {
-    return match thread::available_parallelism() {
-        Ok(count) => count.get(),
-        Err(_error) => 1,
-    };
-}
-
-/// What:
-///      `fn worker_count(track_count: usize) -> usize`.
-///  The number of decode workers to spawn:
-///  one per logical core,
-///  clamped to the track count,
-///  `0` for none.
-/// Why:
-///       Saturate the CPU without spawning idle threads for a short queue.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function workerCount(trackCount: number): number {
-///   if (trackCount === 0) return 0;
-///   return Math.min(navigator.hardwareConcurrency ?? 1, trackCount);
-/// }
-/// ```
-fn worker_count(track_count: usize) -> usize {
-    // What:     `if track_count == 0 { return 0; }`. Nothing to sweep.
-    // Why:      Spawn no threads for an empty queue.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (trackCount === 0) return 0;
-    // ```
-    if track_count == 0 {
-        return 0;
-    }
-    let cores: usize = cores();
-    // What:     `cores.min(track_count)`. Never more workers than tracks. Tail -> return.
-    // Why:      Extra threads beyond the work would just exit immediately.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Math.min(cores, trackCount);
-    // ```
-    return cores.min(track_count);
 }
 
 /// What:
