@@ -436,5 +436,11 @@
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
     "file": "binary_zfs_origin_snapshot_mount_guest_tests",
     "why": "The guest arm of the root half's origin snapshot mount stands beside the wrapper's other ZFS guest arms."
+  },
+  "native/binary/binary_zfs_add_old_roots_and_kills_guest_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_add_old_roots_and_kills_guest_tests",
+    "why": "The guest arms for the old root halves, the identity-guarded give-up and the new order's kills stand beside the wrapper's other ZFS guest arms."
   }
 }
