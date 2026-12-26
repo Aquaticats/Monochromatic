@@ -1,7 +1,8 @@
 /**
  The inspections of the Rust tests check: a crate whose `BUILD` file declares `inspect.*` tasks starts them after every
  crate of the shard has run its tests, chosen by the task's name from the crate's `BUILD` file unless the list of tasks
- no job runs names it. A task another job's runner cannot run stays on that list with its reason.
+ no job runs names it or a workflow starts it by name, as the release of the source navigator does with one that needs
+ its build container. A task another job's runner cannot run stays on that list with its reason.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -19,6 +20,7 @@ import {
   runStreamed,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
+import { tasksTheWorkflowsName, } from './ci-push-checks-tasks-a-workflow-names.ts';
 import { lintAndInspectTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
 import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
 import {
@@ -112,6 +114,10 @@ export async function inspectionTasksIn({
   readonly cwd: string;
   readonly isListed?: (address: string,) => boolean;
 },): Promise<readonly string[]> {
+  /**
+   The tasks a workflow starts by name, in the job that has what they need.
+   */
+  const named = await tasksTheWorkflowsName({ cwd, },);
   return inspectTaskAddressesOf({
     folder,
     buildText: await readFile(
@@ -122,7 +128,9 @@ export async function inspectionTasksIn({
       ),
       'utf8',
     ),
-    isListed,
+    isListed: function isLeftOut(address: string,): boolean {
+      return isListed(address,) || named.has(address,);
+    },
   },);
 }
 
