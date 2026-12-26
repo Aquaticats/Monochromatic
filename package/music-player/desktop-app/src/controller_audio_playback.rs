@@ -352,11 +352,11 @@ impl Controller {
                 Some(at) => Some(self.drive_wait.begin_seeking(at)),
                 None => None,
             };
-            if let (Some(at), Some(ticket)) = (path.as_ref(), ticket)
+            if let (Some(at), Some(chosen_ticket)) = (path.as_ref(), ticket)
                 && let Some(held) = self.read_ahead.held_file_of(at)
-                && !self.drive_wait.attach_seeking(ticket, &held)
+                && !self.drive_wait.attach_seeking(chosen_ticket, &held)
             {
-                let _ = self.drive_wait.finish(ticket);
+                let _ = self.drive_wait.finish(chosen_ticket);
                 return;
             }
             let seek_result = match self.source.as_mut() {

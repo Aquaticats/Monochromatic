@@ -46,6 +46,7 @@ use symphonia::core::io::MediaSourceStreamOptions;
 /// Opens the track that is heard from its held file,
 /// which reads ahead of the place.
 /// The answer says through `readiness` whether its next sound waits for the drive.
+#[cfg(test)]
 pub(crate) fn open_heard(
     path: &Path,
     held: HeldFile,

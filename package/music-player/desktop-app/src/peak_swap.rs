@@ -396,6 +396,7 @@ pub(crate) fn fallback_track_gain() -> f32 {
 /// ```ts
 /// function prepareTrackGain(path: string, cache: CacheHandle, generation: number, worker: WorkerRef): PendingPeakMeasurement { ... }
 /// ```
+#[cfg(test)]
 pub(crate) fn prepare_track_gain(
     path: &Path,
     cache: &CacheHandle,

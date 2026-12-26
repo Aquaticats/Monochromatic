@@ -612,7 +612,7 @@ impl Controller {
         output: Option<Box<dyn SoundOutput>>,
         peaks: CacheHandle,
     ) -> Controller {
-        let (delivery, on_update) = crate::drive_wait::callback_and_delivery(on_update);
+        let (delivery, callback) = crate::drive_wait::callback_and_delivery(on_update);
         let drive_wait = Arc::new(crate::drive_wait::DriveWait::new(Some(delivery)));
         // What:     `Controller { ... }`. Struct literal. `Queue::new()` empty queue;
         //           gain starts at 1.0; `peaks` is the injected cache handle (field
@@ -626,7 +626,7 @@ impl Controller {
         //          clock: new PlaybackClock(), staged: null, pending: [], pendingPos: 0 };
         // ```
         return Controller {
-            on_update,
+            on_update: callback,
             keeper: monochromatic_sound_engine::OutputKeeper::new(output),
             queue: Queue::new(),
             source_root: None,

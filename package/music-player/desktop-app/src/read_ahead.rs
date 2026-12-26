@@ -285,7 +285,7 @@ pub(super) fn fresh_for(
         },
     };
     return match now {
-        Some(now) if now == stamp => Freshness::Fresh,
+        Some(current) if current == stamp => Freshness::Fresh,
         Some(_) => Freshness::Changed,
         None => Freshness::Fresh,
     };
