@@ -9,21 +9,25 @@ name: music-player-tests-on-windows-and-mac
 #   gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
 # Another workflow can call it with workflow_call. It reads contents only and uses no secret.
 #
-# - Windows job: nscloud-windows-2022-amd64-16x32 (measurement comment in the job).
-# - macOS job: nscloud-macos-sequoia-arm64-6x14, the machine of the release's Mac (D186).
-# - Caches name the machine kind (runner label) in the key, as the release's Mac cache does, so an entry built on one
-#   kind of machine never reaches another. Branch runs restore and save none; only main saves (doc/decision/ci-caching.md).
+# - Windows x64 (MSVC): nscloud-windows-2022-amd64-16x32. Measured once each on 2026-12-26, job minutes from job
+#   start to finish: 16x32 took 7.23 minutes, 232 units at 32 units a minute (run 51953435451); 8x16 took 7.87 minutes,
+#   126 units at 16 units a minute, 0.63 minutes slower (run 51954487630). **Written by Claude**: 8x16 was slower, so
+#   the job uses 16x32, the smallest of the two measured that did not get slower.
+# - macOS arm64: nscloud-macos-sequoia-arm64-6x14, the machine of the release's Mac (D186). Job 3.60 minutes, 216 units
+#   at 60 units a minute cold (run 51953435451), and 3.05 minutes warm (run 51956509192).
+# - Caches name the machine kind (runner label) in the key: Windows mp-win-v1 and macOS mp-mac-v1 under the desktop
+#   action's tests_only path. Branch runs restore and save none; main saves (doc/decision/ci-caching.md). A second
+#   run with the cache hit saved 28.7 s of the Windows tests step (360.7 s cold in run 51953435451 against 331.9 s
+#   warm in run 51956509192) and 31.7 s of the macOS tests step (161.5 s against 129.8 s, same runs). Restoring took
+#   3.6 s for 534 MB on Windows and 3.2 s for 401 MB on macOS.
 # - Each job starts the same tests the release runs: Windows tests through music-player-windows-tests, macOS through
 #   music-player-desktop's macOS steps. No test step is copied into this file.
+# - Both systems passed in run 51956509192 and failed on purpose with one planted failing test each in run 51955560253.
 # - A new run for the same branch ends the older one.
-# - Temporary during the branch trial: the push trigger below, removed before the branch finishes.
 
 on:
   workflow_dispatch:
   workflow_call:
-  push:
-    branches:
-      - ci/music-player-its-windows-and-mac-tests-run-for-a-branch-on-namespace
 
 permissions:
   contents: read

@@ -1863,18 +1863,21 @@ gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
 Both jobs call the same `music-player-desktop` action with `tests_only`,
 so the Windows tests still go through `music-player-windows-tests` and the macOS tests keep their one set of steps.
 A new run for the same branch cancels the older one.
-The Windows job uses the smallest Namespace machine that did not run slower in the measured comparison
-(workflow comment;
-**Written by Claude**),
+The Windows job uses `nscloud-windows-2022-amd64-16x32`:
+the 16 processor machine took 7.23 job minutes where 8x16 took 7.87 in one measurement each
+(**Written by Claude**,
+workflow comment and `doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md`),
 and the macOS job uses the release's Namespace Mac.
 Each cache key names the machine kind,
 as the release's Mac cache does,
 so an entry built on one kind of machine never reaches another.
+A second run with the cache hit saved about 29 s of the Windows tests step and 32 s of the macOS tests step.
 Branch runs restore and save none;
 main saves,
 as `doc/decision/ci-caching.md` requires.
 The workflow reads `contents` only and uses no secret.
-Which push-check paths would start it is proposed in `doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md`.
+Which push-check paths would start it is proposed in
+[the planning record](../../../doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md).
 
 ## Taskbar progress
 
