@@ -104,10 +104,12 @@ export async function writeHostBinary({
     ),
   );
   /**
-   Encoded payload line the script carries; the bytes travel on standard input
-   because a Windows command line holds only 32,767 characters.
+   Encoded payload line the script carries.
    */
-  const payload = Buffer.from(JSON.stringify({ path, },),)
+  const payload = Buffer.from(JSON.stringify({
+    base64: bytes.toString('base64',),
+    path,
+  },),)
     .toString('base64',);
   /**
    Script writing the bytes.
@@ -115,8 +117,7 @@ export async function writeHostBinary({
   const script = [
     `${SANDBOX_WRITE_BINARY_MARKER}${payload}`,
     `New-Item -ItemType Directory -Force -Path ${powerShellSingleQuoted(folder,)} | Out-Null`,
-    `$mvmBytes = [Console]::In.ReadToEnd().Trim()`,
-    `[System.IO.File]::WriteAllBytes(${powerShellSingleQuoted(path,)}, [Convert]::FromBase64String($mvmBytes))`,
+    `[System.IO.File]::WriteAllBytes(${powerShellSingleQuoted(path,)}, [Convert]::FromBase64String(${powerShellSingleQuoted(bytes.toString('base64',),)}))`,
   ]
     .join('\n',);
   /**
@@ -125,7 +126,6 @@ export async function writeHostBinary({
   const answer = await runHostPowerShell({
     alias,
     deadlineMs: 15_000,
-    input: bytes.toString('base64',),
     script,
   },);
   if (answer.status !== 0) {
