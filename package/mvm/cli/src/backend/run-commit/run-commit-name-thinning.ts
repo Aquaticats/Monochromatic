@@ -8,12 +8,9 @@ import { stat, } from 'node:fs/promises';
 import { basename, } from 'node:path';
 
 import { gitQueryOf, } from './commit-git-query.ts';
-import { nameLimitsOfProvider, } from './place-name-limits.ts';
 import {
   normaliseRunCommitPrefix,
-  templateNameFor,
   wordsOf,
-  worktreeDigestOf,
 } from './run-commit-name-words.ts';
 
 
@@ -249,50 +246,3 @@ export async function runCommitWordsOf({
     top,
   },);
 }
-
-//region Template name at one place
-
-/**
- One worktree's template name at one provider place.
-
- @param root - any directory inside the worktree
-
- @param provider - provider word
-
- @param prefix - optional caller words
-
- @returns the template name for that place
-
- @throws Error when Git cannot name the worktree or a prefix folds away to nothing
-
- @example
- 
- */
-export async function worktreeTemplateNameForPlaceOf({
-  prefix,
-  provider,
-  root,
-}: {
-  readonly prefix?: string;
-  readonly provider: string;
-  readonly root: string;
-},): Promise<string> {
-  /**
-   Folded words of the worktree or the caller.
-   */
-  const words = await runCommitWordsOf({
-    root,
-    ...(prefix === undefined ? {} : { prefix, }),
-  },);
-  /**
-   Digest keeping worktrees apart.
-   */
-  const digest = await worktreeDigestOf({ root, },);
-  return templateNameFor({
-    digest,
-    limits: nameLimitsOfProvider(provider,),
-    words,
-  },);
-}
-
-//endregion Template name at one place

@@ -14,6 +14,7 @@ import {
   namedTemplateNameFor,
   templateNameFor,
 } from './run-commit-name-words.ts';
+import type { RunCommitLockHolder, } from './run-commit-locks.ts';
 import { nameLimitsOfProvider, } from './place-name-limits.ts';
 import { runCommitExhaustedMessage, } from './run-commit-refusal-message.ts';
 import type { RunCommitAttempt, } from './port.ts';
@@ -29,6 +30,46 @@ const MACHINE_NAME_TAKEN_TRIES = 4;
 
 //endregion Constants
 
+/**
+ Holds this attempt's template lock names and lists the provider's templates,
+ returning the names a named chain already recorded its machine with.
+
+ @param attempt - attempt whose provider is listed
+
+ @param derivedTemplateName - new template name for this attempt's place
+
+ @param legacyTemplateName - optional legacy template name to lock beside it
+
+ @param lockHolder - holder receiving the lock names
+
+ @param named - names a chain already made its machine under, when it did
+
+ @returns template names the provider lists
+ */
+async function listedTemplatesOf({
+  attempt,
+  derivedTemplateName,
+  legacyTemplateName,
+  lockHolder,
+  named,
+}: {
+  readonly attempt: RunCommitAttempt;
+  readonly derivedTemplateName: string;
+  readonly legacyTemplateName?: string;
+  readonly lockHolder: RunCommitLockHolder;
+  readonly named?: RunCommitAttempt['named'];
+},): Promise<readonly string[]> {
+  if (named !== undefined)
+    return (named.templatePresent) ? [named.templateName,] : [];
+  await lockHolder.hold({
+    ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
+    provider: attempt.provider,
+    templateName: derivedTemplateName,
+  },);
+  return await attempt.port
+    .listTemplates();
+}
+
 //region Choosing a provider
 
 /**
@@ -42,6 +83,8 @@ const MACHINE_NAME_TAKEN_TRIES = 4;
  @param explicitTemplateName - caller's `--name`, used at every place instead of the derived name
 
  @param legacyTemplateName - template name an older mvm gave this worktree, used when it stands and the new one does not
+
+ @param lockHolder - holder of the lock names this run holds
 
  @param passovers - offers passed over before any create, with why each could not run
 
@@ -63,6 +106,7 @@ export async function chooseAttempt({
   digest,
   explicitTemplateName,
   legacyTemplateName,
+  lockHolder,
   passovers,
   rl,
   words,
@@ -71,6 +115,7 @@ export async function chooseAttempt({
   readonly digest: string;
   readonly explicitTemplateName?: string;
   readonly legacyTemplateName?: string;
+  readonly lockHolder: RunCommitLockHolder;
   readonly passovers: readonly string[];
   readonly rl: { readonly info: (message: string,) => void; };
   readonly words: string;
@@ -91,11 +136,15 @@ export async function chooseAttempt({
      */
     const limits = nameLimitsOfProvider(attempt.provider,);
     /**
+     Names a chain already made its machine under, when it did.
+     */
+    const { named, } = attempt;
+    /**
      Template name this place derives, or the caller's explicit name.
      */
-    let derivedTemplateName: string;
-    if (attempt.named !== undefined) {
-      derivedTemplateName = attempt.named.templateName;
+    let derivedTemplateName = '';
+    if (named !== undefined) {
+      derivedTemplateName = named.templateName;
     }
     else if (explicitTemplateName !== undefined) {
       derivedTemplateName = namedTemplateNameFor({
@@ -118,10 +167,13 @@ export async function chooseAttempt({
      Whether this provider already holds the worktree template.
      */
     // oxlint-disable-next-line no-await-in-loop -- attempts are tried one provider at a time, stopping at the first that answers
-    const listed = (attempt.named === undefined) ? await attempt.port
-      .listTemplates() : (attempt.named
-        .templatePresent ? [attempt.named
-          .templateName,] : []);
+    const listed = await listedTemplatesOf({
+      attempt,
+      derivedTemplateName,
+      ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
+      lockHolder,
+      ...((named === undefined) ? {} : { named, }),
+    },);
     if ((!listed.includes(derivedTemplateName,))
       && (legacyTemplateName !== undefined)
       && listed.includes(legacyTemplateName,))
@@ -133,9 +185,9 @@ export async function chooseAttempt({
     /**
      Machine name this attempt uses: the chain's own when it made the machine, else fresh from this place's limit.
      */
-    let chosenMachineName: string;
-    if (attempt.named !== undefined) {
-      chosenMachineName = attempt.named.machineName;
+    let chosenMachineName = '';
+    if (named !== undefined) {
+      chosenMachineName = named.machineName;
     }
     else if (attempt.machineName !== undefined) {
       chosenMachineName = attempt.machineName;
@@ -146,19 +198,25 @@ export async function chooseAttempt({
         words,
       },);
     }
-    if ((attempt.named === undefined) && (explicitTemplateName !== undefined)
-      && (derivedTemplateName !== explicitTemplateName) && (nameState.templateName === derivedTemplateName)) {
+    if ((named === undefined)
+      && (explicitTemplateName !== undefined)
+      && (derivedTemplateName !== explicitTemplateName)
+      && (nameState.templateName === derivedTemplateName)) {
       rl.info(
         `the template name ${explicitTemplateName} is too long for ${attempt.provider}, so it is kept as ${derivedTemplateName}`,
       );
     }
-    if (attempt.named === undefined) {
-      if (attempt.port.validateTemplateName === undefined)
-        attempt.port.validateName(nameState.templateName,);
-      else
-        attempt.port.validateTemplateName(nameState.templateName,);
-      attempt.port
-        .validateName(chosenMachineName,);
+    if (named === undefined) {
+      /**
+       Port of this attempt.
+       */
+      const { port, } = attempt;
+      /**
+       Template validator of this port, falling back to its name validator.
+       */
+      const validateTemplate = port.validateTemplateName ?? port.validateName;
+      validateTemplate(nameState.templateName,);
+      port.validateName(chosenMachineName,);
     }
     /**
      Full provider machine name.
@@ -176,14 +234,14 @@ export async function chooseAttempt({
          What the provider create answered.
          */
         // oxlint-disable-next-line no-await-in-loop -- a name-taken refusal is retried with another random suffix
-        const created = (attempt.named === undefined) ? await attempt.port
+        const created = (named === undefined) ? await attempt.port
           .createMachine({
             ...attempt.create,
             name: chosenMachineName,
             templateName: nameState.templateName,
             templatePresent,
             worktree: words,
-          },) : attempt.named
+          },) : named
             .created;
         return {
           attempt,
@@ -197,7 +255,7 @@ export async function chooseAttempt({
         /**
          Whether the provider refused because another machine holds this name.
          */
-        const nameTaken = (attempt.named === undefined) && (attempt.port
+        const nameTaken = (named === undefined) && (attempt.port
           .nameIsTaken?.(error,)
           === true);
         if (nameTaken && (tryIndex < (MACHINE_NAME_TAKEN_TRIES - 1))) {

@@ -630,6 +630,83 @@ await describe({
       },
     },),
     it({
+      name: 'leaves a machine whose long descriptive run label is locked, and ends it once the lock is free',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await plantHostMark(sandbox,);
+        /** Long descriptive run name of a worktree with many words. */
+        const longRun = 'memory-rented-machine-follows-processors-01234567';
+        /** Machine carrying that long run label. */
+        const longMachine = 'mvm-memory-rented-e0123';
+        const prepared = await prepareEndedRun({
+          sandbox,
+          world: {
+            ...endedRunOffers(),
+            instances: [runMachine({
+              name: longMachine,
+              runName: longRun,
+            },),],
+          },
+        },);
+        /** Folder holding the sandbox's run locks. */
+        const lockDirectory = join(
+          sandbox.home,
+          '.local',
+          'share',
+          'mvm',
+          'run-commit-locks',
+        );
+        const lock = await acquireRunCommitLock({
+          lockDirectory,
+          name: longRun,
+        },);
+        const before = (await gcloudCalls({ state: prepared.state, },))
+          .filter(isInstancesList,)
+          .length;
+        const first = await runList({
+          prepared,
+          sandbox,
+        },);
+        expect(first.exitCode,).toBe(0,);
+        await waitSweepDone({
+          before,
+          prepared,
+          sandbox,
+        },);
+        expect(await machineNames(prepared,),).toContain(longMachine,);
+        expect(await sweepMessages(sandbox,),).toEqual([],);
+        await lock[Symbol.asyncDispose]();
+        /**
+         Time older than the sweep interval, so the next list starts a sweep.
+         */
+        const past = new Date(Date.now() - (2 * GCLOUD_GONE_RUN_SWEEP_INTERVAL_MS),);
+        await utimes(
+          sweepStampPath(sandbox,),
+          past,
+          past,
+        );
+        const secondBefore = (await gcloudCalls({ state: prepared.state, },))
+          .filter(isInstancesList,)
+          .length;
+        const second = await runList({
+          prepared,
+          sandbox,
+        },);
+        expect(second.exitCode,).toBe(0,);
+        await until({
+          holds: async function longMachineGone(): Promise<boolean> {
+            return !(await machineNames(prepared,)).includes(longMachine,);
+          },
+          what: 'the unlocked long-labeled machine to go',
+        },);
+        await waitSweepDone({
+          before: secondBefore,
+          prepared,
+          sandbox,
+        },);
+      },
+    },),
+    it({
       name: 'leaves a machine that carries another host mark',
       fn: async () => {
         await using sandbox = await createSandbox({},);

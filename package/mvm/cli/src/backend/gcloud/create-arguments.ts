@@ -52,6 +52,12 @@ const ROUND_LABEL_KEY = 'mvm-round';
  */
 const ROUND_PREFIX_LENGTH = 3;
 
+/**
+ Fewest random hexadecimal digits after `-e` that name a machine, so a word
+ ending in `-e` and a short piece of text is not taken for a random suffix.
+ */
+const ROUND_LABEL_MIN_RANDOM_HEX_DIGITS = 3;
+
 //endregion Constants
 
 //region Labels
@@ -132,7 +138,7 @@ export function roundLabelOf(name: string,): string {
    Characters after the suffix marker.
    */
   const digits = name.slice(suffixAt + 2,);
-  if (digits.length < 3)
+  if (digits.length < ROUND_LABEL_MIN_RANDOM_HEX_DIGITS)
     return '';
   for (const character of digits) {
     if (!'0123456789abcdef'.includes(character,))

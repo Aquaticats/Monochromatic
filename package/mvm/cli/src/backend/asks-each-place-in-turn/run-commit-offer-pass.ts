@@ -8,6 +8,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
+import type { RunCommitLockHolder, } from '../run-commit/run-commit-locks.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
   offersLeftOpen,
@@ -19,6 +20,35 @@ import {
   WORKSTATION_PROVIDERS,
   type ProviderRefusalKind,
 } from './run-commit-quota-refusals.ts';
+
+/**
+ Holds this offer's template lock names and lists the provider's templates.
+
+ @param attempt - offer whose provider is listed
+
+ @param lockHolder - holder receiving the lock names
+
+ @param newTemplateName - new template name for this offer's place
+
+ @returns template names the provider lists
+ */
+async function holdAndListTemplates({
+  attempt,
+  lockHolder,
+  newTemplateName,
+}: {
+  readonly attempt: RunCommitAttempt;
+  readonly lockHolder: RunCommitLockHolder;
+  readonly newTemplateName: string;
+},): Promise<readonly string[]> {
+  await lockHolder.hold({
+    ...((attempt.legacyTemplateName === undefined) ? {} : { legacyTemplateName: attempt.legacyTemplateName, }),
+    provider: attempt.provider,
+    templateName: newTemplateName,
+  },);
+  return await attempt.port
+    .listTemplates();
+}
 
 //region One pass
 
@@ -89,6 +119,8 @@ function whatAnAttemptDrawsOn({
 
  @param attempts - offers in price order
 
+ @param lockHolder - holder of the lock names this run holds
+
  @param report - says one line of progress
 
  @returns what the pass came to
@@ -100,9 +132,11 @@ function whatAnAttemptDrawsOn({
  */
 export async function askOffers({
   attempts,
+  lockHolder,
   report,
 }: {
   readonly attempts: readonly RunCommitAttempt[];
+  readonly lockHolder: RunCommitLockHolder;
   readonly report: (line: string,) => void;
 },): Promise<OfferPass> {
   /**
@@ -149,8 +183,11 @@ export async function askOffers({
      Templates this provider holds now.
      */
     // oxlint-disable-next-line no-await-in-loop -- offers are asked one at a time, stopping at the first that answers
-    const listed = await attempt.port
-      .listTemplates();
+    const listed = await holdAndListTemplates({
+      attempt,
+      lockHolder,
+      newTemplateName,
+    },);
     /**
      Template name used, falling back to yesterday's name when that one stands.
      */

@@ -19,6 +19,7 @@ import {
 } from '../beam/quota-wait.ts';
 import { gcloudQuotaRetryIntervalMs, } from '../gcloud/quota-wait.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
+import type { RunCommitLockHolder, } from '../run-commit/run-commit-locks.ts';
 import { askOffers, } from './run-commit-offer-pass.ts';
 import { runCommitExhaustedMessage, } from '../run-commit/run-commit-refusal-message.ts';
 import type { CreatedMachine, } from '../types.ts';
@@ -55,6 +56,8 @@ import {
 
  @param attempts - offers in the order they are first asked, at least one
 
+ @param lockHolder - holder of the lock names this run holds
+
  @param passovers - offers passed over before any create, with why
 
  @param quotaWaitSeconds - longest the wait may last, or omitted to wait until a signal ends the process
@@ -74,6 +77,7 @@ export async function attemptWithRoom({
   attempts,
   ctx,
   localHadNoRoom,
+  lockHolder,
   passovers,
   quotaWaitSeconds,
   rl,
@@ -81,6 +85,7 @@ export async function attemptWithRoom({
   readonly attempts: readonly RunCommitAttempt[];
   readonly ctx: VirtualContext;
   readonly localHadNoRoom: boolean;
+  readonly lockHolder: RunCommitLockHolder;
   readonly passovers: readonly string[];
   readonly quotaWaitSeconds?: number;
   readonly rl: { readonly info: (message: string,) => void; };
@@ -119,6 +124,7 @@ export async function attemptWithRoom({
     // oxlint-disable-next-line no-await-in-loop -- one pass, then one pause, then the next
     const pass = await askOffers({
       attempts: state.offers,
+      lockHolder,
       report: function sayOnce(line,): void {
         if (!askingAgain)
           rl.info(line,);

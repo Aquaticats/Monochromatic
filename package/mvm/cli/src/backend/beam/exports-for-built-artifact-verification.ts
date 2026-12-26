@@ -169,10 +169,7 @@ export {
   templateNameFor,
   worktreeDigestOf,
 } from '../run-commit/run-commit-name-words.ts';
-export {
-  runCommitWordsOf,
-  worktreeTemplateNameForPlaceOf,
-} from '../run-commit/run-commit-name-thinning.ts';
+export { runCommitWordsOf, } from '../run-commit/run-commit-name-thinning.ts';
 export {
   BEAM_FULL_NAME_MAX_CHARS,
   BEAM_PLACE_NAME_LIMITS,

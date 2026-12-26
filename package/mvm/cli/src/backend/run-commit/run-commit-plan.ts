@@ -23,6 +23,7 @@ import {
   type CommitSource,
 } from './commit-source.ts';
 import { legacyWorktreeMachineNameOf, } from './run-commit-machine-name.ts';
+import type { RunCommitLockHolder, } from './run-commit-locks.ts';
 import { runCommitWordsOf, } from './run-commit-name-thinning.ts';
 import {
   machineNameFor,
@@ -69,6 +70,10 @@ export type RunCommitArguments = {
  Inputs that produce the ordered provider attempts for one preflight.
  */
 export type RunCommitAttemptsInput = {
+  /**
+   Holder of the lock names this run holds while it asks or creates a machine.
+   */
+  readonly lockHolder: RunCommitLockHolder;
   /**
    Records one offer that cannot run the job, with why it was passed over.
    */

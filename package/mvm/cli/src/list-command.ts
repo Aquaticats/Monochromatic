@@ -15,6 +15,21 @@ import type { VmInfo, } from './list.ts';
 import { machinesOfRound, } from './machines-of-round.ts';
 
 /**
+ Smallest column width for aligned machine names.
+ */
+const NAME_COL_WIDTH = 24;
+
+/**
+ Columns kept free beside the name column for state, size and the rest.
+ */
+const OTHER_COLUMNS_WIDTH = 50;
+
+/**
+ Terminal width assumed when standard output is not a terminal.
+ */
+const DEFAULT_TERMINAL_COLUMNS = 120;
+
+/**
  Apply the same prefix and identity rules to full and partial lists.
 
  @param vms - readable machines independent of any failure
@@ -60,21 +75,34 @@ function showRows({
   }
   else {
     /**
-     Smallest column width for aligned output, as before.
-     */
-    const NAME_COL_WIDTH = 24;
-    /**
      Widest machine name in this listing plus one space.
      */
-    const naturalWidth = Math.max(...shown.map((vm,) => vm.name.length + 1,),);
+    const naturalWidth = Math.max(
+      ...shown.map(function nameWidthOf(vm,) {
+        /**
+         Name of this machine.
+         */
+        const { name, } = vm;
+        return name.length + 1;
+      },),
+    );
     /**
-     Terminal width this listing may use, or 120 when the output is not a terminal.
+     Terminal width this listing may use, or the default when output is not a terminal.
      */
-    const columns = process.stdout.columns ?? 120;
+    const { columns, } = process.stdout;
+    /**
+     Terminal width this listing may use.
+     */
+    const terminalColumns = columns ?? DEFAULT_TERMINAL_COLUMNS;
     /**
      Column width used: never wider than the terminal leaves room for, and one space when narrow.
      */
-    const nameColWidth = (columns >= (naturalWidth + 50)) ? Math.max(NAME_COL_WIDTH, naturalWidth,) : 1;
+    const nameColWidth = (terminalColumns >= (naturalWidth + OTHER_COLUMNS_WIDTH))
+      ? Math.max(
+        NAME_COL_WIDTH,
+        naturalWidth,
+      )
+      : 1;
     /**
      How many rows of this listing carry each name, so a row whose name another
      row also holds can say which machine it is and no other row does.
@@ -131,8 +159,16 @@ function showRows({
       /**
        Name cell, padded in a wide terminal and one space wide in a narrow one.
        */
-      const nameCell = (nameColWidth === 1) ? `${vm.name} ` : vm.name
-        .padEnd(nameColWidth,);
+      /**
+       Machine name this row starts with.
+       */
+      const { name, } = vm;
+      /**
+       Name cell, padded in a wide terminal and one space wide in a narrow one.
+       */
+      const nameCell = (nameColWidth === 1)
+        ? `${name} `
+        : name.padEnd(nameColWidth,);
       console.log(
         `${nameCell}${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${fromWorktree}${identifier}`,
       );

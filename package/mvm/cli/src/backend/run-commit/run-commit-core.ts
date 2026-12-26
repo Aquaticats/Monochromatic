@@ -21,7 +21,7 @@ import {
   runChosenPortCommand,
   saveRunCommitTemplateAfterCommand,
 } from './run-commit-guest-phases.ts';
-import { acquireRunCommitLocks, } from './run-commit-lock.ts';
+import { startRunCommitLocks, } from './run-commit-locks.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
@@ -102,10 +102,10 @@ export async function runCommitWithPorts({
     args,
     root,
   },);
-  const lockNames = [plan.templateName,];
-  if (plan.legacyTemplateName !== undefined) lockNames.push(plan.legacyTemplateName,);
-  /** Locks held for this worktree's template and yesterday's names. */
-  await using _machineLocks = await acquireRunCommitLocks({ names: lockNames, },);
+  /**
+   Lock holder moved to the chosen place's template name and released when this run ends.
+   */
+  await using lockHolder = await startRunCommitLocks(plan,);
   /**
    Job identity the run's record belongs to and arguments every attempt reads:
    the recorded choice's numbers when the caller named neither and this provider
@@ -134,6 +134,7 @@ export async function runCommitWithPorts({
    */
   const attempts = await attemptsFor({
     args: effectiveArgs,
+    lockHolder,
     notePassover: function notePassover(reason: string,): void {
       passovers.push(reason,);
     },
@@ -187,6 +188,7 @@ export async function runCommitWithPorts({
     digest: plan.digest,
     ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
     ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
+    lockHolder,
     passovers,
     rl,
     words: plan.words,
