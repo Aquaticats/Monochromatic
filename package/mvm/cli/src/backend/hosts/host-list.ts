@@ -20,6 +20,7 @@ import {
   type HostEntry,
 } from './config.ts';
 import {
+  hostNotesFolderPath,
   hostNotesPath,
   hostRootFolder,
   listHostFolder,
@@ -164,6 +165,8 @@ export async function hostLeftoversOnHost({
    Names of mvm's own bookkeeping files, not machines.
    */
   const bookkeeping = new Set([
+    hostNotesFolderPath(os,)
+      .slice(root.length + 1,),
     hostNotesPath(os,)
       .slice(root.length + 1,),
     'hold.json',

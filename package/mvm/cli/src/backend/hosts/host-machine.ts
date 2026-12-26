@@ -327,7 +327,6 @@ export async function beginHostMachine({
           alias: entry.alias,
           attempt: previous.attempt,
           name,
-          notes,
           os,
         },);
       }

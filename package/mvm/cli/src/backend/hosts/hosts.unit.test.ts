@@ -417,7 +417,8 @@ await describe({
         const stillStands = await readFile(
           join(
             root,
-            'notes.json',
+            'notes',
+            'attempt-1.json',
           ),
           'utf8',
         );

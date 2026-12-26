@@ -34,6 +34,11 @@ const state = process.env
 const SILENT_HOLD_MS = 86_400_000;
 
 /**
+ Longest a paused call waits for its release file, in milliseconds.
+ */
+const PAUSE_RELEASE_TIMEOUT_MS = 30_000;
+
+/**
  Every option that takes the following word as its value.
  */
 const OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
@@ -196,6 +201,9 @@ async function writeMessage({
 type AliasWorld = {
   readonly delayMs?: number;
   readonly mode?: string;
+  readonly pauseContains?: string;
+  readonly pauseReached?: string;
+  readonly pauseRelease?: string;
 };
 
 /**
@@ -257,9 +265,30 @@ async function readWorld({
      Mode when the file names a string.
      */
     const mode = ((typeof parsed.mode) === 'string') ? parsed.mode : undefined;
+    /**
+     Command text to pause on when the file names it.
+     */
+    const pauseContains = ((typeof parsed.pauseContains) === 'string')
+      ? parsed.pauseContains
+      : undefined;
+    /**
+     File created when the pause is reached.
+     */
+    const pauseReached = ((typeof parsed.pauseReached) === 'string')
+      ? parsed.pauseReached
+      : undefined;
+    /**
+     File whose standing releases the pause.
+     */
+    const pauseRelease = ((typeof parsed.pauseRelease) === 'string')
+      ? parsed.pauseRelease
+      : undefined;
     return {
       ...(delayMs === undefined ? {} : { delayMs, }),
       ...(mode === undefined ? {} : { mode, }),
+      ...(pauseContains === undefined ? {} : { pauseContains, }),
+      ...(pauseReached === undefined ? {} : { pauseReached, }),
+      ...(pauseRelease === undefined ? {} : { pauseRelease, }),
     };
   }
   catch (error: unknown) {
@@ -396,6 +425,71 @@ async function runPowerShellScript({
       stdout: '4194304 8388608\n',
     };
   }
+  if (script.includes(`[Console]::Out.WriteLine('F' + [char]9`,)) {
+    /**
+     Paths the script names after `Test-Path -LiteralPath`.
+     */
+    const paths: string[] = [];
+    for (const match of script.matchAll(/Test-Path -LiteralPath '((?:[^']|'')*)' -PathType/g,)) {
+      paths.push((match[1] ?? '').replaceAll("''", "'",),);
+    }
+    /**
+     Notes folder path.
+     */
+    const folder = paths[0] ?? '';
+    /**
+     Legacy notes file path.
+     */
+    const legacy = paths[1] ?? '';
+    /**
+     Lines this read answers.
+     */
+    const lines: string[] = [];
+    try {
+      /**
+       Entry names of the notes folder.
+       */
+      const entries = await readdir(folder,);
+      for (const name of entries) {
+        if (!name.endsWith('.json',))
+          continue;
+        try {
+          // oxlint-disable-next-line no-await-in-loop -- one note file read at a time
+          const bytes = await readFile(
+            join(
+              folder,
+              name,
+            ),
+          );
+          lines.push(`F\t${name}\t${bytes.toString('base64',)}`,);
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+        }
+      }
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    try {
+      /**
+       Content of the legacy file.
+       */
+      const bytes = await readFile(legacy,);
+      lines.push(`L\t${bytes.toString('base64',)}`,);
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: lines.length === 0 ? '' : `${lines.join('\n',)}\n`,
+    };
+  }
   if (script.includes('[IO.File]::Open(',)) {
     /**
      Hold file path.
@@ -522,11 +616,15 @@ async function runPowerShellScript({
         'base64',
       ),
     );
+    /**
+     Whether the move overwrites a standing file.
+     */
+    const overwrite = script.includes(', $true)',);
     try {
       await writeFile(
         path,
         await readFile(temp,),
-        { flag: 'wx', },
+        overwrite ? {} : { flag: 'wx', },
       );
       await unlink(temp,);
       return {
@@ -907,6 +1005,56 @@ async function main(): Promise<number> {
   }
   if ((world.delayMs ?? 0) > 0)
     await delay(world.delayMs ?? 0,);
+  if ((world.pauseContains !== undefined) && (world.pauseContains !== '')
+    && parsed.remoteWords
+      .join(' ',)
+      .includes(world.pauseContains,)) {
+    /**
+     Whether this gate was already reached by another call.
+     */
+    let gateReached = false;
+    if ((world.pauseReached ?? '') !== '') {
+      try {
+        await readFile(
+          world.pauseReached ?? '',
+        );
+        gateReached = true;
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+    }
+    if (!gateReached) {
+      if ((world.pauseReached !== undefined) && (world.pauseReached !== '')) {
+        await writeFile(
+          world.pauseReached,
+          'reached',
+        );
+      }
+      /**
+       Longest this paused call waits for its release file.
+       */
+      const pauseStartedAt = Date.now();
+      while ((Date.now() - pauseStartedAt) < PAUSE_RELEASE_TIMEOUT_MS) {
+        if ((world.pauseRelease ?? '') !== '') {
+          try {
+            // oxlint-disable-next-line no-await-in-loop -- one look for the release file per wait step
+            await readFile(
+              world.pauseRelease ?? '',
+            );
+            break;
+          }
+          catch (error: unknown) {
+            if (!Error.isError(error,))
+              throw error;
+          }
+        }
+        // oxlint-disable-next-line no-await-in-loop -- waiting for the release file the test writes
+        await delay(10,);
+      }
+    }
+  }
   if (mode === 'broke') {
     await writeMessage({
       message: parsed.messagesFile,

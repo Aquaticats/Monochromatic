@@ -60,13 +60,17 @@ export {
   createHostFileExclusively,
   HOST_ROOT_FOLDER_ENV,
   hostHoldPath,
+  hostNotePath,
+  hostNotesFolderPath,
   hostNotesPath,
   hostRootFolder,
   hostTempFilePath,
   listHostFolder,
+  readHostNoteFiles,
   readHostText,
   removeHostFile,
   removeHostFileIfMatches,
+  writeHostFileWhole,
   writeHostText,
 } from './host-files.ts';
 export {
