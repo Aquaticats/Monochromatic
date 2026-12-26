@@ -18,6 +18,7 @@ import {
   CHECK_CATALOGUE,
   planOf,
   type ChangedPaths,
+  type CheckDecision,
   type DependencyGraph,
   type PushCheck,
   type RecordState,
@@ -153,7 +154,7 @@ function testableOf(folders: readonly string[],): TestableCrates {
 
  @returns the check
 
- * @example
+ @example
  ```ts
  checkOf('rust-lint');
  ```
@@ -648,7 +649,7 @@ await describe({
             /**
              Each check's decision by id.
              */
-            const byId = new Map(decisions.map(function entryOf(decision,): readonly [string, typeof decision] {
+            const byId = new Map(decisions.map(function entryOf(decision: CheckDecision,): readonly [string, CheckDecision] {
               return [decision.id, decision,] as const;
             },),);
             /**
