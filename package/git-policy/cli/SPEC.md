@@ -6823,6 +6823,16 @@ and every step reads the state a kill at the step before it leaves:
   with advice a person can follow at that same name:
   nothing more is needed for this worktree,
   and a later ZFS clone needs another worktree name such as `<slot>-2`.
+  Git writes the worktree's index at the end of its checkout,
+  so a registration that already holds the index names a slot whose checkout ended:
+  a second add at that slot,
+  from either this fallback or the leaving-clone way,
+  removes only the add's records and never runs the checkout again over a person's edits,
+  staged state or commit.
+  A slot folder with no index that holds anything beside its own `.git` pointer is not checked out over:
+  the add changes nothing and refuses with a line naming the folder,
+  its entries and the same `git worktree add` to run after moving them out;
+  a folder holding only the pointer is still completed by the checkout.
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
@@ -6898,6 +6908,8 @@ and every step reads the state a kill at the step before it leaves:
   a kept tree asks the person to save or move what they wrote there first.
   A binding at `settling` whose clone already stands in the set-aside folder is no longer this slot's:
   the next add finishes the interrupted Git checkout without clone work,
+  keeps a slot whose registration has the index and removes only the records,
+  and refuses a folder holding anything beside its `.git` pointer while it has no index,
   an unforced removal refuses,
   changes nothing and leaves the binding standing,
   and a forced removal drops the binding and leaves the half-filled slot to Git's own removal,
@@ -7478,6 +7490,8 @@ it stays mounted and finishes the worktree as before.
 Until the worktree stands,
 the add's binding still names the clone it set aside:
 a later add at that slot skips clone work and finishes Git's own checkout,
+keeps a registration whose index already shows that checkout ended,
+and refuses a slot holding anything beside its `.git` pointer while it has no index,
 an unforced `git worktree remove` of the slot refuses and leaves the binding standing,
 and a `git worktree remove --force` drops the binding and leaves the half-filled slot to Git's own removal,
 because that clone is not the slot's.
