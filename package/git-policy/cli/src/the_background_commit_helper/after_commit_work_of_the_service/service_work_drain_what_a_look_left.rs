@@ -6,8 +6,7 @@
 //!  The drain stays short by keeping these answers in one place.
 //!
 //! In TS you'd write (pseudocode):
-//! \`\`\`ts
-//! noteClaimsLeftWaiting(workDir, claims, lookAgain);
+//! \`\`\`ts noteClaimsLeftWaiting(workDir, claims, lookAgain);
 //! \`\`\`
 
 use super::service_work_drain_housekeeping_and_upkeep::say_housekeeping_left_for_a_later_round;

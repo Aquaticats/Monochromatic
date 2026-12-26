@@ -5,8 +5,7 @@
 //!  so the drain takes a bounded batch and leaves the rest pending.
 //!
 //! In TS you'd write (pseudocode):
-//! \`\`\`ts
-//! const claims = claimBatchOf(workDir, priorityKinds, otherKinds, limit);
+//! \`\`\`ts const claims = claimBatchOf(workDir, priorityKinds, otherKinds, limit);
 //! \`\`\`
 
 use super::a_filling_waits_for_a_relink_of_its_worktree::filling_waits_for_relink;

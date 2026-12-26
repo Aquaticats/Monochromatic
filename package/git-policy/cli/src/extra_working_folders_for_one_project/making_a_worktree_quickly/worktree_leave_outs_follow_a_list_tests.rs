@@ -865,8 +865,7 @@ fn an_identity_that_cannot_be_read_still_lets_the_add_go_on() {
     remove(root.as_path());
 }
 
-/// A snapshot that goes while the pool is being asked ends in the walk
-/// instead of a list built from its stale answers.
+/// A snapshot that goes while the pool is being asked ends in the walk instead of a list built from its stale answers.
 #[test]
 fn a_snapshot_destroyed_while_the_pool_is_asked_ends_in_the_walk() {
     let root: PathBuf = fixture("follow-list-snapshot-gone");

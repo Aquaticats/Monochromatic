@@ -44,8 +44,7 @@
 //!  sshfs,
 //!  virtiofs) all prove nothing.
 //! The retry plans keep the old proof,
-//!  so a repository its owner moved away from a folder it stood alone in keeps its
-//!  pushes waiting for a try;
+//!  so a repository its owner moved away from a folder it stood alone in keeps its pushes waiting for a try;
 //!  the service and the stop of its units use this new proof.
 //! A question the filesystem does not answer proves nothing,
 //! so the plans it is asked about stay.
