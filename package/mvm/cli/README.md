@@ -186,11 +186,17 @@ dollar signs and umlauts;
 mvm activates nothing in Windows.
 A Windows machine takes at most 4 processors and 6 GiB of memory;
 `--network none` is refused.
-The real run on the Mac did not complete yet:
-`create` built and signed the starter and QEMU started with HVF,
-but the guest did not answer SSH within the bound,
-and `destroy` cleaned up the attempt folder,
-note and process.
+The real run on the Mac succeeded on 2026-12-26:
+`create` answered in 31 s,
+`list` in 1.6 s,
+`exec` with both streams and exit code 7 in 2.5 s,
+`push` in 2.3 s,
+`pull` in 2.2 s with equal checksums,
+and `destroy` in 8.6 s;
+a machine created with `--delete-after 2m` ended by itself and left no process or folder.
+The starter copies UTM's firmware file from the app bundle into the attempt folder
+before starting QEMU because the bundle's copy carries the APFS compressed flag
+and QEMU's pflash mapping reads zeros from it.
 The stand-in tests cover create,
 exec,
 push,

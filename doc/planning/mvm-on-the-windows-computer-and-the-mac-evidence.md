@@ -1905,23 +1905,54 @@ It was installed with Microsoft's public setup key and not activated.
 
 ### Through `mvm`, 2026-12-26
 
-`mvm --backend utm --host m1 create --image windows --vcpus 2 --memory 4`
-built and ad-hoc signed the C starter below `/Volumes/MacData/mvm/windows-starter`
-in the create,
-loaded UTM's `qemu-aarch64-softmmu` framework,
-printed QEMU's HVF GICv3 start line and `STARTED` in the attempt folder's log,
-and started the copy from the base without writing the base.
-The create failed after 191 s with
+An earlier create failed after 191 s with
 `Windows guest on host m1 did not answer by SSH within 120000 ms`;
-the starter process was still running and had reached 3 m 17 s of CPU time.
-`destroy` then shut down nothing from inside,
-ended the recorded process and removed the attempt folder and note;
-afterwards no starter or QEMU process of mvm remained and the notes were empty.
-`exec`,
-`push`,
-`pull`,
-`list`,
-the checksum round trip and a machine ending by
-time were therefore not measured on the Mac;
-they passed only against the stand-ins whose tests are listed in the package
-README.
+QEMU had started with HVF GICv3 and `STARTED`,
+but QEMU's monitor showed the guest CPU looping at `PC=0x200`
+with zero disk reads.
+A `screendump` gave only QEMU's `Display output is not active.` picture
+because `-display none` leaves no display surface,
+not because the guest had drawn it.
+The base's key was the trial's key,
+so the key was not the cause.
+The cause was the firmware file:
+`/Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd`
+carries the APFS `compressed` flag,
+while UTM's container cache copy is uncompressed.
+QEMU's pflash mapping read zeros from the compressed app-bundle file;
+the same QEMU arguments with an uncompressed copy of that file
+booted the guest and answered SSH in 20 s.
+The starter now copies that firmware file into each attempt folder before start,
+and reads the copy;
+the source file's SHA-256 stayed `ee769c4b` on both copies.
+
+The successful real run on host m1:
+
+- `create --image windows --vcpus 2 --memory 4 win-fixed` answered in 31.4 s,
+  including rebuilding the starter,
+  and wrote no base bytes.
+- `list` answered in 1.6 s and named `win-fixed` running under `utm` on `m1`.
+- `exec` with `Write-Output 'out'; [Console]::Error.WriteLine('err'); exit 7`
+  returned status 7,
+  stdout `out` and stderr `err` in 2.5 s.
+- `exec` with the words `Write-Output` and `it's a b $x ü` returned status 0
+  and the text unchanged in 2.1 s.
+- `push` to `C:\mvm\pushed.txt` answered in 2.3 s;
+  `pull` back answered in 2.2 s;
+  `sha256sum` of both files matched.
+- `destroy win-fixed` shut the guest down,
+  ended the starter,
+  removed the
+  attempt folder and note,
+  and answered in 8.6 s;
+  `list` then printed `no VMs found`.
+- `create --image windows --vcpus 2 --memory 4 --delete-after 2m win-timed`
+  answered in 30.3 s with a starter deadline of 09:10:20 UTC;
+  at 09:12:25 UTC its attempt folder was gone and no starter or QEMU process ran,
+  with no mvm process watching it;
+  the next `list` cleared its stale note.
+
+Afterwards `/Volumes/MacData/mvm` held no Windows attempt folder,
+no starter or
+QEMU process ran,
+and `notes.json` was empty.
