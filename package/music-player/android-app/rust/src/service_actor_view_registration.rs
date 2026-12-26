@@ -10,6 +10,21 @@
 //! The view lifecycle shares the actor's view map and unlock path,
 //! and moving it out of `service_actor_views.rs` keeps that file under its line budget.
 
+/// Import the view types used by registration and observation.
+/// What:
+///     `UnitView` is one registered unit's actor-side rows;
+///     `ViewPayload` is the registration message that builds it.
+/// Why:
+///     Registration replaces the view map entry and observations update the matching view.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { UnitView, ViewPayload } from './service_views.ts';
+/// ```
+use crate::service_views::{
+    UnitView,
+    ViewPayload,
+};
 /// Import the shared keystore answer type checked during registration.
 /// What:
 ///     `KeystoreAnswer` is the four-way answer about the platform keystore.
@@ -34,21 +49,6 @@ use truepeak_core::KeystoreAnswer;
 /// import type { PrivacyCacheListed } from 'truepeak-core';
 /// ```
 use truepeak_core::PrivacyCacheListed;
-/// Import the view types used by registration and observation.
-/// What:
-///     `UnitView` is one registered unit's actor-side rows;
-///     `ViewPayload` is the registration message that builds it.
-/// Why:
-///     Registration replaces the view map entry and observations update the matching view.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { UnitView, ViewPayload } from './service_views.ts';
-/// ```
-use crate::service_views::{
-    UnitView,
-    ViewPayload,
-};
 
 /// Import the actor state this module extends.
 /// What:
@@ -93,7 +93,8 @@ impl ActorState {
         // ```ts
         // const endedWalkRows = this.noteWalkOfRegistration(unit, walkFollows);
         // ```
-        let ended_walk_rows: Option<Vec<PrivacyCacheListed>> = self.note_walk_of_registration(&unit, walk_follows);
+        let ended_walk_rows: Option<Vec<PrivacyCacheListed>> =
+            self.note_walk_of_registration(&unit, walk_follows);
         // What:     Drop stale gain-table entries and restart this unit's table fill for the new view.
         // Why:      A replaced or removed file must stop answering its old gain.
         //
@@ -207,7 +208,8 @@ impl ActorState {
                     );
                 }
             }
-            let elapsed_ms: u64 = u64::try_from(lookup_started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            let elapsed_ms: u64 =
+                u64::try_from(lookup_started.elapsed().as_millis()).unwrap_or(u64::MAX);
             tracing::info!(
                 rows = missing.len(),
                 elapsed_ms,

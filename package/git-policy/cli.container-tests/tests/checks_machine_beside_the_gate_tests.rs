@@ -314,15 +314,12 @@ fn an_interrupted_gate_that_keeps_its_machine_still_ends_the_second_one() {
 
 #[test]
 fn a_killed_gate_leaves_its_checks_call_to_destroy_its_machine() {
-    // The first listing names the gate machine alone,
-    // so the call creates its own,
+    // The call creates its machine without a listing of its own,
     // and the create takes long enough for the gate to be killed in it.
+    // Every listing after that names both machines, as a provider's does.
     let answers: Value = serde_json::from_str(
         r#"{"answers": {
-            "mvm": [
-                {"stdout": "zb-r1 running\n"},
-                {"stdout": "zb-r1 running\nzb-r1-checks running\n"}
-            ],
+            "mvm": [{"stdout": "zb-r1 running\nzb-r1-checks running\n"}],
             "node": [{"sleep_ms": 3000}, {}]
         }}"#,
     )
@@ -585,6 +582,7 @@ fn a_full_page_of_the_log_is_followed_by_the_next_at_once() {
     let mut pages = vec![full, String::from("short\n"), format!("{ENDED_MARK}0\n")].into_iter();
     let mut waits: usize = 0;
     let status = follow_guest_log_with(
+        "mvm-zh-r1",
         "log",
         1_000_000,
         &mut |_text| {},

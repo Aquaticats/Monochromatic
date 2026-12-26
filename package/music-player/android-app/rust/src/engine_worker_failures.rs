@@ -138,6 +138,8 @@ pub(super) fn note_read_failure(control: &Control) {
 /// function forgetReadFailure(control: Control): void { control.readFailed = control.pauseForFailedRead = false; }
 /// ```
 pub(super) fn forget_read_failure(control: &Control) {
-    control.pause_for_failed_read.store(false, Ordering::Release);
+    control
+        .pause_for_failed_read
+        .store(false, Ordering::Release);
     control.read_failed.store(false, Ordering::Release);
 }

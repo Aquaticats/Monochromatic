@@ -26,7 +26,11 @@ const PLACES: &[f64] = &[0.0, 0.0003, 0.05, 0.3, 0.7312, 1.19, 5.0];
 
 // Opens a committed track.
 fn track(name: &str) -> Box<dyn Source> {
-    let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../desktop-app/fixture")).join(name);
+    let path = std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../desktop-app/fixture"
+    ))
+    .join(name);
     return open(&path).expect("the committed track opens");
 }
 
@@ -58,7 +62,8 @@ fn a_seek_starts_at_the_place_asked_for() {
                 continue;
             }
             let heard = rest(source.as_mut());
-            let skipped = ((place * f64::from(spec.rate)).round() as usize).saturating_mul(channels);
+            let skipped =
+                ((place * f64::from(spec.rate)).round() as usize).saturating_mul(channels);
             let expected = &whole[skipped.min(whole.len())..];
             if heard.len() != expected.len() {
                 wrong.push(format!(
@@ -86,7 +91,9 @@ fn a_seek_starts_at_the_place_asked_for() {
                     .zip(later)
                     .any(|(one, other)| return (one - other).abs() > tolerance)
             {
-                wrong.push(format!("{name} at {place}: one frame later is not told apart"));
+                wrong.push(format!(
+                    "{name} at {place}: one frame later is not told apart"
+                ));
             }
         }
     }
@@ -112,7 +119,10 @@ fn a_seek_near_the_sound_heard_last_starts_at_the_place() {
                 .expect("a seek nearby");
             let chunk = seeker.next_chunk().expect("a chunk after the seek");
             let expected = &whole[(place * channels).min(whole.len())..];
-            assert!(chunk.len() <= expected.len(), "{name} at frame {place}: too much sound");
+            assert!(
+                chunk.len() <= expected.len(),
+                "{name} at frame {place}: too much sound"
+            );
             assert!(
                 chunk
                     .iter()
@@ -154,7 +164,10 @@ fn unreadable_mp3_frames(count: usize) -> Vec<u8> {
 }
 
 // Writes bytes to a file under the build folder and opens it.
-fn opened(name: &str, bytes: &[u8]) -> Result<Box<dyn Source>, PlayerError> {
+fn opened(
+    name: &str,
+    bytes: &[u8],
+) -> Result<Box<dyn Source>, PlayerError> {
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/test-tracks");
     std::fs::create_dir_all(&folder).expect("a folder for test tracks");
     let path = folder.join(name);
@@ -174,7 +187,11 @@ fn a_file_that_gives_no_sound_is_an_error() {
 // An Opus file of which every frame lies within the pre-skip gives no sound either.
 #[test]
 fn an_opus_file_without_sound_is_an_error() {
-    let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../desktop-app/fixture")).join("nosound.opus");
+    let path = std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../desktop-app/fixture"
+    ))
+    .join("nosound.opus");
     assert!(open(&path).is_err(), "an Opus file without sound opened");
 }
 
@@ -221,7 +238,11 @@ fn a_seek_does_not_hand_out_sound_of_another_place() {
 fn silence_and_a_partly_damaged_file_play() {
     let mut silent = opened("silence.wav", &wav(&[0; 800])).expect("silence is a track");
     assert_eq!(rest(silent.as_mut()).len(), 800);
-    let fixture = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../desktop-app/fixture")).join("seek.mp3");
+    let fixture = std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../desktop-app/fixture"
+    ))
+    .join("seek.mp3");
     let mut bytes = std::fs::read(fixture).expect("the committed track");
     let middle = bytes.len() / 2;
     bytes[middle..middle + 600].fill(0xFF);

@@ -14,8 +14,8 @@ use crate::service::service_ref;
 use jni::errors::Result as JniResult;
 /// Import the JNI array and string wrapper types.
 use jni::objects::{
-    JFloatArray,
     JClass,
+    JFloatArray,
     JLongArray,
     JObjectArray,
     JString,
@@ -263,7 +263,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePee
 
 /// Read the cached true peaks of the rows around one screen for read ahead.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePeekPeaksAhead<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePeekPeaksAhead<
+    'local,
+>(
     env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,

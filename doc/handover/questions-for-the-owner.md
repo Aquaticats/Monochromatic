@@ -35,6 +35,11 @@ Entries that left this file are kept whole:
 Asked on 2026-12-25;
 the owner answered "Ask me again on Jan 31st."
 No session asks before that day.
+A user timer on the owner's computer,
+`remind-to-ask-about-the-apple-developer-account-2027-01-31.timer`,
+shows a notification that morning,
+or at the next login after it.
+Delete the timer and its service once the question is answered.
 
 A Mac opens the music player without a warning only when the app is signed,
 and signing needs an account that only the owner can open.

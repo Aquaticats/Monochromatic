@@ -466,8 +466,10 @@ pub(crate) fn enqueue_records(
     // if (relock) library.relock(view, fresh, contents.map(Some));
     // ```
     if relock {
-        let content_options: Vec<Option<u128>> =
-            contents.iter().map(|content| return Some(*content)).collect();
+        let content_options: Vec<Option<u128>> = contents
+            .iter()
+            .map(|content| return Some(*content))
+            .collect();
         library
             .relock(view, &fresh, &content_options)
             .expect("relock folder");

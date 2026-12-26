@@ -49,7 +49,14 @@ fn identity() -> crate::policy::CacheIdentity {
 /// Path of song [number],
 /// in path order and 55 bytes long like the plan's invented library.
 fn path_of(number: usize) -> Vec<u8> {
-    return format!("Artist {:04}/Album {:02}/{:02} - A Track Title {:07}.flac", number / 120, number / 12 % 10, number % 12 + 1, number).into_bytes();
+    return format!(
+        "Artist {:04}/Album {:02}/{:02} - A Track Title {:07}.flac",
+        number / 120,
+        number / 12 % 10,
+        number % 12 + 1,
+        number
+    )
+    .into_bytes();
 }
 
 fn observed(number: usize) -> ObservedFile {
@@ -87,9 +94,10 @@ impl PreparedWrite {
     fn new(waiting: usize) -> PreparedWrite {
         let cache = InMemoryCache::new_without_steps();
         let app = InMemoryApp::new(7);
-        let mut library = MusicFolderLibrary::open(Box::new(cache.clone()), Box::new(app.clone()), identity())
-            .expect("library opens")
-            .0;
+        let mut library =
+            MusicFolderLibrary::open(Box::new(cache.clone()), Box::new(app.clone()), identity())
+                .expect("library opens")
+                .0;
         let files: Vec<ObservedFile> = (0..SONGS_ON_FILE).map(observed).collect();
         library.apply_look(
             &FolderLook {
@@ -102,13 +110,21 @@ impl PreparedWrite {
         let first = library.flush_facts();
         assert!(first.failure.is_none(), "the million-song file is written");
         drop(first);
-        let file_name = library.facts_slot.current_name.clone().expect("own facts file name");
+        let file_name = library
+            .facts_slot
+            .current_name
+            .clone()
+            .expect("own facts file name");
         let base_length = library.facts_slot.length;
         let base_last_record = library.facts_slot.last_record.clone();
         let base_record_count = library.facts_slot.record_count;
         let base_notes = app.state.lock().expect("app state").notes.clone();
         for number in 0..waiting {
-            assert!(library.record_measurement(&observed(number), decision(), None).is_some());
+            assert!(
+                library
+                    .record_measurement(&observed(number), decision(), None)
+                    .is_some()
+            );
         }
         assert_eq!(library.pending_fact_count(), waiting);
         return PreparedWrite {
@@ -143,7 +159,11 @@ impl PreparedWrite {
             .get(&self.file_name)
             .expect("own facts file")
             .clone();
-        stored.lock().expect("file").bytes.truncate(self.base_length as usize);
+        stored
+            .lock()
+            .expect("file")
+            .bytes
+            .truncate(self.base_length as usize);
         self.app.state.lock().expect("app state").notes = self.base_notes.clone();
         let result = self.library.flush_facts();
         assert!(result.failure.is_none(), "the measured write works");

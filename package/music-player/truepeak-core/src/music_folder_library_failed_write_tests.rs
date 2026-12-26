@@ -5,12 +5,12 @@
 //! at every step a write passes,
 //! and then asks a fresh launch what it holds.
 
-use super::*;
 use super::test_folder::{
     Fault,
     InMemoryApp,
     InMemoryCache,
 };
+use super::*;
 use crate::appended_records::{
     FileKind,
     file_name,
@@ -69,21 +69,34 @@ fn decision(gain: f32) -> Decision {
     };
 }
 
-fn look(library: &mut MusicFolderLibrary, files: &[ObservedFile]) {
-    library.apply_look(&FolderLook {
-        opened_folder: Vec::new(),
-        files: files.to_vec(),
-        ended_without_error: true,
-    }, 10);
+fn look(
+    library: &mut MusicFolderLibrary,
+    files: &[ObservedFile],
+) {
+    library.apply_look(
+        &FolderLook {
+            opened_folder: Vec::new(),
+            files: files.to_vec(),
+            ended_without_error: true,
+        },
+        10,
+    );
 }
 
-fn open(cache: &InMemoryCache, app: &InMemoryApp) -> MusicFolderLibrary {
+fn open(
+    cache: &InMemoryCache,
+    app: &InMemoryApp,
+) -> MusicFolderLibrary {
     return MusicFolderLibrary::open(Box::new(cache.clone()), Box::new(app.clone()), identity())
         .expect("library opens")
         .0;
 }
 
-fn arm(cache: &InMemoryCache, app: &InMemoryApp, fault: Fault) {
+fn arm(
+    cache: &InMemoryCache,
+    app: &InMemoryApp,
+    fault: Fault,
+) {
     if APP_STEPS.contains(&fault) {
         app.fail_once(fault);
     } else {
@@ -91,13 +104,20 @@ fn arm(cache: &InMemoryCache, app: &InMemoryApp, fault: Fault) {
     }
 }
 
-fn clear(cache: &InMemoryCache, app: &InMemoryApp) {
+fn clear(
+    cache: &InMemoryCache,
+    app: &InMemoryApp,
+) {
     cache.clear_faults();
     app.clear_faults();
 }
 
 fn gains(library: &MusicFolderLibrary) -> Vec<f32> {
-    let mut held: Vec<f32> = library.levels().iter().map(|(_, level)| return level.gain).collect();
+    let mut held: Vec<f32> = library
+        .levels()
+        .iter()
+        .map(|(_, level)| return level.gain)
+        .collect();
     held.sort_by(f32::total_cmp);
     return held;
 }
@@ -125,7 +145,11 @@ fn a_failed_position_note_keeps_the_writer_number_through_a_second_failed_write(
             let _ = library.flush_facts();
             clear(&cache, &app);
             assert!(library.flush_facts().failure.is_none(), "{case}");
-            assert_eq!(app.take_new_calls(), 0, "{case}: the own file is still known as own");
+            assert_eq!(
+                app.take_new_calls(),
+                0,
+                "{case}: the own file is still known as own"
+            );
             assert_eq!(gains(&open(&cache, &app)), vec![0.25, 0.5], "{case}");
         }
     }
@@ -229,8 +253,16 @@ fn a_file_this_app_cannot_read_survives_every_later_rewrite() {
             });
             assert!(written.failure.is_none());
         }
-        assert!(!cache.names().contains(&file_name(FileKind::Facts, 7, 2)), "the facts were rewritten");
-        assert!(!cache.names().contains(&file_name(FileKind::ListeningState, 7, 2)), "the places were rewritten");
+        assert!(
+            !cache.names().contains(&file_name(FileKind::Facts, 7, 2)),
+            "the facts were rewritten"
+        );
+        assert!(
+            !cache
+                .names()
+                .contains(&file_name(FileKind::ListeningState, 7, 2)),
+            "the places were rewritten"
+        );
         assert_eq!(cache.bytes(&facts_name), Some(held.clone()));
         assert_eq!(cache.bytes(&listening_name), Some(held));
     }

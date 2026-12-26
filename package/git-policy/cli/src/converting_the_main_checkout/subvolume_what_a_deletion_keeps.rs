@@ -296,7 +296,7 @@ fn copy_the_entry_into(
             return false;
         }
     } else if kind.is_file() {
-        if std::fs::copy(source, target).is_err() {
+        if crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(source, target).is_err() {
             return false;
         }
     } else {

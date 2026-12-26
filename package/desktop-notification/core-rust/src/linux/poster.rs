@@ -16,72 +16,96 @@ use std::sync::atomic::{
 /// Imports the handle of a button listener's thread.
 use std::thread::JoinHandle;
 
-/// Imports the connection
-/// and the proxy types of the D-Bus client.
-use zbus::{
-    Connection,
-    Proxy,
-};
+/// Imports the connection of the D-Bus client.
+use zbus::Connection;
 
-/// Imports the hints that go with a `Notify` call.
-use crate::linux::hints_of_a_notify_call::hints;
+/// Imports the sorting of a bus error into the reason a caller can act on.
+use crate::linux::bus_errors::explain;
 /// Imports where channels are kept.
 use crate::linux::channel_folders::ChannelFolders;
 /// Imports what creates a channel before its notification.
 use crate::linux::creating_a_channel::create_channel;
+/// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
+use crate::linux::dbus_step_bound::step;
+/// Imports the backend that names the notification interface.
+use crate::linux::freedesktop::Backend;
+/// Imports the service names the poster's own tests read through this module.
+#[cfg(test)]
+use crate::linux::freedesktop::{
+    NOTIFICATIONS_INTERFACE,
+    NOTIFICATIONS_PATH,
+};
+/// Imports the hints that go with a `Notify` call.
+use crate::linux::hints_of_a_notify_call::hints;
+/// Imports the thread that reads the signals of a subscription.
+use crate::linux::signal_listener::spawn_listener_on_stream;
 /// Imports what is remembered of the server of one connection,
 /// which also gives a body the form that server has to get.
 use crate::linux::what_the_server_can_do::ServerAnswer;
-/// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
-use crate::linux::dbus_step_bound::step;
-/// Imports the service's names,
-/// its signals and the lookup of who owns it.
-use crate::linux::freedesktop::{
-    Backend,
-    BusSignal,
-    NOTIFICATIONS_INTERFACE,
-    NOTIFICATIONS_NAME,
-    NOTIFICATIONS_PATH,
-    owner_of,
+/// Imports what hears a click on a notification itself.
+use crate::what_every_system_shares::body_clicks;
+/// Imports the lifetime the poster's own tests build notices with.
+#[cfg(test)]
+use crate::what_every_system_shares::notice::Lifetime;
+/// Imports what the app says of itself and of one notification.
+use crate::what_every_system_shares::notice::{
+    AfterPress,
+    AppIdentity,
+    Notice,
+    Permission,
 };
-/// Imports the sorting of a bus error into the reason a caller can act on.
-use crate::linux::bus_errors::explain;
 /// Imports the reason a notification could not be had.
 use crate::what_every_system_shares::notification_error::NotificationError;
 /// Imports the one warning of a poster.
 use crate::what_every_system_shares::one_warning::OneWarning;
 /// Imports what a press calls.
 use crate::what_every_system_shares::press::OnPress;
-/// Imports what the app says of itself and of one notification.
-use crate::what_every_system_shares::notice::{
-    AfterPress,
-    AppIdentity,
-    Lifetime,
-    Notice,
-    Permission,
+
+/// What:
+///     `pub(crate) use super::notification_calls::{ACTION_OF_THE_BODY, WORDS_FOR_THE_BODY};`
+///     brings the body's action and its words back into this module.
+/// Why:
+///     The poster offers the body's action and other modules name the same constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ACTION_OF_THE_BODY, WORDS_FOR_THE_BODY } from "./notification_calls";
+/// ```
+pub(crate) use super::notification_calls::{
+    ACTION_OF_THE_BODY,
+    WORDS_FOR_THE_BODY,
 };
-/// Imports what hears a click on a notification itself.
-use crate::what_every_system_shares::body_clicks;
-/// Imports the thread that reads the signals of a subscription.
-use crate::linux::signal_listener::{
-    spawn_listener_on_stream,
-    subscriber_stream,
+/// What:
+///     `pub use super::notification_calls::{EXPIRY_NEVER, EXPIRY_SERVER_DEFAULT, capabilities};`
+///     brings the expiry constants and the capability call back into this module's public surface.
+/// Why:
+///     Other modules and tests still name them through `poster`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { EXPIRY_NEVER, EXPIRY_SERVER_DEFAULT, capabilities } from "./notification_calls";
+/// ```
+pub use super::notification_calls::{
+    EXPIRY_NEVER,
+    EXPIRY_SERVER_DEFAULT,
+    capabilities,
 };
-
-/// The action the specification calls when a notification itself is clicked;
-/// no server draws a button for it.
-pub(crate) const ACTION_OF_THE_BODY: &str = "default";
-
-/// Its words,
-/// for a server that lists it in a menu all the same.
-pub(crate) const WORDS_FOR_THE_BODY: &str = "Open";
-
-/// The expiry that means "never" in the specification;
-/// `i32` is the signed type the call takes.
-pub const EXPIRY_NEVER: i32 = 0;
-
-/// The expiry that leaves the time to the server.
-pub const EXPIRY_SERVER_DEFAULT: i32 = -1;
+/// What:
+///     `use super::notification_calls::{expiry, heard, notification_proxy, subscribe};`
+///     brings the private helpers the poster's methods call into scope.
+/// Why:
+///     The poster calls them by name while they live in the sibling module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { expiry, heard, notificationProxy, subscribe } from "./notification_calls";
+/// ```
+use super::notification_calls::{
+    expiry,
+    heard,
+    notification_proxy,
+    subscribe,
+};
 
 /// What:
 ///     `Connect` is the boxed function that opens a bus connection:
@@ -191,7 +215,10 @@ impl Poster {
     /// The same poster creating its channels in `folders`,
     /// which a test passes so that nothing it does touches the person's files.
     #[cfg(any(test, feature = "recording-server"))]
-    pub fn with_channel_folders(mut self, folders: ChannelFolders) -> Poster {
+    pub fn with_channel_folders(
+        mut self,
+        folders: ChannelFolders,
+    ) -> Poster {
         // `mut self` takes the poster to change it and hands it back.
         self.folders = Some(folders);
         return self;
@@ -201,7 +228,10 @@ impl Poster {
     /// which is what an app passes outside its tests.
     pub fn session(identity: AppIdentity) -> Poster {
         // `Box::new` puts the function on the heap so it fits the `Connect` type.
-        return Poster::on_bus(identity, Box::new(crate::linux::dbus_step_bound::connect_session));
+        return Poster::on_bus(
+            identity,
+            Box::new(crate::linux::dbus_step_bound::connect_session),
+        );
     }
 
     /// Whether the person lets the app notify them:
@@ -395,115 +425,33 @@ impl Poster {
             let call = shown.on_press.as_ref().map(Arc::clone);
             let number = Arc::clone(&shown.id);
             // Without a callback no button was offered, so none is one of ours.
-            let keys: Vec<String> = match call {
-                Some(_) => notice.buttons.iter().map(|button| return button.key.clone()).collect(),
-                None => Vec::new(),
-            };
+            let mut keys: Vec<String> = Vec::new();
+            if call.is_some() {
+                for button in &notice.buttons {
+                    keys.push(button.key.clone());
+                }
+            }
             // `move |signal|` is a closure that takes what it uses with it.
             let started = spawn_listener_on_stream(stream, Backend::Notification, move |signal| {
-                return heard(signal, &owner, number.load(Ordering::SeqCst), &keys, call.as_ref(), stays);
+                return heard(
+                    signal,
+                    &owner,
+                    number.load(Ordering::SeqCst),
+                    &keys,
+                    call.as_ref(),
+                    stays,
+                );
             });
             match started {
                 Ok(handle) => shown.listener = Some(handle),
                 // `Err` is the failure case: the notification is up and its buttons go unheard.
-                Err(error) => tracing::debug!(%error, "the notification's button listener could not start"),
+                Err(error) => {
+                    tracing::debug!(%error, "the notification's button listener could not start")
+                }
             }
         }
         return Ok(());
     }
-}
-
-/// The caller of the notification service's methods.
-/// `<'_>` ties the proxy to the borrowed connection.
-fn notification_proxy(connection: &Connection) -> zbus::Result<Proxy<'_>> {
-    return step(Proxy::new(
-        connection,
-        NOTIFICATIONS_NAME,
-        NOTIFICATIONS_PATH,
-        NOTIFICATIONS_INTERFACE,
-    ));
-}
-
-/// The server's own list of what it supports,
-/// from `GetCapabilities`.
-///
-/// # Errors
-/// As a bounded call.
-pub fn capabilities(connection: &Connection) -> zbus::Result<Vec<String>> {
-    let proxy = notification_proxy(connection)?;
-    // `&()` is an empty argument list.
-    return step(proxy.call("GetCapabilities", &()));
-}
-
-/// The subscription and the service's unique name that a button listener needs,
-/// or nothing when either cannot be had:
-/// the text then stands alone.
-fn subscribe(connection: &Connection) -> Option<(zbus::MessageStream, String)> {
-    let asked = subscriber_stream(connection, Backend::Notification)
-        // `.and_then` goes on only after a success, as `.then` does on a promise.
-        .and_then(|stream| return Ok((stream, owner_of(connection, NOTIFICATIONS_NAME)?)));
-    match asked {
-        Ok(pair) => return Some(pair),
-        Err(error) => {
-            tracing::debug!(%error, "the notification's button could not be listened for; it is left out");
-            return None;
-        }
-    }
-}
-
-/// The `expire_timeout` of a lifetime.
-fn expiry(lifetime: Lifetime) -> i32 {
-    return match lifetime {
-        Lifetime::UntilWithdrawn => EXPIRY_NEVER,
-        Lifetime::GoesByItself => EXPIRY_SERVER_DEFAULT,
-    };
-}
-
-/// Look at one signal and return whether to keep listening.
-/// Only a button of this notification,
-/// from the service itself,
-/// calls the app.
-/// `&[String]` is a borrowed list.
-fn heard(
-    signal: BusSignal,
-    owner: &str,
-    notification_id: u32,
-    keys: &[String],
-    on_press: Option<&OnPress>,
-    stays: bool,
-) -> bool {
-    return match signal {
-        // `{ sender, id, key }` takes the named fields out of the signal.
-        BusSignal::ActionInvoked {
-            sender,
-            id,
-            key,
-        } => {
-            if sender != owner || id != notification_id {
-                tracing::debug!(id, "action ignored: not our notification");
-                return true;
-            }
-            if key == ACTION_OF_THE_BODY {
-                body_clicks::clicked();
-                return stays;
-            }
-            let Some(call) = on_press.filter(|_| return keys.contains(&key)) else {
-                tracing::debug!(id, "action ignored: not a button of our notification");
-                return true;
-            };
-            tracing::info!(id, "a notification's button was pressed");
-            call(&key);
-            stays
-        }
-        BusSignal::NotificationClosed {
-            sender,
-            id,
-            ..
-        // `..` ignores the other fields.
-        } => !(sender == owner && id == notification_id),
-        // `_` is every other signal.
-        _ => true,
-    };
 }
 
 /// Tests of the calls against a private bus.

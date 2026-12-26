@@ -18,27 +18,34 @@ use crate::track::Track;
 /// they cover one character,
 /// two and three characters,
 /// folder results and a miss.
-const QUERIES: &[&str] = &[
-    "a",
-    "ka",
-    "kal",
-    "loose",
-    "qzxjvk",
-    "",
-];
+const QUERIES: &[&str] = &["a", "ka", "kal", "loose", "qzxjvk", ""];
 
 #[test]
 fn a_side_library_installs_only_over_the_number_it_was_checked_against() {
     let live: SearchIndexParts = SearchIndexParts::new(3);
     let built: SearchIndexParts = SearchIndexParts::new(0);
-    assert!(built.append(0, 0, prepare_batch(&["Rock/song.flac"])), "the side append lands");
+    assert!(
+        built.append(0, 0, prepare_batch(&["Rock/song.flac"])),
+        "the side append lands"
+    );
     assert!(
         !live.replace_library_from_parts_over(2, 4, &built),
         "another library stands where 2 was expected"
     );
-    assert_eq!((live.generation(), live.track_count()), (3, 0), "a refusal changes nothing");
-    assert!(live.replace_library_from_parts_over(3, 4, &built), "the expected library is replaced");
-    assert_eq!((live.generation(), live.track_count()), (4, 1), "the side library is live");
+    assert_eq!(
+        (live.generation(), live.track_count()),
+        (3, 0),
+        "a refusal changes nothing"
+    );
+    assert!(
+        live.replace_library_from_parts_over(3, 4, &built),
+        "the expected library is replaced"
+    );
+    assert_eq!(
+        (live.generation(), live.track_count()),
+        (4, 1),
+        "the side library is live"
+    );
 }
 
 /// What:
@@ -139,7 +146,10 @@ fn replace_library_from_parts_matches_fresh_index_and_oracle_across_part_cuts() 
     let new_names: Vec<String> = build_library(8, 50).names;
     let whole_new: SearchIndex = whole_index_of(9, &new_names);
     let tracks: Vec<Track> = tracks_of(&new_names);
-    let mut queries: Vec<String> = QUERIES.iter().map(|query| return query.to_string()).collect();
+    let mut queries: Vec<String> = QUERIES
+        .iter()
+        .map(|query| return query.to_string())
+        .collect();
     queries.extend(folder_queries(&new_names));
     // Try the built library as one part,
     // as one track per part and as uneven parts.
@@ -160,13 +170,21 @@ fn replace_library_from_parts_matches_fresh_index_and_oracle_across_part_cuts() 
             live.replace_library_from_parts(9, &built),
             "{label}: the side-built library is installed"
         );
-        assert_eq!(live.generation(), 9, "{label}: the new generation is published");
+        assert_eq!(
+            live.generation(),
+            9,
+            "{label}: the new generation is published"
+        );
         assert_eq!(
             live.track_count(),
             new_names.len(),
             "{label}: the new track count is published"
         );
-        assert_eq!(built.generation(), 5, "{label}: the built library keeps its generation");
+        assert_eq!(
+            built.generation(),
+            5,
+            "{label}: the built library keeps its generation"
+        );
         assert_eq!(
             built.track_count(),
             new_names.len(),
@@ -231,5 +249,9 @@ fn replace_library_from_parts_with_no_paths_clears_to_empty_under_the_generation
             "the cleared library answers {query:?} like a fresh empty index"
         );
     }
-    assert_eq!(built.generation(), 0, "the built empty library keeps its generation");
+    assert_eq!(
+        built.generation(),
+        0,
+        "the built empty library keeps its generation"
+    );
 }

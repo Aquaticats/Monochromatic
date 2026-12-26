@@ -3213,7 +3213,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-desktop-notification"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "block2 0.6.2",
  "futures-util",
@@ -3300,6 +3300,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "tracing",
  "windows 0.101.0",
+ "windows-core 0.101.0",
  "zbus 6.8.0",
  "zruntime",
 ]

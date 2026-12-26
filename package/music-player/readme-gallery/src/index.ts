@@ -124,6 +124,7 @@ export {
 export {
   ANDROID_VIEWS,
   description,
+  descriptionContaining,
   descriptionPrefix,
   LABEL_WAIT_MS,
   PICKER_ONLY_FOLDER,
@@ -140,9 +141,10 @@ export {
   type LabelMatch,
 } from './android/steps.ts';
 export {
-  emptySteps,
   mainDeviceSteps,
+  permissionsSteps,
   playerAndSearchSteps,
+  playerSearchAndDeckOpenedSteps,
   settingsSteps,
 } from './android/steps-views.ts';
 export {
