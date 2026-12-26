@@ -524,6 +524,7 @@ export async function awsRunCommitCase({
     ...awsEnv({ state, },),
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
+    MVM_AWS_BAKE_START: '0',
     MVM_AWS_DATA_DIR: data,
     MVM_AWS_RETRY_MS: '10',
     MVM_AWS_SCP_COMMAND: sshStandIn('scp',),

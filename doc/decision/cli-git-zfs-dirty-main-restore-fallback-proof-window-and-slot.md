@@ -73,6 +73,13 @@ A write made before that record is part of what the snapshot holds and is restor
 
 This amends the plan's sentence in both places.
 
+Changed on 2026-12-25:
+the state is read from the snapshot itself,
+so a write in the main checkout can no longer make the proof refuse
+([the owner's answer](owner-answers-of-2026-12-25-on-the-questions-backlog.md#a-new-worktree-is-checked-against-the-frozen-copy)).
+Until a release of the wrapper carries that,
+the rule stated here is what runs.
+
 ### What the slot holds while the add fills it
 
 Asked:

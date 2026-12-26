@@ -14,6 +14,13 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { sep, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
+import {
+  answerServedRequest,
+  NO_SERVED_FOLDER,
+  servedFromFolderFor,
+  type RequestPrefixServedFromFolder,
+} from './serve-page-requests-from-folders.ts';
+
 //region Constants
 
 /**
@@ -85,8 +92,8 @@ function filePathOf(url: URL,): string | typeof FILE_URL_NOT_DECODABLE {
 }
 
 /**
- Whether a URL reads an allowed built folder, an allowed loopback origin, an inline URL or an empty document rather
- than the network.
+ Whether a URL reads an allowed built folder, an allowed loopback origin, an inline URL, an empty document or a file a
+ served folder answers rather than the network.
 
  @param url - URL a page requested
 
@@ -94,7 +101,9 @@ function filePathOf(url: URL,): string | typeof FILE_URL_NOT_DECODABLE {
 
  @param allowedOrigins - origins of servers the page may request
 
- @returns true when the request stays inside the allowed files and servers
+ @param servedFolders - remote URL prefixes whose requests a local folder answers
+
+ @returns true when the request stays inside the allowed files and servers or a served folder
 
  @example
  ```ts
@@ -102,6 +111,7 @@ function filePathOf(url: URL,): string | typeof FILE_URL_NOT_DECODABLE {
    url: 'http://127.0.0.1:4123/dist/client/inbox.js',
    allowedFolders: [],
    allowedOrigins: ['http://127.0.0.1:4123'],
+   servedFolders: [],
  },);
  ```
  */
@@ -109,11 +119,17 @@ function isInsideAllowedPlace({
   url,
   allowedFolders,
   allowedOrigins,
+  servedFolders,
 }: {
   readonly url: string;
   readonly allowedFolders: readonly string[];
   readonly allowedOrigins: readonly string[];
+  readonly servedFolders: readonly RequestPrefixServedFromFolder[];
 },): boolean {
+  if (servedFromFolderFor({
+    url,
+    servedFolders,
+  },) !== NO_SERVED_FOLDER) return true;
   if (!URL.canParse(url,)) return false;
   /**
    Parsed URL, known to be valid after {@link URL.canParse}.
@@ -147,11 +163,20 @@ function isInsideAllowedPlace({
 
  @param urlsRequestedElsewhere - list every blocked URL is added to
 
+ @param servedFolders - remote URL prefixes whose requests a local folder answers instead of the network
+
  @throws when the context cannot be set offline or have its requests intercepted
 
  @example
  ```ts
- await blockRequestsOutsideABuiltPage({ context, page, allowedFolders, allowedOrigins, urlsRequestedElsewhere, });
+ await blockRequestsOutsideABuiltPage({
+   context,
+   page,
+   allowedFolders,
+   allowedOrigins,
+   urlsRequestedElsewhere,
+   servedFolders,
+ });
  ```
  */
 export async function blockRequestsOutsideABuiltPage({
@@ -160,12 +185,14 @@ export async function blockRequestsOutsideABuiltPage({
   allowedFolders,
   allowedOrigins = [],
   urlsRequestedElsewhere,
+  servedFolders,
 }: {
   readonly context: BrowserContext;
   readonly page: Page;
   readonly allowedFolders: readonly string[];
   readonly allowedOrigins?: readonly string[];
   readonly urlsRequestedElsewhere: string[];
+  readonly servedFolders: readonly RequestPrefixServedFromFolder[];
 },): Promise<void> {
   /**
    Records a request that goes anywhere the turn does not allow.
@@ -182,6 +209,7 @@ export async function blockRequestsOutsideABuiltPage({
       url,
       allowedFolders,
       allowedOrigins,
+      servedFolders,
     },)) urlsRequestedElsewhere.push(url,);
   }
   context.on(
@@ -206,10 +234,26 @@ export async function blockRequestsOutsideABuiltPage({
        */
       const url = route.request()
         .url();
+      /**
+       Served folder whose prefix answers the request, when one does.
+       */
+      const servedFolder = servedFromFolderFor({
+        url,
+        servedFolders,
+      },);
+      if (servedFolder !== NO_SERVED_FOLDER) {
+        await answerServedRequest({
+          route,
+          url,
+          servedFolder,
+        },);
+        return;
+      }
       if (isInsideAllowedPlace({
         url,
         allowedFolders,
         allowedOrigins,
+        servedFolders,
       },)) {
         await route.continue();
         return;

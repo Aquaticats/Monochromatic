@@ -22,6 +22,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  declareThatThisProgramRunsItsOwnWorkers,
   startBeamDevToolsImageBake,
   startDevToolsTemplateBake,
   startGcloudDevToolsImageBake,
@@ -31,6 +32,7 @@ import {
   WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC,
 } from '../dist/final/node/index.mjs';
 import {
+  CLI_PATH,
   createSandbox,
   installFakeSystemdRun,
   type Sandbox,
@@ -159,11 +161,66 @@ await describe({
   concurrency: 1,
   children: [
     it({
+      name: 'runs the mvm command beside its own code when a program that is not the mvm command starts a bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await installFakeSystemdRun({ sandbox, },);
+        using _environment = useStandInEnvironment(sandbox,);
+        /**
+         Script of a program that uses mvm's code, such as the server agents start.
+         */
+        const otherProgram = '/stand-in/mcp-mvm/src/index.ts';
+        process.argv[1] = otherProgram;
+        const quiet = {
+          debug() {},
+          info() {},
+        };
+        /**
+         Unit name the stand-in records this start under.
+         */
+        const unitName = 'mvm-stand-in-bake-from-another-program';
+        expect(await startImageBakeInItsOwnUnit({
+          answerWaitMs: WAIT_LAST_RESORT_MS,
+          entryArgs: [
+            '--backend',
+            'beam',
+            'bake-stored-image',
+          ],
+          environment: {},
+          rl: quiet,
+          subject: 'the stand-in bake',
+          unitName,
+        },),).toEqual({ started: true, },);
+        /**
+         Arguments the stand-in `systemd-run` recorded for the unit.
+         */
+        const args = await waitForSystemdRunCalls({
+          sandbox,
+          unitName,
+        },);
+        /**
+         Place in the recorded arguments where the command to run starts.
+         */
+        const programAt = args.indexOf(process.execPath,);
+        expect(programAt,).toBeGreaterThan(-1,);
+        expect(args.slice(programAt,),).toEqual([
+          process.execPath,
+          CLI_PATH,
+          '--backend',
+          'beam',
+          'bake-stored-image',
+        ],);
+        expect(args,).not.toContain(otherProgram,);
+      },
+    },),
+    it({
       name: 'starts all five bakes with the words recorded before the shared start function, with Beam and Google Cloud gaining the lowest priority of a bake unit',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         await installFakeSystemdRun({ sandbox, },);
         using _environment = useStandInEnvironment(sandbox,);
+        // This case stands for the mvm command itself, which declares that it answers its workers' hidden words.
+        declareThatThisProgramRunsItsOwnWorkers();
         /**
          Recipe folder Google Cloud searches upward from.
          */
@@ -466,14 +523,14 @@ await describe({
           root: LOCK_ROOT,
         },),).toBe(false,);
         expect(debugLines.at(-1,),).toBe(
-          'the dev-tools template bake could not start: this mvm command has no script path to run in a unit',
+          'the dev-tools template bake could not start: no mvm command script path is available here to run in a unit',
         );
         expect(await startPodmanDevToolsImageBake({
           rl,
           root: LOCK_ROOT,
         },),).toBe(false,);
         expect(debugLines.at(-1,),).toBe(
-          'the Podman dev-tools image build could not start: this mvm command has no script path to run in a unit',
+          'the Podman dev-tools image build could not start: no mvm command script path is available here to run in a unit',
         );
         expect(await startWindowsDevToolsBakeUnit({
           entryArgs: ['bake-windows-dev-tools',],
@@ -481,7 +538,7 @@ await describe({
           rl,
           unitName: 'mvm-windows-dev-tools-bake-windows',
         },),).toEqual({
-          reason: 'this mvm command has no script path to run in a unit',
+          reason: 'no mvm command script path is available here to run in a unit',
           started: false,
         },);
         expect(await startBeamDevToolsImageBake({
@@ -489,14 +546,14 @@ await describe({
           root: BEAM_RECIPE_ROOT,
         },),).toBe(false,);
         expect(infoLines.at(-1,),).toBe(
-          'the Beam dev-tools template bake could not start: this mvm command has no script path to run in a unit',
+          'the Beam dev-tools template bake could not start: no mvm command script path is available here to run in a unit',
         );
         expect(await startGcloudDevToolsImageBake({
           rl,
           zone: 'us-central1-a',
         },),).toBe(false,);
         expect(infoLines.at(-1,),).toBe(
-          'the Google Cloud dev-tools image bake could not start: this mvm command has no script path to run in a unit',
+          'the Google Cloud dev-tools image bake could not start: no mvm command script path is available here to run in a unit',
         );
 
         //endregion No script path

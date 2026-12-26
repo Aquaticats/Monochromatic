@@ -139,7 +139,7 @@ use crate::peakcache::CacheHandle;
 
 /// What the controller asks of an output,
 /// and how one is opened.
-use crate::sound_output::OpenSoundOutput;
+use monochromatic_sound_engine::OpenSoundOutput;
 
 /// The player's error type,
 /// named by the test constructor.
@@ -600,7 +600,7 @@ impl Engine {
     ) -> Engine
     where
         F: Fn(Update) + Send + 'static,
-        A: FnOnce(Thread) -> Result<Box<dyn crate::sound_output::SoundOutput>, PlayerError> + Send + 'static,
+        A: FnOnce(Thread) -> Result<Box<dyn monochromatic_sound_engine::SoundOutput>, PlayerError> + Send + 'static,
     {
         let setup_audio: AudioSetup = sound_output_setup::answering_once(audio_setup);
         let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
