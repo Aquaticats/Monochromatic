@@ -7,6 +7,10 @@ import {
 } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
 import {
+  type OlderVersionsRule,
+  olderVersionsRuleOf,
+} from './older-versions-on-crates-io.ts';
+import {
   requiredValue,
   rootOf,
   splitArguments,
@@ -45,6 +49,10 @@ export type AwaitOptions = PublishCheckSettings & {
    Version expected on crates.io and in the release.
    */
   readonly version: string;
+  /**
+   What becomes of the crate's older versions on crates.io once this one is out.
+   */
+  readonly olderVersions: OlderVersionsRule;
 };
 
 /**
@@ -117,11 +125,15 @@ export function parseAwaitArguments({
     })
   });
   /**
+   The registry of releasable crates.
+   */
+  const known = registry();
+  /**
    The registry entry; the lookup refuses a crate that no release could have started for, instead of waiting on a
    version that never comes.
    */
   const entry = findCrate({
-    registry: registry(),
+    registry: known,
     name: crateName
   });
   /**
@@ -144,5 +156,9 @@ export function parseAwaitArguments({
     // A crate whose check names no binary is a library for release: the publish workflow creates no GitHub release
     // archives for it (release-workflow.unit.test.ts holds the registry against the workflow).
     shipsReleaseArchives: checkBins.length > 0,
+    olderVersions: olderVersionsRuleOf({
+      registry: known,
+      crateName,
+    }),
   };
 }

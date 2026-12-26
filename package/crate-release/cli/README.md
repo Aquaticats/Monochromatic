@@ -751,6 +751,11 @@ all optional:
 - `heldWhenADependencyStateFails`:
   whether the crate is neither published nor released in a run that could not compute the state of a crate it builds on.
 
+The wait commands read `keepsOlderVersions`,
+optional:
+whether the crate's older versions stay on offer on crates.io once a newer one is out
+("Older versions are yanked").
+
 `githubRelease.builds` is required inside `githubRelease` and maps each Rust target to the runner that builds it,
 in the order the matrix lists them.
 The other fields of `githubRelease` default to what a new tool wants;
@@ -1167,6 +1172,10 @@ because the looks are used up,
 says what it did and prints the line to go on by hand.
 The wait command (`release.wait.commit`) does not start jobs again.
 
+4.  yanks the crate's older versions on crates.io,
+    for a version that went there
+    ("Older versions are yanked").
+
 It exits 0 only when every part succeeded,
 and its last line names the release it found,
 for example `PUBLISHED monochromatic-git-policy-cli-v0.6.1-alpha.9`.
@@ -1239,10 +1248,13 @@ PUBLISHED monochromatic-git-policy-cli-v0.4.3
 ```
 
 and exits 0 only when the run ended with success,
-crates.io has the version and the release holds every expected asset,
+crates.io has the version,
+the release holds every expected asset
+and no older version is left to yank
+("Older versions are yanked"),
 or,
 for a library crate,
-on the run and crates.io alone.
+without the assets.
 A run that has not ended is reported as such and looked at again:
 
 ```text
@@ -1278,6 +1290,64 @@ and the last answer it got.
 
 The runs are listed as JSON and filtered in code;
 the hash is never placed in a `gh --jq` program.
+
+### Older versions are yanked
+
+Both wait commands do it,
+as their last step:
+once the publish run passed,
+crates.io has the version and the release holds its files,
+every older version of the crate that crates.io still offers is yanked,
+one after another,
+the oldest first.
+Then comes the `PUBLISHED` line.
+
+```text
+crates.io 0.2.2: 2026-12-17T21:39:16.000000Z
+release monochromatic-jsonc-edit-v0.2.2: none, a library crate has no GitHub release
+yanked monochromatic-jsonc-edit 0.2.0
+yanked monochromatic-jsonc-edit 0.2.1
+PUBLISHED monochromatic-jsonc-edit-v0.2.2
+```
+
+- **It needs a cargo login that may yank**
+  (`cargo login`,
+  with a token of the yank scope).
+  The publish workflow cannot do this step:
+  crates.io takes no yank from the token of trusted publishing.
+  So a release nobody waits for with one of these commands leaves the older versions on offer;
+  running the command later yanks them.
+- **Older** means a lower version number.
+  A mend of an old line yanks nothing newer than itself,
+  and a release candidate does yank the stable version before it.
+- **Nothing is yanked** when a check of the publish failed,
+  for a version that does not go to crates.io,
+  for a crate the registry does not list,
+  and for one whose entry says `keepsOlderVersions`,
+  which are `forbidden-strings` and `forbidden-regex`.
+  Nor before the crates.io index offers the new version:
+  the cache in front of the index may be ten minutes old,
+  so the command asks again at the poll interval.
+- **What a yank does:**
+  the version stays on crates.io and a lock file that names it keeps working.
+  A new project no longer gets it,
+  nor does `cargo install` without `--locked`.
+  `cargo yank --undo --version <version> <crate>` takes it back.
+- **A crate that pins the yanked version** can be taken only with a lock file until it is released again itself.
+  The command names each one it finds:
+
+  ```text
+  monochromatic-file-enforcer 0.1.2 still asks for monochromatic-jsonc-edit =0.1.3, which is yanked now: ...
+  ```
+
+- **crates.io limits yanks** to a burst of a hundred for each account and then one a minute.
+  The command waits as long as the refusal says,
+  at most two hours in one run.
+- **When cargo cannot yank,**
+  the command says what cargo said and which versions are still on offer,
+  prints `YANK FAILED` instead of `PUBLISHED` and exits 1.
+  The release itself is out;
+  running the command again yanks the rest.
 
 ### Asking GitHub
 
@@ -1400,7 +1470,8 @@ So:
 - `release-run.ts`,
   `dispatch-run.ts` with `dispatch-gate.ts`,
   `push-run.ts`,
-  `await-run.ts` and `wait-run.ts` orchestrate through injected readers,
+  `await-run.ts`,
+  `wait-run.ts` and `yank-older-versions.ts` (which reads the index through `older-versions-on-crates-io.ts`) orchestrate through injected readers,
   writers,
   program runners and sleepers,
   so tests drive them without touching a file,

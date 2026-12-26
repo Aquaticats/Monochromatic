@@ -52,6 +52,7 @@ const options: AwaitOptions = {
   userAgent: 'ua',
   maxTimeSeconds: 30,
   shipsReleaseArchives: true,
+  olderVersions: { yanked: false, reason: 'the fixture keeps them' },
 };
 
 /**

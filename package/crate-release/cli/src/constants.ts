@@ -369,6 +369,12 @@ export const cratesIoApiBase = 'https://crates.io/api/v1/crates';
 export const cratesIoIndexBase = 'https://index.crates.io';
 
 /**
+ What curl's message says when the index holds no file for a crate, which is how it answers about a crate that never went
+ to crates.io.
+ */
+export const indexMissingAnswer = 'error: 404';
+
+/**
  Fewest hexadecimal characters accepted as a commit hash, the length Git itself abbreviates to.
  */
 export const minimumShaLength = 7;
@@ -379,6 +385,61 @@ export const minimumShaLength = 7;
 export const maximumShaLength = 40;
 
 //endregion Publish check defaults
+
+//region Yanking the older versions of a released crate
+
+/**
+ Name cargo knows crates.io by.
+ */
+export const cratesIoRegistryName = 'crates-io';
+
+/**
+ Looks at the crates.io index for the released version before the yank gives up. The index may be kept ten minutes by the
+ cache in front of it (`cache-control: public,max-age=600`, read 2026-12-25), which this many looks cover at the default
+ poll interval.
+ */
+export const indexLooks = 11;
+
+/**
+ What `cargo yank` prints when crates.io refuses a yank because the account made too many: the first for the answer of
+ crates.io itself, the second for the empty one of the cache in front of it. Both are the texts of cargo's
+ `crates/crates-io/lib.rs`, read 2026-12-25.
+ */
+export const yankLimitMarkers: readonly string[] = [
+  '(status 429 ',
+  'got 429',
+];
+
+/**
+ Words of that answer that stand before the time from which crates.io takes a yank again
+ (`src/util/errors/json.rs` of `rust-lang/crates.io`, read 2026-12-25).
+ */
+export const yankLimitTimeStart = 'Please try again after ';
+
+/**
+ Words of that answer that stand after the time.
+ */
+export const yankLimitTimeEnd = ' and see ';
+
+/**
+ Seconds after which crates.io gives an account back one yank once it used up its burst of a hundred
+ (`LimitedAction::YankUnyank` in `src/rate_limiter.rs` of `rust-lang/crates.io`, read 2026-12-25).
+ */
+export const secondsPerYank = 60;
+
+/**
+ Seconds waited past the time crates.io names, whose clock is not this computer's.
+ */
+export const yankWaitMarginSeconds = 5;
+
+/**
+ Most seconds the yanks of one release wait for crates.io altogether. The largest number of versions one crate had left
+ to yank was 40 (`monochromatic-git-policy-cli`, read on 2026-11-04), which takes 40 minutes at one a minute; the two
+ hours the yanks of that day were given cover it with the burst used up by other work.
+ */
+export const yankWaitLimitSeconds = 7_200;
+
+//endregion Yanking the older versions of a released crate
 
 //region Publish workflow detection
 

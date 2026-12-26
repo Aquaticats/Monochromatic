@@ -141,6 +141,11 @@ export type PublishSettings = {
    */
   readonly notTestedBecause: string;
   /**
+   Whether the older versions on crates.io stay on offer once a newer one is out. The wait commands yank them otherwise
+   (the owner on 2026-11-04 and 2026-12-25, `doc/planning/crate-release-yank-after-publish.md`).
+   */
+  readonly keepsOlderVersions: boolean;
+  /**
    The GitHub release, present for a crate that ships a binary.
    */
   readonly githubRelease?: GithubReleaseSettings;
@@ -156,6 +161,7 @@ export const publishSettingKeys: readonly string[] = [
   'publishWaitsFor',
   'heldWhenADependencyStateFails',
   'notTestedBecause',
+  'keepsOlderVersions',
   'githubRelease',
 ];
 
@@ -462,6 +468,11 @@ export function parsePublishSettings({
     notTestedBecause: line({
       ...at,
       key: 'notTestedBecause',
+    }),
+    keepsOlderVersions: flag({
+      ...at,
+      key: 'keepsOlderVersions',
+      fallback: false,
     }),
     ...(written === undefined ? {} : {
       githubRelease: parseGithubRelease({

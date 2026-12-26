@@ -18,6 +18,7 @@
       "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz"
     ],
+    "keepsOlderVersions": true,
     "publishCache": "fs",
     "githubRelease": {
       "builds": {
@@ -268,7 +269,8 @@
       "package/git-policy/cli.container-tests",
       "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz"
-    ]
+    ],
+    "keepsOlderVersions": true
   },
   "monochromatic-catalog-specifier": {
     "crateDir": "package/catalog-specifier/core-rust",

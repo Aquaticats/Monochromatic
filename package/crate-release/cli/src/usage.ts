@@ -151,7 +151,9 @@ the ${defaultWorkflow} run that it started, then checks crates.io for <version> 
 assets. The ${defaultWorkflow} run is the one that publishes the crate and builds the archives the release holds. Every
 verdict comes from what a run says about itself, never from the exit status of a watcher. Exits 0 only when the release
 run ended with success, the publish run ended with success, crates.io has the version and the release holds every
-expected asset. A library crate has no GitHub release, so its wait checks no release assets and its result rests on the
+expected asset. Then it yanks every older version of the crate on crates.io with cargo, which needs a cargo login whose
+token has the yank scope; a version that does not go to crates.io yanks nothing, and neither does a crate whose entry of
+${registryFileName} says "keepsOlderVersions". A library crate has no GitHub release, so its wait checks no release assets and its result rests on the
 publish run and, when the version goes to crates.io, the crates.io line. A run that failed only because GitHub had no
 machine for some of its jobs has those jobs started again (gh run rerun --failed) and is followed on.
 
@@ -179,7 +181,8 @@ export const waitUsage: string = `Usage: crate-release-wait --crate-name <name> 
 
 Waits for the ${defaultWorkflow} run of commit <sha> to end, reading what the run says about itself, then checks
 crates.io for <version> and the GitHub release for the expected assets. Exits 0 only when all three are in place; a
-crate the registry lists with no check binary is a library, so its wait checks no release assets.
+crate the registry lists with no check binary is a library, so its wait checks no release assets. Then it yanks every
+older version of a crate ${registryFileName} lists on crates.io, as crate-release-await does.
 
 Required:
   --crate-name <name>        crate name, as on crates.io

@@ -7,6 +7,7 @@ import {
 
 import {
   cratesIoApiBase,
+  cratesIoIndexBase,
   failureExitCode,
   millisecondsPerSecond,
 } from './constants.ts';
@@ -17,6 +18,7 @@ import {
   recordedReleaseRunFailed,
   recordedRunStillGoing,
 } from './fixture/recorded-run-answers.ts';
+import { indexLine } from './fixture/crates-io-index-stand-in.ts';
 import {
   githubPrints,
   runRequestsFrom,
@@ -46,7 +48,13 @@ const options: WaitOptions = {
   userAgent: 'agent',
   maxTimeSeconds: 30,
   shipsReleaseArchives: true,
+  olderVersions: { yanked: false, reason: 'the fixture keeps them' },
 };
+
+/**
+ The line a wait prints for the fixture's older versions, which stay.
+ */
+const olderVersionsStay = 'older versions of c stay on crates.io: the fixture keeps them';
 
 /**
  Milliseconds the wait sleeps between two looks, as the production poll computes it.
@@ -128,7 +136,43 @@ type Script = {
    */
   readonly crates?: string | ProgramResult;
   readonly release?: ProgramResult | ((call: ProgramCall) => ProgramResult);
+  /**
+   Answer of the crates.io index, for a wait that yanks.
+   */
+  readonly index?: string;
+  /**
+   Answer of `cargo yank`; it succeeds without one.
+   */
+  readonly yank?: ProgramResult;
 };
+
+/**
+ Options of a wait whose older versions are yanked.
+ */
+const yankingOptions: WaitOptions = { ...options, olderVersions: { yanked: true, dependents: [] } };
+
+/**
+ Index that offers the released version and two older ones.
+ */
+const indexOfThree = ['0.4.8', '0.4.9', '0.4.10'].map(function lineOf(version) {
+  return indexLine({ version });
+})
+  .join('\n');
+
+/**
+ The versions the yank calls of a wait name.
+
+ @param calls - every call of the wait
+ @returns the versions in call order
+ */
+function yankedIn(calls: readonly ProgramCall[]): readonly string[] {
+  return calls.filter(function isYank(call) {
+    return call.program === 'cargo';
+  })
+    .map(function versionOf({ args }) {
+      return args[args.indexOf('--version') + 1] ?? 'no version';
+    });
+}
 
 /**
  Run the wait against scripted tools.
@@ -156,6 +200,10 @@ async function record({
     options: waitOptions,
     run: async function run(call) {
       calls.push(call);
+      if (call.program === 'cargo')
+        return script.yank ?? answer('');
+      if ((script.index !== undefined) && (call.args.at(-1)?.startsWith(cratesIoIndexBase) === true))
+        return answer(script.index);
       if (call.program === 'curl') {
         if ((typeof script.crates) === 'string')
           return { status: 0, stdout: script.crates, stderr: '' };
@@ -203,6 +251,7 @@ await describe({
               'cargo-publish.yml run 42: completed with success',
               'crates.io 0.4.10: 2026-10-29T12:00:00+00:00',
               'release c-v0.4.10 assets: c-0.4.10-a.tar.gz, c-0.4.10-b.tar.gz',
+              olderVersionsStay,
               'PUBLISHED c-v0.4.10',
             ]);
           },
@@ -488,6 +537,52 @@ await describe({
             });
             expect(result.status).toBe(failureExitCode);
             expect(result.printed.at(-1)).toContain('missing release assets');
+          },
+        }),
+        it({
+          name: 'yanks the older versions once everything is in place, and prints the verdict after that',
+          fn: async () => {
+            const result = await record({ script: { index: indexOfThree }, waitOptions: yankingOptions });
+            expect(result.status).toBe(0);
+            expect(yankedIn(result.calls)).toEqual(['0.4.8', '0.4.9']);
+            expect(result.printed.slice(-3)).toEqual(['yanked c 0.4.8', 'yanked c 0.4.9', 'PUBLISHED c-v0.4.10']);
+          },
+        }),
+        ...([
+          ['the run failed', { views: [failedRunAnswer()] }],
+          ['crates.io does not know the version', { crates: '{"errors":[{"detail":"Not Found"}]}' }],
+          ['the release lacks an archive', { release: answer('{"assets":[]}') }],
+        ] as const).map(function yanksNothing([what, script]) {
+          return it({
+            name: `yanks nothing when ${what}`,
+            fn: async () => {
+              const result = await record({ script: { index: indexOfThree, ...script }, waitOptions: yankingOptions });
+              expect(result.status).toBe(failureExitCode);
+              expect(yankedIn(result.calls)).toEqual([]);
+            },
+          });
+        }),
+        it({
+          name: 'yanks nothing for an alpha, which never goes to crates.io',
+          fn: async () => {
+            const result = await record({
+              script: { index: indexOfThree, release: answer(JSON.stringify({ assets: [{ name: 'c-0.4.10-alpha.1-a.tar.gz' }, { name: 'c-0.4.10-alpha.1-b.tar.gz' }] })) },
+              waitOptions: { ...yankingOptions, version: '0.4.10-alpha.1' },
+            });
+            expect(result.status).toBe(0);
+            expect(yankedIn(result.calls)).toEqual([]);
+          },
+        }),
+        it({
+          name: 'fails without the verdict when a yank fails',
+          fn: async () => {
+            const result = await record({
+              script: { index: indexOfThree, yank: { status: 101, stdout: '', stderr: 'error: no token found' } },
+              waitOptions: yankingOptions,
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.printed.at(-1)).toContain('YANK FAILED: c 0.4.10 is published');
+            expect(result.printed).not.toContain('PUBLISHED c-v0.4.10');
           },
         }),
         it({

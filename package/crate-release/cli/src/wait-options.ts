@@ -15,6 +15,10 @@ import {
 } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
 import {
+  type OlderVersionsRule,
+  olderVersionsRuleOf,
+} from './older-versions-on-crates-io.ts';
+import {
   optionValue,
   type RawArguments,
   repeatedValues,
@@ -106,6 +110,10 @@ export type WaitOptions = PublishCheckSettings & {
    Version expected on crates.io and in the release.
    */
   readonly version: string;
+  /**
+   What becomes of the crate's older versions on crates.io once this one is out.
+   */
+  readonly olderVersions: OlderVersionsRule;
 };
 
 /**
@@ -326,10 +334,13 @@ export function parseWaitArguments({
     })
   });
   /**
+   The registry, absent when none was given.
+   */
+  const known = registry?.();
+  /**
    The registry entry, absent when no registry was given or the crate is not listed.
    */
-  const entry = registry?.()
-    .get(crateName);
+  const entry = known?.get(crateName);
   /**
    The binaries the crate's check builds; absent when no registry names the crate, which keeps the archive check.
    */
@@ -350,5 +361,9 @@ export function parseWaitArguments({
     }),
     ...parsePublishCheckSettings(raw),
     shipsReleaseArchives: (checkBins === undefined) || (checkBins.length > 0),
+    olderVersions: olderVersionsRuleOf({
+      ...(known === undefined ? {} : { registry: known }),
+      crateName,
+    }),
   };
 }

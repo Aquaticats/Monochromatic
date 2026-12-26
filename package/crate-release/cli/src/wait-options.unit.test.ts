@@ -18,6 +18,7 @@ import {
 } from './constants.ts';
 import { parseCrateRegistry } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
+import { olderVersionsRuleOf } from './older-versions-on-crates-io.ts';
 import { parseWaitArguments } from './wait-options.ts';
 
 /**
@@ -104,6 +105,7 @@ await describe({
               userAgent: defaultUserAgent,
               maxTimeSeconds: defaultCurlMaxTimeSeconds,
               shipsReleaseArchives: true,
+              olderVersions: olderVersionsRuleOf({ crateName: 'monochromatic-git-policy-cli' }),
             });
           },
         }),
@@ -201,6 +203,7 @@ await describe({
               userAgent: 'my-check',
               maxTimeSeconds: 9,
               shipsReleaseArchives: true,
+              olderVersions: olderVersionsRuleOf({ crateName: 'monochromatic-git-policy-cli' }),
             });
           },
         }),

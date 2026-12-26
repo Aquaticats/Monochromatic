@@ -75,6 +75,7 @@ await describe({
           publishWaitsFor: [],
           heldWhenADependencyStateFails: false,
           notTestedBecause: '',
+          keepsOlderVersions: false,
           githubRelease: {
             builds: [{
               target: 'x86_64-unknown-linux-gnu',
