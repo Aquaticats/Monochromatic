@@ -9,8 +9,7 @@
 //!  Two lanes of one service run beside each other and the queue is keyed by worktree in one drain
 //!  but not across lanes;
 //!  the landed sweep's item names the main checkout and takes the candidate worktree's turn here.
-//!  The map keeps a weak entry for each active worktree and removes it when its last holder or waiter
-//!  lets go,
+//!  The map keeps a weak entry for each active worktree and removes it when its last holder or waiter lets go,
 //!  so a long-running service does not keep one entry for every worktree it ever saw.
 //!
 //! In TS you'd write (pseudocode):

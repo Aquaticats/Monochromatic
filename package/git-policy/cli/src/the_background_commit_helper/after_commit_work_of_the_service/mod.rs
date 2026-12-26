@@ -43,11 +43,6 @@
 //!   the words a person reads when the service gave up on a push or a relink.
 //! - `service_work_handlers_and_verdicts.rs`:
 //!   one method per kind of work with its awaiting twin.
-//! - `service_work_items_side_by_side.rs`:
-//!   which items of one batch of that drain run at once and how many of them.
-//! - `service_work_drain_waves_of_one_kind.rs`:
-//!   the bodies a wave of one kind asks of its handler,
-//!   and the line one answer that is done writes.
 //! - `service_work_handlers_replanning_and_acceptance.rs`:
 //!   the one name a caller uses for all of the files listed before it here.
 //! - `service_work_planned_retry.rs`:
@@ -85,9 +80,6 @@
 //!   the housekeeping one round of the drain may start,
 //!   the upkeep it runs on the items it holds,
 //!   and what it leaves for a later round.
-//! - `service_work_drains_a_snapshot_ahead.rs`:
-//!   the drain of the snapshots the commit service makes ahead of the next add,
-//!   as one step of a round.
 //! - `service_work_settling_a_verdict.rs`:
 //!   what a drained push's verdict does to its records,
 //!   its retry plan and the person.
@@ -96,9 +88,6 @@
 //!   with the line the person reads for it.
 //! - `service_work_drain_landed_sweeps.rs`:
 //!   the drain's step that runs the landed sweeps a merge handed over.
-//! - `service_work_drain_deletes_subvolumes.rs`:
-//!   the drain's step that deletes the subvolumes a removal handed over
-//!   and runs the landed sweeps.
 //! - `service_work_landed_sweep.rs`:
 //!   the service's own run of one landed sweep and the notices it records.
 //! - `service_work_unreachable_repository_plans.rs`:     
@@ -116,6 +105,17 @@
 //! - `the_memory_one_round_keeps.rs`:
 //!   the bytes one repository's drain holds at its peak,
 //!   and the measurement those bytes are rounded up from.
+//! - `service_work_items_side_by_side.rs`:
+//!   which items of one batch of that drain run at once and how many of them.
+//! - `service_work_drain_waves_of_one_kind.rs`:
+//!   the bodies a wave of one kind asks of its handler,
+//!   and the line one answer that is done writes.
+//! - `service_work_drains_a_snapshot_ahead.rs`:
+//!   the drain of the snapshots the commit service makes ahead of the next add,
+//!   as one step of a round.
+//! - `service_work_drain_deletes_subvolumes.rs`:
+//!   the drain's step that deletes the subvolumes a removal handed over
+//!   and runs the landed sweeps.
 //! - `service_work_drain_pushes_of_each_branch.rs`:
 //!   the push step of one round:
 //!   the pushes grouped by branch,
