@@ -244,12 +244,18 @@ fn enter_quiet_interaction() -> Option<QuietInteraction> {
     let mut previous: u8 = 1;
     let get = unsafe { SecKeychainGetUserInteractionAllowed(&raw mut previous) };
     if get != ERR_SEC_SUCCESS {
-        tracing::debug!(status = get, "macOS Keychain could not read user interaction");
+        tracing::debug!(
+            status = get,
+            "macOS Keychain could not read user interaction"
+        );
         return None;
     }
     let set = unsafe { SecKeychainSetUserInteractionAllowed(0) };
     if set != ERR_SEC_SUCCESS {
-        tracing::debug!(status = set, "macOS Keychain could not disable user interaction");
+        tracing::debug!(
+            status = set,
+            "macOS Keychain could not disable user interaction"
+        );
         return None;
     }
     return Some(QuietInteraction {
