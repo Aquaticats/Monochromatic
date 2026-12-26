@@ -96,10 +96,7 @@ pub(crate) fn names_the_written_marker(
 ) -> bool {
     return on_path.file_type().is_file()
         && on_path.dev() == identity.device
-        && on_path.ino() == identity.inode
-        && on_path.len() == identity.size
-        && on_path.ctime() == identity.change_time_seconds
-        && on_path.ctime_nsec() == identity.change_time_nanoseconds;
+        && on_path.ino() == identity.inode;
 }
 
 /// A marked file that is flushed and ready to become the lock.
