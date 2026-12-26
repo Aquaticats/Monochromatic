@@ -84,7 +84,9 @@ async function removeStaleLock(lockPath: string,): Promise<void> {
      file was cut off.
      */
     const pid = Number(text.trim(),);
-    if (Number.isSafeInteger(pid,) && (pid > 0) && processStands(pid,))
+    if (Number.isSafeInteger(pid,)
+      && (pid > 0)
+      && processStands(pid,))
       return;
     /**
      The lock file as it stands just before its removal.
@@ -145,42 +147,45 @@ async function acquireStateFileLock({
       mode: 0o600,
     },
   );
-  try {
-    /**
-     When waiting for the lock gives up.
-     */
-    const deadline = Date.now() + giveUpMs;
-    for (;;) {
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- one try of the lock per turn
-        await link(
-          claimPath,
-          lockPath,
-        );
-        return {
-          async [Symbol.asyncDispose](): Promise<void> {
-            await rm(lockPath,);
-          },
-        };
-      }
-      catch (error: unknown) {
-        if (!(Error.isError(error,) && ('code' in error)
-          && (error.code === 'EEXIST')))
-          throw error;
-      }
-      // oxlint-disable-next-line no-await-in-loop -- a lock whose holder is gone is cleared before the next try
-      await removeStaleLock(lockPath,);
-      if (Date.now() >= deadline)
-        throw new Error(`the state file lock stayed held to its deadline: ${lockPath}`,);
-      // oxlint-disable-next-line no-await-in-loop -- the pause between tries
-      await delay(LOCK_RETRY_MS,);
+  /**
+   Claim file removed when this acquisition ends, leaving only the lock link.
+   */
+  await using _claim = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        claimPath,
+        { force: true, },
+      );
+    },
+  };
+  /**
+   When waiting for the lock gives up.
+   */
+  const deadline = Date.now() + giveUpMs;
+  for (;;) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one try of the lock per turn
+      await link(
+        claimPath,
+        lockPath,
+      );
+      return {
+        async [Symbol.asyncDispose](): Promise<void> {
+          await rm(lockPath,);
+        },
+      };
     }
-  }
-  finally {
-    await rm(
-      claimPath,
-      { force: true, },
-    );
+    catch (error: unknown) {
+      if (!(Error.isError(error,) && ('code' in error)
+        && (error.code === 'EEXIST')))
+        throw error;
+    }
+    // oxlint-disable-next-line no-await-in-loop -- a lock whose holder is gone is cleared before the next try
+    await removeStaleLock(lockPath,);
+    if (Date.now() >= deadline)
+      throw new Error(`the state file lock stayed held to its deadline: ${lockPath}`,);
+    // oxlint-disable-next-line no-await-in-loop -- the pause between tries
+    await delay(LOCK_RETRY_MS,);
   }
 }
 
