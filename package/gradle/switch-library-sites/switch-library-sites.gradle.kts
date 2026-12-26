@@ -247,28 +247,6 @@ fun typeNamed(name: String): Class<*> = Class.forName(name, false, this.javaClas
 // function switchLibrarySites(): void
 // ```
 fun switchLibrarySites() {
-    // What:     `System.nanoTime()` is the JVM's monotonic clock in nanoseconds, like `performance.now()` in
-    //           TypeScript but counted in nanoseconds. `1_500_000_000L` is one and a half seconds of those (the `L`
-    //           suffix makes it a 64-bit whole number).
-    // Why:      Planted processor cost for the speed test's red run: the loop below burns one and a half seconds before
-    //           the switch is set up, so the build with this script takes far longer than the same build without it.
-    // Gotcha:   `nanoTime` is not wall-clock time and wraps; subtracting two readings measures a distance, never a date.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const plantedUntilNanoseconds = performance.now() * 1_000_000 + 1_500_000_000;
-    // ```
-    val plantedUntilNanoseconds = System.nanoTime() + 1_500_000_000L
-    // What:     `while (condition) { }` repeats an empty body while the condition holds; the body is empty because the
-    //           only work is letting processor time pass.
-    // Why:      Burn processor time until the planted end, so the build with the script is over the speed test's bound.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // while (performance.now() < plantedUntilNanoseconds / 1_000_000) {}
-    // ```
-    while (System.nanoTime() < plantedUntilNanoseconds) {
-    }
     // The package of the transport types: Gradle 9.9 moved the factory there from the older one below.
     val moved = "org.gradle.internal.resource.transport.RepositoryTransportFactory"
     // Gradle 9.8's name for the same factory.
