@@ -4637,11 +4637,20 @@ and keeps it as before when any one is not proved.
   a change of mode,
   a new hard link and a change of the modification time each move a file's change time,
   and no program can set it back.
-- No folder between the worktree and the file changed after that moment.
+- The file itself says it came from the add when a folder between the worktree and the file changed after that moment.
   Renaming a folder moves the folder's change time and no change time below it,
-  and adding or removing a name moves both its change and modification times,
-  so every folder between the worktree and the file is asked for a change time before that moment.
-  A folder that changed keeps the worktree,
+  and adding or removing a name moves both its change and modification times.
+  The file's birth time (`statx` `btime`) settles it:
+  for an ordinary add,
+  including the btrfs add whose empty subvolume Git fills before the ignored-file copy,
+  the registration folder is made before Git fills the worktree and before the copy,
+  so a copied file was born not before that folder;
+  for a ZFS clone,
+  what came with the clone was born before the origin snapshot,
+  and a file moved in from outside the dataset is a copy whose change time is new.
+  A file of an older folder a person moved in was born before the registration folder in an ordinary add and keeps the worktree;
+  a file system with no birth time for the file or for the registration folder keeps the worktree on a changed folder.
+  A folder that changed without that proof keeps the worktree,
   since it may hold a file older than the add moved into place;
   a folder that did not change keeps the age proof for every file below it;
   the worktree's own top folder is not asked.

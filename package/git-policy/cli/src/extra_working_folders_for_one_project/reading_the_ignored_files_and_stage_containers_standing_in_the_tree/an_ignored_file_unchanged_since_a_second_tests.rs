@@ -14,6 +14,14 @@
 //! expect(ignoredEntriesAloneHere(git, worktree, admin, main, () => second).count).toBe(1);
 //! ```
 
+use super::{
+    AddMoment,
+    unchanged_since,
+};
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::{
+    BirthTimes,
+    with_birth_times,
+};
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::{
     AloneHere,
     TheAddsSnapshot,
@@ -262,47 +270,194 @@ fn a_file_of_a_folder_put_in_place_of_its_folder_is_named() {
     });
 }
 
+/// What:
+///  A cloned file whose folder gained a later name keeps nothing,
+///  as a package relink after the add does.
+/// Why:
+///  The file came with the clone and its own change time is before the snapshot,
+///  so the folder's change cannot put an older file there.
 #[test]
-fn a_file_in_a_folder_that_gained_a_later_name_is_named() {
+fn a_file_kept_while_a_later_name_joins_its_folder_keeps_nothing() {
     let scene: Scene = scene("unchanged-sibling-added", keep_the_folder_listed);
     write(
         worktree_join(&scene, "local/sibling.txt").as_path(),
-        "a later sibling\n",
+        "a later sibling
+",
     );
     let found: AloneHere = alone(&scene);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+/// What:
+///  A clone's file whose folder gained a later name keeps the worktree when the file system
+///  reports no birth time.
+/// Why:
+///  Without a birth time the strict folder rule is all that is left,
+///  and it keeps the worktree rather than risk an older file moved in.
+#[test]
+fn a_file_kept_while_a_later_name_joins_its_folder_is_named_without_birth_times() {
+    let scene: Scene = scene("unchanged-sibling-added-hidden", keep_the_folder_listed);
+    write(
+        worktree_join(&scene, "local/sibling.txt").as_path(),
+        "a later sibling
+",
+    );
+    let found: AloneHere = with_birth_times(BirthTimes::Hidden, || return alone(&scene));
     assert_eq!(found.shown, vec![String::from(DRAFT)], "{found:?}");
 }
 
+/// What:
+///  A file of an older folder copied into a clone after its snapshot,
+///  then touched by a name made and removed in that folder,
+///  keeps the worktree.
+/// Why:
+///  The copy from outside the dataset gave the file a new change time,
+///  so it keeps the worktree by its own change time alone.
 #[test]
-fn a_file_of_an_older_folder_moved_into_place_and_touched_is_named() {
-    let scene: Scene = scene(
-        "unchanged-folder-moved-in-and-touched",
-        |worktree: &Path| {
-            keep_the_folder_listed(worktree);
-            write(
-                worktree.join("incoming/draft.secret").as_path(),
-                "older moved file\n",
-            );
-            write(worktree.join("incoming/note.txt").as_path(), "a note\n");
-        },
+fn a_file_of_an_older_folder_copied_into_a_clone_and_touched_is_named() {
+    let scene: Scene = scene("unchanged-folder-copied-into-clone", keep_the_folder_listed);
+    let incoming: PathBuf = scene.worktree.join("incoming");
+    write(
+        incoming.join("draft.secret").as_path(),
+        "older moved file
+",
     );
     write(
-        scene.main.join("local/nested/draft.secret").as_path(),
-        "the compared checkout's file\n",
+        incoming.join("note.txt").as_path(),
+        "a note
+",
     );
+    std::fs::File::options()
+        .write(true)
+        .open(incoming.join("draft.secret").as_path())
+        .expect("the draft opens")
+        .set_modified(SystemTime::UNIX_EPOCH)
+        .expect("the older modification time stays");
+    write(
+        scene.main.join("local/nested/draft.secret").as_path(),
+        "the compared checkout's file
+",
+    );
+    std::fs::create_dir_all(scene.worktree.join("local").as_path()).expect("the local folder");
     std::fs::rename(
-        scene.worktree.join("incoming"),
-        scene.worktree.join("local/nested"),
+        incoming.as_path(),
+        scene.worktree.join("local/nested").as_path(),
     )
     .expect("the older folder takes the ignored path");
     let swap: PathBuf = scene.worktree.join("local/nested/swap");
-    write(swap.as_path(), "temporary\n");
+    write(
+        swap.as_path(),
+        "temporary
+",
+    );
     std::fs::remove_file(swap.as_path()).expect("the temporary name goes");
     let found: AloneHere = alone(&scene);
     assert_eq!(
         found.shown,
         vec![String::from("local/nested/draft.secret")],
         "{found:?}"
+    );
+}
+
+/// The current clock as seconds and nanoseconds since 1970.
+fn now_parts() -> (i64, u32) {
+    let since: Duration = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .expect("the clock is after 1970");
+    return (
+        i64::try_from(since.as_secs()).expect("the clock fits"),
+        since.subsec_nanos(),
+    );
+}
+
+/// What:
+///  An ordinary add's copied file whose folder gained a name after the record is unchanged.
+/// Why:
+///  It was born after the registration folder and changed before the record was written,
+///  so the folder's relink cannot put an older file there.
+#[test]
+fn an_ordinary_add_copied_file_whose_folder_gained_a_name_is_unchanged() {
+    let root: PathBuf = fixture("unchanged-ordinary-copied-relink");
+    let worktree: PathBuf = root.join("worktree");
+    let admin: PathBuf = root.join("admin");
+    let modules: PathBuf = worktree.join("package/x/node_modules");
+    std::fs::create_dir_all(modules.as_path()).expect("the modules folder");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration folder");
+    let copied: PathBuf = modules.join("draft.secret");
+    write(
+        copied.as_path(),
+        "the text the add brought
+",
+    );
+    std::thread::sleep(Duration::from_millis(20));
+    let moment: (i64, u32) = now_parts();
+    write(
+        modules.join("sibling.txt").as_path(),
+        "a later sibling
+",
+    );
+    let add: AddMoment = AddMoment::ordinary(moment.0, moment.1, admin.as_path());
+    assert!(
+        unchanged_since(worktree.as_path(), copied.as_path(), add),
+        "the copied file was born after the registration folder and changed before the record"
+    );
+    let hidden: bool = with_birth_times(BirthTimes::Hidden, || {
+        return unchanged_since(
+            worktree.as_path(),
+            copied.as_path(),
+            AddMoment::ordinary(moment.0, moment.1, admin.as_path()),
+        );
+    });
+    assert!(
+        !hidden,
+        "without birth times the changed folder keeps the worktree"
+    );
+}
+
+/// What:
+///  An ordinary add's file born before the registration folder,
+///  moved in with its older folder and then touched by a name made and removed there,
+///  keeps the worktree.
+/// Why:
+///  Its birth time is older than the add whatever its folders' times say.
+#[test]
+fn a_file_of_an_older_folder_moved_into_an_ordinary_add_is_named() {
+    let root: PathBuf = fixture("unchanged-ordinary-older-folder");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree folder");
+    let incoming: PathBuf = root.join("incoming");
+    write(
+        incoming.join("draft.secret").as_path(),
+        "older moved file
+",
+    );
+    write(
+        incoming.join("note.txt").as_path(),
+        "a note
+",
+    );
+    std::thread::sleep(PAST_THE_NEXT_SECOND);
+    let admin: PathBuf = root.join("admin");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration folder");
+    std::fs::create_dir_all(worktree.join("local").as_path()).expect("the local folder");
+    let moved: PathBuf = worktree.join("local/nested");
+    std::fs::rename(incoming.as_path(), moved.as_path()).expect("the older folder moves in");
+    let moment: (i64, u32) = now_parts();
+    let swap: PathBuf = moved.join("swap");
+    write(
+        swap.as_path(),
+        "temporary
+",
+    );
+    std::fs::remove_file(swap.as_path()).expect("the temporary name goes");
+    let add: AddMoment = AddMoment::ordinary(moment.0, moment.1, admin.as_path());
+    assert!(
+        !unchanged_since(
+            worktree.as_path(),
+            moved.join("draft.secret").as_path(),
+            add
+        ),
+        "a file born before the registration folder keeps the worktree"
     );
 }
 
