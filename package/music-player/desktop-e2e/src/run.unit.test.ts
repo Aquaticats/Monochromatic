@@ -162,7 +162,7 @@ await describe({
             config: loadRunConfig({
               appDir: join(scratchRoot(), 'e2e-no-such-app',),
               home: scratchRoot(),
-              overrides: { only: 'seekk', },
+              overrides: { only: 'list', },
               defaultCompositorPath: '/no/such/compositor',
             },),
           },);
@@ -171,7 +171,7 @@ await describe({
           caught = error;
         }
         expect(caught,).toBeInstanceOf(CheckFailureError,);
-        expect((caught as Error).message,).toContain('seekk',);
+        expect((caught as Error).message,).toContain('list',);
         expect((caught as Error).message,).toContain('seek',);
       },
     },),
