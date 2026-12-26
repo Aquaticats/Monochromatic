@@ -361,8 +361,10 @@ pub(super) fn settle_where_a_push_that_was_made_is_kept(
         return;
     }
     let from: PathBuf = state_directory(work_dir, state).join(name);
-    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::stamp_a_record_settled_now(from.as_path());
-    let _settled: std::io::Result<()> = std::fs::rename(from, done.join(name));
+    let settled: PathBuf = done.join(name);
+    if std::fs::rename(from, settled.as_path()).is_ok() {
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::stamp_a_record_settled_now(settled.as_path());
+    }
 }
 
 /// What:

@@ -214,16 +214,20 @@ impl GivenUpNotice for NoNotice {
     }
 }
 
-/// `settle` for the claim file `name`,
-/// whose id is the part of the name before the generation.
 /// What:
 ///  Write the clock reading a record was settled by into its bytes,
-///  before the record is moved into `done`.
+///  after the record was moved into `done`.
 /// Why:
 ///   A finished record's file time is the time it was queued,
 /// and its age is judged from when its work finished,
 ///   on the monotonic clock so a wall clock that jumps removes nothing it should not.
 ///   Both the claim settlement and the direct move of a push record use this one writer.
+///  The move comes first:
+///  writing puts a new file at the name,
+///  and at a name another step has just renamed away (a renewal of the claim,
+///  another service that takes the record) it would bring the record back,
+///  to be worked on twice.
+///  In `done` nobody takes a record any more.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,6 +242,8 @@ pub(crate) fn stamp_a_record_settled_now(path: &Path) {
     let _stamped: std::io::Result<()> = replace_private_file_unsynced(path, stamped.as_bytes());
 }
 
+/// `settle` for the claim file `name`,
+/// whose id is the part of the name before the generation.
 pub fn settle_named(
     work_dir: &Path,
     name: &str,
@@ -245,13 +251,14 @@ pub fn settle_named(
 ) -> Result<(), String> {
     let id: &str = id_of_entry(name);
     let from: PathBuf = state_directory(work_dir, CLAIMED).join(name);
-    if state == DONE {
-        stamp_a_record_settled_now(from.as_path());
+    let settled: PathBuf = state_directory(work_dir, state).join(id);
+    if let Err(error) = std::fs::rename(from.as_path(), settled.as_path()) {
+        return Err(format!("moving {id} to {state} failed: {error}"));
     }
-    return match std::fs::rename(from.as_path(), state_directory(work_dir, state).join(id)) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(format!("moving {id} to {state} failed: {error}")),
-    };
+    if state == DONE {
+        stamp_a_record_settled_now(settled.as_path());
+    }
+    return Ok(());
 }
 
 /// What:

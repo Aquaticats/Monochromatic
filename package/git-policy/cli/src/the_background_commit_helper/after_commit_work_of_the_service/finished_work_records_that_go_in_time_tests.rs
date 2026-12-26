@@ -334,6 +334,7 @@ fn a_record_settled_through_a_claim_carries_the_reading_it_was_settled_by() {
     let item: WorkItem = item_of(WorkKind::Push, root.as_path(), 0);
     let claimed: PathBuf = state_directory(work.as_path(), crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::CLAIMED);
     std::fs::create_dir_all(claimed.as_path()).expect("the claimed folder");
+    std::fs::create_dir_all(state_directory(work.as_path(), DONE)).expect("the done folder");
     let claim_name: String = format!(
         "{}~abc~{}",
         item.id(),
