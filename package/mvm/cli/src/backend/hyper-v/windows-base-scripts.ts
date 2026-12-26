@@ -174,33 +174,48 @@ export function installWindowsBaseScript({
 }
 
 /**
- PowerShell that presses Enter through the virtual keyboard for a while, so
- the evaluation ISO's boot prompt takes the DVD Windows Setup is on.
+ PowerShell that presses Enter once a second for a short while, so the
+ evaluation ISO's boot prompt takes Setup, and stops as soon as the install
+ disk has grown past 64 MiB or the seconds ran out. Measured on 2026-12-26:
+ pressing for 20 seconds after the boot prompt had passed activated Windows
+ Setup's Cancel button and left the machine at its quit confirmation dialog.
+
+ @param diskPath - installation disk path on the host
 
  @param machineId - Hyper-V identifier of the machine
 
- @param seconds - how long to keep pressing
+ @param seconds - how long to keep pressing while the disk has not grown
 
  @returns PowerShell statements
 
  @example
  ```ts
- const script = pressWindowsBootKeyScript({ machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123', seconds: 20 });
+ const script = pressWindowsBootKeyScript({
+   diskPath: 'C:\\ProgramData\\mvm\\base\\mvm-windows-install\\disk.vhdx',
+   machineId: '7c6e0f8a-8a52-4c40-9a0e-9d0e2f29b123',
+   seconds: 10,
+ });
  ```
  */
 export function pressWindowsBootKeyScript({
+  diskPath,
   machineId,
   seconds,
 }: {
+  readonly diskPath: string;
   readonly machineId: string;
   readonly seconds: number;
 },): string {
   return [
     '# mvm-windows-bootkey',
     `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
+    `$mvmDisk = ${powerShellSingleQuoted(diskPath,)}`,
     `$mvmUntil = (Get-Date).AddSeconds(${String(seconds,)})`,
     'while ((Get-Date) -lt $mvmUntil) {',
-    '  $mvmCs = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_ComputerSystem -Filter ("Name=\'" + $mvmId + "\'") -ErrorAction SilentlyContinue',
+    '  $mvmSize = 0',
+    '  try { $mvmSize = (Get-Item -LiteralPath $mvmDisk -ErrorAction Stop).Length } catch { }',
+    '  if ($mvmSize -gt 67108864) { break }',
+    '  $mvmCs = Get-WmiObject -Namespace root\\virtualization\\v2 -Class Msvm_ComputerSystem -Filter ("Name=\'' + $mvmId + "\'") -ErrorAction SilentlyContinue',
     '  if ($null -ne $mvmCs) {',
     '    $mvmKbd = $mvmCs.GetRelated(\'Msvm_Keyboard\')',
     '    if ($null -ne $mvmKbd) {',
@@ -209,7 +224,7 @@ export function pressWindowsBootKeyScript({
     `      [void]$mvmKbd.ReleaseKey(${ENTER_KEY_CODE})`,
     '    }',
     '  }',
-    '  Start-Sleep -Milliseconds 400',
+    '  Start-Sleep -Milliseconds 1000',
     '}',
     'Write-Output \'BOOTKEY_DONE\'',
     '',
