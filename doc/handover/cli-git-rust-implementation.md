@@ -526,8 +526,7 @@ the others that of 2026-12-25 13:20.
   the signed request and seven readers are on `main` since 2026-12-26 15:25 (`6e423b6fab3`);
   seven real reads equal the program's answers,
   but for one machine type for which Amazon itself answers two ways.
-  Nothing on `main` uses them yet.
-  On `feat/mvm-cli-amazon-reads-use-the-direct-readers` every read does,
+  Every read goes through them,
   measured here on 2026-12-26 in five rounds:
   `list` starts 1 program and not 24 (2.9 s and not 8.7),
   `sizes` 1 and not 94 (35.8 s and not 49.9).
@@ -535,8 +534,10 @@ the others that of 2026-12-25 13:20.
   each page about three seconds at Amazon,
   so its time is Amazon's;
   the answer is kept for later calls.
-  The landing runs since 16:49,
-  then come the calls that change something.
+  On `main` since 2026-12-26 16:57 (`60ae28e779a`).
+  The calls that change something are with an author since 16:53
+  (`feat/mvm-cli-amazon-changes-go-over-https`):
+  a request that may have reached Amazon never leads to a second machine.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
   with a test that counts the programs one whole `run-commit` starts.
