@@ -19,6 +19,7 @@
 import type { Scheme, } from '../capture-plan.ts';
 import {
   ANDROID_SETUPS,
+  type AndroidAvd,
   type AndroidDevice,
   type AndroidSetupName,
   deviceOf,
@@ -376,5 +377,27 @@ export function expectedAndroidImages(): readonly AndroidImage[] {
 export function sessionsOfDevice(device: AndroidDevice,): readonly AndroidSession[] {
   return ANDROID_SESSIONS.filter(function isDevice(entry,): boolean {
     return deviceOf(entry.setup,) === device;
+  },);
+}
+
+/**
+ The sessions one private AVD runs, in the table's order.
+
+ @param avd - the private AVD profile
+
+ @returns that AVD's sessions
+
+ @example
+ ```ts
+ sessionsOfAvd('phone-360',).length; // 2
+ ```
+ */
+export function sessionsOfAvd(avd: AndroidAvd,): readonly AndroidSession[] {
+  return ANDROID_SESSIONS.filter(function isAvd(entry,): boolean {
+    /**
+     The setup whose AVD this entry names.
+     */
+    const setup = SETUPS[entry.setup];
+    return setup.avd === avd;
   },);
 }

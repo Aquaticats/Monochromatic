@@ -6,7 +6,8 @@ unapproved and non-final.
 Observed,
 traced and mended on 2026-12-25.
 The mend is in `package/config/rolldown`;
-nothing is changed upstream.
+it is reported upstream
+(see "Upstream filing decision").
 
 ## Symptom
 
@@ -176,8 +177,7 @@ A count of outputs on such a machine says nothing about this defect.
 
 ## Upstream filing decision
 
-Not filed.
-Filing is the decision of whoever files.
+Posted on 2026-12-26 with the owner's yes.
 
 `.out-of-scope/` holds no entry for Rolldown or for the declaration plugin.
 
@@ -265,6 +265,9 @@ whether to post is the owner's decision.
 
 ### Text to post
 
+**Posted on 2026-12-26** as [sxzz/rolldown-plugin-dts#428](https://github.com/sxzz/rolldown-plugin-dts/issues/428),
+word for word.
+
 ~~~md
 Title: Source files loaded by the dts resolver ignore `"sideEffects": false`
 
@@ -272,9 +275,9 @@ Title: Source files loaded by the dts resolver ignore `"sideEffects": false`
 
 https://github.com/Aquaticat/rolldown-plugin-dts-side-effects-depend-on-load-order-reproduction
 
-`package.json` says `"sideEffects": false`. `src/index.ts` imports `./noisy.ts`, uses nothing of it but a type, and `noisy.ts` calls `console.log`.
+`package.json` says `"sideEffects": false`. `src/index.ts` uses only a type of `./noisy.ts`, which calls `console.log`.
 
-With rolldown-plugin-dts 0.31.3 and rolldown 1.6.0, `npx rolldown -c` drops `noisy.ts` from `index.js`, as it should. `SLOW=1 npx rolldown -c` keeps it: the config then delays the JavaScript import of `./noisy.ts`, so the load by the dts resolver comes first.
+With rolldown-plugin-dts 0.31.3 and rolldown 1.6.0, `npx rolldown -c` rightly drops `noisy.ts` from `index.js`. `SLOW=1 npx rolldown -c` keeps it: the config then delays the JavaScript import of `./noisy.ts`, so the load by the dts resolver comes first.
 
 ### Describe the bug
 

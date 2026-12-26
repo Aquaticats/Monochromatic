@@ -55,7 +55,8 @@ export function sharedPatternsWithJobFiles({
       return pattern !== MONOREPO_TASK_FOLDER;
     },),
     ...jobFiles.filter(function isOfTasks(path: string,): boolean {
-      return path.startsWith(MONOREPO_TASK_FOLDER,) && (path !== CHECK_CATALOGUE_DATA_PATH);
+      return path.startsWith(MONOREPO_TASK_FOLDER,) && (!path.endsWith('/',))
+        && (path !== CHECK_CATALOGUE_DATA_PATH);
     },),
   ];
 }

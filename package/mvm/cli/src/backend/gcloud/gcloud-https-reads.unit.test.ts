@@ -25,6 +25,7 @@ import {
   GCLOUD_LOCAL_TEST_TOKEN,
   listGcloudDisks,
   listGcloudMachines,
+  listGcloudRouters,
   listGcloudZones,
   parseGcloudJson,
   readGcloudCoreConfiguration,
@@ -612,6 +613,99 @@ await describe({
         ),);
         lock.exec('PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;',);
         await expectRenewedRead({ fixture, });
+      },
+    },),
+    it({
+      name: 'reads every page of the aggregated routers list over HTTPS, starting no gcloud',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        await using server = await startGcloudHttpsServer(function handle(_request, response, url,) {
+          if (url.pathname.endsWith('/aggregated/routers',)) {
+            if (url.searchParams.get('pageToken',) === 'routers-2') {
+              answerJson(response, 200, {
+                items: {
+                  'regions/us-east1': {
+                    routers: [{
+                      name: 'router-b',
+                      nats: [],
+                      network: 'https://example/global/networks/default',
+                      region: 'https://example/regions/us-east1',
+                    },],
+                  },
+                },
+              },);
+              return;
+            }
+            answerJson(response, 200, {
+              items: {
+                'regions/us-central1': {
+                  routers: [{
+                    name: 'router-a',
+                    nats: [{
+                      autoNetworkTier: 'PREMIUM',
+                      enableEndpointIndependentMapping: false,
+                      endpointTypes: ['ENDPOINT_TYPE_VM',],
+                      name: 'nat-a',
+                      natIpAllocateOption: 'AUTO_ONLY',
+                      sourceSubnetworkIpRangesToNat: 'ALL_SUBNETWORKS_ALL_IP_RANGES',
+                      type: 'PUBLIC',
+                    },],
+                    network: 'https://example/global/networks/default',
+                    region: 'https://example/regions/us-central1',
+                  },],
+                },
+              },
+              nextPageToken: 'routers-2',
+            },);
+            return;
+          }
+          answerJson(response, 200, { items: [], },);
+        },);
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          fixture,
+          work: async () => {
+            /**
+             Every router the listing answered, across both pages.
+             */
+            const routers = await listGcloudRouters({ project: projectOf(fixture,), },);
+            expect(routers.map(function nameOf(router,) {
+              return router.name;
+            },),).toEqual(['router-a', 'router-b',],);
+          },
+        },);
+        expect(await fixture.calls(),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'reports a refused routers list answer with the provider words and no gcloud start',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        await using server = await startGcloudHttpsServer(function handle(_request, response,) {
+          answerJson(
+            response,
+            403,
+            { error: { message: 'routers listing forbidden', status: 'PERMISSION_DENIED', }, },
+          );
+        },);
+        /**
+         Failure thrown for the refused routers listing.
+         */
+        let caught: unknown;
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          fixture,
+          work: async () => {
+            try {
+              await listGcloudRouters({ project: projectOf(fixture,), },);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+          },
+        },);
+        expect(String(caught,),).toContain('routers listing forbidden',);
+        expect(await fixture.calls(),).toEqual([],);
       },
     },),
     it({

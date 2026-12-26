@@ -3,8 +3,8 @@
  setup is reached by.
 
  A setup is one device in one state, not one window size: the Fold's cover display and its inner display are two
- displays of one device, the phone's landscape state is the same phone after the emulator's `rotate` command, and the
- tabletop state is the Fold folded halfway. The pixel sizes are the devices' own, recorded in
+ displays of one device, the phone's landscape state is a usual-height Pixel 8 after the emulator's `rotate` command,
+ and the tabletop state is the Fold folded halfway. The pixel sizes are the devices' own, recorded in
  `../doc/captures.md` ("The Android setups") and re-read from the emulator by
  `capture:android` before it shoots anything.
 
@@ -19,8 +19,8 @@
  */
 
 /**
- The two emulated devices the gallery drives: the owned Pixel 9 Pro Fold, and the 360 dp phone the round created from
- the installed system image with the `Nexus 5` device definition.
+ The two emulated devices the gallery drives: the owned Pixel 9 Pro Fold, and the phone AVDs the round created from
+ the installed system image with the `Nexus 5` and `Pixel 8` device definitions.
  */
 export const ANDROID_DEVICES = [
   'fold',
@@ -31,6 +31,20 @@ export const ANDROID_DEVICES = [
  One emulated device the gallery drives.
  */
 export type AndroidDevice = typeof ANDROID_DEVICES[number];
+
+/**
+ The private AVDs the gallery launches: the Fold's copy, the 360 dp Nexus 5 phone, and the usual-height Pixel 8 phone.
+ */
+export const ANDROID_AVDS = [
+  'fold',
+  'phone-360',
+  'phone-landscape',
+] as const;
+
+/**
+ One private AVD the gallery launches.
+ */
+export type AndroidAvd = typeof ANDROID_AVDS[number];
 
 /**
  The display a setup is captured from: the Fold's cover panel, its inner panel, or the phone's only display.
@@ -64,6 +78,10 @@ export const ANDROID_SETUPS = [
  `command` is what the run sends the emulator or the device before the session starts, in order.
  */
 export type AndroidSetup = {
+  /**
+   The private AVD the setup's emulator launches.
+   */
+  readonly avd: AndroidAvd;
   /**
    The device state the Fold is put in before the capture, when the setup reads the Fold: `cmd device_state base-state`.
    */
@@ -104,6 +122,7 @@ export type AndroidSetup = {
  */
 export const SETUPS: Readonly<Record<AndroidSetupName, AndroidSetup>> = {
   'fold-cover': {
+    avd: 'fold',
     densityDpi: 390,
     baseState: 0,
     device: 'fold',
@@ -114,6 +133,7 @@ export const SETUPS: Readonly<Record<AndroidSetupName, AndroidSetup>> = {
       + 'the gallery has, as the owner asked for on 2026-12-02T20:39-05:00 ("how it works on foldables")',
   },
   'fold-inner': {
+    avd: 'fold',
     densityDpi: 390,
     baseState: 2,
     device: 'fold',
@@ -123,6 +143,7 @@ export const SETUPS: Readonly<Record<AndroidSetupName, AndroidSetup>> = {
     why: 'the Fold opened on its inner display, where the app shows its two panes side by side',
   },
   'phone-360': {
+    avd: 'phone-360',
     densityDpi: 480,
     device: 'phone',
     display: 'primary',
@@ -132,15 +153,18 @@ export const SETUPS: Readonly<Record<AndroidSetupName, AndroidSetup>> = {
       + 'Android width the owner named ("small Androids")',
   },
   'phone-landscape': {
-    densityDpi: 480,
+    avd: 'phone-landscape',
+    densityDpi: 420,
     device: 'phone',
     display: 'primary',
     rotations: 1,
-    widthPx: 1_920,
+    widthPx: 2_400,
     heightPx: 1_080,
-    why: 'the same 360 dp phone in landscape, by the emulator\'s own `rotate` command',
+    why: 'a usual-height phone: the Pixel 8 device definition on the installed system image, 2400 by 1080 pixels '
+      + 'at 420 dpi, held sideways by the emulator\'s own `rotate` command',
   },
   'fold-tabletop': {
+    avd: 'fold',
     densityDpi: 390,
     device: 'fold',
     display: 'inner',
@@ -189,7 +213,7 @@ export const COVER_LAYOUT_MAX_WIDTH_DP = 600;
 /**
  Tells whether the app draws its cover layout on a setup.
 
- The phone in landscape is 640 dp wide and so draws the two-pane layout, while the same phone upright is 360 dp and
+ The phone in landscape is 914 dp wide and so draws the two-pane layout, while the 360 dp phone upright is 360 dp and
  draws the cover; the Fold's inner display is 852 dp and the cover display 443 dp.
 
  @param setup - the setup's name

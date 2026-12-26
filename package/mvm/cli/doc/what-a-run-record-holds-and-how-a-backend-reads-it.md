@@ -82,6 +82,11 @@ A `run-commit` record also carries `checkoutSeconds` and `toolsSeconds` when the
 so setup splits into `machineCreateSeconds` (asking for,
 booting and connecting to the machine),
 checkout and tools.
+When the guest wrote its command-end mark,
+`usage` also carries `afterCommandSeconds`,
+the time from the command's own end to the wrapper's finish (syncing and wrapping),
+and the summary line names it as `after command` when it reaches one second;
+command time ends at that mark.
 The 2026-12-25T10:17:13.903Z Google Cloud record had setup 357.72 s and command 47.14 s;
 its log times split that setup as 63.8 s asking and choosing (including 35.8 s removing a stale disk),
 32.4 s booting,

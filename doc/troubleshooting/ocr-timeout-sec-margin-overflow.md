@@ -419,37 +419,45 @@ Values that fail:
   Its new test fails without the change and passes with it,
   and the other tests of `internal/llm` pass.
 - Decision:
-  the text under "Text to post" is ready for the owner to post.
+  posted by the owner on 2026-12-26 as [alibaba/open-code-review#2487](https://github.com/alibaba/open-code-review/issues/2487).
   The project wants the person who files to state the help of an AI
-  and to have read everything a program wrote,
-  so no agent posts it.
+  and to have read everything a program wrote;
+  the owner wrote both into the issue.
 
-## Text to post
+## The posted report
 
-The form is `bug_report.yml`;
-each heading is one of its fields,
-and the box under "AI/LLM Disclosure" stays unticked.
-A reader from another vendor went through the text on 2026-12-25,
-and what that reader found is worked in.
+The owner changed the draft before posting:
+the provider is "Other OpenAI-compatible endpoint",
+the model is `example`,
+and the address was `https://api.example.invalid/v1` in place of OpenAI's.
+The owner's reason:
+"I only meant to stop people from thinking this is an openai problem and hitting their endpoints unknowingly because of bad automations or something."
 
-Before posting:
+An address under `.invalid` never resolves,
+so the steps as posted ended in `no such host` and could not show the fault.
+On the same day,
+at the owner's request,
+the steps were moved to a small server on `localhost`:
+it answers every request with a 401 after one second,
+over HTTPS and HTTP/2,
+and nothing outside the computer is contacted.
+HTTP/2 is needed for the fault,
+which is why an entry in the hosts file alone would not do.
+The one second keeps the outcome certain:
+an answer that is there at once could win against the timer that has already run out.
+In every round 9223372006 got the 401 after about one second,
+and 9223372007 failed after about 13.
 
-- Make [the reproduction](https://github.com/Aquaticat/open-code-review-timeout-sec-overflow-reproduction) public.
-- Read the two linked places in the source and the patch,
-  since the project asks the poster to understand them.
-- Post it signed in as yourself,
-  and link the new issue in [1132](https://github.com/Aquaticats/Monochromatic/issues/1132).
-
-The risk is small and not zero:
-the text shows the poster's account to strangers,
-and a maintainer can hold a report they find careless against it.
+[The reproduction](https://github.com/Aquaticat/open-code-review-timeout-sec-overflow-reproduction) runs the same steps
+and fails in two runs at the step "Expected" and nowhere else.
+Later reproductions of a client fault should use a local server from the start.
 
 ~~~md
 Title: `timeout_sec` from 9223372007 to 9223372036 is accepted, but LLM requests then fail with a header timeout
 
 ### OpenCodeReview Version
 
-open-code-review v1.15.2 (e5fa828b) linux/amd64, built at: 2026-12-25T13:54:32Z
+ open-code-review v1.15.2 (e5fa828b) linux/amd64, built at: 2026-12-25T13:54:32Z
 
 ### Operating System
 
@@ -461,41 +469,53 @@ npm (global)
 
 ### LLM Provider
 
-OpenAI
+Other OpenAI-compatible endpoint
 
 ### Bug Description
 
 `ocr config set` accepts a `timeout_sec` of up to 9223372036. With a value from 9223372007 to 9223372036, a request to an OpenAI-compatible provider over HTTP/2 fails with `http2: timeout awaiting response headers`. With 9223372006 the same request works. Someone who wants no limit is likely to pick the highest accepted value.
 
-[`httpClientWithHeaderTimeout`](https://github.com/alibaba/open-code-review/blob/428089487c36fb6a6212076958ef53b389d25ff9/internal/llm/client.go#L57-L69) adds 30 seconds to the configured timeout. For these values the sum no longer fits in a `time.Duration` and becomes negative. [`ValidateTimeoutSec`](https://github.com/alibaba/open-code-review/blob/428089487c36fb6a6212076958ef53b389d25ff9/internal/llm/resolver.go#L237-L241) checks the value without the 30 seconds.
+[`httpClientWithHeaderTimeout`](https://github.com/alibaba/open-code-review/blob/428089487c36fb6a6212076958ef53b389d25ff9/internal/llm/client.go#L57-L69) adds 30 seconds to the configured timeout. For these values the sum no longer fits in a `time.Duration` and becomes negative.
+[`ValidateTimeoutSec`](https://github.com/alibaba/open-code-review/blob/428089487c36fb6a6212076958ef53b389d25ff9/internal/llm/resolver.go#L237-L241) checks the value without the 30 seconds.
 
 ### Steps to Reproduce
 
-No account is needed: a working request gets a 401 for the made-up key.
+No account is needed, and nothing outside your computer is contacted: a small local server answers every request with a 401 after one second.
 
-1. Configure a provider:
+1. Start the server (on Linux, where `SSL_CERT_FILE` makes `ocr` accept its certificate):
+
+```sh
+git clone https://github.com/Aquaticat/open-code-review-timeout-sec-overflow-reproduction
+cd open-code-review-timeout-sec-overflow-reproduction
+openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout key.pem -out cert.pem
+node server.js &
+export SSL_CERT_FILE="$PWD/cert.pem"
+```
+
+2. Configure a provider:
 
 ```sh
 ocr config set provider demo
-ocr config set custom_providers.demo.url https://api.openai.com/v1
+ocr config set custom_providers.demo.url https://localhost:8443/v1
 ocr config set custom_providers.demo.protocol openai
-ocr config set custom_providers.demo.model gpt-4o-mini
+ocr config set custom_providers.demo.model example
 ocr config set custom_providers.demo.api_key not-a-real-key
 ```
 
-2. Run `ocr config set custom_providers.demo.timeout_sec 9223372006` and `ocr llm test`. It ends within a second with `401 Unauthorized`.
-3. Run `ocr config set custom_providers.demo.timeout_sec 9223372007` and `ocr llm test`. It ends after about 14 seconds with the error under "Logs / Error Output".
+3. Run `ocr config set custom_providers.demo.timeout_sec 9223372006` and `ocr llm test`. It ends after about one second with `401 Unauthorized`.
+4. Run `ocr config set custom_providers.demo.timeout_sec 9223372007` and
+`ocr llm test`. It ends after about 13 seconds with the error under "Logs / Error Output".
 
 The same steps as a GitHub Actions workflow: https://github.com/Aquaticat/open-code-review-timeout-sec-overflow-reproduction
 
 ### Expected Behavior
 
-Step 3 gives the same 401 as step 2.
+Step 4 gives the same 401 as step 3.
 
 ### Logs / Error Output
 
 ```shell
-Error: llm request failed: Post "https://api.openai.com/v1/chat/completions": http2: timeout awaiting response headers
+Error: llm request failed: Post "https://localhost:8443/v1/chat/completions": http2: timeout awaiting response headers
 ```
 
 ### AI/LLM Disclosure
@@ -504,9 +524,11 @@ Error: llm request failed: Post "https://api.openai.com/v1/chat/completions": ht
 
 ### Additional Context
 
+I did use AI/LLM to assist or generate the content above.
+
 A `timeout_sec` of 9223372006 or less avoids it. In `httpClientWithHeaderTimeout`, limiting the timeout to `math.MaxInt64` minus the 30 seconds before adding them fixes it. A test with the highest accepted value fails without that change and passes with it.
 
-AI use: Claude Code with claude-opus-5-6 ran the steps, traced the cause and wrote this text. An earlier look at the same fault used DeepSeek Harness.
+AI use: Claude Code with claude-opus-5-6 ran the steps, traced the cause and wrote this text and I reviewed it and I can confirm I understand it. An earlier look at the same fault used DeepSeek Harness.
 ~~~
 
 [#1161]: https://github.com/alibaba/open-code-review/issues/1161
