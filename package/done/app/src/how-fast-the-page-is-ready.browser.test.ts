@@ -19,14 +19,13 @@ import {
   test,
 } from '@playwright/test';
 import {
-  expectBuiltPageWithinTimesOfAnEmptyOne,
-} from '@monochromatic-dev/test-harness-core/ts/time-against-control-of-a-built-page.ts';
-
-import {
   answerDoneSearchFirstUse,
   SEARCH_PAGE_SPEED_TEST_TIMEOUT_MS,
   withDoneSearchServer,
-} from './search-page-speed-test-fixture.ts';
+} from '@monochromatic-dev/test-harness-core/ts/done-search-page-speed-support.ts';
+import {
+  expectBuiltPageWithinTimesOfAnEmptyOne,
+} from '@monochromatic-dev/test-harness-core/ts/time-against-control-of-a-built-page.ts';
 
 //region Constants
 

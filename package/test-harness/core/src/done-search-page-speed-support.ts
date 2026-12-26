@@ -1,10 +1,10 @@
 /**
- Shared fixture for the speed tests of Done's served search page in this package and its PostCSS variant.
+ Shared fixture for the speed tests of Done's served search page in `done/app` and its PostCSS variant.
 
  Both packages show the same search page over the same routes and task model, so the disposable server, the made-up
- tasks and the first-use steps live once here, in the canonical `done/app` package. The variant already lists
- `package/done/app/src` as an external input in its package manifest, and a test-only module named `*-fixture*.ts`
- is the repository's allowed way for a test in another package to share test code.
+ tasks and the first-use steps live once here, in the shared test harness both packages already depend on. A test in
+ another package reads TypeScript source through `@monochromatic-dev/test-harness-core/ts/*`, which both Done packages'
+ tsconfig projects resolve without needing one package's folder inside the other's `rootDir`.
 
  @module
  */
@@ -27,17 +27,9 @@ import {
   expect,
   type Page,
 } from '@playwright/test';
-import {
-  HTTP_CREATED,
-} from '@monochromatic-dev/const-core/ts';
-import {
-  usingTempDirectory,
-} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
-  addressPrintedAfter,
-} from '@monochromatic-dev/test-harness-core/ts/started-server-address-fixture-for-tests.ts';
 
-import { APP_ROUTES, } from './lib/base-path.ts';
+import { usingTempDirectory, } from './scratch-root.ts';
+import { addressPrintedAfter, } from './started-server-address-fixture-for-tests.ts';
 
 //region Constants
 
@@ -61,6 +53,16 @@ const ANY_FREE_PORT = 0;
  Loopback URL that refuses at once, so no inference server is needed or reached.
  */
 const UNREACHABLE_COMPLETIONS_URL = 'http://127.0.0.1:9/v1/chat/completions';
+
+/**
+ Path of the served search page in both Done packages.
+ */
+const SEARCH_PATH = '/search';
+
+/**
+ Path of the task create endpoint in both Done packages.
+ */
+const TASK_CREATE_PATH = '/api/tasks';
 
 /**
  Query typed as the page's first input; only one made-up task carries it.
@@ -113,7 +115,7 @@ const MADE_UP_TASKS = [
 //region Expected answer
 
 /**
- Task titles a person expects from the made-up tasks, derived from their own text by a rule of this test rather than
+ Task titles a person expects from the made-up tasks, derived from their own text by a rule of this fixture rather than
  the page's search code.
 
  @param query - query typed into the search bar
@@ -152,7 +154,13 @@ const EXPECTED_SEARCH_TITLES = expectedSearchTitles(SEARCH_QUERY,);
  What the search page showed after its first input.
  */
 type SearchAnswer = {
+  /**
+   Query text typed into the search bar.
+   */
   readonly query: string;
+  /**
+   Task card titles the results showed.
+   */
   readonly titles: readonly string[];
 };
 
@@ -175,15 +183,18 @@ type SearchAnswer = {
 async function seedMadeUpTasks(baseUrl: string,): Promise<void> {
   /* oxlint-disable eslint/no-await-in-loop -- the create requests share one database and run one after another so each is stored before the next. */
   for (const task of MADE_UP_TASKS) {
+    /**
+     Response of one task's create request.
+     */
     const response = await fetch(
-      `${baseUrl}${APP_ROUTES.createTask}`,
+      `${baseUrl}${TASK_CREATE_PATH}`,
       {
         method: 'POST',
         headers: { 'content-type': 'application/json', },
         body: JSON.stringify(task,),
       },
     );
-    if (response.status !== HTTP_CREATED)
+    if (!response.ok)
       throw new Error(`seeding a made-up task answered ${String(response.status,)}: ${await response.text()}`,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
@@ -193,8 +204,17 @@ async function seedMadeUpTasks(baseUrl: string,): Promise<void> {
  Options for starting one disposable Done server process.
  */
 type DoneServerProcessOptions = {
+  /**
+   Working folder of the server process.
+   */
   readonly cwd: string;
+  /**
+   Throwaway home directory of the server.
+   */
   readonly homeDirectory: string;
+  /**
+   Disposable SQLite database file of the server.
+   */
   readonly databaseFile: string;
 };
 
@@ -216,6 +236,9 @@ async function startDoneServerProcess({
   homeDirectory,
   databaseFile,
 }: DoneServerProcessOptions,): Promise<AsyncDisposable & { readonly baseUrl: string; }> {
+  /**
+   Running server process of the package under test.
+   */
   const server = spawn(
     process.execPath,
     [
@@ -235,15 +258,24 @@ async function startDoneServerProcess({
       timeout: SERVER_LIFETIME_MS,
     },
   );
+  /**
+   Standard error lines collected to explain a failure to start.
+   */
   const errorOutput: string[] = [];
   server.stderr.on('data', function collectError(chunk: Buffer,) {
     errorOutput.push(String(chunk,),);
   },);
+  /**
+   Promise that resolves once the server process ends.
+   */
   const exited = once(
     server,
     'exit',
   );
   try {
+    /**
+     Address the server printed once its port was bound.
+     */
     const printed = await addressPrintedAfter({
       output: server.stdout,
       words: 'Listening on: ',
@@ -297,11 +329,20 @@ export async function withDoneSearchServer({
     },
   ) => Promise<void>;
 },): Promise<void> {
+  /**
+   Disposable folder holding the server's home and database.
+   */
   await using workFolder = await usingTempDirectory({ prefix: 'done-page-speed-test-', },);
+  /**
+   Throwaway home directory of the server.
+   */
   const homeDirectory = join(
     workFolder.path,
     'home',
   );
+  /**
+   Disposable data directory holding the database file.
+   */
   const dataDirectory = join(
     workFolder.path,
     'data',
@@ -314,17 +355,23 @@ export async function withDoneSearchServer({
     dataDirectory,
     { recursive: true, },
   );
+  /**
+   Disposable SQLite database file of the server.
+   */
   const databaseFile = join(
     dataDirectory,
     'done.db',
   );
+  /**
+   Running server of the Done package under test.
+   */
   await using server = await startDoneServerProcess({
     cwd: appDirectory,
     homeDirectory,
     databaseFile,
   },);
   await seedMadeUpTasks(server.baseUrl,);
-  await useServer({ pageUrl: `${server.baseUrl}${APP_ROUTES.search}`, },);
+  await useServer({ pageUrl: `${server.baseUrl}${SEARCH_PATH}`, },);
 }
 
 //endregion Server fixture
@@ -356,15 +403,21 @@ export async function answerDoneSearchFirstUse({
   await page.getByLabel('Search titles and tags',)
     .fill(SEARCH_QUERY,);
   await page.waitForURL(function isSearchResults(url,): boolean {
-    return (url.pathname === APP_ROUTES.search)
+    return (url.pathname === SEARCH_PATH)
       && (url.searchParams.get('q',) === SEARCH_QUERY);
   },);
-  const [expectedTitle,] = EXPECTED_SEARCH_TITLES;
+  /**
+   First title the made-up tasks require in the results.
+   */
+  const expectedTitle = EXPECTED_SEARCH_TITLES[0];
   if (expectedTitle === undefined)
     throw new Error(`the made-up tasks hold no title matching ${SEARCH_QUERY}`,);
   await expect(
     page.getByRole('button', { name: expectedTitle, exact: true, },),
   ).toBeVisible();
+  /**
+   Titles the task cards show once the results are drawn.
+   */
   const titles = await page.locator('task-card',)
     .evaluateAll(function titlesOf(cards,): string[] {
       return cards.map(function titleOf(card,): string {
@@ -375,6 +428,9 @@ export async function answerDoneSearchFirstUse({
           ?? '';
       },);
     },);
+  /**
+   What the search page showed after its first input.
+   */
   const answer: SearchAnswer = {
     query: SEARCH_QUERY,
     titles,

@@ -97,6 +97,14 @@ the shared helper module part the package test kinds check recognizes as a speed
 A page's test sets `mostTimes` to one and a half times the highest ratio of five measurements of unchanged code,
 with the spread and the machine recorded beside the constant.
 
+`@monochromatic-dev/test-harness-core/ts/done-search-page-speed-support.ts`
+is the one fixture the two Done packages' search page speed tests read.
+It starts the package's own server on a free loopback port with a throwaway home and a disposable SQLite database,
+seeds made-up tasks through the create endpoint,
+and types the first search query until the made-up task's card is shown and can report the answer it saw.
+It lives here because both Done packages resolve this package's `/ts/*` source subpath,
+while neither package's TypeScript project includes the other package's folder.
+
 ## Scratch root and temporary directories
 
 `@monochromatic-dev/test-harness-core/scratch-root` is the Node-only subpath
