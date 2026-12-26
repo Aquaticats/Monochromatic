@@ -2,14 +2,14 @@
  How long each unit test file of a package took on a GitHub-hosted runner, which divides a package too long for one part
  over several parts.
 
- The two `package/mvm/cli` figures are the slowest files measured on GitHub's four-processor runners on 2026-12-25, quoted
- from the package's owning session's measurements in job 160061127082 and a run of the whole package: 324 s for
- `src/an-update-renews-the-cachyos-images.unit.test.ts` and 320 s for `src/run-commit.unit.test.ts`. Every other file has
- no measured time yet and counts as the average file of its package, so no list of files has to be kept.
+ Every file time is in one unit, the seconds the file ran. The table was renewed from the `package-tests` job logs of the
+ green run holding the merge that made the `package/mvm/cli` tests faster, and covers every file that run's log named.
+ A file with no measured time gets its share of what its package's known files leave, in the same unit.
 
  Each `package-tests` job log carries a `unit test file passed: <name> after <N> s` or `unit test file failed: <name>
- after <N> s` line for every unit test file it ran, under the `::group::<folder> (...)` line of its package. A time table
- is renewed without a person choosing numbers by parsing one such log with {@link fileTimesFromJobLog}; the program
+ after <N> s` line for every unit test file it ran, under the group line of its package, which GitHub writes as
+ `::group::<folder> (...)` or `##[group]<folder> (...)` behind a timestamp. A time table is renewed without a person
+ choosing numbers by parsing one such log with {@link fileTimesFromJobLog}; the program
  `ci-push-checks-tested-package-file-times-from-log.ts` prints the merged table as JSON for this file.
 
  @module
@@ -85,14 +85,121 @@ export const TESTED_PACKAGE_FILE_MILLISECONDS: ReadonlyMap<string, ReadonlyMap<s
 //region Renewing the table from a job log
 
 /**
- The mark before a group line's package folder.
+ The mark before a group line's package folder in output written as workflow commands.
  */
 const GROUP_MARK = '::group::';
+
+/**
+ The mark before a group line's package folder in a job log GitHub wrote.
+ */
+const GITHUB_GROUP_MARK = '##[group]';
+
+/**
+ The line that ends a group in output written as workflow commands.
+ */
+const GROUP_END_MARK = '::endgroup::';
+
+/**
+ The line that ends a group in a job log GitHub wrote.
+ */
+const GITHUB_GROUP_END_MARK = '##[endgroup]';
+
+/**
+ What starts the byte-order mark at the start of a job log GitHub wrote.
+ */
+const BYTE_ORDER_MARK = '\uFEFF';
+
+/**
+ What starts an ANSI escape sequence.
+ */
+const ESCAPE_CHARACTER = '\u001B';
+
+/**
+ What ends a terminal colour escape sequence.
+ */
+const ESCAPE_END = 'm';
+
+/**
+ The shortest timestamp token a job log line begins with.
+ */
+const TIMESTAMP_MINIMUM_LENGTH = 20;
 
 /**
  What stands between a file name and its time in the line the discovery program prints for a file.
  */
 const TIME_MARK = ' after ';
+
+/**
+ Removes ANSI escape sequences from one job log line and its byte-order mark.
+
+ @param line - one line of the job log
+
+ @returns the line without terminal control sequences
+ */
+function textWithoutAnsi(line: string,): string {
+  /**
+   The text without a byte-order mark, which a job log file and a copied line can carry before a timestamp.
+   */
+  const text = line.split(BYTE_ORDER_MARK,)
+    .join('',);
+  /**
+   The cleaned text built so far.
+   */
+  let cleaned = '';
+  for (let at = 0; at < text.length; at += 1) {
+    /**
+     The character at this position.
+     */
+    const character = text.charAt(at,);
+    if ((character === ESCAPE_CHARACTER) && (text.charAt(at + 1,) === '[')) {
+      at += 2;
+      while ((at < text.length) && (text.charAt(at,) !== ESCAPE_END)) at += 1;
+      continue;
+    }
+    cleaned += character;
+  }
+  return cleaned;
+}
+
+/**
+ The line's own text, without a `gh run view` job and step prefix, GitHub's timestamp, or ANSI escapes.
+
+ @param line - one line of the job log
+
+ @returns the line as the job printed it
+ */
+function jobLogLineText(line: string,): string {
+  /**
+   The line without terminal control sequences.
+   */
+  const text = textWithoutAnsi(line,);
+  /**
+   Where the last tab-separated prefix ends, or no tab when the log has none.
+   */
+  const tabAt = text.lastIndexOf('\t',);
+  /**
+   The line after any tab-separated job and step prefix.
+   */
+  const afterTab = tabAt === (-1) ? text : text.slice(tabAt + 1,);
+  /**
+   Where the first space after a timestamp lies.
+   */
+  const spaceAt = afterTab.indexOf(' ',);
+  if (spaceAt >= TIMESTAMP_MINIMUM_LENGTH) {
+    /**
+     The first token, which is a timestamp when it begins a job log line.
+     */
+    const first = afterTab.slice(
+      0,
+      spaceAt,
+    );
+    if (first.endsWith('Z',) && first.includes('T',)) {
+      return afterTab.slice(spaceAt + 1,)
+        .trimEnd();
+    }
+  }
+  return afterTab.trimEnd();
+}
 
 /**
  What ends the seconds of that line.
@@ -122,18 +229,22 @@ export function fileTimeTextOfLine(line: string,): Absence<{
   readonly seconds: number;
 }> {
   /**
+   The line's own text as the job printed it.
+   */
+  const text = jobLogLineText(line,);
+  /**
    The prefix of the line for a file that passed or failed.
    */
-  const prefix = line.startsWith('unit test file passed: ',)
+  const prefix = text.startsWith('unit test file passed: ',)
     ? 'unit test file passed: '
-    : line.startsWith('unit test file failed: ',)
+    : text.startsWith('unit test file failed: ',)
       ? 'unit test file failed: '
       : '';
   if (prefix === '') return NOTHING_FOUND;
   /**
    Where the file's time begins in the line.
    */
-  const at = line.indexOf(
+  const at = text.indexOf(
     TIME_MARK,
     prefix.length,
   );
@@ -141,14 +252,14 @@ export function fileTimeTextOfLine(line: string,): Absence<{
   /**
    The file name the line names.
    */
-  const file = line.slice(
+  const file = text.slice(
     prefix.length,
     at,
   );
   /**
    The text after the time mark, up to the end of the seconds.
    */
-  const rest = line.slice(at + TIME_MARK.length,);
+  const rest = text.slice(at + TIME_MARK.length,);
   /**
    Where the seconds end in that text.
    */
@@ -204,16 +315,34 @@ export function fileTimesFromJobLog({ text, }: { readonly text: string; },): rea
    The times found so far.
    */
   const times: JobLogFileTime[] = [];
-  for (const line of text.split('\n',)) {
-    if (line === '::endgroup::') {
+  for (const rawLine of text.split('\n',)) {
+    /**
+     The line as the job printed it.
+     */
+    const line = jobLogLineText(rawLine,);
+    /**
+     Whether this line closes a package group.
+     */
+    const endsGroup = (line === GROUP_END_MARK)
+      || (line === GITHUB_GROUP_END_MARK)
+      || line.startsWith(GITHUB_GROUP_END_MARK,);
+    if (endsGroup) {
       folder = '';
       continue;
     }
-    if (line.startsWith(GROUP_MARK,)) {
+    /**
+     The group mark this line starts with, when it starts one.
+     */
+    const groupMark = line.startsWith(GROUP_MARK,)
+      ? GROUP_MARK
+      : line.startsWith(GITHUB_GROUP_MARK,)
+        ? GITHUB_GROUP_MARK
+        : '';
+    if (groupMark !== '') {
       /**
        What follows the group mark, whose first space-separated word is the folder.
        */
-      const rest = line.slice(GROUP_MARK.length,);
+      const rest = line.slice(groupMark.length,);
       /**
        Where the folder ends in that text.
        */

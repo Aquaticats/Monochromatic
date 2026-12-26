@@ -78,8 +78,8 @@ const FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
 
 /**
  The longest one part may run before it is stopped, so a test that never ends costs its own part and not the rest of the
- leg. A part is one task of a package or one part of a package's unit test files, whose target is 8 minutes
- (`PACKAGE_PART_TARGET_MILLISECONDS`). The slowest unit test file measured on GitHub's four-processor runners took 324 s,
+ leg. A part is one task of a package or one part of a package's unit test files, whose files' times add up to about 16
+ minutes, four on the clock (`PACKAGE_PART_TARGET_MILLISECONDS`). The slowest unit test file measured on GitHub's four-processor runners took 324 s,
  and on a rented four-processor machine 376 s (`run-one-test-file-under-a-limit.ts` documents both). A part stopped at
  1,200 s ends well before the job's 75-minute limit and the leg's 30-minute start limit, and leaves a hung file inside a
  part to the file limit the discovery program applies.

@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T03:06-05:00.
+as of 2026-12-26T03:20-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -67,16 +67,11 @@ Being worked on:
   from a run in which it was red and stopped early,
   so the longest crate shared its leg with two more and that leg took 33.5 minutes.
   It holds the times of 2026-12-25 since 2026-12-26T00:45-05:00.
-  A writer lets the daily update renew all of them.
-- `perf/push-checks-the-parts-of-a-divided-package-take-about-the-same-time`:
-  since 2026-12-26T00:25-05:00 the test files of a large package are divided over machines,
-  every file in exactly one part,
-  and the package is red when one part is.
-  `mvm/cli` took 15 to 20 minutes in one go
-  and takes 1.5 to 5 minutes in four parts (run 51901013856).
-  The reckoning counts files with a known time in another unit than those without one,
-  so the parts are uneven.
-  A writer mends that.
+  A first way to renew them each night worked and was not taken:
+  4,700 lines beside its tests,
+  because nine jobs print their times in nine forms.
+  A writer lets every job print one form
+  (`feat/monorepo-task-core-exec-measured-times-in-one-form-renewed-each-night`).
 - **A changed program that runs the tests is tried on a sample**,
   as the owner chose on 2026-12-26
   ([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).
@@ -108,8 +103,8 @@ Being worked on:
     139 machine-minutes,
     and were one of three reasons for the 61 of the closure rule.
   - the run of an older commit went on beside the newer ones.
-    Mended on `ci/push-checks-a-newer-commit-of-a-pull-request-ends-the-older-run`,
-    which lands with the next change of the CI programs.
+    Mended since 2026-12-26T03:16-05:00:
+    a newer commit ends the older one's run.
 - **Runs started by hand that a newer commit overtook used 669 machine-minutes in the same time**,
   twelve of them.
   Some prove a planted fault beside the mended state and are wanted,
@@ -126,6 +121,10 @@ Being worked on:
   25 minutes build the source navigator twice for 73 seconds of tests,
   in the longest job of a run over every crate.
   With a writer.
+
+Since 2026-12-26T03:16-05:00 `mvm/cli` runs its tests in parts of about 165 seconds each,
+where they took 97 to 191 before,
+and a test file no run has measured counts as the average of its package.
 
 Since 2026-12-26T02:16-05:00 the daily update reports a package only while the newest push run still has it red,
 and closes its own open reports once a run passes the package,
@@ -284,7 +283,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   run 51915183329 shows it with a limit no connection can meet.
   The four jobs that ask for their files only after the fetch have no limit,
   because the action tries that part only once.
-  In its check together with the even parts of divided packages (run 51917259896).
+  On `main` since 2026-12-26T03:16-05:00.
   The same double build in the browser picker was measured and left as it is
   ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
 - **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
