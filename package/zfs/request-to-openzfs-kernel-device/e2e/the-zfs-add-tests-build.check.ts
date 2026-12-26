@@ -267,30 +267,30 @@ const measuredNames = Object.keys(MEASURED_ADD_SUITE_SECONDS,)
   .map(function fullName(name: string,): string {
     return `zfs_add_guest::${name}`;
   },);
-const fourParts = partitionAddSuiteTests({
+const twoParts = partitionAddSuiteTests({
   names: measuredNames,
-  guestCount: 3,
+  guestCount: 2,
 },);
-const fourLoads = fourParts.map(function loadOf(part: readonly string[],): number {
+const twoLoads = twoParts.map(function loadOf(part: readonly string[],): number {
   return part.reduce(function add(load: number, name: string,): number {
     return load + weightOfTest(name,);
   }, 0,);
 },);
-const totalLoad = fourLoads.reduce(function add(left: number, right: number,): number {
+const totalLoad = twoLoads.reduce(function add(left: number, right: number,): number {
   return left + right;
 }, 0,);
 hold({
-  claim: 'the measured suite is shared over three guests, every test on one guest and no guest above a quarter more than the mean',
-  holds: fourParts.flat()
+  claim: 'the measured suite is shared over two guests, every test on one guest and no guest above a quarter more than the mean',
+  holds: twoParts.flat()
     .length === measuredNames.length
-    && new Set(fourParts.flat(),).size === measuredNames.length
-    && fourLoads.every(function underBound(load: number,): boolean {
-      return load <= (totalLoad / 3) * 1.25;
+    && new Set(twoParts.flat(),).size === measuredNames.length
+    && twoLoads.every(function underBound(load: number,): boolean {
+      return load <= (totalLoad / 2) * 1.25;
     },),
 },);
 hold({
   claim: 'each guest filterset names exactly its assigned tests',
-  holds: fourParts.every(function exactFilterset(part: readonly string[],): boolean {
+  holds: twoParts.every(function exactFilterset(part: readonly string[],): boolean {
     const filterset = addSuiteFiltersetOf(part,);
     return part.every(function hasExactTest(name: string,): boolean {
       return filterset.includes(`test(=${name})`,);

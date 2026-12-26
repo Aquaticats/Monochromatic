@@ -198,6 +198,7 @@ async function runOneGuestShare({
     readonly name: string;
     readonly index: number;
     readonly runsAccount: boolean;
+    readonly accountOnly: boolean;
   };
   readonly archivePromise: Promise<{ readonly ok: true } | { readonly ok: false; readonly error: unknown }>;
   readonly namesPromise: Promise<readonly string[]>;
@@ -273,10 +274,12 @@ async function runOneGuestShare({
       /**
        This guest's own assigned tests.
        */
-      const assignedNames = partitionAddSuiteTests({
-        names: allNames,
-        guestCount,
-      },)[share.index] ?? [];
+      const assignedNames = share.accountOnly
+        ? []
+        : (partitionAddSuiteTests({
+          names: allNames,
+          guestCount,
+        },)[share.index] ?? []);
       await installZfsAddTestsBuild({
         options: guestOptions,
         guest,
@@ -297,76 +300,80 @@ async function runOneGuestShare({
        The exact filterset selecting this guest's share.
        */
       const filterset = addSuiteFiltersetOf(assignedNames,);
-      const suiteStart = Date.now();
-      await guest({
-        options: guestOptions,
-        script: [
-          'set -eu',
-          `cd ${run.directory}`,
-          'export HOME=/root',
-          `export ${run.environment}`,
-          `export ${step10Environment(guestOptions)}`,
-          'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT CLI_GIT_ZFS_ADD_ACCOUNT_ARM',
-          'log=/root/step10-suite.log',
-          'marker=/root/step10-suite-cut-off',
-          'rm --force "$marker" "$log"',
-          `setsid ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1 &`,
-          'pid=$!',
-          'last=""',
-          'stalled=0',
-          'while kill -0 "$pid" 2>/dev/null; do',
-          '  current="$(stat --format="%s %Y" "$log" 2>/dev/null || printf "0 0")"',
-          '  if test "$current" = "$last"; then stalled=$((stalled + 10)); else stalled=0; last="$current"; fi',
-          `  if test "$stalled" -ge ${ADD_SUITE_NO_PROGRESS_SECONDS}; then`,
-          '    kill -TERM -- "-$pid" 2>/dev/null || true',
-          '    sleep 2',
-          '    kill -KILL -- "-$pid" 2>/dev/null || true',
-          `    printf 'CUT OFF BY THE LIMIT after %s s with no progress in the log; the bound is three times the slowest measured add test (94.4 s)\n' '${ADD_SUITE_NO_PROGRESS_SECONDS}' > "$marker"`,
-          '    break',
-          '  fi',
-          '  sleep 10',
-          'done',
-          'if wait "$pid"; then status=0; else status=$?; fi',
-          'if test -f "$marker"; then cat "$marker" >> "$log"; fi',
-          'tail --lines=100 "$log"',
-          'exit 0',
-        ].join('\n',),
-        log: 'step10-suite-command.log',
-        timeout: ADD_SUITE_TRANSPORT_LIMIT_MS,
-      },);
-      timings.push(`${share.name} attempt ${attempt} suite ${secondsSince(suiteStart,)} s`,);
       /**
-       The local path this guest's log is pulled to.
+       The guest's own nextest log, empty for the guest that only runs the delegated account arm.
        */
-      const localSuiteLog = join(
-        attemptFolder,
-        'step10-suite.log',
-      );
-      host({
-        options: guestOptions,
-        command: 'mvm',
-        args: [
-          ...options.backend
-            .mvmArgumentWords,
-          'pull',
-          share.name,
-          '/root/step10-suite.log',
-          localSuiteLog,
-        ],
-        log: 'step10-host-pull-step10-suite.log',
-        timeoutMs: LOG_PULL_TIMEOUT_MS,
-      },);
-      /**
-       The guest's own nextest log, read before teardown and destroy.
-       */
-      const suiteText = await readFile(
-        localSuiteLog,
-        'utf8',
-      );
+      let suiteText = '';
       /**
        Whether the guest's own no-progress bound cut this share off.
        */
-      const cutOff = suiteText.includes('CUT OFF BY THE LIMIT',);
+      let cutOff = false;
+      if (!share.accountOnly) {
+        const suiteStart = Date.now();
+        await guest({
+          options: guestOptions,
+          script: [
+            'set -eu',
+            `cd ${run.directory}`,
+            'export HOME=/root',
+            `export ${run.environment}`,
+            `export ${step10Environment(guestOptions)}`,
+            'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT CLI_GIT_ZFS_ADD_ACCOUNT_ARM',
+            'log=/root/step10-suite.log',
+            'marker=/root/step10-suite-cut-off',
+            'rm --force "$marker" "$log"',
+            `setsid ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1 &`,
+            'pid=$!',
+            'last=""',
+            'stalled=0',
+            'while kill -0 "$pid" 2>/dev/null; do',
+            '  current="$(stat --format="%s %Y" "$log" 2>/dev/null || printf "0 0")"',
+            '  if test "$current" = "$last"; then stalled=$((stalled + 10)); else stalled=0; last="$current"; fi',
+            `  if test "$stalled" -ge ${ADD_SUITE_NO_PROGRESS_SECONDS}; then`,
+            '    kill -TERM -- "-$pid" 2>/dev/null || true',
+            '    sleep 2',
+            '    kill -KILL -- "-$pid" 2>/dev/null || true',
+            `    printf 'CUT OFF BY THE LIMIT after %s s with no progress in the log; the bound is three times the slowest measured add test (94.4 s)\n' '${ADD_SUITE_NO_PROGRESS_SECONDS}' > "$marker"`,
+            '    break',
+            '  fi',
+            '  sleep 10',
+            'done',
+            'if wait "$pid"; then status=0; else status=$?; fi',
+            'if test -f "$marker"; then cat "$marker" >> "$log"; fi',
+            'tail --lines=100 "$log"',
+            'exit 0',
+          ].join('\n',),
+          log: 'step10-suite-command.log',
+          timeout: ADD_SUITE_TRANSPORT_LIMIT_MS,
+        },);
+        timings.push(`${share.name} attempt ${attempt} suite ${secondsSince(suiteStart,)} s`,);
+        /**
+         The local path this guest's log is pulled to.
+         */
+        const localSuiteLog = join(
+          attemptFolder,
+          'step10-suite.log',
+        );
+        host({
+          options: guestOptions,
+          command: 'mvm',
+          args: [
+            ...options.backend
+              .mvmArgumentWords,
+            'pull',
+            share.name,
+            '/root/step10-suite.log',
+            localSuiteLog,
+          ],
+          log: 'step10-host-pull-step10-suite.log',
+          timeoutMs: LOG_PULL_TIMEOUT_MS,
+        },);
+        suiteText = await readFile(
+          localSuiteLog,
+          'utf8',
+        );
+        cutOff = suiteText.includes('CUT OFF BY THE LIMIT',);
+      }
       /**
        The delegated account arm's own log text, when this guest runs it.
        */
@@ -532,7 +539,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    How many guests the tests are shared over.
    */
-  const guestCount = options.suiteGuests ?? 3;
+  const guestCount = options.suiteGuests ?? 2;
   /**
    The full test names the suite covers, used to partition before the list arrives only when the list fails.
    */
@@ -581,21 +588,31 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    The shares with their guest names and which one runs the delegated account arm.
    */
-  const shares = Array.from(
-    { length: guestCount, },
-    function shareOf(_, index: number,): {
-      readonly name: string;
-      readonly index: number;
-      readonly runsAccount: boolean;
-    } {
-      const word = PART_WORDS[index] ?? String(index + 1,);
-      return {
-        name: `${options.name}-part-${word}`,
-        index,
-        runsAccount: index === 0,
-      };
+  const shares = [
+    ...Array.from(
+      { length: guestCount, },
+      function shareOf(_, index: number,): {
+        readonly name: string;
+        readonly index: number;
+        readonly runsAccount: boolean;
+        readonly accountOnly: boolean;
+      } {
+        const word = PART_WORDS[index] ?? String(index + 1,);
+        return {
+          name: `${options.name}-part-${word}`,
+          index,
+          runsAccount: false,
+          accountOnly: false,
+        };
+      },
+    ),
+    {
+      name: `${options.name}-account`,
+      index: guestCount,
+      runsAccount: true,
+      accountOnly: true,
     },
-  );
+  ];
   /**
    The timing lines one per step, kept in a log file as evidence.
    */

@@ -1177,13 +1177,13 @@ starts the test guests' create,
 prepare and pool beside the archive build,
 reads
 the rental's `cargo nextest list` answer,
-and shares every `zfs_add_guest` test over up to three guests by the measured
+and shares every `zfs_add_guest` test over up to two guests plus one delegated account guest by the measured
 times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
 `--suite-guests` sets the guest count,
-default four;
-more than four is refused.
+default two;
+more than two is refused.
 Every guest is named `<name>-part-<word>` and installs the same pushed archive without a compiler.
-The delegated account arm runs on the first guest after its share;
+The delegated account arm runs on a guest of its own () so no root-owned worktree of another add arm stands in its checkout;
 the reboot and power-cut arms need libvirt and stay
 in their own `zfs-add-boot-*` and `zfs-add-power-*` steps,
 and the combined log names them as not run.
@@ -1200,7 +1200,7 @@ and `step10-suite-timing.log` holds the step timings.
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: the whole add suite in one command
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
-  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --suite-guests 3
+  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --suite-guests 2
 ```
 
 This section is unapproved and non-final.
