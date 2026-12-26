@@ -35,7 +35,10 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root
     ZfsDatasetReader,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
-use std::os::unix::fs::MetadataExt as _;
+use std::os::unix::fs::{
+    MetadataExt as _,
+    PermissionsExt as _,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -129,7 +132,7 @@ fn output_of_command(command: &mut Command) -> Output {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child: Child = command
+    let child: Child = command
         .spawn()
         .unwrap_or_else(|error| panic!("a command of this arm could not start: {error}"));
     let pid: libc::pid_t = child.id() as libc::pid_t;
