@@ -189,7 +189,9 @@ fn write_level_wav(
 ///      The reference amplitude converts a sample taken from the ring back into its applied gain.
 fn first_decoded_sample(path: &Path) -> f32 {
     let mut source = crate::decode::open(path).expect("the reference track should open");
-    let chunk = source.next_chunk().expect("the reference track should decode");
+    let chunk = source
+        .next_chunk()
+        .expect("the reference track should decode");
     assert!(!chunk.is_empty(), "the reference track should hold audio");
     return chunk[0];
 }
@@ -293,7 +295,10 @@ fn a_start_returns_while_the_cache_actor_is_held_busy() {
         elapsed < Duration::from_millis(500),
         "a start took {elapsed:?} while the actor was held"
     );
-    assert!(approx_eq(controller.audio.current_gain(), fallback_track_gain()));
+    assert!(approx_eq(
+        controller.audio.current_gain(),
+        fallback_track_gain()
+    ));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -307,7 +312,10 @@ fn a_measured_track_starts_at_its_gain_with_no_later_change() {
     controller.prepare_peak_for_path(&path, spec(RATE, 1));
     assert!(approx_eq(controller.audio.current_gain(), 0.42));
     assert!(approx_eq(controller.audio.target_gain(), 0.42));
-    assert!(controller.pending_peak.is_none(), "a hit asks for no measurement");
+    assert!(
+        controller.pending_peak.is_none(),
+        "a hit asks for no measurement"
+    );
     let mut block = vec![1.0_f32; RATE as usize];
     controller.audio.process(&mut block, 1.0);
     assert!(
@@ -480,7 +488,10 @@ fn pause_and_seek_keep_the_movement_level_where_it_is() {
     let mut one_frame = [1.0_f32];
     let before_frame = controller.audio.current_gain();
     controller.audio.process(&mut one_frame, 1.0);
-    assert!(approx_eq(one_frame[0], before_frame), "the track gain alone applies");
+    assert!(
+        approx_eq(one_frame[0], before_frame),
+        "the track gain alone applies"
+    );
     assert!(!approx_eq(controller.audio.current_gain(), 0.2));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -597,7 +608,9 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
     cache.seed_gain_for_test(&first, 0.4);
     cache.seed_gain_for_test(&second, 0.8);
     let mut controller = controller_with_cache(cache);
-    controller.queue.set_tracks(vec![first.clone(), second.clone()]);
+    controller
+        .queue
+        .set_tracks(vec![first.clone(), second.clone()]);
     controller.queue.play_index(0);
     assert!(controller.load_current());
     let (producer, _consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
@@ -749,7 +762,9 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
     cache.seed_gain_for_test(&first, 0.85);
     cache.seed_gain_for_test(&second, 0.7);
     let mut controller = controller_with_cache(cache);
-    controller.queue.set_tracks(vec![first.clone(), second.clone()]);
+    controller
+        .queue
+        .set_tracks(vec![first.clone(), second.clone()]);
     controller.queue.play_index(0);
     assert!(controller.load_current());
     controller.set_playing(true);
@@ -778,7 +793,10 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
         "the next track should be staged behind the old tail"
     );
     let old_tail = total_old_frames - old_frames_consumed;
-    assert!(old_tail > 2, "the fixture should leave an old tail in the ring");
+    assert!(
+        old_tail > 2,
+        "the fixture should leave an old tail in the ring"
+    );
     let take = old_tail / 2;
     let taken = consume(&mut consumer, take);
     assert_eq!(taken.len(), take, "the ring should hold the old tail");
@@ -807,7 +825,10 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
     // ```
     controller.peaks.seed_gain_for_test(&first, 0.5);
     controller.seek(1.0);
-    assert!(!controller.audio.has_staged(), "the seek cancels the staged track");
+    assert!(
+        !controller.audio.has_staged(),
+        "the seek cancels the staged track"
+    );
     assert!(approx_eq(controller.audio.target_gain(), 0.5));
     // What:     Go back past the whole change on a copy of the level's state.
     // Why:      The lookup found the gain the level was already moving to; giving it again would have made the
@@ -913,7 +934,10 @@ fn a_failed_seek_leaves_the_playing_level_ring_and_pending_unchanged() {
     controller.audio.set_target(0.5);
     pump_all(&mut controller);
     let _ = consume(&mut consumer, 1_000);
-    let real_source = controller.source.take().expect("the track should be loaded");
+    let real_source = controller
+        .source
+        .take()
+        .expect("the track should be loaded");
     controller.source = Some(Box::new(FailingSeekSource {
         inner: real_source,
     }));
@@ -965,8 +989,9 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
     cache.upsert_path(&path, decision);
     cache.flush();
     cache.seed_gain_for_test(&path, decision.gain);
-    let recorded: std::sync::Arc<std::sync::Mutex<Vec<(PathBuf, crate::track_measure::TrackMeasure)>>> =
-        std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let recorded: std::sync::Arc<
+        std::sync::Mutex<Vec<(PathBuf, crate::track_measure::TrackMeasure)>>,
+    > = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink = std::sync::Arc::clone(&recorded);
     let mut controller = Controller::new(
         Box::new(move |update| {
@@ -991,14 +1016,21 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
         "a table-hit start waited {elapsed:?} for the held cache actor"
     );
     assert!(
-        recorded.lock().expect("the recorded measures lock").is_empty(),
+        recorded
+            .lock()
+            .expect("the recorded measures lock")
+            .is_empty(),
         "no measure arrived before the held actor answered"
     );
     let _ = hold.send(());
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         controller.poll_pending_peak();
-        if !recorded.lock().expect("the recorded measures lock").is_empty() {
+        if !recorded
+            .lock()
+            .expect("the recorded measures lock")
+            .is_empty()
+        {
             break;
         }
         assert!(
@@ -1054,8 +1086,14 @@ fn a_gain_that_arrives_before_any_sound_is_the_starting_level() {
             .expect("the measurement channel should stay open");
         assert!(controller.poll_pending_peak());
         let expected = if heard { fallback_track_gain() } else { 0.35 };
-        assert!(approx_eq(controller.audio.current_gain(), expected), "heard: {heard}");
-        assert!(approx_eq(controller.audio.target_gain(), 0.35), "heard: {heard}");
+        assert!(
+            approx_eq(controller.audio.current_gain(), expected),
+            "heard: {heard}"
+        );
+        assert!(
+            approx_eq(controller.audio.target_gain(), 0.35),
+            "heard: {heard}"
+        );
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1077,7 +1115,11 @@ fn a_gain_that_arrives_before_any_sound_is_the_starting_level() {
 #[test]
 fn a_seek_back_over_a_staged_track_finds_the_old_tracks_gain_again() {
     for arrived in [true, false] {
-        let dir = temp_cache(if arrived { "back-arrived" } else { "back-missing" });
+        let dir = temp_cache(if arrived {
+            "back-arrived"
+        } else {
+            "back-missing"
+        });
         let first = dir.join("t1.wav");
         let second = dir.join("t2.wav");
         write_level_wav(&first, 3);
@@ -1086,7 +1128,9 @@ fn a_seek_back_over_a_staged_track_finds_the_old_tracks_gain_again() {
         cache.seed_gain_for_test(&first, 0.85);
         cache.seed_gain_for_test(&second, 0.7);
         let mut controller = controller_with_cache(cache);
-        controller.queue.set_tracks(vec![first.clone(), second.clone()]);
+        controller
+            .queue
+            .set_tracks(vec![first.clone(), second.clone()]);
         controller.queue.play_index(0);
         assert!(controller.load_current());
         controller.audio.start_track(RATE, 1, fallback_track_gain());
@@ -1100,13 +1144,17 @@ fn a_seek_back_over_a_staged_track_finds_the_old_tracks_gain_again() {
             rounds += 1;
             assert!(rounds < 200, "the next track should be staged");
         }
-        let later = CacheHandle::open_at(dir.join(if arrived { "with-gain" } else { "without-gain" }));
+        let later =
+            CacheHandle::open_at(dir.join(if arrived { "with-gain" } else { "without-gain" }));
         if arrived {
             later.seed_gain_for_test(&first, 0.5);
         }
         controller.peaks = later;
         controller.seek(1.0);
-        assert!(!controller.audio.has_staged(), "the seek cancels the staged track");
+        assert!(
+            !controller.audio.has_staged(),
+            "the seek cancels the staged track"
+        );
         assert!(
             approx_eq(controller.audio.current_gain(), fallback_track_gain()),
             "the level goes on from what was heard"
@@ -1115,7 +1163,10 @@ fn a_seek_back_over_a_staged_track_finds_the_old_tracks_gain_again() {
             assert!(approx_eq(controller.audio.target_gain(), 0.5));
             assert!(controller.pending_peak.is_none());
         } else {
-            assert!(controller.pending_peak.is_some(), "a missing gain is asked for again");
+            assert!(
+                controller.pending_peak.is_some(),
+                "a missing gain is asked for again"
+            );
         }
         let _ = std::fs::remove_dir_all(&dir);
     }

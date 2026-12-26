@@ -17,7 +17,10 @@ use std::time::{
 /// Closing the handle and waiting for its worker.
 impl MusicFolderLibrary {
     /// Say through `reached` when everything sent so far is written.
-    pub(crate) fn say_when_written(&self, reached: std::sync::mpsc::Sender<()>) -> std::io::Result<()> {
+    pub(crate) fn say_when_written(
+        &self,
+        reached: std::sync::mpsc::Sender<()>,
+    ) -> std::io::Result<()> {
         return self.send(super::worker::Request::Barrier {
             reached,
         });

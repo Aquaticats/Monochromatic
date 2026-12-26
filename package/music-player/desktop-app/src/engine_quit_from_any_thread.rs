@@ -45,21 +45,6 @@ use crate::command::Command;
 /// import { CacheHandle } from './peakcache';
 /// ```
 use crate::peakcache::CacheHandle;
-/// Import the shared slot's two wrappers.
-/// What:
-///     `Arc` is a shared owner of one value across threads;
-///     `Mutex` gives its holders turns.
-/// Why:
-///     Every holder of a quit sees the same stages and the same "already done".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: objects are shared by reference, so there is nothing to import.
-/// ```
-use std::sync::{
-    Arc,
-    Mutex,
-};
 /// Import the one flag two threads read and write without taking turns.
 /// What:
 ///     `AtomicBool` is a `bool` that several threads may read and write at once;
@@ -88,6 +73,21 @@ use std::sync::atomic::{
 use std::sync::mpsc::{
     Receiver,
     Sender,
+};
+/// Import the shared slot's two wrappers.
+/// What:
+///     `Arc` is a shared owner of one value across threads;
+///     `Mutex` gives its holders turns.
+/// Why:
+///     Every holder of a quit sees the same stages and the same "already done".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: objects are shared by reference, so there is nothing to import.
+/// ```
+use std::sync::{
+    Arc,
+    Mutex,
 };
 /// Import the handle that wakes a sleeping thread.
 /// What:
@@ -266,7 +266,8 @@ impl EngineQuit {
         // It gets what the engine thread left of its own two waits, so the quit takes no longer than before.
         // What is not written by then is measured again at a later start.
         // `saturating_sub` stops at nothing instead of going below it.
-        let left: Duration = (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(started.elapsed());
+        let left: Duration =
+            (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(started.elapsed());
         if !self.cache.finish_writes_within(left) {
             tracing::warn!(
                 wait_ms = left.as_millis(),

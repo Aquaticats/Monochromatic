@@ -14,7 +14,10 @@ pub(crate) struct FoldersReadAhead {
 /// The walk's side.
 impl FoldersReadAhead {
     /// Begin the questions of one walk below `opened`.
-    pub(crate) fn new(how: HowFoldersAreAsked, opened: &Path) -> FoldersReadAhead {
+    pub(crate) fn new(
+        how: HowFoldersAreAsked,
+        opened: &Path,
+    ) -> FoldersReadAhead {
         let questions = Questions {
             waiting: BTreeSet::new(),
             folders: HashMap::new(),
@@ -55,13 +58,19 @@ impl FoldersReadAhead {
     /// ```ts
     /// get(folder: string, heldDueAt: number | undefined): Waited;
     /// ```
-    pub(crate) fn get(&mut self, folder: &Path, held_due_at: Option<Instant>) -> Waited {
+    pub(crate) fn get(
+        &mut self,
+        folder: &Path,
+        held_due_at: Option<Instant>,
+    ) -> Waited {
         let shared: &Arc<Shared> = &self.shared;
         let mut questions = shared.lock();
         let heard_of: bool = questions.folders.contains_key(folder);
         // A folder asked for out of turn, or a second time, is put in front.
         if !heard_of || matches!(questions.folders.get(folder), Some(Folder::Taken)) {
-            questions.folders.insert(folder.to_path_buf(), Folder::Waiting(Vec::new()));
+            questions
+                .folders
+                .insert(folder.to_path_buf(), Folder::Waiting(Vec::new()));
             questions.waiting.insert((Vec::new(), folder.to_path_buf()));
         }
         questions.wanted = Some(folder.to_path_buf());
@@ -69,7 +78,10 @@ impl FoldersReadAhead {
             if shared.is_over(&questions) {
                 return Waited::Closed;
             }
-            match questions.folders.insert(folder.to_path_buf(), Folder::Taken) {
+            match questions
+                .folders
+                .insert(folder.to_path_buf(), Folder::Taken)
+            {
                 Some(Folder::Answered(read)) => {
                     // The walk taking an answer is where the askers may have been told of more folders.
                     shared.start_askers(&mut questions);
@@ -111,7 +123,11 @@ impl FoldersReadAhead {
             }
             shared.work.notify_one();
             // `.0` takes the guard out of what `wait_timeout` answers.
-            questions = shared.news.wait_timeout(questions, LOOK_WHETHER_CLOSED).unwrap_or_else(PoisonError::into_inner).0;
+            questions = shared
+                .news
+                .wait_timeout(questions, LOOK_WHETHER_CLOSED)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
         }
     }
 }

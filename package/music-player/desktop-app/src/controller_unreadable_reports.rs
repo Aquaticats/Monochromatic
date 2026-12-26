@@ -111,7 +111,10 @@ impl Controller {
     /// ```ts
     /// takeUnreadable(versions: [string, number | undefined][]): void
     /// ```
-    pub(crate) fn take_unreadable(&mut self, versions: Vec<(PathBuf, Option<u64>)>) {
+    pub(crate) fn take_unreadable(
+        &mut self,
+        versions: Vec<(PathBuf, Option<u64>)>,
+    ) {
         if versions.len() <= LOOKED_THROUGH_IN_ONE_TURN {
             self.report_unplayable_versions(versions);
             return;
@@ -130,7 +133,10 @@ impl Controller {
         let _detached = std::thread::spawn(move || {
             let files: Vec<PathBuf> = not_reported_before(&reported, versions);
             if !files.is_empty() {
-                sink(SweepReport::Unplayable { root, files });
+                sink(SweepReport::Unplayable {
+                    root,
+                    files,
+                });
             }
         });
     }

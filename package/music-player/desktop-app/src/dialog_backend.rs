@@ -19,11 +19,11 @@
 
 /// Imports the operating-system string type that the program name search compares.
 use std::ffi::OsStr;
-/// Imports the path type that joins a program name onto each search directory.
-use std::path::PathBuf;
 /// Imports the permission-bit accessor that the Unix executable search reads.
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
+/// Imports the path type that joins a program name onto each search directory.
+use std::path::PathBuf;
 
 /// What:
 ///      `pub const ZENITY: &str`.
@@ -217,13 +217,15 @@ pub(crate) fn portal_is_available() -> bool {
             return false;
         }
     };
-    let owned: Result<bool, ()> = match monochromatic_desktop_notification::linux::freedesktop::has_owner(&connection, PORTAL) {
-        Ok(owned) => Ok(owned),
-        Err(error) => {
-            tracing::debug!(%error, "the portal owner query failed; the portal may exist");
-            Err(())
-        }
-    };
+    let owned: Result<bool, ()> =
+        match monochromatic_desktop_notification::linux::freedesktop::has_owner(&connection, PORTAL)
+        {
+            Ok(owned) => Ok(owned),
+            Err(error) => {
+                tracing::debug!(%error, "the portal owner query failed; the portal may exist");
+                Err(())
+            }
+        };
     let activatable: Option<Result<Vec<String>, ()>> = if matches!(owned, Ok(false)) {
         Some(query_portal_activatable_names(&connection))
     } else {

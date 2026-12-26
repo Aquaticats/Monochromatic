@@ -44,7 +44,13 @@ impl MusicFolderLibrary {
         previous: Option<MusicFolderLibrary>,
     ) -> MusicFolderLibrary {
         // `#[cfg(test)] None` passes the test hooks' argument only in a test build.
-        return Self::start(request, wake, previous, #[cfg(test)] None);
+        return Self::start(
+            request,
+            wake,
+            previous,
+            #[cfg(test)]
+            None,
+        );
     }
 
     /// Test constructor with callbacks run on the worker thread.

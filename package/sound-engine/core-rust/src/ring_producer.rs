@@ -344,35 +344,31 @@ impl RingProducer {
     }
 
     /// What:
-    ///     `pub fn new_ring(&mut self, spec: AudioSpec) -> RingHome` makes one second of ring for the format,
+    ///     `pub fn new_ring(&mut self, capacity_samples: usize) -> RingHome` makes an empty ring of the given
+    ///     capacity in samples,
     ///     keeps its write end here and returns the read end's home.
+    ///  `capacity_samples` belongs to the caller:
+    ///  the desktop player asks for one second of the format and Android for its floor too.
     ///  `RingHome` is the shared place the player's keeper stores for the next output.
     /// Why:
     ///     A load,
-    ///     a seek and an attached output all rebuild the ring the same way.
+    ///     a seek and an attached output all rebuild the ring the same way,
+    ///     while only the caller knows which size its player needs.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// newRing(spec: AudioSpec): RingHome {
-    ///   const [producer, consumer] = split(new HeapRb(spec.rate * spec.channels));
+    /// newRing(capacitySamples: number): RingHome {
+    ///   const [producer, consumer] = split(new HeapRb(capacitySamples));
     ///   this.producer = producer;
     ///   return { consumer };
     /// }
     /// ```
     pub fn new_ring(
         &mut self,
-        spec: AudioSpec,
+        capacity_samples: usize,
     ) -> RingHome {
-        // What:     `spec.rate as usize * spec.channels as usize` is one second of interleaved samples.
-        //           `as usize` widens the counts for the ring's capacity.
-        // Why:      One second of sound in the ring rides out a slow decoding turn.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const capacitySamples = spec.rate * spec.channels;
-        // ```
-        let capacity_samples: usize = spec.rate as usize * spec.channels as usize;
-        // What:     `HeapRb::<f32>::new(capacity_samples).split()` builds the ring and cuts it into write and read ends.
+        // What:     `HeapRb::<f32>::new(capacity_samples).split()` builds the ring and
+        //           cuts it into write and read ends.
         //           `split()` is the trait method imported above.
         // Why:      The write end stays here and the read end goes home for the output.
         //
@@ -642,18 +638,46 @@ impl RingProducer {
     }
 
     /// What:
-    ///     `pub fn push_chunk(&mut self, mut chunk: Vec<f32>) -> RingPush`
-    ///     gains and clamps a decoded chunk and pushes it into the ring,
+    ///     `pub fn level_chunk(&mut self, chunk: &mut [f32])` applies the running level movement
+    ///     and the hard clamp to a decoded chunk in place.
+    /// Why:
+    ///     The desktop player levels each chunk here before `push_chunk`;
+    ///     Android applies its late gain in the audio callback instead,
+    ///     so it calls `push_chunk` alone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// levelChunk(chunk: number[]): void {
+    ///   this.gainChange.process(chunk, 1.0);
+    ///   for (let i = 0; i < chunk.length; i++) chunk[i] = processSample(chunk[i], 1.0);
+    /// }
+    /// ```
+    pub fn level_chunk(
+        &mut self,
+        chunk: &mut [f32],
+    ) {
+        // What:     `self.gain_change.process(chunk, 1.0)` scales every whole frame by the running level,
+        //           moving it at most one decibel per second, at unit user volume.
+        // Why:      The late measured gain applies before the chunk reaches the ring.
+        self.gain_change.process(chunk, 1.0);
+        // What:     `for sample in chunk.iter_mut() { *sample = process_sample(*sample, 1.0); }` clamps each sample.
+        // Why:      The hard clamp against measurement error stays in this crate's tested helper.
+        for sample in chunk.iter_mut() {
+            *sample = process_sample(*sample, 1.0);
+        }
+    }
+
+    /// What:
+    ///     `pub fn push_chunk(&mut self, chunk: Vec<f32>) -> RingPush` pushes a chunk into the ring as it is,
     ///     keeping the tail a full ring did not take as the carryover.
     /// Why:
-    ///     Every sample reaches the output through the level movement and the clamp.
+    ///     Both players write decoded samples through this one push;
+    ///     the desktop player levels the chunk first and Android levels it in its callback.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// pushChunk(chunk: number[]): RingPush {
     ///   if (!this.producer) return { pushedSamples: 0, ringIsFull: false };
-    ///   this.gainChange.process(chunk, 1.0);
-    ///   for (let i = 0; i < chunk.length; i++) chunk[i] = processSample(chunk[i], 1.0);
     ///   const pushed = this.producer.pushSlice(chunk);
     ///   const full = pushed < chunk.length;
     ///   if (full) { this.pending = chunk; this.pendingPos = pushed; }
@@ -662,7 +686,7 @@ impl RingProducer {
     /// ```
     pub fn push_chunk(
         &mut self,
-        mut chunk: Vec<f32>,
+        chunk: Vec<f32>,
     ) -> RingPush {
         // What:     `RingPush { pushed_samples: 0, ring_is_full: false }` is the empty answer.
         // Why:      With no ring the chunk is dropped and nothing is counted.
@@ -674,16 +698,7 @@ impl RingProducer {
         if self.producer.is_none() {
             return push;
         }
-        // What:     `self.gain_change.process(&mut chunk, 1.0)` scales every whole frame by the running level,
-        //           moving it at most one decibel per second, at unit user volume.
-        // Why:      The late measured gain applies on the way into the ring.
-        self.gain_change.process(&mut chunk, 1.0);
-        // What:     `for sample in chunk.iter_mut() { *sample = process_sample(*sample, 1.0); }` clamps each sample.
-        // Why:      The hard clamp against measurement error stays in this crate's tested helper.
-        for sample in chunk.iter_mut() {
-            *sample = process_sample(*sample, 1.0);
-        }
-        // What:     `producer.push_slice(&chunk)` copies as many gained samples as the ring has room for.
+        // What:     `producer.push_slice(&chunk)` copies as many samples as the ring has room for.
         // Why:      This is the write into the ring the output callback reads.
         let pushed: usize = match self.producer.as_mut() {
             Some(producer) => producer.push_slice(&chunk),

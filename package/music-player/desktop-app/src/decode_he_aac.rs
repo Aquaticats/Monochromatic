@@ -4,9 +4,15 @@
 //! The WAV header on that pipe gives the real output rate and channel count after SBR or stereo expansion.
 
 /// Borrowed and owned filesystem path types.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Child process handle and command builder for the FFmpeg child.
-use std::process::{Command, Stdio};
+use std::process::{
+    Command,
+    Stdio,
+};
 /// The FFmpeg child process and its stop.
 #[path = "decode_he_aac_process.rs"]
 mod process;
@@ -16,7 +22,10 @@ use process::Process;
 /// Audio codec identifiers and AAC profile constants from Symphonia.
 use symphonia::core::codecs::audio::well_known::{
     CODEC_ID_AAC,
-    profiles::{CODEC_PROFILE_AAC_HE, CODEC_PROFILE_AAC_HE_V2},
+    profiles::{
+        CODEC_PROFILE_AAC_HE,
+        CODEC_PROFILE_AAC_HE_V2,
+    },
 };
 /// Container format identifiers used to select MP4 tracks.
 use symphonia::core::formats::{
@@ -28,8 +37,17 @@ use symphonia::core::io::ReadOnlySource;
 
 /// Decoder types shared with the parent module.
 use super::{
-    AudioSpec, FormatOptions, Hint, MediaSourceStream, MetadataOptions, PlayerError, Source,
-    SymphoniaSource, Track, TrackType, audio_params_of,
+    AudioSpec,
+    FormatOptions,
+    Hint,
+    MediaSourceStream,
+    MetadataOptions,
+    PlayerError,
+    Source,
+    SymphoniaSource,
+    Track,
+    TrackType,
+    audio_params_of,
 };
 
 /// Return the container track's presentation duration in seconds.
@@ -64,12 +82,18 @@ impl Candidate {
         }
         let audio = audio_params_of(track)?;
         if audio.codec != CODEC_ID_AAC
-            || !matches!(audio.profile, Some(CODEC_PROFILE_AAC_HE | CODEC_PROFILE_AAC_HE_V2))
+            || !matches!(
+                audio.profile,
+                Some(CODEC_PROFILE_AAC_HE | CODEC_PROFILE_AAC_HE_V2)
+            )
         {
             return None;
         }
         let duration_secs = track_duration_secs(track);
-        return Some(Self { id: track.id, duration_secs });
+        return Some(Self {
+            id: track.id,
+            duration_secs,
+        });
     }
 
     /// Absence of the optional decoder leaves the normal unsupported-file handling intact.
@@ -158,7 +182,10 @@ struct Input {
 /// Starting and restarting the FFmpeg decoder for one input.
 impl Input {
     /// An accurate input seek restarts the decoder at the requested position without buffering the track.
-    fn start(&self, secs: f64) -> Result<Stream, PlayerError> {
+    fn start(
+        &self,
+        secs: f64,
+    ) -> Result<Stream, PlayerError> {
         // Counted before it starts, so the answer to an eject cannot go out while it does.
         let open = crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves()?;
         tracing::debug!(secs, track = self.track.id, "starting FFmpeg audio stream");
@@ -171,29 +198,60 @@ impl Input {
             use windows::Win32::System::Threading::CREATE_NO_WINDOW;
             command.creation_flags(CREATE_NO_WINDOW.0);
         }
-        let mut process = Process(command
-            .args(["-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file", "-f", "mov"])
-            .arg("-ss").arg(format!("{secs:.9}"))
-            .arg("-i").arg(&self.file)
-            .arg("-map").arg(format!("0:i:{}", self.track.id))
-            .args(["-vn", "-sn", "-dn", "-c:a", "pcm_f32le", "-f", "wav", "pipe:1"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()?,
+        let mut process = Process(
+            command
+                .args([
+                    "-nostdin",
+                    "-v",
+                    "error",
+                    "-xerror",
+                    "-protocol_whitelist",
+                    "file",
+                    "-f",
+                    "mov",
+                ])
+                .arg("-ss")
+                .arg(format!("{secs:.9}"))
+                .arg("-i")
+                .arg(&self.file)
+                .arg("-map")
+                .arg(format!("0:i:{}", self.track.id))
+                .args([
+                    "-vn",
+                    "-sn",
+                    "-dn",
+                    "-c:a",
+                    "pcm_f32le",
+                    "-f",
+                    "wav",
+                    "pipe:1",
+                ])
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()?,
             // FFmpeg holds the track open for as long as it runs.
-            open);
+            open,
+        );
         let Some(stdout) = process.0.stdout.take() else {
-            return Err(PlayerError::Audio("FFmpeg did not open its audio pipe".to_string()));
+            return Err(PlayerError::Audio(
+                "FFmpeg did not open its audio pipe".to_string(),
+            ));
         };
-        let stream = MediaSourceStream::new(Box::new(ReadOnlySource::new(stdout)), Default::default());
+        let stream =
+            MediaSourceStream::new(Box::new(ReadOnlySource::new(stdout)), Default::default());
         let mut hint = Hint::new();
         hint.with_extension("wav");
         let format = symphonia::default::get_probe().probe(
-            &hint, stream, FormatOptions::default(), MetadataOptions::default(),
+            &hint,
+            stream,
+            FormatOptions::default(),
+            MetadataOptions::default(),
         )?;
         let Some(audio_track) = format.first_track_known_codec(TrackType::Audio) else {
-            return Err(PlayerError::Audio("FFmpeg returned no audio stream".to_string()));
+            return Err(PlayerError::Audio(
+                "FFmpeg returned no audio stream".to_string(),
+            ));
         };
         let track = audio_track.clone();
         let id = track.id;
@@ -269,15 +327,22 @@ impl Source for FfmpegSource {
         let status = stream.process.0.wait()?;
         self.stream = None;
         if !status.success() {
-            return Err(PlayerError::Audio(format!("FFmpeg could not finish decoding HE-AAC ({status})")));
+            return Err(PlayerError::Audio(format!(
+                "FFmpeg could not finish decoding HE-AAC ({status})"
+            )));
         }
         return Ok(Vec::new());
     }
 
     /// Restarts FFmpeg at the requested position while keeping the audio format.
-    fn seek(&mut self, secs: f64) -> Result<(), PlayerError> {
+    fn seek(
+        &mut self,
+        secs: f64,
+    ) -> Result<(), PlayerError> {
         if !secs.is_finite() {
-            return Err(PlayerError::Audio("non-finite HE-AAC seek position".to_string()));
+            return Err(PlayerError::Audio(
+                "non-finite HE-AAC seek position".to_string(),
+            ));
         }
         if self.spec.duration_secs > 0.0 && secs >= self.spec.duration_secs {
             self.stream = None;
@@ -286,7 +351,9 @@ impl Source for FfmpegSource {
         let replacement = self.input.start(secs.max(0.0))?;
         let spec = replacement.wav.spec();
         if spec.rate != self.spec.rate || spec.channels != self.spec.channels {
-            return Err(PlayerError::Audio("HE-AAC format changed during the seek".to_string()));
+            return Err(PlayerError::Audio(
+                "HE-AAC format changed during the seek".to_string(),
+            ));
         }
         self.stream = Some(replacement);
         return Ok(());

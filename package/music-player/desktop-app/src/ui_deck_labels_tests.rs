@@ -26,7 +26,10 @@ impl FragmentMeasure for UnitMeasure {
     /// `measure` returns the character count of `fragment` as a whole-pixel width.
     /// Why:
     /// every character contributes one unit to both the fit and the balance.
-    fn measure(&mut self, fragment: &str) -> f32 {
+    fn measure(
+        &mut self,
+        fragment: &str,
+    ) -> f32 {
         return fragment.chars().count() as f32;
     }
 }
@@ -49,7 +52,10 @@ impl FragmentMeasure for UnevenMeasure {
     /// `measure` sums the per-character advances of `fragment`.
     /// Why:
     /// uneven glyph widths make a character-count split differ from a drawn-width split.
-    fn measure(&mut self, fragment: &str) -> f32 {
+    fn measure(
+        &mut self,
+        fragment: &str,
+    ) -> f32 {
         let mut width = 0.0_f32;
         for character in fragment.chars() {
             let advance = match character {
@@ -99,8 +105,7 @@ fn a_label_one_pixel_wider_than_its_room_is_cut() {
 #[test]
 fn uniform_widths_split_the_folder_name_evenly_and_fill_the_room() {
     let mut measure = UnitMeasure;
-    let (head, tail, cut) =
-        fit_shuffle_label_with("abcdefghij", PREFIX, 15.0, &mut measure);
+    let (head, tail, cut) = fit_shuffle_label_with("abcdefghij", PREFIX, 15.0, &mut measure);
     assert!(cut);
     assert_eq!(head, "abc");
     assert_eq!(tail, "hij");
@@ -128,7 +133,8 @@ fn uneven_widths_balance_the_drawn_name_ends() {
         "the cut stays inside its label room"
     );
     assert!(
-        measure.measure(&format!("{PREFIX}{head}")) + measure.measure("…") + tail_width > room - 6.0,
+        measure.measure(&format!("{PREFIX}{head}")) + measure.measure("…") + tail_width
+            > room - 6.0,
         "the balanced cut leaves less than one glyph of free room"
     );
 }
@@ -139,8 +145,14 @@ fn a_combining_mark_stays_with_its_letter_and_never_starts_the_tail() {
     let name = "Bjo\u{0308}rk Gudmundsdo\u{0301}ttir";
     let (head, tail, cut) = fit_shuffle_label_with(name, PREFIX, 17.0, &mut measure);
     assert!(cut);
-    assert!(!tail.starts_with('\u{0308}'), "the combining accent stays in the head or is omitted");
-    assert!(!head.ends_with('o'), "the head cannot end with a base letter whose accent is cut off");
+    assert!(
+        !tail.starts_with('\u{0308}'),
+        "the combining accent stays in the head or is omitted"
+    );
+    assert!(
+        !head.ends_with('o'),
+        "the head cannot end with a base letter whose accent is cut off"
+    );
 }
 
 #[test]

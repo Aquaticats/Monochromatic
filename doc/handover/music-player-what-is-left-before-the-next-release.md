@@ -1,6 +1,6 @@
 # Music player: what is left before the next release
 
-State of 2026-12-25 23:17 (UTC-05:00).
+State of 2026-12-26 00:00 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -25,17 +25,26 @@ The fourth is the trial with a million songs on Android:
   [`plan-a-million-tracks-on-android.md`](../../package/music-player/design/plan-a-million-tracks-on-android.md),
   its last section.
 - It showed faults that are mended before the release (**Written by Claude**):
-  - a tapped song sounded after 4.3 s while songs were measured and the folder was read again;
-    the main thread stood for 1.5 s of it.
-    The trial's machine records such taps now,
-    the cause is not known yet;
-  - the last song comes back a minute after the start:
-    `perf/music-player-android-app-the-last-place-comes-back-before-all-rows-are-taken`;
+  - a tapped song sounded after 2.4 s to 4.3 s,
+    for folders whose program names songs by numbers and not by paths
+    (cloud drives,
+    Android's media store;
+    the phone's own storage gives paths and is not affected):
+    the main thread walks the whole list several times per tap to find the song that was loaded.
+    `perf/music-player-android-app-a-song-of-a-numbered-provider-is-found-without-walking-the-list`;
   - the page of the list is read again about 75 times a second while songs are measured:
     `perf/music-player-android-app-only-a-measured-song-on-the-page-reads-the-page-again`.
-- Measuring begins a minute after it was asked for.
-  Also recorded on that machine;
-  the release does not wait for it.
+- Measuring begins a minute after it was asked for,
+  and the first minute of a start computes far more than it must:
+  for every row the address is built,
+  taken apart and looked up again.
+  `perf/music-player-android-app-a-row-is-asked-by-its-place-and-not-by-its-address`.
+  The release does not wait for it (**Written by Claude**).
+
+Mended and on main,
+to be measured in the next trial with a million songs:
+the last song comes back as soon as the list stands,
+no longer after a minute.
 
 Then the four are tried together,
 the owner is told once more in the session,
@@ -53,9 +62,10 @@ the session reads its whole difference before it lands.
   A restarted sound service no longer pauses,
   and sound is back after about a second.
   Left:
-  the headset pulled and plugged in again,
-  quitting while the sound service is stopped,
-  suite and Clippy on Windows.
+  suite and Clippy on Windows and Linux.
+- A headset pulled and plugged in again on Windows,
+  tried in a guest:
+  `test/music-player-desktop-app-a-headset-pulled-and-plugged-in-a-windows-guest`.
 - Windows notifications that are clicked:
   `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`.
 - A song that never answers:
@@ -66,6 +76,13 @@ the session reads its whole difference before it lands.
   and no button worked any more.
   A network share that hangs does the same.
   A newer wish is to end that wait.
+  Built and read;
+  mended after the reading:
+  a button during a hung seek made the engine spin,
+  Next could end the song it had just asked for,
+  and a click on the bar dropped a song that was opening.
+  Left:
+  the tests of these and the real player on a file system that hangs.
   The release takes this along.
 - Flatpak,
   the repository of our own at Cloudflare (D181):
@@ -74,19 +91,14 @@ the session reads its whole difference before it lands.
   the program in front of it,
   the signing key with its encrypted backup and the secrets of the release environment.
   The release does not wait for it.
-- Android's sound worker onto the shared producer of samples:
-  `refactor/music-player-android-app-the-sound-worker-uses-the-shared-ring-producer`.
-- The Rust format of `package/music-player/desktop-app`:
-  `style/music-player-desktop-app-the-rust-format`,
-  in its check.
-  The open desktop branches format themselves before they merge main.
 
 ## Next
 
 - Four README pictures of Android again
   (Search on the opened Fold in light and dark,
   the opened deck on a phone held sideways in light and dark),
-  as soon as the trial gives the machine with a graphics card back.
+  running since 23:22:
+  `docs/music-player-android-app-four-readme-pictures-again`.
 
 ## Waits for the owner's phone
 

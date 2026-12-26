@@ -190,7 +190,9 @@ fn the_selected_track_follows_its_path_when_files_are_added_before_it_and_a_remo
     // Wine keeps a deleted file's name in the folder while a handle to it is open,
     // so the removal is invisible until the decoder closes.
     if crate::wine_for_tests::runs_under_wine() {
-        eprintln!("skipped: under Wine a deleted file the decoder still holds open keeps its name until the handle closes");
+        eprintln!(
+            "skipped: under Wine a deleted file the decoder still holds open keeps its name until the handle closes"
+        );
         return;
     }
     let mut rig = Rig::new(
@@ -617,7 +619,8 @@ fn a_reported_broken_file_is_retried_after_the_reported_lock_was_poisoned() {
     };
     poison(&rig.controller.reported_unplayable);
     rig.put("good.flac", "tone.mp3");
-    rig.controller.handle_command(named(rig.root.join("good.flac"), false));
+    rig.controller
+        .handle_command(named(rig.root.join("good.flac"), false));
     assert!(
         rig.wait_for_peaks("good.flac", 2),
         "the changed file is measured"
@@ -673,10 +676,15 @@ fn an_opened_folder_is_read_once_also_with_the_watcher() {
         });
         rig.settle();
     }
-    assert_eq!(crate::folder_listing::listed_folders(), 4, "each folder was read once");
+    assert_eq!(
+        crate::folder_listing::listed_folders(),
+        4,
+        "each folder was read once"
+    );
     rig.put("two/deeper/c.flac", "tone.wav");
     assert!(
-        told.recv_timeout(std::time::Duration::from_secs(10)).is_ok(),
+        told.recv_timeout(std::time::Duration::from_secs(10))
+            .is_ok(),
         "a song added in a folder below is told"
     );
 }

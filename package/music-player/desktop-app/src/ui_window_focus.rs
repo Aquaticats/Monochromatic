@@ -13,6 +13,12 @@ use i_slint_backend_winit::{
 };
 /// Imports the command enum sent to the engine.
 use music_player::command::Command;
+/// Imports the engine handle used to queue the command.
+use music_player::engine::Engine;
+/// Imports Slint's component handle trait.
+use slint::ComponentHandle;
+/// Imports Slint's one-shot timer for the focus wait.
+use slint::Timer;
 /// Imports a thread-local changeable flag and the timer type.
 /// What:
 ///     `Cell<bool>` is a changeable boolean that needs no lock on this thread;
@@ -30,12 +36,6 @@ use std::cell::Cell;
 /// Imports the length of time the non-Windows focus wait uses.
 #[cfg(not(windows))]
 use std::time::Duration;
-/// Imports Slint's one-shot timer for the focus wait.
-use slint::Timer;
-/// Imports the engine handle used to queue the command.
-use music_player::engine::Engine;
-/// Imports Slint's component handle trait.
-use slint::ComponentHandle;
 
 /// What a window event says of the front.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,7 +85,10 @@ pub(crate) fn pointer_seen(
     // switch (event.type) { case 'move': ...; case 'press': ...; }
     // ```
     match event {
-        winit::event::WindowEvent::CursorMoved { position, .. } => {
+        winit::event::WindowEvent::CursorMoved {
+            position,
+            ..
+        } => {
             // What:     `as f32` narrows the window system's `f64` to Slint's `f32`; `*cursor` writes through the reference.
             // Why:      Slint places things in `f32`; a screen coordinate fits it.
             //
@@ -100,7 +103,9 @@ pub(crate) fn pointer_seen(
             state: winit::event::ElementState::Pressed,
             ..
         }
-        | winit::event::WindowEvent::MouseWheel { .. } => return Some(*cursor),
+        | winit::event::WindowEvent::MouseWheel {
+            ..
+        } => return Some(*cursor),
         winit::event::WindowEvent::Touch(touch)
             if touch.phase == winit::event::TouchPhase::Started =>
         {
@@ -274,7 +279,10 @@ fn raised_on_wayland(
 /// the window asks for attention.
 /// `Option<String>` is the caller's token,
 /// owned because it arrives on the bus thread.
-pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
+pub(crate) fn front_for_a_later_start(
+    app: AppWindow,
+    token: Option<String>,
+) {
     // What:     Windows brings the window forward without a token.
     // Why:      The parameter is kept for the other systems' activation call.
     //
@@ -336,7 +344,9 @@ pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
         // ```
         tracing::debug!(raised, "a later start asked the window to come forward");
         if !raised {
-            tracing::info!("the running window could not be brought forward; asked for taskbar attention");
+            tracing::info!(
+                "the running window could not be brought forward; asked for taskbar attention"
+            );
             let _ = app.window().with_winit_window(ask_for_attention);
         }
         // What:     Ends the Windows bring-forward after its immediate outcome.
