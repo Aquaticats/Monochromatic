@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T21:59-05:00.
+as of 2026-12-25T22:06-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -84,7 +84,6 @@ Being worked on:
   and a change of `push-checks.yml` counts for a check only when it touches the check's own job.
 - speed tests,
   one writer for each:
-  `file-manager/variant-electron`,
   `ide/app`,
   `windows-firewall/pop-up-app`,
   and both packages of `browser-selector`.
@@ -175,17 +174,22 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51875693465 (commit of 2026-12-25T20:11-05:00),
-  three jobs of 27,
-  none for work of this register:
+  by its run 51879146274 (commit of 2026-12-25T20:23-05:00):
+  - `pi-shared/subagent-driver`:
+    one test gives a run two seconds
+    and expects the message of its last stretch,
+    which a run whose start took four fifths of its clock never gets.
+    The test waits for it now,
+    on `fix/pi-shared-subagent-driver-the-wall-clock-test-waits-for-the-last-prompt-too`;
+  - `git-policy/cli.e2e`,
+    eight findings of the repository lint,
+    which its session mends that night,
+    with the long files of the Git wrapper;
+  - `opened-files` (unused imports on Windows) and a long file of the music player's Windows setup:
+    both mended on `main` since;
   - `mvm/cli`,
-    stopped at its limit;
-  - `opened-files/core-rust` and one place of `sound-engine/core-rust`,
-    not formatted,
-    and one file of `music-player/desktop-app` and two of `truepeak-core` for the repository lint:
-    all with the music player's session;
-  - two findings about the order of files in the Git wrapper,
-    which its session mends on `main`.
+    at its limit of time,
+    until its test files run on several machines.
 - **A whole push run of `main` takes 30 minutes** from its first job to its last (51872324308),
   where the one before it took 52 (51858781061),
   the others of that day 35 to 50,
@@ -324,9 +328,9 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **9 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T21:45-05:00.
-  Five have a writer,
+- **8 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T22:06-05:00.
+  Four have a writer,
   and four belong to work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,
