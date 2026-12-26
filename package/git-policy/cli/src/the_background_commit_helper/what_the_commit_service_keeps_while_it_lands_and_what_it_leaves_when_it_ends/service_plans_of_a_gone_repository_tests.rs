@@ -150,7 +150,7 @@ fn a_plan_of_a_repository_moved_from_a_folder_left_empty_stays() {
     let runtime: PathBuf = fixture("plans-moved-runtime");
     let root: PathBuf = fixture("plans-moved-repository");
     let holder: PathBuf = root.join("tmp");
-    let repository: PathBuf = holder.join("throwaway/repository");
+    let repository: PathBuf = holder.join("repository");
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a repository");
     let instance: String =
@@ -198,20 +198,20 @@ fn a_plan_of_a_repository_moved_from_a_folder_left_empty_stays() {
         named.as_slice(),
         &[],
         || {
-            let root: PathBuf = PathBuf::from(
+            let moved_root: PathBuf = PathBuf::from(
                 std::env::var_os(THE_ROOT_HANDED_IN).expect("the moved repository root"),
             );
-            let journal: PathBuf = root.join("journal");
-            let ended: Vec<String> = end_plans_of_gone_repositories(journal.as_path());
+            let moved_journal: PathBuf = moved_root.join("journal");
+            let ended: Vec<String> = end_plans_of_gone_repositories(moved_journal.as_path());
             assert!(
                 ended.is_empty(),
                 "a moved repository's retry plan ended: {ended:?}"
             );
-            let plans: PathBuf = journal.join(
+            let moved_plans: PathBuf = moved_journal.join(
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY,
             );
             assert_eq!(
-                load(plans.as_path()).len(),
+                load(moved_plans.as_path()).len(),
                 1,
                 "the moved repository's retry plan stays for a move back"
             );
