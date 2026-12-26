@@ -309,8 +309,6 @@ export function runCommitSetupScriptOf({
 
  @param home - home folder the script gives the command, `/root` when omitted
 
- @param commandStatusPath - path the command exit status is written to, beside the Git configuration when omitted
-
  @returns the command script
 
  @example
@@ -319,14 +317,12 @@ export function runCommitSetupScriptOf({
  ```
  */
 export function runCommitCommandScriptOf({
-  commandStatusPath,
   flush = false,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
   home = '/root',
 }: {
-  readonly commandStatusPath?: string;
   readonly flush?: boolean;
   readonly words: readonly string[];
   readonly repositoryDir?: string;
@@ -342,7 +338,7 @@ export function runCommitCommandScriptOf({
   /**
    Path the command phase leaves the caller's command exit status in.
    */
-  const statusPath = commandStatusPath ?? commandStatusPathIn(dirname(gitConfigPath,),);
+  const statusPath = commandStatusPathIn(dirname(gitConfigPath,),);
   /**
    Quoted command status file path.
    */
@@ -381,8 +377,12 @@ export function runCommitCommandScriptOf({
     `mkdir --parents ${statusDirectory}`,
     'rm --force "$mvm_command_status_path"',
     'set +eu',
-    `trap 'run_commit_trap_status=$?; printf "%s\\n" "$run_commit_trap_status" > "$mvm_command_status_path"' EXIT`,
+    // The line runs in a subshell, so an `exit` in it ends the line and not this script, and the status is written
+    // only once the line has ended. A trap on EXIT would not do: bash runs it for a shell that a signal ends too,
+    // with the status of the step before, so a command cut off half way would leave a zero.
+    '(',
     commandLine,
+    ')',
     'run_commit_status=$?',
     `printf '%s\\n' "$run_commit_status" > "$mvm_command_status_path"`,
     'if [ -n "$mvm_command_end_path" ]; then',

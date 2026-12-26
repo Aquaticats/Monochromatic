@@ -15,12 +15,15 @@
  */
 
 import {
+  spawn,
   spawnSync,
 } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   existsSync,
 } from 'node:fs';
 import {
+  mkdir,
   readFile,
 } from 'node:fs/promises';
 import {
@@ -344,6 +347,68 @@ await describe({
             );
             expect(ran.status,).toBe(7,);
             expect(await readFile(commandStatusPathIn(markerDirectory,), 'utf8',),).toBe('7\n',);
+          },
+        },),
+        it({
+          name: 'leaves no status when a signal ends the shell before the command line ends',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             Folder holding this run's marker files.
+             */
+            const markerDirectory = join(sandbox.home, 'machine', 'markers',);
+            /**
+             Repository folder the command script enters.
+             */
+            const repositoryDir = join(sandbox.home, 'machine', 'repository',);
+            await mkdir(
+              markerDirectory,
+              { recursive: true, },
+            );
+            await mkdir(
+              repositoryDir,
+              { recursive: true, },
+            );
+            /**
+             Command script whose line has one step that succeeds and one that is cut off.
+             */
+            const command = runCommitCommandScriptOf({
+              gitConfigPath: join(markerDirectory, 'gitconfig',),
+              home: sandbox.home,
+              repositoryDir,
+              words: ['echo started; true; read -r never_answered',],
+            },);
+            /**
+             The script in bash, which runs a trap on EXIT for a shell a signal ends, in a process group of its own.
+             */
+            const child = spawn(
+              'bash',
+              ['-c', command,],
+              {
+                detached: true,
+                env: {
+                  ...fixtureGitEnvironment(),
+                  HOME: sandbox.home,
+                },
+                stdio: ['pipe', 'pipe', 'inherit',],
+              },
+            );
+            /**
+             The end of the shell, awaited from the start so it cannot be missed.
+             */
+            const closed = once(child, 'close',);
+            await once(child.stdout, 'data',);
+            if (child.pid === undefined)
+              throw new Error('bash did not start',);
+            process.kill(
+              -child.pid,
+              'SIGTERM',
+            );
+            await closed;
+            expect(child.signalCode,).toBe('SIGTERM',);
+            expect(
+              existsSync(commandStatusPathIn(markerDirectory,),),
+            ).toBe(false,);
           },
         },),
       ],

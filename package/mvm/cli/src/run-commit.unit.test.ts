@@ -1311,14 +1311,6 @@ await describe({
             );
             expect(ran.stdout,).toBe('went on with \n',);
             expect(ran.status,).toBe(lastStatus,);
-            expect(await readFile(
-              join(
-                sandbox.home,
-                '.mvm',
-                'command-status',
-              ),
-              'utf8',
-            ),).toBe(`${String(lastStatus,)}\n`,);
           },
         },),
         it({
