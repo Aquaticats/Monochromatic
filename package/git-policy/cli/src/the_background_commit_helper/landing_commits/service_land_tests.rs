@@ -1086,7 +1086,7 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
     );
     let heard: Vec<Announce> = said.lock().expect("a poisoned lock").clone();
     assert!(
-        matches!(answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
+        matches!(&answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
         "the commit is held at its ceiling: {answered:?}"
     );
     assert!(
@@ -1431,7 +1431,7 @@ fn a_foreign_index_lock_at_the_ceiling_withdraws_the_commit_and_keeps_it_on_a_si
     std::fs::write(&lock, "foreign").expect("foreign lock");
     let (answered, said) = land_at_the_ceiling(&world, vec![request]);
     assert!(
-        matches!(answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
+        matches!(&answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
         "the commit is held at its ceiling: {answered:?}"
     );
     let scratch: String = git_text(
@@ -1529,7 +1529,7 @@ fn a_proven_holder_at_the_ceiling_is_named_in_the_withdrawal() {
     .expect("PID file");
     let (answered, said) = land_at_the_ceiling(&world, vec![request]);
     assert!(
-        matches!(answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
+        matches!(&answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
         "the commit is held at its ceiling: {answered:?}"
     );
     let texts: Vec<String> = said
@@ -3667,7 +3667,7 @@ fn a_withdrawal_forces_the_records_it_wrote() {
     });
     let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
     assert!(
-        matches!(answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
+        matches!(&answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
         "the commit is held at its ceiling: {answered:?}"
     );
     let (waited, queued) = syncs_of(events.as_slice());

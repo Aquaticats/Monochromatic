@@ -120,9 +120,11 @@ fn nearest_git_dir(start: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-///  The path a command option value names, resolved against the process's working directory.
+///  The path a command option value names,
+///  resolved against the process's working directory.
 /// Why:
-///  Git accepts relative paths in `-C`, `--git-dir` and `--work-tree`.
+///  Git accepts relative paths in `-C`,
+///  `--git-dir` and `--work-tree`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,7 +146,8 @@ fn resolve_option_path(
 ///  Whether one Git process uses this index's Git directory through its working directory or global path options.
 /// Why:
 ///  A path only names this repository when its nearest `.git` entry resolves to this index's Git directory.
-///  A linked worktree below a main checkout resolves to its own Git directory, not the main one.
+///  A linked worktree below a main checkout resolves to its own Git directory,
+///  not the main one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,7 +292,7 @@ fn git_uses_this_index_and_started_before(
             text = stripped.to_owned();
         }
         let resolved: PathBuf = canonical_or_self(Path::new(text.as_str()));
-        if resolved.parent().map(canonical_or_self).as_deref() == Some(git_dir.as_path()) {
+        if resolved.parent().map(canonical_or_self).as_deref() == Some(git_dir) {
             return true;
         }
     }
