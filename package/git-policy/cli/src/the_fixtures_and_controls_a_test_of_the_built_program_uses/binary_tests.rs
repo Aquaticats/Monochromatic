@@ -646,6 +646,11 @@ mod merge_never_fails;
 #[path = "binary_dead_index_lock_tests.rs"]
 mod dead_index_lock;
 
+/// An empty `index.lock` that stands without a living Git of this checkout,
+/// met by the real commit service and by forwarded commands while it runs.
+#[path = "binary_dead_index_lock_while_the_service_lands_tests.rs"]
+mod dead_index_lock_while_the_service_lands;
+
 /// The lines a merge prints about a path it kept whole,
 /// and the commands in them,
 /// run as the person's shell reads them.

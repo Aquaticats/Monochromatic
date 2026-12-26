@@ -169,8 +169,27 @@ fn context_of(
     ));
     return GitContext {
         global_prefix: prefix,
+        common_dir: Some(held.common_dir.clone()),
         ..git.clone()
     };
+}
+
+/// What:
+///  The branch value a held record's branch names now.
+/// Why:
+///   The service asks it before and after an attempt,
+///  so a conflict or a state it cannot settle is tried again only when the branch moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// branchValueNow(git, held) // 'a1b2…' | undefined
+/// ```
+pub(crate) fn branch_value_now(
+    git: &GitContext,
+    held: &Held,
+) -> Option<String> {
+    let acting: GitContext = context_of(git, held);
+    return value_now(&acting, held);
 }
 
 /// What:
@@ -185,6 +204,7 @@ fn one_for(
     held: &Held,
     clearing: Clearing,
 ) -> Settled {
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::note("held-settlement-started");
     if let Err(locks) = readiness(held, clearing) {
         return Settled::WaitsForLocks(locks);
     }
