@@ -37,6 +37,7 @@ make_bundle 1
 make_bundle 2
 make_bundle 3
 
+pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:build
 TOKEN=trial-write-token
 printf 'FLATPAK_WRITE_TOKEN=%s\n' "$TOKEN" > package/config/flatpak-r2-worker/.dev.vars
 chmod 600 package/config/flatpak-r2-worker/.dev.vars
