@@ -1628,3 +1628,73 @@ fn a_wake_that_arrives_while_the_lane_waits_for_a_claim_is_served_at_once() {
     remove(round_held.root.as_path());
     remove(woken.root.as_path());
 }
+
+/// What:
+///  A filling that arrives while a trash stands in the queue settles while the trash is still held.
+/// Why:
+///   A filling is work the first build in the new worktree waits for,
+/// and a trash or another slow kind standing ahead of it in the slow lane must not keep it from starting.
+///   The filling's record here names no valid payload,
+/// so its handler fails at once without running Cargo,
+/// which is enough to show the lane took it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hold(trash); enqueue(prewarm); lane.ask(dir); expect(settled(prewarm)).toBe(true); release(trash)
+/// ```
+#[test]
+fn a_filling_starts_while_other_work_stands_in_the_queue() {
+    let staged: Stage = stage("slow-lane-filling-before-other-work");
+    let git_dir: PathBuf = staged.repo.join(".git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let trash: WorkItem = a_trash_record(&staged, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+    enqueue(work.as_path(), &trash).expect("the trash is written");
+    let held: HeldTrash = hold_inside_a_trash(&trash);
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let handlers: GitHandlers = GitHandlers::new(git_context());
+    let lane: SlowLane = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
+        return SlowLane::start_with_slice_and_lease(
+            &handlers,
+            busy,
+            HOUSEKEEPING_OF_ONE_ROUND,
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+        );
+    });
+    lane.ask((git_dir.clone(), None));
+    assert!(
+        wait_until(&|| {
+            return held.arrived.load(Ordering::SeqCst);
+        }),
+        "the slow lane is inside the trash"
+    );
+    let filling: WorkItem = WorkItem {
+        kind: WorkKind::Prewarm,
+        repository: staged.root.join("new-worktree"),
+        git_dir: git_dir.clone(),
+        branch_ref: String::from("refs/monochromatic/cargo-prewarm"),
+        oid: String::from("cccccccccccccccccccccccccccccccccccccccc"),
+        parent: String::from("not a payload"),
+        created: String::from("2026-11-10T18:20:53.000Z"),
+        tries: 0,
+        transport: false,
+    };
+    enqueue(work.as_path(), &filling).expect("the filling is written");
+    lane.ask((git_dir, None));
+    let settled = || -> bool {
+        return names_in_at(work.as_path(), DONE)
+            .into_iter()
+            .chain(names_in_at(work.as_path(), FAILED))
+            .any(|name| {
+                return name.starts_with("prewarm-cccccccccccccccccccccccccccccccccccccccc");
+            });
+    };
+    assert!(
+        wait_until(&|| {
+            return settled();
+        }),
+        "the filling settles while the trash still stands ahead of it in the queue"
+    );
+    let _let_go = held.let_go.send(());
+    drop(lane);
+    remove(staged.root.as_path());
+}

@@ -156,10 +156,13 @@ async fn clone_tree_within(
         destination: destination.to_path_buf(),
         copy,
     };
-    let outcomes: Vec<Result<Vec<PathBuf>, String>> =
+    let outcomes: Vec<Result<crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::SlicePlaced, String>> =
         place_slices_awaiting(placing, slices, places).await;
+    let mut bytes: u64 = 0;
     for outcome in outcomes {
-        left_out.extend(outcome?);
+        let placed = outcome?;
+        left_out.extend(placed.skipped);
+        bytes += placed.bytes;
     }
     left_out.sort();
     // Modes last, so a read-only directory does not stop its own contents from being placed.
@@ -196,6 +199,7 @@ async fn clone_tree_within(
     return Ok(Cloned {
         made: shared.len() - skipped_files,
         left_out,
+        bytes,
     });
 }
 
