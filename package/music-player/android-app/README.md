@@ -2512,8 +2512,14 @@ and one thread measures at `THREAD_PRIORITY_LOWEST` (nice 19).
 On the owner's Pixel 6 the lowest priority was kept on the four small cores:
 130.9 songs a minute at default priority with 4 threads,
 55.5 at the lowest with 4,
-96.7 at the lowest with 8;
-nice 9 on the phone was not measured yet.
+96.7 at the lowest with 8.
+At nice 9 with 4 threads on 2026-12-26,
+charging,
+with the forty-sample meter (D182):
+113 songs a minute with the player in front and 67 with the screen off,
+where the system gave the threads more processor time and got less done with it;
+42 with one thread at the lowest priority while another app was in front.
+No sound was missing beside it.
 Both jobs measure with one thread while Android reports thermal status `THERMAL_STATUS_MODERATE` or above,
 and with the count that the phone state allows otherwise (`severalMayMeasure` in `PlayerInFront.kt`;
 Android before 10 reports no thermal status).

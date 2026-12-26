@@ -127,13 +127,24 @@ the session reads its whole difference before it lands.
 ## On the owner's phone, running
 
 The owner is back and allows trials at any time.
-The unit `mp-phone-after-8` installs the state of main of 00:17 and writes down:
+The state of main of 2026-12-26 00:17 is installed and plays without a dropout.
 
-- the songs measured in ten minutes while it charges;
-- the time until the music folder is read,
-  after four folders are asked at once.
-  Before:
-  the folder of 4,423 songs was read 8.5 s to 10.8 s after a fresh start.
+- The levels are written about every six seconds while songs are measured,
+  each write opens the file eight times,
+  and Android scans the file after each:
+  about half a processor core for nothing.
+  `perf/music-player-android-app-one-write-of-levels-opens-the-file-once`
+  opens it once and writes at most every half minute (**Written by Claude**).
+  Afterwards measured again on the phone with
+  `measure-9.sh` in the session's folder.
+- The time until the music folder is read after a fresh start:
+  8.5 s to 10.8 s in the version before,
+  10.0 s to 17.1 s with four folders asked at once,
+  but with some 3,000 songs still to measure,
+  which the version before had not.
+  The unit `mp-phone-starts` waits until all are measured and times six starts.
+  If four at once is not faster there,
+  it is asked only of providers that answer slowly.
 
 ## Not before
 
