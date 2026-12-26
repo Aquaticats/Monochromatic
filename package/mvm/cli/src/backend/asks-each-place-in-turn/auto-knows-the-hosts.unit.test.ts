@@ -25,6 +25,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  BeamCreateFailureError,
   createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   defaultHostPlaces,
@@ -374,7 +375,7 @@ await describe({
               ] as const;
             },
             availableMemory: async function availableMemory(place,) {
-              return (place.alias === 'mac-one') ? (4 * 1_073_741_824) : (16 * 1_073_741_824);
+              return (place.alias === 'mac-one') ? (2 * 1_073_741_824) : (16 * 1_073_741_824);
             },
             create: async function createOnHost(place,) {
               return {
@@ -584,6 +585,7 @@ await describe({
           },
         },);
         chain.gcloud.failCreate = new GcloudCreateFailureError({ kind: 'capacity', message: 'no room in this region', },);
+        chain.beam.failCreate = new BeamCreateFailureError({ kind: 'capacity', message: 'no room at Beam', },);
         const made = await backend.create({
           name: 'over-1',
           needs: ['own-kernel',],

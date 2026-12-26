@@ -183,6 +183,9 @@ export async function createOverChain({
     },);
     if (onHost.kind === 'made')
       return onHost.made;
+    throw new Error(
+      `creating ${name} failed: no host could take this job, which only a host offers: ${onHost.refusals.length === 0 ? 'no host place in the hosts file offers it' : onHost.refusals.join('; ',)}`,
+    );
   }
   /**
    What this workstation can be asked to do for this create.
