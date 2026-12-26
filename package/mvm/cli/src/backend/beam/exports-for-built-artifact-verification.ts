@@ -199,6 +199,7 @@ export {
   guestCommandOutcomeOf,
 } from '../run-commit/connection-lost.ts';
 export {
+  GUEST_EARLY_WRITEBACK_BYTES,
   RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
   RUN_COMMIT_GIT_CONFIG_PATH,
   RUN_COMMIT_PHASE_MARKER_DIRECTORY,
@@ -207,6 +208,16 @@ export {
   runCommitEnvironmentLinesOf,
   runCommitSetupScriptOf,
 } from '../run-commit/run-commit-phase-scripts.ts';
+export {
+  commandScriptForPortOf,
+  setupScriptForPortOf,
+} from '../run-commit/run-commit-plan.ts';
+export { runFlushesGuestDisk, } from '../run-commit/port.ts';
+export { beamRunCommitPort, } from './run-commit-port.ts';
+export {
+  createGcloudRunCommitPort,
+  gcloudRunCommitPort,
+} from '../gcloud/run-commit-port.ts';
 export { exportedNamesOf, } from '../run-commit/setup-exports-reach-the-command.ts';
 export {
   PODMAN_RELEASE,

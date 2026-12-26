@@ -502,12 +502,12 @@ await describe({
               redPackages: [],
               lockImpact: {
                 all: true,
-                reason: 'the dependencies of the repository root changed, which every package can reach',
+                reason: "pnpm-lock.yaml changed the root importer's dependency row(s) rolldown, which every package can reach",
               },
             },),).toStrictEqual({
               all: true,
               packages: [],
-              reason: 'the dependencies of the repository root changed, which every package can reach, so it lints every package',
+              reason: "pnpm-lock.yaml changed the root importer's dependency row(s) rolldown, which every package can reach, so it lints every package",
             },);
             expect(selectOxlintPackages({
               changed: rangeOf(['pnpm-lock.yaml',],),

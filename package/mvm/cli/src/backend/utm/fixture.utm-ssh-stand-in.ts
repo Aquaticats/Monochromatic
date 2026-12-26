@@ -143,7 +143,7 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
       fs.writeFileSync(file, JSON.stringify(world))
     }
   } else if (cmd === 'ip-address') {
-    process.stdout.write('started, 192.0.2.10\\n')
+    process.stdout.write('192.0.2.10\\n')
   }
 }
 `;

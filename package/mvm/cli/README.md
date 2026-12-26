@@ -968,7 +968,8 @@ After a measured run on `run` or `run-commit`,
 `mvm` prints one line on standard error naming the machine kind and size,
 setup and command time,
 cost at the create's hourly price,
-and a named after-command span when syncing or the guest wrapper took at least one second after the command ended,
+and a named after-command span when the guest wrapper took at least one second after the command ended,
+or a named `sync before template save` span when a kept template's flush took at least one second,
 and average and highest processors used of the rented vCPUs,
 with an optional second line suggesting a larger or smaller size and saying one run is no proof.
 When the kernel ended a process of the command because the machine ran out of memory,
@@ -1128,6 +1129,17 @@ On Beam the snapshot template is saved once,
 after the command ended without an interruption or a lost connection,
 never before the command,
 so saving it neither delays the command nor freezes a machine while the command runs.
+Beam's template keeps files written but not flushed,
+so its guest scripts never run `sync`.
+Google Cloud keeps the machine's boot disk as the template,
+so its command phase flushes the disk only when the run keeps a template,
+after the command and before the save,
+never in the setup phase,
+and lowers `vm.dirty_background_bytes` at the start of setup so writeback
+starts early;
+a run that keeps no new template flushes nothing.
+The measurements and the exact flush rules are in
+[what flushing a guest disk costs](doc/what-flushing-a-guest-disk-costs-and-when-it-runs.md).
 A setup phase that fails,
 or a run whose connection is lost,
 saves no template.
@@ -1151,6 +1163,17 @@ and the next run sees an empty `/tmp`;
 a provider whose template boots afresh gets an empty `/tmp` from boot.
 A listed template whose disk is gone is replaced in one line and the run makes
 a new one without asking other zones for it.
+On Google Cloud the kept template disk is chosen after the leftover machine
+takeover,
+from the disks that remain after a gone run's machine and disks are
+removed,
+and no extra disk listing is made for it.
+A kept disk that goes away between that choice and the instance create is said
+in one line to be gone,
+and the run goes on with the stored dev-tools image;
+only that missing-disk refusal for that kept disk falls back,
+and every other
+refusal still ends the run.
 The guest command's global Git configuration is an empty file under
 `/root/.mvm/gitconfig` of its own run,
 which `git config --global` may write,
@@ -2013,6 +2036,8 @@ no image starts one detached bake in `mvm-gcloud-stored-image-bake`.
 In its own zone a kept template disk still wins over any image.
 When that zone has no machine to rent,
 the machine in another zone starts from the stored image and builds no tools again.
+A kept disk that disappears before its instance create is reported in one line,
+and the fresh disk then boots from the stored image.
 The guest preparation skips every component the image manifest names with the
 same release and install-line digest (Git,
 Node,

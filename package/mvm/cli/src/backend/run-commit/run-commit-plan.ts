@@ -17,7 +17,10 @@ import {
   runCommitCommandScriptOf,
   runCommitSetupScriptOf,
 } from './run-commit-phase-scripts.ts';
-import type { RunCommitPort, } from './port.ts';
+import {
+  runFlushesGuestDisk,
+  type RunCommitPort,
+} from './port.ts';
 import {
   commitSourceOf,
   type CommitSource,
@@ -145,6 +148,10 @@ export type RunCommitPlan = {
    Command phase script for providers that save the template before the command.
    */
   readonly commandScript: string;
+  /**
+   Caller's command words, for building a script for the chosen port.
+   */
+  readonly commandWords: readonly string[];
 };
 
 //endregion Shapes
@@ -287,6 +294,7 @@ export async function prepareRunCommitPlan({
     },),
     source,
     templateName,
+    commandWords: args.words,
     words,
   };
 }
@@ -310,21 +318,71 @@ export async function prepareRunCommitPlan({
 export function setupScriptForPortOf({
   plan,
   port,
+  templatePresent,
 }: {
-  readonly plan: RunCommitPlan;
+  readonly plan: Pick<RunCommitPlan, 'preparation' | 'source'>;
   readonly port: RunCommitPort;
+  readonly templatePresent: boolean;
 },): string {
   /**
    Whether this provider's template restores a running machine rather than
    booting afresh.
    */
   const snapshotTemplate = port.templateIsSnapshotOfRunningMachine === true;
-  if (!snapshotTemplate)
-    return plan.setupScript;
+  /**
+   Whether this run flushes written pages to the disk its template keeps.
+   */
+  const flush = runFlushesGuestDisk({
+    port,
+    templatePresent,
+  },);
   return runCommitSetupScriptOf({
-    freshTemporary: RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
+    ...(snapshotTemplate ? { freshTemporary: RUN_COMMIT_FRESH_TEMPORARY_FOLDER, } : {}),
+    earlyWriteback: flush,
     preparation: plan.preparation,
     source: plan.source,
+  },);
+}
+
+/**
+ The command phase script one chosen provider port runs: same as the plan's
+ command script, flushing the guest disk only where the kept template needs it.
+
+ @param plan - local preflight of this run
+
+ @param port - chosen provider port
+
+ @param templatePresent - whether a template stood before this run
+
+ @returns the command phase script
+
+ @example
+ ```ts
+ const script = commandScriptForPortOf({ plan, port: beamRunCommitPort, templatePresent: true });
+ ```
+ */
+export function commandScriptForPortOf({
+  plan,
+  port,
+  templatePresent,
+}: {
+  readonly plan: Pick<RunCommitPlan, 'commandWords'> & {
+    readonly gitConfigPath?: string;
+    readonly home?: string;
+    readonly repositoryDir?: string;
+  };
+  readonly port: RunCommitPort;
+  readonly templatePresent: boolean;
+},): string {
+  return runCommitCommandScriptOf({
+    flush: runFlushesGuestDisk({
+      port,
+      templatePresent,
+    },),
+    ...(plan.gitConfigPath === undefined ? {} : { gitConfigPath: plan.gitConfigPath, }),
+    ...(plan.home === undefined ? {} : { home: plan.home, }),
+    ...(plan.repositoryDir === undefined ? {} : { repositoryDir: plan.repositoryDir, }),
+    words: plan.commandWords,
   },);
 }
 

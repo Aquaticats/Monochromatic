@@ -31,6 +31,7 @@ import {
   QEMU_IMG_HELPER_C_SOURCE,
 } from './utm-base-helper-sources.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
+import { utmIpAddress, } from './utm-list.ts';
 import {
   posixQuote,
   runUtmctl,
@@ -307,41 +308,11 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
    */
   const addressStarted = Date.now();
   while ((address === '') && ((Date.now() - addressStarted) < BASE_ADDRESS_WAIT_MS)) {
-    /**
-     What one address question answered, asked again until a usable address
-     comes or the wait ends.
-     */
     // oxlint-disable-next-line no-await-in-loop -- one address question at a time until it answers
-    const answer = await runUtmctl({
+    address = await utmIpAddress({
       alias,
-      args: [
-        'ip-address',
-        uuid,
-      ],
+      uuid,
     },);
-    if (answer.status === 0) {
-      /**
-       Text after the comma.
-       */
-      /**
-       Position of the comma after the status word, or negative one.
-       */
-      const commaAt = answer.stdout
-        .indexOf(',',);
-      /**
-       Text after the comma.
-       */
-      const after = (commaAt === (-1))
-        ? ''
-        : answer.stdout
-          .slice(commaAt + 1,);
-      /**
-       Trimmed candidate.
-       */
-      const candidate = after.trim();
-      if ((candidate !== '') && (!candidate.startsWith('[',)))
-        address = candidate;
-    }
     if (address === '') {
       // oxlint-disable-next-line no-await-in-loop -- wait between questions
       await delay(BASE_QUESTION_PAUSE_MS,);
@@ -418,6 +389,9 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
       // oxlint-disable-next-line no-await-in-loop -- wait between questions
       await delay(BASE_QUESTION_PAUSE_MS,);
     }
+  }
+  if (!stopped) {
+    throw new Error(`the base on host ${alias} did not shut down within ${String(BASE_STOP_WAIT_MS,)} ms, so it is not used; UTM's list still names ${uuid}`,);
   }
   /**
    Record written to the Mac.

@@ -1356,6 +1356,9 @@ ssh -i <key> <guest-user>@<guest-address> "echo READY; exit 7"
   `uname -m` printed `aarch64`.
 - The guest address came from `utmctl ip-address <uuid>`;
   that command printed `started, <guest-address>`.
+  (On 2026-12-26 it printed the address alone,
+  so the state word came from the command beside it in this probe;
+  `mvm` reads the address alone.)
 - The direct `vfkit` trial never reached SSH.
 
 ### Run a command with both streams and its status on Linux on the Mac

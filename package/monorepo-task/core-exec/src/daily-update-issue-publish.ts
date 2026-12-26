@@ -33,7 +33,7 @@ type RunGh = (request: GhRequest,) => Promise<GhResult>;
 /**
  An open issue with its number and body.
  */
-type OpenReport = {
+export type OpenReport = {
   /**
    Issue number.
    */
@@ -240,6 +240,64 @@ export function readOpenReports({
 }
 
 /**
+ What a reading of the open reports came to.
+ */
+export type OpenReportsRead = {
+  /**
+   The open issues that carry the report phrase.
+   */
+  readonly reports: readonly OpenReport[];
+  /**
+   Why they could not be read, empty when the list was read.
+   */
+  readonly problem: string;
+};
+
+/**
+ Lists the open reports through `gh`, turning a failure to start or read into a problem sentence.
+
+ @param gh - runs `gh`
+
+ @returns the open reports, or why they could not be read
+
+ @example
+ ```ts
+ const open = await listOpenReports({ gh, },);
+ ```
+ */
+export async function listOpenReports({ gh, }: { readonly gh: RunGh; },): Promise<OpenReportsRead> {
+  /**
+   The search for open reports.
+   */
+  const listing: GhRequest = {
+    args: [
+      'issue',
+      'list',
+      '--state',
+      'open',
+      '--search',
+      `"${REPORT_SEARCH_PHRASE}" in:body`,
+      '--limit',
+      String(OPEN_REPORT_LIMIT,),
+      '--json',
+      'number,body',
+    ],
+    stdin: '',
+  };
+  /**
+   What the search answered.
+   */
+  const listed = await askGh({
+    gh,
+    request: listing,
+  },);
+  return readOpenReports({
+    listing,
+    listed,
+  },);
+}
+
+/**
  Builds the call that comments on an open issue or creates a new one.
 
  @param issue - the issue to publish
@@ -311,44 +369,21 @@ export function publishRequest({
 export async function publishIssues({
   gh,
   issues,
+  openReports,
 }: {
   readonly gh: RunGh;
   readonly issues: readonly RenderedIssue[];
+  /**
+   The open reports already listed for this run, absent when this call lists them itself.
+   */
+  readonly openReports?: OpenReportsRead;
 },): Promise<readonly PublishOutcome[]> {
   if (issues.length === 0)
     return [];
   /**
-   The search for open reports.
-   */
-  const listing: GhRequest = {
-    args: [
-      'issue',
-      'list',
-      '--state',
-      'open',
-      '--search',
-      `"${REPORT_SEARCH_PHRASE}" in:body`,
-      '--limit',
-      String(OPEN_REPORT_LIMIT,),
-      '--json',
-      'number,body',
-    ],
-    stdin: '',
-  };
-  /**
-   What the search answered.
-   */
-  const listed = await askGh({
-    gh,
-    request: listing,
-  },);
-  /**
    The open reports, or why they could not be read.
    */
-  const read = readOpenReports({
-    listing,
-    listed,
-  },);
+  const read = openReports ?? await listOpenReports({ gh, },);
   if (read.problem !== '') {
     return issues.map(function failed(issue,): PublishOutcome {
       return {

@@ -234,7 +234,7 @@ export async function askOffers({
           created,
           machineName,
           templateName,
-          templatePresent,
+          templatePresent: created.templatePresent ?? templatePresent,
         },
         kinds,
         quotaRefused,

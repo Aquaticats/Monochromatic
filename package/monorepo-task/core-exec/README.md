@@ -883,13 +883,24 @@ usually the night before's.
   and the notification says so.
   A package a job had no time left to start is asked of the next push;
   a package whose build cannot run on GitHub's runner is never reported.
+- Before an issue opens or a comment is added to an open one,
+  the newest finished run with a record of the same check is asked whether the package is still red.
+  A passing record there means no issue and no comment,
+  and the journal names the package,
+  the run that found it red and the run that passed it.
+  No later record,
+  or one that cannot be read,
+  counts as still red.
+- An open issue with the update's own report marker is closed with a comment naming the newest passing run,
+  asking only the check the marker names.
 - What waits is in `.cache/chromapm-daily-update-github-checks.json`,
   written by renaming a fresh file into place after the issues are published or kept.
   When it is missing,
   nothing waits;
   when it cannot be read,
   the run tells the owner and judges nothing of what it held.
-  A night with nothing waiting reads nothing from GitHub.
+  A night with nothing waiting reads the open reports with one `gh issue list` call,
+  and asks the push runs only when a waiting entry or an open report needs a record.
 - Each issue is opened through `gh` in this repository,
   labeled `needs-triage` (`doc/agent/triage-labels.md`).
   It names the update commits,
@@ -4673,6 +4684,19 @@ so the plan job reads them with `steps.plan.outputs.<name>` and every other job 
   one sentence,
   in words a person reads,
   saying why.
+
+When a check that decides package by package selects every package,
+its reason line names the changed files of that check's shared inputs that made it do so,
+the first three by path and how many more there are,
+so a range of many changed files still gives one readable line
+(`src/ci-push-checks-reason-lists.ts`).
+For a file the check reads by its content,
+the line says what changed there as far as the check reads it:
+the row of `chromapm.lock.json`,
+the changed section or root dependency row of `pnpm-lock.yaml`,
+the catalog entry of `pnpm-workspace.yaml`,
+the root entry of `sandbox-deps.json`,
+or the changed target of the root `BUILD`.
 
 A reason line and every other value hold no newline,
 so the step appends plain lines rather than a heredoc.

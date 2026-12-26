@@ -146,26 +146,6 @@ type OneMacListing = {
 };
 
 /**
- Identifiers one Mac's notes name.
-
- @param entry - host entry of this Mac
-
- @returns machine identifiers its notes carry
- */
-async function machineIdsOnOneMac(entry: HostEntry,): Promise<readonly string[]> {
-  /**
-   Notes standing on this Mac.
-   */
-  const notes = await readHostNotes({
-    alias: entry.alias,
-    os: 'macos',
-  },);
-  return notes.flatMap(function idOf(note,) {
-    return (note.machineId === undefined) ? [] : [note.machineId,];
-  },);
-}
-
-/**
  Lists the noted machines of one Mac, clearing ready notes whose machine UTM no
  longer lists, or whose macOS helper is gone, before it asks the states.
 
@@ -277,39 +257,14 @@ export async function list(args?: { readonly host?: string; },): Promise<readonl
   const rows = values.flatMap(function rowsOf(hostListing,) {
     return hostListing.rows;
   },);
-  if (args?.host === undefined) {
-    if (failures.length === 0) {
-      /**
-       Identifiers every Mac's notes name.
-       */
-      const ids = values.flatMap(function idsOf(hostListing,) {
-        return hostListing.machineIds;
-      },);
-      await clearOrphanMachineKeyFolders({ namedIds: new Set(ids,), },);
-    }
-    return rows;
-  }
-  /**
-   What every Mac the hosts file names answered for its notes.
-   */
-  const everywhere = await askEveryHost({
-    ask: machineIdsOnOneMac,
-    backend: 'utm',
-  },);
-  /**
-   Failures the hosts that did not answer reported.
-   */
-  const everywhereFailures = everywhere.failures;
-  /**
-   Identifiers of the notes each Mac answered with.
-   */
-  const everywhereValues = everywhere.values;
-  if (everywhereFailures.length === 0) {
+  // Only a listing of every Mac knows every machine. A listing of one named Mac never asks the others for this clean-up:
+  // one of them may be asleep, and nobody asked for it.
+  if ((args?.host === undefined) && (failures.length === 0)) {
     /**
      Identifiers every Mac's notes name.
      */
-    const ids = everywhereValues.flatMap(function idsOf(oneMacIds,) {
-      return oneMacIds;
+    const ids = values.flatMap(function idsOf(hostListing,) {
+      return hostListing.machineIds;
     },);
     await clearOrphanMachineKeyFolders({ namedIds: new Set(ids,), },);
   }
