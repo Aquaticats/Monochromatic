@@ -179,7 +179,9 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     one test gives a run two seconds
     and expects the message of its last stretch,
     which a run whose start took four fifths of its clock never gets.
-    The test waits for it now,
+    The test waits for it now
+    (shown red without that and green with it,
+    with the message set due before the start ends),
     on `fix/pi-shared-subagent-driver-the-wall-clock-test-waits-for-the-last-prompt-too`;
   - `git-policy/cli.e2e`,
     eight findings of the repository lint,
