@@ -1,6 +1,6 @@
 # Music player: what is left before the next release
 
-State of 2026-12-25 23:51 (UTC-05:00).
+State of 2026-12-25 23:50 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -91,6 +91,7 @@ the session reads its whole difference before it lands.
   the program in front of it,
   the signing key with its encrypted backup and the secrets of the release environment.
   The release does not wait for it.
+
 ## Next
 
 - Four README pictures of Android again
