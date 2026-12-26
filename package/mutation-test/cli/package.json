@@ -55,8 +55,7 @@
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "nano-spawn": "catalog:",
     "p-limit": "catalog:",
-    "yuku-ast": "catalog:",
-    "yuku-parser": "catalog:"
+    "yuku": "catalog:"
   },
   "version": "0.0.129",
   "repository": {
