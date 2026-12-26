@@ -23,6 +23,7 @@ import {
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
 import { jobChangeOf, } from './ci-push-checks-windows-firewall-job-inputs.ts';
+import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import {
   PUSH_CHECKS_WORKFLOW_PATH,
   workflowJobChangeOfRange,
@@ -266,9 +267,19 @@ export async function selectWindowsFirewallCrates({
     packages: [],
   };
   /**
+   The changed paths this check ignores, version-only manifests and changelogs.
+   */
+  const ignored = await ignoredPathsOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
    The changed paths, in the order the range listed them.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !ignored.has(path,);
+  },);
   /**
    Why the job itself changed, when it did.
    */

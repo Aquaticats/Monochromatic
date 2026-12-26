@@ -159,7 +159,7 @@ TODO
 Status:
 TODO
 
-- `secret check` in the secret shell shows `Everything is in order.`,
+- `secret doctor` in the secret shell shows `Everything is in order.`,
   or only the line about `sudo`.
 - If it shows a line that starts with `PATH:`,
   another program could put a false `secret` in front of the real one.

@@ -490,8 +490,14 @@ and the app's own only when it is newer,
 whose sealed track is then waited for,
 so the folder's older track never stands in.
 [`FolderPlaceRestore.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FolderPlaceRestore.kt)
-loads it paused after the list is up,
+loads it paused as soon as its place arrives,
+even while the list is still being read,
+and the list adopts its row when the list stands,
 unless the person has chosen something meanwhile.
+A saved song that cannot be opened before the list stands says nothing,
+loads no other song,
+and waits for the list again,
+loading by its row once the list stands.
 A folder that has not answered after `FOLDER_ANSWER_GRACE_MILLIS` leaves the app's own place in use.
 A headset's or notification's play request starts with the same place.
 Playback mode and the files that cannot be played stay in the app's own storage,
@@ -602,7 +608,9 @@ without waiting for the later runs of a long list:
 the very first where addresses follow paths,
 and the first after the kept list stands where they do not.
 A missing place waits for the last run.
-A place that arrives before the kept list stands selects its song once the list holds it.
+A place that arrives before the list stands selects its song at once,
+paused,
+and the list adopts its row when it stands.
 An answer to a look or to a flush of measured levels carries the rows of the tracks whose facts changed since the one before,
 and a row with nothing in it says that nothing about its track counts any longer.
 An answer about a written last place carries no row.

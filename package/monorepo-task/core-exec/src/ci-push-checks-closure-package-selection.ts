@@ -13,6 +13,7 @@ import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
 import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
@@ -185,6 +186,8 @@ export function allClosurePackages({ cargoFolders, }: {
 
  @param listChanges - the changed list modules read by their entries, when they were read
 
+ @param ignoredPaths - the range's version-only manifests and changelogs, when they were read
+
  @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read,
    which leaves that file a shared input
 
@@ -212,6 +215,7 @@ export function selectClosurePackages({
   toolLockChange,
   toolLockChanged,
   listChanges,
+  ignoredPaths,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -226,6 +230,7 @@ export function selectClosurePackages({
   };
   readonly toolLockChanged?: boolean;
   readonly listChanges?: PackageListChanges;
+  readonly ignoredPaths?: ReadonlySet<string>;
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -234,9 +239,11 @@ export function selectClosurePackages({
     };
   }
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without a changelog or an ignored path.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return (!isChangelogPath(path,)) && (ignoredPaths?.has(path,) !== true);
+  },);
   /**
    The inputs that select every package.
    */

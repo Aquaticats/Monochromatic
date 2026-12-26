@@ -1063,11 +1063,12 @@ The same page provides [checksums](#verify-a-download) and license notices.
   The regular Linux archives require glibc.
 - Flatpak (x86_64 only):
   `flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref`
-  installs it from the player's own repository,
-  and `flatpak update` brings newer releases.
-  The file `dev.monochromatic.musicplayer.flatpak` of a release is the same player without updates:
-  install it with `flatpak install --user dev.monochromatic.musicplayer.flatpak`,
-  and the file of a newer release over it.
+  or `flatpak install --user dev.monochromatic.musicplayer.flatpak`
+  installs it,
+  and `flatpak update` brings newer releases from the player's own repository after either.
+  The single file carries the repository's address and public signing key,
+  so it installs while the repository does not answer,
+  and later updates come from that repository too.
   The runtime comes from Flathub.
   It can read your Music folder from the installation on,
   and asks the system about drives so an eject lets go of them.
