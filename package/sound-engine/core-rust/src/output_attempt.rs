@@ -15,7 +15,7 @@ use std::thread::Thread;
 use sound_output_recovery::RingHome;
 
 /// The output as the controller sees it.
-use monochromatic_sound_engine::{
+use crate::output::{
     OpenSoundOutput,
     SoundOutput,
 };
@@ -23,21 +23,46 @@ use monochromatic_sound_engine::{
 /// The ring the producer feeds,
 /// as the output needs to know it.
 #[derive(Clone)]
-pub(super) struct Ring {
+pub(crate) struct Ring {
     /// Where the read end is when no output holds it.
-    pub(super) home: RingHome,
+    pub(crate) home: RingHome,
     /// Frames each second.
-    pub(super) rate: u32,
+    pub(crate) rate: u32,
     /// Samples each frame.
-    pub(super) channels: u16,
+    pub(crate) channels: u16,
 }
 
-/// Where the read end is now.
+/// A ring home,
+/// rate and channel count for one output's stream.
 impl Ring {
+    /// What:
+    ///     `fn new(home, rate, channels) -> Ring` builds the ring description from its read end's home
+    ///     and the loaded format.
+    /// Why:
+    ///     The player builds the home from its ring's read end and hands the description to the keeper.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(home: RingHome, rate: number, channels: number): Ring {
+    ///   return { home, rate, channels };
+    /// }
+    /// ```
+    pub(crate) fn new(
+        home: RingHome,
+        rate: u32,
+        channels: u16,
+    ) -> Ring {
+        return Ring {
+            home,
+            rate,
+            channels,
+        };
+    }
+
     /// Whether an output still holds the read end.
     /// Its lock is held only to take the read end or to put it back,
     /// never while an output closes.
-    pub(super) fn is_lent(&self) -> bool {
+    pub(crate) fn is_lent(&self) -> bool {
         // A poisoned lock counts as not lent: the opening then says what is wrong.
         return match self.home.lock() {
             Ok(slot) => slot.is_none(),
@@ -50,11 +75,11 @@ impl Ring {
 /// the output,
 /// or why there is none,
 /// and the ring it was opened around.
-pub(super) type Answer = (Result<Box<dyn SoundOutput>, String>, Option<Ring>);
+pub(crate) type Answer = (Result<Box<dyn SoundOutput>, String>, Option<Ring>);
 
 /// Builds the output's stream around the ring,
 /// when there is one.
-fn opened_around(
+pub(crate) fn opened_around(
     mut output: Box<dyn SoundOutput>,
     ring: Option<&Ring>,
 ) -> Result<Box<dyn SoundOutput>, String> {
@@ -68,7 +93,7 @@ fn opened_around(
 
 /// Opens (or takes over) an output and builds its stream around the ring,
 /// on a thread of its own.
-pub(super) fn attempt_on_a_thread(
+pub(crate) fn attempt_on_a_thread(
     open: &OpenSoundOutput,
     worker: &Thread,
     held: Option<Box<dyn SoundOutput>>,
@@ -99,7 +124,7 @@ pub(super) fn attempt_on_a_thread(
 }
 
 /// Whether two looks at the ring saw the same one.
-pub(super) fn same_ring(
+pub(crate) fn same_ring(
     one: Option<&Ring>,
     other: Option<&Ring>,
 ) -> bool {

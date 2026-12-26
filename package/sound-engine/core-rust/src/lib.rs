@@ -14,14 +14,14 @@
 //! no file and no track.
 //! The output trait takes the ring's read end from `sound-output-recovery`
 //! and the underrun snapshot from this crate.
+//! The keeper of a lost output takes the output trait and tells its caller plain notices.
 //!
 //! The rest of the sound engine is still in the desktop player's `Controller`
 //! (`package/music-player/desktop-app/src/controller.rs` and its sibling files):
 //! the sound loop,
 //! the ring producer,
-//! the gain movement,
-//! the gapless boundary
-//! and the state for reopening an output.
+//! the gain movement
+//! and the gapless boundary.
 //! Each moves here once a caller hands in what it needs through a trait or a small cut
 //! (see `doc/planning/music-player-desktop-the-sound-on-a-thread-of-its-own.md`,
 //! section "Whether the sound engine could be a package of its own").
@@ -160,6 +160,69 @@ pub use self::output::{
     OutputError,
     SoundOutput,
 };
+
+/// Keeping a lost sound output and opening it again on a helper thread.
+/// What:
+///     `mod output_keeper;` compiles `src/output_keeper.rs` as a private part of this crate.
+///     Its output name is handed on with the `pub use` below.
+/// Why:
+///     The keeper owns the output,
+/// the opener,
+/// the ring's home and the recovery state,
+///     and names nothing of the player's controller or window messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from "./output_keeper";
+/// ```
+mod output_keeper;
+
+/// What:
+///     `pub use self::output_keeper::OutputKeeper;` hands the keeper out of this crate.
+/// Why:
+///     A player holds one and lets it reopen its output;
+///     the keeper hands back notices for the player to act on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { OutputKeeper } from "./output_keeper";
+/// ```
+pub use self::output_keeper::OutputKeeper;
+
+/// What one keeper call tells the player,
+/// and how a paused player retries.
+/// What:
+///     `mod output_notice;` compiles `src/output_notice.rs` as a private part of this crate.
+///     Its two names are handed on with the `pub use` below.
+/// Why:
+///     The player maps the notices to its own reports and chooses its paused retry rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from "./output_notice";
+/// ```
+mod output_notice;
+
+/// What:
+///     `pub use self::output_notice::{ ... };` hands the two names out of this crate.
+///     `OutputNotice` is one thing the player must do or tell after a keeper call.
+///     `PausedOutput` says whether a paused player keeps trying or tries once.
+/// Why:
+///     A caller imports them from `monochromatic_sound_engine` without naming this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { OutputNotice, PausedOutput } from "./output_notice";
+/// ```
+pub use self::output_notice::{
+    OutputNotice,
+    PausedOutput,
+};
+
+/// Tests of the output keeper that need no player.
+#[cfg(test)]
+#[path = "output_keeper_tests.rs"]
+mod output_keeper_tests;
 
 /// What:
 ///     The speed test of the meter's reporting path,

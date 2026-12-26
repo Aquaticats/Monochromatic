@@ -1079,7 +1079,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   that the controller owns and fills.
   The controller holds either one as a `SoundOutput` from the sound engine crate,
   which is `package/sound-engine/core-rust/src/output.rs`,
-  and opens it again after a loss (`src/controller_lost_output.rs`).
+  and opens it again after a loss through `OutputKeeper`
+  (`package/sound-engine/core-rust/src/output_keeper.rs`);
+  `src/controller_lost_output.rs` builds the ring and maps its notices to window messages.
   Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
    controller,
