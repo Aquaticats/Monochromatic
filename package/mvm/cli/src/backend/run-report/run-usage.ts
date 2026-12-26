@@ -624,23 +624,4 @@ export function runUsageFromGuestMetrics({
   };
 }
 
-/**
- Converts a host millisecond duration to seconds, never below zero.
-
- @param milliseconds - host duration in milliseconds
-
- @returns duration in seconds
-
- @example
- ```ts
- secondsFromMilliseconds(1500); // 1.5
- ```
- */
-export function secondsFromMilliseconds(milliseconds: number,): number {
-  return Math.max(
-    0,
-    milliseconds,
-  ) / MILLISECONDS_PER_SECOND;
-}
-
 //endregion Combining with the host's setup

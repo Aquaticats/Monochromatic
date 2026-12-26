@@ -131,7 +131,7 @@ export function runCommitEnvironmentLinesOf({
     `export HOME=${phaseQuotedWord(home,)}`,
     `export CARGO_HOME=${phaseQuotedWord(`${home}/.cargo`,)}`,
     `export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}`,
-    `export PATH=/usr/local/bin:/opt/mvm-dev-tools/bin:${phaseQuotedWord(`${home}/.local/bin`,)}:${phaseQuotedWord(`${repositoryDir}/node_modules/.bin`,)}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    `export PATH=${phaseQuotedWord(`${home}/.local/bin`,)}:${phaseQuotedWord(`${repositoryDir}/node_modules/.bin`,)}:/usr/local/bin:/opt/mvm-dev-tools/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin`,
     `export GIT_CONFIG_GLOBAL=${phaseQuotedWord(gitConfigPath,)}`,
     'export GIT_CONFIG_NOSYSTEM=1',
     'export GIT_TERMINAL_PROMPT=0',

@@ -33,17 +33,13 @@ import {
   exitStatusWithWhatCameBack,
   readWhatTheCommandLeft,
 } from './read-what-the-command-left.ts';
-import type {
-  RunCommitAttempt,
-  RunCommitPort,
-} from './port.ts';
+import type { RunCommitPort, } from './port.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
-import type { CreatedMachine, } from '../types.ts';
 import {
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
 import { reportRunCommit, } from './run-commit-report.ts';
-import type { RunJob, } from '../run-report/job.ts';
+import type { RunOnChosenPortArguments, } from './run-commit-on-chosen-port-arguments.ts';
 import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
 
@@ -275,30 +271,7 @@ async function runOnChosenPort({
   setupScript,
   templateName,
   worktree,
-}: {
-  readonly chosen: {
-    readonly attempt: RunCommitAttempt;
-    readonly created: CreatedMachine;
-    readonly templatePresent: boolean;
-  };
-  readonly commandScript: string;
-  readonly job?: RunJob;
-  readonly machineCreateMilliseconds: number;
-  readonly machineName: string;
-  readonly quietReport: boolean;
-  readonly results: readonly {
-    readonly guestPath: string;
-    readonly hostPath: string;
-  }[];
-  readonly rl: {
-    readonly info: (message: string,) => void;
-    readonly error: (message: string,) => void
-  };
-  readonly script: string;
-  readonly setupScript: string;
-  readonly templateName: string;
-  readonly worktree: string;
-},): Promise<RunCommitOutcome> {
+}: RunOnChosenPortArguments,): Promise<RunCommitOutcome> {
   /**
    Chosen provider port.
    */
