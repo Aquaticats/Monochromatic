@@ -77,20 +77,6 @@ Being worked on:
   so it left nine bundles behind on 2026-12-25;
   it calls that command next.
 - speed tests,
-  one writer for each group:
-  - the pages that are one built file:
-    `doodle-widget/app`,
-    `syllable-break-demo/app` and `terminal-recording/player-page`;
-  - the pages a server hands out:
-    `rss/app` and `done/app`,
-    for which the shared helper learns to load from a server;
-  - `zfs/request-to-openzfs-kernel-device`;
-  - `electron-infra/app-counter`,
-    the model for the Electron windows;
-  - `windows-firewall/command-app`,
-    the model for the Windows programs;
-  - `ide/app` and `plasma/systemtray-two-rows`,
-    one writer each.
   one writer for each:
   `done/variant-postcss`,
   `file-manager/variant-electron`,
@@ -340,11 +326,6 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **21 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T19:58-05:00.
-  Ten have a writer.
-  Six belong to work of other sessions:
-  both of `browser-selector`,
 - **14 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted at 2026-12-25T20:16-05:00.
   Ten have a writer,
