@@ -138,17 +138,9 @@ fn join_bytes(
 /// The parent of a byte path,
 /// root being empty.
 fn parent_bytes(relative: &[u8]) -> Vec<u8> {
-    return match relative.iter().rposition(|byte| *byte == b'/') {
+    return match relative.iter().rposition(|byte| return *byte == b'/') {
         Some(index) => relative[..index].to_vec(),
         None => Vec::new(),
-    };
-}
-
-/// The final component of a byte path.
-fn file_name_bytes(relative: &[u8]) -> Vec<u8> {
-    return match relative.iter().rposition(|byte| *byte == b'/') {
-        Some(index) => relative[index + 1..].to_vec(),
-        None => relative.to_vec(),
     };
 }
 
@@ -263,8 +255,8 @@ impl SnapshotTree {
             .collect();
         let mut next: BTreeMap<Vec<u8>, Node> = BTreeMap::new();
         for path in kept {
-            if let Some(node) = self.nodes.get(path.as_slice()) {
-                next.insert(path, *node);
+            if let Some(found_node) = self.nodes.get(path.as_slice()) {
+                next.insert(path, *found_node);
             }
         }
         self.nodes = next;
@@ -438,10 +430,10 @@ impl SnapshotTree {
         }
         let mut parents: BTreeSet<Vec<u8>> = BTreeSet::new();
         for change in &changes {
-            if change.kind != ChangeKind::Renamed {
-                if change.kind == ChangeKind::Created || change.kind == ChangeKind::Removed {
-                    parents.insert(parent_bytes(change.relative.as_slice()));
-                }
+            if change.kind != ChangeKind::Renamed
+                && (change.kind == ChangeKind::Created || change.kind == ChangeKind::Removed)
+            {
+                parents.insert(parent_bytes(change.relative.as_slice()));
             }
             if let Some(old) = change.renamed_from.as_ref() {
                 parents.insert(parent_bytes(old.as_slice()));
@@ -789,7 +781,7 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
         guid: 7,
         creation_txg: 100,
     };
-    let (_left_out, mut list, _folders): (Vec<LeftOutFolder>, KeptList, usize) =
+    let (_left_out, mut list, _folders_start): (Vec<LeftOutFolder>, KeptList, usize) =
         full_list(&tree, &tracked, snapshot);
     let mut from_list: usize = 0;
     let mut walked: usize = 0;
@@ -804,7 +796,7 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
             guid: snapshot.guid,
             creation_txg: snapshot.creation_txg + 1,
         };
-        let (expected, expected_list, _folders): (Vec<LeftOutFolder>, KeptList, usize) =
+        let (expected, expected_list, _folders_round): (Vec<LeftOutFolder>, KeptList, usize) =
             full_list(&tree, &tracked, next_snapshot);
         let _expected: Vec<LeftOutFolder> = expected;
         let mut view: ModelTree<'_> = ModelTree {
