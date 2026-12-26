@@ -75,8 +75,8 @@ import type {
 const BUILD_FILE_NAME = 'BUILD';
 
 /**
- How many source paths one `git cat-file --batch` read carries: the repository's source files average about 8 KB, so
- 2000 of them are about 16 MB, under the runner's 64 MB cap.
+ The number of source paths one `git cat-file --batch` read carries. The repository's source files average about 8 KB,
+ so a batch is about 16 MB and stays under the 64 MB the runner holds.
  */
 const SOURCE_PATHS_PER_BATCH = 2000;
 
