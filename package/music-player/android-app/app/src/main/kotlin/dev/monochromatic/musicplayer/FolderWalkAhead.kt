@@ -5,6 +5,7 @@ package dev.monochromatic.musicplayer
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -21,6 +22,9 @@ import kotlinx.coroutines.ensureActive
  * Round 1 at 5 ms had eight take 0.130; four bounds the answered cursors held to four.
  */
 internal const val FOLDER_ASKERS: Int = 4
+
+/** Log tag for a dropped folder query whose answer could not be read. */
+private const val FOLDER_WALK_AHEAD_TAG: String = "FolderWalkAhead"
 
 /** One pending directory in the depth-first walk: the document to list and the path its children hang under. */
 internal data class Frame(
@@ -130,7 +134,15 @@ internal class FolderWalkAhead(
         } catch (cancellation: CancellationException) {
             cursor?.close()
             throw cancellation
-        } catch (failure: Exception) {
+        } catch (failure: SecurityException) {
+            return FolderQueryOutcome.Failed(failure = failure)
+        } catch (failure: java.io.IOException) {
+            return FolderQueryOutcome.Failed(failure = failure)
+        } catch (failure: IllegalArgumentException) {
+            return FolderQueryOutcome.Failed(failure = failure)
+        } catch (failure: IllegalStateException) {
+            return FolderQueryOutcome.Failed(failure = failure)
+        } catch (failure: UnsupportedOperationException) {
             return FolderQueryOutcome.Failed(failure = failure)
         }
     }
@@ -144,7 +156,9 @@ internal class FolderWalkAhead(
         /** Job of the dropped query. */
         val job: Deferred<FolderQueryOutcome> = query.job
         if (job.isCompleted) {
-            closeCompleted(job = job)
+            if (!job.isCancelled) {
+                closeCompleted(job = job)
+            }
         } else {
             job.invokeOnCompletion { cause ->
                 if (cause == null) {
@@ -165,9 +179,9 @@ internal class FolderWalkAhead(
                 answer.cursor?.close()
             }
         } catch (cancelled: IllegalStateException) {
-            // A cancelled job has no completed answer to read.
+            Log.w(FOLDER_WALK_AHEAD_TAG, "a closed query has no completed answer", cancelled)
         } catch (cancelled: CancellationException) {
-            // A cancelled job has no completed answer to read.
+            Log.w(FOLDER_WALK_AHEAD_TAG, "a closed query was cancelled", cancelled)
         }
     }
 
