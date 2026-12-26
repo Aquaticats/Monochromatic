@@ -154,8 +154,8 @@ pub(crate) fn told_words(proof: &Proof) -> String {
         proof
             .set_aside
             .first()
-            .map(|p| p.display().to_string())
-            .unwrap_or_else(|| String::from("no path"))
+            .map(|p| return p.display().to_string())
+            .unwrap_or_else(|| return String::from("no path"))
     );
 }
 
