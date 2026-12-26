@@ -1160,7 +1160,7 @@ const MUSIC_PLAYER_DESKTOP_TESTS_READS: readonly string[] = [
 const MUSIC_PLAYER_DESKTOP_TESTS_CHECKS: readonly PushCheck[] = [
   {
     id: 'music-player-desktop-tests',
-    title: 'run the desktop player\'s Windows and macOS tests on GitHub machines',
+    title: 'run the desktop player\'s Windows and macOS tests',
     tier: 'heavy',
     platform: 'linux',
     job: 'music-player-desktop-tests',

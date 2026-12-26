@@ -111,7 +111,18 @@ The status job therefore names a red night like every other daily check.
 By hand,
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>` still runs on Namespace:
 the new `machines` input defaults to `namespace`.
-With `machines: github` the workflow's two jobs take `windows-2025` and GitHub's arm64 `macos-latest`.
+With `machines: github` the Windows job takes GitHub's `windows-2025`,
+and the Mac job stays on Namespace,
+because GitHub gave no Mac on the day this was built
+("Proof run on GitHub machines").
+A night costs about 200 units of the month's 250,000 for it,
+and only when something it reads has changed.
+No push starts these tests:
+a run by hand on Namespace costs about 340 units,
+and twenty pushes a day would use up the month.
+The player's session starts one by hand before it lands a change to the player.
+Decided by Claude on 2026-12-26,
+open to the owner's veto.
 The tests-only Windows and macOS cache keys already name the platform's runner label,
 so the Namespace and GitHub entries never reach each other.
 
@@ -183,5 +194,4 @@ The macOS job in that run and in runs `51970161892` and `51972329446`
 was cancelled after 15 minutes with no steps and no runner,
 because GitHub's hosted macOS arm64 pool did not acquire a machine.
 Run `51972329446` was retried once and its macOS job was cancelled the same way.
-Both jobs' times on GitHub machines therefore remain unmeasured for macOS
-until GitHub's pool assigns one.
+So the Mac job takes a Namespace machine at night as well.

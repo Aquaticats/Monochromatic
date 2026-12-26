@@ -4634,7 +4634,9 @@ never for a push or a request.
 It is one catalogue check whose job `music-player-desktop-tests` waits for the job `music-player-desktop-tests-run`,
 which calls `.github/workflows/music-player-tests-on-windows-and-mac.yml` with `machines: github`.
 The called workflow keeps its Namespace machines when started by hand,
-and takes `windows-2025` and GitHub's arm64 `macos-latest` when `machines` is `github`.
+and takes GitHub's `windows-2025` for Windows when `machines` is `github`.
+The Mac job runs on Namespace also then,
+because GitHub gave no Mac in four tries of 15 minutes on 2026-12-26.
 Its Windows and macOS test caches name the runner label in their keys,
 so a Namespace entry never reaches a GitHub runner or the reverse.
 

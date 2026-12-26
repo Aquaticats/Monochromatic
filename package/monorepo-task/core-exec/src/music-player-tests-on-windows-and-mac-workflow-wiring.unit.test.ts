@@ -210,11 +210,12 @@ function withoutRunner(platform: Readonly<Record<string, string>>,): Readonly<Re
 }
 
 /**
- The GitHub runner label each job takes when machines is github.
+ The runner label each job takes when machines is github: GitHub's own for Windows, and Namespace's for the Mac, which
+ GitHub did not give.
  */
 const GITHUB_RUNNER_OF_JOB = new Map<string, string>([
   ['windows-x64', 'windows-2025',],
-  ['macos-arm64', 'macos-latest',],
+  ['macos-arm64', 'nscloud-macos-sequoia-arm64-6x14',],
 ]);
 
 /**
@@ -224,6 +225,24 @@ const NAMESPACE_RUNNER_OF_JOB = new Map<string, string>([
   ['windows-x64', 'nscloud-windows-2022-amd64-8x16',],
   ['macos-arm64', 'nscloud-macos-sequoia-arm64-6x14',],
 ]);
+
+/**
+ What the workflow writes for the machine of one job: a choice where the two differ, and the label alone where they do not.
+
+ @param id - the job
+
+ @returns the text as the workflow holds it
+
+ @example
+ ```ts
+ writtenRunnerOf('macos-arm64'); // 'nscloud-macos-sequoia-arm64-6x14'
+ ```
+ */
+function writtenRunnerOf(id: string,): string {
+  const github = GITHUB_RUNNER_OF_JOB.get(id,) ?? '';
+  const namespace = NAMESPACE_RUNNER_OF_JOB.get(id,) ?? '';
+  return github === namespace ? namespace : `\${{ (inputs.machines == 'github') && '${github}' || '${namespace}' }}`;
+}
 
 /**
  The platform JSON template of one job, expression left in place.
@@ -337,18 +356,13 @@ await describe({
           },
         },),
         it({
-          name: 'run by hand on Namespace and at night on GitHub\'s newer Windows and arm64 Mac, each with a time limit',
+          name: 'run by hand on Namespace and at night on GitHub\'s newer Windows and the same Mac, each with a time limit',
           fn: async function runners() {
             expect(WORKFLOW.split('default: namespace',).length - 1,).toBe(2,);
             for (const job of JOBS) {
-              const github = GITHUB_RUNNER_OF_JOB.get(job.id,);
-              const namespace = NAMESPACE_RUNNER_OF_JOB.get(job.id,);
-              expect(github,).toBeDefined();
-              expect(namespace,).toBeDefined();
-              expect(github,).not.toBe(namespace,);
-              expect(job.lines.join('\n',),).toContain(
-                `runs-on: \${{ (inputs.machines == 'github') && '${github}' || '${namespace}' }}`,
-              );
+              expect(GITHUB_RUNNER_OF_JOB.get(job.id,),).toBeDefined();
+              expect(NAMESPACE_RUNNER_OF_JOB.get(job.id,),).toBeDefined();
+              expect(job.lines,).toContain(`    runs-on: ${writtenRunnerOf(job.id,)}`,);
               expect(job.lines.join('\n',),).toContain('timeout-minutes: 45',);
             }
             expect(PUSH_CHECKS_WORKFLOW,).toContain('uses: ./.github/workflows/music-player-tests-on-windows-and-mac.yml');
@@ -376,12 +390,10 @@ await describe({
               const github = GITHUB_RUNNER_OF_JOB.get(job.id,) ?? '';
               const namespace = NAMESPACE_RUNNER_OF_JOB.get(job.id,) ?? '';
               const template = platformTemplateOf(job,);
-              expect(template,).toContain(
-                `\${{ (inputs.machines == 'github') && '${github}' || '${namespace}' }}`,
-              );
+              expect(template,).toContain(writtenRunnerOf(job.id,),);
               for (const runner of [namespace, github,]) {
                 const handed = JSON.parse(template.replace(
-                  `\${{ (inputs.machines == 'github') && '${github}' || '${namespace}' }}`,
+                  writtenRunnerOf(job.id,),
                   runner,
                 ),) as Readonly<Record<string, string>>;
                 expect(handed.runner,).toBe(runner,);

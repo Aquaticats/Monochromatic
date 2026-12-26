@@ -8,16 +8,17 @@ name: music-player-tests-on-windows-and-mac
 # Start it by hand for any branch on Namespace machines (machines defaults to namespace):
 #   gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
 # Another workflow can call it with workflow_call and machines: github, as the nightly push-checks check does. That
-# runs the same jobs on GitHub's windows-2025 and macos-latest arm64 machines, where they cost this public repository
-# nothing. It reads contents only and uses no secret.
+# runs the Windows job on GitHub's windows-2025, where it costs this public repository nothing. The Mac stays on
+# Namespace at night too. It reads contents only and uses no secret.
 #
 # - By hand on Namespace, Windows x64 (MSVC): nscloud-windows-2022-amd64-8x16. Measured once each on 2026-12-26, job
 #   minutes from job start to finish: 16x32 took 7.23 minutes, 232 units at 32 units a minute (run 51953435451); 8x16
 #   took 7.87 minutes, 126 units at 16 units a minute, 0.63 minutes slower (run 51954487630). **Written by Claude**: the
 #   job uses 8x16, which takes 38 seconds longer for half the units.
-# - By hand on Namespace, macOS arm64: nscloud-macos-sequoia-arm64-6x14, the machine of the release's Mac (D186). Job
-#   3.60 minutes, 216 units at 60 units a minute cold (run 51953435451), and 3.05 minutes warm (run 51956509192).
-# - At night on GitHub: windows-2025 (Windows Server 2025, newer than 2022) and macos-latest (arm64 today).
+# - By hand and at night on Namespace, macOS arm64: nscloud-macos-sequoia-arm64-6x14, the machine of the release's Mac
+#   (D186). Job 3.60 minutes, 216 units at 60 units a minute cold (run 51953435451), and 3.05 minutes warm (run 51956509192).
+# - At night on GitHub: windows-2025 (Windows Server 2025, newer than 2022), 14 to 16 minutes. GitHub gave no arm64
+#   Mac in four tries of 15 minutes each on 2026-12-26 (runs 51968081624, 51970161892 and 51972329446).
 # - Caches name the machine kind (runner label) in the key: Windows mp-win-v1 and macOS mp-mac-v1 under the desktop
 #   action's tests_only path, so a Namespace entry never reaches a GitHub runner or the reverse. Branch runs restore
 #   and save none; main saves (doc/decision/ci-caching.md). A second run with the cache hit on Namespace saved 28.7 s of
@@ -84,8 +85,8 @@ jobs:
           TARGET: x86_64-pc-windows-msvc
 
   macos-arm64:
-    name: Desktop macOS tests (${{ (inputs.machines == 'github') && 'macos-latest' || 'nscloud-macos-sequoia-arm64-6x14' }})
-    runs-on: ${{ (inputs.machines == 'github') && 'macos-latest' || 'nscloud-macos-sequoia-arm64-6x14' }}
+    name: Desktop macOS tests (nscloud-macos-sequoia-arm64-6x14)
+    runs-on: nscloud-macos-sequoia-arm64-6x14
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -97,7 +98,7 @@ jobs:
         uses: ./.github/actions/music-player-desktop
         with:
           platform: >-
-            {"os":"macos","arch":"arm64","target":"aarch64-apple-darwin","runner":"${{ (inputs.machines == 'github') && 'macos-latest' || 'nscloud-macos-sequoia-arm64-6x14' }}"}
+            {"os":"macos","arch":"arm64","target":"aarch64-apple-darwin","runner":"nscloud-macos-sequoia-arm64-6x14"}
           dry_run: 'true'
           save_cache: ${{ github.ref == 'refs/heads/main' }}
           alpha: 'false'
