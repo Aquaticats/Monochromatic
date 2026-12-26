@@ -404,13 +404,6 @@ the others that of 2026-12-25 13:20.
   the dev tools in the bases,
   and `auto`.
   UTM may be closed and opened again when it hangs and no machine runs.
-- **Teardown tests of `mvm` can hang for two minutes** (task 280):
-  a stand-in killed between making its lock and naming itself in it left an empty lock,
-  since 2026-12-26 06:31.
-  Only tests are met.
-  The repair is in its last whole check and lands by itself when that is green;
-  until then,
-  a landing check that meets it is repeated.
 - **Before `mvm` reaches either computer from a normal shell**,
   AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs
   ([why][apparmor-hosts]).
