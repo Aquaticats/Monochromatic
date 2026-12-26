@@ -135,7 +135,7 @@ async fn landed_over_carried_work_owes_a_push_but_its_record_does_not_go() {
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
     let repo: std::path::PathBuf = world.repo.clone();
-    let capture = tokio::task::spawn_blocking(move || {
+    let capture = std::thread::spawn(move || {
         let context = git_context();
         let captured =
             crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::capture_work(
@@ -151,8 +151,8 @@ async fn landed_over_carried_work_owes_a_push_but_its_record_does_not_go() {
         )
         .map_err(|error| return format!("{error}"));
     })
-    .await
-    .expect("the capture job")
+    .join()
+    .expect("the capture thread")
     .expect("the capture");
     let intent = MergeIntent {
         owner: dead_owner("landed-over-carried-work-owes-a-push"),

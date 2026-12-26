@@ -69,6 +69,37 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
     installed_before: bool,
     out: &mut W,
 ) -> Result<Installed, MergeRefusal> {
+    let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    if !installed_before {
+        let now: Option<String> = resolve_commit_awaiting(place, root, target)
+            .await
+            .map_err(partly_installed)?;
+        if let Some(head) = now.as_deref()
+            && head != intent.old_oid
+        {
+            if head == intent.new_oid {
+                return Ok(Installed::Written);
+            }
+            let landed: bool = the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting(
+                place, root, intent, head,
+            )
+            .await?;
+            if landed {
+                let settled: MergeRecoveryAction =
+                    settle_moved_branch_awaiting(place, record, intent, head, true, out).await?;
+                if matches!(settled, MergeRecoveryAction::IndexHeld(_)) {
+                    return Ok(Installed::IndexHeld);
+                }
+                return Ok(Installed::Written);
+            }
+            return Err(partly_installed(RecoveryError(format!(
+                "A merge in {} could not be installed because {target} moved to {head} before its index entries and files were written. \
+                 Nothing was changed and the record {} was kept; run any git command again to finish or settle it.",
+                root.display(),
+                record.display()
+            ))));
+        }
+    }
     if install_entries_awaiting(
         place,
         root,
@@ -116,7 +147,6 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
     }
     // A control reaches this instant to switch the worktree as another command would, between the last look and the write.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("before-the-branch-write");
-    let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
     let message: String = String::from(
         "merge: Merge made by the 'ort' strategy. (completed by monochromatic-git-policy-cli recovery)",
     );

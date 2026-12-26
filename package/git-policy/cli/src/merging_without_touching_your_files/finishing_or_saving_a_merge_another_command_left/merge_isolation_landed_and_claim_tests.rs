@@ -121,7 +121,7 @@ async fn a_record_whose_work_is_not_in_the_branch_stays() {
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
     let repo: std::path::PathBuf = world.repo.clone();
-    let capture = tokio::task::spawn_blocking(move || {
+    let capture = std::thread::spawn(move || {
         let context = git_context();
         let captured =
             crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::capture_work(
@@ -137,8 +137,8 @@ async fn a_record_whose_work_is_not_in_the_branch_stays() {
         )
         .map_err(|error| return format!("{error}"));
     })
-    .await
-    .expect("the capture job")
+    .join()
+    .expect("the capture thread")
     .expect("the capture");
     let carried = MergeIntent {
         owner: dead_owner("carried-not-in-head"),
