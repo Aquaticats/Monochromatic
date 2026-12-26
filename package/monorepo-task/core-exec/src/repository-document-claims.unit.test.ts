@@ -666,5 +666,15 @@ await describe({
         expect(clippy,).toContain('no-root-cargo-workspace.md',);
       },
     },),
+    it({
+      name: 'the Slint init geometry record names no removed file or mise task as current',
+      fn: async () => {
+        const record = await repositoryText('doc/troubleshooting/slint-init-layout-geometry.md',);
+        expect(record,).toContain('no test in the current tree reproduces this record',);
+        expect(record,).toContain('f36cef6b43^',);
+        expect(record,).not.toContain('mise run //package/music-player/desktop-app:test',);
+        expect(record,).not.toContain('`package/music-player/desktop-app/ui/app.slint:460-488` adds one stopped `Timer`',);
+      },
+    },),
   ],
 },);
