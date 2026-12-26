@@ -461,6 +461,7 @@ exit 1`;
           address,
           alias,
           deadlineMs: GUEST_WAIT_MS,
+          folder,
           keyPath: baseKey,
           port: port ?? 0,
         },);
@@ -475,6 +476,7 @@ exit 1`;
           address,
           alias,
           deadlineMs: GUEST_WAIT_MS,
+          folder,
           keyPath: machineKey.privateKeyPath,
           port: port ?? 0,
         },);

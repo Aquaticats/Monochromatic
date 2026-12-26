@@ -12,6 +12,8 @@ import { setTimeout as delay, } from 'node:timers/promises';
 
 import type { ExecResult, } from '../../exec.ts';
 import { runMacGuestSsh, } from './mac-guest-ssh-transport.ts';
+import { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts';
+import { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
 
 //region Constants
 
@@ -360,12 +362,14 @@ export async function waitForWindowsGuestSsh({
   address,
   alias,
   deadlineMs,
+  folder,
   keyPath,
   port,
 }: {
   readonly address: string;
   readonly alias: string;
   readonly deadlineMs: number;
+  readonly folder?: string;
   readonly keyPath: string;
   readonly port: number;
 },): Promise<void> {
@@ -373,6 +377,14 @@ export async function waitForWindowsGuestSsh({
    When the wait started.
    */
   const startedAt = Date.now();
+  /**
+   Last answer of one SSH probe, for the timeout's error.
+   */
+  let lastProbe: ExecResult = {
+    exitCode: 0,
+    stderr: '',
+    stdout: '',
+  };
   while ((Date.now() - startedAt) < deadlineMs) {
     /**
      Answer of one SSH probe.
@@ -386,12 +398,37 @@ export async function waitForWindowsGuestSsh({
       port,
       script: "Write-Output 'MVM_READY'",
     },);
+    lastProbe = probe;
     if ((probe.exitCode === 0) && probe.stdout.includes('MVM_READY',))
       return;
-    // oxlint-disable-next-line no-await-in-loop -- wait between probes
-    await delay(SSH_PROBE_PAUSE_MS,);
+    /**
+     Milliseconds remaining before the deadline.
+     */
+    const remaining = deadlineMs - (Date.now() - startedAt);
+    if (remaining > 0) {
+      // oxlint-disable-next-line no-await-in-loop -- wait between probes
+      await delay(Math.min(SSH_PROBE_PAUSE_MS, remaining,),);
+    }
   }
-  throw new Error(`Windows guest on host ${alias} did not answer by SSH within ${String(deadlineMs,)} ms`,);
+  /**
+   Picture path taken at the moment of the timeout, when the attempt folder is known.
+   */
+  let screenshotPath: string | undefined;
+  if (folder !== undefined) {
+    try {
+      screenshotPath = await captureWindowsGuestScreen({
+        alias,
+        folder,
+      },);
+    }
+    catch {
+      // The error still names the last SSH attempt when the picture could not be taken.
+    }
+  }
+  throw new Error(`Windows guest on host ${alias} did not answer by SSH within ${String(deadlineMs,)} ms: ${describeWindowsGuestSshFailure({
+    result: lastProbe,
+    ...(screenshotPath === undefined ? {} : { screenshotPath, }),
+  },)}`,);
 }
 
 /**

@@ -117,6 +117,8 @@ export {
   runMacGuestSsh,
   type MacGuestSshTarget,
 } from './mac-guest-ssh-transport.ts';
+export { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts';
+export { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
 export {
   macStarterProcessPath,
   macosHelperProcessPath,

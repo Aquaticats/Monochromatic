@@ -61,25 +61,49 @@ await appendFile(
 );
 
 /**
- Whether the state asks the stand-in to refuse key installation.
+ Reads a small state file when it stands.
  */
-const failKeyInstall = await (async function check(): Promise<boolean> {
+async function stateText(name: string,): Promise<string> {
   try {
-    await readFile(
+    return (await readFile(
       join(
         state,
-        'fail-key-install',
+        name,
       ),
-    );
-    return true;
+      'utf8',
+    )).trim();
   }
   catch (error: unknown) {
     if (!Error.isError(error,))
       throw error;
-    return false;
+    return '';
   }
-})();
-if (script.includes('KEY_INSTALLED',)) {
+}
+
+/**
+ Whether the state asks the stand-in to refuse key installation.
+ */
+const failKeyInstall = (await stateText('fail-key-install',)) !== '';
+/**
+ How the state asks the stand-in to fail the SSH attempt, when it does.
+ */
+const sshMode = await stateText('ssh-mode',);
+if (sshMode === 'no-listener') {
+  process.stderr
+    .write('channel 0: open failed: connect failed: Connection refused\n',);
+  process.exitCode = 255;
+}
+else if (sshMode === 'refused') {
+  process.stderr
+    .write('Connection reset by 127.0.0.1 port 2222\n',);
+  process.exitCode = 255;
+}
+else if (sshMode === 'key-denied') {
+  process.stderr
+    .write('mvm@127.0.0.1: Permission denied (publickey).\n',);
+  process.exitCode = 255;
+}
+else if (script.includes('KEY_INSTALLED',)) {
   if (failKeyInstall) {
     process.stderr
       .write('the guest refused the key\n',);

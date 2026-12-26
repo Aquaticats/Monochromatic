@@ -40,6 +40,7 @@ import {
   WINDOWS_BASE_BUNDLE_ENV,
   WINDOWS_GUEST_QEMU_STARTER_C_SOURCE,
   WINDOWS_GUEST_QEMU_STARTER_ENTITLEMENTS,
+  waitForWindowsGuestSsh,
   windowsBaseBundle,
   windowsGuestPortFor,
   windowsPowerShellScriptFromWords,
@@ -471,6 +472,58 @@ await describe({
         expect(script,).toContain(`& 'Write-Output' 'it''s a b $x \u00FC'`,);
         expect(windowsPowerShellScriptFromWords({ words: ['$x = 1; Write-Output $x',], },),)
           .toContain('$x = 1; Write-Output $x',);
+      },
+    },),
+    it({
+      name: 'names the last SSH attempt for nothing listening, a refusal and a key not taken, and takes a picture on Windows timeout',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          const folder = join(world.root, 'windows-win-timeout-abc',);
+          const cases = [
+            {
+              expect: 'nothing listens on the forwarded port',
+              mode: 'no-listener',
+              text: 'connect failed: Connection refused',
+            },
+            {
+              expect: 'the connection was refused before SSH answered',
+              mode: 'refused',
+              text: 'Connection reset by 127.0.0.1 port 2222',
+            },
+            {
+              expect: 'the key is not taken by the guest',
+              mode: 'key-denied',
+              text: 'Permission denied (publickey)',
+            },
+          ] as const;
+          for (const testCase of cases) {
+            await writeFile(join(world.state, 'ssh-mode',), testCase.mode,);
+            let caught: unknown;
+            try {
+              // oxlint-disable-next-line no-await-in-loop -- one mode at a time
+              await waitForWindowsGuestSsh({
+                address: '127.0.0.1',
+                alias: world.alias,
+                deadlineMs: 80,
+                folder,
+                keyPath: '/nonexistent-key',
+                port: 2222,
+              },);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            expect(String(caught,),).toContain(testCase.expect,);
+            expect(String(caught,),).toContain(testCase.text,);
+            expect(String(caught,),).toContain('exit 255',);
+            expect(String(caught,),).toContain('timeout-screen.ppm',);
+          }
+          const hostCalls = await readCalls({ file: 'calls.jsonl', state: world.state, },);
+          expect(hostCalls.some(function picture(line,) {
+            return line.includes('screendump') && line.includes('timeout-screen.ppm');
+          },),).toBe(true,);
+        },);
       },
     },),
   ],
