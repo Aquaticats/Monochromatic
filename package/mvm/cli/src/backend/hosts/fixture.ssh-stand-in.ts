@@ -1305,7 +1305,7 @@ function standInGuestFile(guestPath: string,): string {
 
  @param lookupFolder - folder named by the state line
 
- @returns matching machine, when one stands
+ @returns matching machines, empty when none stands
  */
 function findStateMachine({
   vms,
@@ -1315,18 +1315,12 @@ function findStateMachine({
   readonly vms: readonly StandInHyperVVM[];
   readonly lookupId: string;
   readonly lookupFolder: string;
-},) {
-  if (lookupId !== '') {
-    /**
-     Machine named by identifier.
-     */
-    const byId = vms.find(function matchedById(entry,) {
+},): readonly StandInHyperVVM[] {
+  if (lookupId !== '')
+    return vms.filter(function matchedById(entry,) {
       return entry.id === lookupId;
     },);
-    if (byId !== undefined)
-      return byId;
-  }
-  return vms.find(function matchedByFolder(entry,) {
+  return vms.filter(function matchedByFolder(entry,) {
     return (entry.folder === lookupFolder)
       || entry.folder
         .startsWith(`${lookupFolder}\\`,);
@@ -2181,11 +2175,15 @@ async function runPowerShellScript({
         /**
          Matching machine.
          */
-        const vm = findStateMachine({
+        const matches = findStateMachine({
           vms,
           lookupId,
           lookupFolder,
         },);
+        /**
+         Matching machine, when one stands.
+         */
+        const vm = matches[0];
         stdout += (vm === undefined)
           ? `STATE ${attempt} ended\n`
           : `STATE ${attempt} ${vm.state}\n`;
