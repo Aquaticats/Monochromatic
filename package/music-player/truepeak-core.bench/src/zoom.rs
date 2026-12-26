@@ -178,7 +178,11 @@ pub struct ZoomMeasures {
 pub enum MarginRule {
     /// One margin for every row,
     /// in dB.
-    Fixed(f64),
+    Fixed(
+        /// The margin that every row gets,
+        /// in dB.
+        f64,
+    ),
     /// A split margin:
     /// `safe_db` for safe provenance and `hot_db` for the rest.
     Provenance {
@@ -191,6 +195,16 @@ pub enum MarginRule {
     },
 }
 
+/// What:
+///     `impl MarginRule` holds the functions that belong to the rule,
+///     like the methods of a TS class.
+/// Why:
+///     Asking the rule itself for a row's margin keeps the two cases in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class MarginRule { marginFor(row: ZoomRow): number {} }
+/// ```
 impl MarginRule {
     /// Pick the margin for one row by matching the rule variant.
     fn margin_for(
