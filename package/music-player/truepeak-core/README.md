@@ -66,9 +66,21 @@ creates a new file under a temporary name and renames it to an unused final name
 and deletes a file;
 `AppFolder` keeps notes and the writer number in the app's own folder.
 Desktop implements them on real paths in `desktop-app/src/music_folder_library_service.rs`,
-and Android can implement them from its folder grant and file descriptors.
+and Android implements them from its folder grant and file descriptors.
+**Written by Claude:**
+`CacheFolder::open_for_read` and `CacheFolder::open_for_append` hand back the one opened record-file handle,
+the shared logic drops it at the end of that read or write and keeps none for the folder's life,
+so one Android append of levels opens its file once and closes it once.
 The record format reads and writes through `appended_records::RecordFile`,
 which a real `std::fs::File` and the in-memory test folder both implement.
+Facts writes while measuring wait at least `MIN_WAIT_BETWEEN_WRITES`,
+half a minute,
+between two writes;
+the end of a measuring run,
+a folder switch,
+a quit and more than `WRITE_AFTER_WAITING_LEVELS` waiting levels write at once,
+and the listening-state file always writes at once,
+including when playback pauses or the app leaves the front.
 
 
 The crate ships no classifier.

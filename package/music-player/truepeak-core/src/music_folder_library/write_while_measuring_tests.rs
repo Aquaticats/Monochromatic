@@ -19,6 +19,7 @@ use super::super::test_folder::{
     InMemoryCache,
 };
 use super::super::when_a_write_is_due::{
+    MIN_WAIT_BETWEEN_WRITES,
     WAIT_AFTER_A_FAILED_WRITE,
     WRITE_AFTER_WAITING_LEVELS,
     wait_between_writes,
@@ -104,14 +105,20 @@ fn pass(
 }
 
 #[test]
-fn the_wait_grows_with_the_file_as_the_plan_says() {
-    for (songs, seconds) in [(1_000, 2), (10_000, 21), (100_000, 216), (1_000_000, 2168)] {
+fn the_wait_grows_with_the_file_and_never_falls_below_half_a_minute() {
+    for (songs, seconds) in [
+        (1_000, 30),
+        (10_000, 30),
+        (100_000, 216),
+        (1_000_000, 2168),
+    ] {
         assert_eq!(
             wait_between_writes(songs * BYTES_A_SONG).as_secs(),
             seconds,
             "{songs} songs"
         );
     }
+    assert_eq!(wait_between_writes(0), MIN_WAIT_BETWEEN_WRITES);
 }
 
 #[test]
@@ -258,7 +265,12 @@ fn a_measured_level_is_written_at_once_after_a_rest_and_the_next_after_the_wait(
     );
     measure(&mut library, 2, 0.25);
     assert!(library.flush_facts_if_due().is_none(), "no time has passed");
-    pass(&passed, Duration::from_secs(10));
+    pass(&passed, MIN_WAIT_BETWEEN_WRITES - Duration::from_millis(1));
+    assert!(
+        library.flush_facts_if_due().is_none(),
+        "the half minute has not passed"
+    );
+    pass(&passed, Duration::from_millis(1));
     let written = library.flush_facts_if_due().expect("due after the wait");
     assert_eq!(written.written.len(), 1);
     assert!(library.flush_facts_if_due().is_none(), "nothing waits");
@@ -275,7 +287,7 @@ fn a_forced_write_starts_the_wait_too_and_a_refused_one_makes_it_long() {
         library.flush_facts_if_due().is_none(),
         "the walk's write has just ended"
     );
-    pass(&passed, Duration::from_secs(10));
+    pass(&passed, MIN_WAIT_BETWEEN_WRITES);
     cache.fail_once(Fault::PendingNoteWrite);
     app.fail_once(Fault::PendingNoteWrite);
     let refused = library.flush_facts_if_due().expect("due");
@@ -310,7 +322,7 @@ fn a_file_written_anew_waits_as_one_added_to() {
             library.flush_facts_if_due().is_none(),
             "no time has passed, round {round}"
         );
-        pass(&passed, Duration::from_secs(10));
+        pass(&passed, MIN_WAIT_BETWEEN_WRITES);
         assert!(library.flush_facts_if_due().expect("due").failure.is_none());
         names.extend(cache.names());
     }
