@@ -347,14 +347,7 @@ export function tasksJobsRun({
       ].map(function addressOfName(task: string,): string {
         return `//${folder}:${task}`;
       },);
-      return [
-        ...started,
-        ...inspectTaskAddressesOf({
-          folder,
-          buildText: buildTexts.get(folder,) ?? '',
-          isListed,
-        },),
-      ];
+      return started;
     },);
   /**
    The targets reached so far.
