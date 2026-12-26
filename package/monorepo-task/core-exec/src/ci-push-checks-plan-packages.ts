@@ -206,6 +206,7 @@ export function packagePlannerOf({
   textsAt,
   rootImpactReaders,
   jobFilesReaders,
+  buildTextOf,
 }: {
   readonly id: string;
   readonly record: RecordState;
@@ -226,6 +227,7 @@ export function packagePlannerOf({
   readonly textsAt?: CommitTextsReader;
   readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
+  readonly buildTextOf?: (folder: string,) => string;
 },): Absence<PackagePlanner> {
   /**
    This check's reader of the root `BUILD`, when it reads that file by its content.
@@ -330,9 +332,11 @@ export function packagePlannerOf({
       decision: async function decideLintOfRust(): Promise<PackageDecision> {
         return await decideRustLintCheck({
           ...run,
+          ...jobFiles,
           cargoFolders,
           headCommit,
           textAt,
+          ...(buildTextOf === undefined ? {} : { buildTextOf, }),
         },);
       },
       matrixOf: rustLintShardMatrixOf,
@@ -356,6 +360,7 @@ export function packagePlannerOf({
       decision: async function decideCrateTests(): Promise<PackageDecision> {
         return await decideRustTestsCheck({
           ...run,
+          ...jobFiles,
           testable: crates,
           headCommit,
           textAt,

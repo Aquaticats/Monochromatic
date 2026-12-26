@@ -37,6 +37,12 @@ import {
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
+import {
+  sampleRustLintCratesOf,
+  withCrateSampleOf,
+} from './ci-push-checks-rust-sample.ts';
+import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import type { TestRunSample, } from './ci-push-checks-package-tests-sample.ts';
 import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import {
   toolLockChangeMovesRows,
@@ -74,10 +80,7 @@ const TOOL_LOCK_PATH = 'chromapm.lock.json';
  The rows of the tool lock that decide what a lint says: the Rust toolchain, whose Clippy and rustfmt change with it, and
  the Zig that builds a crate's native library before Clippy reads it.
  */
-const TOOLS_THAT_LINT_RUST: readonly string[] = [
-  'rust',
-  'zig',
-];
+const TOOLS_THAT_LINT_RUST: readonly string[] = ['rust', 'zig',];
 
 /**
  The crates this check leaves to another check, with the reason for each. A crate that only fails is never here: it stays
@@ -91,23 +94,12 @@ export const RUST_LINT_LEFT_OUT_CRATES: Readonly<Record<string, string>> = {
 /**
  The manifest and lock of a crate, whose change reaches the crates depending on it, as a change to its sources does.
  */
-const SOURCE_AND_MANIFEST_NAMES: ReadonlySet<string> = new Set([
-  'Cargo.toml',
-  'Cargo.lock',
-],);
+const SOURCE_AND_MANIFEST_NAMES: ReadonlySet<string> = new Set(['Cargo.toml', 'Cargo.lock',],);
 
 /**
  The files that configure how a crate's own lint reads it and reach no other crate.
  */
-const CRATE_SETTING_NAMES: ReadonlySet<string> = new Set([
-  'BUILD',
-  'clippy.toml',
-  '.clippy.toml',
-  'rustfmt.toml',
-  '.rustfmt.toml',
-  'rust-toolchain',
-  'rust-toolchain.toml',
-],);
+const CRATE_SETTING_NAMES: ReadonlySet<string> = new Set(['BUILD', 'clippy.toml', '.clippy.toml', 'rustfmt.toml', '.rustfmt.toml', 'rust-toolchain', 'rust-toolchain.toml',],);
 
 //endregion Constants
 
@@ -126,10 +118,7 @@ const CRATE_SETTING_NAMES: ReadonlySet<string> = new Set([
  ```
  */
 export function isRustLintCrateFolder(folder: string,): boolean {
-  return isRustCrateFolder(folder,) && (!Object.hasOwn(
-    RUST_LINT_LEFT_OUT_CRATES,
-    folder,
-  ));
+  return isRustCrateFolder(folder,) && (!Object.hasOwn(RUST_LINT_LEFT_OUT_CRATES, folder,));
 }
 
 /**
@@ -209,15 +198,11 @@ function clippyExcusesByFolder(text: string,): ReadonlyMap<string, string> {
    */
   const entries = new Map<string, string>();
   if (text === '') return entries;
-  for (const excuse of excuseListOf({ text, },)
-    .excuses) {
+  for (const excuse of excuseListOf({ text, },).excuses) {
     if (!OTHER_SYSTEMS.some(function isKind(system,): boolean {
       return system.excuseKind === excuse.kind;
     },)) continue;
-    entries.set(
-      excuse.folder,
-      `${entries.get(excuse.folder,) ?? ''}${excuse.kind}: ${excuse.why}\n`,
-    );
+    entries.set(excuse.folder, `${entries.get(excuse.folder,) ?? ''}${excuse.kind}: ${excuse.why}\n`,);
   }
   return entries;
 }
@@ -255,10 +240,7 @@ function foldersWithChangedClippyExcuses({
    The entries at the end.
    */
   const current = clippyExcusesByFolder(after,);
-  return [...new Set([
-    ...old.keys(),
-    ...current.keys(),
-  ],),].filter(function differs(folder,): boolean {
+  return [...new Set([...old.keys(), ...current.keys(),],),].filter(function differs(folder,): boolean {
     return old.get(folder,) !== current.get(folder,);
   },);
 }
@@ -305,12 +287,7 @@ export async function selectRustLintCrates({
   readonly textAt: ToolLockReader;
   readonly listChanges?: PackageListChanges;
 },): Promise<PackageSelection> {
-  if (changed.start === WHOLE_TREE_START) {
-    return {
-      all: true,
-      packages: [],
-    };
-  }
+  if (changed.start === WHOLE_TREE_START) return { all: true, packages: [], };
   /**
    The changed paths this check ignores, version-only manifests and changelogs.
    */
@@ -473,6 +450,8 @@ export async function decideRustLintCheck({
   cargoFolders,
   headCommit,
   textAt,
+  jobFilesFrom,
+  buildTextOf,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -482,6 +461,8 @@ export async function decideRustLintCheck({
   readonly cargoFolders: ReadonlySet<string>;
   readonly headCommit: string;
   readonly textAt: ToolLockReader;
+  readonly jobFilesFrom?: JobFilesReader;
+  readonly buildTextOf?: (folder: string,) => string;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -514,7 +495,7 @@ export async function decideRustLintCheck({
           headCommit,
           textAt,
         },);
-        return await selectRustLintCrates({
+        const base = await selectRustLintCrates({
           changed,
           redPackages,
           graph,
@@ -522,6 +503,23 @@ export async function decideRustLintCheck({
           headCommit,
           textAt,
           listChanges,
+        },);
+        return await withCrateSampleOf({
+          base,
+          changed,
+          crates: rustLintCratesOf({ cargoFolders, },),
+          checkId: RUST_LINT_CHECK_ID,
+          headCommit,
+          textAt,
+          runs: 'the Rust lint check',
+          sharedPatterns: RUST_LINT_SHARED_INPUT_PATTERNS,
+          sampleOf: function sampleOf(): TestRunSample {
+            return sampleRustLintCratesOf({
+              folders: rustLintCratesOf({ cargoFolders, },),
+              ...(buildTextOf === undefined ? {} : { buildTextOf, }),
+            },);
+          },
+          ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
         },);
       },
     },

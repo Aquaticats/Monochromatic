@@ -16,6 +16,8 @@ import { buildTargetNamesOf, } from './ci-push-checks-browser-tests-suite-needs.
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
+import { RUST_LINT_CHECK_ID, } from './ci-push-checks-rust-lint-check.ts';
+import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import {
   jobProgramFilesOf,
@@ -98,6 +100,14 @@ export function jobFilesReadersOf({
     [
       CLOSURE_RUST_CHECK_ID,
       readerOf({ job: CLOSURE_RUST_CHECK_ID, },),
+    ],
+    [
+      RUST_LINT_CHECK_ID,
+      readerOf({ job: RUST_LINT_CHECK_ID, },),
+    ],
+    [
+      RUST_TESTS_CHECK_ID,
+      readerOf({ job: RUST_TESTS_CHECK_ID, },),
     ],
     [
       OXLINT_PACKAGES_CHECK_ID,

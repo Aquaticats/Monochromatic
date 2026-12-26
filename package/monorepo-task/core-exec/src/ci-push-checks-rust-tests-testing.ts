@@ -23,6 +23,7 @@ export { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
 export { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 export { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
+export { sampleRustTestsCratesOf, } from './ci-push-checks-rust-sample.ts';
 export {
   rustTestsShardFoldersOf,
   rustTestsShardMatrixOf,

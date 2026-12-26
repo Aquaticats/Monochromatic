@@ -428,10 +428,6 @@ await describe({
               checksAll,
             ]) {
               expect(selectsAll({
-                path: JOB_PROGRAM,
-                jobFiles: [JOB_PROGRAM,],
-              },),).toBe(true,);
-              expect(selectsAll({
                 path: RELEASE_PROGRAM,
                 jobFiles: [JOB_PROGRAM,],
               },),).toBe(false,);
@@ -441,6 +437,22 @@ await describe({
                 jobFiles: [JOB_PROGRAM,],
               },),).toBe(true,);
             }
+            expect(lintsAll({ path: JOB_PROGRAM, jobFiles: [JOB_PROGRAM,], },),).toBe(true,);
+            expect(checksAll({ path: JOB_PROGRAM, jobFiles: [JOB_PROGRAM,], },),).toBe(false,);
+            expect(selectClosurePackages({
+              changed: rangeOf({ paths: [JOB_PROGRAM,], },),
+              graph: {
+                folderOfName: new Map(),
+                declares: new Map(),
+              },
+              cargoFolders: new Set(['package/a/core',],),
+              redPackages: [],
+              jobFiles: [JOB_PROGRAM,],
+            },),).toStrictEqual({
+              all: false,
+              packages: ['package/a/core',],
+              note: `a program that runs the closure check changed: ${JOB_PROGRAM}; the sample adds 1 crate(s)`,
+            },);
           },
         },),
         it({
@@ -554,7 +566,7 @@ await describe({
           },
         },),
         it({
-          name: 'selects every package for a changed judging program of the other checks, and core-exec and the sample for package-tests',
+          name: 'selects the sample for a changed judging program of the Rust checks, everything for Oxlint, and core-exec and the sample for package-tests',
           fn: async () => {
             /**
              One judging program of each check.
@@ -592,13 +604,16 @@ await describe({
               // oxlint-disable-next-line eslint/no-await-in-loop -- each check is its own case, and one at a time keeps a failure readable
               const jobFiles = await jobFilesOfCheck(id,);
               if (id === 'closure-rust') {
-                expect(selectClosurePackages({
+                const sampled = selectClosurePackages({
                   changed: rangeOf({ paths: [program,], },),
                   graph,
                   cargoFolders: new Set(['package/a/core',],),
                   redPackages: [],
                   jobFiles,
-                },).all,).toBe(true,);
+                },);
+                expect(sampled.all,).toBe(false,);
+                expect(sampled.packages,).toStrictEqual(['package/a/core',],);
+                expect(sampled.note,).toContain(program,);
                 expect(selectClosurePackages({
                   changed: rangeOf({ paths: [readOut,], },),
                   graph,

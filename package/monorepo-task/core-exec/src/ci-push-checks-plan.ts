@@ -210,6 +210,10 @@ export type PlanInput = {
    check without one keeps the whole folder.
    */
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
+  /**
+   Reads one folder's `BUILD` file, the root's under the empty folder.
+   */
+  readonly buildTextOf?: (folder: string,) => string;
 };
 
 /**
@@ -358,6 +362,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ...(input.textsAt === undefined ? {} : { textsAt: input.textsAt, }),
       ...(input.rootImpactReaders === undefined ? {} : { rootImpactReaders: input.rootImpactReaders, }),
       ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
+      ...(input.buildTextOf === undefined ? {} : { buildTextOf: input.buildTextOf, }),
     },);
     if (planner.present) {
       /**

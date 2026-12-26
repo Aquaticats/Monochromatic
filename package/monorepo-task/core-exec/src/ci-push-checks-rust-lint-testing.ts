@@ -60,6 +60,7 @@ export {
   summaryLinesOfLint,
   type CrateLintOutcome,
 } from './ci-push-checks-rust-lint-job-run.ts';
+export { sampleRustLintCratesOf, } from './ci-push-checks-rust-sample.ts';
 export {
   RUST_LINT_SETUP_MILLISECONDS,
   RUST_LINT_SHARD_TARGET_MILLISECONDS,

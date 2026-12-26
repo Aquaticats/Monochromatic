@@ -37,6 +37,9 @@ import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
+import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import type { TestRunSample, } from './ci-push-checks-package-tests-sample.ts';
+import { sampleRustTestsCratesOf, withCrateSampleOf, } from './ci-push-checks-rust-sample.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -54,10 +57,7 @@ export const RUST_TESTS_CHECK_ID = 'rust-tests';
  The files whose change selects every crate: Cargo's repository settings and the settings of the program that starts the
  tests. A lint or format setting changes no test.
  */
-export const RUST_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
-  '.cargo/',
-  'pants.toml',
-];
+export const RUST_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = ['.cargo/', 'pants.toml', '.github/actions/rust-toolchain-setup/', 'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',];
 
 /**
  The tool lock's rows every crate's tests run with: the compiler, the test runner and the program that starts them.
@@ -377,6 +377,7 @@ export async function decideRustTestsCheck({
   testable,
   headCommit,
   textAt,
+  jobFilesFrom,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -385,6 +386,7 @@ export async function decideRustTestsCheck({
   readonly testable: TestableCrates;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly jobFilesFrom?: JobFilesReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -414,12 +416,26 @@ export async function decideRustTestsCheck({
         readonly changed: ChangedPaths;
         readonly redPackages: readonly string[];
       },): Promise<PackageSelection> {
-        return await selectTestedCrates({
+        const base = await selectTestedCrates({
           changed,
           redPackages,
           testable,
           headCommit,
           textAt,
+        },);
+        return await withCrateSampleOf({
+          base,
+          changed,
+          crates: orderedFoldersOf(testable.tested.keys(),),
+          checkId: RUST_TESTS_CHECK_ID,
+          headCommit,
+          textAt,
+          runs: 'the Rust tests',
+          sharedPatterns: RUST_TESTS_SHARED_INPUT_PATTERNS,
+          sampleOf: function sampleOf(): TestRunSample {
+            return sampleRustTestsCratesOf({ tested: testable.tested, },);
+          },
+          ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
         },);
       },
     },
