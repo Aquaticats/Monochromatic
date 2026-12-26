@@ -272,15 +272,17 @@ export async function changedFoldersOfListTexts({
 }
 
 /**
- One configuration's blocks as canonical JSON text.
+ One configuration's blocks as canonical JSON text, or only what each block says about one rule.
 
  @param text - the configuration's text
 
- @returns each block as JSON text
+ @param rule - the rule whose blocks and settings count, left out to read every block whole
+
+ @returns each relevant block as JSON text
 
  @throws TypeError when the text is not an array of objects
  */
-function blocksOfText(text: string,): readonly string[] {
+function blocksOfText(text: string, rule?: string,): readonly string[] {
   /**
    The parsed blocks.
    */
@@ -288,8 +290,31 @@ function blocksOfText(text: string,): readonly string[] {
   if (!Array.isArray(parsed,)) throw new TypeError('the configuration is not an array of blocks',);
   return parsed.map(function textOfBlock(block: unknown,): string {
     if (!isPlainObject(block,)) throw new TypeError('a block is not an object',);
-    return JSON.stringify(block,);
-  },);
+    if (rule === undefined) return JSON.stringify(block,);
+    /**
+     The block's files, ignores and rules.
+     */
+    const {
+      files,
+      ignores,
+      rules,
+    } = block;
+    if (rules === undefined) return JSON.stringify(block,);
+    if (!isPlainObject(rules,)) throw new TypeError('a block rules is not an object',);
+    /**
+     The settings of the rule in this block.
+     */
+    const ruleSettings = rules[rule];
+    if (ruleSettings === undefined) return '';
+    return JSON.stringify({
+      files,
+      ignores,
+      rules: { [rule]: ruleSettings, },
+    },);
+  },)
+    .filter(function isRelevant(block: string,): boolean {
+      return block !== '';
+    },);
 }
 
 /**
@@ -323,6 +348,8 @@ function filesOfBlock(block: string,): readonly unknown[] {
 
  @param after - the configuration at the commit under test
 
+ @param rule - the one rule whose settings count, left out to read every block whole
+
  @returns each folder once, or nothing when a version cannot be read or a changed block names no package
 
  @example
@@ -333,22 +360,21 @@ function filesOfBlock(block: string,): readonly unknown[] {
 export function changedFoldersOfLinterConfigTexts({
   before,
   after,
+  rule,
 }: {
   readonly before: string;
   readonly after: string;
+  readonly rule?: string;
 },): Absence<readonly string[]> {
   try {
     /**
-     The changed blocks.
-     */
-    /**
      The blocks at the start of the range.
      */
-    const earlier = new Set(blocksOfText(before,),);
+    const earlier = new Set(blocksOfText(before, rule,),);
     /**
      The blocks at the commit under test.
      */
-    const later = new Set(blocksOfText(after,),);
+    const later = new Set(blocksOfText(after, rule,),);
     /**
      The blocks only one version holds.
      */

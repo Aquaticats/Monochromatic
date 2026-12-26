@@ -35,9 +35,14 @@ import {
   type RootBuildImpact,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import {
+  allClosurePackages,
+  decideClosureRustCheck,
+} from '../dist/final/node/ci-push-checks-closure-testing.mjs';
+import {
   decideRustLintCheck,
   rustLintCratesOf,
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
+import closureRange from './ci-push-checks-closure-configuration-range/fixture.json' with { type: 'json', };
 import prRange from './ci-push-checks-pull-request-7314-range/fixture.json' with { type: 'json', };
 import rustLintRange from './ci-push-checks-rust-lint-recorded-range/fixture.json' with { type: 'json', };
 
@@ -756,6 +761,102 @@ await describe({
             }
             expect(decisions.get('lint',)
               ?.run,).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the recorded range of run 51918901939',
+      children: [
+        it({
+          name: 'closure-rust ignores a renamed layout block and reads only what the configuration says about its rule',
+          fn: async () => {
+            /**
+             Every crate this checkout holds.
+             */
+            const cargoFolders = cargoFoldersOfCheckout();
+            /**
+             The linter configuration path.
+             */
+            const path = LINTER_CONFIG;
+            /**
+             The job files of the closure check, none of which the range changed.
+             */
+            const jobFilesFrom = async function jobFiles(): Promise<readonly string[]> {
+              return ['package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts',];
+            };
+            /**
+             What the check decides for the recorded range.
+             */
+            const decision = await decideClosureRustCheck({
+              record: {
+                kind: 'found',
+                commit: closureRange.start,
+                state: 'state=0',
+                observedAt: new Date(0,),
+              },
+              kind: 'push-main',
+              requestChanged: {
+                start: '',
+                paths: new Set(),
+              },
+              changedPathsFrom: async function changed() {
+                return {
+                  start: closureRange.start,
+                  paths: new Set(closureRange.paths,),
+                };
+              },
+              graph: NO_GRAPH,
+              cargoFolders,
+              headCommit: closureRange.head,
+              jobFilesFrom,
+              textAt: async function textAt({ commit, path: asked, },): Promise<string> {
+                if (asked !== path) return '';
+                return commit === closureRange.start ? closureRange.config.before : closureRange.config.after;
+              },
+            },);
+            /**
+             The selected crate folders.
+             */
+            const selected = decision.packages.split(' ',)
+              .filter(function isFolder(folder: string,): boolean {
+                return folder !== '';
+              },);
+            expect(selected,).not.toContain('package/system-monitor/core-rust',);
+            expect(selected,).toContain('package/file-enforcer/core-rust',);
+            expect(decision.packages,).not.toBe(allClosurePackages({ cargoFolders, },)
+              .join(' ',),);
+            /**
+             The configuration renamed alone.
+             */
+            const renamed = await decideClosureRustCheck({
+              record: {
+                kind: 'found',
+                commit: closureRange.start,
+                state: 'state=0',
+                observedAt: new Date(0,),
+              },
+              kind: 'push-main',
+              requestChanged: {
+                start: '',
+                paths: new Set(),
+              },
+              changedPathsFrom: async function changed() {
+                return {
+                  start: closureRange.start,
+                  paths: new Set([path,],),
+                };
+              },
+              graph: NO_GRAPH,
+              cargoFolders,
+              headCommit: closureRange.head,
+              jobFilesFrom,
+              textAt: async function textAt({ commit, path: asked, },): Promise<string> {
+                if (asked !== path) return '';
+                return commit === closureRange.start ? closureRange.config.before : closureRange.config.after;
+              },
+            },);
+            expect(renamed.run,).toBe(false,);
           },
         },),
       ],

@@ -454,6 +454,9 @@ export function rootImpactReadersOf({
      */
     const place = taskPlaceOf(check);
     if (place.present) {
+      /**
+       The folder and address of the check's own task.
+       */
       const {
         folder: taskFolder,
         address: taskAddress,

@@ -11,6 +11,7 @@ import {
   CLOSURE_RUST_CHECK_ID,
   decodeClosureRecordState,
 } from './ci-push-checks-closure-record-state.ts';
+import { CLOSURE_RULE_CODE, } from './ci-push-checks-closure-packages.ts';
 import { closureToolLockRowsChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
@@ -222,6 +223,7 @@ export async function decideClosureRustCheck({
         start: changed.start,
         headCommit,
         textAt,
+        linterConfigurationRule: CLOSURE_RULE_CODE,
       },),
     };
   }

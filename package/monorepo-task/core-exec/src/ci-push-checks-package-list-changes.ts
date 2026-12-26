@@ -110,6 +110,8 @@ function isReadList(path: string,): boolean {
 
  @param textAt - reads one file at one commit
 
+ @param linterConfigurationRule - the one linter rule whose configuration changes count, left out for every block
+
  @returns the lists that no longer choose every package, and the folders they name
 
  @example
@@ -124,6 +126,7 @@ export async function packageListChangesAmongShared({
   start,
   headCommit,
   textAt,
+  linterConfigurationRule,
 }: {
   readonly paths: readonly string[];
   readonly sharedPatterns: readonly string[];
@@ -131,6 +134,7 @@ export async function packageListChangesAmongShared({
   readonly start: string;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly linterConfigurationRule?: string;
 },): Promise<PackageListChanges> {
   if (start === WHOLE_TREE_START) return {
     readPaths: new Set(),
@@ -183,6 +187,7 @@ export async function packageListChangesAmongShared({
           ? changedFoldersOfLinterConfigTexts({
             before,
             after,
+            ...(linterConfigurationRule === undefined ? {} : { rule: linterConfigurationRule, }),
           },)
           : await changedFoldersOfListTexts({
             before,
