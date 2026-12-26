@@ -2722,14 +2722,30 @@ A crate's window test runs in the Rust tests check instead.
 #### What a push selects
 
 - The packages whose files changed,
-  and every package that depends on one of them,
-  directly or through others,
-  through the manifests,
-  through a task one of its targets runs first,
-  or through a relative path its `tsconfig.json` names in another package.
-  The last is how a package with relative imports of another package's source is reached:
-  the compiler refuses such a file unless an `include` or `files` entry names it.
-- Every package whose test or type check declares that it reads a changed file:
+  and every package that imports a changed file,
+  directly or through other files,
+  in the file import graph of the commit.
+  That graph follows relative paths,
+  workspace package names through each manifest's `exports` with the `/ts` subpath and its subpaths,
+  each manifest's `imports` map,
+  and imports with `type: 'text'` (`src/ci-push-checks-package-tests-import-graph.ts`).
+  A changed package itself is always selected,
+  also when only a test file or a text file changed in it.
+  What the graph cannot see is kept by declared edges:
+  a task a target runs first in a `BUILD` file,
+  a relative path a `tsconfig.json` names in another package,
+  a built file or a program started by its path,
+  and a file a target or the root `BUILD`'s `external_inputs_package_<path with / as _>` target declares it reads.
+  Those edges select the packages whose tasks,
+  tests or type checks read the reached package or file.
+  One package's selection falls back to the present rule,
+  its users through the manifests and task and tsconfig edges,
+  when its files hold an import the graph cannot resolve,
+  a file it cannot parse,
+  a manifest it cannot read,
+  or a changed `package.json` whose `exports`,
+  dependencies or `scripts` changed (`src/ci-push-checks-package-tests-import-selection.ts`).
+- Every package whose test or type check declares that it reads a changed file,
   the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
   and the `sources` and `workspace_invalidation_sources` of those targets and of every target they run after,
   beyond what the root `BUILD`'s `sandbox_root_inputs` and `sandbox_tools` give every test.
