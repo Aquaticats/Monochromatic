@@ -130,7 +130,8 @@ export async function gcloudQuotaWaitHolders({
       /**
        Machine name without mvm's prefix.
        */
-      const unprefixed = machine.fullName.slice(VM_PREFIX.length,);
+      const unprefixed = machine.fullName
+        .slice(VM_PREFIX.length,);
       if (unprefixed.startsWith(callerPrefix,))
         callerVcpus += type.vcpus;
     }
@@ -303,19 +304,18 @@ export function gcloudQuotaAcceptedLine({
  sayGcloudQuotaAccepted({ fullName: 'mvm-dev', model: 'SPOT', quotaWait, rl, zone: 'us-central1-a' });
  ```
  */
-export function sayGcloudQuotaAccepted({
-  fullName,
-  model,
-  quotaWait,
-  rl,
-  zone,
-}: {
-  readonly fullName: string;
-  readonly model: string;
-  readonly quotaWait: { readonly told: boolean; readonly tries?: number; };
-  readonly rl: { readonly info: (message: string,) => void; };
-  readonly zone: string;
-},): void {
+export function sayGcloudQuotaAccepted(
+  fullName: string,
+  model: string,
+  quotaWait: {
+    readonly told: boolean;
+    readonly tries?: number;
+  },
+  rl: {
+    readonly info: (message: string,) => void;
+  },
+  zone: string,
+): void {
   if (quotaWait.told) {
     rl.info(gcloudQuotaAcceptedLine({
       fullName,
@@ -343,27 +343,32 @@ export function sayGcloudQuotaAccepted({
  sayGcloudRunCommitQuotaAccepted({ option, quotaWait, rl, setup });
  ```
  */
-export function sayGcloudRunCommitQuotaAccepted({
-  option,
-  quotaWait,
-  rl,
-  setup,
-}: {
-  readonly option: {
-    readonly attempt: { readonly zone: string; };
+export function sayGcloudRunCommitQuotaAccepted(
+  option: {
+    readonly attempt: {
+      readonly zone: string;
+    };
     readonly model: string;
-  };
-  readonly quotaWait: { readonly told: boolean; readonly tries?: number; };
-  readonly rl: { readonly info: (message: string,) => void; };
-  readonly setup: { readonly fullName: string; };
-},): void {
-  sayGcloudQuotaAccepted({
-    fullName: setup.fullName,
-    model: option.model,
+  },
+  quotaWait: {
+    readonly told: boolean;
+    readonly tries?: number;
+  },
+  rl: {
+    readonly info: (message: string,) => void;
+  },
+  setup: {
+    readonly fullName: string;
+  },
+): void {
+  sayGcloudQuotaAccepted(
+    setup.fullName,
+    option.model,
     quotaWait,
     rl,
-    zone: option.attempt.zone,
-  },);
+    option.attempt
+      .zone,
+  );
 }
 
 //endregion Holder counts and lines

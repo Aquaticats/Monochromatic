@@ -240,13 +240,7 @@ export async function tryGcloudCreateOption({
           },),
         },);
       }
-      sayGcloudQuotaAccepted({
-        fullName,
-        model,
-        quotaWait,
-        rl,
-        zone: attempt.zone,
-      },);
+      sayGcloudQuotaAccepted(fullName, model, quotaWait, rl, attempt.zone,);
       return {
         kind: 'made',
         line,

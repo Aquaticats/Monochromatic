@@ -238,7 +238,7 @@ export async function tryGcloudRunCommitOption({
           message: `Google Cloud answered the create of ${setup.fullName} unreadably: ${read.problem}`,
         },);
       }
-      sayGcloudRunCommitQuotaAccepted({ option, quotaWait, rl, setup, },);
+      sayGcloudRunCommitQuotaAccepted(option, quotaWait, rl, setup,);
       return {
         kind: 'made',
         line,

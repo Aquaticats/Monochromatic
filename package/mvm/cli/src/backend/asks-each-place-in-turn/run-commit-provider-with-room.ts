@@ -25,7 +25,10 @@ import {
   type QuotaWaitReportState,
 } from '../quota-wait-report.ts';
 import type { VmInfo, } from '../../list.ts';
-import { isProviderName, type ProviderName, } from '../provider-records.ts';
+import {
+  isProviderName,
+  type ProviderName,
+} from '../provider-records.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import type { RunCommitLockHolder, } from '../run-commit/run-commit-locks.ts';
 import { askOffers, } from './run-commit-offer-pass.ts';
@@ -147,10 +150,15 @@ export async function attemptWithRoom({
       .map(function providerOf(attempt,) {
         return attempt.provider;
       },)
-      .filter(isProviderName,)
+      .filter(function isKnownProvider(provider: string,): provider is ProviderName {
+        return isProviderName(provider,);
+      },)
       .filter(function inACloud(provider,) {
         return !WORKSTATION_PROVIDERS.has(provider,);
       },);
+    /**
+     Cloud providers this wait asks, without duplicates.
+     */
     const providers: ProviderName[] = [...new Set(providerNames,),];
     /**
      One holder part per provider, known or unknown.
@@ -187,16 +195,24 @@ export async function attemptWithRoom({
         continue;
       }
       for (const row of rows) {
-        if (row.state
-          .toLowerCase() !== 'running')
+        /**
+         Lower-cased state the provider's listing gave this machine.
+         */
+        const rowState = row.state
+          .toLowerCase();
+        if (rowState !== 'running')
           continue;
         if (row.vcpus === undefined) {
           unknown = `the processor count of ${row.name} is not known because the ${provider} listing names none`;
           break;
         }
         mvmVcpus += row.vcpus;
-        if (row.name.startsWith(callerPrefix,)
-          || row.name.startsWith(`mvm-${callerPrefix}`,))
+        /**
+         Unprefixed machine name the listing gave.
+         */
+        const name = row.name;
+        if (name.startsWith(callerPrefix,)
+          || name.startsWith(`mvm-${callerPrefix}`,))
           callerVcpus += row.vcpus;
       }
       parts.push((unknown === '')
@@ -335,16 +351,20 @@ export async function attemptWithRoom({
         { cause: pass.lastError, },
       );
     }
+    /**
+     Report state of this wait, shared with the other passes.
+     */
+    const report = state.report;
     if (!askingAgain) {
       state.waitingSince = Date.now();
-      state.report.startedAt = state.waitingSince;
+      report.startedAt = state.waitingSince;
       if (quotaWaitSeconds !== undefined) {
-        state.report.deadlineAt = state.waitingSince
+        report.deadlineAt = state.waitingSince
           + (quotaWaitSeconds * MILLISECONDS_PER_SECOND);
       }
-      state.report.told = true;
+      report.told = true;
     }
-    state.report.tries = (state.report.tries ?? 0)
+    report.tries = (report.tries ?? 0)
       + 1;
     /**
      Processors the first offer's create asks for, when it named any.
@@ -372,7 +392,7 @@ export async function attemptWithRoom({
         return await readHolders(callerPrefixOf(firstNamed,),);
       },
       rl,
-      state: state.report,
+      state: report,
     },);
     // The record kept for the owner holds the name a next create claims.
     for (const offer of state.offers) {

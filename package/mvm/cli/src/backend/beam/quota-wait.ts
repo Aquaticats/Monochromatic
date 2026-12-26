@@ -146,7 +146,8 @@ export async function beamQuotaWaitHolders(name: string,): Promise<QuotaWaitHold
       /**
        Machine name without mvm's prefix.
        */
-      const unprefixed = machine.fullName.slice(VM_PREFIX.length,);
+      const unprefixed = machine.fullName
+        .slice(VM_PREFIX.length,);
       if (unprefixed.startsWith(callerPrefix,))
         callerVcpus += machine.vcpus;
     }
@@ -204,6 +205,37 @@ export function accountQuotaAcceptedLine({
    */
   const counted = (tries === undefined) ? '' : `: ${String(tries,)} ${(tries === 1) ? 'try was' : 'tries were'} refused`;
   return `Beam accepted ${fullName} after waiting for room${counted}; it is made on the ${tier} tier now`;
+}
+
+/**
+ Logs the accepted line of a Beam create when a wait for room preceded the
+ accepted request.
+
+ @param fullName - full machine name Beam knows the machine by
+
+ @param tier - tier that accepted the request
+
+ @param quotaWait - what the wait has done so far
+
+ @param rl - logger the line prints through
+
+ @example
+ ```ts
+ logAccountQuotaAccepted('mvm-dev', 'spot', quotaWait, rl);
+ ```
+ */
+export function logAccountQuotaAccepted(
+  fullName: string,
+  tier: string,
+  quotaWait: { readonly told: boolean; },
+  rl: { readonly info: (message: string,) => void; },
+): void {
+  if (quotaWait.told) {
+    rl.info(accountQuotaAcceptedLine({
+      fullName,
+      tier,
+    },),);
+  }
 }
 
 //endregion Lines
