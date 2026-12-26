@@ -9,7 +9,7 @@ and scores their nearest pairs with Voyage's rerankers:
 - `duplicate-prose passages` prints every paragraph and list item of at least twelve words as one JSON line.
 - `duplicate-prose embed` leaves a Voyage vector for each passage in one SQLite file.
 - `duplicate-prose score` scores the five nearest neighbours of each passage with `rerank-3-lite`
-  and scores pairs from 0.55 up again with `rerank-2.5` and the plan's instruction.
+  and scores pairs from 0.65 up again with `rerank-2.5` and the plan's instruction.
 
 Reports,
 groups and dismissals are not built yet.
@@ -133,13 +133,16 @@ embedded or scored.
 
 ## Vector database
 
-Everything paid for is kept in one SQLite file at the checkout root:
+Everything paid for is kept in one SQLite file in the main checkout,
+and every worktree of the repository uses that same file:
 
 ```text
-<checkout>/.duplicate-prose.local.dir/index.sqlite
+<main checkout>/.duplicate-prose.local.dir/index.sqlite
 ```
 
-The root is found by walking up from the current folder to the nearest folder holding `.git`.
+The checkout is found by walking up from the current folder to the nearest folder holding `.git`.
+In a linked worktree `.git` is a file that leads to the main checkout.
+A submodule keeps a database of its own.
 The repository's `.gitignore` ignores the folder through the `*.local.*` pattern;
 `git check-ignore -v .duplicate-prose.local.dir/index.sqlite` names `.gitignore` on 2026-12-26.
 SQLite is compiled into the binary,
@@ -223,10 +226,13 @@ Every other pair is sent to `rerank-3-lite` in both directions and averaged:
 - Endpoint:
   `https://api.voyageai.com/v1/rerank`.
 - One passage is `query` and the passages compared with it are `documents`.
-- `truncation` is `false`.
+- `truncation` is `false`,
+  except for a passage longer than the 8000 tokens Voyage's rerankers read of a query:
+  that one is asked with `true`,
+  and its first part decides.
 - Each passed direction is a stored score under `rerank-3-lite` and the empty instruction.
 
-A pair whose average is 0.55 or more
+A pair whose average is 0.65 or more
 (`SECOND_MODEL_THRESHOLD`,
 from the plan)
 is scored again by `rerank-2.5` in both directions and averaged,
@@ -271,11 +277,13 @@ Voyage's limits for one `voyage-4-large` request are 1000 texts and 120000 token
 (`https://docs.voyageai.com/docs/embeddings`,
 read on 2026-12-26).
 Requests are batched under both limits,
-and a refusal as too large is sent again in two halves;
-a single refused text stops with an error.
+and a refusal as too large is sent again in two halves.
+A single text that is refused is asked once more in the shortened form,
+and stops the run with its path and line when even that is refused.
 
 Voyage's limits for one rerank request are 1000 documents and 600000 tokens,
-counted as query tokens times documents plus the tokens of all documents
+counted as query tokens times documents plus the tokens of all documents,
+and 8000 tokens for the query
 (`https://docs.voyageai.com/docs/reranker`,
 read on 2026-12-26).
 Rerank requests are split under both limits,
@@ -353,7 +361,7 @@ The scoring tests cover:
 - a changed text is asked again;
 - the same file and a configured never-compared pair are left out;
 - equal texts cost no request and leave score 1 for both models;
-- only pairs from 0.55 up reach `rerank-2.5`,
+- only pairs from 0.65 up reach `rerank-2.5`,
   with the instruction in front of the query;
 - the process ended in the middle keeps its committed answers and resumes the rest;
 - scores returned in another order are stored by document index;
@@ -361,6 +369,9 @@ The scoring tests cover:
 - a passage without a vector stops with advice to run `duplicate-prose embed`;
 - a version 1 database is upgraded in place and keeps its vectors and cost rows;
 - `--estimate` prints both models' estimates without a key or a schema change;
+- a linked worktree finds the database of its main checkout;
+- a file edited or deleted during the run does not stop it;
+- a passage longer than Voyage reads of a query is shortened and stops nothing;
 - a stored vector takes fewer than twice its width in database bytes;
 - grouping directions into requests grows linearly with the direction count.
 
