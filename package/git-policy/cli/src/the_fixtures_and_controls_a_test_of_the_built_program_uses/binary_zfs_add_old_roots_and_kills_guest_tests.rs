@@ -9,8 +9,7 @@
 //! Why:
 //!  The new order writes a snapshot,
 //!  a clone property and a capture read from a root-owned mount before the proof,
-//!  so the fallback and the resume after a kill are real pool and mount operations
-//!  no unit control can prove.
+//!  so the fallback and the resume after a kill are real pool and mount operations no unit control can prove.
 //!  Every arm runs only inside the throwaway ZFS guest,
 //!  and every other machine prints one SKIP line.
 //!

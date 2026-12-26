@@ -3,10 +3,8 @@
 //!  listing folders beneath the clone root and giving each folder its ZFS identity.
 //! Why:
 //!  A changed or new left-out folder needs its object number,
-//!  generation and mode
-//!  in the list this add writes;
-//!  the mount's inode number is the ZFS object number and the pool answer adds the
-//!  generation and mode,
+//!  generation and mode in the list this add writes;
+//!  the mount's inode number is the ZFS object number and the pool answer adds the generation and mode,
 //!  with a zero generation fallback when the pool cannot be asked.
 //!
 //! In TS you'd write (pseudocode):

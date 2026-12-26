@@ -6,8 +6,7 @@
 //!  and each way a mount is left behind.
 //! Why:
 //!  The real mount needs a ZFS guest's kernel;
-//!  these controls prove every
-//!  decision and each take-away without this machine's `/proc` or `/run`.
+//!  these controls prove every decision and each take-away without this machine's `/proc` or `/run`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

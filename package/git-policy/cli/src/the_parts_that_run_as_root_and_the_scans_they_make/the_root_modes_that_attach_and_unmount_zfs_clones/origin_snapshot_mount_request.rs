@@ -1,23 +1,19 @@
 //! What:
-//!  The durable request of one ZFS worktree add that its origin snapshot
-//!  be mounted read-only at a private path,
+//!  The durable request of one ZFS worktree add that its origin snapshot be mounted read-only at a private path,
 //!  or taken away again:
 //!  its grammar,
 //!  its text,
 //!  its reading and its refusals.
 //! Why:
-//!  The owner chose on 2026-12-25 that a new worktree is checked against the
-//!  frozen copy:
+//!  The owner chose on 2026-12-25 that a new worktree is checked against the frozen copy:
 //!  the snapshot comes first and the notes are read from it
 //!  (`doc/decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md`,
 //!  "A new worktree is checked against the frozen copy").
 //!  The account writes this local user property on the clone dataset;
 //!  ZED's history event reaches the root handler,
-//!  which proves the identity
-//!  from the pool before it mounts anything.
+//!  which proves the identity from the pool before it mounts anything.
 //!  The older intent grammar is untouched,
-//!  so an account half that does not
-//!  write this property sees exactly what it saw before.
+//!  so an account half that does not write this property sees exactly what it saw before.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +46,7 @@ const MAXIMUM_REQUEST_BYTES: usize = 224;
 const MAXIMUM_BIRTH_BYTES: usize = 64;
 
 /// The marker the root handler's `--help` text carries when it knows this request.
-/// An account half checks the installed root file's help for this marker before
-/// it asks for a snapshot mount,
+/// An account half checks the installed root file's help for this marker before it asks for a snapshot mount,
 /// so an older root half gives it words it can act on.
 pub(crate) const ROOT_HELP_MARKER: &str = "origin-snapshot-mount-request";
 

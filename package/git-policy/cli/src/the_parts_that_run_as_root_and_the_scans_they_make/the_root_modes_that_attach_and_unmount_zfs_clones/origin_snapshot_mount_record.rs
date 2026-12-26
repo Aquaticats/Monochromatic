@@ -149,12 +149,10 @@ static WRITE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Write one clone's record whole:
 /// a sibling is filled and renamed over the record,
-/// so a kill or a full `/run` mid-write
-/// leaves the earlier whole record and never a partial one every reader refuses.
+/// so a kill or a full `/run` mid-write leaves the earlier whole record and never a partial one every reader refuses.
 /// The file is readable by root and the owning account alone:
 /// it names the nonce,
-/// so its mode
-/// gives the account read through a named-user ACL entry and everyone else nothing.
+/// so its mode gives the account read through a named-user ACL entry and everyone else nothing.
 pub(super) fn write_record(
     places: &OriginSnapshotMountPlaces,
     record: &OriginSnapshotMountRecord,
