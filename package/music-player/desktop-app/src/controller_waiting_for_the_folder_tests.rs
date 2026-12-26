@@ -540,13 +540,13 @@ fn a_folder_with_nothing_to_compare_opens_as_it_did() {
     let (engine, updates) = engine();
     start(&engine, &before);
     wait_for(&updates, |update| {
-        matches!(
+        return matches!(
             update,
             Update::NowPlaying {
                 index: Some(0),
                 ..
             }
-        )
+        );
     });
     engine.quit();
     assert_eq!(Session::load().source_root, Some(root));
@@ -565,13 +565,13 @@ fn a_folder_whose_mark_is_gone_opens() {
     let (engine, updates) = engine();
     start(&engine, &before);
     wait_for(&updates, |update| {
-        matches!(
+        return matches!(
             update,
             Update::NowPlaying {
                 index: Some(0),
                 ..
             }
-        )
+        );
     });
     engine.quit();
     assert_eq!(Session::load().position_secs, 1.0);
