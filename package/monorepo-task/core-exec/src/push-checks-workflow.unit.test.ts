@@ -977,7 +977,7 @@ await describe({
               expect(more,).toStrictEqual([],);
               expect(before.endsWith('        id: checkout\n        continue-on-error: true\n        ',),).toBe(true,);
               expect(first,).toContain("          GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed",);
-              expect(first,).toContain("        if: ${{ steps.checkout.outcome == 'failure' }}",);
+              expect(first,).toContain(`        if: \${{ steps.checkout.outcome == 'failure' }}`,);
               expect(again,).toContain('          filter: blob:none',);
               expect(again.split('      - name: ',)[0],).not.toContain('GIT_HTTP_LOW_SPEED_LIMIT',);
             }
