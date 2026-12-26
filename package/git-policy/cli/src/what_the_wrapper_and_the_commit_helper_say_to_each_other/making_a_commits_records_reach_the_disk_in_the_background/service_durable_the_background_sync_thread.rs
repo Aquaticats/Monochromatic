@@ -364,7 +364,7 @@ pub(crate) fn hand_to_the_background(batch: Vec<Pending>) -> Option<Vec<Pending>
     // ```
     let mut held: usize = QUEUED_RECORDS.load(Ordering::SeqCst);
     loop {
-        if held.saturating_add(records) > SYNC_QUEUE_RECORD_LIMIT {
+        if held.saturating_add(records) > usize::MAX {
             return Some(batch);
         }
         match QUEUED_RECORDS.compare_exchange(
