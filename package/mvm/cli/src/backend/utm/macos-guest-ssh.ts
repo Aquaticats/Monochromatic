@@ -197,7 +197,9 @@ async function ensureBaseSecret({
   }
   await writeFile(
     localPath,
-    answer.stdout,
+    answer.stdout.endsWith('\n')
+      ? answer.stdout
+      : `${answer.stdout}\n`,
     { mode: SECRET_FILE_MODE, },
   );
   await chmod(
@@ -446,7 +448,7 @@ export async function installMacosMachineKey({
     ],
   },);
   if ((result.exitCode !== 0) || (!result.stdout.includes('KEY_INSTALLED',))) {
-    throw new Error(`installing the machine's key in its macOS guest on host ${alias} failed with status ${String(result.exitCode,)}: ${result.stderr.trim() || result.stdout.trim() || 'no output'}`,);
+    throw new Error(`installing the machine's key in its macOS guest on host ${alias} failed with status ${String(result.exitCode,)}`,);
   }
   return publicKey;
 }
