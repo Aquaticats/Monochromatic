@@ -147,8 +147,7 @@ At 8x16 the same minutes cost half.
 
 ## Options
 
-**Option A:
-Only the Windows x64 job on `nscloud-windows-2022-amd64-16x32` (or 8x16)**
+### Option A: only the Windows x64 job on `nscloud-windows-2022-amd64-16x32` (or 8x16)
 - Pros:
   the only one of the three measured cleanly faster;
   cuts the slowest job of the release by more than half,
@@ -163,8 +162,7 @@ Only the Windows x64 job on `nscloud-windows-2022-amd64-16x32` (or 8x16)**
   toolchain differences unaccepted yet for publishing;
   the release workflow changes and the owner must approve.
 
-**Option B:
-All three on Namespace 16x32 after mending Alpine and ignoring ARM64 speed**
+### Option B: all three on Namespace 16x32 after mending Alpine and ignoring ARM64 speed
 - Pros:
   one provider for every desktop job,
   unit cost still small.
@@ -175,9 +173,7 @@ All three on Namespace 16x32 after mending Alpine and ignoring ARM64 speed**
   more workflow changes;
   Windows 2022 differences remain.
 
-**Option C:
-Linux glibc x64 only,
-beside Windows on 8x16**
+### Option C: linux glibc x64 only, beside Windows on 8x16
 - Pros:
   the x64 glibc build was 15% faster and suites much faster on more cores.
 - Cons:
@@ -186,8 +182,7 @@ beside Windows on 8x16**
   so the grouping forces Alpine too;
   small gain over GitHub's 6 minutes.
 
-**Option D:
-Stay on GitHub**
+### Option D: stay on GitHub
 - Pros:
   no release change;
   measured stable runs;
