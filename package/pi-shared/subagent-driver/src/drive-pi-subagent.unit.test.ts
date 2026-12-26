@@ -1540,11 +1540,15 @@ await describe({
           'stand-in',
           '--model',
           'stand-in-model',
+          '--tools',
+          '+grep,+find',
           '--session',
           '/a folder/with spaces.jsonl',
           '--extension',
           '/a folder/x.ts',
         ],);
+        // The driver hands every run plain grep and find, so search does not rest on an extension that indexes the checkout.
+        expect(run.piArguments,).toContain('+grep,+find',);
       },
     },),
     it({

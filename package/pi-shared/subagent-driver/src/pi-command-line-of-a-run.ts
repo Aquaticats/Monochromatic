@@ -24,6 +24,9 @@ import type { DriverOptions, } from './driver-types.ts';
 
  @param mainCheckoutGuardArguments - the words that load the extension refusing a change of the main checkout
 
+ The built-in grep and find tools are added with `--tools` so a run has plain search tools even when the owner's settings enable
+ no extension that provides them.
+
  @returns the arguments for Pi
 
  @example
@@ -51,6 +54,11 @@ export function piCommandLineOf({
     options.provider,
     '--model',
     options.model,
+    // Plain grep and find stay enabled beside any extension's tools: a run must
+    // not depend on an indexing extension for search, since that extension reads
+    // the whole checkout into a content index.
+    '--tools',
+    '+grep,+find',
     ...(sessionFile === undefined ? [] : [
       '--session',
       sessionFile,

@@ -7,6 +7,20 @@ enforces the run's limits,
 records a feed and a summary,
 and delivers steering messages from an inbox folder.
 
+## Plain grep and find in every driven run
+
+Every driven run is handed `--tools +grep,+find` on Pi's command line
+(`src/pi-command-line-of-a-run.ts`),
+so the agent has Pi's built-in `grep` and `find` tools
+whether or not the owner's settings enable an extension that provides them.
+The rule exists because `@ff-labs/pi-fff` 0.9.6 indexes the whole checkout on start:
+it read 3.4 to 7.5 GB and made millions of read calls in runs measured on 2026-12-26.
+Its `ffgrep` and `fffind` tools and `@` completion are lost when the owner removes it from Pi's packages;
+the plain tools replace them.
+The extension and the measurement are in
+[`doc/troubleshooting/pi-fff-reads-the-checkout.md`](../../../doc/troubleshooting/pi-fff-reads-the-checkout.md),
+which also gives the exact owner setting.
+
 ## What it does
 
 The recordings type `start-pi-run-in-a-worktree`,
