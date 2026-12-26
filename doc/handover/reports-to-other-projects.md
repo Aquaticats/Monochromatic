@@ -40,7 +40,10 @@ act on them for at least the next 24h."
   and at releases of `jsonc-parser`,
   `hcl-edit` and `hcl-rs`.
 - Its scripts are in `~/temp/agent/watch-our-issues-and-pull-requests-in-other-projects-2026-12-26`,
-  and `bash start-watch.sh` there starts it again.
+  and `bash start-watch.sh > keep/last-watch-result.txt` there starts it again;
+  when it still runs,
+  use `>>`,
+  and the script waits for its end.
   `keep/state.json` holds what it has seen,
   so a new start reports what happened in between;
   `keep/events.jsonl` holds every event.
@@ -79,9 +82,16 @@ act on them for at least the next 24h."
   not merged yet:
   - [Open Code Review](https://github.com/alibaba/open-code-review/issues/2487) by [2488](https://github.com/alibaba/open-code-review/pull/2488),
     which refuses values from 9223372007 on;
+    run on 2026-12-26 with our reproduction:
+    9223372006 gets the 401,
+    larger values are refused with the highest allowed one named,
+    and so is one an older version had saved;
   - [the closed server of Helix](https://github.com/helix-editor/helix/issues/16591) by [16592](https://github.com/helix-editor/helix/pull/16592),
-    with the guard our page proposes;
-  - [the order of the keys in hcl-rs](https://github.com/martinohmann/hcl-rs/issues/603) by [604](https://github.com/martinohmann/hcl-rs/pull/604).
+    with the guard our page proposes,
+    read and not run;
+  - [the order of the keys in hcl-rs](https://github.com/martinohmann/hcl-rs/issues/603) by [604](https://github.com/martinohmann/hcl-rs/pull/604),
+    run on 2026-12-26 with our reproduction,
+    which then prints `a` before `b`.
 - Reported,
   no answer yet:
   [numbers in hcl-rs](https://github.com/martinohmann/hcl-rs/issues/602),
