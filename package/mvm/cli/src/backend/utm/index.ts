@@ -133,10 +133,12 @@ export {
 } from './mac-starter-process.ts';
 export {
   createMacMachine,
-  createMacosMachine,
-  createWindowsMachine,
   macosAttemptFolder,
 } from './utm-mac-machine.ts';
+export {
+  createMacosMachine,
+  createWindowsMachine,
+} from './mac-guest-create-images.ts';
 export {
   MACOS_MAX_MEMORY_GIB,
   MACOS_MAX_VCPUS,
