@@ -1254,7 +1254,6 @@ files(
     sources=[
         "package/async-time/core/**",
         "package/caught-value/core/**",
-        "package/config/flatpak-r2-worker/**",
         "package/config/r2-bucket-worker-support/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
