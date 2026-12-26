@@ -963,11 +963,12 @@ open to a veto.
 The kept list file form is unchanged.
 Its digest now runs over each row's stored document id and path,
 not over the whole address.
-The writer builds each document id from the packed row's parts
-and hashes rows in one pass while writing them,
-keeping the new file only when the digest or sealing changed
-and deleting it otherwise;
-a reusable piece buffer removes the extra copies of each megabyte piece.
+The writer builds each document id from the packed row's parts,
+and a reusable piece buffer removes the extra copies of each megabyte piece.
+The digest is taken before the writing,
+in a pass of its own,
+because most starts find nothing changed
+and a million songs are 75 MB that must not be written for nothing.
 The reader fills packed rows directly from the stored id and path
 through `PackedTracksBuilder.addStored`,
 so it no longer builds each full address with `DocumentsContract`
@@ -991,8 +992,9 @@ for 1,000,000 invented rows:
 - After (commit `b8e1a08d61c`,
   same machine shape):
   packed-row digest 0.74 s;
-  write clear including the one-pass digest 1.19 s and 135 MB peak;
-  write sealed including the digest 1.18 s and 165 MB peak;
+  write clear 1.19 s and 135 MB peak;
+  write sealed 1.18 s and 165 MB peak
+  (both measured while the writer still took the digest on its way);
   read clear 1.40 s and 200 MB peak;
   read sealed 1.35 s and 218 MB peak;
   the read list still rests in about 90 MB.

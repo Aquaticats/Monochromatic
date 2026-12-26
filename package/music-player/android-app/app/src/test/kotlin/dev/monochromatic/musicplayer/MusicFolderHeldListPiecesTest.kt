@@ -577,31 +577,18 @@ class MusicFolderHeldListPiecesTest {
         assertEquals(1, readIo.opens)
     }
 
-    /** An unchanged list leaves the old file as it was and keeps no temporary file. */
+    /** The file's own digest is the one of the rows written, so a walk that changed nothing is known without a write. */
     @Test(timeout = 30_000L)
-    fun anUnchangedListIsNotWrittenAgain() {
-        /** Temporary folder of the list. */
-        val directory: File = scratch.newFolder()
+    fun anUnchangedListIsKnownByItsDigest() {
         /** The file class under test. */
-        val listFiles = files(directory = directory, pieceBytes = SMALL_PIECE_BYTES)
+        val listFiles = files(directory = scratch.newFolder(), pieceBytes = SMALL_PIECE_BYTES)
         /** Rows written once. */
         val rows: List<Pair<String, String>> = rowsUnder(FOLDER_A, SMALL_ROWS)
         assertTrue(listFiles.write(FOLDER_A, rows, sealed = true))
-        /** The only file in the folder. */
-        val file: File = directory.listFiles()!!.single()
-        /** The file's bytes before the unchanged walk. */
-        val beforeBytes: List<Byte> = file.readBytes().toList()
-        /** The file's last change before the unchanged walk. */
-        val beforeModified: Long = file.lastModified()
-        /** The file's stamp read from the file itself. */
-        val before: HeldListStamp = listFiles.stamp(FOLDER_A)!!
-        /** What the unchanged write answers. */
-        val after: HeldListStamp? = listFiles.writeIfChanged(FOLDER_A, rows, sealed = true, before = before)
-        assertEquals(before, after)
-        assertEquals(beforeBytes, file.readBytes().toList())
-        assertEquals(beforeModified, file.lastModified())
-        assertFalse(File(directory, file.name + ".next").exists())
-        assertEquals(1, directory.listFiles()!!.size)
+        assertEquals(HeldListStamp(digest = digestOf(rows), sealed = true), listFiles.stamp(FOLDER_A))
+        /** The rows as the app holds them after reading the file back. */
+        val readBack: List<Pair<String, String>> = listFiles.read(FOLDER_A).tracks
+        assertEquals(digestOf(rows), digestOf(readBack))
     }
 
     /** A killed write that left its temporary file leaves the old list whole and the next write replaces it. */

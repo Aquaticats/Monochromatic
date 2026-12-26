@@ -853,22 +853,13 @@ internal class MusicFolderOwner(
             heldNow = folder to kept
             kept
         }
-        // What:     `heldLists.writeIfChanged(folder, sorted, sealed, before)` writes and hashes in one pass.
-        // Why:      the rows are read once; when the digest matches the old stamp the new file is thrown away.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const now = heldLists.writeIfChanged(folder, sorted, sealed, before);
-        // ```
-        /** The stamp of the list now held, or null when it could not be written. */
-        val now: HeldListStamp? = heldLists.writeIfChanged(
-            folder = folder,
-            tracks = sorted,
-            sealed = sealed,
-            before = before?.let { kept -> HeldListStamp(digest = kept.digest, sealed = kept.sealed) },
-        )
-        if (now != null) {
-            heldNow = folder to HeldKept(digest = now.digest, sealed = now.sealed)
+        /** The digest of the walk's list, taken before anything is written: most starts find nothing changed. */
+        val after: String = digestOf(sorted)
+        if (after == before?.digest && sealed == before.sealed) {
+            return
+        }
+        if (heldLists.write(folder, sorted, sealed)) {
+            heldNow = folder to HeldKept(digest = after, sealed = sealed)
         } else {
             Log.w(OWNER_LOG_TAG, "a folder's held list was not written")
         }

@@ -331,26 +331,6 @@ internal interface MusicFolderHeldLists {
     fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean
 
     /**
-     * Replaces the list held for [folder] whole and answers the stamp of what now stands there, or null when it could
-     * not be written. When [before] names the same rows with the same sealing, the old list stays and [before] is
-     * answered.
-     * [sealed] keeps the names out of clear text in the app's own storage when the folder holds no facts file.
-     */
-    fun writeIfChanged(
-        folder: String,
-        tracks: List<Pair<String, String>>,
-        sealed: Boolean,
-        before: HeldListStamp?,
-    ): HeldListStamp? {
-        /** The digest of the rows written. */
-        val after: String = digestOf(tracks)
-        if (before != null && before.digest == after && before.sealed == sealed) {
-            return before
-        }
-        return if (write(folder, tracks, sealed)) HeldListStamp(digest = after, sealed = sealed) else null
-    }
-
-    /**
      * Deletes the list held for [folder] when it stands in clear text, and says whether it did. A sealed list stays: a
      * folder that cannot be written is found out again at every start, and its list is what that start shows.
      */
@@ -700,27 +680,7 @@ internal class MusicFolderHeldListFiles(
      * Writes the list piece by piece, sealed or clear as [sealed] says, beside the old one and renames it over, so a
      * killed process leaves the old list whole and a process killed mid-write leaves it usable.
      */
-    override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean =
-        writeChanged(folder, tracks, sealed, before = null) != null
-
-    /**
-     * Writes the list piece by piece while hashing its rows, and keeps the new file only when [before] differs in
-     * digest or sealing; the new file is thrown away when nothing changed.
-     */
-    override fun writeIfChanged(
-        folder: String,
-        tracks: List<Pair<String, String>>,
-        sealed: Boolean,
-        before: HeldListStamp?,
-    ): HeldListStamp? = writeChanged(folder, tracks, sealed, before)
-
-    /** Writes the list, hashing its rows on the way, and answers the stamp that now stands or null on failure. */
-    private fun writeChanged(
-        folder: String,
-        tracks: List<Pair<String, String>>,
-        sealed: Boolean,
-        before: HeldListStamp?,
-    ): HeldListStamp? {
+    override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean {
         /** The folder's file. */
         val file: File = fileOf(folder)
         /** Where the new list is written first. */
@@ -732,8 +692,6 @@ internal class MusicFolderHeldListFiles(
             val clear = PieceBuffer(pieceBytes + HELD_MAX_ROW_BYTES + HELD_PIECE_HEADER_BYTES)
             /** Stream that writes rows into [clear]. */
             val data = DataOutputStream(clear)
-            /** Running hash of the row ids and paths in their written order. */
-            val digest: MessageDigest = MessageDigest.getInstance("SHA-256")
             /** Four bytes taking each piece's length. */
             val lengthPrefix = ByteArray(HELD_PIECE_LENGTH_BYTES)
             /** Four bytes marking a clear file, made only when the list is clear. */
@@ -828,13 +786,12 @@ internal class MusicFolderHeldListFiles(
                     }
                     data.writeUTF(id)
                     data.writeUTF(path)
-                    feedDigest(digest, id, path)
                     pieceRows += 1
                     written += 1
                     if (clear.length >= pieceBytes || written == count) {
                         if (!finishPiece(written == count)) {
                             next.delete()
-                            return null
+                            return false
                         }
                         pieceIndex += 1
                         pieceRows = 0
@@ -845,33 +802,24 @@ internal class MusicFolderHeldListFiles(
                 if (count == 0) {
                     if (!finishPiece(true)) {
                         next.delete()
-                        return null
+                        return false
                     }
                 }
             } finally {
                 output?.close()
             }
-            /** The digest of the rows written. */
-            val after: String = digestText(digest)
-            if (before != null && before.digest == after && before.sealed == sealed) {
-                // The list did not change, so the old file stays and the newly written one goes.
-                if (!next.delete()) {
-                    Log.w(HELD_LOG_TAG, "a folder's held list that did not change could not be removed")
-                }
-                return before
-            }
             if (!next.renameTo(file)) {
                 Log.w(HELD_LOG_TAG, "a folder's held list could not replace its old file")
                 next.delete()
-                return null
+                return false
             }
             // The file now holds another list, so the next reader reads it again.
             synchronized(reads) { reads.remove(folder) }
-            return HeldListStamp(digest = after, sealed = sealed)
+            return true
         } catch (failure: IOException) {
             Log.w(HELD_LOG_TAG, "a folder's held list could not be written", failure)
             next.delete()
-            null
+            false
         }
     }
 
