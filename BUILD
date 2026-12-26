@@ -10386,6 +10386,4 @@ run_shell_command(
     command="exec node doc/planning/music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.ts",
     execution_dependencies=["//:gitignore"],
     workdir=".",
-    timeout=1800,
-    log_output=True,
 )

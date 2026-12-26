@@ -199,7 +199,7 @@ and the job still succeeds.
 
 ```sh
 curl --silent --show-error --head https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakrepo | head -5
-curl --silent --show-error --head https://music-player-flatpak.aquaticat.workers.dev/repo/summary.idx | head -5
+curl --silent --show-error --head https://music-player-flatpak.aquaticat.workers.dev/repo/summary | head -5
 ```
 
 Expected before any release:
@@ -328,21 +328,21 @@ the command prints the queued job and exits 0.
 The rerun pulls the old summary and history,
 imports the same single file,
 and uploads the files that are still new or changed,
-with `repo/summary.idx` last.
+with `repo/summary` last.
 The old version stays available throughout.
 
 Check what the Worker serves:
 
 ```sh
-curl --silent --show-error --head https://music-player-flatpak.aquaticat.workers.dev/repo/summary.idx
+curl --silent --show-error --head https://music-player-flatpak.aquaticat.workers.dev/repo/summary
 curl --silent --show-error https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakrepo
 ```
 
 Expected:
-the summary head answers `HTTP/2 200` with `cache-control: no-store`;
+the `repo/summary` head answers `HTTP/2 200` with `cache-control: no-store`;
 the `.flatpakrepo` answers 200 and includes `GPGKey=` followed by base64.
 If the rerun says the repository already holds that commit,
-every file was uploaded before `repo/summary.idx`,
+every file was uploaded before `repo/summary`,
 so both checks show the new repository.
 
 A wrong or rotated signing key fails during import or signing before any

@@ -1,8 +1,8 @@
 /**
  Exercises the upload order of the Flatpak repository release step as built:
  new content-addressed files before configuration and the root description
- files, the legacy summary files before `repo/summary.idx`, and the repository
- index after every repository file.
+ files, `repo/summary.idx.sig` before `repo/summary.idx`, `repo/summary.sig`
+ before `repo/summary`, and `repo/summary` last.
 
  @module
  */
@@ -86,36 +86,37 @@ await describe({
       },
     },),
     it({
-      name: 'puts repo/summary.idx after every other repository file',
+      name: 'puts repo/summary last because its presence marks a complete publication for ostree pull',
       fn: async () => {
         const ordered = flatpakRepositoryUploadOrder(CHANGED_PATHS,);
         const repositoryPaths = ordered.filter(function isRepository(path: string,): boolean {
           return path.startsWith('repo/',);
         },);
-        expect(repositoryPaths.at(-1,),).toBe(SUMMARY_INDEX_PATH,);
-        expect(ordered.at(-1,),).toBe(SUMMARY_INDEX_PATH,);
+        expect(repositoryPaths.at(-1,),).toBe(SUMMARY_PATH,);
+        expect(ordered.at(-1,),).toBe(SUMMARY_PATH,);
+        expect(ordered.slice(-4,),).toEqual([
+          SUMMARY_INDEX_SIGNATURE_PATH,
+          SUMMARY_INDEX_PATH,
+          SUMMARY_SIGNATURE_PATH,
+          SUMMARY_PATH,
+        ],);
       },
     },),
     it({
-      name: 'uploads the legacy summary files in their declared order before the summary index',
+      name: 'uploads summary.idx.sig before summary.idx and summary.sig before summary',
       fn: async () => {
-        const ordered = flatpakRepositoryUploadOrder(SUMMARY_AND_INDEX,);
-        expect(ordered,).toEqual([
-          SUMMARY_PATH,
-          SUMMARY_INDEX_PATH,
-        ],);
         expect(
           flatpakRepositoryUploadOrder([
-            SUMMARY_INDEX_SIGNATURE_PATH,
-            SUMMARY_SIGNATURE_PATH,
             SUMMARY_PATH,
+            SUMMARY_SIGNATURE_PATH,
             SUMMARY_INDEX_PATH,
+            SUMMARY_INDEX_SIGNATURE_PATH,
           ],),
         ).toEqual([
-          SUMMARY_PATH,
-          SUMMARY_SIGNATURE_PATH,
           SUMMARY_INDEX_SIGNATURE_PATH,
           SUMMARY_INDEX_PATH,
+          SUMMARY_SIGNATURE_PATH,
+          SUMMARY_PATH,
         ],);
       },
     },),
@@ -145,14 +146,16 @@ await describe({
       name: 'keeps a subset upload in the same relative order',
       fn: async () => {
         const subset = flatpakRepositoryUploadOrder([
+          SUMMARY_PATH,
           SUMMARY_INDEX_PATH,
           DELTA_PATH,
           OBJECT_PATH,
         ],);
         expect(subset,).toEqual([
-          OBJECT_PATH,
           DELTA_PATH,
+          OBJECT_PATH,
           SUMMARY_INDEX_PATH,
+          SUMMARY_PATH,
         ],);
         expect(flatpakRepositoryUploadOrder([OBJECT_PATH,],),).toEqual([OBJECT_PATH,],);
         expect(flatpakRepositoryUploadOrder([],),).toEqual([],);

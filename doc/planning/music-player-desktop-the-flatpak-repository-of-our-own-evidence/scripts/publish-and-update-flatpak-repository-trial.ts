@@ -26,7 +26,7 @@ import { join, } from 'node:path';
 const ROOT = '/root/flatpak-trial';
 const BASE_URL = 'http://127.0.0.1:8788';
 const TOKEN = 'trial-write-token';
-const LICENSE = 'node_modules/.bin';
+const NODE_MODULES_BIN = 'node_modules/.bin';
 const CHROMAPM = '.cache/chromapm-bin';
 
 type Run = { readonly status: number; readonly out: string; readonly err: string; };
@@ -97,13 +97,13 @@ function makeBundle(version: number, fingerprint: string,): void {
 }
 
 /** Start the local Worker and wait for its first answer. */
-function startWorker(): ReturnType<typeof spawn> {
+function startWorker(stateName = 'wrangler-state',): ReturnType<typeof spawn> {
   if (!existsSync('package/config/flatpak-r2-worker/dist/final/neutral/worker.mjs',)) {
-    must(`PATH=${process.cwd()}/${LICENSE}:${process.cwd()}/${CHROMAPM}:$PATH pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:build >/dev/null`);
+    must(`PATH=${process.cwd()}/${NODE_MODULES_BIN}:${process.cwd()}/${CHROMAPM}:$PATH pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:build >/dev/null`);
   }
   writeFileSync('package/config/flatpak-r2-worker/.dev.vars', `FLATPAK_WRITE_TOKEN=${TOKEN}\n`, { mode: 0o600, },);
   rmSync('package/config/flatpak-r2-worker/.wrangler', { recursive: true, force: true, },);
-  const probe = shell(`PATH=${process.cwd()}/${LICENSE}:$PATH ./node_modules/.bin/launcher exec -- wrangler --version`);
+  const probe = shell(`PATH=${process.cwd()}/${NODE_MODULES_BIN}:$PATH ./node_modules/.bin/launcher exec -- wrangler --version`);
   let wrangler: readonly string[];
   if (probe.status === 0) {
     wrangler = ['./node_modules/.bin/launcher', 'exec', '--', 'wrangler',];
@@ -114,7 +114,7 @@ function startWorker(): ReturnType<typeof spawn> {
     wrangler = [join(ROOT, 'wrangler-tool/node_modules/.bin/wrangler',),];
   }
   const log = join(ROOT, 'wrangler.log',);
-  const child = spawn('bash', ['-c', `exec ${wrangler.join(' ',)} dev --cwd package/config/flatpak-r2-worker --local --port 8787 --ip 127.0.0.1 --persist-to ${ROOT}/wrangler-state --var FLATPAK_WRITE_TOKEN:${TOKEN} > ${log} 2>&1`,], { detached: true, stdio: 'ignore', },);
+  const child = spawn('bash', ['-c', `exec ${wrangler.join(' ',)} dev --cwd package/config/flatpak-r2-worker --local --port 8787 --ip 127.0.0.1 --persist-to ${ROOT}/${stateName} --var FLATPAK_WRITE_TOKEN:${TOKEN} >> ${log} 2>&1`,], { detached: true, stdio: 'ignore', },);
   return child;
 }
 
@@ -272,6 +272,44 @@ function killGroup(child: ReturnType<typeof spawn> | null,): void {
   }
 }
 
+/** Count PUT requests recorded in the proxy log. */
+function putCount(): number {
+  return readFileSync(join(ROOT, 'http.log',), 'utf8',).split('\n',).filter((line) => line.split(' ',)[1] === 'PUT').length;
+}
+
+/** Paths of PUT requests recorded in the proxy log after one line. */
+function putPaths(startLine: number,): readonly string[] {
+  return readFileSync(join(ROOT, 'http.log',), 'utf8',).split('\n',).slice(startLine,)
+    .map((line) => line.split(' ',))
+    .filter((fields) => fields.length >= 3 && fields[1] === 'PUT')
+    .map((fields) => fields[2] ?? '',);
+}
+
+/** Whether one PUT path is content-addressed. */
+function isImmutablePath(path: string,): boolean {
+  return [
+    '/repo/objects/',
+    '/repo/deltas/',
+    '/repo/delta-indexes/',
+    '/repo/summaries/',
+  ].some((prefix) => path.startsWith(prefix,));
+}
+
+/** Count immutable and mutable PUTs in one publish range. */
+function mutableSplit(startLine: number,): { readonly immutable: number; readonly mutable: number; } {
+  const paths = putPaths(startLine,);
+  const firstMutable = paths.findIndex((path) => !isImmutablePath(path,));
+  if (firstMutable < 0) return { immutable: paths.length, mutable: 0, };
+  return { immutable: firstMutable, mutable: paths.length - firstMutable, };
+}
+
+/** Clear one client user's installed Flatpak state. */
+function resetClient(user: string,): void {
+  for (const path of [`/home/${user}/.local/share/flatpak`, `/home/${user}/.cache/flatpak`,]) {
+    rmSync(path, { recursive: true, force: true, },);
+  }
+}
+
 /**
  Whole trial.
  */
@@ -282,7 +320,7 @@ async function main(): Promise<void> {
   }
   rmSync(ROOT, { recursive: true, force: true, },);
   mkdirSync(ROOT, { recursive: true, },);
-  const worker = startWorker();
+  let worker = startWorker();
   const proxy = startProxy();
   let failed = false;
   const cleanup = (): void => {
@@ -320,6 +358,7 @@ async function main(): Promise<void> {
     writeFileSync(join(ROOT, 'publish-v1.out',), first.out + first.err,);
     if (first.status !== 0) throw new Error('publish v1 failed',);
     figure('publish-v1', startLine, startTime,);
+    const firstSplit = mutableSplit(startLine,);
     if (first.out.includes('already holds',)) throw new Error('unexpected already holds',);
     must(`curl --silent --show-error ${BASE_URL}/music-player.flatpakrepo | grep -q GPGKey=`);
     startLine = lineCount(); startTime = Date.now() / 1000;
@@ -335,6 +374,7 @@ async function main(): Promise<void> {
     writeFileSync(join(ROOT, 'publish-v2.out',), second.out + second.err,);
     if (second.status !== 0) throw new Error('publish v2 failed',);
     figure('publish-v2', startLine, startTime,);
+    const secondSplit = mutableSplit(startLine,);
     summaryMoment('publish-v2', startLine,);
     must(`ostree --repo=${ROOT}/pull-test init --mode=archive && ostree --repo=${ROOT}/pull-test remote add --no-gpg-verify trial ${BASE_URL}/repo && ostree --repo=${ROOT}/pull-test pull --mirror --depth=-1 trial app/dev.monochromatic.musicplayer/x86_64/stable`);
     startLine = lineCount(); startTime = Date.now() / 1000;
@@ -379,6 +419,66 @@ async function main(): Promise<void> {
     writeFileSync(join(ROOT, 'publish-v3-again.out',), again.out + again.err,);
     if (again.status !== 0 || !again.out.includes('already holds',)) throw new Error('republish did not report already holds',);
     figure('publish-v3-again', startLine, startTime,);
+    const restartWorker = async (stateName: string,): Promise<void> => {
+      killGroup(worker,);
+      rmSync(join(ROOT, stateName,), { recursive: true, force: true, },);
+      worker = startWorker(stateName,);
+      await waitFor('http://127.0.0.1:8787/music-player.flatpakrepo', join(ROOT, 'wrangler.log',),);
+    };
+    for (const user of ['freshclient', 'oldclient',]) {
+      if (shell(`id ${user}`,).status !== 0) must(`useradd --create-home --shell /bin/bash ${user}`);
+      for (const path of [`/home/${user}/runtime`, `/home/${user}/.local/share`, `/home/${user}/.cache`, `/home/${user}/.config`,]) mkdirSync(path, { recursive: true, },);
+      chmodSync(`/home/${user}/runtime`, 0o700,);
+      must(`chown -R ${user}:${user} /home/${user}`);
+    }
+    for (let cutAt = 1; cutAt <= firstSplit.mutable; cutAt += 1) {
+      await restartWorker(`sweep-first-${String(cutAt,)}`,);
+      resetClient('freshclient',);
+      resetClient('oldclient',);
+      writeFileSync(join(ROOT, 'cut-after',), `${String(putCount() + firstSplit.immutable + cutAt - 1,)}
+`,);
+      const cutFirst = publish(1, BASE_URL, TOKEN,);
+      writeFileSync(join(ROOT, 'cut-after',), '-1\n',);
+      if (cutFirst.status === 0) throw new Error(`first-publication cut ${String(cutAt,)} did not fail`,);
+      const preFresh = install('freshclient', join(ROOT, `sweep-first-${String(cutAt,)}-fresh.out`,),);
+      const preOld = install('oldclient', join(ROOT, `sweep-first-${String(cutAt,)}-old.out`,),);
+      const repaired = publish(1, BASE_URL, TOKEN,);
+      if (repaired.status !== 0) throw new Error(`first-publication repair ${String(cutAt,)} failed`,);
+      for (const user of ['freshclient', 'oldclient',]) {
+        if (markerOf(user,) !== '1') {
+          const finish = install(user, join(ROOT, `sweep-first-${String(cutAt,)}-${user}-after.out`,),);
+          if (finish.status !== 0) throw new Error(`first-publication client ${user} failed after repair`,);
+        }
+        if (markerOf(user,) !== '1') throw new Error(`first-publication client ${user} misses version 1`,);
+      }
+      step(`CUT-SWEEP first-publication k=${String(cutAt,)} of ${String(firstSplit.mutable,)} pre-fresh=${String(preFresh.status,)} pre-old=${String(preOld.status,)}`);
+    }
+    for (let cutAt = 1; cutAt <= secondSplit.mutable; cutAt += 1) {
+      await restartWorker(`sweep-second-${String(cutAt,)}`,);
+      resetClient('freshclient',);
+      resetClient('oldclient',);
+      if (publish(1, BASE_URL, TOKEN,).status !== 0) throw new Error(`sweep baseline 1 failed ${String(cutAt,)}`,);
+      if (install('oldclient', join(ROOT, `sweep-second-${String(cutAt,)}-old-v1.out`,),).status !== 0) throw new Error(`sweep old version 1 install failed ${String(cutAt,)}`,);
+      writeFileSync(join(ROOT, 'cut-after',), `${String(putCount() + secondSplit.immutable + cutAt - 1,)}
+`,);
+      const cutSecond = publish(2, BASE_URL, TOKEN,);
+      writeFileSync(join(ROOT, 'cut-after',), '-1\n',);
+      if (cutSecond.status === 0) throw new Error(`second-publication cut ${String(cutAt,)} did not fail`,);
+      const preFresh = install('freshclient', join(ROOT, `sweep-second-${String(cutAt,)}-fresh.out`,),);
+      const preOld = runAsTo('oldclient', 'flatpak update --user --noninteractive --no-deps', join(ROOT, `sweep-second-${String(cutAt,)}-old.out`,),);
+      const repaired = publish(2, BASE_URL, TOKEN,);
+      if (repaired.status !== 0) throw new Error(`second-publication repair ${String(cutAt,)} failed`,);
+      for (const user of ['freshclient', 'oldclient',]) {
+        if (markerOf(user,) !== '2') {
+          const finish = markerOf(user,) === ''
+            ? install(user, join(ROOT, `sweep-second-${String(cutAt,)}-${user}-after.out`,),)
+            : runAsTo(user, 'flatpak update --user --noninteractive --no-deps', join(ROOT, `sweep-second-${String(cutAt,)}-${user}-after.out`,),);
+          if (finish.status !== 0) throw new Error(`second-publication client ${user} failed after repair`,);
+        }
+        if (markerOf(user,) !== '2') throw new Error(`second-publication client ${user} misses version 2`,);
+      }
+      step(`CUT-SWEEP second k=${String(cutAt,)} of ${String(secondSplit.mutable,)} pre-fresh=${String(preFresh.status,)} pre-old=${String(preOld.status,)}`);
+    }
     const base64B = must(`base64 --wrap=0 ${ROOT}/pubkey-b.gpg`).trim();
     writeFileSync('/home/wrongclient/wrongkey.flatpakrepo', `[Flatpak Repo]\nTitle=Wrong key trial\nUrl=${BASE_URL}/repo/\nDefaultBranch=stable\nGPGKey=${base64B}\n`,);
     must('chown wrongclient:wrongclient /home/wrongclient/wrongkey.flatpakrepo');

@@ -766,7 +766,7 @@ jobs:
       run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
 
     # The program says plainly when the repository secrets are absent, pulls the published ref over HTTP, and uploads
-    # only new or changed files in the safe order with repo/summary.idx last.
+    # only new or changed files in the safe order with repo/summary last.
     - name: Publish the Flatpak repository
       env:
         VERSION: ${{ needs.detect.outputs.version }}

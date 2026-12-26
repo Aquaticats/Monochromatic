@@ -3,8 +3,8 @@
 
  Everything new a client may read is uploaded before the summary that names
  it: content-addressed files first, then configuration, refs and the two root
- description files, then the legacy summary pair and summary index signature,
- and `repo/summary.idx` last.
+ description files, then `repo/summary.idx.sig`, `repo/summary.idx`,
+ `repo/summary.sig`, and `repo/summary` last.
 
  @module
  */
@@ -15,9 +15,25 @@
 export const REPOSITORY_PREFIX = 'repo/';
 
 /**
+ Bucket key of the legacy summary that OSTree pulls read and that marks a
+ complete publication.
+ */
+export const SUMMARY_PATH = 'repo/summary';
+
+/**
+ Bucket key of the legacy summary signature.
+ */
+export const SUMMARY_SIGNATURE_PATH = 'repo/summary.sig';
+
+/**
  Bucket key of the summary index modern Flatpak clients read.
  */
 export const SUMMARY_INDEX_PATH = 'repo/summary.idx';
+
+/**
+ Bucket key of the summary index signature.
+ */
+export const SUMMARY_INDEX_SIGNATURE_PATH = 'repo/summary.idx.sig';
 
 /**
  Prefixes of content-addressed files: their name is their content.
@@ -27,15 +43,6 @@ export const IMMUTABLE_PREFIXES: readonly string[] = [
   'repo/deltas/',
   'repo/delta-indexes/',
   'repo/summaries/',
-];
-
-/**
- Legacy summary files, before {@link SUMMARY_INDEX_PATH}.
- */
-export const LEGACY_SUMMARY_PATHS: readonly string[] = [
-  'repo/summary',
-  'repo/summary.sig',
-  'repo/summary.idx.sig',
 ];
 
 /**
@@ -84,14 +91,25 @@ const RANK_IMMUTABLE = 0;
 const RANK_OTHER = 1;
 
 /**
- Rank of legacy summary files.
+ Rank of `repo/summary.idx.sig`.
  */
-const RANK_LEGACY_SUMMARY = 2;
+const RANK_INDEX_SIGNATURE = 2;
 
 /**
- Rank of `repo/summary.idx`, uploaded last.
+ Rank of `repo/summary.idx`.
  */
 const RANK_SUMMARY_INDEX = 3;
+
+/**
+ Rank of `repo/summary.sig`.
+ */
+const RANK_SUMMARY_SIGNATURE = 4;
+
+/**
+ Rank of `repo/summary`, uploaded last: its presence marks a complete
+ publication and OSTree pulls read it.
+ */
+const RANK_SUMMARY = 5;
 
 /**
  Ordering rank of one changed path.
@@ -106,8 +124,10 @@ const RANK_SUMMARY_INDEX = 3;
  ```
  */
 function uploadRankOf(path: string,): number {
+  if (path === SUMMARY_PATH) return RANK_SUMMARY;
+  if (path === SUMMARY_SIGNATURE_PATH) return RANK_SUMMARY_SIGNATURE;
   if (path === SUMMARY_INDEX_PATH) return RANK_SUMMARY_INDEX;
-  if (LEGACY_SUMMARY_PATHS.includes(path,)) return RANK_LEGACY_SUMMARY;
+  if (path === SUMMARY_INDEX_SIGNATURE_PATH) return RANK_INDEX_SIGNATURE;
   if (isImmutableRepositoryPath(path,)) return RANK_IMMUTABLE;
   return RANK_OTHER;
 }
@@ -116,8 +136,9 @@ function uploadRankOf(path: string,): number {
  Order changed paths so the repository is never seen half-updated.
 
  Content-addressed files first, then configuration, refs and root description
- files, then legacy summary files, then `repo/summary.idx` last. Same-rank
- paths are sorted for a deterministic order.
+ files, then `repo/summary.idx.sig`, `repo/summary.idx`, `repo/summary.sig`,
+ and `repo/summary` last. Same-rank paths are sorted for a deterministic
+ order.
 
  @param paths - changed bucket keys
 
@@ -125,8 +146,8 @@ function uploadRankOf(path: string,): number {
 
  @example
  ```ts
- flatpakRepositoryUploadOrder(['repo/summary.idx', 'repo/objects/ab/cdef.filez']);
- // ['repo/objects/ab/cdef.filez', 'repo/summary.idx']
+ flatpakRepositoryUploadOrder(['repo/summary', 'repo/objects/ab/cdef.filez']);
+ // ['repo/objects/ab/cdef.filez', 'repo/summary']
  ```
  */
 export function flatpakRepositoryUploadOrder(paths: readonly string[],): readonly string[] {
@@ -139,18 +160,6 @@ export function flatpakRepositoryUploadOrder(paths: readonly string[],): readonl
      */
     const rankDifference = uploadRankOf(left,) - uploadRankOf(right,);
     if (rankDifference !== 0) return rankDifference;
-    /**
-     Position of the left key among legacy summary files.
-     */
-    const leftSummary = LEGACY_SUMMARY_PATHS.indexOf(left,);
-    /**
-     Position of the right key among legacy summary files.
-     */
-    const rightSummary = LEGACY_SUMMARY_PATHS.indexOf(right,);
-    if ((leftSummary !== (-1)) && (rightSummary !== (-1))
-      && (leftSummary !== rightSummary)) {
-      return leftSummary - rightSummary;
-    }
     return left < right ? -1 : (left > right ? 1 : 0);
   },);
 }

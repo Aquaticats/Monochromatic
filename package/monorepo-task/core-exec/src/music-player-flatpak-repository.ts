@@ -9,7 +9,7 @@
  (`FLATPAK_BUNDLE`), signs it with the workflow's GPG key, regenerates the
  summary with static deltas, and uploads exactly the files that are new or
  changed against the pulled tree, in the safe order of
- {@link flatpakRepositoryUploadOrder} with `repo/summary.idx` last.
+ {@link flatpakRepositoryUploadOrder} with `repo/summary` last.
  Nothing is pruned or deleted in the bucket.
  A rerun of an already published commit uploads nothing; a run cut mid-upload
  leaves the old summary in place and the next run finishes the job.
@@ -63,7 +63,6 @@ import {
   pullRepository,
   readPublishedFile,
   repositoryHasSummary,
-  uploadRepositoryFile,
 } from './music-player-flatpak-repository-http.ts';
 import { flatpakRepositoryUploadOrder, } from './music-player-flatpak-repository-order.ts';
 import {
@@ -394,7 +393,7 @@ async function publishFlatpakRepository(): Promise<void> {
       return path !== PUBLISHED_FILE_ABSENT;
     },);
     /**
-     Every key this run uploads, in safe order with `repo/summary.idx` last.
+     Every key this run uploads, in safe order with `repo/summary` last.
      */
     const pathsToUpload = flatpakRepositoryUploadOrder([
       ...changed,
@@ -410,7 +409,7 @@ async function publishFlatpakRepository(): Promise<void> {
        */
       const descriptionBytes = descriptionFiles.get(path,);
       if (descriptionBytes !== undefined) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- files upload one at a time in safe order, with repo/summary.idx last.
+        // oxlint-disable-next-line eslint/no-await-in-loop -- files upload one at a time in safe order, with repo/summary last.
         uploadedBytes += await uploadOne({
           baseUrl,
           path,
@@ -426,7 +425,7 @@ async function publishFlatpakRepository(): Promise<void> {
       if (absolutePath === undefined) {
         throw new Error(`The release step tried to upload ${path}, which is not in the local repository copy. This is an internal error in the upload order; rerun the step.`,);
       }
-      // oxlint-disable-next-line eslint/no-await-in-loop -- files upload one at a time in safe order, with repo/summary.idx last.
+      // oxlint-disable-next-line eslint/no-await-in-loop -- files upload one at a time in safe order, with repo/summary last.
       uploadedBytes += await uploadLocalFile({
         baseUrl,
         path,

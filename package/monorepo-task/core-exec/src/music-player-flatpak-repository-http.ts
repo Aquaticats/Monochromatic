@@ -43,7 +43,7 @@ const MAXIMUM_RESPONSE_TEXT_LENGTH = 500;
 
  @example
  ```ts
- repositoryUrl({ baseUrl: 'https://example.workers.dev', path: 'repo/summary.idx' });
+ repositoryUrl({ baseUrl: 'https://example.workers.dev', path: 'repo/summary' });
  ```
  */
 export function repositoryUrl({
@@ -61,11 +61,11 @@ export function repositoryUrl({
 }
 
 /**
- Whether the Worker already serves a repository summary.
+ Whether the Worker already serves a published repository summary (`repo/summary`).
 
  @param baseUrl - Worker origin with no trailing slash
 
- @returns `true` when `/repo/summary.idx` answers 200, `false` on 404
+ @returns `true` when `/repo/summary` answers 200, `false` on 404
 
  @throws {@link Error} On any other status
 
@@ -81,13 +81,13 @@ export async function repositoryHasSummary(baseUrl: string,): Promise<boolean> {
   const response = await fetch(
     repositoryUrl({
       baseUrl,
-      path: 'repo/summary.idx',
+      path: 'repo/summary',
     },),
     { method: 'HEAD', },
   );
   if (response.status === NOT_FOUND_STATUS) return false;
   if (response.status !== OK_STATUS) {
-    throw new Error(`HEAD repo/summary.idx answered ${String(response.status,)} ${response.statusText}. The Worker must serve the bucket anonymously for reads and the repository URL must point at it.`,);
+    throw new Error(`HEAD repo/summary answered ${String(response.status,)} ${response.statusText}. The Worker must serve the bucket anonymously for reads and the repository URL must point at it.`,);
   }
   return true;
 }
