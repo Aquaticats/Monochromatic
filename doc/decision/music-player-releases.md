@@ -945,8 +945,45 @@ rustc nightly-2026-12-26.
   while every compatibility version is the same.
   To a person installing:
   same ad-hoc signature and Gatekeeper prompt,
-  same arm64 and macOS 11 floor;
-  the newer SDK is the one difference not exercised on macOS 11 to 14.
+  same arm64 and macOS 11 floor.
+- Window check (runs 51947929156,
+  51949556841,
+  51950362206 and
+  51950926721 of one temporary workflow,
+  deleted before this change landed;
+  each on `nscloud-macos-tahoe-arm64-6x14` (macOS 26.7.5) and `nscloud-macos-sequoia-arm64-6x14` (macOS 15.8.5)):
+  each job copied both apps out of their images into its own folder,
+  started each with a folder of four invented WAV songs,
+  and took pictures with `screencapture -x`,
+  full screen and per window,
+  which needed no permission question because Namespace's `/opt/namespace/vmguest` already held ScreenCapture,
+  Accessibility and PostEvent.
+  On macOS 26 the 0.2.0 window takes the new style:
+  title bar 32 px against 28 px,
+  larger rounded corners,
+  traffic lights 14 px against 12 px and spaced wider,
+  title left beside them instead of centered,
+  and window 480 by 632 against 480 by 628;
+  all 600 px of content stay whole with nothing covered or cut.
+  On macOS 15 the two windows look the same (480 by 628,
+  28 px title bar),
+  and in light and dark,
+  the in-window folder picker and the system folder dialog open,
+  a click on a row logs `now playing emitted name=Alder Lantern.wav` with playing true,
+  and Command+Q ends the program with no new file in `~/Library/Logs/DiagnosticReports`.
+  At an outer 400 by 360 window the 4 px taller title bar leaves the content 328 px against 332,
+  just under the app's own short-window limit,
+  so the deck becomes its round button (D162);
+  on a Mac where 0.1.21 had already run,
+  0.2.0 raised macOS's keychain password prompt for the existing `dev.monochromatic.music-player` item
+  (different ad-hoc signature),
+  and Escape let it run.
+  **Written by Claude:**
+  keep SDK 26.2.
+  The older SDK is on both machines too (`/Applications/Xcode_16.4.app`,
+  `MacOSX15.5.sdk`);
+  choosing it would need only `DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer` on the Mac release job.
+  macOS 11 to 14 were not run.
 
 ## Consequences
 
