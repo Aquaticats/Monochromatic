@@ -16,8 +16,14 @@
  ```
  */
 
-import { expectFirstUseWithinTimesOfAnEmptyWindow, } from '@monochromatic-dev/electron-infra-core/ts/wayland-first-use-time-against-control.ts';
-import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
+import {
+  expectFirstUseWithinTimesOfAnEmptyWindow,
+  type WaylandFirstUse,
+} from '@monochromatic-dev/electron-infra-core/ts/wayland-first-use-time-against-control.ts';
+import {
+  runWaylandElectronBoundaryTest,
+  type WaylandBoundaryStep,
+} from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
 
 import {
   DEBUG_TINT_ENVIRONMENT_VARIABLE,
@@ -63,7 +69,7 @@ async function appEnvironmentForFixture({ homePath, }: { readonly homePath: stri
  const steps = await stepsForFixture({ homePath });
  ```
  */
-async function stepsForFixture({ homePath, }: { readonly homePath: string; },) {
+async function stepsForFixture({ homePath, }: { readonly homePath: string; },): Promise<WaylandBoundaryStep[]> {
   /**
    Fixture tree in this test run's throwaway home folder.
    */
@@ -152,7 +158,7 @@ async function stepsForFixture({ homePath, }: { readonly homePath: string; },) {
  const firstUse = await firstUseForFixture({ homePath });
  ```
  */
-async function firstUseForFixture({ homePath, }: { readonly homePath: string; },) {
+async function firstUseForFixture({ homePath, }: { readonly homePath: string; },): Promise<WaylandFirstUse> {
   /**
    Fixture tree in this test run's throwaway home folder.
    */
@@ -189,9 +195,12 @@ async function firstUseForFixture({ homePath, }: { readonly homePath: string; },
 
 /**
  Most the app's processor time until its window has drawn and answered its first input may take, as a multiple of an
- empty Electron window's: provisional until five measured runs on the rented machine set it.
+ empty Electron window's: one and a half times the highest ratio of five measured runs of unchanged code.
+
+ Measured 2026-12-26 on Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB) in asia-south2-a: ratios 1.18, 1.20, 1.20, 1.20
+ and 1.20; rounds within runs from 1.07 to 1.37 times; fastest turns 332.3 to 346.3 ms against 276.5 to 288.4 ms.
  */
-const MOST_TIMES_AN_EMPTY_WINDOW = 5;
+const MOST_TIMES_AN_EMPTY_WINDOW = 1.8;
 
 /**
  Runs the complete pure-Wayland interaction test.

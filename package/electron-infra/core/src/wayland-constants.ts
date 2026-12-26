@@ -313,7 +313,7 @@ export type WaylandPlaced<T> = T | ((place: WaylandFixturePlace,) => Promise<T> 
  isFunctionOfPlace({ value: ({ homePath, }) => ({ APP_ROOT: homePath }) }); // true
  ```
  */
-function isFunctionOfPlace<T>({ value, }: { readonly value: WaylandPlaced<T>; },): value is (place: WaylandFixturePlace,) => Promise<T> | T {
+function isFunctionOfPlace<T>(value: WaylandPlaced<T>,): value is (place: WaylandFixturePlace,) => Promise<T> | T {
   return (typeof value) === 'function';
 }
 
@@ -338,7 +338,7 @@ export async function valueOrMadeFromPlace<T>({
   readonly value: WaylandPlaced<T>;
   readonly place: WaylandFixturePlace;
 },): Promise<T> {
-  if (isFunctionOfPlace({ value, },))
+  if (isFunctionOfPlace(value,))
     return await value(place,);
   return value;
 }
