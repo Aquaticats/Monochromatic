@@ -62,10 +62,16 @@ internal sealed interface FolderWalkAskerTrial {
     data object Kept : FolderWalkAskerTrial
 
     /** A trial with more askers than kept. */
-    data class More(val readers: Int) : FolderWalkAskerTrial
+    data class More(
+        /** Askers this trial asks at once. */
+        val readers: Int,
+    ) : FolderWalkAskerTrial
 
     /** A walk back down from a doubling that overshot. */
-    data class Fewer(val readers: Int) : FolderWalkAskerTrial
+    data class Fewer(
+        /** Askers kept on this step down. */
+        val readers: Int,
+    ) : FolderWalkAskerTrial
 }
 
 /** True when going from [fewer] askers to [more] raised the rate enough to keep the extra ones. */
@@ -96,15 +102,21 @@ internal class FolderWalkAskerSearch(
     private var upNext: Boolean = true
 
     /** Askers allowed in the window that runs now. */
-    fun allowed(): Int = when (val now = trial) {
-        FolderWalkAskerTrial.Kept -> kept
-        is FolderWalkAskerTrial.More -> now.readers
-        is FolderWalkAskerTrial.Fewer -> now.readers
+    fun allowed(): Int {
+        /** Trial running now. */
+        val now: FolderWalkAskerTrial = trial
+        return when (now) {
+            FolderWalkAskerTrial.Kept -> kept
+            is FolderWalkAskerTrial.More -> now.readers
+            is FolderWalkAskerTrial.Fewer -> now.readers
+        }
     }
 
     /** Takes the answers per second of the window that just ended and returns the askers for the next. */
     fun next(rate: Double): Int {
-        when (val now = trial) {
+        /** Trial that ran in the window just ended. */
+        val now: FolderWalkAskerTrial = trial
+        when (now) {
             is FolderWalkAskerTrial.More -> nextAfterMore(now = now, rate = rate)
             is FolderWalkAskerTrial.Fewer -> nextAfterFewer(now = now, rate = rate)
             FolderWalkAskerTrial.Kept -> nextAfterKept(rate = rate)

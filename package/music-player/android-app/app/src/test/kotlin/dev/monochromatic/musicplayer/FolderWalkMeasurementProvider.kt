@@ -139,6 +139,7 @@ internal class MeasurementWalkProvider : ContentProvider() {
 
     /** Waits until every song read begun in this walk has answered. */
     fun joinSongReads() {
+        /** Reader threads copied safely from the list. */
         val snapshot: List<Thread> = synchronized(readers) { readers.toList() }
         for (reader in snapshot) {
             reader.join(20_000L)

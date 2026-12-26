@@ -23,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -161,6 +162,7 @@ class FolderWalkAskersTest {
         val answers = HashMap<String, List<Map<String, Any?>>>()
         answers[ASKERS_ROOT] = names.map { name -> askingFolder("$ASKERS_ROOT/$name") }
         for (name in names) {
+            /** Folder id of this named folder. */
             val folderId = "$ASKERS_ROOT/$name"
             answers[folderId] = listOf(askingSong("$folderId/song.flac"))
         }
@@ -168,13 +170,17 @@ class FolderWalkAskersTest {
     }
 
     /** Walks with [askers] fixed and answers the result. */
-    private suspend fun walk(askers: Int, onBatch: (suspend (List<Track>) -> Unit)? = null): FolderWalkResult =
-        SafTreeSource.queryWithAskers(
-            resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver,
-            treeUri = treeUri,
-            onBatch = onBatch,
-            askers = askers,
-        )
+    private suspend fun walk(
+        askers: Int,
+        listed: List<Track>? = null,
+        onBatch: (suspend (List<Track>) -> Unit)? = null,
+    ): FolderWalkResult = SafTreeSource.queryWithAskers(
+        resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver,
+        treeUri = treeUri,
+        onBatch = onBatch,
+        listed = listed,
+        askers = askers,
+    )
 
     /** One hanging folder holds up no asker while the other folders are asked; the walk still lists them all. */
     @Test(timeout = 60_000L)
@@ -240,6 +246,7 @@ class FolderWalkAskersTest {
             listOf("A/song.flac", "B/song.flac"),
             result.tracks.map { track -> track.displayPath },
         )
+        /** Folder ids asked, copied safely from the provider's list. */
         val snapshot: List<String> = synchronized(provider.asked) { provider.asked.toList() }
         assertEquals("each folder was asked once", setOf(rootId, aId, bId).sorted(), snapshot.sorted())
     }
@@ -267,6 +274,19 @@ class FolderWalkAskersTest {
         assertEquals(names.map { name -> "$name/song.flac" }.sorted(), four.tracks.map { track -> track.displayPath })
     }
 
+
+    /** Several askers still compare the walk with the list held before and keep that list when nothing changed. */
+    @Test(timeout = 60_000L)
+    fun severalAskersKeepTheListHeldBefore() {
+        foldersOf(listOf("One", "Two", "Three"))
+        /** First walk of the tree, whose list is held next. */
+        val first: FolderWalkResult = runBlocking { walk(askers = 1) }
+        /** Walk with several askers against the held list. */
+        val again: FolderWalkResult = runBlocking { walk(askers = 4, listed = first.tracks) }
+        assertSame((first.tracks as LibraryRows).packed, (again.tracks as LibraryRows).packed)
+        assertEquals(first.files.toList(), again.files.toList())
+    }
+
     /** A walk cancelled while askers run starts no folder query after it. */
     @Test(timeout = 60_000L)
     fun aWalkCancelledWhileAskersRunAsksNoMoreFolders() {
@@ -282,6 +302,7 @@ class FolderWalkAskersTest {
             job.join()
             assertTrue("the walk was cancelled", job.isCancelled)
         }
+        /** Folder ids asked, copied safely from the provider's list. */
         val snapshot: List<String> = synchronized(provider.asked) { provider.asked.toList() }
         assertEquals("no child folder was asked after cancellation", listOf(ASKERS_ROOT), snapshot)
         assertEquals("nothing was handed over", emptyList<String>(), handed)

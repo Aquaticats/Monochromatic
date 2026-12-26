@@ -57,12 +57,15 @@ private data class MeasureCell(
 private fun cellsFrom(value: String): List<MeasureCell> = value.split(';').filter { it.isNotBlank() }.flatMap { cell ->
     val parts: List<String> = cell.split(':')
     require(parts.size == 4) { "bad cell: $cell" }
+    /** Number of folders in this cell. */
     val folders: Int = parts[0].toInt()
+    /** Whether the cell's tree is deep. */
     val deep: Boolean = when (parts[1]) {
         "deep" -> true
         "flat" -> false
         else -> throw IllegalArgumentException("bad shape: ${parts[1]}")
     }
+    /** How the cell's provider serves its calls. */
     val service: ProviderService = when (parts[2]) {
         "concurrent" -> ProviderService.CONCURRENT
         "serialized" -> ProviderService.ONE_AT_A_TIME
@@ -172,7 +175,8 @@ class FolderWalkAskMeasurementTest {
             /** Old baseline figures, one per round. */
             val oldRuns: MutableList<WalkFigures> = mutableListOf()
             /** New figures for each asker count, one per round. */
-            val newRuns: MutableMap<Int, MutableList<WalkFigures>> = askersList.associateWith { mutableListOf() }.toMutableMap()
+            val newRuns: MutableMap<Int, MutableList<WalkFigures>> =
+                askersList.associateWith { mutableListOf<WalkFigures>() }.toMutableMap()
             for (round in 1..ROUNDS) {
                 if (round % 2 == 1) {
                     oldRuns.add(walkOnce(cell, askers = 1))
@@ -194,8 +198,9 @@ class FolderWalkAskMeasurementTest {
                     /** New walk figures of this round. */
                     val run: WalkFigures = newRuns.getValue(askers).last()
                     println(
-                        "RAW folders=${cell.folders} deep=${cell.deep} service=${cell.service} delayMs=${cell.delayMs} " +
-                            "round=$round askers=$askers firstMs=${run.firstMs} wholeMs=${run.wholeMs} " +
+                        "RAW folders=${cell.folders} deep=${cell.deep} service=${cell.service} " +
+                            "delayMs=${cell.delayMs} round=$round askers=$askers firstMs=${run.firstMs} " +
+                            "wholeMs=${run.wholeMs} " +
                             "songWaitMs=${run.songWaitMs} peakMiB=${run.peakMiB}",
                     )
                 }
@@ -224,21 +229,26 @@ class FolderWalkAskMeasurementTest {
                         println(
                             "SUMMARY folders=${cell.folders} deep=${cell.deep} service=${cell.service} " +
                                 "delayMs=${cell.delayMs} askers=$askers metric=$name " +
-                                "ratioMedian=${median(ratios)} ratioMin=${ratios.minOrNull()} ratioMax=${ratios.maxOrNull()} " +
-                                "oldMedian=${median(oldRuns.map { if (name == "first") it.firstMs else it.wholeMs })} " +
-                                "newMedian=${median(runs.map { if (name == "first") it.firstMs else it.wholeMs })}",
+                                "ratioMedian=${median(ratios)} ratioMin=${ratios.minOrNull()} " +
+                                "ratioMax=${ratios.maxOrNull()} " +
+                                "oldMedian=" +
+                                "${median(oldRuns.map { if (name == "first") it.firstMs else it.wholeMs })} " +
+                                "newMedian=" +
+                                "${median(runs.map { if (name == "first") it.firstMs else it.wholeMs })}",
                         )
                     }
                 }
                 println(
-                    "SUMMARY folders=${cell.folders} deep=${cell.deep} service=${cell.service} delayMs=${cell.delayMs} " +
-                        "askers=$askers metric=songWaitMs oldMedian=${median(oldRuns.map { it.songWaitMs.toDouble() })} " +
+                    "SUMMARY folders=${cell.folders} deep=${cell.deep} service=${cell.service} " +
+                        "delayMs=${cell.delayMs} askers=$askers metric=songWaitMs " +
+                        "oldMedian=${median(oldRuns.map { it.songWaitMs.toDouble() })} " +
                         "newMedian=${median(runs.map { it.songWaitMs.toDouble() })} " +
                         "oldMax=${oldRuns.maxOf { it.songWaitMs }} newMax=${runs.maxOf { it.songWaitMs }}",
                 )
                 println(
-                    "SUMMARY folders=${cell.folders} deep=${cell.deep} service=${cell.service} delayMs=${cell.delayMs} " +
-                        "askers=$askers metric=peakMiB oldMedian=${median(oldRuns.map { it.peakMiB })} " +
+                    "SUMMARY folders=${cell.folders} deep=${cell.deep} service=${cell.service} " +
+                        "delayMs=${cell.delayMs} askers=$askers metric=peakMiB " +
+                        "oldMedian=${median(oldRuns.map { it.peakMiB })} " +
                         "newMedian=${median(runs.map { it.peakMiB })}",
                 )
             }

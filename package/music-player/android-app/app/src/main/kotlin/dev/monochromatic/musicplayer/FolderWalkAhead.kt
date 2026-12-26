@@ -16,15 +16,26 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 /** One pending directory in the depth-first walk: the document to list and the path its children hang under. */
-internal data class Frame(val documentId: String, val prefix: String)
+internal data class Frame(
+    /** Document id of the folder to list. */
+    val documentId: String,
+    /** Display path prefix its children hang under. */
+    val prefix: String,
+)
 
 /** Outcome of one folder query asked ahead of the walk. */
 internal sealed class FolderQueryOutcome {
     /** Provider answered this cursor, which may be null. */
-    class Answered(val cursor: android.database.Cursor?) : FolderQueryOutcome()
+    class Answered(
+        /** Cursor the provider answered, or null when it answered none. */
+        val cursor: android.database.Cursor?,
+    ) : FolderQueryOutcome()
 
     /** Provider threw this failure while the query ran. */
-    class Failed(val failure: Exception) : FolderQueryOutcome()
+    class Failed(
+        /** The failure the provider threw. */
+        val failure: Exception,
+    ) : FolderQueryOutcome()
 }
 
 /** One query asked ahead of the walk and whether the walk has taken its answer. */
@@ -251,6 +262,8 @@ internal class FolderWalkAhead(
                 answer.cursor?.close()
             }
         } catch (cancelled: IllegalStateException) {
+            // A cancelled job has no completed answer to read.
+        } catch (cancelled: CancellationException) {
             // A cancelled job has no completed answer to read.
         }
     }
