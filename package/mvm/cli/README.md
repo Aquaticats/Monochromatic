@@ -1702,6 +1702,12 @@ ordered by price.
 clones,
 a shell and images other than Ubuntu 24.04 are not built,
 and each is refused with a sentence saying so.
+Each `aws` call stands in a line that starts at most half of the memory left
+for its programs,
+at most one program per processor,
+and at least one,
+with one call counted as `AWS_CALL_MEMORY_BYTES`;
+the line reads both limits again each time a call joins an empty line.
 The tests answer every call with a stand-in `aws`
 (`src/backend/aws/fixture.aws-cli-stand-in.ts`)
 and stand-ins for `ssh` and `scp`.

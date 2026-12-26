@@ -2,17 +2,23 @@
  The one place that runs the `aws` command.
 
  Every call asks for JSON with no pager, names the profile and the region, and
- stands in line: the command is slow to start and large once started, so no more
- run at once than this computer has processors.
+ stands in line: the command is slow to start and large once started, so the
+ line takes at most half of the memory left for its programs, at most one
+ program per processor, and at least one, reading both limits each time a call
+ joins an empty line.
 
  @module
  */
 
-import { availableParallelism, } from 'node:os';
-
+import {
+  availableProcessors,
+  memoryHeadroomBytes,
+} from '@monochromatic-dev/computer-load-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { defaultLocalResourceSources, } from '../local-resources-gpu.ts';
 import { runProviderCommand, } from '../run-provider-command.ts';
+import { awsCallsAtOnce, } from './aws-calls-that-fit-memory.ts';
 import { createCallLine, } from './calls-in-line.ts';
 import {
   AWS_CALL_DEADLINE_ENV,
@@ -35,7 +41,26 @@ const l = tagged({ tag: 'mvm', },);
 /**
  The line every call of the command stands in.
  */
-const inLine = createCallLine(availableParallelism(),);
+const inLine = createCallLine(async function callsAtOnce(): Promise<number> {
+  /**
+   Sources reading this computer's files.
+   */
+  const sources = defaultLocalResourceSources();
+  /**
+   Memory left before any limit, and processors this process may use.
+   */
+  const [
+    availableBytes,
+    processors,
+  ] = await Promise.all([
+    memoryHeadroomBytes(sources,),
+    availableProcessors({ sources, }),
+  ],);
+  return awsCallsAtOnce({
+    availableBytes,
+    processors,
+  },);
+},);
 
 /**
  Runs one `aws` call and answers what it printed.

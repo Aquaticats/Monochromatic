@@ -10,6 +10,10 @@ export {
   type AwsChainOffer,
   type AwsChainOffers,
 } from './chain-offers.ts';
+export {
+  awsCallsAtOnce,
+  AWS_CALL_MEMORY_BYTES,
+} from './aws-calls-that-fit-memory.ts';
 export { createCallLine, } from './calls-in-line.ts';
 export {
   AWS_CALL_ATTEMPTS,

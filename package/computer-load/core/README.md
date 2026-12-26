@@ -26,6 +26,21 @@ so tests read a computer held in memory and generate no load.
   one reading each,
   the processor and disk readings taken over the sample intervals
   `CPU_SAMPLE_INTERVAL_MS` and `DISK_BUSY_SAMPLE_INTERVAL_MS`.
+- `memoryHeadroomBytes`:
+  bytes this process can still take before a memory limit is met,
+  the least of what each cgroup v2 directory from its own up to the root leaves
+  (`memory.max` and `memory.high` where set,
+  less `memory.current`,
+  plus
+  reclaimable `inactive_file` cache) and `MemAvailable` of `/proc/meminfo`;
+  no cgroup v2 path,
+  an unreadable file or a system other than Linux answers
+  `MemAvailable`.
+- `availableProcessors`:
+  processors the cgroup v2 `cpu.max` quota and the affinity mask allow,
+  the same reading task runners use in
+  `package/monorepo-task/core-exec/src/processor-allowance.ts`,
+  read through the supplied sources.
 - `disksBelow`:
   which disks hold a path,
   from the mount table and block devices,

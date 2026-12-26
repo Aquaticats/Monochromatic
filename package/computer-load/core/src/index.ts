@@ -14,6 +14,7 @@ export * from './disks-below-a-path.ts';
 export * from './read-gpu.ts';
 export * from './job-asking-over-the-line.ts';
 export * from './read-computer-load.ts';
+export * from './memory-and-processor-limits.ts';
 
 //region Internal exports for built-artifact tests
 
