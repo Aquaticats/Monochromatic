@@ -186,21 +186,19 @@ fn channels_are_independent() {
     assert!((both - right).abs() < 1e-5, "both {both} right {right}");
 }
 
-// The table is the documented Kaiser-windowed sinc design, not a hand-tuned one.
+// The tables follow the documented Kaiser-windowed sinc design, not hand tuning.
 #[test]
 fn coefficients_match_the_kaiser_window_design() {
     let phases = PHASES as f64;
     let taps = TAPS as f64;
+    let half_delay = (TAPS / 2 - 1) as f64;
     let beta = 3.0_f64;
-    let length = phases * taps;
-    let center = (length - 1.0) / 2.0;
     let norm = bessel_i0(beta);
-    let mut rows = [[0.0_f64; PHASES]; TAPS];
+    let mut cols = [[0.0_f64; TAPS]; PHASES];
     let mut sums = [0.0_f64; PHASES];
     for age in 0..TAPS {
         for phase in 0..PHASES {
-            let index = PHASES * age + phase;
-            let offset = (index as f64 - center) / phases;
+            let offset = age as f64 - half_delay - phase as f64 / phases;
             let u = (offset + taps / 2.0) / taps;
             let window = if (0.0..=1.0).contains(&u) {
                 bessel_i0(beta * (1.0 - (2.0 * u - 1.0).powi(2)).max(0.0).sqrt()) / norm
@@ -212,18 +210,27 @@ fn coefficients_match_the_kaiser_window_design() {
             } else {
                 (std::f64::consts::PI * offset).sin() / (std::f64::consts::PI * offset)
             };
-            rows[age][phase] = sinc * window;
+            cols[phase][age] = sinc * window;
             sums[phase] += sinc * window;
         }
     }
-    for age in 0..TAPS {
-        for phase in 0..PHASES {
-            let expected = rows[age][phase] / sums[phase];
-            let actual = f64::from(COEFFICIENTS[age][phase]);
-            assert!(
-                (expected - actual).abs() < 1e-7,
-                "coefficient {age},{phase}: expected {expected}, table {actual}"
-            );
+    for phase in 1..PHASES {
+        for age in 0..TAPS {
+            cols[phase][age] /= sums[phase];
+        }
+    }
+    for age in 0..PAIRS {
+        let mirror = TAPS - 1 - age;
+        for (index, phase) in [1_usize, 2].iter().enumerate() {
+            let plus = (cols[*phase][age] + cols[*phase][mirror]) * 0.5;
+            let minus = (cols[*phase][age] - cols[*phase][mirror]) * 0.5;
+            for lane in 0..4 {
+                assert!((plus - f64::from(PLUS_COEFFICIENTS[age][index][lane])).abs() < 1e-7);
+                assert!((minus - f64::from(MINUS_COEFFICIENTS[age][index][lane])).abs() < 1e-7);
+            }
+        }
+        for lane in 0..4 {
+            assert!((cols[3][age] - f64::from(PLUS_COEFFICIENTS[age][2][lane])).abs() < 1e-7);
         }
     }
 }
