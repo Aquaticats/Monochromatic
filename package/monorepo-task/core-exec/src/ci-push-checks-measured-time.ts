@@ -42,6 +42,22 @@ export const MEASURED_TIME_WARNING: Readonly<{
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
+ A time as a job's line prints it: seconds with one decimal and their unit.
+
+ @param milliseconds - the measured time
+
+ @returns the text
+
+ @example
+ ```ts
+ secondsTextOf(1_250); // '1.3 s'
+ ```
+ */
+export function secondsTextOf(milliseconds: number,): string {
+  return `${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s`;
+}
+
+/**
  The warning for an item that took far longer than its list said, or the empty string when it did not.
 
  @param item - the item the line names
@@ -66,7 +82,7 @@ export function farLongerThanListedWarning({
   if ((listedMilliseconds <= 0)
     || (measuredMilliseconds <= (listedMilliseconds * MEASURED_TIME_WARNING.ratio))
     || ((measuredMilliseconds - listedMilliseconds) <= MEASURED_TIME_WARNING.excessMilliseconds)) return '';
-  return `::warning::${item}: listed ${(listedMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s, measured ${(measuredMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s, far longer than its list said`;
+  return `::warning::${item}: listed ${secondsTextOf(listedMilliseconds,)}, measured ${secondsTextOf(measuredMilliseconds,)}, far longer than its list said`;
 }
 
 /**

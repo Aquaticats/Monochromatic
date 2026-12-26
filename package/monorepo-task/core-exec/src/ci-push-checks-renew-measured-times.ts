@@ -216,8 +216,9 @@ async function main(): Promise<void> {
         return true;
       }
       catch (error) {
-        void String(error,);
-        return false;
+        // Only a missing path takes an item off its list; any other refusal says nothing about the package.
+        if (isRecord(error,) && (error.code === 'ENOENT')) return false;
+        throw error;
       }
     },
     runGh: async function askGithub(request) {

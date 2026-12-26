@@ -55,11 +55,6 @@ import {
 
 //region Constants
 
-/**
- How many milliseconds one second holds.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
-
 //endregion Constants
 
 //region What a run reads and does
@@ -534,7 +529,8 @@ export async function testCrates({
       listedMilliseconds: rustTimes.CRATE_TEST_MILLISECONDS[folder] ?? rustTimes.DEFAULT_CRATE_TEST_MILLISECONDS,
       passed: outcome.verdict === 'passed',
     },);
-    (outcome.verdict === 'passed' ? print : printError)(outcome.verdict === 'passed' ? `Passed ${folder} in ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s` : `::error::${folder} is red: ${outcome.reason} (after ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s)`,);
+    if (outcome.verdict === 'passed') print(`Passed ${folder} in ${measuredTime.secondsTextOf(milliseconds,)}`,);
+    else printError(`::error::${folder} is red: ${outcome.reason} (after ${measuredTime.secondsTextOf(milliseconds,)})`,);
     outcomes.push({
       ...outcome,
       milliseconds,
