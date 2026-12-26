@@ -260,6 +260,10 @@ fn a_new_worktree_at_the_same_place_is_no_leftover_of_the_old_removal() {
             "topic",
         ],
     );
+    // Files as young as the index are left to Git, so these are aged as the other controls age theirs.
+    age(canonical.join("tracked.txt").as_path());
+    age(canonical.join(".gitignore").as_path());
+    git(canonical.as_path(), &["update-index", "--refresh"]);
     let plan: RemovePlan = plan_of(canonical.as_path());
     let outcome: RemoveOutcome = remove_with(
         &LinuxOperations,
