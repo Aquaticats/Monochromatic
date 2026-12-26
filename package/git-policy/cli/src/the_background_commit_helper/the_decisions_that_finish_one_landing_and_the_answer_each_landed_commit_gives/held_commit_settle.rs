@@ -51,7 +51,10 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_the
     intent_of,
     landed_below,
 };
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
+    Clearing,
+    locks_now,
+};
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::readiness;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_what_the_move_owes::{
     finish,
@@ -214,6 +217,29 @@ pub(crate) fn branch_value_now(
     git: &GitContext,
     held: &Held,
 ) -> Option<String> {
+    if let Some(name) = held.reference.text()
+        && name.starts_with("refs/")
+    {
+        let hex_length: usize = if held.old.len() == 64 || held.new.len() == 64 {
+            64
+        } else {
+            40
+        };
+        let refs = crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Refs::new(
+            held.common_dir.as_path(),
+            hex_length,
+        );
+        match refs.lookup(name) {
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(
+                crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::RefValue::Direct(value),
+            ) => return Some(value),
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Missing => {
+                return Some(String::new());
+            }
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(_)
+            | crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Unsure => {}
+        }
+    }
     let acting: GitContext = context_of(git, held);
     return value_now(&acting, held);
 }
@@ -352,7 +378,16 @@ fn one_for(
             //  as they are then, and the witness recorded under the lock describes the index that is about to be read again;
             //  nothing was staged meanwhile because the lock is still held.
             Ok(false) => {
-                another_settlement_won = true;
+                let locks: Vec<PathBuf> = locks_now(held);
+                let now: Option<String> = value_now(git, held);
+                if now.as_deref() != Some(current.as_str()) {
+                    another_settlement_won = true;
+                    continue;
+                }
+                if !locks.is_empty() {
+                    return Settled::WaitsForLocks(locks);
+                }
+                continue;
             }
             Err(said) => {
                 if held.reference.is_head()
@@ -365,20 +400,30 @@ fn one_for(
                 {
                     return stays_kept(held, because.as_str());
                 }
-                // Another settlement may have moved the branch before this refusal: the branch already holds the commit, so
-                //  nothing is forgotten and the outcome is that it is there already.
-                let holds: bool = value_now(git, held).is_some_and(|now| {
-                    return landed_below(git, held, &written, now.as_str())
-                        || landed_below(git, held, &intent, now.as_str());
-                });
-                if holds && another_settlement_won {
-                    return Settled::AlreadyThere {
-                        commit,
-                    };
+                let locks: Vec<PathBuf> = locks_now(held);
+                if !locks.is_empty() {
+                    return Settled::WaitsForLocks(locks);
                 }
-                if holds {
-                    let now: String = value_now(git, held).unwrap_or_else(|| return current.clone());
-                    return finish_a_moved_branch(git, held, &written, now.as_str(), lock.take());
+                let now: Option<String> = value_now(git, held);
+                if now.as_deref() != Some(current.as_str()) {
+                    let moved: String = now.unwrap_or_else(|| return current.clone());
+                    let holds: bool = landed_below(git, held, &written, moved.as_str())
+                        || landed_below(git, held, &intent, moved.as_str());
+                    if holds && another_settlement_won {
+                        return Settled::AlreadyThere {
+                            commit: moved,
+                        };
+                    }
+                    if holds {
+                        return finish_a_moved_branch(
+                            git,
+                            held,
+                            &written,
+                            moved.as_str(),
+                            lock.take(),
+                        );
+                    }
+                    continue;
                 }
                 return Settled::Cannot {
                     commit,

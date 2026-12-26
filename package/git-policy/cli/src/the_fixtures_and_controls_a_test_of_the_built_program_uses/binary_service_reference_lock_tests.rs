@@ -333,8 +333,8 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
         "the lock it waits for is named: {said}"
     );
     assert!(
-        said.contains("moves the branch"),
-        "what the next command does is said: {said}"
+        said.contains("lands by itself as soon as the lock is gone"),
+        "what becomes of the commit is said: {said}"
     );
     assert!(
         said.contains("rm -- "),
@@ -366,17 +366,17 @@ fn a_commit_that_meets_a_lock_nothing_proves_gone_is_held_and_moves_the_branch_w
         told.contains("has not moved yet"),
         "the next command says the branch has not moved: {told}"
     );
-    // The lock goes, and the next command moves the branch, once, with the bytes the commit captured.
+    // The lock goes, and the service lands the held commit by itself, once, with the bytes the commit captured.
     std::fs::remove_file(&lock).expect("the holder lets go");
+    wait_for_at_most("the held commit to land", SETTLE_PATIENCE, || {
+        return head_subject(&fixture, repo.as_path()) == "held behind the lock\n";
+    });
     let (moved, said_now) = command(&fixture, repo.as_path(), &["status"]);
     assert_eq!(
         moved,
         Some(0),
         "the command that resumes the commit runs: {said_now}"
     );
-    wait_for_at_most("the held commit to land", SETTLE_PATIENCE, || {
-        return head_subject(&fixture, repo.as_path()) == "held behind the lock\n";
-    });
     assert_eq!(
         git_text(&fixture, &repo, &["show", format!("HEAD:{FILE}").as_str()]),
         "the edit\n",
@@ -443,8 +443,20 @@ fn a_held_commit_lands_on_the_branch_another_session_moved() {
     std::fs::write(repo.join(FILE), "the edit\n").expect("the edit");
     let (code, said) = commit(&fixture, repo.as_path(), "held behind the lock");
     assert_eq!(code, Some(0), "the commit is made and held: {said}");
-    // The lock goes, and another program moves the branch before any command of the wrapper finds that out:
+    // Stop the service while another program moves the branch, so the branch moves before the held commit settles:
     //  the branch can move at any instant, and a held commit must carry its change onto it.
+    let service_pid: i32 = {
+        let held_service = fixture.service.lock().expect("the fixture's service");
+        let running = held_service
+            .as_ref()
+            .expect("the service the command started");
+        let children = running.children.lock().expect("the fixture's services");
+        let key: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the repository key");
+        i32::try_from(children.get(&key).expect("the repository's service").id())
+            .expect("a process id fits")
+    };
+    // SAFETY: the signal goes to the fixture service this control holds in `service`.
+    assert_eq!(unsafe { libc::kill(service_pid, libc::SIGSTOP) }, 0);
     std::fs::remove_file(&lock).expect("the holder lets go");
     std::fs::write(repo.join("other.txt"), "the other edit\n").expect("another session's file");
     git(&fixture, &repo, &["add", "--", "other.txt"]);
@@ -453,6 +465,8 @@ fn a_held_commit_lands_on_the_branch_another_session_moved() {
         &repo,
         &["commit", "--quiet", "--message=another session"],
     );
+    // SAFETY: the signal goes to the fixture service this control holds in `service`.
+    assert_eq!(unsafe { libc::kill(service_pid, libc::SIGCONT) }, 0);
     let (resumed, said_now) = command(&fixture, repo.as_path(), &["status"]);
     assert_eq!(
         resumed,
