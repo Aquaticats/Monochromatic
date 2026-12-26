@@ -78,8 +78,14 @@ Write `~/.config/mvm/hosts.jsonc` (`MVM_HOSTS_FILE` names another path) and list
 Without the file those three backends refuse with a line showing how to write it.
 `auto` knows the `hyper-v` and `utm` hosts without naming one:
 it asks them first for jobs no other place offers (a macOS image,
-an Arm image),
+an Arm image,
+a Windows image with `--screen on`),
 and for the rest only when every cloud and this workstation refused.
+A Windows image without `--screen on` still runs on this workstation,
+which gives it a screen by default;
+when Hyper-V passes a Windows screen job over,
+the job goes on to this workstation with a line saying so,
+and no cloud is asked for a screen.
 A host that is off,
 asleep,
 unreachable or has no hosts file costs an `auto` create no time it would not spend anyway,
