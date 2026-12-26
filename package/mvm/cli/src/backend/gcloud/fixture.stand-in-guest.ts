@@ -32,6 +32,10 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  runStandInGuestCommand,
+  standInGuestHostPath,
+} from './fixture.gcloud-guest-files.ts';
+import {
   isStandInRecord,
   standInFileStands,
   standInRecordOf,
@@ -204,14 +208,21 @@ async function ranCommand({
  @returns what it answered
  */
 async function answerRequest({
+  guestFolder,
   request,
   folder,
 }: {
+  readonly guestFolder: string;
   readonly request: StandInRecord;
   readonly folder: string;
 },): Promise<StandInRecord> {
+  /**
+   Folder the guest's files stand under: the pretend guest when the world
+   names one, else the machine's folder of this state directory.
+   */
+  const targetFolder = (guestFolder === '') ? folder : guestFolder;
   await mkdir(
-    folder,
+    targetFolder,
     { recursive: true, },
   );
   /**
@@ -225,10 +236,12 @@ async function answerRequest({
     /**
      The file's place in the machine's folder.
      */
-    const target = join(
-      folder,
-      copyTo,
-    );
+    const target = (guestFolder === '')
+      ? join(folder, copyTo,)
+      : standInGuestHostPath({
+        folder: guestFolder,
+        guestPath: copyTo,
+      },);
     await mkdir(
       dirname(target,),
       { recursive: true, },
@@ -256,10 +269,12 @@ async function answerRequest({
     /**
      Its bytes.
      */
-    const bytes = await readFile(join(
-      folder,
-      copyFrom,
-    ),);
+    const bytes = await readFile((guestFolder === '')
+      ? join(folder, copyFrom,)
+      : standInGuestHostPath({
+        folder: guestFolder,
+        guestPath: copyFrom,
+      },),);
     return {
       data: bytes.toString('base64',),
       status: 0,
@@ -280,6 +295,21 @@ async function answerRequest({
     ),
     `${JSON.stringify(command,)}\n`,
   );
+  if (guestFolder !== '') {
+    const answer = await runStandInGuestCommand({
+      command,
+      folder: guestFolder,
+      input: standInText({
+        name: 'stdin',
+        record: request,
+      },),
+    },);
+    return {
+      status: answer.status,
+      stderr: answer.stderr,
+      stdout: answer.stdout,
+    };
+  }
   return await ranCommand({
     command,
     folder,
@@ -354,6 +384,13 @@ export async function serveStandInTunnel({
    The world as the tunnel starts.
    */
   const world = await standInWorld(state,);
+  /**
+   Pretend guest folder the world names, empty when the world names none.
+   */
+  const guestFolder = standInText({
+    name: 'guestFolder',
+    record: world,
+  },);
   /**
    Number of the machine this tunnel reaches.
    */
@@ -440,6 +477,7 @@ export async function serveStandInTunnel({
         state,
         `guest-${id}`,
       ),
+      guestFolder,
       request: isStandInRecord(request,) ? request : {},
     },);
     process.stdout
