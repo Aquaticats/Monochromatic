@@ -14,9 +14,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
-
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 /**
@@ -95,43 +94,40 @@ export async function runHostSsh({
   const startedAt = Date.now();
   try {
     /**
-     What the successful command printed.
+     What ssh answered, with both streams kept byte for byte.
      */
-    const result = await nanoSpawn(
-      program,
-      [
+    const answer = await runCommandKeepingItsOutput({
+      args: [
         ...leading,
         '-E',
         log,
         ...args,
       ],
-      {
-        killSignal: 'SIGKILL',
-        ...((input === undefined)
-          ? { stdin: 'ignore', }
-          : { input, }),
-        timeout: deadlineMs,
-      },
-    );
+      executable: program,
+      ...(input === undefined ? {} : { input, }),
+      killSignal: 'SIGKILL',
+      timeoutMs: deadlineMs,
+    },);
     return {
       messages: await messagesIn(log,),
-      status: 0,
-      stderr: result.stderr,
-      stdout: result.stdout,
-      timedOut: false,
+      ...(answer.status === undefined ? {} : { status: answer.status, }),
+      stderr: answer.stderr,
+      stdout: answer.stdout,
+      timedOut: answer.timedOut || ((Date.now() - startedAt) >= (deadlineMs - 100)),
     };
   }
   catch (error: unknown) {
-    if (error instanceof SubprocessError) {
-      return {
-        messages: await messagesIn(log,),
-        ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
-        stderr: error.stderr,
-        stdout: error.stdout,
-        timedOut: (Date.now() - startedAt) >= (deadlineMs - 100),
-      };
-    }
-    throw error;
+    tagged({
+      tag: runHostSsh.name,
+      l,
+    },)
+      .debug(`ssh could not be started: ${caughtValueText(error,)}`,);
+    return {
+      messages: await messagesIn(log,),
+      stderr: '',
+      stdout: '',
+      timedOut: false,
+    };
   }
 }
 

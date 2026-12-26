@@ -6,9 +6,9 @@
  @module
  */
 
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
-
 import type { ExecResult, } from '../../exec.ts';
+import { isMissingExecutable, } from '../../spawn-errors.ts';
+import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import type { MacGuestKind, } from './mac-guest-starter.ts';
 import {
   MACOS_GUEST_USER,
@@ -132,40 +132,35 @@ export async function runMacGuestSsh({
     target,
   },);
   /**
-   Spawn options carrying standard input and any deadline.
+   Whether the call forwards standard input.
    */
-  const options = {
-    ...((input !== undefined)
-      ? { input, }
-      : (standardInput === 'forward')
-        ? { stdin: 'inherit' as const, }
-        : { stdin: 'ignore' as const, }),
-    ...((deadlineMs === undefined) ? {} : { timeout: deadlineMs, }),
-  };
+  const forwardStdin = standardInput === 'forward';
   try {
     /**
-     Successful call's streams.
+     What ssh answered, with both streams kept byte for byte.
      */
-    const result = await nanoSpawn(
-      program,
-      [
+    const answer = await runCommandKeepingItsOutput({
+      args: [
         ...leading,
         ...args,
       ],
-      options,
-    );
+      executable: program,
+      ...(deadlineMs === undefined ? {} : { timeoutMs: deadlineMs, }),
+      ...(forwardStdin ? { forwardStdin, } : {}),
+      ...(input === undefined ? {} : { input, }),
+    },);
     return {
-      exitCode: 0,
-      stderr: result.stderr,
-      stdout: result.stdout,
+      exitCode: answer.status ?? 255,
+      stderr: answer.stderr,
+      stdout: answer.stdout,
     };
   }
   catch (error: unknown) {
-    if (error instanceof SubprocessError) {
+    if (isMissingExecutable(error,)) {
       return {
-        exitCode: error.exitCode ?? 255,
-        stderr: error.stderr,
-        stdout: error.stdout,
+        exitCode: 255,
+        stderr: '',
+        stdout: '',
       };
     }
     throw error;
