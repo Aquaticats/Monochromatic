@@ -457,8 +457,7 @@ pub fn write_long_features(
         // ```ts
         // File.create(outPath, `open the feature dump ${outPath}`)
         // ```
-        File::create(out_path)
-            .context(format!("open the feature dump {}", out_path.display()))?,
+        File::create(out_path).context(format!("open the feature dump {}", out_path.display()))?,
     );
     for feature in &features {
         assert!(

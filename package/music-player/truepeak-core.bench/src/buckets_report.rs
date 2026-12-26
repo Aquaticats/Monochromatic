@@ -11,8 +11,6 @@
 //!  reproducible evaluation of the bucket-first answer lives apart from the
 //!  bucket math so each file stays under the line limit.
 
-/// Imports the corpus track record.
-use crate::corpus::Track;
 /// Imports the bucket types,
 /// loaders,
 /// probes and evaluation from the bucket module.
@@ -24,6 +22,8 @@ use crate::buckets::{
     load_bones,
     load_buckets,
 };
+/// Imports the corpus track record.
+use crate::corpus::Track;
 /// Imports `anyhow`'s result alias and `Context` trait for the missing-argument message.
 use anyhow::{
     Context,
@@ -31,6 +31,8 @@ use anyhow::{
 };
 /// Imports the per-path maps the loaders return.
 use std::collections::HashMap;
+/// Imports the borrowed path type for the side-file locations.
+use std::path::Path;
 
 /// What:
 ///     `fn side_arguments(args: &[String]) -> Vec<&String>` returns the non-flag

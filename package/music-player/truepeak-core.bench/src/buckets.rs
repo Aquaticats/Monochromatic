@@ -366,8 +366,7 @@ fn hybrid_probe(
             // for (const slot of profile.slots) {
             // ```
             for &slot in &profile.slots {
-                let centre_secs: f64 =
-                    (slot as f64 + SLOT_CENTER_FRACTION) * profile.slot_secs;
+                let centre_secs: f64 = (slot as f64 + SLOT_CENTER_FRACTION) * profile.slot_secs;
                 // What:     `.floor() as usize` rounds the quotient down and converts
                 //           to a slice index width.
                 // Why:      Map the slot's centre time to the corpus bin containing it.

@@ -111,8 +111,7 @@ pub fn load_tracks(path: &Path) -> Result<Vec<Track>> {
     // ```ts
     // const file = openCorpus(path, `open corpus ${path}`);
     // ```
-    let file = File::open(path)
-        .context(format!("open corpus {}", path.display()))?;
+    let file = File::open(path).context(format!("open corpus {}", path.display()))?;
     let reader = BufReader::new(file);
     // Parse each non-empty line into a Track, collecting failures into the error channel.
     let mut tracks = Vec::new();
@@ -139,8 +138,10 @@ pub fn load_tracks(path: &Path) -> Result<Vec<Track>> {
         // ```ts
         // const track = JSON.parse(text) as Track;
         // ```
-        let track: Track = serde_json::from_str(&text)
-            .context(format!("parse corpus {} line {line_number}", path.display()))?;
+        let track: Track = serde_json::from_str(&text).context(format!(
+            "parse corpus {} line {line_number}",
+            path.display()
+        ))?;
         // What:     `validate_track(&track)` borrows the track; `.context` and `?`
         //           attach the invalid-track location and propagate failure.
         // Why:      A bad track must name its path and corpus line.

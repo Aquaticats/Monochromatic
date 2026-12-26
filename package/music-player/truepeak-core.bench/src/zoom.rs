@@ -208,7 +208,10 @@ impl MarginRule {
         // ```
         return match self {
             MarginRule::Fixed(margin) => *margin,
-            MarginRule::Provenance { safe_db, hot_db } => {
+            MarginRule::Provenance {
+                safe_db,
+                hot_db,
+            } => {
                 if row.safe {
                     *safe_db
                 } else {
