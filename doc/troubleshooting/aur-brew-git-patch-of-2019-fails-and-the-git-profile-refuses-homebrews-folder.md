@@ -142,9 +142,18 @@ each of these ended with status 0:
 A new fish login shell finds `brew`,
 and still finds `curl` and `python3` in `/usr/bin`.
 
+A second round the same morning also ended with status 0 throughout:
+
+- `brew install --build-from-source hello`,
+  with the system's compiler,
+  then `hello` and `brew test hello`.
+- `git init` and `git commit` by `/usr/bin/git` in a new folder below `/var/tmp`.
+
+`brew test` turns on Homebrew's developer mode;
+`brew developer off` turned it off again.
+
 Not run:
-a build from source,
-and a formula that runs `git` in `/var/tmp`.
+a formula that itself starts `git` while it builds.
 
 ## Verified workarounds
 
