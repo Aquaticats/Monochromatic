@@ -890,3 +890,52 @@ fn the_line_about_a_held_commit_names_only_the_locks_that_stand_now() {
         "the line names no lock of another reference: {logged}"
     );
 }
+
+/// A branch that another session moves in the instant between the settlement reading it and writing it
+/// is read again and the held change lands on the moved branch.
+#[test]
+fn a_write_that_lost_the_branch_race_is_tried_again() {
+    let (root, repo, context) = repository("held-settle-lost-race");
+    let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
+    let inside: PathBuf = repo.clone();
+    let ran: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::new(std::cell::Cell::new(false));
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "held-before-branch-write",
+        std::rc::Rc::new(move || {
+            if ran.replace(true) {
+                return;
+            }
+            std::fs::write(inside.join(OTHER), b"the other edit\n").expect("the other edit");
+            git(inside.as_path(), &["add", "--", OTHER]);
+            git(
+                inside.as_path(),
+                &["commit", "--quiet", "--message", OTHER_SUBJECT],
+            );
+        }),
+    );
+    let settled: Settled = one(&context, &held, Clearing::Never);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    assert!(
+        matches!(
+            settled,
+            Settled::Landed { .. } | Settled::LandedTheIndexWaits { .. }
+        ),
+        "the settlement tried the write again and landed: {settled:?}"
+    );
+    assert_eq!(
+        subjects(repo.as_path(), 4),
+        format!("{HELD_SUBJECT}\n{OTHER_SUBJECT}\nbase"),
+        "both the other session's commit and the held commit landed"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["show", format!("HEAD:{OTHER}").as_str()]),
+        "the other edit",
+        "the other session's work is kept"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["show", format!("HEAD:{EDITED}").as_str()]),
+        "the edit",
+        "the held change landed"
+    );
+    remove(root.as_path());
+}
