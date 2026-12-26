@@ -157,10 +157,80 @@ fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'launchctl-calls.jso
 `,
     { mode: 0o755, },
   );
-  // ps prints nothing, so a recorded maker process reads as gone.
+  // ps prints one fixed start time; liveness is checked with ps and kill -0
+  // in the scripts that record and end processes.
   await writeFile(
     join(bin, 'ps',),
-    '#!/bin/sh\nexit 0\n',
+    "#!/bin/sh\necho 'Thu Dec 25 21:00:00 2026'\n",
+    { mode: 0o755, },
+  );
+  // vm_stat prints a Mac's page counters with plenty of memory programs could have.
+  await writeFile(
+    join(bin, 'vm_stat',),
+    "#!/bin/sh\nprintf 'Mach Virtual Memory Statistics: (page size of 16384 bytes)\\nPages free: 1000000.\\nPages inactive: 1000000.\\nPages speculative: 100000.\\nPages wired down: 1000.\\n'\n",
+    { mode: 0o755, },
+  );
+  // cp drops macOS's -c flag and copies the rest with the system cp.
+  await writeFile(
+    join(bin, 'cp',),
+    `#!/usr/bin/env node
+const { spawnSync } = require('node:child_process')
+const args = process.argv.slice(2).filter((arg) => arg !== '-c')
+const result = spawnSync('/bin/cp', args, { stdio: 'inherit' })
+process.exitCode = result.status ?? 1
+`,
+    { mode: 0o755, },
+  );
+  // swiftc writes an executable stand-in helper that logs its calls, reids a
+  // bundle and appends a lease for the machine's hardware address.
+  await writeFile(
+    join(bin, 'swiftc',),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+const out = args[args.indexOf('-o') + 1]
+fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'swiftc-calls.jsonl'), JSON.stringify(args) + '\\n')
+const helper = \`#!/bin/sh
+state="$MVM_FAKE_SSH_STATE"
+printf '%s\\\\n' "$*" >> "$state/helper-calls.jsonl"
+case "$1" in
+  reid)
+    echo "UUID $3"
+    printf 'reid\\n' >> "$2/config.plist"
+    mac="$5"
+    short=""
+    oldIFS=$IFS
+    IFS=:
+    for o in $mac; do v=$((0x$o)); short="$short$(printf '%x' "$v"):"; done
+    IFS=$oldIFS
+    short=\\${short%:}
+    printf '{\\\\n\\\\tname=%s\\\\n\\\\tip_address=192.0.2.20\\\\n\\\\thw_address=1,%s\\\\n\\\\tidentifier=1,%s\\\\n\\\\tlease=0x1\\\\n}\\\\n' "$4" "$short" "$short" >> "$state/leases"
+    ;;
+  run)
+    echo STARTED
+    trap 'echo STOPPED; exit 0' TERM
+    i=0
+    while [ "$i" -lt 200 ]; do sleep 0.1; i=$((i + 1)); done
+    exit 0
+    ;;
+  *) echo unknown >&2; exit 1;;
+esac
+\`
+fs.writeFileSync(out, helper, { mode: 0o755 })
+`,
+    { mode: 0o755, },
+  );
+  // codesign logs its call and checks the virtualization entitlement was named.
+  await writeFile(
+    join(bin, 'codesign',),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'codesign-calls.jsonl'), JSON.stringify(args) + '\\n')
+if (!args.includes('--entitlements')) { process.stderr.write('no entitlements named\\n'); process.exitCode = 1 }
+`,
     { mode: 0o755, },
   );
   return bin;

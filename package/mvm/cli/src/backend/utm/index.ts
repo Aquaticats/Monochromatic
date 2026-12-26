@@ -25,7 +25,6 @@ import type { VmInfo, } from '../../list.ts';
 import type { ExecResult, } from '../../exec.ts';
 import {
   beginHostMachine,
-  hostLeftoversOnHost,
   hostsForBackend,
   listHostFolder,
   listMachinesOnHost,
@@ -47,7 +46,17 @@ import {
 } from './utm-bundle.ts';
 import { ensureUtmBase, } from './utm-base.ts';
 import { endUtmMachine, } from './utm-end.ts';
-import { askUtmMachineStates, } from './utm-states.ts';
+import { createMacosMachine, isMacosNote, } from './utm-macos-machine.ts';
+import {
+  askUtmAndMacosMachineStates,
+  clearGoneMacosNotes,
+  endMacosMachine,
+} from './utm-macos-end.ts';
+import {
+  execMacosNote,
+  pullMacosNote,
+  pushMacosNote,
+} from './utm-macos-use.ts';
 import { findNotedMachine, } from './utm-target.ts';
 import {
   utmIpAddress,
@@ -305,6 +314,19 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}
  */
 export const utmBackend: Backend = {
   async create(args,): Promise<CreatedMachine> {
+    if (args.image === 'macos') {
+      return await createMacosMachine({
+        ...(args.deleteAfter === undefined ? {} : { deleteAfter: args.deleteAfter, }),
+        ...(args.host === undefined ? {} : { host: args.host, }),
+        ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
+        name: args.name,
+        ...(args.network === undefined ? {} : { network: args.network, }),
+        ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
+      },);
+    }
+    if ((args.image !== undefined) && (args.image !== 'ubuntu')) {
+      throw new Error(`the utm backend makes the images macos (a macOS machine copied from the kept base) and ubuntu (the default, a Linux machine); ${args.image} is not one`,);
+    }
     /**
      Alias of the Mac this create works on.
      */
@@ -440,11 +462,13 @@ export const utmBackend: Backend = {
       /**
        Outcome of ending it.
        */
-      const outcome = await endUtmMachine({
-        alias,
-        note,
-        os: 'macos',
-      },);
+      const outcome = await (isMacosNote(note,)
+        ? endMacosMachine
+        : endUtmMachine)({
+          alias,
+          note,
+          os: 'macos',
+        },);
       if (!outcome.gone) {
         throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
       }
@@ -479,11 +503,13 @@ export const utmBackend: Backend = {
     /**
      Outcome of ending it.
      */
-    const outcome = await endUtmMachine({
-      alias,
-      note,
-      os: 'macos',
-    },);
+    const outcome = await (isMacosNote(note,)
+      ? endMacosMachine
+      : endUtmMachine)({
+        alias,
+        note,
+        os: 'macos',
+      },);
     if (!outcome.gone) {
       throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
     }
@@ -517,11 +543,13 @@ export const utmBackend: Backend = {
         continue;
       }
       // oxlint-disable-next-line no-await-in-loop -- one machine ended at a time
-      const outcome = await endUtmMachine({
-        alias,
-        note,
-        os: 'macos',
-      },);
+      const outcome = await (isMacosNote(note,)
+        ? endMacosMachine
+        : endUtmMachine)({
+          alias,
+          note,
+          os: 'macos',
+        },);
       if (!outcome.gone) {
         throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
       }
@@ -546,6 +574,14 @@ export const utmBackend: Backend = {
       alias,
       name: args.name,
     },);
+    if (isMacosNote(note,)) {
+      return await execMacosNote({
+        alias,
+        note,
+        ...(args.standardInput === undefined ? {} : { standardInput: args.standardInput, }),
+        words: args.words,
+      },);
+    }
     if (note.machineId === undefined)
       throw new Error(`machine ${args.name} has no UTM identifier in its note, so nothing is run in it`,);
     /**
@@ -576,25 +612,11 @@ export const utmBackend: Backend = {
       ...(args?.host === undefined ? {} : { host: args.host, }),
     },);
     /**
-     Leftovers the shared host scan names.
-     */
-    const shared = await hostLeftoversOnHost({
-      backend: 'utm',
-      entry: {
-        alias,
-        backends: ['utm',],
-      },
-    },);
-    /**
      Folder name mvm's base lives under, which is not a machine.
      */
     const baseFolderName = 'base';
-    if (!shared.some(function isBase(entry,) {
-      return entry.name === baseFolderName;
-    },))
-      return shared;
     /**
-     Raw entries of mvm's folder, so the base folder is not reported as a leftover.
+     Raw entries of mvm's folder, so the base folder and the helper are not reported as leftovers.
      */
     const entries: readonly string[] = await listHostFolder({
       alias,
@@ -609,10 +631,13 @@ export const utmBackend: Backend = {
       os: 'macos',
     },);
     /**
-     Names notes account for.
+     Names notes account for: each machine's name and its attempt folder.
      */
-    const noted = new Set(notes.map(function name(note,) {
-      return note.name;
+    const noted = new Set(notes.flatMap(function names(note,) {
+      return [
+        note.name,
+        note.folder.slice(note.folder.lastIndexOf('/',) + 1,),
+      ];
     },),);
     /**
      Bookkeeping files, not machines.
@@ -621,6 +646,7 @@ export const utmBackend: Backend = {
       'notes.json',
       'hold.json',
       baseFolderName,
+      'macos-helper',
     ],);
     return entries.filter(function unaccounted(name,) {
       return (!bookkeeping.has(name,)) && (!noted.has(name,));
@@ -659,7 +685,15 @@ export const utmBackend: Backend = {
     const listed = new Set(rows.map(function uuidOf(row,) {
       return row.uuid;
     },),);
+    await clearGoneMacosNotes({
+      alias,
+      notes,
+    },);
     for (const note of notes) {
+      if (isMacosNote(note,)) {
+        // oxlint-disable-next-line no-continue -- macOS notes were cleared above
+        continue;
+      }
       if ((note.state !== 'ready') || (note.machineId === undefined)
         || listed.has(note.machineId))
         continue;
@@ -680,7 +714,7 @@ export const utmBackend: Backend = {
       }
     }
     return await listMachinesOnHost({
-      askStates: askUtmMachineStates,
+      askStates: askUtmAndMacosMachineStates,
       backend: 'utm',
       entry: {
         alias,
@@ -700,6 +734,13 @@ export const utmBackend: Backend = {
       alias,
       name: args.name,
     },);
+    if (isMacosNote(note,)) {
+      return await pullMacosNote({
+        alias,
+        guestPath: args.guestPath,
+        note,
+      },);
+    }
     if (note.machineId === undefined)
       throw new Error(`machine ${args.name} has no UTM identifier in its note, so nothing is read from it`,);
     /**
@@ -733,6 +774,14 @@ export const utmBackend: Backend = {
       alias,
       name: args.name,
     },);
+    if (isMacosNote(note,)) {
+      return await pushMacosNote({
+        alias,
+        guestPath: args.guestPath,
+        hostPath: args.hostPath,
+        note,
+      },);
+    }
     if (note.machineId === undefined)
       throw new Error(`machine ${args.name} has no UTM identifier in its note, so nothing is written into it`,);
     /**
@@ -802,6 +851,39 @@ export {
   utmAgentPlist,
 } from './utm-delete-after.ts';
 export { endUtmMachine, } from './utm-end.ts';
+export {
+  ensureMacosGuestHelper,
+  MACOS_BASE_BUNDLE_ENV,
+  MACOS_HELPER_FOLDER_NAME,
+  macosBaseBundle,
+  macosHelperBinary,
+  macosHelperFolder,
+} from './macos-guest-helper.ts';
+export {
+  MACOS_GUEST_HELPER_ENTITLEMENTS,
+  MACOS_GUEST_HELPER_SWIFT_SOURCE,
+} from './macos-guest-virtualization-helper-source.ts';
+export {
+  ensureMacosBaseKey,
+  ensureMacosMachineKey,
+  MACOS_GUEST_USER,
+  MACOS_LEASES_PATH_ENV,
+  macosGuestAddressFromLease,
+  macosHelperProcessPath,
+} from './macos-guest-ssh.ts';
+export {
+  createMacosMachine,
+  isMacosNote,
+  MACOS_MAX_MEMORY_GIB,
+  MACOS_MAX_VCPUS,
+  macosAttemptFolder,
+  macosMachineSize,
+} from './utm-macos-machine.ts';
+export {
+  askUtmAndMacosMachineStates,
+  clearGoneMacosNotes,
+  endMacosMachine,
+} from './utm-macos-end.ts';
 export {
   parseUtmList,
   utmIpAddress,
