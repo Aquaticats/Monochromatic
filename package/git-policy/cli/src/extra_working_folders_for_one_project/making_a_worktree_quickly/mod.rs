@@ -333,6 +333,19 @@ pub mod worktree_leave_outs_from_kept_list_and_changes;
 #[cfg(target_os = "linux")]
 pub mod worktree_leave_out_pool_changes;
 
+/// Following the kept list an earlier add wrote beside its slot's record,
+/// or answering the walk.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_leave_outs_follow_a_list;
+
+/// The live pool behind the kept-list route.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_leave_outs_live_pool;
+
+/// The mounted clone as the reconciliation's tree.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_leave_outs_mounted_tree;
+
 /// Bringing added paths' worktree copies to their landed bytes.
 pub mod worktree_completion;
 

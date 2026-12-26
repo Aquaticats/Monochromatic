@@ -262,6 +262,9 @@ fn full_list(
         snapshot: snapshot_identity(fixture, snapshot),
         rules_version: LEAVE_OUT_RULES_VERSION,
         folders_walked,
+        walk_ms: 0,
+        walked_at_seconds: 0,
+        tracked_dirs_digest: 0,
         entries,
     };
     return (list, left_out, folders_walked);

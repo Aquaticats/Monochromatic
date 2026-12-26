@@ -30,6 +30,38 @@ pub const LEAVE_OUT_RULES_VERSION: u32 = 1;
 /// The bytes that begin a list file.
 const MAGIC: &[u8; 8] = b"MGLVOUT1";
 
+/// The suffix of a list file beside one slot's binding record,
+/// followed by the snapshot's GUID and creation transaction group.
+pub(crate) const LEAVE_OUT_LIST_SUFFIX: &str = ".leave-out-list";
+
+/// The file name of one add's list beside its slot's binding record.
+pub(crate) fn leave_out_list_file_name(
+    slot: &str,
+    snapshot: SnapshotIdentity,
+) -> String {
+    return format!(
+        "{slot}{LEAVE_OUT_LIST_SUFFIX}.{}.{}",
+        snapshot.guid, snapshot.creation_txg
+    );
+}
+
+/// The slot and snapshot identity a list file name carries,
+/// or nothing when the name is not one this wrapper writes.
+pub(crate) fn list_file_owner(name: &str) -> Option<(String, SnapshotIdentity)> {
+    let (slot, rest) = name.split_once(LEAVE_OUT_LIST_SUFFIX)?;
+    let rest: &str = rest.strip_prefix('.')?;
+    let (guid_text, txg_text) = rest.split_once('.')?;
+    if slot.is_empty() || txg_text.contains('.') {
+        return None;
+    }
+    let guid: u64 = guid_text.parse().ok()?;
+    let creation_txg: u64 = txg_text.parse().ok()?;
+    return Some((String::from(slot), SnapshotIdentity {
+        guid,
+        creation_txg,
+    }));
+}
+
 /// The largest list file read whole.
 /// Why:
 ///  The design measured 5,253,551 bytes for 66,562 folder records;
@@ -50,8 +82,12 @@ const CHECKSUM_BYTES: usize = 32;
 /// rules version,
 /// GUID,
 /// creation transaction,
-/// folders walked and record count.
-const HEADER_BYTES: usize = 8 + 4 + 8 + 8 + 8 + 4;
+/// folders walked,
+/// the walk's milliseconds,
+/// the second the walk finished,
+/// the digest of the tracked directories,
+/// and record count.
+const HEADER_BYTES: usize = 8 + 4 + 8 + 8 + 8 + 8 + 8 + 8 + 4;
 
 /// The identity of the snapshot a list was made from.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -75,6 +111,23 @@ pub struct ObjectIdentity {
     pub generation: u64,
     /// The mode bits whose file type tells a folder from a file or link.
     pub mode: u32,
+}
+
+/// A digest of the index-tracked directory set,
+/// independent of how the set was iterated.
+pub(crate) fn tracked_dirs_digest(tracked: &std::collections::HashSet<Vec<u8>>) -> u64 {
+    let mut sorted: Vec<&Vec<u8>> = tracked.iter().collect();
+    sorted.sort();
+    let mut digest: u64 = 0xcbf2_9ce4_8422_2325;
+    for path in sorted {
+        digest ^= path.len() as u64;
+        digest = digest.wrapping_mul(0x0000_0100_0000_01b3);
+        for byte in path {
+            digest ^= u64::from(*byte);
+            digest = digest.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    return digest;
 }
 
 /// The mode bits whose file type says whether an object is a folder.
@@ -108,6 +161,16 @@ pub struct KeptList {
     /// How many folders that walk listed,
     /// the count the change path is weighed against.
     pub folders_walked: u64,
+    /// How long the full walk that made this list took,
+    /// in milliseconds.
+    /// The next add gives up asking the pool when asking has passed a share of it.
+    pub walk_ms: u64,
+    /// The Unix second when the walk finished,
+    /// so a later add can record how old the list it followed was.
+    pub walked_at_seconds: u64,
+    /// A digest of the index-tracked directories the walk read,
+    /// so a later add can tell that the tracked paths changed.
+    pub tracked_dirs_digest: u64,
     /// The folders it found to leave out,
     /// sorted by path.
     pub entries: Vec<KeptLeftOut>,
@@ -188,6 +251,9 @@ pub fn encode_kept_list(list: &KeptList) -> Result<Vec<u8>, String> {
     put_u64(&mut bytes, list.snapshot.guid);
     put_u64(&mut bytes, list.snapshot.creation_txg);
     put_u64(&mut bytes, list.folders_walked);
+    put_u64(&mut bytes, list.walk_ms);
+    put_u64(&mut bytes, list.walked_at_seconds);
+    put_u64(&mut bytes, list.tracked_dirs_digest);
     put_u32(&mut bytes, count);
     let mut previous: Option<&[u8]> = None;
     for entry in &list.entries {
@@ -280,6 +346,9 @@ pub fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
     let guid: u64 = reader.u64()?;
     let creation_txg: u64 = reader.u64()?;
     let folders_walked: u64 = reader.u64()?;
+    let walk_ms: u64 = reader.u64()?;
+    let walked_at_seconds: u64 = reader.u64()?;
+    let tracked_dirs_digest: u64 = reader.u64()?;
     let count: usize = reader.u32()? as usize;
     let mut entries: Vec<KeptLeftOut> = Vec::new();
     let mut previous: Option<Vec<u8>> = None;
@@ -329,6 +398,9 @@ pub fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
         },
         rules_version,
         folders_walked,
+        walk_ms,
+        walked_at_seconds,
+        tracked_dirs_digest,
         entries,
     });
 }

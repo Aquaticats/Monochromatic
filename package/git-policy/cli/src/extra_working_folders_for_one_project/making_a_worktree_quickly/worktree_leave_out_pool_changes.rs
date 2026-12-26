@@ -66,6 +66,37 @@ const DDR_FREE: u64 = 0x4;
 /// last object.
 const RECORD_BYTES: usize = 24;
 
+/// The numerator of the share of one walk's recorded time an add may spend
+/// asking the pool for the difference before it walks instead.
+/// Why:
+///  measured on 2026-12-26 on the checkout:
+/// the walk is about 90 µs a folder
+///  (5.881 s at the median for 65,357 folders) and every in-use object asks two
+///  pool requests;
+/// asking beyond a quarter of the recorded walk already costs
+///  more than the walk it replaces.
+/// One quarter leaves the rest of the walk's
+///  time as margin for reconciling the changed folders.
+const ASKING_SHARE_NUMERATOR: u64 = 1;
+
+/// The denominator of that share.
+const ASKING_SHARE_DENOMINATOR: u64 = 4;
+
+/// The milliseconds of asking allowed for a list whose walk took `walk_ms`.
+pub(crate) fn asking_budget_ms(walk_ms: u64) -> u64 {
+    let product: u128 = u128::from(walk_ms).saturating_mul(u128::from(ASKING_SHARE_NUMERATOR));
+    return u64::try_from(product / u128::from(ASKING_SHARE_DENOMINATOR)).unwrap_or(u64::MAX);
+}
+
+/// Why the pool refused to answer the difference request.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum DifferenceRefusal {
+    /// The account may not ask for the difference (`EPERM`).
+    PermissionDenied(String),
+    /// Any other refusal.
+    Other(String),
+}
+
 /// Which objects one range of the pool's answer names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RangeKind {
@@ -204,9 +235,31 @@ pub fn changes_from_pool_records(
     work_before_objects: DifferenceWork,
     facts: &mut dyn ObjectsOfTwoSnapshots,
 ) -> PoolDifference {
+    let _ = folders_walked;
+    let mut elapsed = || 0u64;
+    return changes_from_pool_records_until(
+        records,
+        work_before_objects,
+        None,
+        &mut elapsed,
+        facts,
+    );
+}
+
+/// Turn the pool's records into changed paths until the asking time passes its budget.
+///
+/// # Errors
+/// None:
+/// a pool error or an overrun answers `PoolDifference::Walk`.
+pub(crate) fn changes_from_pool_records_until(
+    records: &[DiffRecord],
+    work_before_objects: DifferenceWork,
+    allowed_ms: Option<u64>,
+    elapsed_ms: &mut dyn FnMut() -> u64,
+    facts: &mut dyn ObjectsOfTwoSnapshots,
+) -> PoolDifference {
     let mut work: DifferenceWork = work_before_objects;
     let mut changes: Vec<ChangedPath> = Vec::new();
-    let mut seen: u64 = 0;
     let mut in_use_ranges: Vec<DiffRecord> = Vec::new();
     for record in records {
         if record.kind != RangeKind::InUse {
@@ -217,23 +270,22 @@ pub fn changes_from_pool_records(
         }
         in_use_ranges.push(*record);
     }
-    let in_use_objects: u64 = objects_in_ranges(in_use_ranges.as_slice());
-    if in_use_objects > 0 && in_use_objects >= folders_walked.max(1) {
-        return PoolDifference::Walk {
-            work,
-            reason: format!(
-                "the pool's in-use ranges name {in_use_objects} objects, which is not fewer than the {folders_walked} folders the walk that made the list listed"
-            ),
-        };
-    }
+    let over_budget = |work: DifferenceWork, elapsed_ms: &mut dyn FnMut() -> u64| -> Option<PoolDifference> {
+        let limit: u64 = allowed_ms?;
+        if elapsed_ms() >= limit {
+            return Some(PoolDifference::Walk {
+                work,
+                reason: format!(
+                    "the time spent asking the pool passed {limit} ms, the {ASKING_SHARE_NUMERATOR}/{ASKING_SHARE_DENOMINATOR} share of the walk's time allowed before walking"
+                ),
+            });
+        }
+        return None;
+    };
     for record in &in_use_ranges {
         for object in record.first..=record.last {
-            seen += 1;
-            if seen >= folders_walked.max(1) {
-                return PoolDifference::Walk {
-                    work,
-                    reason: String::from("the pool's answer names as many objects as the walk listed folders"),
-                };
+            if let Some(answer) = over_budget(work, elapsed_ms) {
+                return answer;
             }
             work.pool_requests += 1;
             work.objects_asked += 1;
@@ -245,6 +297,9 @@ pub fn changes_from_pool_records(
                 continue;
             };
             work.path_bytes_read += later_facts.path.len();
+            if let Some(answer) = over_budget(work, elapsed_ms) {
+                return answer;
+            }
             work.pool_requests += 1;
             work.objects_asked += 1;
             let earlier: Option<PoolObjectFacts> = match facts.facts(false, object) {
@@ -304,6 +359,9 @@ pub fn changes_from_pool_records(
         }
         let mut cursor: u64 = record.first.saturating_sub(1);
         loop {
+            if let Some(answer) = over_budget(work, elapsed_ms) {
+                return answer;
+            }
             work.pool_requests += 1;
             let next: Option<u64> = match facts.next_object(false, cursor) {
                 Ok(found) => found,
@@ -316,12 +374,8 @@ pub fn changes_from_pool_records(
                 break;
             }
             cursor = object;
-            seen += 1;
-            if seen >= folders_walked.max(1) {
-                return PoolDifference::Walk {
-                    work,
-                    reason: String::from("the pool's answer names as many objects as the walk listed folders"),
-                };
+            if let Some(answer) = over_budget(work, elapsed_ms) {
+                return answer;
             }
             work.pool_requests += 1;
             work.objects_asked += 1;
@@ -431,34 +485,53 @@ impl LiveTwoSnapshots {
     ///  The kernel writes records into a file in memory;
     /// reading them costs one request and one read.
     pub fn difference_records(&self) -> Result<(Vec<DiffRecord>, DifferenceWork), String> {
+        return self.difference_records_detailed().map_err(|refusal| return match refusal {
+            DifferenceRefusal::PermissionDenied(said) | DifferenceRefusal::Other(said) => said,
+        });
+    }
+
+    /// The same request,
+    /// keeping a missing `diff` permission apart from other refusals.
+    pub(crate) fn difference_records_detailed(&self) -> Result<(Vec<DiffRecord>, DifferenceWork), DifferenceRefusal> {
         // SAFETY: the name is a NUL-terminated literal and the flags ask only for closing on exec.
         let raw: libc::c_int =
             unsafe { libc::memfd_create(c"cli-git-leave-outs-diff".as_ptr(), libc::MFD_CLOEXEC) };
         if raw < 0 {
-            return Err(format!(
+            return Err(DifferenceRefusal::Other(format!(
                 "no file in memory can be made for the pool's answer ({})",
                 std::io::Error::last_os_error()
-            ));
+            )));
         }
         // SAFETY: the successful `memfd_create` returned a descriptor nothing else owns yet.
         let mut answer: File = unsafe { File::from_raw_fd(raw) };
         let mut command: CommandBuffer = CommandBuffer::new();
-        put_name(&mut command.command_mut().zc_name, self.later.as_str())?;
-        put_name(&mut command.command_mut().zc_value, self.earlier.as_str())?;
+        if let Err(error) = put_name(&mut command.command_mut().zc_name, self.later.as_str()) {
+            return Err(DifferenceRefusal::Other(error));
+        }
+        if let Err(error) = put_name(&mut command.command_mut().zc_value, self.earlier.as_str()) {
+            return Err(DifferenceRefusal::Other(error));
+        }
         // A descriptor the kernel gave is never negative.
         command.command_mut().zc_cookie = answer.as_raw_fd() as u64;
         if let Err(error) = send(&self.device, ZFS_IOC_DIFF, &mut command) {
-            return Err(format!("the pool cannot say what changed between the snapshots ({error})"));
+            let said: String = format!("the pool cannot say what changed between the snapshots ({error})");
+            if error.raw_os_error() == Some(libc::EPERM) {
+                return Err(DifferenceRefusal::PermissionDenied(said));
+            }
+            return Err(DifferenceRefusal::Other(said));
         }
         let _start: u64 = match answer.seek(SeekFrom::Start(0)) {
             Ok(at) => at,
-            Err(error) => return Err(format!("the pool's answer cannot be read ({error})")),
+            Err(error) => return Err(DifferenceRefusal::Other(format!("the pool's answer cannot be read ({error})"))),
         };
         let mut bytes: Vec<u8> = Vec::new();
         if let Err(error) = answer.read_to_end(&mut bytes) {
-            return Err(format!("the pool's answer cannot be read ({error})"));
+            return Err(DifferenceRefusal::Other(format!("the pool's answer cannot be read ({error})")));
         }
-        let records: Vec<DiffRecord> = parse_difference_records(bytes.as_slice())?;
+        let records: Vec<DiffRecord> = match parse_difference_records(bytes.as_slice()) {
+            Ok(records) => records,
+            Err(reason) => return Err(DifferenceRefusal::Other(reason)),
+        };
         return Ok((records, DifferenceWork {
             pool_requests: 1,
             bytes_read: bytes.len(),

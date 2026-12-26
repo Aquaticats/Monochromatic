@@ -29,8 +29,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders_hand_over::HandOver;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::{
     Pruned,
-    prune_snapshot_beside_destination,
+    prune_snapshot_for_a_zfs_add,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::SnapshotIdentity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list::ZfsLeaveOutRoute;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_live_pool::LiveEarlierListPool;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::{
     TrashManifest,
     is_trash_name,
@@ -44,10 +47,26 @@ use std::path::{
 /// The trash the leave-out makes for the clone,
 /// written so a kill after it leaves a record of what it set aside.
 pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashManifest>, String> {
-    let pruned: Pruned = prune_snapshot_beside_destination(
+    let origin_identity: SnapshotIdentity = SnapshotIdentity {
+        guid: input.origin_snapshot_guid.value(),
+        creation_txg: input.origin_snapshot_createtxg,
+    };
+    let asking_began: std::time::Instant = std::time::Instant::now();
+    let mut clock = || return asking_began.elapsed().as_millis() as u64;
+    let mut pool = LiveEarlierListPool::new(input.device, input.home, input.checkout_dataset);
+    let mut route: ZfsLeaveOutRoute<'_> = ZfsLeaveOutRoute {
+        home: input.home,
+        slot: input.slot,
+        origin_snapshot: input.origin_snapshot,
+        origin_identity,
+        pool: &mut pool,
+        clock: &mut clock,
+    };
+    let pruned: Pruned = prune_snapshot_for_a_zfs_add(
         input.clone_root,
         input.source,
         input.plan.destination.as_path(),
+        &mut route,
     )?;
     let mut hand_over: HandOver = HandOver::starting(pruned.trash);
     let root: std::fs::File = match open_root(input.clone_root) {

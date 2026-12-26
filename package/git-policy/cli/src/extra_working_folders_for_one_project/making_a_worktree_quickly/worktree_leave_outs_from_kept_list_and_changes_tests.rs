@@ -589,6 +589,9 @@ fn full_list(
         snapshot,
         rules_version: LEAVE_OUT_RULES_VERSION,
         folders_walked: 100,
+        walk_ms: 0,
+        walked_at_seconds: 0,
+        tracked_dirs_digest: 0,
         entries,
     };
     let folders_walked: usize = list.folders_walked as usize;
@@ -1008,6 +1011,9 @@ fn a_kept_list_round_trips_and_refuses_what_does_not_fit() {
         },
         rules_version: LEAVE_OUT_RULES_VERSION,
         folders_walked: 66_052,
+        walk_ms: 0,
+        walked_at_seconds: 0,
+        tracked_dirs_digest: 0,
         entries: vec![KeptLeftOut {
             relative: b"node_modules/.cache".to_vec(),
             checkout: false,

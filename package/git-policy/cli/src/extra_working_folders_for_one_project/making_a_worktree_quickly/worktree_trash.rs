@@ -60,6 +60,29 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// import type { WalkWork } from './worktreeTrashLeaveOutCounts';
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_leave_out_counts::WalkWork;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+    KeptLeftOut,
+    KeptList,
+    LEAVE_OUT_RULES_VERSION,
+    leave_out_list_file_name,
+    tracked_dirs_digest,
+    write_kept_list_atomically,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list::{
+    Followed,
+    ZfsLeaveOutRoute,
+    follow_an_earlier_list,
+    note_the_list_route,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
+    LeaveOutAnswer,
+    LeaveOutWork,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_mounted_tree::MountedSnapshotTree;
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
+};
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs::File;
@@ -244,6 +267,17 @@ pub fn prune_snapshot(
     return prune_snapshot_beside_destination(stage, source, source.root.as_path());
 }
 
+/// The same leave-out for one ZFS add that follows an earlier kept list,
+/// or walks when no list can serve.
+pub(crate) fn prune_snapshot_for_a_zfs_add(
+    stage: &Path,
+    source: &SnapshotSource,
+    destination: &Path,
+    route: &mut ZfsLeaveOutRoute<'_>,
+) -> Result<Pruned, String> {
+    return prune_snapshot_with(stage, source, destination, Some(route));
+}
+
 /// What:
 ///  The same leave-out for one add whose destination is `destination`.
 /// Why:
@@ -259,6 +293,17 @@ pub(crate) fn prune_snapshot_beside_destination(
     stage: &Path,
     source: &SnapshotSource,
     destination: &Path,
+) -> Result<Pruned, String> {
+    return prune_snapshot_with(stage, source, destination, None);
+}
+
+/// The one leave-out body,
+/// with an optional kept-list route for a ZFS add.
+fn prune_snapshot_with(
+    stage: &Path,
+    source: &SnapshotSource,
+    destination: &Path,
+    mut route: Option<&mut ZfsLeaveOutRoute<'_>>,
 ) -> Result<Pruned, String> {
     // A linked or bare source hands over everything it ignores, so the main checkout's cache and run-record rule is not its own;
     //  the stage-container exclusion is, because such a container is never state of any source.
@@ -350,32 +395,100 @@ pub(crate) fn prune_snapshot_beside_destination(
     // ```ts
     // const walkBegan = performance.now();
     // ```
-    let walk_began: std::time::Instant = std::time::Instant::now();
-    // What:     `&tracked` lends the set to the walk; the trailing `?` returns its failure at once.
-    // Why:      Everything is found before anything the walk found is moved.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found = await walkForLeftOut(stage, tracked, prune);
-    // ```
-    let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
-    let walked: WalkWork = found.work;
-    // What:     `note` adds one named value to the add's timing record; `&` lends the text to it.
-    // Why:      A slow add then shows whether the listing or the moving grew, in counts and time.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // note('leaveOutWalkMs', String(performance.now() - walkBegan)); // and the counts
-    // ```
+    let (left_out_found, walked, walk_ms, list_to_save): (Vec<leave_out_walk::LeftOut>, WalkWork, u64, Option<KeptList>) =
+        if let Some(route_ref) = route.as_mut() {
+            let route: &mut ZfsLeaveOutRoute<'_> = &mut **route_ref;
+            let mut tree = MountedSnapshotTree::new(stage, route.origin_snapshot);
+            let now_seconds: u64 = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+            let followed: Followed = follow_an_earlier_list(
+                route.home,
+                route.origin_identity,
+                route.origin_snapshot,
+                &tracked,
+                prune,
+                &mut tree,
+                route.pool,
+                route.clock,
+                now_seconds,
+            );
+            note_the_list_route(&followed);
+            match followed.answer {
+                LeaveOutAnswer::FromList(from) => {
+                    let left_out: Vec<leave_out_walk::LeftOut> = from
+                        .left_out
+                        .into_iter()
+                        .map(|entry| return leave_out_walk::LeftOut {
+                            relative: entry.relative,
+                            checkout: entry.checkout,
+                        })
+                        .collect();
+                    let walked: WalkWork = WalkWork {
+                        folders_listed: from.work.folders_listed,
+                        entries_listed: from.work.entries_listed,
+                        entry_lookups: from.work.identity_lookups,
+                    };
+                    (left_out, walked, 0, Some(from.list))
+                }
+                LeaveOutAnswer::Walk(reason) => {
+                    note("leaveOutListWalkReason", &reason);
+                    let walk_began: std::time::Instant = std::time::Instant::now();
+                    let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
+                    let walk_ms: u64 = walk_began.elapsed().as_millis() as u64;
+                    let mut entries: Vec<KeptLeftOut> = Vec::with_capacity(found.left_out.len());
+                    for left in &found.left_out {
+                        let identity = tree.identity_of(left.relative.as_slice())?;
+                        entries.push(KeptLeftOut {
+                            relative: left.relative.clone(),
+                            checkout: left.checkout,
+                            identity,
+                        });
+                    }
+                    let list: KeptList = KeptList {
+                        snapshot: route.origin_identity,
+                        rules_version: LEAVE_OUT_RULES_VERSION,
+                        folders_walked: found.work.folders_listed as u64,
+                        walk_ms,
+                        walked_at_seconds: now_seconds,
+                        tracked_dirs_digest: tracked_dirs_digest(&tracked),
+                        entries,
+                    };
+                    (found.left_out, found.work, walk_ms, Some(list))
+                }
+            }
+        } else {
+            let walk_began: std::time::Instant = std::time::Instant::now();
+            let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
+            (found.left_out, found.work, walk_began.elapsed().as_millis() as u64, None)
+        };
+    if let (Some(route_ref), Some(list)) = (route.as_deref(), list_to_save.as_ref()) {
+        let path: PathBuf = route_ref
+            .home
+            .join(leave_out_list_file_name(route_ref.slot, route_ref.origin_identity));
+        if let Err(error) = write_kept_list_atomically(path.as_path(), list) {
+            debug(
+                TAG,
+                format!("the leave-out list {} cannot be written ({error})", path.display()).as_str(),
+            );
+        }
+    }
+    let walked_leave_out: LeaveOutWork = LeaveOutWork {
+        folders_listed: walked.folders_listed,
+        entries_listed: walked.entries_listed,
+        identity_lookups: walked.entry_lookups,
+    };
+    let _ = walked_leave_out;
     note(
         "leaveOutWalkMs",
-        &walk_began.elapsed().as_millis().to_string(),
+        &walk_ms.to_string(),
     );
     note("leaveOutFoldersListed", &walked.folders_listed.to_string());
     note("leaveOutEntriesListed", &walked.entries_listed.to_string());
     note("leaveOutEntryLookups", &walked.entry_lookups.to_string());
     let moving_began: std::time::Instant = std::time::Instant::now();
-    for left_out in found.left_out {
+    for left_out in left_out_found {
         // What:     `from_bytes` reads the stored bytes as a path, copying nothing.
         // Why:      The mover takes a path.
         //
