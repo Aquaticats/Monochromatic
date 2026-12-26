@@ -1,0 +1,119 @@
+//! What:
+//!     Starts the `duplicate-prose` command,
+//!     runs the `passages` scan,
+//!     and reports failures on standard error with a nonzero exit status.
+//! Why:
+//!     The binary stays a thin shell around the library so every rule is testable without process startup.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // main(): run command, write errors to stderr, set exit code
+//! ```
+
+/// Declare the command-line module beside the binary.
+/// What:
+///     `mod command_line;` links `src/command_line.rs` into the binary crate.
+/// Why:
+///     Only the binary parses arguments;
+/// the library takes no command-line input.
+mod command_line;
+
+/// Import the clap trait that provides `parse`.
+/// What:
+///     `Parser::parse` reads the process arguments and exits with clap's own error for bad usage.
+/// Why:
+///     The subcommand enum is parsed through this trait.
+use clap::Parser;
+/// Import the library function that runs the passage scan.
+/// What:
+///     `list_passages` checks settings and tracked files and writes JSON lines to any writer.
+/// Why:
+///     The binary supplies standard output as the writer and prints its error text to standard error.
+use monochromatic_duplicate_prose::list_passages;
+/// Import the standard stream handles and the write macros.
+/// What:
+///     `io::stdout` and `io::stderr` return handles to the process streams,
+///     `Write` is their trait,
+///     and `writeln!` writes one formatted line.
+/// Why:
+///     Passage records go to standard output,
+/// and every diagnostic goes to standard error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stderr, stdout } from 'node:process';
+/// ```
+use std::io::{
+    self,
+    Write,
+};
+/// Import the exit status type.
+/// What:
+///     `ExitCode::SUCCESS` and `ExitCode::FAILURE` report the result to the shell;
+///     their sibling is a raw `i32` chosen with `process::exit`.
+/// Why:
+///     Returning an exit code lets every local value drop before the process ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.exitCode.
+/// ```
+use std::process::ExitCode;
+
+/// What:
+///     Entry point of the `duplicate-prose` executable.
+/// Why:
+///     It parses the subcommand and returns success only when the scan writes every passage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): number
+/// ```
+fn main() -> ExitCode {
+    // `Cli::parse` reads the process arguments and handles `--help` and `--version`.
+    let cli = command_line::Cli::parse();
+    // `match` runs the one subcommand this version accepts.
+    return match cli.command {
+        command_line::Command::Passages => run_passages(),
+    };
+}
+
+/// What:
+///     Runs the `passages` scan with standard output and standard error.
+/// Why:
+///     Keeping the stream handling beside the error reporting makes failures plain and logs go only to stderr.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runPassages(): number { try { listPassages(stdout); return 0 } catch (error) { stderr.write(...); return 1 } }
+/// ```
+fn run_passages() -> ExitCode {
+    // `io::stdout()` gives the process's standard output handle.
+    let stdout = io::stdout();
+    // `lock()` borrows the handle exclusively for the whole scan, avoiding a lock per line.
+    let mut output = stdout.lock();
+    // `list_passages` returns the first failure as a message naming the file and the fix.
+    if let Err(message) = list_passages(&mut output) {
+        // `io::stderr()` gives the diagnostic stream, kept separate from the JSON lines.
+        let stderr = io::stderr();
+        // `lock()` borrows the diagnostic stream for the one message.
+        let mut errors = stderr.lock();
+        // Writing the diagnostic may itself fail when stderr is closed; the exit code still reports failure.
+        let _ = writeln!(errors, "duplicate-prose: {message}");
+        return ExitCode::FAILURE;
+    }
+    return ExitCode::SUCCESS;
+}
+
+/// What:
+///     The unit controls of the binary crate.
+/// Why:
+///     They check the command-line shape without building a Git fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // main.test.ts
+/// ```
+#[cfg(test)]
+#[path = "main_tests.rs"]
+mod tests;

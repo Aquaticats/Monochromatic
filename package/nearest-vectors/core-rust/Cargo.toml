@@ -1,0 +1,49 @@
+[package]
+name = "monochromatic-nearest-vectors"
+version = "0.1.0"
+authors = ["Aquaticat"]
+categories = ["algorithms"]
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/nearest-vectors/core-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["nearest-neighbours", "cosine-similarity", "embeddings", "quantization"]
+license = "LGPL-3.0-or-later"
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Finds each vector's nearest other vectors by cosine similarity with one signed byte kept per number in one shared block."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "monochromatic_nearest_vectors"
+path = "src/lib.rs"
+
+# Only the standard library.
+[dependencies]
+
+[dev-dependencies]
+# The speed test takes turns of the byte search and a plain f32 search in one run and judges their ratio (`src/speed_tests.rs`).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]
+
+# Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ["cfg(dylint_lib, values(any()))"]

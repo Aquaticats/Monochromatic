@@ -112,7 +112,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work and what blocks it
 
 Task numbers are the session's task list.
-The items of the wrapper's releases and of `mvm` hold the state of 2026-12-26 00:32,
+The items of the wrapper's releases and of `mvm` hold the state of 2026-12-26 03:12,
 the others that of 2026-12-25 13:20.
 
 ### Git wrapper and its gate
@@ -149,51 +149,66 @@ the others that of 2026-12-25 13:20.
 
   - the folder loops are gone and every use has its link (task 257).
 
-  The joined state is `622df462f22`.
-  With the lock repair on top (`8aba0e0f965`) the whole suite had 15,584 of 15,608 tests green at 00:08,
-  and Clippy found nothing;
-  22 of the red ones are red on every bare rented machine,
-  the two others belong to the two items that follow.
+  - a held commit keeps what was staged meanwhile (task 264);
+  - the service lands a held commit by itself once its lock is gone (task 259).
+
+  The joined state is `6e54e678259`:
+  Clippy finds nothing,
+  and the 695 tests of held commits,
+  dead locks and the source rules are green.
+  The checks of each part stand in `keep/alpha-147-checks.md` of the session's scratch folder.
 - **What the next release still joins:**
   - `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use` (task 246,
     issue 7289):
     a dead empty index lock holds no commit.
-    Being mended:
-    two programs that judge one dead lock at the same moment each take the other for its user,
-    and both leave it.
-  - `feat/git-policy-cli-the-service-lands-a-held-commit-by-itself` (task 259):
-    a held commit lands without another command.
-    Being mended:
-    the push after the last held commit is skipped,
-    a commit that conflicts keeps the service awake,
-    and a lock of another program wakes it for a whole look at all processes.
-  - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213),
-    if it is ready with those two,
-    else in the release after:
+    Its repairs are read by the session;
+    the proofs that each control is red without its repair are running.
+  - `fix/git-policy-cli-what-the-read-of-removals-found` (task 264):
+    a copied file tells by its birth time that it came with the add,
+    so a new name beside it holds no landed worktree.
+    One gap is being closed:
+    a note written while an add ran and moved in afterwards.
+  - `fix/git-policy-cli-a-cut-off-plain-removal-goes-on` (task 262):
+    the removal of a plain worktree that was cut off is finished by the next one.
+    Read by the session;
+    two gaps found there are mended,
+    and the whole suite runs on the state joined with the release.
+- **The release after that** holds the two faster adds:
+  - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
     an add takes its snapshot first and reads index,
     `HEAD` and files from it,
     so another session's commit no longer refuses the copy.
-    It holds the root half,
-    the add,
-    its tests with old root halves and kills,
-    and the joined state (`0c8496c39e6`).
-    Eleven special tests are green on a real pool;
-    the whole ZFS suite and the whole suite are running on that commit,
-    and its two folder loops are being taken apart.
-- **The release after that:**
-  `perf/git-policy-cli-an-add-follows-the-list-of-the-last-one` (task 254).
-  An add uses the leave-out list of an earlier add and asks the pool only for what changed since.
-  Of 910 real adds in 72 hours,
-  834 had an earlier list for the same tracked folders;
-  their searches took 29,347 s together,
-  18.3 s at the median.
-  Left:
-  the tracked folders are compared before the pool is asked,
-  an identity that cannot be read fails no add,
-  and one add end to end on a real pool.
-  It needs the ZFS permission `diff` on the dataset of the main checkout.
-  The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
-  ask with the next install.
+    110 of 110 tests are green on a real pool.
+    Two reads of 2026-12-26 found what keeps it out of alpha.147:
+    a program of the account can make the root half unmount a file system that is not the wrapper's,
+    and an add that starts again can destroy the clone of a worktree somebody already works in.
+    The reports are `root.md` and `order.md` in `keep/review-147-new-add/`.
+    The root half and the receipts are being mended;
+    then findings 1,
+    2,
+    4 and 5 of `order.md`,
+    then the ZFS suite and a second look at both findings.
+  - `perf/git-policy-cli-an-add-follows-the-list-of-the-last-one` (task 254):
+    an add uses the leave-out list of an earlier add and asks the pool only for what changed since.
+    Of 910 real adds in 72 hours,
+    834 had an earlier list for the same tracked folders;
+    their searches took 29,347 s together,
+    18.3 s at the median.
+    It holds the branch of task 213;
+    the ZFS suite with a tree of 65,000 folders is running.
+    It needs the ZFS permission `diff` on the dataset of the main checkout.
+    The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
+    ask with the next install.
+- **An add typed inside a linked worktree** (task 265) copies the ignored files of that worktree one by one:
+  268 s for 80,462 files on 2026-12-26,
+  where an add from the main checkout took 16 to 38 s while the disk was free.
+  It has to clone the main checkout too,
+  and the timing record has to say why no clone was made.
+  Starts when both faster adds are joined.
+- **Branch locks a killed Git left** are never taken for dead,
+  as `SPEC.md` explains;
+  since 2026-12-04 no commit was held behind one,
+  so nothing is built for them.
 - **What real use still has to show of the installed release**
   (tasks 95,
   97,
@@ -324,8 +339,8 @@ the others that of 2026-12-25 13:20.
   The last known red case was mended on `main` since 2026-12-25 08:49:28.
   Closes when a GitHub run after that commit names no case of `package/pi-shared/subagent-driver`.
 - **`advisor` tool issue 7293:**
-  it reviews the wrong conversation for a subagent that asks from a script;
-  nobody is on it.
+  a subagent that asks from a script gets a review of its own work since 2026-12-26 01:20.
+  Closes after one real use in a session started since.
 - **Beam test results (issue 7132).**
   Leave the issue open until a subsequent Beam run gives a result for each package.
 - **Check the next Beam name refusal** without renting a machine just for the check.
@@ -373,82 +388,42 @@ the others that of 2026-12-25 13:20.
   one real run with card and `/dev/kvm` together,
   which waits until the account's only card is free.
 - **Reach and change Google's machines without `gcloud`** (task 247).
-  On `main` since 2026-12-25 22:07:
-  `mvm`'s own tunnel gave its first answer in 6.8 to 8.2 s at the real Google,
-  `gcloud`'s in 12.3 to 16.7,
-  three each in turns;
-  creating,
-  labelling and deleting go over HTTPS.
-  Being finished on `test/mvm-cli-a-google-run-starts-few-programs`:
-  a test that counts the programs one whole `run-commit` starts,
-  and two more starts of `gcloud` gone.
-- **Give rented machines names that say what they are for** (task 245) on
-  `feat/mvm-cli-the-memory-of-a-rented-machine-follows-its-processors`.
-  The owner on 2026-12-25:
-  "And make rented machines have more descriptive ids from now on."
-  Written and seen in real use at Google and Beam.
-  Its first landing was refused at 23:54,
-  with 212 of 216 test files green.
-  Being looked at:
-  whether the machine of a killed run is still found,
-  the words for a name that is too long,
-  four files that wait up to 300 s at Google,
-  and `destroy NAME` when a kept template has the same name.
-- **The time of a command at Beam** on `fix/mvm-cli-a-command-at-beam-lasts-as-long-as-it-runs`,
-  landing since 00:29:
-  the time ends with the command,
-  what follows it is named by itself,
-  and the template is saved once instead of twice.
+  On `main`,
+  with a test that counts the programs one whole `run-commit` starts.
+  Closes after a look at the programs of one real run.
+- **The time of a command at Beam** is on `main`.
   The 83 and 245 s once shown for a command of 20 s did not come again in nine runs;
   their cause is not known.
-- **Build machines on the Windows computer** (task 170) on `fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named`.
-  Hosts,
-  the kept connection,
-  the hold,
-  `list` and `leftovers` are written,
-  and the note of a machine stays until the machine is proven gone.
-  Windows Sandbox works for real since 23:50 on `feat/mvm-cli-windows-sandbox-on-the-windows-computer`:
+- **Build machines on the Windows computer** (task 170).
+  Windows Sandbox works for real on `feat/mvm-cli-windows-sandbox-on-the-windows-computer`:
   making 28 s,
   a command 8 s,
   a file 9 s,
   ending 24 s.
-  Under Hyper-V the base disk is made by the program in 127 s,
-  and a Linux machine on it is made,
-  started and removed on `feat/mvm-cli-a-linux-machine-under-hyper-v-from-create-to-destroy`;
-  SSH into it hangs,
-  which its author is looking at.
+  Linux machines under Hyper-V work for real on `feat/mvm-cli-a-linux-machine-under-hyper-v-from-create-to-destroy`.
+  Both are being brought up to `main` and land when their whole test suite is green.
   Next:
   Windows machines under Hyper-V,
-  the end by a timer,
   screenshots and a machine without network,
   the dev tools with `run-commit`,
   and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
-  It lands with the first machine that works,
-  because until then every other operation only refuses.
   The owner answered on 2026-12-25:
   `auto` picks these computers for special jobs and overflow,
   and `wfwc` over SSH may allow what `winapp` needs.
-- **Build machines on the Mac** (task 171) on `feat/mvm-cli-linux-machines-on-the-mac-through-utm`.
-  The owner on 2026-12-25:
-  "UTM plus ours,
-  and I just clicked allows."
-  Since the owner's click at 21:32,
-  UTM obeys commands over SSH.
-  Linux machines through UTM work for real since 23:20:
-  making 35 s,
-  a command 3 s,
-  ending 4 s.
-  The end after a time is being mended,
-  since macOS starts such work only at whole minutes and by its own clock;
-  then this part lands,
-  and the program makes a fresh base disk from start to end.
-  macOS machines work for real since 00:10 on `feat/mvm-cli-macos-machines-on-the-mac`:
-  making 20 s,
-  a command 2 s,
-  ending 11 s.
-  Windows for Arm follows.
+- **Build machines on the Mac** (task 171).
+  Linux machines through UTM are on `main` since 2026-12-26 02:23,
+  macOS machines since 02:32.
+  `fix/mvm-cli-a-cut-off-base-build-blocks-no-later-one` is landing;
+  then the program makes a fresh base disk on the Mac from start to end.
+  Windows for Arm is being written on `feat/mvm-cli-windows-for-arm-machines-on-the-mac`.
   UTM may be closed and opened again when it hangs and no machine runs.
+- **Before `mvm` reaches either computer from a normal shell**,
+  AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs
+  ([why][apparmor-hosts]).
+  The rules are ready and need one touch of the owner's security key:
+  ask with the next install,
+  then name the Mac in `~/.config/mvm/hosts.jsonc`.
 
 ### Old issues open to work
 
@@ -649,3 +624,4 @@ Each is the owner's and stays in force until the owner changes it.
 [misuse-survey]: ../planning/misuse-shapes-across-what-we-ship-and-what-to-harden.md
 [dirty-main]: ../decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md
 [writer-runs]: ../agent/how-sonnet-5-6-does-as-a-writer.md
+[apparmor-hosts]: ../troubleshooting/apparmor-ssh-refuses-mvms-host-connection-log-and-utm-keys.md

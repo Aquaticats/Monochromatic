@@ -24,17 +24,26 @@ use crate::a_line::{
     Unit,
     place,
 };
+/// A chip that is asked on a thread of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Numbers, Question } from './asking_a_slow_device.ts';
+/// ```
+use crate::asking_a_slow_device::{
+    Numbers,
+    Question,
+};
 /// Where the kernel's files are,
 /// and the readers of small files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type KernelFolders, namesIn, numberIn, textIn } from './folders_of_the_kernel.ts';
+/// import { type KernelFolders, namesIn, textIn } from './folders_of_the_kernel.ts';
 /// ```
 use crate::folders_of_the_kernel::{
     KernelFolders,
     names_in,
-    number_in,
     text_in,
 };
 /// The names of graphics cards.
@@ -78,6 +87,27 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///     `Duration` is a span of time and `Instant` a moment on a clock that never goes back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number; // milliseconds
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What:
+///     How long one look waits for all chips together.
+/// Why:
+///     On 2026-12-26 ten chips of a desktop answered in 6 ms one after the other,
+///     the slowest of them in 2 ms,
+///     and a whole look may take 100 ms (`everything_tests.rs`).
+///     This leaves a busy computer time to answer
+///     and the look half of its time.
+const LONGEST_WAIT: Duration = Duration::from_millis(50);
 
 /// What:
 ///     Temperatures outside this range are not measured:
@@ -161,14 +191,73 @@ struct Sensor {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Sensors { #chips: string[] = []; #sensors: Sensor[] = []; }
+/// class Sensors { #folders: string[] = []; #chips: AskedChip[] = []; #longestWait = 50; }
 /// ```
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Sensors {
     /// The chips' folders at the last look.
-    chips: Vec<String>,
-    /// Their sensors.
+    folders: Vec<String>,
+    /// The chips themselves.
+    chips: Vec<AskedChip>,
+    /// How long a look waits for all of them together.
+    longest_wait: Duration,
+}
+
+/// `Sensors::default()` makes a reader that has not looked yet.
+impl Default for Sensors {
+    /// No chips,
+    /// and the usual wait.
+    fn default() -> Self {
+        return Self {
+            folders: Vec::new(),
+            chips: Vec::new(),
+            longest_wait: LONGEST_WAIT,
+        };
+    }
+}
+
+/// What:
+///     The sensors of one chip,
+///     and the question that reads all of them.
+/// Why:
+///     A chip answers one read after the other,
+///     so it is the chip that can be slow and not a single sensor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AskedChip = { sensors: Sensor[]; question: Question };
+/// ```
+#[derive(Debug)]
+struct AskedChip {
+    /// Its sensors.
     sensors: Vec<Sensor>,
+    /// Reads their files,
+    /// in the same order.
+    question: Question,
+}
+
+/// Puts one number of a chip on the sheet,
+/// unless it is no measurement.
+fn put(
+    sensor: &Sensor,
+    number: f64,
+    sheet: &mut Sheet,
+) {
+    let value: f64 = number / sensor.divide;
+    if sensor.line.unit == Unit::Celsius && !MEASURABLE.contains(&value) {
+        return;
+    }
+    // A connector without a fan reads 0 for ever; a fan that spun once keeps its line.
+    if value == 0.0 && !sensor.shown_at_zero && !sheet.knows(&sensor.line.key) {
+        return;
+    }
+    sheet.put(
+        sensor.line.clone(),
+        Reading {
+            value,
+            top: None,
+        },
+    );
 }
 
 /// What:
@@ -288,6 +377,8 @@ impl Sensors {
     ///     Reads every sensor,
     ///     and looks for new ones when the chips changed.
     ///     `cards` holds the names of graphics cards by the address of their slot.
+    ///     A chip that does not answer in time leaves a gap,
+    ///     and its answer counts at the next look.
     pub fn read(
         &mut self,
         folders: &KernelFolders,
@@ -296,33 +387,42 @@ impl Sensors {
     ) {
         let all: PathBuf = folders.sys.join("class/hwmon");
         let chips: Vec<String> = names_in(&all);
-        if chips != self.chips {
-            self.sensors.clear();
+        if chips != self.folders {
+            self.chips.clear();
             for (folder, chip) in chips_in(&all, &chips, cards) {
-                // `extend` appends every element of another list.
-                self.sensors.extend(sensors_of(&folder, &chip));
+                let sensors: Vec<Sensor> = sensors_of(&folder, &chip);
+                if sensors.is_empty() {
+                    continue;
+                }
+                let mut files: Vec<PathBuf> = Vec::with_capacity(sensors.len());
+                for sensor in &sensors {
+                    files.push(sensor.file.clone());
+                }
+                self.chips.push(AskedChip {
+                    sensors,
+                    question: Question::about(files),
+                });
             }
-            self.chips = chips;
+            self.folders = chips;
         }
-        for sensor in &self.sensors {
-            let Some(number) = number_in(&sensor.file) else {
+        // All chips are asked before the first answer is waited for, so they work at the same time.
+        let mut late: Vec<Option<Numbers>> = Vec::with_capacity(self.chips.len());
+        for chip in &mut self.chips {
+            late.push(chip.question.take_late());
+            chip.question.ask();
+        }
+        let until: Instant = Instant::now() + self.longest_wait;
+        for (chip, earlier) in self.chips.iter_mut().zip(late) {
+            // `or` takes the late answer only when there is no fresh one.
+            let Some(numbers) = chip.question.answer_by(until).or(earlier) else {
+                tracing::debug!(chip = ?chip.question, "a sensor chip did not answer in time");
                 continue;
             };
-            let value: f64 = number / sensor.divide;
-            if sensor.line.unit == Unit::Celsius && !MEASURABLE.contains(&value) {
-                continue;
+            for (sensor, number) in chip.sensors.iter().zip(numbers) {
+                if let Some(known) = number {
+                    put(sensor, known, sheet);
+                }
             }
-            // A connector without a fan reads 0 for ever; a fan that spun once keeps its line.
-            if value == 0.0 && !sensor.shown_at_zero && !sheet.knows(&sensor.line.key) {
-                continue;
-            }
-            sheet.put(
-                sensor.line.clone(),
-                Reading {
-                    value,
-                    top: None,
-                },
-            );
         }
     }
 }

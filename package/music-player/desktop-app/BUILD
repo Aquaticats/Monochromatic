@@ -1455,7 +1455,7 @@ adhoc_tool(
     name="notices",
     runnable="//:node",
     args=[
-        "bin/third-party-notices.mjs",
+        "bin/third-party-notices.ts",
         "--product",
         "desktop",
         "--features",
@@ -1469,6 +1469,12 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../../third-party-notices/core/package.json",
+        "../../third-party-notices/core/rolldown.browser.config.ts",
+        "../../third-party-notices/core/src/**",
+        "../../third-party-notices/core/tsconfig.json",
+        "../../../LICENSE",
+        "../../../LICENSES/**",
         "CONTEXT.md",
         "Cargo.lock",
         "Cargo.toml",

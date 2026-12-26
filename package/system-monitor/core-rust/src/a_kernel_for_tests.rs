@@ -85,6 +85,52 @@ impl AKernel {
             .expect("the link can be made");
     }
 
+    /// What:
+    ///     Puts a file in place that keeps its reader waiting until `answer` is called,
+    ///     like a device that is slow.
+    ///     A "named pipe" does that:
+    ///     opening it for reading waits for a writer.
+    pub fn keep_waiting(
+        &self,
+        file: &str,
+    ) {
+        self.remove(file);
+        rustix::fs::mknodat(
+            rustix::fs::CWD,
+            self.root.path().join(file),
+            rustix::fs::FileType::Fifo,
+            rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR,
+            0,
+        )
+        .expect("a named pipe can be made");
+    }
+
+    /// Answers one reader of such a file,
+    /// and waits for one when nobody reads yet.
+    pub fn answer(
+        &self,
+        file: &str,
+        text: &str,
+    ) {
+        std::fs::write(self.root.path().join(file), text).expect("the pipe takes the answer");
+    }
+
+    /// What:
+    ///     Whether somebody waits for the answer of such a file.
+    ///     Opened for writing without waiting,
+    ///     a named pipe refuses when it has no reader.
+    pub fn has_a_waiting_reader(
+        &self,
+        file: &str,
+    ) -> bool {
+        return rustix::fs::open(
+            self.root.path().join(file),
+            rustix::fs::OFlags::WRONLY | rustix::fs::OFlags::NONBLOCK,
+            rustix::fs::Mode::empty(),
+        )
+        .is_ok();
+    }
+
     /// Takes a file away.
     pub fn remove(
         &self,

@@ -97,9 +97,14 @@ export {
 export {
   acquireHostHold,
   HOST_HOLD_WAIT_ENV,
+  holdWaitMs,
   releaseHostHold,
   withHostHold,
 } from './host-hold.ts';
+export {
+  holderIsAliveHere,
+  processStartOf,
+} from './host-hold-holder.ts';
 export {
   askEveryHost,
   leftoversOnHosts,
