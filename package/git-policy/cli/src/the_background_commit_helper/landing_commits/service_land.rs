@@ -137,6 +137,8 @@ pub fn land_batch_timed(
     //  name (an amend then stands on the replaced commit's own parents where Git reads none). Emptying it here also bounds what a
     //  service holds to one landing's commits (`landing_state_carried_by_its_task.rs`).
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::forget_the_commits_read_by_an_earlier_landing();
+    // A sentence some work between two landings left goes too: the first sentence stays, so it would stand for this landing's own.
+    let _left_over: Option<String> = crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_answer_of_one_git_step_of_a_side_reference::take_ceiling_step();
     // The batch names the worktree it belongs to, and every Git of the landing reads and writes that repository: a Git
     //  directory beside its work tree, or one an environment variable sent elsewhere, is found in this process only when the
     //  landing names it (`repository_selection::of_paths`).
