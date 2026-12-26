@@ -177,14 +177,24 @@ export async function renewedMeasuredTimeFiles({
       && [...state.table].every(function same([key, value,],) { return state.renewed.get(key,) === value; },)) continue;
     if (name === MEASURED_TIME_LISTS.packageTestFiles) {
       for (const [key, value,] of [...state.renewed.entries(),].toSorted()) {
-        state.folders[key.split('/')
+        /**
+         The package folder and the file path inside it.
+         */
+        const folder = key.split('/')
           .slice(0, RENEWAL.packageFolderParts)
-          .join('/')] ??= {};
-        state.folders[key.split('/')
-          .slice(0, RENEWAL.packageFolderParts)
-          .join('/')][key.split('/')
+          .join('/');
+        /**
+         The file path inside its package folder.
+         */
+        const file = key.split('/')
           .slice(RENEWAL.packageFolderParts)
-          .join('/')] = value;
+          .join('/');
+        /**
+         The file times already gathered for this folder.
+         */
+        const entries = state.folders[folder] ?? {};
+        entries[file] = value;
+        state.folders[folder] = entries;
       }
       files.push({
         path,

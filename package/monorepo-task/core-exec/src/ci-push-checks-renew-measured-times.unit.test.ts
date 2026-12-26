@@ -289,7 +289,7 @@ await describe({
             catch (error) {
               caught = error;
             }
-            expect((caught as Error).message,).toContain('the run log archive could not be read',);
+            expect((caught as Error).message,).toContain('no zip central directory',);
           },
         },),
       ],
@@ -373,7 +373,7 @@ await describe({
             /**
              A log that moves nothing leaves every file out.
              */
-            const unchangedTexts = new Map([[LIST_PATHS.packageTests, '{"package/a/core": 120000, "package/same/core": 120000}'], [LIST_PATHS.packageTestFiles, '{"package/legacy/cli": {"src/a.unit.test.ts": 7000}, "package/mvm/cli": {"src/a.unit.test.ts": 12000}}'], [LIST_PATHS.rustTests, '{"package/b/core-rust": 98765}'], [LIST_PATHS.rustLint, '{"package/b/core-rust": 5000}'], [LIST_PATHS.closurePackages, '{"package/b/core-rust": 30000}'],],);
+            const unchangedTexts = new Map<string, string>([[LIST_PATHS.packageTests, '{"package/a/core": 120000, "package/same/core": 120000}'], [LIST_PATHS.packageTestFiles, '{"package/legacy/cli": {"src/a.unit.test.ts": 7000}, "package/mvm/cli": {"src/a.unit.test.ts": 12000}}'], [LIST_PATHS.rustTests, '{"package/b/core-rust": 98765}'], [LIST_PATHS.rustLint, '{"package/b/core-rust": 5000}'], [LIST_PATHS.closurePackages, '{"package/b/core-rust": 30000}'],],);
             const unchanged = await renewedMeasuredTimeFiles({
               logs: [RECORDED_LOG,],
               pathExists: async function exists() { return true; },

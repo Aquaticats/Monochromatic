@@ -17,10 +17,6 @@
   "workflowFile": "push-checks.yml",
   "repository": "{owner}/{repo}",
   "measuredToken": "measured-time ",
-  "archiveFolderPrefix": "measured-times-log-",
-  "archiveFileName": "logs.zip",
-  "unzipCommand": "unzip",
-  "unzipStdoutFlag": "-p",
   "maxLogBytes": 268435456,
   "listPaths": {
     "package-tests": "package/monorepo-task/core-exec/src/ci-push-checks-tested-package-times.data.json",
@@ -28,5 +24,24 @@
     "rust-tests": "package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-times.data.json",
     "rust-lint": "package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-times.data.json",
     "closure-packages": "package/monorepo-task/core-exec/src/ci-push-checks-closure-package-times.data.json"
+  },
+  "zip": {
+    "endSignature": 101010256,
+    "centralSignature": 33639248,
+    "endSize": 22,
+    "endEntryCountOffset": 10,
+    "endCentralOffsetOffset": 16,
+    "methodOffset": 10,
+    "compressedSizeOffset": 20,
+    "nameLengthOffset": 28,
+    "extraLengthOffset": 30,
+    "commentLengthOffset": 32,
+    "localOffset": 42,
+    "localNameLengthOffset": 26,
+    "localExtraLengthOffset": 28,
+    "headerSize": 46,
+    "localHeaderSize": 30,
+    "stored": 0,
+    "deflated": 8
   }
 }
