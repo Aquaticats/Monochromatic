@@ -396,6 +396,17 @@ pub fn leave_outs_from_kept_list_and_changes(
             list.folders_walked
         ));
     }
+    let mut present_entries: Vec<&KeptLeftOut> = Vec::new();
+    for entry in &list.entries {
+        if !valid_relative(entry.relative.as_slice()) {
+            return LeaveOutAnswer::Walk(String::from("the kept list holds an invalid path"));
+        }
+        match tree.contains_folder(entry.relative.as_slice()) {
+            Ok(true) => present_entries.push(entry),
+            Ok(false) => continue,
+            Err(reason) => return LeaveOutAnswer::Walk(reason),
+        }
+    }
     let mut reconciler: Reconciler<'_> = Reconciler {
         tree,
         tracked,
@@ -403,13 +414,6 @@ pub fn leave_outs_from_kept_list_and_changes(
         left_out: BTreeMap::new(),
         work: LeaveOutWork::default(),
     };
-    let mut present_entries: Vec<&KeptLeftOut> = Vec::new();
-    for entry in &list.entries {
-        if !valid_relative(entry.relative.as_slice()) {
-            return LeaveOutAnswer::Walk(String::from("the kept list holds an invalid path"));
-        }
-        present_entries.push(entry);
-    }
     for entry in present_entries.iter().copied() {
         let kept: LeftOutFolder = LeftOutFolder {
             relative: entry.relative.clone(),
