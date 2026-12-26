@@ -58,6 +58,16 @@ const WATCHED_SYSTEM_FOLDER_VARIABLE = 'NAMESPACE_WATCHED_SYSTEM_FOLDER';
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
+ Fields before the tab in a `git ls-files --stage` record: mode, blob id and stage.
+ */
+const STAGED_RECORD_FIELDS_BEFORE_PATH = 3;
+
+/**
+ Decimal places kept in a timestamp handed to `sudo touch --date=@...`.
+ */
+const TOUCH_TIME_DECIMAL_PLACES = 3;
+
+/**
  One content and the time it was first seen beside the cache's builds.
  */
 type FileTimeEntry = {
@@ -365,7 +375,7 @@ async function stagedTrackedFilesOf({ cwd, }: { readonly cwd: string; },): Promi
       tabAt,
     )
       .split(' ',);
-    if (fields.length < 3 || fields[2] !== '0') continue;
+    if (fields.length < STAGED_RECORD_FIELDS_BEFORE_PATH || fields[2] !== '0') continue;
     /**
      The staged blob id.
      */
@@ -629,7 +639,7 @@ export async function syncWatchedSystemFolderTime({
   /**
    The time as seconds with milliseconds, as GNU touch's `@` form reads it.
    */
-  const seconds = (time / MILLISECONDS_PER_SECOND).toFixed(3,);
+  const seconds = (time / MILLISECONDS_PER_SECOND).toFixed(TOUCH_TIME_DECIMAL_PLACES,);
   await runProgramOrEnd({
     file: 'sudo',
     args: [
