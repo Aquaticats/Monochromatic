@@ -51,6 +51,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
     HeldWait,
     WaitingSeen,
     fingerprint_of,
+    locks_match,
     promote_push_of,
     watch_directories,
 };
@@ -245,12 +246,9 @@ impl HeldService {
             present.insert(key.clone());
             let cheap: WaitingState = waiting_state_now(context, held);
             let seen: Option<WaitingSeen> = self.waiting_seen.get(&key).cloned();
-            let same_locks: bool = seen.as_ref().is_some_and(|seen| {
-                return seen.state.files == cheap.files
-                    && seen.state.pid_holder == cheap.pid_holder;
-            });
+            let same_locks: bool = locks_match(seen.as_ref(), &cheap);
+            let fingerprint: Fingerprint = fingerprint_of(context, held);
             if self.skip.contains(&held.seq) {
-                let fingerprint: Fingerprint = fingerprint_of(context, held);
                 self.last.insert(key.clone(), fingerprint);
                 self.waiting.insert(key.clone());
                 self.waiting_seen.insert(
@@ -263,7 +261,6 @@ impl HeldService {
                 continue;
             }
             let was_waiting: bool = self.waiting.contains(&key);
-            let fingerprint: Fingerprint = fingerprint_of(context, held);
             let same: bool = self.last.get(&key) == Some(&fingerprint);
             if !was_waiting && same {
                 continue;
