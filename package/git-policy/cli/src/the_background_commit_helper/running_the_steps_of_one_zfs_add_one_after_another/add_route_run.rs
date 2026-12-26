@@ -68,6 +68,11 @@ use super::add_proof_attempts::{
     AttemptEnd,
     run_proof_attempts,
 };
+use super::add_proof_fallback::{
+    FallbackEnd,
+    finish_with_gits_own_checkout,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
 use super::add_proof_settle::{
     ResumedSettle,
     resume_a_proof_settle,
@@ -316,6 +321,24 @@ fn run_the_route(
         ResumedSettle::FellBack(lines) => {
             ask_for_the_set_aside_clones(&steps, &record);
             return served_lines_after_the_claim(&mut claim, &steps, lines, route.slot.as_str());
+        }
+    }
+    if resumed_trash.is_none()
+        && record.phase != Phase::Settling
+        && record.phase.order() >= Phase::Snapshotted.order()
+        && is_a_given_up_clone(route.common_dir.as_path(), record.clone_dataset.as_str())
+    {
+        // The clone was given up to the commit service before this command began: never use it again, finish with Git's own checkout.
+        match finish_with_gits_own_checkout(
+            &steps,
+            &mut record,
+            "the clone was set aside for the commit service",
+        )? {
+            FallbackEnd::FellBack(lines) => {
+                ask_for_the_set_aside_clones(&steps, &record);
+                return served_lines_after_the_claim(&mut claim, &steps, lines, route.slot.as_str());
+            }
+            FallbackEnd::Filled(trash) => resumed_trash = Some(trash),
         }
     }
     if resumed_trash.is_none() {

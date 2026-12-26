@@ -66,6 +66,11 @@ use super::add_proof_retry::{
     settle_refused_line,
 };
 use super::add_route_report::end_step_with;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::{
+    UnmountAskEnd,
+    unmount_the_origin_snapshot,
+};
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -150,6 +155,23 @@ pub(crate) fn settle_this_attempt_for_a_retry(
     reason: &str,
     attempt: u32,
 ) -> Result<RetrySettleEnd, StepRefusal> {
+    // A resumed retry settle killed after its snapshot destroy leaves `registered` with no fields to settle.
+    if record.phase == Phase::Registered {
+        remove_a_record(
+            steps.home_path,
+            clone_inventory_name(steps.route.slot.as_str()).as_str(),
+        )?;
+        remove_a_record(
+            steps.home_path,
+            origin_inventory_name(steps.route.slot.as_str()).as_str(),
+        )?;
+        remove_capture(steps.home_path, steps.route.slot.as_str());
+        remove_kept_path(steps.home_path, steps.route.slot.as_str());
+        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::remove_lists_for_slot(steps.home_path, steps.route.slot.as_str());
+        remove_settle_marker(steps.home_path, steps.route.slot.as_str())
+            .map_err(StepRefusal::refused)?;
+        return Ok(RetrySettleEnd::Retry);
+    }
     if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
         record.phase = Phase::Settling;
         record.settle_reason = Some(SettleReason::Proof);
@@ -189,6 +211,19 @@ fn run_the_retry_settle(
     attempt: u32,
 ) -> Result<RetrySettleEnd, StepRefusal> {
     let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
+    // What: the origin snapshot mount is asked to go before the clone that carries its request is destroyed.
+    // Why:  the request property lives on the clone, and a still-mounted snapshot makes its destroy refuse busy.
+    if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() && record.clone_guid.is_some() {
+        match unmount_the_origin_snapshot(steps, record)? {
+            UnmountAskEnd::Gone => {}
+            UnmountAskEnd::Left(mut line) => {
+                if !line.ends_with('\n') {
+                    line.push('\n');
+                }
+                steps.out.borrow_mut().push(line);
+            }
+        }
+    }
     let tree: Option<String> =
         settle_marker_tree(steps, record, SettleNext::Retry, attempt, reason)?;
     if held_clone {
@@ -382,7 +417,7 @@ pub(crate) fn resume_a_proof_settle(
     }
     if record.phase == Phase::Settling && record.settle_reason == Some(SettleReason::Proof) {
         let reason: String = String::from(
-            "the frozen proof refused the clone and a killed command left its settle marker",
+            "a killed command left the slot settling; the add continues its fallback",
         );
         return match finish_with_gits_own_checkout(steps, record, reason.as_str())? {
             FallbackEnd::FellBack(lines) => Ok(ResumedSettle::FellBack(lines)),

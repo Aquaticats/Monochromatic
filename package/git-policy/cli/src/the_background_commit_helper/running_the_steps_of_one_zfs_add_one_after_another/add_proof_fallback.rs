@@ -45,6 +45,11 @@ use super::add_proof_fallback_checkout::{
     release_and_checkout_with_git,
     remove_the_adds_records,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::{
+    UnmountAskEnd,
+    unmount_the_origin_snapshot,
+};
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
@@ -76,6 +81,15 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<Vec<String>, StepRefusal> {
+    // What: the record says the add is settling before the clone is set aside.
+    // Why:  a kill after the set-aside leaves a settling record whose recovery finishes the checkout
+    //  instead of rolling back and trying to mount the clone over the checkout's files.
+    if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
+        record.phase = Phase::Settling;
+        record.settle_reason = Some(SettleReason::Proof);
+        write_the_record(steps, record)?;
+    }
+    steps.stops.after("leaving-clone-settling");
     match set_the_refused_clone_aside(steps, record)? {
         AsideEnd::SetAside => {}
         AsideEnd::Held => {
@@ -89,7 +103,9 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
             )));
         }
     }
+    steps.stops.after("leaving-clone-set-aside");
     let lines: Vec<String> = release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
+    steps.stops.after("leaving-clone-checked-out");
     remove_the_adds_records(steps)?;
     return Ok(lines);
 }
@@ -207,6 +223,19 @@ pub(crate) fn finish_with_gits_own_checkout(
                 tree.as_deref(),
             )?;
             return Ok(FallbackEnd::Filled(trash));
+        }
+        // What: the origin snapshot mount is asked to go before the clone that carries its request is destroyed.
+        // Why:  the request property lives on the clone, and a still-mounted snapshot makes its destroy refuse busy.
+        if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() && record.clone_guid.is_some() {
+            match unmount_the_origin_snapshot(steps, record)? {
+                UnmountAskEnd::Gone => {}
+                UnmountAskEnd::Left(mut line) => {
+                    if !line.ends_with('\n') {
+                        line.push('\n');
+                    }
+                    steps.out.borrow_mut().push(line);
+                }
+            }
         }
         // What became of the clone decides how the managed lock is released.
         let fate: TheClonesFate = if set_aside {

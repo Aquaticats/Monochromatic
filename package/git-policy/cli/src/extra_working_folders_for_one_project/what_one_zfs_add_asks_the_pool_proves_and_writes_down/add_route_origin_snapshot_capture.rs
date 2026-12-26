@@ -143,10 +143,11 @@ pub(crate) fn fall_back_to_todays_order(
     if unmount_first {
         match super::add_route_origin_snapshot_mount::unmount_the_origin_snapshot(steps, record)? {
             super::add_route_origin_snapshot_mount::UnmountAskEnd::Gone => {}
-            super::add_route_origin_snapshot_mount::UnmountAskEnd::Left(line) => {
-                return Err(StepRefusal::refused(format!(
-                    "the origin snapshot mount could not be taken away before going back to today's order: {line}; Ways forward: run the add again so the next sweep takes the mount away and the add goes on"
-                )));
+            super::add_route_origin_snapshot_mount::UnmountAskEnd::Left(mut line) => {
+                if !line.ends_with('\n') {
+                    line.push('\n');
+                }
+                steps.out.borrow_mut().push(line);
             }
         }
     }
@@ -162,13 +163,16 @@ pub(crate) fn fall_back_to_todays_order(
             )
             .map_err(StepRefusal::refused)?;
     }
-    // What: the record stops naming the destroyed clone at once, before the snapshot goes.
-    // Why:  a kill in between must not leave a record that names a clone the pool no longer has.
+    steps.stops.after("way-back-clone-destroyed");
+    // What: the record stops naming the destroyed clone at once, while the snapshot fields still stand.
+    // Why:  the phase whose fields stand is the one the parser reads, and a kill in between reads a
+    //  recorded clone the pool no longer has as one not made yet.
     record.clone_guid = None;
     record.clone_createtxg = None;
-    if record.phase == Phase::Cloned {
-        record.phase = Phase::Registered;
+    if record.phase != Phase::Registered {
+        record.phase = Phase::Snapshotted;
     }
+    record.settle_reason = None;
     for name in [
         origin_inventory_name(steps.route.slot.as_str()),
         clone_inventory_name(steps.route.slot.as_str()),
@@ -186,6 +190,7 @@ pub(crate) fn fall_back_to_todays_order(
         }
     }
     write_the_record(steps, record)?;
+    steps.stops.after("way-back-clone-forgotten");
     if let (Some(guid), Some(txg)) = (
         record.origin_snapshot_guid,
         record.origin_snapshot_createtxg,
@@ -200,11 +205,17 @@ pub(crate) fn fall_back_to_todays_order(
             )
             .map_err(StepRefusal::refused)?;
     }
+    steps.stops.after("way-back-snapshot-destroyed");
+    // What: the snapshot fields go before the record drops to `registered`.
+    // Why:  a registered record that still names snapshot fields is one the parser refuses.
     record.origin_snapshot_guid = None;
     record.origin_snapshot_createtxg = None;
     record.origin_dataset = None;
     record.origin_dataset_guid = None;
+    record.phase = Phase::Registered;
+    record.settle_reason = None;
     write_the_record(steps, record)?;
+    steps.stops.after("way-back-snapshot-forgotten");
     let the_capture_stood: bool = write_the_capture(steps, record)?;
     snapshot_and_inventory(steps, record, the_capture_stood, false)?;
     return super::add_route_steps_clone::step_clone(steps, record);

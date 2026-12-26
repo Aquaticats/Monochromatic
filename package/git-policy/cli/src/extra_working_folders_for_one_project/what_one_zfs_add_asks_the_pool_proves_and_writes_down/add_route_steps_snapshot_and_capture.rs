@@ -120,27 +120,41 @@ pub(super) fn snapshot_and_inventory(
         .stops
         .hold("before-snapshot")
         .map_err(StepRefusal::refused)?;
-    let origin: ObjectIdentity = match record.origin_snapshot_guid {
-        Some(guid) => {
-            let live: ObjectIdentity = steps
-                .device
-                .identity_of(record.origin_snapshot.as_str())
-                .map_err(StepRefusal::refused)?;
-            if live.guid != guid || Some(live.createtxg) != record.origin_snapshot_createtxg {
-                return Err(StepRefusal::refused(format!(
-                    "the snapshot {} answers GUID {} at transaction group {}, and the record names {} at {}; Ways forward: inspect the snapshot, then run the add again or remove the records by hand",
-                    record.origin_snapshot,
-                    live.guid.file_name(),
-                    live.createtxg,
-                    guid.file_name(),
-                    match record.origin_snapshot_createtxg {
-                        Some(txg) => txg.to_string(),
-                        None => String::from("none"),
-                    }
-                )));
+    let recorded: Option<ObjectIdentity> = match record.origin_snapshot_guid {
+        Some(guid) => match steps.device.identity_of(record.origin_snapshot.as_str()) {
+            Ok(live) => {
+                if live.guid != guid || Some(live.createtxg) != record.origin_snapshot_createtxg {
+                    return Err(StepRefusal::refused(format!(
+                        "the snapshot {} answers GUID {} at transaction group {}, and the record names {} at {}; Ways forward: inspect the snapshot, then run the add again or remove the records by hand",
+                        record.origin_snapshot,
+                        live.guid.file_name(),
+                        live.createtxg,
+                        guid.file_name(),
+                        match record.origin_snapshot_createtxg {
+                            Some(txg) => txg.to_string(),
+                            None => String::from("none"),
+                        }
+                    )));
+                }
+                Some(live)
             }
-            live
-        }
+            // Below phase `mounted`, the pool's ENOENT means the snapshot is not made yet.
+            Err(reason)
+                if record.phase.order() < Phase::Mounted.order()
+                    && super::add_route_steps_facts_and_refusal::the_pool_says_the_object_is_not_there(reason.as_str()) =>
+            {
+                record.origin_snapshot_guid = None;
+                record.origin_snapshot_createtxg = None;
+                record.origin_dataset = None;
+                record.origin_dataset_guid = None;
+                None
+            }
+            Err(reason) => return Err(StepRefusal::refused(reason)),
+        },
+        None => None,
+    };
+    let origin: ObjectIdentity = match recorded {
+        Some(live) => live,
         None => {
             let live: ObjectIdentity = steps
                 .device
@@ -198,7 +212,10 @@ pub(super) fn snapshot_and_inventory(
     record.origin_dataset_guid = Some(steps.checkout_guid);
     // Rechecking a snapshot after a kill must not move the record back
     // behind an existing clone or a mount whose exchange is already prepared.
-    if !matches!(record.phase, Phase::Cloned | Phase::Mounted) {
+    if matches!(
+        record.phase,
+        Phase::Claimed | Phase::Slot | Phase::Registered | Phase::Snapshotted
+    ) {
         record.phase = Phase::Snapshotted;
     }
     write_the_record(steps, record)?;

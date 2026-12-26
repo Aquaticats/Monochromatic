@@ -785,6 +785,214 @@ fn a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_lefto
     }
 }
 
+/// Run one add whose origin request the test root half refuses,
+/// optionally stopping after `stop`,
+/// and serve only the clone's own mount requests.
+fn run_add_with_refused_origin(
+    fixture: &Fixture,
+    name: &str,
+    stop: Option<&str>,
+) -> Output {
+    let mut command: Command = fixture.add_command(name, stop);
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let started: std::time::Instant = std::time::Instant::now();
+    let mut answered: bool = false;
+    while started.elapsed() < WAIT {
+        if the_child_has_ended_without_reaping(&child) {
+            break;
+        }
+        let clone: String = fixture.clone(name);
+        if !answered && fixture.dataset_stands(clone.as_str()) {
+            let request: String =
+                fixture.zfs_value(ORIGIN_SNAPSHOT_REQUEST_PROPERTY, clone.as_str());
+            if request.starts_with("v1|") {
+                answered = true;
+                publish_origin_receipt(
+                    request.as_str(),
+                    ReceiptOutcome::Refused,
+                    Some("the test root half refuses the origin snapshot mount"),
+                );
+            }
+        }
+        serve_clone_mount_step(fixture, name);
+        std::thread::sleep(POLL);
+    }
+    return output_of_the_started_child(child);
+}
+
+/// Remove one slot through the built wrapper while the real handler serves it,
+/// and assert the removal adds no clone,
+/// snapshot or mount left behind.
+fn remove_and_assert_nothing_left(
+    fixture: &Fixture,
+    name: &str,
+    snapshot: &str,
+) {
+    let mut removal: Command = fixture.remove_command(name);
+    let removal_child: Child = spawn_owned(&mut removal).expect("the removal starts");
+    fixture.serve_the_real_handler_until_end(&removal_child);
+    let removed: Output = output_of_the_started_child(removal_child);
+    let said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(removed.stdout.as_slice()),
+        String::from_utf8_lossy(removed.stderr.as_slice())
+    );
+    assert!(removed.status.success(), "the removal succeeds: {said}");
+    assert!(
+        !fixture.snapshot_stands(snapshot),
+        "no origin snapshot is left: {said}"
+    );
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "no clone is left: {said}"
+    );
+    assert!(
+        !fixture.mounted_at(fixture.slot(name).as_path()),
+        "no mount is left: {said}"
+    );
+}
+
+/// A snapshot destroy refused by a hold on the origin snapshot leaves a record every later command reads,
+/// and after the hold is released the next add and the removal finish with nothing left.
+#[test]
+fn a_refused_snapshot_destroy_on_the_way_back_leaves_a_record_the_next_add_and_remove_finish() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("way-back-hold"));
+    let name: &str = "way-back-hold";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let first: Output = run_add_answering_origin_with(&fixture, name, &mut |request| {
+        let record: BindingRecord = fixture.binding(name).expect("the request left a binding");
+        fixture.zfs_ok(&["hold", "way-back-test", record.origin_snapshot.as_str()]);
+        publish_origin_receipt(
+            request,
+            ReceiptOutcome::Refused,
+            Some("the test root half refuses the origin snapshot mount"),
+        );
+    });
+    let first_said: String = String::from_utf8_lossy(first.stderr.as_slice()).into_owned();
+    assert!(
+        !first.status.success(),
+        "the held snapshot refuses its destroy: {first_said}"
+    );
+    let record: BindingRecord = fixture
+        .binding(name)
+        .expect("the paused way back wrote a record the parser reads");
+    fixture.zfs_ok(&["release", "way-back-test", record.origin_snapshot.as_str()]);
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let resumed_said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after the hold is released finishes: {resumed_said}"
+    );
+    let finished: BindingRecord = assert_good_worktree(&fixture, name);
+    remove_and_assert_nothing_left(&fixture, name, finished.origin_snapshot.as_str());
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// A kill at each stop of the way back leaves a state the same add and the removal finish,
+/// with no clone,
+/// snapshot or mount left over.
+#[test]
+fn a_kill_at_each_way_back_stop_then_the_same_add_and_remove_leave_nothing() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let restore = fixture.shared_restore(None);
+    fixture.prepare_the_real_handler();
+    let steps: [&str; 4] = [
+        "way-back-clone-destroyed",
+        "way-back-clone-forgotten",
+        "way-back-snapshot-destroyed",
+        "way-back-snapshot-forgotten",
+    ];
+    for step in steps {
+        let name: String = format!("way-back-kill-{step}");
+        restore.watch(name.as_str());
+        fixture.clear_the_slot(name.as_str());
+        let killed: Output = run_add_with_refused_origin(&fixture, name.as_str(), Some(step));
+        assert_eq!(
+            killed.status.signal(),
+            Some(libc::SIGKILL),
+            "the switch killed the add at {step}: {}",
+            String::from_utf8_lossy(killed.stderr.as_slice())
+        );
+        let _record: BindingRecord = fixture
+            .binding(name.as_str())
+            .expect("the record after the kill is one the parser reads");
+        let resumed: Output = fixture.run_add_with_the_real_handler(name.as_str());
+        let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+        assert!(
+            resumed.status.success(),
+            "the same add after the {step} kill ends in a good worktree: {said}"
+        );
+        let finished: BindingRecord = assert_good_worktree(&fixture, name.as_str());
+        remove_and_assert_nothing_left(&fixture, name.as_str(), finished.origin_snapshot.as_str());
+        fixture.clear_the_slot(name.as_str());
+        restore.forget();
+    }
+}
+
+/// A kill at the set-aside checkout stop of the silent-root way leaves a settling record
+/// whose same add finishes with Git's own checkout,
+/// and the removal then succeeds.
+#[test]
+fn a_kill_after_the_silent_root_checkout_then_the_same_add_and_remove_finish() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("silent-kill-checkout"));
+    let name: &str = "silent-kill-checkout";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let mut command: Command = fixture.add_command(name, Some("leaving-clone-checked-out"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let started: std::time::Instant = std::time::Instant::now();
+    while started.elapsed() < WAIT {
+        if the_child_has_ended_without_reaping(&child) {
+            break;
+        }
+        serve_clone_mount_step(&fixture, name);
+        std::thread::sleep(POLL);
+    }
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add after Git's checkout: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let record: BindingRecord = fixture
+        .binding(name)
+        .expect("the settling record is one the parser reads");
+    assert_eq!(record.phase, Phase::Settling, "the record names settling");
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after the set-aside checkout kill finishes: {said}"
+    );
+    let _record: BindingRecord = assert_good_worktree(&fixture, name);
+    let mut removal: Command = fixture.remove_command(name);
+    let removal_child: Child = spawn_owned(&mut removal).expect("the removal starts");
+    fixture.serve_the_real_handler_until_end(&removal_child);
+    let removed: Output = output_of_the_started_child(removal_child);
+    assert!(
+        removed.status.success(),
+        "the removal after the set-aside checkout finishes: {}{}",
+        String::from_utf8_lossy(removed.stdout.as_slice()),
+        String::from_utf8_lossy(removed.stderr.as_slice())
+    );
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
 /// The capture taken from the new order records the origin snapshot's private mount path as its source.
 #[test]
 fn the_capture_records_the_origin_snapshots_private_path_as_its_source() {
