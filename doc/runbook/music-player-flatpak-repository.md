@@ -99,7 +99,7 @@ Remove it with `pants --no-pantsd export-codegen //package/config/flatpak-r2-wor
 
 ## 4. Signing key and encrypted backup
 
-The GPG key signs the repository commits and summary.
+The GPG key signs the repository commits and summary and the commit inside the single Flatpak file.
 It has no passphrase because `flatpak build-import-bundle` runs unattended in the release job,
 and no email address,
 because its name becomes public.
@@ -158,8 +158,11 @@ and write it to no file outside such a memory folder.
 
 ## 5. GitHub environment and secrets
 
-The workflow job `publish-flatpak` uses the environment `music-player-flatpak`
-and reads two environment secrets.
+The workflow jobs `build-flatpak` and `publish-flatpak` use the environment `music-player-flatpak`
+and read two environment secrets.
+`build-flatpak` embeds the committed public key file in the single file and signs its commit with
+`MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY`;
+`publish-flatpak` also reads `MUSIC_PLAYER_FLATPAK_WRITE_TOKEN`.
 Section 3 made the environment and the first of them;
 the second is set in the shell of section 4:
 
@@ -201,7 +204,8 @@ and the second answers `HTTP/2 200` with `cache-control: no-store`.
 
 1.  Make a second key as in section 4,
     named `Music Player Flatpak release 2`,
-    and in the same shell put both keys,
+    and back it up beside the old one under a name of its own.
+    In the same memory shell put both private keys,
     the old one first,
     into the workflow secret:
 
@@ -211,10 +215,26 @@ and the second answers `HTTP/2 200` with `cache-control: no-store`.
         --env music-player-flatpak --repo Aquaticats/Monochromatic
     ```
 
-    Back up the new key beside the old one under a name of its own.
+    Put the public halves of both keys into the committed public key file,
+    old key first,
+    and commit and land that file before the overlap release:
+
+    ```sh
+    { gpg --batch --armor --export 'Music Player Flatpak release';
+      gpg --batch --armor --export 'Music Player Flatpak release 2'; } \
+      > package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc
+    git commit --message 'feat(music-player): put both Flatpak signing public keys in the key file' \
+      -- package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc
+    ```
 
 2.  Let one real release run.
-    The step imports both keys,
+    The build job signs the single file's commit with both keys and embeds both public keys.
+    The publish step compares both public halves with the committed public key file before it reads or uploads
+    anything;
+    a mismatch ends the step naming the public key file to renew,
+    and nothing is uploaded.
+    When they match,
+    the step imports both keys,
     signs the commit and summary with both,
     writes both public keys into the summary and both root description files,
     and uploads the changed description files.
@@ -223,7 +243,11 @@ and the second answers `HTTP/2 200` with `cache-control: no-store`.
     they trust the new key from the summary metadata and `.flatpakrepo`.
 
 4.  Set the secret to the new key alone from its backup,
+    put only the new public key into
+    `package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc`,
+    commit and land that change before the next release,
     and delete the backup of the old one.
+    The publish step refuses any release whose secret and committed public key file do not hold the same keys.
 
 A client that skips the overlap release may reject the new summary until its remote trusts the new key;
 re-adding the remote from `https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakrepo` repairs it.
@@ -284,6 +308,9 @@ so both checks show the new repository.
 
 A wrong or rotated signing key fails during import or signing before any upload;
 set the correct `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY` as in section 5 and rerun.
+When the secret's public halves differ from the committed public key file,
+the step ends before any read or upload and names the file to renew:
+`package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc`.
 The program never deletes from the bucket;
 old content-addressed files and deltas stay,
 and the Worker has no `DELETE` method.
