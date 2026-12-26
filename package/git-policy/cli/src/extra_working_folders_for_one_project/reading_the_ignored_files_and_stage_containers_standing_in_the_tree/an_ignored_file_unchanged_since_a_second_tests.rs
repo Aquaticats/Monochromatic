@@ -791,7 +791,7 @@ fn a_file_hard_linked_from_a_stage_after_the_registration_folder_is_unchanged() 
 ///  giving it a new inode after the registration folder and the source's older time,
 ///  and the rename moves the whole folder into place before the add's record.
 #[test]
-fn a_build_folder_filled_after_the_registration_folder_and_moved_into_the_worktree_whole_is_unchanged() {
+fn a_build_folder_moved_in_whole_after_the_registration_folder_is_unchanged() {
     let scene: CopyScene = copy_scene("unchanged-ordinary-prewarm-folder");
     let staging: PathBuf = scene.root.join("target-staging");
     let staged_file: PathBuf = staging.join("debug/artifact.rlib");
