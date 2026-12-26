@@ -2785,3 +2785,97 @@ the AppArmor rule on this computer still refuses `ssh -E` a log in
   and `endMakerProcessScript` stops only the process with that pid and start time.
   In the cut-off run the next `create win-cut` finished that cleanup in 5.6 s;
   the stopped process itself was not listed before and after.
+
+### Screen pictures and machines without a network, 2026-12-26
+
+All commands ran through
+`node package/mvm/cli/src/cli.ts --backend hyper-v ...`
+with a short `XDG_RUNTIME_DIR`:
+
+What used the network before `--network none` worked:
+on a Windows machine,
+create attached the Default Switch adapter;
+its PowerShell Direct wait,
+rename and restart used Hyper-V's VMBus;
+exec ran through PowerShell Direct;
+and push and pull copied through PowerShell Direct from a temporary file
+in the attempt folder written over SSH to the host.
+On a Linux machine,
+create waited for DHCP on the Default Switch and the guest address,
+and exec and copy went through the host relay and SSH to that address;
+the kept base has neither hv_sock nor the integration services' file copy.
+
+- `create win-screen-no-net-wn --image windows --network none --vcpus 4 --memory 4`:
+  32 s from the existing base;
+  `Get-VMNetworkAdapter` named no adapter on the machine,
+  and `Get-VM` showed it `Running`.
+- `exec win-screen-no-net-wn -- 'Write-Output hi'`:
+  8.7 s,
+  exit 0,
+  stdout `hi`,
+  empty stderr,
+  through PowerShell Direct with no network adapter.
+- `push win-screen-no-net-wn <local file> C:\Temp\wn.bin`:
+  6.1 s;
+  `pull win-screen-no-net-wn C:\Temp\wn.bin <local file>`:
+  5.5 s;
+  both files were equal byte for byte.
+- `screenshot win-screen-no-net-wn <local png>`:
+  3.0 s,
+  PNG 1024 x 768 8-bit RGB,
+  11,800 bytes,
+  written on the Windows computer earlier from Hyper-V's raw 16-bit thumbnail.
+  On 2026-12-26 the session measured Windows PowerShell 5.1 on x13-win writing
+  six RGB565 pixels through `System.Drawing` into a PNG whose pixels are those
+  the old decoder computed (0x1234 became 16,
+  69,
+  165),
+  so the script itself
+  writes the PNG there now and mvm only brings it over and checks its signature
+  and end chunk.
+- `create win-screen-no-net-l2 --vcpus 2 --memory 2`:
+  21.2 s;
+  `screenshot win-screen-no-net-l2 <local png>`:
+  3.0 s,
+  PNG 1024 x 768 8-bit RGB,
+  44,779 bytes;
+  `destroy`:
+  3.1 s.
+- `screenshot win-screen-no-net-wn <local png>` while that machine was stopped
+  with `Stop-VM -TurnOff`:
+  exit 1,
+  the answer said `machine win-screen-no-net-wn on host x13-win is not running`
+  and named Hyper-V state `Off`,
+  and no file was written.
+- `create --network none` for a Linux machine:
+  exit 1 before anything was made,
+  naming the `hv_sock` socket,
+  the integration services' file-copy service,
+  and the Default Switch adapter SSH needs.
+- Inside a Linux machine made without `--network none` (18 s from the base):
+  `lsmod` listed `hv_utils` and `hv_vmbus` but no `hv_sock`,
+  `command -v hvc` found nothing,
+  `command -v hv_fcopy_daemon` found nothing,
+  and `/dev/vsock` did not exist.
+- `create win-screen-no-net-fd --image windows`:
+  47.5 s from the existing base;
+  `destroy win-screen-no-net-fd` right after its create returned:
+  3.2 s,
+  where the same destroy of a machine still in its first start took 56.6 s
+  before the switch to `Stop-VM -TurnOff` recorded in the earlier measure above.
+- On 2026-12-26 with the PNG now written on the host by Windows PowerShell's
+  `System.Drawing`:
+  `create win-screen-no-net-pic --image windows --network none --vcpus 4 --memory 4`
+  took 32 s with no adapter;
+  `screenshot` took 3 s and brought a 1024 x 768 RGBA PNG of 9,056 bytes
+  whose signature and IEND end chunk were whole;
+  the picture showed a Windows logon window titled `C:\Windows\system32\LogonUI.exe`
+  with `Press Ctrl-Alt-Del to unlock` on a dark background;
+  `destroy` took 3 s and left no machine or note.
+- After all own machines were destroyed,
+  the host held no `mvm-*` machine,
+  no note in `notes`,
+  no `mvm-*` scheduled task,
+  no PowerShell process whose command line named mvm's scripts,
+  and its root folders were `base`,
+  `notes` and winapp's folder.

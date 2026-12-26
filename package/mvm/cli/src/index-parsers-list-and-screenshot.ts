@@ -103,5 +103,5 @@ export const screenshotCmd: SubcommandParser = command(
       };
     },
   ),
-  { brief: message`Save a picture of a local guest's screen to FILE; a guest made with --screen off, and a rented machine, have none`, },
+  { brief: message`Save a picture of a local guest's screen or a Hyper-V machine's screen to FILE; a guest made with --screen off, and a rented machine, have none`, },
 );

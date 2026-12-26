@@ -15,6 +15,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { Backend, } from '../types.ts';
 import { runOnHost, } from '../hosts/index.ts';
+import { isWholePng, } from '../hosts/whole-png.ts';
 import {
   macGuestKindOfNote,
   isMacStarterNote,
@@ -36,22 +37,6 @@ const l = tagged({ tag: 'mvm', },);
  Characters of a monitor or sips reply shown in a refusal.
  */
 const REPLY_EXCERPT_CHARS = 600;
-
-/**
- Signature at the start of every PNG file.
- */
-const PNG_SIGNATURE = Buffer.from(
-  '89504e470d0a1a0a',
-  'hex',
-);
-
-/**
- Final IEND chunk of every whole PNG file: zero length, `IEND` and its checksum.
- */
-const PNG_IEND_CHUNK = Buffer.from(
-  '0000000049454e44ae426082',
-  'hex',
-);
 
 //endregion Constants
 
@@ -268,23 +253,8 @@ async function saveWindowsGuestScreenshot({
     rest,
     'base64',
   );
-  /**
-   Whether the file starts with the PNG signature.
-   */
-  const hasSignature = (pngBytes.length >= PNG_SIGNATURE.length)
-    && pngBytes.subarray(
-      0,
-      PNG_SIGNATURE.length,
-    )
-      .equals(PNG_SIGNATURE);
-  /**
-   Whether the file ends with a whole IEND chunk.
-   */
-  const hasEnd = (pngBytes.length >= PNG_IEND_CHUNK.length)
-    && pngBytes.subarray(pngBytes.length - PNG_IEND_CHUNK.length,)
-      .equals(PNG_IEND_CHUNK);
-  if ((!hasSignature) || (!hasEnd)) {
-    throw new Error(`the picture of machine ${name} on host ${alias} is not a whole PNG (${(!hasSignature) ? 'signature missing' : 'end chunk missing'}), so no file was written`,);
+  if (!isWholePng(pngBytes,)) {
+    throw new Error(`the picture of machine ${name} on host ${alias} is not a whole PNG, so no file was written`,);
   }
   await writeFile(
     target,

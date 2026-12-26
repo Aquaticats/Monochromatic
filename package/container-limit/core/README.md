@@ -78,6 +78,22 @@ the file imports only Node built-ins for that reason.
    which sets the same variable for the same reason);
   a developer machine never does.
 
+- `pathDependencyFoldersOfCrate({ crate, repository })` and
+  `pathDependencyClosureOfCrate({ crate, repository })`:
+  the crate folders a Rust crate reads by Cargo `path` dependencies and by `#[path = "..."]`,
+  `include!`,
+  `include_str!` or `include_bytes!` targets outside its own folder,
+  followed transitively.
+- `missingPathDependencyMountsForCrate({ crate, containerCrateFolder, mounts, repository })`:
+  the dependencies a container task leaves unreachable at the relative path its crate expects,
+  each naming the crate,
+  the dependency folder and the expected container path.
+- `pathDependencyVolumeArguments({ crateFolder, containerCrateFolder, repositoryRoot, mounts })`:
+  the `--volume` arguments that mount each missing dependency read-only at its expected relative place.
+  Container tasks use it instead of listing path dependency mounts by hand;
+  `src/crate-path-dependency-mounts.unit.test.ts` also audits every `BUILD` task that builds a Rust crate and refuses
+  one that leaves a dependency unmounted.
+
 `docker run` has `--blkio-weight` and no `--cgroup-conf`,
 so the disposable registries of `.github/workflows/pnpr-publish.yml`,
 which `package/config/pnpr/src/disposable-registry.ts` starts in a job that installs no dependency,
