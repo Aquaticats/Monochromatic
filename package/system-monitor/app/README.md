@@ -18,6 +18,20 @@ cd package/system-monitor/app
 cargo run --release
 ```
 
+## Options
+
+- `--version` prints `monochromatic-system-monitor <version>`,
+  and exits with status 0.
+- `--licenses` prints the license notices embedded in the program,
+  byte for byte,
+  and exits with status 0.
+- `--help` prints the options,
+  and exits with status 0.
+- Both `--version` and `--licenses` answer before the program asks for a display,
+  a graphics card or a home folder.
+- An unknown argument is refused on standard error,
+  with a failing status.
+
 ## Install
 
 ```sh
