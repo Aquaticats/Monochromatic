@@ -425,18 +425,21 @@ No Start menu shortcut and no COM activator are made.
 A shortcut without the key was not tried,
 and counts as not registered.
 
-`windows::register_toast_body_scheme(executable)` writes the scheme `monochromatic-music-player`
-for the current person under `HKCU\Software\Classes\monochromatic-music-player`,
+`windows::register_toast_body_scheme(identity, executable)` writes the scheme `identity.windows_toast_body_scheme`
+for the current person under `HKCU\Software\Classes\<scheme>`,
 with `URL Protocol` and under `shell\open\command` the quoted path of `executable` and nothing else.
+An identity with no scheme writes nothing.
 The command has no `%1`,
 so Windows passes no argument from the address.
 The setup writes the same entries and its uninstaller removes them;
-`windows::unregister_toast_body_scheme()` removes them too.
-The music player calls it once in a run with its own executable path.
-The one address every toast's body launches is the constant
-`monochromatic-music-player:bring-to-front`;
-nothing after the scheme is read by the player,
-as any page or program can call a scheme and it may do no more than bring the player to the front.
+`windows::unregister_toast_body_scheme(identity)` removes them too.
+The music player calls the first once in a run with its own executable path
+and passes the scheme `monochromatic-music-player` in its `AppIdentity`;
+every toast body it posts launches `monochromatic-music-player:bring-to-front`.
+The scheme carries no data:
+any page or program can call it,
+and a click on the body is then only a later start of the app,
+which Windows lets take the foreground.
 
 ### What each function does
 
@@ -495,7 +498,8 @@ as any page or program can call a scheme and it may do no more than bring the pl
   its values changed with `ToastNotifier.Update`.
   Pause and Resume replace the toast,
   because a button's words cannot change in place.
-  Its `<actions>` element comes before `<audio silent="true"/>`.
+  Its `<actions>` element comes after `<audio silent="true"/>`;
+  the order was tried before `<audio>` and the Pause button was still hidden until the toast was expanded in the notification center.
   It is removed at `close`.
   A job that failed then says why in an ordinary notification of its own.
 

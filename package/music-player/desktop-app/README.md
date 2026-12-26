@@ -610,14 +610,12 @@ and `music-player` takes any number of songs and folders there.
   or flashed in the taskbar when Windows refuses.
   No setup and no registry entry are needed for this hand-over.
   A click on a Windows toast's body is a later start too:
-  every toast body has
-  `activationType="protocol"` and launches the constant address
-  `monochromatic-music-player:bring-to-front`,
-  registered for the person under `HKCU\Software\Classes\monochromatic-music-player`
-  with `URL Protocol` and a `shell\open\command` that names the player without `%1`.
-  The address is a constant and nothing after the scheme is used:
-  any page or program can call a scheme,
-  so a start naming the scheme with any extra words opens no songs and plays nothing.
+  the player hands the scheme `monochromatic-music-player` in its `AppIdentity`,
+  and every toast body has
+  `activationType="protocol"` and launches `monochromatic-music-player:bring-to-front`.
+  The scheme is registered for the person under `HKCU\Software\Classes\monochromatic-music-player`
+  with `URL Protocol` and a `shell\open\command` that names the player without `%1`,
+  so a click starts the player with no argument at all.
   Buttons stay in the running player;
   the body click handler on Windows is gone.
 

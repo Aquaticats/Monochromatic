@@ -403,9 +403,9 @@ pub fn progress_xml(
         toast_body_launch(scheme),
         encode(title),
     );
+    xml.push_str("<audio silent=\"true\"/>");
     // `.into_iter()` hands out the one pair, or none.
     add_buttons(&mut xml, button.into_iter());
-    xml.push_str("<audio silent=\"true\"/>");
     xml.push_str("</toast>");
     return xml;
 }
