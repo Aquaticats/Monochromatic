@@ -23,7 +23,10 @@
 //!  so a copied file was born not before that folder
 //!  and its change time is before the record the add writes after the copy.
 //!  A file of an older folder a person moved in was born before the registration folder,
-//!  so it keeps the worktree whatever the folders' times say.
+//!  so for an ordinary add it keeps the worktree whatever the folders' times say.
+//!  A btrfs snapshot add swaps in a snapshot of its source,
+//!  whose files keep the source's birth times before the registration folder,
+//!  so its worktree root is told from an ordinary copy's and its files keep the folder rule.
 //!  For a ZFS clone,
 //!  what came with the clone was born before the clone's origin snapshot and has not changed since;
 //!  a file moved in from outside the dataset is a copy,
@@ -109,6 +112,10 @@ enum AddSource {
         /// or nothing when the file system reports none.
         registration_made: Option<(i64, u32)>,
     },
+    /// A btrfs snapshot add whose worktree root is a snapshot of its source.
+    /// Its files keep the source's own birth times,
+    /// which lie before the registration folder.
+    BtrfsSnapshot,
     /// A ZFS clone made from an origin snapshot.
     Clone,
 }
@@ -179,6 +186,30 @@ impl AddMoment {
             },
         };
     }
+
+    /// What:
+    ///  The moment a btrfs snapshot add wrote its record,
+    ///  dated in nanoseconds like an ordinary add.
+    /// Why:
+    ///  The snapshot carries its source's files and birth times,
+    ///  older than the registration folder,
+    ///  so the ordinary add's younger-birth proof cannot judge its files;
+    ///  the folder rule dates them against this record instead.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// AddMoment.btrfsSnapshot(second, nanosecond)
+    /// ```
+    pub(crate) fn btrfs_snapshot(
+        second: i64,
+        nanosecond: u32,
+    ) -> AddMoment {
+        return AddMoment {
+            second,
+            nanosecond,
+            source: AddSource::BtrfsSnapshot,
+        };
+    }
 }
 
 /// What:
@@ -244,6 +275,7 @@ fn pair_before(
 ///  so it was born before the origin snapshot.
 ///  A file with no birth time,
 ///  an ordinary add whose registration folder has no birth time,
+///  a btrfs snapshot's file,
 ///  and any other file prove nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -271,7 +303,12 @@ fn file_carries_the_add(
         (AddSource::Clone, Some(file_born), _) => {
             pair_before(file_born, (moment.second, moment.nanosecond))
         }
-        _ => false,
+        _ => {
+            // A file with no birth time, an ordinary add whose registration folder has no birth time,
+            // a btrfs snapshot's file and any other file prove nothing,
+            // so a changed folder keeps the worktree as the strict rule did.
+            false
+        }
     };
 }
 
@@ -284,6 +321,9 @@ fn file_carries_the_add(
 /// Why:
 ///  A file whose change time is not before `moment` was written or renamed after the add,
 ///  so it keeps the worktree.
+///  An ordinary add's file born before the registration folder keeps the worktree
+///  whatever the folders' change times say,
+///  since an older folder moved in during the add can leave both before the record.
 ///  A folder whose change time is not before `moment` was renamed,
 ///  had its mode changed,
 ///  or gained or lost a name after the add,
@@ -310,6 +350,27 @@ pub(crate) fn unchanged_since(
         u32::try_from(inside_entry.mtime_nsec()).unwrap_or(0),
     ));
     let proved: bool = file_carries_the_add(moment, born, modified);
+    // What: `match` answers whether this is an ordinary add whose file was born before the registration folder.
+    // Why:  a person can move an older folder in while the add runs,
+    //       whose folder and file change times both lie before the record the add writes at its end;
+    //       the file's birth time before the registration folder alone keeps the worktree, whatever the folders say.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bornBeforeRegistration = moment.source.kind === 'ordinary' && moment.source.registrationMade && born && pairBefore(born, moment.source.registrationMade);
+    // ```
+    let born_before_registration: bool = match (moment.source, born) {
+        (
+            AddSource::Ordinary {
+                registration_made: Some(made),
+            },
+            Some(file_born),
+        ) => pair_before(file_born, made),
+        _ => false,
+    };
+    if born_before_registration {
+        return false;
+    }
     // What: `ancestors()` walks the path itself and then each folder above it.
     // Why:  the walk ends at the worktree, whose own change time moves with every new name at its top
     //       and which nobody can rename from inside.
