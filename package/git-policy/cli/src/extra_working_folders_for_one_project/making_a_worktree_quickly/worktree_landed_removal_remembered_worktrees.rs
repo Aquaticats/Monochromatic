@@ -44,7 +44,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations;
-use std::collections::HashSet;
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -98,6 +101,10 @@ pub(super) fn retry_remembered(
     sweep: &mut LandedSweep,
     progress: &LandedSweepProgress<'_>,
 ) {
+    // What: the finished branches of each destination branch, read once for the whole pass.
+    // Why:  every remembered worktree of one destination asks the same question and would otherwise start Git
+    //       three or four times each.
+    let mut finished_by_destination: HashMap<String, Result<HashSet<String>, String>> = HashMap::new();
     for remembered in earlier_kept {
         if progress.control.stop_if_requested(sweep) {
             return;
@@ -279,12 +286,17 @@ pub(super) fn retry_remembered(
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;
         }
-        let finished: HashSet<String> = match finished_branches(
-            place.context,
-            place.common_dir,
-            lineage,
-            remembered.destination.as_str(),
-        ) {
+        let finished_entry = finished_by_destination
+            .entry(remembered.destination.clone())
+            .or_insert_with(|| {
+                return finished_branches(
+                    place.context,
+                    place.common_dir,
+                    lineage,
+                    remembered.destination.as_str(),
+                );
+            });
+        let finished: &HashSet<String> = match finished_entry {
             Ok(found) => found,
             Err(reason) => {
                 sweep.kept.push(KeptWorktree {
@@ -305,7 +317,7 @@ pub(super) fn retry_remembered(
             remembered.branch.as_str(),
             remembered.tip.as_str(),
             remembered.destination.as_str(),
-            &finished,
+            finished,
             remembered.landed_commit.as_deref(),
         ) {
             Ok(Some(builder)) => {

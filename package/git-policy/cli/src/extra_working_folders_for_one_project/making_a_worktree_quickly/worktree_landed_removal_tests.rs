@@ -5192,6 +5192,127 @@ fn a_later_sweep_on_main(landed: &Landed) -> LandedSweep {
 /// A removal tried again by a later sweep names the branch the work landed on,
 /// which is not the branch that later merge ran in.
 #[test]
+fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-retry-finished-branches-once");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let ignore: PathBuf = main.join(".gitignore");
+    std::fs::write(ignore.as_path(), b".env\n").expect("the ignore rule");
+    age(ignore.as_path());
+    git(main.as_path(), &["add", "--", ".gitignore"]);
+    git(main.as_path(), &["commit", "--quiet", "--message=ignore"]);
+    let common: PathBuf = main.join(".git");
+    let count: usize = 3;
+    let mut worktrees: Vec<PathBuf> = Vec::new();
+    let mut tips: Vec<String> = Vec::new();
+    for index in 0..count {
+        let branch: String = format!("feature-{index}");
+        let worktree: PathBuf = root.join(branch.as_str());
+        git(
+            main.as_path(),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "-b",
+                branch.as_str(),
+                worktree.to_str().expect("a UTF-8 fixture path"),
+                "main",
+            ],
+        );
+        commit_file_in(worktree.as_path(), "file.txt", "work\n");
+        record(common.as_path(), worktree.as_path()).expect("the wrapper's record");
+        std::fs::write(worktree.join(".env").as_path(), b"A=1\n").expect("the ignored file");
+        tips.push(head_of(worktree.as_path()).trim().to_string());
+        worktrees.push(worktree);
+    }
+    for index in 0..count {
+        let branch: String = format!("feature-{index}");
+        git(
+            main.as_path(),
+            &["merge", "--quiet", "--no-ff", "--message=land", branch.as_str()],
+        );
+    }
+    git(main.as_path(), &["branch", "other", "main"]);
+    let other_tip: String = head_of(main.as_path()).trim().to_string();
+    let table: PathBuf = an_empty_process_table(root.as_path());
+    let record_kept = |worktree: &Path, index: usize| {
+        let registration: PathBuf = admin_of(worktree);
+        let identity: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
+            worktree,
+            registration.as_path(),
+        )
+        .expect("the identity");
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+            common.as_path(),
+            &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+                worktree: worktree.to_path_buf(),
+                registration,
+                identity,
+                branch: format!("refs/heads/feature-{index}"),
+                destination: String::from("main"),
+                tip: tips[index].clone(),
+                landed_commit: Some(other_tip.clone()),
+                source_root: Some(main.clone()),
+            },
+        )
+        .expect("the retry record");
+    };
+    record_kept(worktrees[0].as_path(), 0);
+    let (context, log) = crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+        root.as_path(),
+    );
+    let registered_before: RegisteredBefore = registrations_now(&Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: worktrees[0].clone(),
+    });
+    let landed = Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: worktrees[0].clone(),
+    };
+    let sweep_with_context = |context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext| {
+        let record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+            landed_branch: String::from("main"),
+            before: other_tip.clone(),
+            after: other_tip.clone(),
+            source_root: Some(main.clone()),
+            candidates: vec![crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+                reference: String::from("refs/heads/other"),
+                tip: other_tip.clone(),
+            }],
+            registered_before: registered_before.admins(),
+        };
+        let place: LandedPlace<'_> = place_of(&landed, context, &registered_before, table.as_path(), common.as_path());
+        return sweep_landed_worktrees_for_record(&place, &record, &LandedSweepControl::none(), None);
+    };
+    let _first: LandedSweep = sweep_with_context(&context);
+    let starts_one: usize = crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(log.as_path())
+        .iter()
+        .filter(|line| return line.contains("for-each-ref --merged"))
+        .count();
+    for index in 1..count {
+        record_kept(worktrees[index].as_path(), index);
+    }
+    let _cleared = std::fs::remove_file(log.as_path());
+    let _many: LandedSweep = sweep_with_context(&context);
+    let starts_many: usize = crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(log.as_path())
+        .iter()
+        .filter(|line| return line.contains("for-each-ref --merged"))
+        .count();
+    assert!(starts_one > 0, "the first pass asked which branches finished");
+    assert_eq!(
+        starts_many, starts_one,
+        "the pass asks the finished-branches question once for one destination, not once per remembered worktree"
+    );
+    remove(root.as_path());
+}
+
+#[test]
 fn a_kept_worktree_tried_again_names_the_branch_its_work_landed_on() {
     let landed: Landed =
         a_feature_between_a_base_and_a_branch_made_from_it("landed-retry-names-the-destination");
