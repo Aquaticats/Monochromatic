@@ -419,7 +419,10 @@ export async function updateGcloudWorld({
 },): Promise<void> {
   await changeJsonStateFile({
     change: function applyChange(current,) {
-      return [change(current,), undefined,] as const;
+      return [
+        change(current,),
+        undefined,
+      ] as const;
     },
     path: join(
       state,

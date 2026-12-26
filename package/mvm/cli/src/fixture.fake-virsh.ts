@@ -161,9 +161,15 @@ type Outcome = {
  What one guest agent status read came to.
  */
 type GuestStatusAnswer =
-  | { readonly kind: 'failed'; readonly message: string; }
-  | { readonly kind: 'running'; }
-  | { readonly entry: ProcessEntry; readonly kind: 'exited'; };
+  | {
+    readonly kind: 'failed';
+    readonly message: string
+  }
+    | { readonly kind: 'running'; }
+    | {
+      readonly entry: ProcessEntry;
+      readonly kind: 'exited'
+    };
 
 //endregion Shapes
 
@@ -387,6 +393,46 @@ async function readState(scenario: Scenario,): Promise<State> {
 }
 
 /**
+ Takes the next launch position of the scenario's lists.
+
+ @param current - state as it stands under the lock
+
+ @returns the state with one more launch and the launch position taken
+ */
+function takeLaunchIndex(current: State,): readonly [
+  State,
+  number
+] {
+  return [
+    {
+      ...current,
+      launches: current.launches + 1,
+    },
+    current.launches,
+  ] as const;
+}
+
+/**
+ Takes the next stats read position of the scenario's list.
+
+ @param current - state as it stands under the lock
+
+ @returns the state with one more stats read and the read position taken
+ */
+function takeStatsRead(current: State,): readonly [
+  State,
+  number
+] {
+  return [
+    {
+      ...current,
+      statsReads: current.statsReads + 1,
+    },
+    current.statsReads,
+  ] as const;
+}
+
+/**
  Reads the current state under its lock, applies one change, and writes it
  back before the lock is released.
 
@@ -400,7 +446,10 @@ async function changeState<Result>({
   scenario,
   change,
 }: {
-  readonly change: (current: State,) => readonly [State, Result];
+  readonly change: (current: State,) => readonly [
+    State,
+    Result
+  ];
   readonly scenario: Scenario;
 },): Promise<Result> {
   return await changeJsonStateFile({
@@ -428,7 +477,10 @@ async function editState({
 },): Promise<void> {
   await changeState({
     change: function applyChange(current,) {
-      return [change(current,), undefined,] as const;
+      return [
+        change(current,),
+        undefined,
+      ] as const;
     },
     scenario,
   },);
@@ -633,12 +685,7 @@ async function guestExec({
    Position of this launch in the scenario's lists, taken atomically.
    */
   const launchIndex = await changeState({
-    change: function takeLaunchIndex(current,) {
-      return [{
-        ...current,
-        launches: current.launches + 1,
-      }, current.launches,] as const;
-    },
+    change: takeLaunchIndex,
     scenario,
   },);
   /**
@@ -735,7 +782,10 @@ async function guestExecStatus({
    What this status read came to, decided under the state lock.
    */
   const result = await changeState<GuestStatusAnswer>({
-    change: function readStatus(current,): readonly [State, GuestStatusAnswer] {
+    change: function readStatus(current,): readonly [
+      State,
+      GuestStatusAnswer
+    ] {
       /**
        State with this read counted; every branch stores a variant of it.
        */
@@ -751,7 +801,13 @@ async function guestExecStatus({
         value: scenario.statusFailures,
       },);
       if ((typeof failure) === 'string')
-        return [counted, { kind: 'failed', message: failure, },] as const;
+        return [
+          counted,
+          {
+            kind: 'failed',
+            message: failure,
+          },
+        ] as const;
       /**
        Position of the oldest entry with this process ID.
        */
@@ -764,38 +820,47 @@ async function guestExecStatus({
        */
       const entry = current.processes[index];
       if (entry === undefined) {
-        return [counted, {
-          kind: 'failed',
-          message:
-            `error: guest agent command failed: unable to execute QEMU agent command 'guest-exec-status': PID ${
+        return [
+          counted,
+          {
+            kind: 'failed',
+            message:
+              `error: guest agent command failed: unable to execute QEMU agent command 'guest-exec-status': PID ${
               String(pid,)
             } does not exist`,
-        },] as const;
+          },
+        ] as const;
       }
       if (entry.runningPolls > 0) {
-        return [{
+        return [
+          {
+            ...counted,
+            processes: current.processes
+              .with(
+              index,
+              {
+                ...entry,
+                runningPolls: entry.runningPolls - 1,
+              },
+              ),
+          },
+          { kind: 'running', },
+        ] as const;
+      }
+      return [
+        {
           ...counted,
           processes: current.processes
-            .with(
+            .toSpliced(
             index,
-            {
-              ...entry,
-              runningPolls: entry.runningPolls - 1,
-            },
+            1,
             ),
-        }, { kind: 'running', },] as const;
-      }
-      return [{
-        ...counted,
-        processes: current.processes
-          .toSpliced(
-          index,
-          1,
-          ),
-      }, {
-        entry,
-        kind: 'exited',
-      },] as const;
+        },
+        {
+          entry,
+          kind: 'exited',
+        },
+      ] as const;
     },
     scenario,
   },);
@@ -1721,12 +1786,7 @@ else if (subcommand === 'domstats') {
    Position of this stats read, taken atomically before it answers.
    */
   const readIndex = await changeState({
-    change: function takeStatsRead(current,) {
-      return [{
-        ...current,
-        statsReads: current.statsReads + 1,
-      }, current.statsReads,] as const;
-    },
+    change: takeStatsRead,
     scenario,
   },);
   /**

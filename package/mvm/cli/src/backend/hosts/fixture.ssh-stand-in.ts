@@ -698,7 +698,10 @@ async function removeTask({
         map,
         taskName,
       );
-      return [map, undefined,] as const;
+      return [
+        map,
+        undefined,
+      ] as const;
     },
     path: tasksFile,
     read: async function readMap(): Promise<Readonly<Record<string, unknown>>> {
@@ -744,10 +747,13 @@ async function recordTask({
   );
   await changeJsonStateFile({
     change: function withTask(current: Readonly<Record<string, unknown>>,) {
-      return [{
-        ...current,
-        [taskName]: { at: Date.now(), },
-      }, undefined,] as const;
+      return [
+        {
+          ...current,
+          [taskName]: { at: Date.now(), },
+        },
+        undefined,
+      ] as const;
     },
     path: tasksFile,
     read: async function readMap(): Promise<Readonly<Record<string, unknown>>> {
@@ -960,10 +966,13 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         /**
          Open identifiers after this start.
          */
-        const ids = [...current,];
-        if ((!ids.includes(sandboxId,)) && (world.startFails === undefined))
-          ids.push(sandboxId,);
-          return [ids, undefined,] as const;
+          const ids = [...current,];
+          if ((!ids.includes(sandboxId,)) && (world.startFails === undefined))
+            ids.push(sandboxId,);
+          return [
+            ids,
+            undefined,
+          ] as const;
         },
         stateFile: sandboxesFile,
       },);
@@ -990,12 +999,21 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     const startOutcome = await changeSandboxes({
       change: function addStartedSandbox(current,) {
         if ((current.length > 0) && (!current.includes(sandboxId,)))
-          return [current, 'busy',] as const;
+          return [
+            current,
+            'busy',
+          ] as const;
         /**
          Open identifiers after this start.
          */
-        const ids = current.includes(sandboxId,) ? [...current,] : [...current, sandboxId,];
-        return [ids, 'started',] as const;
+        const ids = current.includes(sandboxId,) ? [...current,] : [
+          ...current,
+          sandboxId,
+        ];
+        return [
+          ids,
+          'started',
+        ] as const;
       },
       stateFile: sandboxesFile,
     },);
@@ -1023,9 +1041,12 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
   if (kind === 'stop') {
     await changeSandboxes({
       change: function removeStoppedSandbox(current,) {
-        return [current.filter(function keep(id,) {
-          return id !== sandboxId;
-        },), undefined,] as const;
+        return [
+          current.filter(function keep(id,) {
+            return id !== sandboxId;
+          },),
+          undefined,
+        ] as const;
       },
       stateFile: sandboxesFile,
     },);

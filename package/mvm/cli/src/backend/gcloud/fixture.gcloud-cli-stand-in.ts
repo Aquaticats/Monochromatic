@@ -200,12 +200,12 @@ type StandInListArrival = 'cut' | 'hangs' | 'killed' | 'pieces';
 /**
  Sentinel answering that the world planned no list arrival.
  */
-const NO_LIST_ARRIVAL: unique symbol = Symbol('no list arrival was planned in the world',);
+const NO_LIST_ARRIVAL: unique symbol = Symbol('NO_LIST_ARRIVAL: no list arrival was planned in the world',);
 
 /**
  Sentinel answering that no family quota entry refuses this call.
  */
-const NO_FAMILY_REFUSAL: unique symbol = Symbol('no family quota entry refuses this call',);
+const NO_FAMILY_REFUSAL: unique symbol = Symbol('NO_FAMILY_REFUSAL: no family quota entry refuses this call',);
 
 /**
  One scenario the stand-in answers from.
@@ -415,7 +415,10 @@ async function readWorld(): Promise<StandInWorld> {
  @returns what the change answered
  */
 async function changeWorld<Result>(
-  change: (current: StandInWorld,) => readonly [StandInWorld, Result],
+  change: (current: StandInWorld,) => readonly [
+    StandInWorld,
+    Result
+  ],
 ): Promise<Result> {
   return await changeJsonStateFile({
     change,
@@ -431,7 +434,10 @@ async function changeWorld<Result>(
  */
 async function editWorld(change: (current: StandInWorld,) => StandInWorld,): Promise<void> {
   await changeWorld(function applyChange(current,) {
-    return [change(current,), undefined,] as const;
+    return [
+      change(current,),
+      undefined,
+    ] as const;
   },);
 }
 
@@ -714,11 +720,17 @@ async function listInstances({
      */
     const left = current.instanceListHangsTimes ?? 0;
     if (left <= 0)
-      return [current, false,] as const;
-    return [{
-      ...current,
-      instanceListHangsTimes: left - 1,
-    }, true,] as const;
+      return [
+        current,
+        false,
+      ] as const;
+    return [
+      {
+        ...current,
+        instanceListHangsTimes: left - 1,
+      },
+      true,
+    ] as const;
   },);
   if (hangs)
     await heldUntilReleased(stateDirectory,);
@@ -903,12 +915,18 @@ async function answerList({
      */
     const first = current.machineTypesArrivals?.[0];
     if (first === undefined)
-      return [current, NO_LIST_ARRIVAL,] as const;
-    return [{
-      ...current,
-      machineTypesArrivals: (current.machineTypesArrivals ?? [])
-        .slice(1,),
-    }, first,] as const;
+      return [
+        current,
+        NO_LIST_ARRIVAL,
+      ] as const;
+    return [
+      {
+        ...current,
+        machineTypesArrivals: (current.machineTypesArrivals ?? [])
+          .slice(1,),
+      },
+      first,
+    ] as const;
   },);
   if (arrival === NO_LIST_ARRIVAL) {
     answerJson(records,);
@@ -1654,7 +1672,10 @@ async function deleteInstance({
     await editWorld(function countDeleteRefusal(current,) {
       return {
         ...current,
-        deleteFailsTimes: Math.max(0, (current.deleteFailsTimes ?? 0) - 1,),
+        deleteFailsTimes: Math.max(
+          0,
+          (current.deleteFailsTimes ?? 0) - 1,
+        ),
       };
     },);
     fail(`(gcloud.compute.instances.delete) Could not fetch resource: - ${world.deleteFails ?? 'delete refused'}`,);
@@ -1999,11 +2020,17 @@ async function createInstance({
      */
     const left = current.createQuotaRefusals ?? 0;
     if (left <= 0)
-      return [current, false,] as const;
-    return [{
-      ...current,
-      createQuotaRefusals: left - 1,
-    }, true,] as const;
+      return [
+        current,
+        false,
+      ] as const;
+    return [
+      {
+        ...current,
+        createQuotaRefusals: left - 1,
+      },
+      true,
+    ] as const;
   },);
   if (quotaRefused) {
     fail("(gcloud.compute.instances.create) Could not fetch resource: - Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0",);
@@ -2036,21 +2063,30 @@ async function createInstance({
           && ((entry.times === undefined) || (entry.times > 0));
       },);
     if (found === undefined)
-      return [current, NO_FAMILY_REFUSAL,] as const;
+      return [
+        current,
+        NO_FAMILY_REFUSAL,
+      ] as const;
     if (found.times === undefined)
-      return [current, found,] as const;
-    return [{
-      ...current,
-      familyQuotaRefusals: (current.familyQuotaRefusals ?? [])
-        .map(function oneFewer(entry,) {
-          return (entry === found)
-            ? {
-              ...entry,
-              times: (entry.times ?? 0) - 1,
-            }
-            : entry;
-        },),
-    }, found,] as const;
+      return [
+        current,
+        found,
+      ] as const;
+    return [
+      {
+        ...current,
+        familyQuotaRefusals: (current.familyQuotaRefusals ?? [])
+          .map(function oneFewer(entry,) {
+            return (entry === found)
+              ? {
+                ...entry,
+                times: (entry.times ?? 0) - 1,
+              }
+              : entry;
+          },),
+      },
+      found,
+    ] as const;
   },);
   if (familyRefusal !== NO_FAMILY_REFUSAL) {
     // Measured Google Cloud answer of 2026-12-23 quoted in this round's brief:
@@ -2352,14 +2388,20 @@ async function createDisk({
      */
     const left = current.diskQuotaRefusalsLeft?.[region];
     if ((left === undefined) || (left <= 0))
-      return [current, false,] as const;
-    return [{
-      ...current,
-      diskQuotaRefusalsLeft: {
-        ...current.diskQuotaRefusalsLeft,
-        [region]: left - 1,
+      return [
+        current,
+        false,
+      ] as const;
+    return [
+      {
+        ...current,
+        diskQuotaRefusalsLeft: {
+          ...current.diskQuotaRefusalsLeft,
+          [region]: left - 1,
+        },
       },
-    }, true,] as const;
+      true,
+    ] as const;
   },);
   if (quotaRefused) {
     fail(`(gcloud.compute.disks.create) Could not fetch resource:
@@ -2398,23 +2440,29 @@ message: The zone 'projects/stand-in/zones/${zone}' does not have
     if ((current.disks ?? []).some(function same(disk,) {
       return (disk.name === name) && (disk.zone === zone);
     },))
-      return [current, 'exists',] as const;
-    return [{
-      ...current,
-      disks: [
-        ...(current.disks ?? []),
-        {
-          creationTimestamp: new Date().toISOString(),
-          labels: labelsFromArgs(argv,),
-          name,
-          type: flagValue({
-            argv,
-            name: 'type',
-          },) || 'hyperdisk-balanced',
-          zone,
-        },
-      ],
-    }, 'added',] as const;
+      return [
+        current,
+        'exists',
+      ] as const;
+    return [
+      {
+        ...current,
+        disks: [
+          ...(current.disks ?? []),
+          {
+            creationTimestamp: new Date().toISOString(),
+            labels: labelsFromArgs(argv,),
+            name,
+            type: flagValue({
+              argv,
+              name: 'type',
+            },) || 'hyperdisk-balanced',
+            zone,
+          },
+        ],
+      },
+      'added',
+    ] as const;
   },);
   if (outcome === 'exists') {
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - The resource 'projects/stand-in/zones/${zone}/disks/${name}' already exists`,);
@@ -3015,11 +3063,17 @@ async function computeSsh({
      */
     const left = current.sshTransientFailures ?? 0;
     if (left <= 0)
-      return [current, false,] as const;
-    return [{
-      ...current,
-      sshTransientFailures: left - 1,
-    }, true,] as const;
+      return [
+        current,
+        false,
+      ] as const;
+    return [
+      {
+        ...current,
+        sshTransientFailures: left - 1,
+      },
+      true,
+    ] as const;
   },)) {
     /**
      Warning lines of the case's length, none when it names none.

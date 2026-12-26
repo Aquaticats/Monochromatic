@@ -342,7 +342,10 @@ async function readWorld(): Promise<StandInWorld> {
  @returns what the change answered
  */
 async function changeWorld<Result>(
-  change: (current: StandInWorld,) => readonly [StandInWorld, Result],
+  change: (current: StandInWorld,) => readonly [
+    StandInWorld,
+    Result
+  ],
 ): Promise<Result> {
   return await changeJsonStateFile({
     change,
@@ -358,7 +361,10 @@ async function changeWorld<Result>(
  */
 async function editWorld(change: (current: StandInWorld,) => StandInWorld,): Promise<void> {
   await changeWorld(function applyChange(current,) {
-    return [change(current,), undefined,] as const;
+    return [
+      change(current,),
+      undefined,
+    ] as const;
   },);
 }
 
@@ -830,11 +836,17 @@ async function vmNew(args: readonly string[],): Promise<void> {
      */
     const left = current.quotaRefusalsBeforeRoom ?? 0;
     if (left <= 0)
-      return [current, false,] as const;
-    return [{
-      ...current,
-      quotaRefusalsBeforeRoom: left - 1,
-    }, true,] as const;
+      return [
+        current,
+        false,
+      ] as const;
+    return [
+      {
+        ...current,
+        quotaRefusalsBeforeRoom: left - 1,
+      },
+      true,
+    ] as const;
   },)) {
     // Copied from the real Beam answer captured on 2026-12-17 in
     // `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.

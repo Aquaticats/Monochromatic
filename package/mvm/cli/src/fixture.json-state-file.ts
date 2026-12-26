@@ -74,7 +74,9 @@ async function removeStaleLock(lockPath: string,): Promise<void> {
     /**
      Process number the lock names.
      */
-    const pid = Math.trunc(Number(text.trim(),),);
+    const pid = Math.trunc(
+      Number(text.trim(),),
+    );
     if (!Number.isSafeInteger(pid,))
       return;
     if (pid <= 0)
@@ -208,6 +210,9 @@ export async function changeJsonStateFile<State, Result>({
     Result,
   ];
 },): Promise<Result> {
+  /**
+   Held lock that keeps this change whole.
+   */
   await using _lock = await acquireStateFileLock({ path, },);
   /**
    State as it stands now, under the lock.
@@ -244,6 +249,9 @@ export async function writeJsonStateFile({
   readonly path: string;
   readonly value: unknown;
 },): Promise<void> {
+  /**
+   Held lock that keeps this replacement whole.
+   */
   await using _lock = await acquireStateFileLock({ path, },);
   await writeJsonAtomic({
     path,
