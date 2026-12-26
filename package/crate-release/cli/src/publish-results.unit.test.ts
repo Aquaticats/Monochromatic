@@ -567,7 +567,7 @@ await describe({
             expect(result.lines).toEqual([
               'cargo-publish.yml run 42: completed with success',
               'crates.io 0.1.3-alpha.1: skipped, the alpha label is not published to crates.io',
-              'release c-v0.1.3-alpha.1: none, a library crate has no GitHub release',
+              'release c-v0.1.3-alpha.1: none, the registry names no GitHub release for the crate',
               'PUBLISHED c-v0.1.3-alpha.1',
             ]);
           },
@@ -590,7 +590,7 @@ await describe({
             expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42 concluded failure');
             expect(result.lines.at(-1)).toContain('not on crates.io');
             expect(result.lines.at(-1)).not.toContain('missing release assets');
-            expect(result.lines).toContain('release t: none, a library crate has no GitHub release');
+            expect(result.lines).toContain('release t: none, the registry names no GitHub release for the crate');
           },
         }),
       ],

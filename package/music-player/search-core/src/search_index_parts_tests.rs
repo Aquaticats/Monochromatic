@@ -71,13 +71,17 @@ fn generated_names(count: usize) -> Vec<String> {
         if position % 97 == 0 {
             names.push(format!("Root {position:07} {title}.flac"));
         } else if folder == "Café" && position % 2 == 0 {
-            names.push(format!("./Unfiled {position:07}/Album {album:02}/{title}.flac"));
+            names.push(format!(
+                "./Unfiled {position:07}/Album {album:02}/{title}.flac"
+            ));
         } else if folder == "藍月" && position % 2 == 0 {
             names.push(format!("./Unfiled/Dot {position:07} {title}.flac"));
         } else if folder == "Kaleidoscope" && position % 3 == 0 {
             names.push(format!("Unfiled/Real {position:07} {title}.flac"));
         } else {
-            names.push(format!("{folder}/Album {album:02}/{position:07} {title}.flac"));
+            names.push(format!(
+                "{folder}/Album {album:02}/{position:07} {title}.flac"
+            ));
         }
     }
     return names;
@@ -215,10 +219,18 @@ fn generated_libraries_cut_into_parts_match_the_whole_index_and_the_oracle() {
         ("one part", vec![names.len()]),
         ("one track per part", vec![1]),
         ("uneven parts", vec![1, 17, 3, 40, 2, 9]),
-        ("one large part with one small one", vec![count - tenth, tenth]),
+        (
+            "one large part with one small one",
+            vec![count - tenth, tenth],
+        ),
         (
             "parts falling by a factor of four",
-            vec![16 * twenty_fifth, 4 * twenty_fifth, 4 * twenty_fifth, twenty_fifth],
+            vec![
+                16 * twenty_fifth,
+                4 * twenty_fifth,
+                4 * twenty_fifth,
+                twenty_fifth,
+            ],
         ),
         ("many small parts", vec![hundredth; 100]),
     ];
@@ -353,7 +365,10 @@ fn more_matches_than_the_limit_span_parts_and_cut_equally() {
     for number in 0..700_usize {
         let length: usize = 1 + (700 - number) / 10;
         let padding: String = "a".repeat(length);
-        names.push(format!("Folder {:02}/x{number:04}{padding}.flac", number % 13));
+        names.push(format!(
+            "Folder {:02}/x{number:04}{padding}.flac",
+            number % 13
+        ));
     }
     let tracks: Vec<Track> = tracks_of(&names);
     let whole: SearchIndex = whole_index_of(&names);
@@ -362,14 +377,24 @@ fn more_matches_than_the_limit_span_parts_and_cut_equally() {
     let parts: SearchIndexParts = SearchIndexParts::new(1);
     fill_parts(&parts, &names, &sizes);
     for query in ["x", "xa", "folder", "folder 12"] {
-        assert_parts_equal(&parts, &whole, &tracks, query, "more matches than the limit");
+        assert_parts_equal(
+            &parts,
+            &whole,
+            &tracks,
+            query,
+            "more matches than the limit",
+        );
     }
     match parts.search("x") {
         SearchState::Results {
             items,
             truncated,
         } => {
-            assert_eq!(items.len(), SEARCH_RESULT_LIMIT, "rows are capped at the limit");
+            assert_eq!(
+                items.len(),
+                SEARCH_RESULT_LIMIT,
+                "rows are capped at the limit"
+            );
             assert!(truncated, "the cap cut a longer match list");
         }
         other => panic!("expected results, got {other:?}"),
@@ -409,7 +434,11 @@ fn growing_parts_match_the_whole_index_and_the_oracle_after_each_append() {
             );
         }
     }
-    assert_eq!(parts.generation(), 9, "the generation survives every append");
+    assert_eq!(
+        parts.generation(),
+        9,
+        "the generation survives every append"
+    );
 }
 
 // What: An append with a wrong expected track count is refused and changes nothing.
@@ -423,21 +452,33 @@ fn append_refuses_a_wrong_expected_track_count_and_leaves_the_library_as_it_was(
         !parts.append(7, 1, prepare_batch(&first_batch)),
         "a non-zero expected count on an empty library is refused"
     );
-    assert_eq!(parts.track_count(), 0, "the refused append leaves an empty library");
+    assert_eq!(
+        parts.track_count(),
+        0,
+        "the refused append leaves an empty library"
+    );
     assert_eq!(parts.search("one"), SearchState::EmptyInventory);
     // The correct count is accepted.
     assert!(
         parts.append(7, 0, prepare_batch(&first_batch)),
         "the expected count zero is accepted on an empty library"
     );
-    assert_eq!(parts.track_count(), 2, "the accepted append adds both tracks");
+    assert_eq!(
+        parts.track_count(),
+        2,
+        "the accepted append adds both tracks"
+    );
     let whole_two: SearchIndex = {
         let mut index: SearchIndex = SearchIndex::new(7);
         index.append(prepare_batch(&first_batch));
         index
     };
     let before: SearchState = parts.search("two");
-    assert_eq!(before, whole_two.search("two"), "the accepted library searches as the whole index");
+    assert_eq!(
+        before,
+        whole_two.search("two"),
+        "the accepted library searches as the whole index"
+    );
     // A wrong count is refused and leaves count, generation and search answer unchanged.
     let stray: Vec<String> = vec!["Gamma/three.flac".to_string()];
     assert!(
@@ -448,9 +489,21 @@ fn append_refuses_a_wrong_expected_track_count_and_leaves_the_library_as_it_was(
         !parts.append(7, 3, prepare_batch(&stray)),
         "expected count three for two tracks is refused"
     );
-    assert_eq!(parts.track_count(), 2, "the count is unchanged after refusals");
-    assert_eq!(parts.generation(), 7, "the generation is unchanged after refusals");
-    assert_eq!(parts.search("two"), before, "the search answer is unchanged after refusals");
+    assert_eq!(
+        parts.track_count(),
+        2,
+        "the count is unchanged after refusals"
+    );
+    assert_eq!(
+        parts.generation(),
+        7,
+        "the generation is unchanged after refusals"
+    );
+    assert_eq!(
+        parts.search("two"),
+        before,
+        "the search answer is unchanged after refusals"
+    );
     assert_eq!(
         parts.search("three"),
         SearchState::NoMatch("three".to_string()),
@@ -508,7 +561,11 @@ fn concurrent_appends_with_the_same_expected_count_let_one_part_win() {
         "exactly one writer publishes when both expect zero tracks"
     );
     let winning: &Vec<String> = if left_result { &left } else { &right };
-    assert_eq!(parts.track_count(), winning.len(), "only the winning batch is in the library");
+    assert_eq!(
+        parts.track_count(),
+        winning.len(),
+        "only the winning batch is in the library"
+    );
     let whole: SearchIndex = whole_index_of(winning);
     for query in ["left", "right", "one", "three", "k"] {
         assert_eq!(
@@ -547,7 +604,8 @@ fn parallel_parts_scan_with_fewer_parts_than_threads_matches_the_whole_index_and
 // What: A forced parallel parts scan with one large part among many small ones equals the sequential scan, the whole index and the oracle.
 // Why:  One large part at the start, middle or end must join its group with every small part around it without losing candidates.
 #[test]
-fn parallel_parts_scan_with_one_large_part_among_many_small_ones_matches_the_whole_index_and_the_oracle() {
+fn parallel_parts_scan_with_one_large_part_among_many_small_ones_matches_the_whole_index_and_the_oracle()
+ {
     let names: Vec<String> = generated_names(650);
     let tracks: Vec<Track> = tracks_of(&names);
     let whole: SearchIndex = whole_index_of(&names);
@@ -562,7 +620,13 @@ fn parallel_parts_scan_with_one_large_part_among_many_small_ones_matches_the_who
         let parts: SearchIndexParts = SearchIndexParts::new(1);
         fill_parts(&parts, &names, &sizes);
         for query in ["ka", "kal", "kaleidoscope"] {
-            assert_parallel_parts_equal(&parts, &whole, &tracks, query, "one large part among many small ones");
+            assert_parallel_parts_equal(
+                &parts,
+                &whole,
+                &tracks,
+                query,
+                "one large part among many small ones",
+            );
         }
     }
 }
@@ -580,7 +644,12 @@ fn parallel_parts_scan_with_unequal_and_many_parts_matches_the_whole_index_and_t
         ("one large part with one small one", vec![540, 60]),
         (
             "parts falling by a factor of four",
-            vec![16 * twenty_fifth, 4 * twenty_fifth, 4 * twenty_fifth, twenty_fifth],
+            vec![
+                16 * twenty_fifth,
+                4 * twenty_fifth,
+                4 * twenty_fifth,
+                twenty_fifth,
+            ],
         ),
         ("many small parts", vec![names.len() / 100; 100]),
     ];
@@ -619,22 +688,33 @@ fn parallel_parts_scan_when_a_part_has_no_match_matches_the_whole_index_and_the_
 // Why: Selection breaks the last tie by folder before track, and the kind flag must survive part offsets.
 #[test]
 fn a_folder_precedes_an_equal_track_across_parts_matches_the_whole_index() {
-    let names: Vec<String> = vec![
-        "Cam.flac".to_string(),
-        "Cam/Other.flac".to_string(),
-    ];
+    let names: Vec<String> = vec!["Cam.flac".to_string(), "Cam/Other.flac".to_string()];
     let tracks: Vec<Track> = tracks_of(&names);
     let whole: SearchIndex = whole_index_of(&names);
     let parts: SearchIndexParts = SearchIndexParts::new(1);
     fill_parts(&parts, &names, &[1]);
-    assert_parts_equal(&parts, &whole, &tracks, "cam", "folder before equal track across parts");
+    assert_parts_equal(
+        &parts,
+        &whole,
+        &tracks,
+        "cam",
+        "folder before equal track across parts",
+    );
     match parts.search("cam") {
         SearchState::Results {
             items,
             ..
         } => {
-            assert_eq!(items[0].kind, SearchResultKind::Folder, "folder result is first");
-            assert_eq!(items[1].kind, SearchResultKind::Track, "track result follows");
+            assert_eq!(
+                items[0].kind,
+                SearchResultKind::Folder,
+                "folder result is first"
+            );
+            assert_eq!(
+                items[1].kind,
+                SearchResultKind::Track,
+                "track result follows"
+            );
         }
         other => panic!("expected results, got {other:?}"),
     }
@@ -673,7 +753,11 @@ fn parts_with_sizes(
         );
         position = end;
     }
-    assert_eq!(parts.track_count(), names.len(), "the parts index holds every name");
+    assert_eq!(
+        parts.track_count(),
+        names.len(),
+        "the parts index holds every name"
+    );
     return parts;
 }
 
@@ -697,7 +781,11 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
     for chunk in names.chunks(ANDROID_BATCH) {
         whole.append(prepare_batch(chunk));
     }
-    assert_eq!(whole.track_count(), names.len(), "the whole index holds every name");
+    assert_eq!(
+        whole.track_count(),
+        names.len(),
+        "the whole index holds every name"
+    );
     // The shapes this round compares: one part, one large part with one small one, four unequal size tiers,
     // and equal parts at 16, 100 and 400.
     let shapes: Vec<(&str, Vec<usize>)> = vec![
@@ -716,7 +804,11 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
     for (label, sizes) in shapes {
         // Build this shape's parts from the same names at the requested sizes.
         let parts: SearchIndexParts = parts_with_sizes(&names, &sizes);
-        assert_eq!(parts.track_count(), names.len(), "{label}: the parts index holds every name");
+        assert_eq!(
+            parts.track_count(),
+            names.len(),
+            "{label}: the parts index holds every name"
+        );
         // Each query keeps its paired timings so the shape-and-query summary can be printed after the rounds.
         let mut pairs_by_query: Vec<Vec<(f64, f64, f64)>> = vec![Vec::new(); queries.len()];
         for round in 0..rounds {
@@ -724,29 +816,42 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
                 // Alternate which arm runs first in each pair.
                 order_toggle = !order_toggle;
                 let whole_first: bool = order_toggle;
-                let (whole_time, control_time, parts_time, whole_state, parts_state) = if whole_first {
-                    let started_whole: Instant = Instant::now();
-                    let whole_state = black_box(whole.search(query));
-                    let whole_time: Duration = started_whole.elapsed();
-                    let started_control: Instant = Instant::now();
-                    let _control_state = black_box(whole.search(query));
-                    let control_time: Duration = started_control.elapsed();
-                    let started_parts: Instant = Instant::now();
-                    let parts_state = black_box(parts.search(query));
-                    let parts_time: Duration = started_parts.elapsed();
-                    (whole_time, control_time, parts_time, whole_state, parts_state)
-                } else {
-                    let started_parts: Instant = Instant::now();
-                    let parts_state = black_box(parts.search(query));
-                    let parts_time: Duration = started_parts.elapsed();
-                    let started_whole: Instant = Instant::now();
-                    let whole_state = black_box(whole.search(query));
-                    let whole_time: Duration = started_whole.elapsed();
-                    let started_control: Instant = Instant::now();
-                    let _control_state = black_box(whole.search(query));
-                    let control_time: Duration = started_control.elapsed();
-                    (whole_time, control_time, parts_time, whole_state, parts_state)
-                };
+                let (whole_time, control_time, parts_time, whole_state, parts_state) =
+                    if whole_first {
+                        let started_whole: Instant = Instant::now();
+                        let whole_state = black_box(whole.search(query));
+                        let whole_time: Duration = started_whole.elapsed();
+                        let started_control: Instant = Instant::now();
+                        let _control_state = black_box(whole.search(query));
+                        let control_time: Duration = started_control.elapsed();
+                        let started_parts: Instant = Instant::now();
+                        let parts_state = black_box(parts.search(query));
+                        let parts_time: Duration = started_parts.elapsed();
+                        (
+                            whole_time,
+                            control_time,
+                            parts_time,
+                            whole_state,
+                            parts_state,
+                        )
+                    } else {
+                        let started_parts: Instant = Instant::now();
+                        let parts_state = black_box(parts.search(query));
+                        let parts_time: Duration = started_parts.elapsed();
+                        let started_whole: Instant = Instant::now();
+                        let whole_state = black_box(whole.search(query));
+                        let whole_time: Duration = started_whole.elapsed();
+                        let started_control: Instant = Instant::now();
+                        let _control_state = black_box(whole.search(query));
+                        let control_time: Duration = started_control.elapsed();
+                        (
+                            whole_time,
+                            control_time,
+                            parts_time,
+                            whole_state,
+                            parts_state,
+                        )
+                    };
                 assert_eq!(
                     parts_state, whole_state,
                     "{label} round {round}: parts and the whole index answer {query:?} the same"
@@ -758,7 +863,11 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
                 println!(
                     "pair shape={label} parts={} round={round} query={query:?} order={} whole_ms={whole_ms:.3} control_ms={control_ms:.3} parts_ms={parts_ms:.3} rows={}",
                     sizes.len(),
-                    if whole_first { "whole-first" } else { "parts-first" },
+                    if whole_first {
+                        "whole-first"
+                    } else {
+                        "parts-first"
+                    },
                     match &parts_state {
                         SearchState::Results {
                             items,
@@ -788,8 +897,14 @@ fn parts_search_against_whole_index_at_one_million_tracks() {
                 .iter()
                 .map(|&(whole_ms, control_ms, _)| return control_ms - whole_ms)
                 .collect();
-            let control_min: f64 = control_differences.iter().copied().fold(f64::INFINITY, f64::min);
-            let control_max: f64 = control_differences.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let control_min: f64 = control_differences
+                .iter()
+                .copied()
+                .fold(f64::INFINITY, f64::min);
+            let control_max: f64 = control_differences
+                .iter()
+                .copied()
+                .fold(f64::NEG_INFINITY, f64::max);
             let control_spread: f64 = control_max - control_min;
             let clears_control_spread: bool = difference_median.abs() > control_spread;
             println!(

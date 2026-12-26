@@ -78,82 +78,45 @@ use std::time::{
 
 /// What:
 ///     How many changes one series starts with.
-///     `usize` is the whole number type sized for counting,
-///     the sibling of `u32` and `u64`;
-///     a change count indexes a list,
-///     which takes `usize`.
+///     `u64` is the whole number type of the meter's own counters,
+///     so a change's number needs no conversion;
+///     its siblings `usize` and `u32` are for list positions and smaller counts.
 /// Why:
-///     The helper doubles a first size until the quickest run takes at least 250 microseconds;
-///     one thousand changes is already near that time in an unoptimised build
-///     and keeps the timed list small enough for the processor's nearer memory.
+///     A run shorter than 250 microseconds is not trusted by the helper,
+///     which doubles the first size only a few times.
+///     A release build on a GitHub runner read sixty-four thousand changes in less than that
+///     (push-checks run 51872324308),
+///     so the series starts above it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FIRST_CHANGE_COUNT = 1000;
+/// const FIRST_CHANGE_COUNT = 200_000;
 /// ```
-const FIRST_CHANGE_COUNT: usize = 1_000;
+const FIRST_CHANGE_COUNT: u64 = 200_000;
 
 /// What:
-///     `fn changes(count: usize) -> Vec<MeterSnapshot>` builds a list of `count` meter snapshots.
-///     `Vec<MeterSnapshot>` is the owned,
-///     growable list of snapshots;
-///     its sibling `&[MeterSnapshot]` is a borrowed view,
-///     which cannot be handed to the timed closure that mutates the list.
+///     `fn snapshot_after(changes: u64) -> MeterSnapshot` is what the meter shows after that many changes.
 /// Why:
-///     The timed reporter reads this list one snapshot after another,
-///     and each snapshot differs from the one before so the reporter does its normal work.
+///     Each snapshot differs from the one before,
+///     so the reporter does its normal work.
+///     It is made where it is read:
+///     a list of all snapshots would outgrow the processor's nearer memory at the larger size,
+///     and the test would time the memory instead of the reporter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function changes(count: number): MeterSnapshot[] {
-///   return Array.from({ length: count }, (_, index) => ({
-///     shortCallbacks: index,
-///     silentFrames: index * 2,
-///     lastRequestedFrames: index,
-///     lastBufferFrames: index,
-///   }));
+/// function snapshotAfter(changes: number): MeterSnapshot {
+///   return { shortCallbacks: changes, silentFrames: changes * 2, lastRequestedFrames: changes, lastBufferFrames: changes };
 /// }
 /// ```
-fn changes(count: usize) -> Vec<MeterSnapshot> {
-    // What:     `(0..count)` is a range of whole numbers from zero up to but not including `count`.
-    //           `.map(|index| ...)` turns each number into one snapshot with a closure.
-    //           `.collect()` gathers the results into the `Vec<MeterSnapshot>` the return type names.
-    // Why:      One snapshot per change gives the timed loop its input of the asked size.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Array.from({ length: count }, (_, index) => ({ ... }));
-    // ```
-    return (0..count)
-        .map(|index: usize| {
-            // What:     `index as u64` widens the counter to the 64-bit type the snapshot fields
-            //           use; `snapshot_fields` is the same number in every counter field so each
-            //           field stands in the same relation to the change's index.
-            // Why:      The snapshot's fields are `u64`, and the index is a `usize`.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const counters = index;
-            // ```
-            let counters: u64 = index as u64;
-            // What:     `MeterSnapshot { ... }` is a struct literal with all four counter fields.
-            //           No trailing semicolon means the closure's tail expression returns it.
-            // Why:      The reporter reads all four fields from one snapshot.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return { shortCallbacks: counters, silentFrames: counters * 2,
-            //          lastRequestedFrames: counters, lastBufferFrames: counters };
-            // ```
-            return MeterSnapshot {
-                short_callbacks: counters,
-                // `* 2` keeps the silent-frame count in a fixed relation to the underrun count.
-                silent_frames: counters * 2,
-                last_requested_frames: counters,
-                last_buffer_frames: counters,
-            };
-        })
-        .collect();
+fn snapshot_after(changes: u64) -> MeterSnapshot {
+    return MeterSnapshot {
+        short_callbacks: changes,
+        // `* 2` keeps the silent-frame count in a fixed relation to the underrun count.
+        silent_frames: changes * 2,
+        last_requested_frames: changes,
+        last_buffer_frames: changes,
+    };
 }
 
 /// What:
@@ -195,65 +158,33 @@ fn main_measurement() {
     // In TS you'd write (pseudocode):
     // ```ts
     // assertTimeGrowsLinearly("a series of meter changes read once each", FIRST_CHANGE_COUNT,
-    //   (count) => changes(count), (list) => { ... });
+    //   (count) => count, (count) => { ... });
     // ```
     assert_time_grows_linearly(
         "a series of meter changes read once each",
-        FIRST_CHANGE_COUNT,
-        // `|count: usize| return changes(count)` is the input builder; the helper calls it before
-        // timing and gives the result to the timed closure below.
-        |count: usize| return changes(count),
-        // What:     `|series: &mut Vec<MeterSnapshot>| { ... }` is the timed closure;
-        //           `&mut` lends the list so the loop can walk it with owned references.
-        // Why:      The reporter is timed over every change in the list the helper built.
+        FIRST_CHANGE_COUNT as usize,
+        // The input is the number itself; `as u64` makes it the meter's counter type.
+        |count: usize| return count as u64,
+        // What:     `|count: &mut u64| { ... }` is the timed closure; `*count` reads the number behind the borrow.
+        // Why:      The reporter is timed over that many changes.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // (series) => { for (const [index, snapshot] of series.entries()) { ... } }
+        // (count) => { for (let change = 0; change < count; change += 1) { ... } }
         // ```
-        |series: &mut Vec<MeterSnapshot>| {
-            // What:     `series.iter_mut().enumerate()` walks the list and pairs each snapshot with
-            //           its index; `.iter_mut()` lends each element as `&mut MeterSnapshot`.
-            // Why:      The index supplies the snapshot's time, and the snapshot is what the reporter
-            //           reads.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (const [index, snapshot] of series.entries()) { ... }
-            // ```
-            for (index, snapshot) in series.iter_mut().enumerate() {
-                // What:     `start + Duration::from_secs(index as u64)` makes the time of this
-                //           change: the fixed start plus its index in seconds.
-                //           `as u64` widens the index, and `from_secs` builds the span.
-                // Why:      Each later change gets a later time than the one before,
-                //           as a real engine's changes do.
+        |count: &mut u64| {
+            for change in 0..*count {
+                // Each later change gets a later time than the one before, as a real engine's changes do.
+                let now: Instant = start + Duration::from_secs(change);
+                // What:     `black_box(...)` around the snapshot and around the answer hides both from the optimiser.
+                // Why:      The compiler could otherwise foresee every snapshot, or drop an answer nobody reads,
+                //           and the loop would do almost nothing.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const now = start + index * 1000;
+                // blackBox(reporter.record(now, blackBox(snapshotAfter(change))));
                 // ```
-                let now: Instant = start + Duration::from_secs(index as u64);
-                // What:     `reporter.record(now, *snapshot)` reads one snapshot and returns the
-                //           change worth logging, or `None` when nothing moved.
-                //           `*snapshot` copies the snapshot out of the borrowed list element.
-                // Why:      This is the work the engine does once per report;
-                //           `black_box` below keeps the compiler from dropping the result.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const reported = reporter.record(now, snapshot);
-                // ```
-                let reported: Option<MeterSnapshot> = reporter.record(now, *snapshot);
-                // What:     `black_box(reported);` hands the answer to the optimiser as a value
-                //           somebody reads.
-                // Why:      A result nobody uses could be removed, and the timed loop would do
-                //           almost nothing.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // blackBox(reported);
-                // ```
-                black_box(reported);
+                black_box(reporter.record(now, black_box(snapshot_after(change))));
             }
         },
     );

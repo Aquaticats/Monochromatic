@@ -19,11 +19,6 @@ use std::time::{
     Instant,
 };
 
-use monochromatic_file_read_ahead::{
-    Drive,
-    PIECE_BYTES,
-    Stamp,
-};
 use super::{
     Engine,
     NextLoad,
@@ -32,6 +27,11 @@ use crate::engine_worker::test_output::{
     FakeSpeaker,
     TRACK_RATE,
     wav_track,
+};
+use monochromatic_file_read_ahead::{
+    Drive,
+    PIECE_BYTES,
+    Stamp,
 };
 
 // How long a step may take before the test gives up on it; the worker answers within milliseconds,
@@ -64,7 +64,11 @@ fn next_sound(
     wanted: impl Fn(f32) -> bool,
 ) -> f32 {
     return wait_for("the wanted sound", || {
-        return speaker.pull(4)?.first().copied().filter(|sample| return *sample != 0.0 && wanted(*sample));
+        return speaker
+            .pull(4)?
+            .first()
+            .copied()
+            .filter(|sample| return *sample != 0.0 && wanted(*sample));
     });
 }
 
@@ -78,7 +82,9 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
     samples.extend(vec![SECOND; second]);
     let track = wav_track(&samples);
 
-    engine.load_with_token(0, track.as_raw_fd(), true, 0.5).expect("the load is queued");
+    engine
+        .load_with_token(0, track.as_raw_fd(), true, 0.5)
+        .expect("the load is queued");
     let at_start = next_sound(&speaker, |_| return true);
     assert_eq!(at_start, 0.25);
     assert!(engine.is_playing());
@@ -104,7 +110,9 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
     // Sought while paused, so only the seek can move the position and no playing on reaches the second part.
     engine.pause();
     engine.seek_to(1.5);
-    wait_for("the new position", || return (engine.position_sec() == 1.5).then_some(()));
+    wait_for("the new position", || {
+        return (engine.position_sec() == 1.5).then_some(());
+    });
     engine.play();
     next_sound(&speaker, |sample| return sample < 0.0);
 
@@ -116,8 +124,12 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
 
     assert_eq!(engine.failed_load(), 0);
     let nothing = std::fs::File::open("/dev/null").expect("an empty file");
-    engine.load_with_token(0, nothing.as_raw_fd(), true, 1.0).expect("the load is queued");
-    wait_for("the failed load", || return (engine.failed_load() == 2).then_some(()));
+    engine
+        .load_with_token(0, nothing.as_raw_fd(), true, 1.0)
+        .expect("the load is queued");
+    wait_for("the failed load", || {
+        return (engine.failed_load() == 2).then_some(());
+    });
     assert!(!engine.is_playing());
 }
 
@@ -126,10 +138,16 @@ fn a_disconnected_output_is_opened_again_and_a_refused_one_at_the_next_play() {
     let speaker = FakeSpeaker::default();
     let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
     let track = wav_track(&[FIRST; 64]);
-    engine.load_with_token(0, track.as_raw_fd(), false, 1.0).expect("the load is queued");
-    wait_for("the first output", || return (speaker.opened().len() == 1).then_some(()));
+    engine
+        .load_with_token(0, track.as_raw_fd(), false, 1.0)
+        .expect("the load is queued");
+    wait_for("the first output", || {
+        return (speaker.opened().len() == 1).then_some(());
+    });
     speaker.disconnect();
-    wait_for("the second output", || return (speaker.opened().len() == 2).then_some(()));
+    wait_for("the second output", || {
+        return (speaker.opened().len() == 2).then_some(());
+    });
     speaker.refuse_openings();
     speaker.disconnect();
     wait_for("the refused opening", || {
@@ -140,7 +158,9 @@ fn a_disconnected_output_is_opened_again_and_a_refused_one_at_the_next_play() {
     });
     speaker.accept_openings();
     engine.play();
-    wait_for("the third output", || return (speaker.opened().len() == 3).then_some(()));
+    wait_for("the third output", || {
+        return (speaker.opened().len() == 3).then_some(());
+    });
     assert_eq!(next_sound(&speaker, |_| return true), 0.5);
     assert!(engine.is_playing());
     assert_eq!(engine.failed_load(), 0);
@@ -154,13 +174,21 @@ fn a_pause_given_while_a_load_is_still_waiting_is_not_overwritten_by_it() {
     let first = wav_track(&[FIRST; 64]);
     let second = wav_track(&[SECOND; 64]);
     speaker.hold_openings();
-    engine.load_with_token(0, first.as_raw_fd(), false, 1.0).expect("the load is queued");
-    wait_for("the worker inside the first opening", || return speaker.is_opening().then_some(()));
+    engine
+        .load_with_token(0, first.as_raw_fd(), false, 1.0)
+        .expect("the load is queued");
+    wait_for("the worker inside the first opening", || {
+        return speaker.is_opening().then_some(());
+    });
     // The worker is busy, so it reaches the second load only after the pause.
-    engine.load_with_token(0, second.as_raw_fd(), true, 1.0).expect("the load is queued");
+    engine
+        .load_with_token(0, second.as_raw_fd(), true, 1.0)
+        .expect("the load is queued");
     engine.pause();
     speaker.release_openings();
-    wait_for("both loads", || return (speaker.opened().len() == 2 && !speaker.is_opening()).then_some(()));
+    wait_for("both loads", || {
+        return (speaker.opened().len() == 2 && !speaker.is_opening()).then_some(());
+    });
     // The quit of the engine is behind the loads in the queue; a look at the block is enough here.
     let block = wait_for("an open output", || return speaker.pull(4));
     assert_eq!(block, vec![0.0; 4]);
@@ -173,19 +201,31 @@ fn an_output_that_stays_away_is_told_and_a_play_tries_it_without_waiting() {
     let speaker = FakeSpeaker::default();
     let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
     let track = wav_track(&[FIRST; 64]);
-    engine.load_with_token(0, track.as_raw_fd(), true, 1.0).expect("the load is queued");
-    wait_for("the first output", || return (speaker.opened().len() == 1).then_some(()));
+    engine
+        .load_with_token(0, track.as_raw_fd(), true, 1.0)
+        .expect("the load is queued");
+    wait_for("the first output", || {
+        return (speaker.opened().len() == 1).then_some(());
+    });
     speaker.refuse_openings();
     speaker.disconnect();
     // The report comes some seconds after the loss, and by then the wait between attempts is at its longest.
-    wait_for("the report", || return (engine.output_failures() == 1).then_some(()));
+    wait_for("the report", || {
+        return (engine.output_failures() == 1).then_some(());
+    });
     engine.pause();
     speaker.accept_openings();
     let asked = Instant::now();
     engine.play();
-    wait_for("the second output", || return (speaker.opened().len() == 2).then_some(()));
+    wait_for("the second output", || {
+        return (speaker.opened().len() == 2).then_some(());
+    });
     // Well under the longest wait of 5 s, which the output would otherwise have sat out.
-    assert!(asked.elapsed() < Duration::from_millis(2500), "waited {:?}", asked.elapsed());
+    assert!(
+        asked.elapsed() < Duration::from_millis(2500),
+        "waited {:?}",
+        asked.elapsed()
+    );
 }
 
 // A track that fits in memory lets its file go: a card may leave, and the track plays on to its end. Until then,
@@ -195,11 +235,14 @@ fn a_track_in_memory_whole_needs_its_folder_no_more_and_plays_to_its_end() {
     let speaker = FakeSpeaker::default();
     let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
     let track = wav_track(&vec![FIRST; TRACK_RATE as usize * 2]);
-    let path = std::fs::read_link(format!("/proc/self/fd/{}", track.as_raw_fd())).expect("the track is open");
+    let path = std::fs::read_link(format!("/proc/self/fd/{}", track.as_raw_fd()))
+        .expect("the track is open");
     let folder = path.parent().expect("a folder").to_path_buf();
     assert!(!engine.needs_files_under(&folder), "nothing is loaded");
 
-    engine.load_with_token(0, track.as_raw_fd(), true, 0.5).expect("the load is queued");
+    engine
+        .load_with_token(0, track.as_raw_fd(), true, 0.5)
+        .expect("the load is queued");
     drop(track);
     next_sound(&speaker, |_| return true);
     wait_for("the file to be let go of", || {
@@ -208,7 +251,8 @@ fn a_track_in_memory_whole_needs_its_folder_no_more_and_plays_to_its_end() {
     wait_for("the file to be closed", || {
         let open = std::fs::read_dir("/proc/self/fd").expect("the open files are listed");
         let held = open.flatten().any(|entry| {
-            return std::fs::read_link(entry.path()).is_ok_and(|target| return target.starts_with(&folder));
+            return std::fs::read_link(entry.path())
+                .is_ok_and(|target| return target.starts_with(&folder));
         });
         return (!held).then_some(());
     });
@@ -230,14 +274,20 @@ fn a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_appli
     let track = wav_track(&samples);
     // The worker holds the output opening inside the load, so the load is not taken yet.
     speaker.hold_openings();
-    engine.load_with_token(0, track.as_raw_fd(), false, 1.0).expect("the load is queued");
-    wait_for("the worker inside the opening", || return speaker.is_opening().then_some(()));
+    engine
+        .load_with_token(0, track.as_raw_fd(), false, 1.0)
+        .expect("the load is queued");
+    wait_for("the worker inside the opening", || {
+        return speaker.is_opening().then_some(());
+    });
     engine.seek_to(1.5);
     // Read while the opening is held, then let it go so a failing assertion ends without a blocked worker drop.
     let reported_while_held = engine.position_sec();
     speaker.release_openings();
     assert_eq!(reported_while_held, 1.5);
-    wait_for("the load taken", || return (engine.handled_load() == 1).then_some(()));
+    wait_for("the load taken", || {
+        return (engine.handled_load() == 1).then_some(());
+    });
     engine.play();
     next_sound(&speaker, |sample| return sample < 0.0);
 }
@@ -316,8 +366,12 @@ fn the_next_track_asks_the_drive_for_nothing_when_it_begins() {
     let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
     engine.set_room_for_tests(64 * PIECE_BYTES);
     let first = wav_track(&[FIRST; TRACK_RATE as usize]);
-    engine.load_with_token(1, first.as_raw_fd(), true, 1.0).expect("the load is queued");
-    wait_for("the playing track whole", || return engine.playing_is_whole().then_some(()));
+    engine
+        .load_with_token(1, first.as_raw_fd(), true, 1.0)
+        .expect("the load is queued");
+    wait_for("the playing track whole", || {
+        return engine.playing_is_whole().then_some(());
+    });
     let next = wav_track(&vec![SECOND; TRACK_RATE as usize]);
     let next_length = next.metadata().expect("its length").len();
     let reads = Arc::new(AtomicUsize::new(0));
@@ -329,7 +383,9 @@ fn the_next_track_asks_the_drive_for_nothing_when_it_begins() {
         }),
         Some(next_length),
     ));
-    wait_for("the next track whole", || return engine.next_is_whole(2).then_some(()));
+    wait_for("the next track whole", || {
+        return engine.next_is_whole(2).then_some(());
+    });
     let before = reads.load(Ordering::SeqCst);
     assert!(before > 0, "the next track was read from its drive");
     assert_eq!(engine.load_next(2, true, 1.0), NextLoad::Loaded);
@@ -340,7 +396,10 @@ fn the_next_track_asks_the_drive_for_nothing_when_it_begins() {
         "the next track asked its drive for nothing when it began",
     );
     let [playing, next_held] = engine.held();
-    assert_eq!(playing.expect("the next track holds the playing place").0, 2);
+    assert_eq!(
+        playing.expect("the next track holds the playing place").0,
+        2
+    );
     assert!(next_held.is_none(), "no next track remains held");
 }
 
@@ -351,8 +410,12 @@ fn a_drive_that_hangs_at_the_next_track_does_not_hold_up_the_playing_one() {
     let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
     engine.set_room_for_tests(64 * PIECE_BYTES);
     let playing = wav_track(&vec![FIRST; TRACK_RATE as usize]);
-    engine.load_with_token(1, playing.as_raw_fd(), true, 0.5).expect("the load is queued");
-    wait_for("the playing track whole", || return engine.playing_is_whole().then_some(()));
+    engine
+        .load_with_token(1, playing.as_raw_fd(), true, 0.5)
+        .expect("the load is queued");
+    wait_for("the playing track whole", || {
+        return engine.playing_is_whole().then_some(());
+    });
     let entered = Arc::new(AtomicBool::new(false));
     let released: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
     assert!(engine.hold_next_drive(
@@ -365,7 +428,10 @@ fn a_drive_that_hangs_at_the_next_track_does_not_hold_up_the_playing_one() {
     ));
     let start = Instant::now();
     while !entered.load(Ordering::SeqCst) {
-        assert!(start.elapsed() < Duration::from_secs(5), "the next track was never read from its drive");
+        assert!(
+            start.elapsed() < Duration::from_secs(5),
+            "the next track was never read from its drive"
+        );
         std::thread::sleep(LOOK);
     }
     assert_eq!(next_sound(&speaker, |_| return true), 0.25);
@@ -374,7 +440,10 @@ fn a_drive_that_hangs_at_the_next_track_does_not_hold_up_the_playing_one() {
         let _ = speaker.pull(1024);
         return (engine.position_sec() > 0.0).then_some(());
     });
-    assert!(!engine.next_is_whole(2), "the hanging next track is not whole");
+    assert!(
+        !engine.next_is_whole(2),
+        "the hanging next track is not whole"
+    );
     let (lock, signalled) = &*released;
     *lock.lock().expect("gate") = true;
     signalled.notify_all();

@@ -16,13 +16,13 @@ use std::sync::atomic::{
 };
 use std::time::Duration;
 
+use crate::linux::Poster;
 use crate::linux::channel_folders::ChannelFolders;
 use crate::linux::dbus_step_bound::{
     DBUS_STEP_BOUND,
     connect,
 };
 use crate::linux::recording_server::PrivateBus;
-use crate::linux::Poster;
 use crate::what_every_system_shares::notice::{
     AfterPress,
     AppIdentity,
@@ -56,7 +56,9 @@ impl APerson {
         let number = MADE.fetch_add(1, Ordering::SeqCst);
         let folder = Path::new(&runtime).join(format!("channel-{}-{number}", std::process::id()));
         std::fs::create_dir_all(folder.join("home")).expect("the home of the test is made");
-        return APerson { folder };
+        return APerson {
+            folder,
+        };
     }
 
     /// The folder that holds everything of this person.
@@ -75,7 +77,10 @@ impl APerson {
     }
 
     /// The file of the channel `name`.
-    pub(super) fn channel_file(&self, name: &str) -> PathBuf {
+    pub(super) fn channel_file(
+        &self,
+        name: &str,
+    ) -> PathBuf {
         return self
             .folder
             .join("data/knotifications6")
@@ -85,7 +90,8 @@ impl APerson {
     /// What `plasmanotifyrc` holds,
     /// empty when there is none.
     pub(super) fn switches(&self) -> String {
-        return std::fs::read_to_string(self.folder.join("config/plasmanotifyrc")).unwrap_or_default();
+        return std::fs::read_to_string(self.folder.join("config/plasmanotifyrc"))
+            .unwrap_or_default();
     }
 
     /// Whether neither the data nor the config folder was made.
@@ -94,14 +100,21 @@ impl APerson {
     }
 
     /// Writes the person's `plasmanotifyrc` as it stands before a test.
-    pub(super) fn had_switches(&self, text: &str) {
+    pub(super) fn had_switches(
+        &self,
+        text: &str,
+    ) {
         std::fs::create_dir_all(self.folder.join("config")).expect("the config folder is made");
-        std::fs::write(self.folder.join("config/plasmanotifyrc"), text).expect("the switches are written");
+        std::fs::write(self.folder.join("config/plasmanotifyrc"), text)
+            .expect("the switches are written");
     }
 
     /// A program of KDE run for this person alone,
     /// with no bus of anybody's.
-    pub(super) fn program(&self, program: &str) -> Command {
+    pub(super) fn program(
+        &self,
+        program: &str,
+    ) -> Command {
         let folders = self.folders();
         let mut command = Command::new(program);
         command
@@ -120,10 +133,21 @@ impl APerson {
     /// and `true` what it writes over a default of the system.
     /// KDE's own writer does it,
     /// which also shows that it reads what the crate wrote.
-    pub(super) fn sets_pop_up_switch(&self, name: &str, last_words: &[&str]) {
+    pub(super) fn sets_pop_up_switch(
+        &self,
+        name: &str,
+        last_words: &[&str],
+    ) {
         let status = self
             .program("kwriteconfig6")
-            .args(["--file", "plasmanotifyrc", "--group", "Services", "--group", name])
+            .args([
+                "--file",
+                "plasmanotifyrc",
+                "--group",
+                "Services",
+                "--group",
+                name,
+            ])
             .args(["--key", "ShowPopups"])
             .args(last_words)
             .status()
@@ -133,14 +157,27 @@ impl APerson {
 
     /// What KDE's own reader gives for one entry of the switches,
     /// empty when there is none.
-    pub(super) fn switch_kde_reads(&self, name: &str, key: &str) -> String {
+    pub(super) fn switch_kde_reads(
+        &self,
+        name: &str,
+        key: &str,
+    ) -> String {
         let output = self
             .program("kreadconfig6")
-            .args(["--file", "plasmanotifyrc", "--group", "Services", "--group", name])
+            .args([
+                "--file",
+                "plasmanotifyrc",
+                "--group",
+                "Services",
+                "--group",
+                name,
+            ])
             .args(["--key", key])
             .output()
             .expect("kreadconfig6 is installed for the channel tests");
-        return String::from_utf8_lossy(&output.stdout).trim_end().to_string();
+        return String::from_utf8_lossy(&output.stdout)
+            .trim_end()
+            .to_string();
     }
 }
 
@@ -153,7 +190,10 @@ impl Drop for APerson {
 }
 
 /// A poster on `bus` that creates its channels in `folders`.
-pub(super) fn poster(bus: &PrivateBus, folders: ChannelFolders) -> Poster {
+pub(super) fn poster(
+    bus: &PrivateBus,
+    folders: ChannelFolders,
+) -> Poster {
     let address = bus.address.clone();
     let identity = AppIdentity {
         bundle_identifier: String::new(),
@@ -166,7 +206,10 @@ pub(super) fn poster(bus: &PrivateBus, folders: ChannelFolders) -> Poster {
     return Poster::on_bus(
         identity,
         Box::new(move || {
-            return connect(zbus::connection::Builder::address(address.as_str()), DBUS_STEP_BOUND);
+            return connect(
+                zbus::connection::Builder::address(address.as_str()),
+                DBUS_STEP_BOUND,
+            );
         }),
     )
     .with_channel_folders(folders);
@@ -174,7 +217,11 @@ pub(super) fn poster(bus: &PrivateBus, folders: ChannelFolders) -> Poster {
 
 /// Posts one notification of `channel` with a poster of its own,
 /// as a new program would.
-pub(super) fn post(bus: &PrivateBus, folders: ChannelFolders, channel: &Channel) {
+pub(super) fn post(
+    bus: &PrivateBus,
+    folders: ChannelFolders,
+    channel: &Channel,
+) {
     poster(bus, folders)
         .post(&notice(Some(channel.clone())), None)
         .expect("the notification is posted");
@@ -208,7 +255,12 @@ pub(crate) fn quiet(name: &str) -> Channel {
 /// The file of a channel as the crate writes it,
 /// for a channel whose texts need no escaping.
 pub(super) fn file_of_plain_texts(channel: &Channel) -> String {
-    let Channel { title, description, icon, .. } = channel;
+    let Channel {
+        title,
+        description,
+        icon,
+        ..
+    } = channel;
     return format!(
         "[Global]\nName={title}\nComment={description}\nIconName={icon}\n\n\
          [Event/notification]\nName={title}\nComment={description}\nAction=Popup\n"

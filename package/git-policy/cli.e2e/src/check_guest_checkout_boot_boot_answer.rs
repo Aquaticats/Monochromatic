@@ -98,6 +98,13 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 /// const asked = await answerOfHostCommand({ runner, request });
 /// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::answer_of_host_command;
+/// Import the two-look missing-machine check and its one sentence.
+use git_policy_cli_container_tests::guest_script_machine_gone::{
+    MachineAnswer,
+    ask_machine_twice,
+    guest_host_no_machine_words,
+    machine_gone_sentence,
+};
 /// Import the builder of the guest's own command line.
 /// What:
 ///     `guest_command_line` wraps one shell script in a hostname check,
@@ -308,10 +315,29 @@ fn wait_for_a_new_boot<Runner: ProgramRunner>(
     before: &str,
     deadline: i64,
 ) -> Result<String, GuestScriptRefusal> {
+    let mut now_clock = now_milliseconds;
     loop {
         let request: GuestHostCommandRequest =
             host_question_request(guest, "cat /proc/sys/kernel/random/boot_id");
-        let asked = answer_of_host_command(guest.runner, &request)?;
+        let look = ask_machine_twice(
+            || return answer_of_host_command(guest.runner, &request),
+            &mut now_clock,
+            guest_host_no_machine_words,
+        )?;
+        let asked = match look {
+            MachineAnswer::Answered(outcome) => outcome,
+            MachineAnswer::Gone {
+                since_unix_milliseconds,
+                mvm_words,
+            } => {
+                return Err(GuestScriptRefusal::guest_driver(machine_gone_sentence(
+                    guest.chosen.name.as_str(),
+                    "boot id after reboot",
+                    since_unix_milliseconds,
+                    mvm_words.as_str(),
+                )));
+            }
+        };
         let after: String = if asked.status == 0 {
             boot_id_in(asked.stdout.as_str()).unwrap_or_default()
         } else {

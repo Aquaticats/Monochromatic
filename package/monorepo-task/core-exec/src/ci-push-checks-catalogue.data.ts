@@ -17,6 +17,8 @@
  @module
  */
 
+import { CLOSURE_RUST_SHARED_INPUT_PATTERNS, } from './ci-push-checks-closure-rust-inputs.data.ts';
+import { OXLINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-oxlint-inputs.data.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import { WINDOWS_FIREWALL_JOB_INPUT_PATTERNS, } from './ci-push-checks-windows-firewall-job-inputs.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
@@ -492,6 +494,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     ],
     wholeTree: false,
     alwaysRun: false,
+    sharedInputs: OXLINT_SHARED_INPUT_PATTERNS,
   },
   {
     id: 'closure-rust',
@@ -509,6 +512,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     ],
     wholeTree: false,
     alwaysRun: false,
+    sharedInputs: CLOSURE_RUST_SHARED_INPUT_PATTERNS,
   },
   ...DRIFT_CHECKS,
   {
@@ -1054,6 +1058,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
   'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-per-package-shards.ts',
   // The unit test runner reads the list of excused packages through this.
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',

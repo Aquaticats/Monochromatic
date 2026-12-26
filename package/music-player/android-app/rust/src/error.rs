@@ -488,14 +488,14 @@ impl PlayerError {
         // return isIoError(this) && this.cause.kind !== "unexpectedEof";
         // ```
         match self {
-            PlayerError::Io(cause) | PlayerError::Decode(symphonia::core::errors::Error::IoError(cause)) => {
+            PlayerError::Io(cause)
+            | PlayerError::Decode(symphonia::core::errors::Error::IoError(cause)) => {
                 return cause.kind() != std::io::ErrorKind::UnexpectedEof;
             }
             _ => return false,
         }
     }
 }
-
 
 /// What:
 ///      `impl From<opus::Error> for PlayerError { ... }` defines the conversion

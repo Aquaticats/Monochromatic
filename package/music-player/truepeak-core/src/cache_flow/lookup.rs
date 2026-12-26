@@ -87,7 +87,8 @@ impl Cache {
         // ```
         let mut whole_page: bool = true;
         for page_key in pages {
-            let too_wide = measure.prefetch_range(ARRAY_STAT, page_key << 40, (page_key + 1) << 40, cap)?;
+            let too_wide =
+                measure.prefetch_range(ARRAY_STAT, page_key << 40, (page_key + 1) << 40, cap)?;
             if !too_wide {
                 continue;
             }
@@ -149,12 +150,8 @@ impl Cache {
             return Ok(false);
         }
         for page_key in pages {
-            let too_wide = measure.prefetch_range(
-                ARRAY_STAT,
-                page_key << 40,
-                (page_key + 1) << 40,
-                cap,
-            )?;
+            let too_wide =
+                measure.prefetch_range(ARRAY_STAT, page_key << 40, (page_key + 1) << 40, cap)?;
             if too_wide {
                 return Ok(false);
             }
@@ -176,7 +173,8 @@ impl Cache {
         // ```ts
         // return this.lookupWithFit(view, cluster)[0];
         // ```
-        let (found, _whole_page): (Vec<Option<Track>>, bool) = self.lookup_with_fit(view, cluster)?;
+        let (found, _whole_page): (Vec<Option<Track>>, bool) =
+            self.lookup_with_fit(view, cluster)?;
         return Ok(found);
     }
 
@@ -218,7 +216,13 @@ impl Cache {
                 &mut iter,
                 &mut |tag, recs| {
                     let idx = tag as usize;
-                    match cache_record::pick_at(Kind::Stat, &lib, &stat_inputs[idx], recs, stat_ids[idx]) {
+                    match cache_record::pick_at(
+                        Kind::Stat,
+                        &lib,
+                        &stat_inputs[idx],
+                        recs,
+                        stat_ids[idx],
+                    ) {
                         Some((_, val)) => {
                             let (_, stored) = cache_record::read_stat(&val);
                             return stored.is_some_and(StoredDecision::is_final);
@@ -228,9 +232,13 @@ impl Cache {
                 },
                 &mut |tag, recs| {
                     let idx = tag as usize;
-                    if let Some((ver, val)) =
-                        cache_record::pick_at(Kind::Stat, &lib, &stat_inputs[idx], recs, stat_ids[idx])
-                    {
+                    if let Some((ver, val)) = cache_record::pick_at(
+                        Kind::Stat,
+                        &lib,
+                        &stat_inputs[idx],
+                        recs,
+                        stat_ids[idx],
+                    ) {
                         let (cid, stored) = cache_record::read_stat(&val);
                         content[idx] = Some(cid);
                         carried[idx] = Some((ver, stored));
@@ -245,7 +253,9 @@ impl Cache {
                 return cache_derive::name_input(file.size, parent, &file.name);
             })
             .collect();
-        let misses: Vec<usize> = (0..count).filter(|idx| return content[*idx].is_none()).collect();
+        let misses: Vec<usize> = (0..count)
+            .filter(|idx| return content[*idx].is_none())
+            .collect();
         let mut hinted: HashSet<usize> = HashSet::new();
         if let Some(ids_store) = self.ids.as_mut()
             && !misses.is_empty()
@@ -263,7 +273,9 @@ impl Cache {
                 },
                 &mut |tag, recs| {
                     let idx = tag as usize;
-                    if let Some((_, val)) = cache_record::pick(Kind::Name, &lib, &name_inputs[idx], recs) {
+                    if let Some((_, val)) =
+                        cache_record::pick(Kind::Name, &lib, &name_inputs[idx], recs)
+                    {
                         content[idx] = Some(cache_record::read_content(&val));
                         hinted.insert(idx);
                     }
@@ -369,5 +381,4 @@ impl Cache {
         // ```
         return measure.preload(&[ARRAY_STAT], self.read_size);
     }
-
 }

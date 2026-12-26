@@ -6,7 +6,8 @@
  the job's `repo-tools-setup` step puts on `PATH`), then handed to the later steps through `GITHUB_ENV` and
  `GITHUB_PATH`.
 
- Reads `RUNNER_TEMP`, `GITHUB_ENV` and `GITHUB_PATH`. Imports only `node:` modules and sibling files that do.
+ Reads `TOOLS` (the space-separated tool ids the matrix leg's tasks need), `RUNNER_TEMP`, `GITHUB_ENV` and `GITHUB_PATH`.
+ Imports only `node:` modules and sibling files that do.
 
  @example
  ```bash
@@ -36,6 +37,11 @@ await runStep(async function androidAppToolchain(): Promise<void> {
       requiredEnvironment('RUNNER_TEMP',),
       'android-app-toolchain',
     ),
+    tools: requiredEnvironment('TOOLS',)
+      .split(' ',)
+      .filter(function hasText(tool: string,): boolean {
+        return tool !== '';
+      },),
     async chromapm({
       args,
       cwd,

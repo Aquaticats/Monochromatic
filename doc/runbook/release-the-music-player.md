@@ -60,7 +60,9 @@ Check the public text and compare the tag and asset digests with the published o
 
 One release holds one file per platform and a checksum file:
 
-- `music-player-<version>-windows-x64-setup.exe` and `music-player-<version>-windows-arm64-setup.exe` (Inno Setup installers for the current account)
+- `music-player-<version>-windows-x64-setup.exe` and `music-player-<version>-windows-arm64-setup.exe`
+  (Inno Setup installers for the current account,
+  each smoke-tested by its Windows job)
 - `music-player-<version>-windows-x64.exe` and `music-player-<version>-windows-arm64.exe` (linked by Visual Studio)
 - `music-player-<version>-windows-x64-gnu.exe` (built with MinGW-w64 and GNU ld,
    no Microsoft toolchain) and `music-player-<version>-windows-x64-gnu-setup.exe` (its Inno Setup installer)
@@ -69,7 +71,10 @@ One release holds one file per platform and a checksum file:
 - `music-player-<version>-linux-musl-x64.tar.gz` and `music-player-<version>-linux-musl-arm64.tar.gz` (Alpine,
   musl)
 - `dev.monochromatic.musicplayer.flatpak` (x86_64 only;
-  the one release file without the version in its name)
+  the one release file without the version in its name;
+  an unsigned single file built in the freedesktop SDK,
+  with the desktop notices inside,
+  that runs on the Flathub runtime and brings no updates)
 - `music-player-<version>-android-arm64-v8a.apk` and `music-player-<version>-android-x86_64.apk`
   (one APK per ABI,
   no universal APK;
@@ -1204,8 +1209,17 @@ The automatic insertion has yet to run on a new production version.
 
 The checks include desktop playback on Linux x86_64 and Android rendering on an emulator.
 CI starts the Windows and macOS programs and the Linux arm64 build with `--version`.
-The Windows jobs also run tests under MSVC and GNU.
-The macOS job verifies the disk image.
+All three Windows jobs run the automated tests,
+under MSVC on x64 and arm64 and under GNU on x64.
+Each Windows job also builds its setup file,
+installs it silently,
+starts the installed program once,
+removes it and checks the Start menu shortcut,
+the registry entries and that the settings and cache stay.
+That setup smoke test does not click through the installer's window,
+SmartScreen or the Start menu,
+Open with and Default apps dialogs.
+The macOS job runs the desktop tests and verifies the disk image.
 These checks leave interactive playback on those platforms unverified.
 The Alpine builds are started with `--version` in an Alpine container in the release run;
 the Alpine checks in `.github/workflows/music-player-release.yml` run the unit tests and a
@@ -1213,11 +1227,14 @@ headless window and sound check in Alpine containers on both architectures,
 on debug builds and not on the released files,
 and the release waits on it.
 No real Alpine machine has run them.
-The Flatpak's job runs the desktop tests on the Flatpak runtime and opens the installed file's window on a compositor
+The Flatpak's job builds the file,
+runs the desktop tests on the Flatpak runtime,
+installs the single file in a throwaway installation with the runtime from Flathub and opens its window on a compositor
 without a screen,
-on a GitHub runner:
-no real desktop,
-sound or graphics card.
+on a GitHub runner.
+It proves neither sound nor a graphics card nor the desktop's portals,
+notifications or keyring,
+and nothing about a real desktop or another distribution than Ubuntu 24.04.
 It was used once by hand in GNOME and Plasma sessions on Fedora 43 guests
 ([record](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md)).
 On the owner's Pixel 6,

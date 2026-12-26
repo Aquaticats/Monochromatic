@@ -133,6 +133,7 @@ a single watched Source Root and broad codec coverage.
    the rule is to measure and cache on disk and cache in memory aggressively,
    and only evict what doesn't fit.
    A library also holds the device's own music-folder cache in its hidden `.monochromatic-music-player` folder:
+   the files are readable beside the music,
    opening or restoring a library shows that file's saved list and levels at once,
    then makes one walk to edit the list in place,
    send the look to the worker,
@@ -215,7 +216,8 @@ a single watched Source Root and broad codec coverage.
    A write that works takes the folder out of that record,
    and the opening after it sleeps again.
    Only the first opening of a read-only folder waits for a failed write before its levels and saved track come.
-   A folder opened for the first time shows its rows in batches while it is walked.
+   A folder opened for the first time shows the rows it has found while it is walked;
+   see [A folder being read for the first time](#a-folder-being-read-for-the-first-time).
    During a folder listing each finished folder's time locks are tried.
    At the end of the listing the keystore answer and then Opus locks are tried when none opened.
    A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
@@ -394,6 +396,19 @@ Only a file that is there opens the folder it is in:
 a path that is missing,
 denied or silent never does,
 so that a drive that is gone does not open the folder that lists every drive.
+
+## A folder being read for the first time
+
+While a folder is read for the first time without a saved list,
+the window lists the songs found so far as soon as the walk reports them,
+and again each time their number has doubled,
+or when the walk waits for a folder so rows are not kept back.
+The folder a person is looking at stays on the screen when more rows arrive.
+A row pressed during the walk plays at once;
+while no track is loaded the transport stays off.
+The first rows of an imitated distant share appeared after 2.7,
+2.8 and 6.5 seconds;
+the cause of the last time is not known.
 
 ## Songs and folders opened from outside
 
@@ -643,6 +658,14 @@ or macOS privacy protection).
 These words are proposed and not decided.
 
 ## Flatpak
+
+A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`
+and started with `flatpak run dev.monochromatic.musicplayer`.
+The runtime comes from Flathub.
+A single file brings no updates:
+install the file of a newer release over it.
+The installation gives the player the Music folder permission from the start,
+and the manifest lets it ask the system about drives so an eject lets go of them.
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
 into the unsigned repository folder `dist/flatpak/repo`
@@ -1077,8 +1100,11 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `is_lost`);
    `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
   that the controller owns and fills.
-  The controller holds either one as a `SoundOutput` (`src/sound_output.rs`)
-  and opens it again after a loss (`src/controller_lost_output.rs`).
+  The controller holds either one as a `SoundOutput` from the sound engine crate,
+  which is `package/sound-engine/core-rust/src/output.rs`,
+  and opens it again after a loss through `OutputKeeper`
+  (`package/sound-engine/core-rust/src/output_keeper.rs`);
+  `src/controller_lost_output.rs` builds the ring and maps its notices to window messages.
   Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
    controller,
@@ -1086,10 +1112,12 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `src/playback.rs`:
    device-free playback helpers,
    kept apart so they are unit-testable:
-   the per-sample gain-and-clamp stage,
-   frame-to-seconds conversion,
-   recursive folder expansion,
+   recursive folder expansion
    and the audio-file test.
+   The per-sample gain-and-clamp stage,
+   frame-to-seconds conversion
+   and the audible playback clock live in `package/sound-engine/core-rust`
+   (`monochromatic_sound_engine`).
   Folder scans enqueue only files whose extension is in the audio allowlist (flac,
    wav/wave,
    mp3,
@@ -2255,9 +2283,19 @@ macOS and Windows alike (D152),
 and opens a page as Text size does:
 beside the list in a wide window,
 filling the window with Back in a narrow one.
-The page is empty until it gets entries for what a system can refuse the player,
-on macOS too,
-where the folders it can deny come with a later task.
+On Linux the page holds its title alone.
+On macOS and Windows it holds one row,
+**Notifications**,
+saying what notifications are for,
+what goes without them and whether they are allowed now,
+**Allowed** or **Not allowed**,
+or **Not known yet** on Windows before a first toast.
+A press on macOS asks the person while the system still shows its question,
+and otherwise opens the system's notification settings;
+on Windows it opens Windows' notification settings.
+The row is read again at startup,
+when the window comes to the front and when the page opens,
+and while the system's question waits the window says what notifications are for (D170).
 In a narrow window Back takes the keyboard when the page opens,
 and Back or Escape return to the list with the row focused;
 in a wide window the keyboard stays on the list,
@@ -2388,9 +2426,10 @@ A tap resolves its row in the list last shown,
 not in a new search.
 A query that matches nothing says the library is still being scanned until the scan completes (D69).
 On an ordinary open,
-browse rows wait for the whole walk,
-because pages need every name.
-A restore lists the saved track's page first.
+browse rows appear as the walk reports them,
+first as soon as it reports any and again each time the number found has doubled,
+or when the walk waits for a folder;
+a restore lists the saved track's page first.
 
 The walk uses the file type of each directory entry and calls `is_file` only for symlinks.
 For each audio file it also reads size and times (`folder_listing.rs`),
@@ -2425,7 +2464,13 @@ builds the two tracks it previews and no others.
 Two things on the window's thread still grow with the list:
 a new queue makes one name per track and builds the page index,
 and a new list frees the one it replaces.
-The folder picker grows with the number of folders at each projection.
+The folder picker builds only the names in view.
+A list of 256 folders or fewer is made ready when the picker opens;
+a larger list is laid out on a thread of its own,
+half a second after a new list arrives,
+also while the picker is closed.
+Whoever opens the picker sooner sees its pane empty until that is done;
+with two panes the old names stay until the new ones are ready.
 The sweep reports measures in chunks that are written in place;
 a projection is requested only when a chunk touches the selected page,
 and at most four times a second.
@@ -3566,6 +3611,10 @@ so files added,
 removed,
 or renamed since the last run self-correct without a stale entry surviving.
 A command-line path takes precedence over a saved session.
+A session file that names the saved track only in plain text,
+as versions before 0.1.21 wrote it,
+loads its folder,
+position and other settings with no selected track.
 
 Every change of `session.json` reads the file,
 sets its own part and replaces the file with no other writer of the same player in between,
@@ -3618,8 +3667,9 @@ and the `xdg-user-dir` fallback is compiled out entirely (it is gated `#[cfg(uni
 ## Why a folder cannot be written
 
 `src/folder_write_failure.rs` gives the situation and the design's text after a real write to a folder failed.
-Nothing calls it yet;
-showing the notice is a later task.
+The folder's library calls it after a write fails;
+`FolderWriteNotifier` posts the notice as a system notification (D147)
+and Settings shows the same line while the folder cannot be written.
 It writes nothing itself and never calls `access`,
 because the design says only a real write decides whether a folder can be written.
 

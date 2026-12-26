@@ -8,7 +8,10 @@ use crate::guest_options_backend::GuestBackend;
 /// Import the record that names one machine.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the create that may leave one named machine standing.
-use crate::remote_machine_create::make_the_machine_beside;
+use crate::remote_machine_create::{
+    make_the_machine_after_a_listing,
+    make_the_machine_beside,
+};
 /// Import the writer that prints the machine's own lines to this call's standard output.
 use crate::remote_machine_peak_memory::write_to_this_call;
 /// Import the real bounded program runner and its trait that every machine command runs through.
@@ -145,6 +148,34 @@ impl SystemMachineOperations {
             backend,
             Some(create_words),
             beside,
+            &mut report,
+        );
+        return result.map_err(create_failure_to_verdict);
+    }
+
+    /// Create the checks machine after the gate's own listing,
+    /// without listing the prefix again.
+    pub(crate) fn make_beside_after_a_listing(
+        &self,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
+        create_words: &[String],
+    ) -> Result<bool, RemoteVerdictError> {
+        let runner_cell = &self.runner;
+        let report_cell = &self.report;
+        let mut runner = runner_cell.borrow_mut();
+        let mut report = |line: &str| {
+            let mut sink = report_cell.borrow_mut();
+            sink(line);
+        };
+        // An interrupt that comes now waits for the create to end before it destroys,
+        // or the machine could appear after the destroy.
+        let _creating = a_create_in_flight();
+        let result = make_the_machine_after_a_listing(
+            &mut *runner,
+            chosen,
+            backend,
+            Some(create_words),
             &mut report,
         );
         return result.map_err(create_failure_to_verdict);

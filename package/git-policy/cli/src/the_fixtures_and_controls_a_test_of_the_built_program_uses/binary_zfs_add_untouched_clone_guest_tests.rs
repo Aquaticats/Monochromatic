@@ -2079,6 +2079,15 @@ fn a_second_clone_that_will_not_go_is_handed_to_the_service() {
     let (output, key) =
         add_that_compares(&fixture, name, nothing, hold_a_snapshot_of_the_second_clone);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let look: String = the_look_at(&fixture, key.as_str());
+    assert!(
+        !look.contains("state=running"),
+        "the look ended, so its note is not running: {look}"
+    );
+    assert!(
+        look.contains("state=done"),
+        "the look ended with the snapshot still owed: {look}"
+    );
     assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
     let second: String = the_second_clone(&fixture, key.as_str());
     assert!(fixture.dataset_stands(second.as_str()), "{said}");
