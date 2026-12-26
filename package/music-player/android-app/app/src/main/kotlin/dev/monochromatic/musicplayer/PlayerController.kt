@@ -1,6 +1,6 @@
-// ============================================================================
+// === (x76 repeated characters)
 // File summary (folds in the old KDoc that sat on `class PlayerController`)
-// ============================================================================
+// === (x76 repeated characters)
 //
 // This file is the BRAIN. `PlayerController` orchestrates the queue,
 // pagination, shuffle/scope, and transport on top of an `AudioEngine`,
@@ -15,7 +15,7 @@
 // Compose state (the `by mutableStateOf(...)` line). Reading it gives the
 // current snapshot; assigning a new snapshot makes the UI recompose. Treat it
 // as a reactive signal/ref whose get/set are transparent.
-// ============================================================================
+// === (x76 repeated characters)
 
 // What:     `package dev.monochromatic.musicplayer` names the namespace this brain
 //           lives in, reachable elsewhere as
@@ -264,15 +264,6 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Track still opening behind [loadedUri], which stays the shown one until it has opened; null when none is. */
     private var openingUri: String? = null
-
-    /** A row of [uris] remembered for a song, so finding it again compares no rows. */
-    private class KnownRow(val list: List<String>, val uri: String, val index: Int)
-
-    /** Row of [loadedUri] in [uris], when it is known. */
-    private var loadedRow: KnownRow? = null
-
-    /** Row of [openingUri] in [uris], when it is known. */
-    private var openingRow: KnownRow? = null
 
     /** Whether the track that goes on ended while another was opening behind it. */
     private var endedWhileOpening: Boolean = false
@@ -757,51 +748,8 @@ class PlayerController(private val engine: AudioEngine) {
             openingUri = null
             engine.cancelOpening()
         }
-        loadedRow = null
-        openingRow = null
         loadedUri = null
         detachedDisplayPath = null
-    }
-
-    /** Row of [uri] remembered for the loaded or opening song, when [uris] is still the list it belongs to. */
-    private fun rememberedRow(uri: String): Int? {
-        /** Row of the loaded song, when known. */
-        val loaded = loadedRow
-        if (loaded != null && loaded.list === uris && loaded.uri == uri) {
-            return loaded.index
-        }
-        /** Row of the song opening behind it, when known. */
-        val opening = openingRow
-        if (opening != null && opening.list === uris && opening.uri == uri) {
-            return opening.index
-        }
-        return null
-    }
-
-    /** Load-order index of [uri] among the loaded and opening rows, when known. */
-    private fun loadedIndex(uri: String): Int {
-        /** Remembered row of the loaded song. */
-        val known = loadedRow
-        if (known != null && known.list === uris && known.uri == uri) {
-            return known.index
-        }
-        /** Where the list holds it, or -1. */
-        val found: Int = uris.indexOf(uri)
-        loadedRow = if (found >= 0) KnownRow(uris, uri, found) else null
-        return found
-    }
-
-    /** Load-order index of [uri] opening behind the loaded song, from its remembered row or by one search. */
-    private fun indexOfOpening(uri: String): Int {
-        /** Remembered row of the song opening behind the loaded one. */
-        val known = openingRow
-        if (known != null && known.list === uris && known.uri == uri) {
-            return known.index
-        }
-        /** Where the list holds it, or -1. */
-        val found: Int = uris.indexOf(uri)
-        openingRow = if (found >= 0) KnownRow(uris, uri, found) else null
-        return found
     }
 
     /**
@@ -811,7 +759,7 @@ class PlayerController(private val engine: AudioEngine) {
     private fun shownIndex(): Int? = if (openingUri == null) {
         queue.currentIndex()
     } else {
-        loadedUri?.let { uri -> loadedIndex(uri) }?.takeIf { index -> index >= 0 }
+        loadedUri?.let { uri -> uris.indexOf(uri) }?.takeIf { index -> index >= 0 }
     }
 
     /** Library address of the shown track, or null when none is or the list does not hold it. */
@@ -820,7 +768,7 @@ class PlayerController(private val engine: AudioEngine) {
     /** Puts the queue's cursor back on the track that goes on, which a track that never opened had left. */
     private fun returnToLoadedTrack() {
         /** Where the list holds the track that goes on, or -1 when it does not. */
-        val index: Int = loadedUri?.let { uri -> loadedIndex(uri) } ?: -1
+        val index: Int = loadedUri?.let { uri -> uris.indexOf(uri) } ?: -1
         if (index >= 0) {
             queue.playIndex(index)
         } else {
@@ -859,7 +807,6 @@ class PlayerController(private val engine: AudioEngine) {
     /** Gives up the track opening behind the shown one, which stays as it is. */
     private fun stayOnLoadedTrack() {
         openingUri = null
-        openingRow = null
         /** What was given up when the other track could no longer be withdrawn, or null when it was. */
         val left: LeftBehind? = engine.cancelOpening()
         returnToLoadedTrack()
@@ -998,7 +945,6 @@ class PlayerController(private val engine: AudioEngine) {
             // Forget the failed track as loaded, so Play loads it again instead of resuming the previous track.
             if (behind) {
                 openingUri = null
-                openingRow = null
                 returnToLoadedTrack()
             } else {
                 forgetLoadedTrack()
@@ -1018,24 +964,17 @@ class PlayerController(private val engine: AudioEngine) {
             }
             loadedUri = uri
             detachedDisplayPath = null
-            /** Row remembered for [uri] for the loaded or opening song, when one is. */
-            val known: KnownRow? = listOfNotNull(loadedRow, openingRow)
-                .firstOrNull { row -> row.list === uris && row.uri == uri }
-            /** Where the list holds the track that has taken over, or -1 when it does not. */
-            val index: Int = known?.index ?: uris.indexOf(uri)
-            loadedRow = if (index >= 0) KnownRow(uris, uri, index) else null
             // With nothing else opening, whatever the engine took is what sounds: a newer choice that failed left the
             // queue on the track before it.
             if (openingUri == uri || openingUri == null) {
                 openingUri = null
-                openingRow = null
                 endedWhileOpening = false
                 // A new list may have moved the cursor back to the track that went on meanwhile.
+                /** Where the list holds the track that has taken over, or -1 when it does not. */
+                val index: Int = uris.indexOf(uri)
                 if (index >= 0 && queue.currentIndex() != index) {
                     queue.playIndex(index)
                 }
-            } else if (openingRow?.uri == uri) {
-                openingRow = null
             }
             onTrackLoaded?.invoke(uri)
             refresh()
@@ -1257,8 +1196,7 @@ class PlayerController(private val engine: AudioEngine) {
             return
         }
         /** Where the new list holds it, or -1. */
-        val index: Int = indexOfUri(uri)
-        loadedRow = if (index >= 0) KnownRow(uris, uri, index) else null
+        val index: Int = uris.indexOf(uri)
         if (index >= 0) {
             queue.playIndex(index)
             detachedDisplayPath = null
@@ -1275,14 +1213,12 @@ class PlayerController(private val engine: AudioEngine) {
         /** Track still opening behind the loaded one. */
         val wanted: String = openingUri ?: return
         /** Where the new list holds it, or -1. */
-        val wantedIndex: Int = indexOfUri(wanted)
-        openingRow = if (wantedIndex >= 0) KnownRow(uris, wanted, wantedIndex) else null
+        val wantedIndex: Int = uris.indexOf(wanted)
         if (wantedIndex >= 0) {
             queue.playIndex(wantedIndex)
         } else {
             // It would take over with no row and no name, so it is given up and the named one goes on.
             openingUri = null
-            openingRow = null
             engine.cancelOpening()?.let { left -> takeBackLoadedTrack(left) }
             // An end of the loaded track that waited for this open is acted on now, not at a later one's failure.
             if (endedWhileOpening) {
@@ -1306,8 +1242,6 @@ class PlayerController(private val engine: AudioEngine) {
     private fun installParts(built: BuiltLibrary) {
         installedLists += 1
         libraryUnavailable = false
-        loadedRow = null
-        openingRow = null
         // The list's columns are what is known of each song's file; the playing song keeps its facts if it leaves.
         HeldTrackFacts.hold(this, (built.uris as? PackedUris)?.packed, playing = loadedUri)
         uris = built.uris
@@ -1503,7 +1437,7 @@ class PlayerController(private val engine: AudioEngine) {
         }
         forgetLoadedTrack()
         /** Load-order index of the saved track in the full library, or -1. */
-        val savedIndex: Int = session.selected?.let { uri -> indexOfUri(uri) } ?: -1
+        val savedIndex: Int = session.selected?.let { uris.indexOf(it) } ?: -1
         if (savedIndex >= 0) {
             // What:     `pendingSavedSelection = null` clears any older wait once this saved track restored.
             // Why:      one load resolves one saved selection; a stale wait must not restore another track later.
@@ -1596,7 +1530,7 @@ class PlayerController(private val engine: AudioEngine) {
         val looked: String? = uris.getOrNull(lookedAtRow())
         install()
         /** Where the new list holds it. */
-        val row: Int = looked?.let { uri -> indexOfUri(uri) } ?: -1
+        val row: Int = looked?.let { uri -> uris.indexOf(uri) } ?: -1
         if (row >= 0) {
             // A walk's first rows can all lie in one folder, which then is one page that the whole list splits.
             pageOfLibraryIndex(row)?.let { page -> selectPage(page) }
@@ -1810,15 +1744,12 @@ class PlayerController(private val engine: AudioEngine) {
         val newIndex: Int = when {
             playingUri == null -> -1
             playingUri == built.hintUri -> built.hintIndex
-            else -> indexOfUri(playingUri)
-        }
-        if (playingUri != null) {
-            loadedRow = if (newIndex >= 0) KnownRow(uris, playingUri, newIndex) else null
+            else -> uris.indexOf(playingUri)
         }
         // A folder change empties the selection while loading, which is the person's doing and not a removal.
         if (!isLoading && selectedUri != null && selectedPath != null) {
             /** Whether the new library still lists the selected track. */
-            val stillListed: Boolean = if (selectedUri == playingUri) newIndex >= 0 else indexOfUri(selectedUri) >= 0
+            val stillListed: Boolean = if (selectedUri == playingUri) newIndex >= 0 else selectedUri in uris
             if (!stillListed && !expectedRemovals.remove(selectedUri)) {
                 onSelectedTrackRemoved?.invoke(selectedPath, wasPlaying)
             }
@@ -1856,8 +1787,7 @@ class PlayerController(private val engine: AudioEngine) {
         // ```
         // The swap moved the cursor to the loaded track; the one asked for since stays asked for.
         /** Where the new list holds the track still opening, or -1 when none is or it is gone. */
-        val wantedIndex: Int = wantedUri?.let { uri -> indexOfUri(uri) } ?: -1
-        openingRow = if (wantedUri != null && wantedIndex >= 0) KnownRow(uris, wantedUri, wantedIndex) else null
+        val wantedIndex: Int = wantedUri?.let { uri -> uris.indexOf(uri) } ?: -1
         if (wantedIndex >= 0) {
             queue.playIndex(wantedIndex)
             if (openingUri == null) {
@@ -1923,7 +1853,7 @@ class PlayerController(private val engine: AudioEngine) {
         // const pendingIndex = pending.selected === null ? -1 : this.uris.indexOf(pending.selected);
         // ```
         /** Load-order index of the waiting saved track, or -1 while the library still lacks it. */
-        val pendingIndex: Int = pending.selected?.let { uri -> indexOfUri(uri) } ?: -1
+        val pendingIndex: Int = pending.selected?.let { uri -> uris.indexOf(uri) } ?: -1
         if (pendingIndex < 0) {
             return false
         }
@@ -2081,7 +2011,7 @@ class PlayerController(private val engine: AudioEngine) {
         // const index = session.selected === null ? -1 : this.uris.indexOf(session.selected);
         // ```
         /** Load-order index of the saved track in the library, or -1 when absent. */
-        val index: Int = session.selected?.let { uri -> indexOfUri(uri) } ?: -1
+        val index: Int = session.selected?.let { uri -> uris.indexOf(uri) } ?: -1
         if (index < 0) {
             // What:     `pendingSavedSelection = if (session.selected != null) session else null` remembers an opened
             //           saved track the current library lacks, waiting for the unseen folder walk to find it.
@@ -2179,7 +2109,7 @@ class PlayerController(private val engine: AudioEngine) {
         // const index: number = this.uris.indexOf(uri);
         // ```
         /** Load-order index of [uri] in the library now, or -1 when the library does not hold it. */
-        val index: Int = indexOfUri(uri)
+        val index: Int = uris.indexOf(uri)
         // What:     `if (index >= 0) { queue.playIndex(index) }` selects the saved track in the queue only when the
         //           library lists it, because `playIndex` takes a load-order index and nothing else.
         // Why:      Selecting the track is what makes the row current, switches the page to its folder and lets the
@@ -2223,7 +2153,6 @@ class PlayerController(private val engine: AudioEngine) {
             displayPath = if (index >= 0) null else shownPath,
             savedGain = savedGain,
             keeps = false,
-            indexInList = index,
         )
         // What:     `if (positionSecs > 0.0) { engine.seekTo(positionSecs) }` asks the engine for the saved second only
         //           when it is past the start; `>` compares two `Double` values.
@@ -2875,7 +2804,7 @@ class PlayerController(private val engine: AudioEngine) {
     private fun pageOfLibraryIndex(index: Int): Int? = pageLookup.getOrNull(index)?.takeIf { page -> page >= 0 }
 
     /** Returns the load-order index of the track with [uri], or -1 when the library does not hold it; one scan. */
-    fun indexOfUri(uri: String): Int = rememberedRow(uri) ?: uris.indexOf(uri)
+    fun indexOfUri(uri: String): Int = uris.indexOf(uri)
 
     /** Returns the track at a load-order index with its display path as the pages show it, or null past the end. */
     fun trackAt(index: Int): Track? {
@@ -3345,15 +3274,12 @@ class PlayerController(private val engine: AudioEngine) {
         // ```ts
         // this.loadTrackUri(this.uris[index], play, origin, continuesWalk, savedGain);
         // ```
-        /** Address of the track at [index]. */
-        val uri: String = uris[index]
         loadTrackUri(
-            uri = uri,
+            uri = uris[index],
             play = play,
             origin = origin,
             continuesWalk = continuesWalk,
             savedGain = savedGain,
-            indexInList = index,
         )
     }
 
@@ -3383,7 +3309,6 @@ class PlayerController(private val engine: AudioEngine) {
         displayPath: String? = null,
         savedGain: Float? = null,
         keeps: Boolean = true,
-        indexInList: Int = -1,
     ) {
         if (!continuesWalk) {
             unplayableWalk.reset()
@@ -3398,17 +3323,14 @@ class PlayerController(private val engine: AudioEngine) {
         if (keeps && loadedUri != null && engine.keepsCurrentWhileOpening()) {
             // A held track stays held until the new one has taken over; a failed open leaves it as it was.
             openingUri = uri
-            openingRow = if (indexInList >= 0) KnownRow(uris, uri, indexInList) else null
             engine.loadBehindCurrent(uri, play = play, savedSessionGain = savedGain)
             return
         }
         openingUri = null
-        openingRow = null
         endedWhileOpening = false
         heldForVolume = null
         reloading = null
         loadedUri = uri
-        loadedRow = if (indexInList >= 0) KnownRow(uris, uri, indexInList) else null
         // What:     `detachedDisplayPath = displayPath` stores the name to show, or null for a track the library lists.
         // Why:      The media session names the loaded track from this field while the queue has no current track, so
         //           every load either sets the name it was given or clears the one a resume left.
@@ -3484,7 +3406,6 @@ class PlayerController(private val engine: AudioEngine) {
         if (!mayTryAnother || timedOut) {
             if (behind) {
                 openingUri = null
-                openingRow = null
                 returnToLoadedTrack()
                 refresh()
                 return
@@ -3511,7 +3432,6 @@ class PlayerController(private val engine: AudioEngine) {
             if (first == null) {
                 if (behind) {
                     openingUri = null
-                    openingRow = null
                     returnToLoadedTrack()
                 }
                 refresh()
@@ -3893,7 +3813,7 @@ class PlayerController(private val engine: AudioEngine) {
             currentIndex = shown,
             // Behind a track that goes on, or with nothing heard at all.
             openingIndex = (openingUri ?: loadedUri?.takeIf { engine.opensFromSilence() })
-                ?.let { uri -> if (openingUri == uri) indexOfOpening(uri) else loadedIndex(uri) }
+                ?.let { uri -> uris.indexOf(uri) }
                 ?.takeIf { index -> index >= 0 },
             // What:     `playingPageIndex` and `playingItems` pass the playing track's own folder by name.
             // Why:      The deck names the playing track even when its folder is not the one on screen.
@@ -4081,3 +4001,4 @@ private data class TrackHeldForVolume(
     /** Whether the person pressed Play while it waited. */
     val asked: Boolean = false,
 )
+bash-output-filter: output passed the filter's 120000-byte bound, forwarding 76892 bytes after it unfiltered

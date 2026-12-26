@@ -75,7 +75,7 @@ internal class LevelsOfPackedList(val list: PackedTracks) {
         while (at < byHash.size && byHash[at] shr HASH_SHIFT == first shr HASH_SHIFT) {
             /** The row's position. */
             val position: Int = byHash[at].toInt()
-            list.countComparedRow()
+            list.comparedRow()
             if (list.uriAt(position) == uri) {
                 return position
             }

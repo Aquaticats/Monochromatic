@@ -62,29 +62,19 @@ internal class PackedTracks(
     /** How many tracks the list holds. */
     override val size: Int get() = order.size
 
-    /** The address index, made when first asked for, which reads every row. */
-    private val addressIndex: Lazy<LevelsOfPackedList> = lazy { LevelsOfPackedList(this) }
+    /** [byAddress], made when first asked for; a test asks whether it stands already. */
+    val addressIndex: Lazy<LevelsOfPackedList> = lazy { LevelsOfPackedList(this) }
 
     /**
      * This list's one way to find the row of any address without going through all of them; see
-     * [LevelsOfPackedList]. Made when first asked for, which reads every row, and kept as long as the list.
+     * [LevelsOfPackedList]. Making it reads every row, so whoever builds a library asks for it on its own thread
+     * and a lookup on the main thread finds it made. It is kept as long as the list.
      */
     val byAddress: LevelsOfPackedList get() = addressIndex.value
 
-    /** Builds the address index now, on the calling thread, so that a lookup on another thread finds it ready. */
-    fun prepareAddressIndex(): LevelsOfPackedList = byAddress
-
-    /** Whether the address index was built already. */
-    fun hasAddressIndex(): Boolean = addressIndex.isInitialized()
-
     /** Notes one compared row, when a test asked for counting. */
-    internal fun countComparedRow() {
+    fun comparedRow() {
         comparisons?.rowCompared()
-    }
-
-    /** Notes one compared row, when a test asked for counting. */
-    private fun comparedRow() {
-        countComparedRow()
     }
 
     /** The record of the row at [index]; two new strings and one object at each call. */
@@ -230,7 +220,7 @@ internal class PackedTracks(
 
     /**
      * The position of the track with this address, or -1. An address made from its path is found by binary search;
-     * any other is found through the list's address index, so no lookup walks over every row.
+     * any other is found through [byAddress], so no lookup walks over every row.
      */
     fun positionOfUri(uri: String): Int = byAddress.positionOf(uri)
 

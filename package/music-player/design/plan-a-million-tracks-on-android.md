@@ -1665,20 +1665,15 @@ Seen in the same trial and not good yet:
   about four walks over all rows on the main thread for one tap,
   and the lookup of the opening song in `refresh` did the same.
   **Written by Claude**:
-  `positionOfUri` now asks the list's hash index of the other addresses,
-  which `MusicFolderKnownLevels` builds on its taking-up thread when a list is adopted,
-  and the controller remembers the rows of the loaded and opening songs for the list they belong to,
-  so a tap,
-  a saved session and the media session's state compare no rows
-  and build no index on the main thread.
+  `positionOfUri` now asks the list's own index of those addresses (`PackedTracks.byAddress`),
+  and `buildLibrary` makes it on the thread that builds the library,
+  so the main thread neither walks the rows nor makes the index.
   On the host JVM at 100,000 songs (`PackedTracksAddressLookupTest`),
-  tap,
-  session and media state compared 200,032,
-  300,048 and 200,032 rows on a numbered list
-  and 35,
-  54 and 36 rows on a path list before;
-  they compare 0,
-  0 and 0 rows on both lists now.
-  Building the address index costs 8 bytes a numbered song and no bytes a path song,
+  a tap,
+  a saved session and the media session's state compared 200,032,
+  300,048 and 200,032 rows of a numbered list before;
+  the test now holds each to a few path searches at either size.
+  The index costs 8 bytes a numbered song and no bytes a path song,
+  which the levels of the music folder ask for anyway,
   and about 171 to 575 ns a song on the rented machine.
   Not measured in the app yet.

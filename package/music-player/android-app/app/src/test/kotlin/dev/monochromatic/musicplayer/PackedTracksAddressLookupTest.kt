@@ -5,6 +5,7 @@ package dev.monochromatic.musicplayer
 
 import android.net.Uri
 import android.provider.DocumentsContract
+import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.buildLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,8 +34,8 @@ private const val FORMS: Int = 4
  */
 private val PATH_SEARCH_ROWS: Int = Int.SIZE_BITS - LARGE.countLeadingZeroBits() + 1
 
-/** Rows one controller action during an opening may compare, less than one path search. */
-private val FEW_ROWS: Int = PATH_SEARCH_ROWS / 2
+/** Rows one controller action during an opening may compare: a few lookups, each at most one path search. */
+private val FEW_ROWS: Int = PATH_SEARCH_ROWS * 4
 
 /** Rows compared by a tap, by saving the session and by the media session's state during the opening. */
 private data class ActionCounts(val tap: Int, val session: Int, val media: Int)
@@ -108,7 +109,9 @@ class PackedTracksAddressLookupTest {
         val list: PackedTracks = packed(count, uriOf, comparisons)
         val engine = HeldOpenEngine()
         val controller = PlayerController(engine)
-        controller.openBuilt(buildLibrary(LibraryRows(list)), feedSearch = false)
+        val built: BuiltLibrary = buildLibrary(LibraryRows(list))
+        assertTrue("whoever builds the library makes the index", list.addressIndex.isInitialized())
+        controller.openBuilt(built, feedSearch = false)
         controller.playIndex(0)
         val loaded: String = list.uriAt(0)
         assertEquals(loaded, controller.loadedUriSnapshot())
@@ -126,7 +129,6 @@ class PackedTracksAddressLookupTest {
         val media: Int = comparisons.count
         val current: Int = snapshot.currentIndex ?: error("no current timeline row")
         assertEquals(loaded, snapshot.items[current].uri)
-        assertTrue("the actions built no address index", !list.hasAddressIndex())
         return ActionCounts(tap = tap, session = saving, media = media)
     }
 
@@ -254,7 +256,7 @@ class PackedTracksAddressLookupTest {
             val list: PackedTracks = packed(LARGE, form.second)
             val before: Long = liveHeapBytes()
             val started: Long = System.nanoTime()
-            list.prepareAddressIndex()
+            list.byAddress
             val elapsed: Long = System.nanoTime() - started
             val after: Long = liveHeapBytes()
             val bytesPerSong: Long = (after - before) / LARGE
@@ -262,7 +264,6 @@ class PackedTracksAddressLookupTest {
                 "address index build, ${form.first}, $LARGE songs: ${elapsed / LARGE} ns a song, " +
                     "${elapsed / 1_000_000} ms in all, $bytesPerSong bytes a song",
             )
-            assertTrue("${form.first}: the address index stands", list.hasAddressIndex())
             val expected: Long = (Long.SIZE_BITS / Byte.SIZE_BITS).toLong()
             assertTrue("${form.first}: address index took $bytesPerSong bytes a song", bytesPerSong <= expected)
         }
