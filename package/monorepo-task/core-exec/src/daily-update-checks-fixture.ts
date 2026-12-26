@@ -86,6 +86,7 @@ export function emptyWorld(options: FixtureOptions,): FixtureWorld {
       },),),
     commits: [],
     notifications: [],
+    logs: [],
     ghCalls: [],
     apiCalls: [],
     pending: options.pending ?? [],

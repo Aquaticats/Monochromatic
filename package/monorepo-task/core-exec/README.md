@@ -883,13 +883,24 @@ usually the night before's.
   and the notification says so.
   A package a job had no time left to start is asked of the next push;
   a package whose build cannot run on GitHub's runner is never reported.
+- Before an issue opens or a comment is added to an open one,
+  the newest finished run with a record of the same check is asked whether the package is still red.
+  A passing record there means no issue and no comment,
+  and the journal names the package,
+  the run that found it red and the run that passed it.
+  No later record,
+  or one that cannot be read,
+  counts as still red.
+- An open issue with the update's own report marker is closed with a comment naming the newest passing run,
+  asking only the check the marker names.
 - What waits is in `.cache/chromapm-daily-update-github-checks.json`,
   written by renaming a fresh file into place after the issues are published or kept.
   When it is missing,
   nothing waits;
   when it cannot be read,
   the run tells the owner and judges nothing of what it held.
-  A night with nothing waiting reads nothing from GitHub.
+  A night with nothing waiting reads the open reports with one `gh issue list` call,
+  and asks the push runs only when a waiting entry or an open report needs a record.
 - Each issue is opened through `gh` in this repository,
   labeled `needs-triage` (`doc/agent/triage-labels.md`).
   It names the update commits,

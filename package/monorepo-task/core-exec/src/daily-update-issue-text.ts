@@ -5,7 +5,10 @@
  @module
  */
 
-import { PUSH_CHECKS_WORKFLOW, } from './daily-update-github-checks.ts';
+import {
+  GITHUB_CHECK_IDS,
+  PUSH_CHECKS_WORKFLOW,
+} from './daily-update-github-checks.ts';
 import type {
   GithubCheckId,
   LockMove,
@@ -91,6 +94,76 @@ export function issueMarker({
   readonly cause: string;
 },): string {
   return `<!-- toolchain-daily-update package=${packageDirectory} task=${task} cause=${cause} -->`;
+}
+
+/**
+ What the hidden marker of a report issue names.
+ */
+export type ReportMarker = {
+  /**
+   Repository-relative package folder.
+   */
+  readonly package: string;
+  /**
+   The check the report is for.
+   */
+  readonly check: GithubCheckId;
+};
+
+/**
+ The start of the marker of a report issue the update opened for a red package.
+ */
+const REPORT_MARKER_START = '<!-- toolchain-daily-update package=';
+
+/**
+ The marker of a report issue, which is the update's own and names one package and one check.
+ */
+const REPORT_MARKER_PATTERN = /^<!-- toolchain-daily-update package=(\S+) task=(\S+) cause=red-on-github -->$/;
+
+/**
+ Reads the update's report marker out of an issue body.
+
+ @param body - the issue body
+
+ @returns the package and check the marker names, absent when no report marker is there or its check is not one the update reads
+
+ @example
+ ```ts
+ reportMarkerOf('body\n<!-- toolchain-daily-update package=package/a/b task=rust-lint cause=red-on-github -->');
+ ```
+ */
+export function reportMarkerOf(body: string,): ReportMarker | undefined {
+  /**
+   Where the report marker begins.
+   */
+  const start = body.indexOf(REPORT_MARKER_START,);
+  if (start < 0)
+    return undefined;
+  /**
+   Where that marker ends, when it does.
+   */
+  const end = body.indexOf(' -->', start + REPORT_MARKER_START.length,);
+  if (end < 0)
+    return undefined;
+  /**
+   The matched marker fields.
+   */
+  const match = REPORT_MARKER_PATTERN.exec(body.slice(
+    start,
+    end + 4,
+  ),);
+  if (match === null)
+    return undefined;
+  /**
+   The package folder and the check the marker names.
+   */
+  const [, packageDirectory, task,] = match;
+  if ((packageDirectory === undefined) || (task === undefined) || (!(GITHUB_CHECK_IDS as readonly string[]).includes(task,)))
+    return undefined;
+  return {
+    package: packageDirectory,
+    check: task as GithubCheckId,
+  };
 }
 
 /**

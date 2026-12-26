@@ -41,6 +41,28 @@ export type Broken = RedPackage & {
 };
 
 /**
+ One package a run found red that a newer record passed.
+ */
+export type PassedLater = {
+  /**
+   The check.
+   */
+  readonly check: GithubCheckId;
+  /**
+   The package folder.
+   */
+  readonly package: string;
+  /**
+   The run that found it red.
+   */
+  readonly foundRun: PushCheckRun;
+  /**
+   The newer run whose record passed it.
+   */
+  readonly passedRun: PushCheckRun;
+};
+
+/**
  What judging one waiting entry came to.
  */
 export type Judged = {
@@ -49,9 +71,13 @@ export type Judged = {
    */
   readonly waiting: Waiting;
   /**
-   The packages that turned red.
+   The packages that turned red and are still red in the newest record.
    */
   readonly broken: readonly Broken[];
+  /**
+   The packages found red earlier that a newer record passed.
+   */
+  readonly passedLater: readonly PassedLater[];
   /**
    What still waits, absent when the entry is settled.
    */
@@ -62,6 +88,100 @@ export type Judged = {
  Reads the records of one run, at most once for the whole report.
  */
 export type RecordsOfRun = (run: PushCheckRun,) => Promise<ReadonlyMap<GithubCheckId, CheckRecord>>;
+
+/**
+ What asking the newest finished run that holds a record of one check came to.
+ */
+export type NewestRecord =
+  | {
+    readonly kind: 'record';
+    readonly run: PushCheckRun;
+    readonly record: CheckRecord
+  }
+  | { readonly kind: 'none'; }
+  | { readonly kind: 'unreadable'; };
+
+/**
+ Asks the newest finished run that holds a record of one check, optionally only among runs newer than one run.
+
+ A run whose records cannot be read answers unreadable, and a run list without a record answers none; both count as still
+ red for a package. Only the newest runs the store reads are asked, so an old record past that window is not looked for.
+
+ @param check - the check
+
+ @param runs - the push runs, newest first
+
+ @param recordsOf - reads one run's records
+
+ @param after - skip this run and every older one
+
+ @param problems - where a read failure is told to the owner
+
+ @returns the record, none, or unreadable
+
+ @example
+ ```ts
+ const newest = await newestRecordOf({ check: 'rust-lint', runs: [], recordsOf, problems: [], },);
+ ```
+ */
+export async function newestRecordOf({
+  check,
+  runs,
+  recordsOf,
+  after,
+  problems,
+}: {
+  readonly check: GithubCheckId;
+  readonly runs: readonly PushCheckRun[];
+  readonly recordsOf: RecordsOfRun;
+  readonly after?: PushCheckRun;
+  readonly problems: string[];
+},): Promise<NewestRecord> {
+  /**
+   Where the run to start after stands in the list, absent when no run is skipped or it is not listed.
+   */
+  const at = after === undefined ? 0 : runs.findIndex(function isAfter(run: PushCheckRun,): boolean {
+    return run.id === after.id;
+  },);
+  /**
+   The runs whose records can answer, newest first.
+   */
+  const candidates = after === undefined
+    ? runs
+    : at < 0 ? [] : runs.slice(
+      0,
+      at,
+    );
+  for (const run of candidates.slice(
+    0,
+    RUNS_READ_LIMIT,
+  )) {
+    /**
+     What the run recorded.
+     */
+    let records: ReadonlyMap<GithubCheckId, CheckRecord>;
+    try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the runs are asked newest first and the first record answers.
+      records = await recordsOf(run,);
+    }
+    catch (error) {
+      problems.push(`GitHub's ${check} result of run ${String(run.id,)} could not be read, so the package counts as still red: ${String(error,)}`,);
+      return { kind: 'unreadable', };
+    }
+    /**
+     What the run says of the check.
+     */
+    const record = records.get(check,);
+    // A carried record names no result of its own run, so it says nothing of the packages at that head.
+    if ((record !== undefined) && record.own)
+      return {
+        kind: 'record',
+        run,
+        record,
+      };
+  }
+  return { kind: 'none', };
+}
 
 /**
  The newest push before the update that holds a record of the check, looked for in as many runs as the push checks' own
@@ -235,9 +355,13 @@ async function judgeOverRuns({
     passedCommit: waiting.passedCommit ?? before,
   };
   /**
-   The packages that turned red.
+   The packages that are still red.
    */
   const broken: Broken[] = [];
+  /**
+   The packages a newer record passed.
+   */
+  const passedLater: PassedLater[] = [];
   /**
    The pushes that hold the update's commits, newest first.
    */
@@ -273,6 +397,7 @@ async function judgeOverRuns({
         return {
           waiting,
           broken: [],
+          passedLater: [],
         };
       }
       walk.passedCommit = baseline.commit;
@@ -302,6 +427,13 @@ async function judgeOverRuns({
      The packages this push's job had no time left to start.
      */
     const unstarted: string[] = [];
+    /**
+     The packages this push's job found red, before asking whether a newer record passed them.
+     */
+    const foundRed: {
+      readonly package: string;
+      readonly lines: readonly string[]
+    }[] = [];
     for (const folder of redHere) {
       /**
        What the log says of the package.
@@ -313,12 +445,39 @@ async function judgeOverRuns({
       if (said.outOfTime)
         unstarted.push(folder,);
       else if (!said.cannotBuild) {
+        foundRed.push({
+          package: folder,
+          lines: said.lines,
+        },);
+      }
+    }
+    if (foundRed.length > 0) {
+      /**
+       What the newest finished run newer than this one recorded for the check.
+       */
+      const newest = await newestRecordOf({
+        check,
+        runs,
+        recordsOf,
+        after: run,
+        problems,
+      },);
+      for (const one of foundRed) {
+        if ((newest.kind === 'record') && (!newest.record.red.includes(one.package,))) {
+          passedLater.push({
+            check,
+            package: one.package,
+            foundRun: run,
+            passedRun: newest.run,
+          },);
+          continue;
+        }
         broken.push({
           check,
-          package: folder,
+          package: one.package,
           passedCommit: walk.passedCommit,
           commit: run.headSha,
-          lines: said.lines,
+          lines: one.lines,
         },);
       }
     }
@@ -330,6 +489,7 @@ async function judgeOverRuns({
     return {
       waiting,
       broken,
+      passedLater,
       remaining: waiting,
     };
   }
@@ -339,10 +499,12 @@ async function judgeOverRuns({
     ? {
       waiting,
       broken,
+      passedLater,
     }
     : {
       waiting,
       broken,
+      passedLater,
       remaining: {
         check,
         before,
@@ -400,6 +562,7 @@ export async function judgeWaiting({
     return {
       waiting,
       broken: [],
+      passedLater: [],
       remaining: waiting,
     };
   }
