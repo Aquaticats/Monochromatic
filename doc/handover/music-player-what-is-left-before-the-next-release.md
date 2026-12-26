@@ -8,32 +8,21 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 needs a new run
+## Release 0.2.0 is running
 
-Three runs published nothing:
-[51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737)
-and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945)
-met the faults in [the release runbook](../runbook/release-the-music-player.md),
-"Failure modes a previous run met",
-which are mended.
-In [51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706)
-everything was green but the Mac file,
-for which GitHub had no machine in three tries;
-it was stopped at 06:25.
-The owner wants no Mac of GitHub's for the player's releases any more
+Run [51948335447](https://github.com/Aquaticats/Monochromatic/actions/runs/51948335447),
+started from main at 07:33 on 2026-12-26 (**Written by Claude**).
+Before it publishes,
+two looks can still stop it with `gh run cancel`:
+Clippy for the player's Windows code,
+and pictures of the Mac window,
+which is built with a newer Apple SDK now.
+
+The runs before it published nothing;
+what stopped them is in [the release runbook](../runbook/release-the-music-player.md),
+"Failure modes a previous run met".
+The Mac file comes from a Namespace machine
 ([D186](../../package/music-player/design/decisions.md)).
-
-The next run is started from main,
-by one dispatch,
-as soon as:
-
-- the trial on `ci/music-player-the-mac-file-of-a-release-comes-from-a-namespace-machine`
-  has built the Mac file on a Namespace machine with a green test suite,
-  and its change of the runner is on main;
-- `package/music-player/changelog/0.2.0.md` names what came to main since 05:30.
-
-A change that is ready by then comes along;
-none is waited for.
 
 When the run has ended:
 
@@ -75,8 +64,18 @@ each on its own branch:
 
 - The release times the new version against the last one,
   `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
-- Why Windows refuses to eject a stick while its songs are measured,
+- Windows refuses a first ejection while songs are measured,
+  because a look at a file's size and date was not counted as open:
+  the mend is written,
+  its proof is being made,
   `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
+- How the Mac window looks and works when built with the newer Apple SDK,
+  `ci/music-player-the-mac-window-built-with-the-newer-apple-sdk`.
+- How long the long release builds take on bigger Namespace machines,
+  a proposal for the owner,
+  `ci/music-player-the-long-release-builds-on-bigger-namespace-machines`.
+- Clippy for the player's Windows code in the push checks,
+  `fix/music-player-desktop-app-clippy-for-windows`.
 
 ## On the owner's phone
 
