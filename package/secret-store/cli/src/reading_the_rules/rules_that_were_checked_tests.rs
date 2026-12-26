@@ -240,3 +240,66 @@ fn a_site_gets_only_its_own_secrets() {
         assert_eq!(names, expected, "{site}");
     }
 }
+
+/// The names of the secrets that count in a folder,
+/// in the order in which they do.
+fn names_in(
+    rules: &Rules,
+    folder: &str,
+) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for secret in rules.in_folder(folder) {
+        names.push(secret.name.as_text().to_owned());
+    }
+    return names;
+}
+
+/// A folder counts with everything in it and with nothing beside it.
+/// The rule for the folder furthest in comes first,
+/// and one without folders last.
+#[test]
+fn a_rule_can_be_for_folders() {
+    let source: &str = r#"{ "secrets": {
+      "EVERYWHERE": {},
+      "WORK": { "inFolders": ["~/work"], "alsoCalled": ["KEY"] },
+      "CUSTOMER": { "inFolders": ["~/work/customer-[a-z]+", "/srv/customer"], "alsoCalled": ["KEY"] }
+    } }"#;
+    let rules = Rules::read(source, "/home/you").expect("has no mistakes");
+    assert!(rules.depend_on_the_folder());
+    for (folder, expected) in [
+        ("/home/you", vec!["EVERYWHERE"]),
+        ("/home/you/work", vec!["WORK", "EVERYWHERE"]),
+        ("/home/you/work/other/deep", vec!["WORK", "EVERYWHERE"]),
+        ("/home/you/work-too", vec!["EVERYWHERE"]),
+        (
+            "/home/you/work/customer-a/src",
+            vec!["CUSTOMER", "WORK", "EVERYWHERE"],
+        ),
+        ("/srv/customer", vec!["CUSTOMER", "EVERYWHERE"]),
+        ("", vec!["EVERYWHERE"]),
+    ] {
+        assert_eq!(names_in(&rules, folder), expected, "{folder}");
+    }
+    let without = Rules::read(r#"{ "secrets": { "A": {} } }"#, "/home/you").expect("reads");
+    assert!(!without.depend_on_the_folder());
+}
+
+/// Two secrets share a variable only when the folder decides between them.
+#[test]
+fn a_shared_variable_needs_folders() {
+    has_one_mistake(
+        r#"{ "secrets": { "A": { "alsoCalled": ["KEY"] }, "B": { "alsoCalled": ["KEY"], "inFolders": ["~/b"] } } }"#,
+        "secrets.B",
+        "only if both have inFolders",
+    );
+    has_one_mistake(
+        r#"{ "secrets": { "A": { "inFolders": ["~/a"] }, "A": { "inFolders": ["~/b"] } } }"#,
+        "secrets.A",
+        "already taken by A",
+    );
+    has_one_mistake(
+        r#"{ "secrets": { "A": { "inFolders": ["work"] } } }"#,
+        "secrets.A.inFolders[0]",
+        "full path",
+    );
+}

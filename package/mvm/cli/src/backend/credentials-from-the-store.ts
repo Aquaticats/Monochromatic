@@ -41,9 +41,12 @@ export const CREDENTIAL_NAMES_BY_BACKEND: Readonly<Record<BackendKind, readonly 
   'gcloud-run': [],
   aws: [],
   hetzner: ['HCLOUD_TOKEN',],
+  'hyper-v': [],
   libvirt: [],
   [AUTO_BACKEND_KIND]: [],
   podman: [],
+  utm: [],
+  'windows-sandbox': [],
   ovh: [
     'OVH_ENDPOINT',
     'OVH_APPLICATION_KEY',

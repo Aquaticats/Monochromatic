@@ -872,7 +872,7 @@ await describe({
       name: 'its concurrency',
       children: [
         it({
-          name: 'runs one whole run at a time per event and ref with one newer waiting, each run started by hand on its own, and keeps cancellation from stopping a running run so every job it selected finishes',
+          name: 'runs one whole run at a time per event and ref with one newer waiting, each run started by hand on its own, and ends a running run only for a newer commit of its pull request',
           fn: async () => {
             /**
              Where the workflow's own concurrency key stands.
@@ -886,7 +886,9 @@ await describe({
               lines: LINES,
               keyAt,
             },);
-            expect(valueOfKey({ lines: concurrency, key: 'cancel-in-progress', },),).toBe('false',);
+            // A push run finishes every job it selected, because the next one starts from its records. A run of a pull request
+            // leaves no record, and the next one looks at the whole request again.
+            expect(valueOfKey({ lines: concurrency, key: 'cancel-in-progress', },),).toBe(`\${{ github.event_name == 'pull_request' }}`,);
             /**
              The group, one per event and ref, and one per run started by hand.
              */

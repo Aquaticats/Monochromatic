@@ -173,6 +173,11 @@ impl Rule for MirrorRule {
         return "mirror";
     }
 
+    /// Writes each copied file whole.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// What:
     ///  Copy every source file,
     /// remove every target entry the source lacks.
@@ -208,8 +213,23 @@ impl Rule for MirrorRule {
             if let Some(bits) = mode {
                 mode = Some(bits & 0o777);
             }
+            // What:
+            //  `plan.outputs.push(target_path.clone())` appends a copy of the copied file's target path to
+            //  the plan's output list. `target_path` is an OWNED `String` (sibling: borrowed `&str`);
+            //  `.clone()` allocates a second `String` with the same bytes because the change below moves
+            //  it; `push` adds it to the end of the `Vec<String>`.
+            // Why:
+            //  `outputs` lists every file a mirror generates, whether or not the target file exists yet.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const targetPath = `${self.to}/${file}`;
+            // plan.outputs.push(targetPath);
+            // ```
+            let target_path = format!("{}/{file}", self.to);
+            plan.outputs.push(target_path.clone());
             plan.changes.push(Change::Write {
-                path: format!("{}/{file}", self.to),
+                path: target_path,
                 content,
                 mode,
             });

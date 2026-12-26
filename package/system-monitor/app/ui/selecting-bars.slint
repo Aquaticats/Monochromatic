@@ -1,0 +1,80 @@
+import { Button } from "std-widgets.slint";
+import { Arranging } from "arranging.slint";
+import { Theme } from "theme.slint";
+
+// The two bars of selecting by clicking each graph. As in Dolphin, the one at the top says that it is on and ends it, and
+// the one at the bottom holds what can be done with the selected graphs.
+component Bar inherits Rectangle {
+    background: Theme.raised;
+    height: 40px;
+}
+
+component BarText inherits Text {
+    color: Theme.text;
+    font-size: 13px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component TopBar inherits Bar {
+    HorizontalLayout {
+        padding: 5px;
+        padding-left: Theme.text-start;
+        spacing: 12px;
+        BarText {
+            text: "Click graphs to select them or take them out again.";
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: "Done";
+            accessible-label: "Stop selecting";
+            clicked => { Arranging.switch-selecting(); }
+        }
+    }
+}
+
+export component BottomBar inherits Bar {
+    // Opens the menu above the button at this place in the window.
+    callback open-menu(x: length, y: length);
+
+    HorizontalLayout {
+        padding: 5px;
+        padding-left: Theme.text-start;
+        spacing: 6px;
+        BarText {
+            text: Arranging.choices.count == 0 ? "None selected"
+                : Arranging.choices.count + " selected"
+                + (Arranging.choices.count > 1 && Arranging.choices.why-not-merge != "" ? ": " + Arranging.choices.why-not-merge : "");
+            horizontal-stretch: 1;
+        }
+        Button {
+            text: "Merge";
+            enabled: Arranging.choices.why-not-merge == "";
+            clicked => { Arranging.merge(); }
+        }
+        if root.width > 420px: Button {
+            text: "Un-merge";
+            enabled: Arranging.choices.pieces > 0;
+            clicked => { Arranging.un-merge(); }
+        }
+        if root.width > 500px: Button {
+            text: Arranging.choices.is-stacked ? "Unstack" : "Stack";
+            enabled: Arranging.choices.why-not-stack == "";
+            clicked => { Arranging.stack(!Arranging.choices.is-stacked); }
+        }
+        if root.width > 590px: Button {
+            text: "Duplicate";
+            enabled: Arranging.choices.count > 0;
+            clicked => { Arranging.duplicate(); }
+        }
+        if root.width > 670px: Button {
+            text: Arranging.choices.count > 0 && Arranging.choices.count == Arranging.choices.spare ? "Remove" : "Hide";
+            enabled: Arranging.choices.count > 0;
+            clicked => { Arranging.put-away(); }
+        }
+        more := Button {
+            text: "More…";
+            clicked => { root.open-menu(more.absolute-position.x, more.absolute-position.y); }
+        }
+    }
+}

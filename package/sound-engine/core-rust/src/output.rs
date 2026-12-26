@@ -123,6 +123,21 @@ pub trait SoundOutput: Send {
     fn take_pulled_out(&mut self) -> bool {
         return false;
     }
+
+    /// What:
+    ///     A check that answers whether the device this output played on was pulled out since the loss,
+    ///     run once more right before the next output opens.
+    /// Why:
+    ///     Windows can report a moved default before it reports the old device gone;
+    ///     asking again after the settling time tells a pulled headset from a move the person chose.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// oldOutputGoneCheck(): (() => boolean) | undefined; // none when the backend cannot say
+    /// ```
+    fn old_output_gone_check(&self) -> Option<Box<dyn Fn() -> bool + Send>> {
+        return None;
+    }
 }
 
 /// Opens an output on whichever device the system plays to now;

@@ -20,8 +20,10 @@ private const val SONGS: Int = 100_000
 /**
  * The most live heap one song may take after a device listing: 100 bytes were counted, and the rest is room for a
  * computer that counts higher. With a map keyed by address holding an entry for every song it took more.
+ * One more number a song finds its address without going through the list (`LevelsOfPackedList`); the levels of the
+ * music folder ask for the same one, so it is not held twice.
  */
-private const val DEVICE_BYTES_PER_SONG_CEILING: Long = 115L
+private const val DEVICE_BYTES_PER_SONG_CEILING: Long = 115L + Long.SIZE_BYTES
 
 /**
  * The same for a folder listed from the media index: 99 bytes were counted. Its addresses are longer, and none is

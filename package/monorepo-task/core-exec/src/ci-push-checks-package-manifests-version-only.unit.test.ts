@@ -226,6 +226,61 @@ await describe({
           },
         },),
         it({
+          name: 'reads both ends of every changed manifest in one batch when the plan supplies a many-file reader',
+          fn: async () => {
+            /**
+             Each commit the batch reader was asked for.
+             */
+            const asked: string[] = [];
+            /**
+             The batch texts by commit and path.
+             */
+            const texts: Record<string, Record<string, string>> = {
+              [RECORDED]: {
+                'package/a/only/package.json': manifestOf({
+                  version: '1.0.0',
+                  other: 'same',
+                }),
+                'package/a/real/package.json': manifestOf({
+                  version: '1.0.0',
+                  other: 'before',
+                }),
+              },
+              [HEAD]: {
+                'package/a/only/package.json': manifestOf({
+                  version: '1.0.1',
+                  other: 'same',
+                }),
+                'package/a/real/package.json': manifestOf({
+                  version: '1.0.1',
+                  other: 'after',
+                }),
+              },
+            };
+            async function textAt(): Promise<string> {
+              throw new Error('a batch reader was supplied, so no single-file read may run',);
+            }
+            async function textsAt({ commit, paths, }: { readonly commit: string; readonly paths: readonly string[]; },): Promise<ReadonlyMap<string, string>> {
+              asked.push(commit,);
+              const at = texts[commit] ?? {};
+              return new Map(paths.filter((path) => path in at).map((path) => [
+                path,
+                at[path] ?? '',
+              ] as const,),);
+            }
+            expect(await versionOnlyPackageManifestPathsOfRange({
+              changed: rangeOf([
+                'package/a/only/package.json',
+                'package/a/real/package.json',
+              ],),
+              headCommit: HEAD,
+              textAt,
+              textsAt,
+            },),).toStrictEqual(new Set(['package/a/only/package.json',],),);
+            expect(asked.toSorted(),).toStrictEqual([RECORDED, HEAD,],);
+          },
+        },),
+        it({
           name: 'reads nothing when the range changed no package manifest',
           fn: async () => {
             async function textAt(): Promise<string> {

@@ -1,11 +1,13 @@
 /**
- The rectangle a phone or foldable app really draws in: the display's own frame minus the status bar, the display
- cutout and the navigation bar, read from the platform rather than typed as a number.
+ The rectangle a phone or foldable app really draws in: the display's own frame minus the status bar and the
+ navigation bar the app pads for, read from the platform rather than typed as a number.
 
  The Android gallery crops those bars away because they can carry a carrier name, a clock and a battery state, and
- because the README shows what the app draws, not what the system draws over it. Every device and every rotation
- reports its own bar sizes, so the numbers come from `dumpsys window` at capture time: `parseInsetsState` reads the
- `InsetsState` block of that dump, and `appContentRect` takes the three bar sources off the display frame.
+ because the README shows what the app draws, not what the system draws over it. A display cutout taller than the
+ status bar is not cropped on top, because the app draws behind it and begins at the status bar inset. Every device
+ and every rotation reports its own bar sizes, so the numbers come from `dumpsys window` at capture time:
+ `parseInsetsState` reads the `InsetsState` block of that dump, and `appContentRect` takes the status and
+ navigation bar sources off the display frame.
 
  @example
  ```ts
@@ -272,7 +274,6 @@ export function appContentRect(state: InsetsState,): PixelRect {
    */
   const bars = [
     state.statusBars,
-    state.displayCutout,
     state.navigationBars,
   ].filter(function isReported(bar,): bar is PixelRect {
     return bar !== undefined;
