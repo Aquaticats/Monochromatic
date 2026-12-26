@@ -1272,6 +1272,8 @@ A release workflow of another product can run these as they are:
   `tag` and `tag_exists`.
 - `src/check-runner-architecture.ts`,
   `src/free-runner-disk-space.ts` and `src/record-rust-toolchain-of-container-image.ts`.
+  `free-runner-disk-space.ts` removes only the named folders the machine has;
+  a folder it lacks is named and left alone.
 - `src/check-tracked-files-unchanged.ts`,
   `src/check-program-version-line.ts`,
   `src/check-shared-libraries-and-glibc-floor.ts` and `src/write-license-notices-of-program.ts`.
@@ -6236,6 +6238,12 @@ and `.github/actions/release-rust-tests/action.yml` runs the steps of the push c
 in the same order,
 saving no cache and writing no record step.
 
+- The IDE release's `tests` job and both legs of its `build` job run on Namespace machines of 16 processors and 32 GiB,
+  Ubuntu 24.04 with the privileged container feature and no cache volume or cache label,
+  and every run stays on GitHub's runner while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
+  `.github/actions/namespace-machine-setup` prepares each machine with `caches: 'false'` and `containers: 'true'`.
+  The container bound follows the machine through `package/ide/app/bin/container-bounds-for-ci-runner.ts`.
+  The music player's `tests` job stays on `ubuntu-latest`.
 - The IDE release tests `package/ide/app` and every crate it reaches;
   the music player release tests `package/music-player/desktop-app`,
   `package/music-player/android-app` and every crate they reach.

@@ -175,9 +175,11 @@ The steps are:
    `MISE_JOBS=1` runs one task at a time
    (`mise run --help` of mise 2026.10.0 lists `--jobs` with `[env: MISE_JOBS]`),
    because the container bound applies per container and not per task graph.
-   `IDE_CONTAINER_CPUS=4` and `IDE_CONTAINER_MEMORY=12g` replace the default 90 percent share
-   (`package/ide/app/bin/container-bounds.ts`),
-   as the Alpine job's `BUILD_CPUS` and `BUILD_MEMORY` do,
+   The bound follows the machine the job got:
+   `container-bounds-for-ci-runner.ts` reads it at run time through
+   `ciRunnerBound` in `package/ide/app/bin/container-bounds.ts`,
+   giving the containers every processor and the host's
+   memory less 4 GiB,
    so the runner keeps room for podman and the runner processes.
 
 The `build` task passes no `--locked` to cargo.
@@ -419,6 +421,7 @@ GHC and CodeQL directories,
 which the job does not use,
 and prints `df` before and after that step,
 after the image build and after the bundle.
+A folder the machine does not have is named and left alone.
 The first dry run showed that the runner had 85 GB free before the step,
 so the step may be dropped.
 
@@ -620,9 +623,14 @@ and the program refuses a software renderer on purpose (`package/ide/app/README.
 
 ### One native build per architecture
 
-The `build` job is a matrix of two entries on named runners:
-`x64` on `ubuntu-24.04` and `arm64` on `ubuntu-24.04-arm`.
-Both are Ubuntu 24.04 and so share glibc 2.39.
+The `build` job is a matrix of two entries:
+`x64` on a 16-processor,
+32 GiB Namespace Ubuntu 24.04 machine (`nscloud-ubuntu-24.04-amd64-16x32-with-features`)
+and `arm64` on `nscloud-ubuntu-24.04-arm64-16x32-with-features`,
+both with the privileged container feature and no cache label,
+while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true` they run on GitHub's
+`ubuntu-24.04` and `ubuntu-24.04-arm`.
+All four are Ubuntu 24.04 and so share glibc 2.39.
 The labels are named and not `ubuntu-latest`,
 which GitHub moves to Ubuntu 26.04 in November 2026
 (`doc/decision/nested-wayland-session-releases.md` records the same reason for the compositor).

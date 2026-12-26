@@ -42,8 +42,14 @@ and never run a part first when the whole runs anyway.
 `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml`
 have a `tests` job beside their builds.
 It runs `.github/actions/release-rust-tests/action.yml`,
-which tests the released product's Rust crates on an `ubuntu-latest` runner
-with the steps of the `rust-tests` job of `push-checks.yml` in the same order:
+which tests the released product's Rust crates on the Linux runner its caller gives it:
+`ubuntu-latest` for the music player,
+and a 16-processor,
+32 GiB Namespace Ubuntu 24.04 machine for the IDE,
+prepared by `.github/actions/namespace-machine-setup` with no cache volume and the privileged container feature
+(while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+the IDE uses `ubuntu-latest` too).
+The steps are those of the `rust-tests` job of `push-checks.yml` in the same order:
 the task setup,
 the step program that names the product's crates from the checked-out commit,
 the runner needs step,

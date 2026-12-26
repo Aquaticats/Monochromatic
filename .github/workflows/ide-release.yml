@@ -24,10 +24,13 @@ name: ide-release
 # - Build: the repository's own task CLI runs in the repository's podman build container, as developers build the
 #   program (doc/decision/ide-releases.md says why that is the tested flow and what it costs). The Rust toolchain is the
 #   one in the container image; the task CLI supplies node, which runs the tasks.
-# - Targets: one native build per architecture, as a two-entry matrix on named runners (x64 on ubuntu-24.04, arm64 on
-#   ubuntu-24.04-arm, both Ubuntu 24.04 and so glibc 2.39). The build container is the host's architecture, so the
-#   arm64 leg builds aarch64-unknown-linux-gnu with no emulation and no cross compiler. Asset names follow the music
-#   player's spelling: linux-x64 and linux-arm64. ide-v0.1.0 is x86_64 only; arm64 ships from the next version.
+# - Targets: one native build per architecture, as a two-entry matrix. The tests job and both build legs take a
+#   Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB with the privileged container feature and no cache label;
+#   while the repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true they stay on GitHub's runners (tests on
+#   ubuntu-latest, x64 on ubuntu-24.04, arm64 on ubuntu-24.04-arm). All are Ubuntu 24.04 and so glibc 2.39
+#   (doc/decision/ci-provider.md). The build container is the host's architecture, so the arm64 leg builds
+#   aarch64-unknown-linux-gnu with no emulation and no cross compiler. Asset names follow the music player's spelling:
+#   linux-x64 and linux-arm64. ide-v0.1.0 is x86_64 only; arm64 ships from the next version.
 # - Gates before upload (each leg): the program prints its own version; the single executable embeds its runtime files
 #   and license texts byte for byte (inspect:bundle, the checks that need no window); no software renderer is linked
 #   for either target (inspect:no-software-renderer); Cargo.lock is unchanged by the build; the glibc floor, the
@@ -39,7 +42,8 @@ name: ide-release
 #   the asset, and the checksums job fails unless the arm64 leg printed the identical bytes.
 # - tools: the task CLI setup pins the node version; doc/runbook/release-the-music-player.md, section "The tool
 #   version pin", says how to update it, and doc/runbook/release-the-ide.md points there.
-# - Caches: none. The container image, the cargo volume and the target directory are built fresh in every run.
+# - Caches: none. The container image, the cargo volume and the target directory are built fresh in every run, and the
+#   Namespace machines take no cache volume or cache label because a release reads no cache a branch can write.
 
 on:
   workflow_dispatch:
