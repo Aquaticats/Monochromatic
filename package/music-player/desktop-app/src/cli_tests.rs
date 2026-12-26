@@ -124,7 +124,11 @@ fn flag_only_with_no_path_is_noop() {
 fn every_path_named_is_taken_in_its_order() {
     assert_eq!(
         parse(&["/music/b.opus", "/music/a.flac", "/other"]).paths,
-        vec![PathBuf::from("/music/b.opus"), PathBuf::from("/music/a.flac"), PathBuf::from("/other")]
+        vec![
+            PathBuf::from("/music/b.opus"),
+            PathBuf::from("/music/a.flac"),
+            PathBuf::from("/other")
+        ]
     );
 }
 
@@ -133,7 +137,8 @@ fn every_path_named_is_taken_in_its_order() {
 fn a_name_that_is_not_utf_8_is_taken_as_it_is() {
     use std::os::unix::ffi::OsStrExt;
     let name = std::ffi::OsStr::from_bytes(b"/music/\xff.flac");
-    let parsed = Cli::try_parse_from([std::ffi::OsStr::new("music-player"), name]).expect("the name is taken");
+    let parsed = Cli::try_parse_from([std::ffi::OsStr::new("music-player"), name])
+        .expect("the name is taken");
     assert_eq!(parsed.paths, vec![PathBuf::from(name)]);
 }
 

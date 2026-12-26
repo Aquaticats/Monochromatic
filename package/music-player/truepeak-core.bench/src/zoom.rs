@@ -91,16 +91,41 @@ pub fn evaluate_zoom(
     safe_paths: &HashSet<String>,
 ) -> (f64, Vec<ZoomRow>) {
     // Split the corpus; shorts are exact and free of error, longs share the budget.
-    let short_secs: f64 = tracks
-        .iter()
-        .filter(|track| return track.duration_secs <= short_scan_max_secs)
-        .map(|track| return track.duration_secs)
-        .sum();
-    let long_secs: f64 = tracks
-        .iter()
-        .filter(|track| return track.duration_secs > short_scan_max_secs)
-        .map(|track| return track.duration_secs)
-        .sum();
+    // What:     `let mut short_secs = 0.0f64` accumulates short-track durations;
+    //           `f64` matches the track record's `duration_secs`.
+    // Why:      A loop replaces the filter-map-sum chain for shorts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let shortSecs = 0;
+    // let longSecs = 0;
+    // ```
+    let mut short_secs: f64 = 0.0;
+    // What:     `let mut long_secs = 0.0f64` accumulates long-track durations.
+    // Why:      Long tracks share the remaining decoded budget.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let longSecs = 0;
+    // ```
+    let mut long_secs: f64 = 0.0;
+    // What:     `for track in tracks` borrows each corpus track in order.
+    // Why:      Add each track's length to its short or long side.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const track of tracks) {
+    //   if (track.durationSecs <= shortScanMaxSecs) shortSecs += track.durationSecs;
+    //   else longSecs += track.durationSecs;
+    // }
+    // ```
+    for track in tracks {
+        if track.duration_secs <= short_scan_max_secs {
+            short_secs += track.duration_secs;
+        } else {
+            long_secs += track.duration_secs;
+        }
+    }
     // A hair under the exact fraction so per-track floor rounding stays inside budget.
     let coverage_epsilon = 0.0001;
     let total_coverage = (budget_secs - short_secs) / long_secs - coverage_epsilon;
@@ -139,6 +164,78 @@ pub struct ZoomMeasures {
     pub worst_over_db: f64,
 }
 
+/// How a margin is chosen for each zoom row.
+///
+/// What:
+///  either one fixed margin in dB for every row,
+///  or a split margin:
+///  one for safe provenance and one for the rest.
+/// Why:
+///  the report picks a rule per table row or a provenance split without
+///  passing a closure,
+///  which the closure rule reports.
+#[derive(Clone, Copy, Debug)]
+pub enum MarginRule {
+    /// One margin for every row,
+    /// in dB.
+    Fixed(
+        /// The margin that every row gets,
+        /// in dB.
+        f64,
+    ),
+    /// A split margin:
+    /// `safe_db` for safe provenance and `hot_db` for the rest.
+    Provenance {
+        /// Margin for safe-provenance tracks,
+        /// in dB.
+        safe_db: f64,
+        /// Margin for the remaining tracks,
+        /// in dB.
+        hot_db: f64,
+    },
+}
+
+/// What:
+///     `impl MarginRule` holds the functions that belong to the rule,
+///     like the methods of a TS class.
+/// Why:
+///     Asking the rule itself for a row's margin keeps the two cases in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class MarginRule { marginFor(row: ZoomRow): number {} }
+/// ```
+impl MarginRule {
+    /// Pick the margin for one row by matching the rule variant.
+    fn margin_for(
+        &self,
+        row: &ZoomRow,
+    ) -> f64 {
+        // What:     `match self` picks the rule variant; `Fixed(margin)` binds the
+        //           copied margin, `Provenance { safe_db, hot_db }` binds both.
+        // Why:      A match replaces the closure the report used to pass.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (rule.kind === 'fixed') return rule.margin;
+        // return row.safe ? rule.safeDb : rule.hotDb;
+        // ```
+        return match self {
+            MarginRule::Fixed(margin) => *margin,
+            MarginRule::Provenance {
+                safe_db,
+                hot_db,
+            } => {
+                if row.safe {
+                    *safe_db
+                } else {
+                    *hot_db
+                }
+            }
+        };
+    }
+}
+
 /// Measure one margin assignment over the rows (margin may depend on provenance).
 ///
 /// What:
@@ -148,7 +245,7 @@ pub struct ZoomMeasures {
 ///  this is the decision surface the answer reports.
 pub fn measure_zoom(
     rows: &[ZoomRow],
-    margin_for: &dyn Fn(&ZoomRow) -> f64,
+    margin_rule: &MarginRule,
     too_loud_db: f64,
     ceiling_dbtp: f64,
     all_tracks: usize,
@@ -160,7 +257,7 @@ pub fn measure_zoom(
     let mut worst_quiet = 0.0f64;
     let mut worst_over = 0.0f64;
     for row in rows {
-        let margin = margin_for(row);
+        let margin = margin_rule.margin_for(row);
         if row.full_db > ceiling_dbtp && row.full_db - row.probe_db - margin > too_loud_db {
             clamped += 1;
             if row.safe {
@@ -189,13 +286,37 @@ pub fn zoom_under_read_quantile(
     ceiling_dbtp: f64,
     fraction: f64,
 ) -> f64 {
-    let mut values: Vec<f64> = rows
-        .iter()
-        .filter(|row| return row.full_db > ceiling_dbtp)
-        .map(|row| return row.full_db - row.probe_db)
-        .collect();
+    // What:     `Vec::new()` creates an empty owned float list for under-reads;
+    //           the sibling `&[f64]` is a borrowed slice and `[f64; N]` is fixed.
+    // Why:      Only loud long rows contribute one under-read each.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const values: number[] = [];
+    // ```
+    let mut values: Vec<f64> = Vec::new();
+    // What:     `for row in rows` borrows each zoom row in order.
+    // Why:      Collect the under-read of loud long rows without filter-map closures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const row of rows) if (row.fullDb > ceilingDbtp) values.push(row.fullDb - row.probeDb);
+    // ```
+    for row in rows {
+        if row.full_db > ceiling_dbtp {
+            values.push(row.full_db - row.probe_db);
+        }
+    }
     values.sort_by(f64::total_cmp);
     let index = ((values.len() as f64 - 1.0) * fraction).round() as usize;
+    // What:     `.get(index).copied().unwrap_or(0.0)` reads the optional percentile
+    //           and defaults to zero when the list is empty.
+    // Why:      The report prints a number even for an empty corpus.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return values[index] ?? 0;
+    // ```
     return values.get(index).copied().unwrap_or(0.0);
 }
 

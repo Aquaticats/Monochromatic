@@ -50,21 +50,6 @@ use music_player::unplayable_notification::{
     UnplayableNotifier,
 };
 
-/// Imports the notifier of states and events and the configuration that starts it.
-/// What:
-///     `StateAndEventNotifier` posts and takes back the notifications,
-/// `StateAndEventNotificationConfig` builds it.
-/// Why:
-///     The messages that came about by themselves are system notifications (D148).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StateAndEventNotificationConfig, StateAndEventNotifier } from './state_and_event_notification';
-/// ```
-use music_player::state_and_event_notification::{
-    StateAndEventNotificationConfig,
-    StateAndEventNotifier,
-};
 /// Imports the report type of the window's handlers.
 /// What:
 ///     `Report` is one thing the window tells the notifier.
@@ -80,6 +65,21 @@ use crate::ui_system_notices::Report;
 use music_player::folder_write_notification::{
     FolderWriteNotificationConfig,
     FolderWriteNotifier,
+};
+/// Imports the notifier of states and events and the configuration that starts it.
+/// What:
+///     `StateAndEventNotifier` posts and takes back the notifications,
+/// `StateAndEventNotificationConfig` builds it.
+/// Why:
+///     The messages that came about by themselves are system notifications (D148).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StateAndEventNotificationConfig, StateAndEventNotifier } from './state_and_event_notification';
+/// ```
+use music_player::state_and_event_notification::{
+    StateAndEventNotificationConfig,
+    StateAndEventNotifier,
 };
 
 /// What:
@@ -429,7 +429,9 @@ pub(crate) fn start_unplayable_notifier() -> UnplayableNotifier {
 /// ```ts
 /// const startStateAndEventNotifier = (window: WeakRef<AppWindow>): StateAndEventNotifier => ...;
 /// ```
-pub(crate) fn start_state_and_event_notifier(window: slint::Weak<crate::AppWindow>) -> StateAndEventNotifier {
+pub(crate) fn start_state_and_event_notifier(
+    window: slint::Weak<crate::AppWindow>
+) -> StateAndEventNotifier {
     let notifier = StateAndEventNotifier::spawn(StateAndEventNotificationConfig::session(
         app_identity(),
         move || {
