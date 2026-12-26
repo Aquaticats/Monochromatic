@@ -367,12 +367,12 @@ await describe({
             seam: {
               places: async function placesAnswer() {
                 return [
-                  { alias: 'win-host', backend: 'hyper-v', },
+                  { alias: 'mac-one', backend: 'utm', },
                   { alias: 'mac-host', backend: 'utm', },
                 ] as const;
               },
               availableMemory: async function availableMemory(place,) {
-                return (place.alias === 'win-host') ? (4 * 1_073_741_824) : (16 * 1_073_741_824);
+                return (place.alias === 'mac-one') ? (4 * 1_073_741_824) : (16 * 1_073_741_824);
               },
               create: async function createOnHost(place,) {
                 return {
@@ -395,7 +395,7 @@ await describe({
             vcpus: 2,
           },);
           expect(made.provider,).toBe('utm',);
-          expect(made.notes?.join(' '),).toContain('host win-host was passed over for mac-2',);
+          expect(made.notes?.join(' '),).toContain('host mac-one was passed over for mac-2',);
           expect(made.notes?.join(' '),).toContain('more than half of it',);
       },
       timeout: 60_000,
@@ -485,6 +485,7 @@ await describe({
           },);
           const made = await backend.create({
             name: 'plain-1',
+            needs: ['own-kernel',],
             vcpus: 2,
           },);
           expect(made.provider,).toBe('libvirt',);
@@ -583,6 +584,7 @@ await describe({
           chain.gcloud.failCreate = new GcloudCreateFailureError({ kind: 'capacity', message: 'no room in this region', },);
           const made = await backend.create({
             name: 'over-1',
+            needs: ['own-kernel',],
             vcpus: 2,
           },);
           expect(made.provider,).toBe('hyper-v',);
@@ -653,6 +655,7 @@ await describe({
                 image: 'macos',
                 memoryGiB: 2,
                 name: 'mac-3',
+                needs: ['own-kernel',],
                 vcpus: 2,
               },);
               return NOT_REFUSED;
