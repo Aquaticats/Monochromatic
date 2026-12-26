@@ -600,9 +600,13 @@ export async function syncWatchedSystemFolderTime({
    */
   const id = await systemFolderContentIdOf(folder,);
   /**
+   The entries with room for the folder's new time.
+   */
+  const entries = new Map(state.entries,);
+  /**
    The entry the list holds for the folder.
    */
-  const listed = state.entries.get(folder,);
+  const listed = entries.get(folder,);
   /**
    Whether the folder's content is already in the list.
    */
@@ -611,7 +615,7 @@ export async function syncWatchedSystemFolderTime({
    The time this content gets.
    */
   const time = same ? listed.time : now.getTime();
-  state.entries.set(
+  entries.set(
     folder,
     {
       id,
@@ -620,7 +624,7 @@ export async function syncWatchedSystemFolderTime({
   );
   await writeFileTimes({
     home,
-    entries: state.entries,
+    entries,
   },);
   /**
    The time as seconds with milliseconds, as GNU touch's `@` form reads it.
