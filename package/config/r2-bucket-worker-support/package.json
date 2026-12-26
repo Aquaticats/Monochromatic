@@ -1,0 +1,32 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/config-r2-bucket-worker-support",
+  "description": "Parts shared by Cloudflare Workers that serve files from R2 buckets: the bucket binding contract, an in-memory test store, HTTP Basic write-secret comparison, and the console logger lifecycle.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "exports": {
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "dependencies": {
+    "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/or-throw-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "files": [
+    "src",
+    "LICENSES"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/config/r2-bucket-worker-support"
+  },
+  "sideEffects": false,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/config/r2-bucket-worker-support"
+}

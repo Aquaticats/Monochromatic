@@ -41,6 +41,10 @@ name: music-player-release
 # - Flatpak: one x86_64 job builds the single file from the checked-out commit inside the freedesktop SDK, runs the
 #   desktop app's tests on the runtime, installs the file into a throwaway installation and starts it, and only then
 #   uploads it.
+# - Flatpak repository: after a real release is public, one job uploads the new version to the `music-player-flatpak`
+#   Worker and R2 bucket through package/monorepo-task/core-exec/src/music-player-flatpak-repository.ts. Without both
+#   repository secrets the step says plainly that it was left out and succeeds; the job continues on error so publishing
+#   the repository never holds up or undoes the GitHub release.
 # - Windows: the MSVC executables are linked by Visual Studio's link.exe, the GNU one by MinGW-w64 GNU ld
 #   (doc/decision/music-player-windows-linkers.md). The build prints the linker rustc ran and fails on lld.
 # - tools: the task CLI setup pins the node version; the runbook says how to update the pin.
@@ -730,3 +734,45 @@ jobs:
       env:
         TITLE: Music Player ${{ needs.detect.outputs.version }} (pre-release)
       run: node package/monorepo-task/core-exec/src/create-github-pre-release.ts
+
+  publish-flatpak:
+    needs: [detect, release]
+    # Only a real release whose release job succeeded has a public release to publish the repository beside. A failure
+    # here never fails the run or touches the release: continue-on-error keeps the job visible while green.
+    if: ${{ !cancelled() && needs.detect.outputs.dry_run == 'false' && needs.release.result == 'success' }}
+    continue-on-error: true
+    environment: music-player-flatpak
+    runs-on: ubuntu-24.04
+    # The full local Worker trial took 10 s on 2026-12-26; the job adds checkout and downloads.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+    - name: Check out the step programs and the Flatpak description templates
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: |
+          package/monorepo-task/core-exec/src
+          package/music-player/desktop-app/flatpak
+
+    - name: Download the released Flatpak single file
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: asset-linux-flatpak-x64
+        path: assets
+
+    - name: Install Flatpak, ostree and GnuPG
+      env:
+        LIBRARIES: flatpak ostree gnupg
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+    # The program says plainly when the repository secrets are absent, pulls the published ref over HTTP, and uploads
+    # only new or changed files in the safe order with repo/summary last.
+    - name: Publish the Flatpak repository
+      env:
+        VERSION: ${{ needs.detect.outputs.version }}
+        FLATPAK_BUNDLE: assets/dev.monochromatic.musicplayer.flatpak
+        FLATPAK_WRITE_TOKEN: ${{ secrets.MUSIC_PLAYER_FLATPAK_WRITE_TOKEN }}
+        FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}
+      run: node package/monorepo-task/core-exec/src/music-player-flatpak-repository.ts
