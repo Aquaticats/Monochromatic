@@ -21,6 +21,7 @@ import {
   isTestTaskName,
   isWorthLooking,
   lintAndInspectTaskNamesOf,
+  oxlintTaskNamesOf,
   plantedTreeOf,
   type ProgramStarter,
   reportPantsReadsBuildFiles,
@@ -354,6 +355,31 @@ await describe({
       ],
     },),
     describe({
+      name: oxlintTaskNamesOf.name,
+      children: [
+        it({
+          name: 'finds every lint task whose own body runs the Oxlint wrapper, and none that only checks TypeScript',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              {
+                name: 'lint.oxlint',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",],
+              },
+              {
+                name: 'lint.scope',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['src/a.ts'])",],
+              },
+              {
+                name: 'lint.types',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",],
+              },
+            ],),);
+            expect(oxlintTaskNamesOf({ targets, },),).toStrictEqual(['lint.oxlint', 'lint.scope',],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: testTaskNamesOf.name,
       children: [
         it({
@@ -482,6 +508,42 @@ run_shell_command(
           },
         },),
         it({
+          name: 'runs an other Node-only lint task beside the tests and leaves Cargo, Oxlint, the repository linter, container and already-run lint tasks out',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              { name: 'test.unit', },
+              { name: 'lint.cover', },
+              {
+                name: 'lint.rust',
+                runnable: 'cargo',
+                args: ['check',],
+              },
+              {
+                name: 'lint.oxlint',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",],
+              },
+              {
+                name: 'lint.repository',
+                args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', [])",],
+              },
+              { name: 'lint.container', },
+              {
+                name: 'lint.after-test',
+                after: [':test.unit',],
+              },
+            ],),);
+            const tasks = packageTasksOf({
+              folder: 'package/demo/one',
+              targets,
+              leftOutAddresses: new Set(),
+              isListed: function listed(): boolean {
+                return false;
+              },
+            },);
+            expect(tasks.lintTasks,).toStrictEqual(['//package/demo/one:lint:cover',],);
+          },
+        },),
+        it({
           name: 'leaves a window test to the run of its own that follows the unit tests',
           fn: async () => {
             const tasks = packageTasksOf({
@@ -556,8 +618,11 @@ run_shell_command(
             task: '//package/demo/one:test.scale',
           },
           {
-            why: 'a lint task',
-            build: [{ name: 'lint.style', },],
+            why: 'a lint task whose body is not Node\'s',
+            build: [{
+              name: 'lint.style',
+              runnable: 'slint-viewer',
+            },],
             task: '//package/demo/one:lint.style',
           },
           {
@@ -642,7 +707,10 @@ run_shell_command(
                     runnable: 'cargo',
                     args: ['build', '--features', 'fuzzing',],
                   },
-                  { name: 'lint.slint', },
+                  {
+                    name: 'lint.slint',
+                    runnable: 'slint-viewer',
+                  },
                 ],),
                 'package/demo/crate/Cargo.toml': '[package]\n',
               },
@@ -724,6 +792,24 @@ run_shell_command(
                 ],),
               },
             },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a Node-only lint task as run by the package tests job and reports a Cargo lint task as unrun',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/one/BUILD': buildFileOf([
+                  { name: 'test.unit', },
+                  { name: 'lint.cover', },
+                  {
+                    name: 'lint.rust',
+                    runnable: 'cargo',
+                    args: ['check',],
+                  },
+                ],),
+              },
+            },),).toStrictEqual(['no-job-runs-it //package/demo/one:lint.rust',],);
           },
         },),
         it({

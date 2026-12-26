@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T16:35:21-05:00.
+as of 2026-12-26T17:26:55-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -211,14 +211,24 @@ Being worked on:
   (issue 1023).
   Since 2026-12-26T16:02:31-05:00 the quick checks are red for a lint or inspection task that no job runs and no list names,
   and a crate's type check that its Clippy covers counts as run.
-  What is left stands in `ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`,
-  and three branches put the lint tasks among it into jobs:
-  `ci/monorepo-task-core-exec-the-lint-tasks-that-need-only-node-run-with-their-package`,
-  `ci/monorepo-task-core-exec-the-roots-lint-tasks-run-in-the-push-checks` and
-  `ci/monorepo-task-core-exec-the-lint-tasks-with-a-tool-of-their-own-run-in-the-push-checks`.
+  Since 2026-12-26T17:24:27-05:00 a package's lint tasks that need only Node run with its tests,
+  and since 2026-12-26T17:25:58-05:00 five of the root's run in the quick checks:
+  jobs run 1,226 of the 1,488 test,
+  lint and inspection tasks.
+  What is left stands in `ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
+  - The lint tasks with a tool of their own
+    (`ci/monorepo-task-core-exec-the-lint-tasks-with-a-tool-of-their-own-run-in-the-push-checks`).
+  - The inspections of the nested session
+    (`ci/nested-wayland-session-cli-its-inspections-run-in-the-push-checks`),
+    and after them those of `ide/app`.
+  - `//:lint.dprint` waits for the owner
+    ([the question](questions-for-the-owner.md)).
+  - No job lints the three TypeScript files of the root,
+    `.changeset/changelog.ts`,
+    `.pnpmfile.mjs` and `oxlint.config.ts`.
 - **One test of `cargo-shadow/cli` is red now and then**
   (`a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent`,
-  run 52008228071),
+  runs 52008228071 and 52014726012),
   with the wrapper's session
   (`fix/cargo-shadow-a-fault-armed-while-the-last-scope-still-runs`).
 - **A crate's release mostly waits for GitHub's machines**
@@ -240,15 +250,17 @@ Being worked on:
   and has made the Rust parts of the build cacheable,
   which `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run` keeps between runs.
   After them come the TypeScript tests,
-  most of whose nine legs passed their ten minutes
-  because the listed times are too low;
-  the nightly renewal corrects those.
+  whose legs took 9 to 12 minutes in run 52014726012 with the times renewed that day,
+  where they had taken 7 to 14 in run 52008228071.
 
 Since 2026-12-26T10:04-05:00 every crate has a format check,
 and `package-test-kinds` is red for one without.
 
 Since 2026-12-26T07:42-05:00 every job of the push checks prints its measured times in one form,
 and the daily update renews five lists of them from the three newest nightly runs.
+On 2026-12-26 they were renewed with the same program from runs 52008228071 and 51981811494:
+65 of 236 packages had had a time,
+and one of those was listed with 14 seconds where it takes 184.
 No night has done it yet.
 
 Since 2026-12-26T07:20-05:00 a changed program of the Oxlint,

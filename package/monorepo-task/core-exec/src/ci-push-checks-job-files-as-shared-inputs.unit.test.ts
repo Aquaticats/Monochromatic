@@ -197,6 +197,7 @@ async function plannedRun({
             unitTestTask: '',
             typeCheckTask: '',
             testTasks: [],
+            lintTasks: [],
             taskDependencyFolders: [],
             tsconfigFolders: [],
             outsideReads: [],

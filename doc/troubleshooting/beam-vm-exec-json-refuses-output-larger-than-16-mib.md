@@ -91,7 +91,7 @@ Each read is one unary `PodSandboxStdout` or `PodSandboxStderr` RPC in `beta9/ab
 For the 100,000,000-byte stdout of the probe,
 the JSON answer was 100,000,007 bytes,
 above 16,777,216,
-so the gRPC receive failed and the client printed the `ResourceExhausted` error above and no JSON.
+so the gRPC receive failed and the client printed the `ResourceExhausted` error quoted under "Symptom" and no JSON.
 The streaming path used by `run-commit` reads each stream as a series of
 chunks (`beta9/cli/container.py:112-118` submits `_copy_output` for both streams,
 and `:161-165` writes each chunk as it arrives),
