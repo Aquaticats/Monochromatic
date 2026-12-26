@@ -71,6 +71,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   **`cargo-shadow`** `0.1.5-alpha.67` is installed,
   without its Podman part and with the working `cargo fetch` of issue 7213.
   Issues 7277 and 7213 close when both have been seen in use.
+  `0.1.5-alpha.68` is being released (task 278);
+  its install follows that of the wrapper.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam,
@@ -159,28 +161,18 @@ the others that of 2026-12-25 13:20.
   - the removal of a plain worktree that was cut off is finished by the next one (task 262).
 
   It is on `main` since 2026-12-26 06:08 (merge `363dabe9e45`),
-  and GitHub builds the release since 06:09.
-  The gate on `9aa577682ba` had one red control among 15,678 tests.
-  That control took the add's moment from the exact clock,
-  while the kernel stamps files from a clock that runs behind it;
-  the program takes both from files.
-  Only that test file changed afterwards,
-  and it was run again alone.
-  The ZFS suite,
-  two power cuts,
-  a reboot and the delegated account are green on `e0c519954de`;
-  no line that names ZFS changed since.
-  **Left for the install**:
-  `a_removal_the_service_was_killed_in_is_finished_later` was red once,
-  in a whole run on 2026-12-26 03:25,
-  and in none since.
-  An author looks for its cause on `fix/git-policy-cli-which-service-removes-in-the-killed-control`.
-  With the answer,
-  `keep/review-147/may-be-installed.txt` is written,
-  `install-147-b` installs the account's half,
-  and the root half needs one touch of the owner's key.
-  The same question to the owner carries the ZFS permission for the dataset of the main checkout
-  and the AppArmor rules for the Mac and the Windows computer.
+  and GitHub builds the release:
+  first `crate-release.yml`,
+  then `cargo-publish.yml`;
+  only `gh release view` shows that it is published.
+  Then the unit `install-147-6360` installs the account's half by itself.
+  **Left**:
+  the root half,
+  with one touch of the owner's key.
+  The same question asks for the ZFS permission `diff` on the dataset of the main checkout
+  and for the AppArmor rules for the Mac and the Windows computer,
+  each for itself;
+  `one-touch-147.sh.txt` in the session's scratch folder does what was accepted.
   The checks of each part stand in `keep/alpha-147-checks.md` of the session's scratch folder.
 - **The release after that** holds the two faster adds:
   - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
@@ -192,31 +184,37 @@ the others that of 2026-12-25 13:20.
     and an add that starts again can destroy the clone of a worktree somebody already works in.
     The reports are `root.md` and `order.md` in `keep/review-147-new-add/`.
     Both are mended and read by the session;
-    a silent root half gives the worktree through Git's own checkout after one wait of 30 s,
-    and the ZFS suite on that state has 111 of 112 tests green:
-    the control of the silent root half looks for a snapshot that is not there,
-    and its author finds out who is right.
-    The control that attacks the unmount had never run anywhere:
-    it was skipped and counted as passed.
-    The recipe now refuses every skipped test that no other step runs.
-    Its first runs on a real pool ended in the staging,
-    before the unmount,
-    so the attack is not shown yet.
-    Before this branch is joined,
-    it has to be seen red on the old code and green on the new one (task 271).
+    a silent root half gives the worktree through Git's own checkout after one wait of 30 s.
+    The attack on the unmount runs on a real pool,
+    red on the old code and green on the new one,
+    and is joined (task 271).
+    The last red of the ZFS suite was a race in its control:
+    the service takes away an untouched copy together with its snapshot.
   - `perf/git-policy-cli-an-add-follows-the-list-of-the-last-one` (task 254):
     an add uses the leave-out list of an earlier add and asks the pool only for what changed since.
     Of 910 real adds in 72 hours,
     834 had an earlier list for the same tracked folders;
     their searches took 29,347 s together,
     18.3 s at the median.
-    It holds the branch of task 213.
-    The real pool found that a second add beside a first worktree failed;
-    that is mended,
-    and the ZFS suite runs again.
+    On a real pool the search takes 33 to 34 ms with the list and 874 to 905 ms without.
+    Open:
+    a second add killed while it writes its list leaves `.claude/cli-git-trash`,
+    which its own restart does not explain.
     It needs the ZFS permission `diff` on the dataset of the main checkout.
     The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
     ask with the next install.
+  - `fix/git-policy-cli-root-follows-no-link-when-it-unmounts` (task 277):
+    the root half's last step before an unmount follows a link put there meanwhile.
+    Found by reading;
+    no attack has shown it.
+  - `perf/git-policy-cli-build-folders-are-filled-soon-after-the-add` (task 121):
+    half of 340 fillings settled 388 s or later after the add.
+  - `fix/git-policy-cli-a-file-older-than-its-worktree-always-keeps-it` (task 276):
+    an older folder moved into a worktree while its add still runs counts as brought by the add.
+    No real case is known.
+
+  When all are joined,
+  one whole ZFS suite runs over them together.
 - **An add typed inside a linked worktree** (task 265) copies the ignored files of that worktree one by one:
   268 s for 80,462 files on 2026-12-26,
   where an add from the main checkout took 16 to 38 s while the disk was free.
@@ -230,10 +228,10 @@ the others that of 2026-12-25 13:20.
   shown by a control on 2026-12-26 04:50.
   The installed release has the fault too,
   and so has alpha.147.
-  Mended for commits on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`;
-  its author looks at merges,
-  pulls and amends,
-  and at when a held commit without a change may be dropped at all.
+  Mended for commits,
+  merges,
+  pulls and amends on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`.
+  Its author rules out that a service killed between moving the branch and dropping its record lands a commit twice.
 - **Branch locks a killed Git left** are never taken for dead,
   as `SPEC.md` explains;
   since 2026-12-04 no commit was held behind one,
@@ -252,8 +250,16 @@ the others that of 2026-12-25 13:20.
   7298,
   7310,
   7313,
-  7315,
-  7316 and 7318.
+  7315 and 7316.
+- **A destroy of the rented gate ends only the round it names** (task 273).
+  On `fix/git-policy-cli-container-tests-destroy-ends-only-the-named-machine`;
+  tried at Google while another round of the prefix ran.
+  Lands when the whole package suite is green.
+  Until then `mvm --backend gcloud destroy <name>` ends one machine,
+  since the task on `main` ends every machine of the prefix.
+- **The ZFS suite in a quarter of an hour** (task 272),
+  on its own branch;
+  it lands on `main` before the parts of the next release are joined.
 - **Mend what the reviews of alpha.143 found** (task 134).
   Left:
   the command's own pass still shares 8,192 entries over its roots;
@@ -424,17 +430,10 @@ the others that of 2026-12-25 13:20.
   ending 8.6 s.
   Its tests and lint are being finished.
   UTM may be closed and opened again when it hangs and no machine runs.
-- **Each note on those computers is a file of its own** (task 266),
-  so two runs at once lose none.
-  Written on `fix/mvm-cli-each-note-on-a-host-is-a-file-of-its-own`;
-  the red proofs and the whole tests are running.
-- **`mvm exec` loses the last newline of an output**,
-  because `nano-spawn` cuts it.
-  Mended on `fix/zfs-e2e-the-suite-outlives-a-lost-connection`,
-  where a detached step of the ZFS recipe never saw its end for that reason;
-  its callers are being gone through.
-- **Three tests of the stand-in Google fail at random** in whole runs (task 269);
-  an author looks for the cause.
+- **The output of a Windows Sandbox** is read as text and changes on the way (task 274),
+  found by reading.
+  An author shows it on the real computer
+  and reads the bytes.
 - **A wait for room says its reason once and then nothing** (task 267):
   a run waited 40 minutes for Google while the project's 128 processors were taken.
   An author gives it a line every few minutes.
