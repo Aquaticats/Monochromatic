@@ -26,6 +26,11 @@ import {
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  createPacmanMirrorRetryWrapper,
+  PACMAN_MIRROR_RETRY_MOUNT_DESTINATION,
+} from './pacman-mirror-retry.ts';
+
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
  The generic `promisify(execFile)` form trips `strict-void-return`;
@@ -411,9 +416,12 @@ export async function buildContainerImage({
     engine,
   },);
   l.info(`building ${inputs.image} with inputs digest ${digest}`,);
+  await using pacmanWrapper = await createPacmanMirrorRetryWrapper();
   await engine.build([
     ...boundingFlagsOf(inputs.boundingFlags,),
     ...inputs.buildArguments,
+    '--volume',
+    `${pacmanWrapper.scriptPath}:${PACMAN_MIRROR_RETRY_MOUNT_DESTINATION}:ro`,
     '--label',
     `${IMAGE_BUILD_INPUTS_LABEL_NAME}=${digest}`,
     '--tag',

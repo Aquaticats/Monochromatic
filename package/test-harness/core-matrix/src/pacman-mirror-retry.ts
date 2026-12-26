@@ -1,0 +1,301 @@
+/**
+ A `pacman` wrapper that retries a database refresh with the next mirror first when the mirror handed out a database
+ list whose signature is invalid.
+
+ Pacman downloads each database list and its `.sig` from the same mirror and checks the signature after every download
+ has finished, so an invalid signature ends `alpm_db_update` without asking another server. The images this repository
+ builds start from CachyOS, whose mirrorlist holds many servers. The wrapper reads the mirrorlist files in
+ `/etc/pacman.d`, moves each first active `Server` line after the last one, and runs pacman again a small fixed number of
+ times. Signature checking stays in force: the wrapper never changes `/etc/pacman.conf`, never accepts an invalid
+ signature and never retries a failure that is not an invalid database signature after a refresh.
+
+ See `doc/troubleshooting/pacman-refresh-invalid-database-signature-does-not-try-another-mirror.md`.
+ */
+
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  directoryNamed,
+  findRoot,
+} from '@monochromatic-dev/fs-path-core/ts';
+
+//region Constants
+
+/**
+ How many times a refresh with an invalid database signature is made again after the first attempt.
+
+ The owner's brief asks for a small fixed number of times; three retries give four attempts in all, enough to step past
+ a broken mirror while keeping a build that meets only bad mirrors bounded.
+ */
+export const PACMAN_MIRROR_RETRY_COUNT = 3;
+
+/**
+ Where the wrapper is mounted in every build container, ahead of `/usr/bin/pacman` on the image's `PATH`.
+ */
+export const PACMAN_MIRROR_RETRY_MOUNT_DESTINATION = '/usr/local/bin/pacman';
+
+/**
+ Name of the wrapper file in its mounted directory.
+ */
+const WRAPPER_FILE_NAME = 'pacman';
+
+/**
+ Permissions of the wrapper file: readable and executable by the build container's user.
+ */
+const WRAPPER_FILE_MODE = 0o755;
+
+/**
+ Default `pacman` binary the wrapper runs.
+ */
+const DEFAULT_PACMAN_BINARY = '/usr/bin/pacman';
+
+/**
+ Default directory whose `*mirrorlist` files hold the `Server` lines the wrapper rotates.
+ */
+const DEFAULT_MIRROR_DIRECTORY = '/etc/pacman.d';
+
+/**
+ Directory below the nearest `node_modules` where a build's wrapper directory is created.
+ */
+const WRAPPER_PARENT_SEGMENTS: readonly string[] = ['.monochromatic', 'container-image-build',];
+
+//endregion Constants
+
+//region Script text
+
+/**
+ Quotes a value for a shell single-quoted word.
+
+ @param value - text to quote
+
+ @returns the value as one single-quoted shell word
+
+ @example
+ ```ts
+ shellSingleQuoted("a'b"); // "'a'\\''b'"
+ ```
+ */
+function shellSingleQuoted(value: string,): string {
+  return `'${value.replaceAll('\'', `'\\''`,)}'`;
+}
+
+/**
+ Options of the wrapper script text.
+ */
+export type PacmanMirrorRetryScriptOptions = {
+  /**
+   The real `pacman` program the wrapper runs; defaults to `/usr/bin/pacman`.
+   */
+  readonly pacmanBinary?: string;
+  /**
+   Directory whose `*mirrorlist` files the wrapper rotates; defaults to `/etc/pacman.d`.
+   */
+  readonly mirrorDirectory?: string;
+  /**
+   How many retries follow the first attempt; defaults to {@link PACMAN_MIRROR_RETRY_COUNT}.
+   */
+  readonly retryCount?: number;
+};
+
+/**
+ Text of the `pacman` wrapper installed into a build container.
+
+ @param options - program path, mirrorlist directory and retry count
+
+ @returns POSIX shell script text for the wrapper
+
+ @example
+ ```ts
+ const script = pacmanMirrorRetryScript();
+ ```
+ */
+export function pacmanMirrorRetryScript(
+  {
+    pacmanBinary = DEFAULT_PACMAN_BINARY,
+    mirrorDirectory = DEFAULT_MIRROR_DIRECTORY,
+    retryCount = PACMAN_MIRROR_RETRY_COUNT,
+  }: PacmanMirrorRetryScriptOptions = {},
+): string {
+  return String.raw`#!/bin/sh
+set -u
+
+real_pacman=${shellSingleQuoted(pacmanBinary,)}
+mirror_directory=${shellSingleQuoted(mirrorDirectory,)}
+mirror_retry_limit=${String(retryCount,)}
+
+requested_refresh() {
+  for argument in "$@"; do
+    case "$argument" in
+      --refresh)
+        return 0
+        ;;
+      --)
+        break
+        ;;
+      --*)
+        ;;
+      -*y*)
+        return 0
+        ;;
+    esac
+  done
+  return 1
+}
+
+has_invalid_signature_sync_failure() {
+  printf '%s\n' "$1" | grep --quiet -- 'failed to synchronize all databases' || return 1
+  printf '%s\n' "$1" | grep --quiet -- ': signature from ".*" is invalid' || return 1
+  return 0
+}
+
+rotate_one_mirror_list() {
+  mirror_file=$1
+  rotated=$(awk '
+    /^[[:space:]]*Server[[:space:]]*=/ {
+      server_count++
+      if (server_count == 1) {
+        first_server = $0
+        next
+      }
+    }
+    { print }
+    END {
+      if (server_count > 1) {
+        print first_server
+        exit 0
+      }
+      exit 1
+    }
+  ' "$mirror_file") || return 1
+  printf '%s\n' "$rotated" > "$mirror_file"
+  return 0
+}
+
+rotate_mirror_lists() {
+  rotated=1
+  for mirror_file in "$mirror_directory"/*mirrorlist; do
+    [ -f "$mirror_file" ] || continue
+    if rotate_one_mirror_list "$mirror_file"; then
+      rotated=0
+    fi
+  done
+  return "$rotated"
+}
+
+retries=0
+while :; do
+  status=0
+  output=$("$real_pacman" "$@" 2>&1) || status=$?
+  if [ -n "$output" ]; then
+    printf '%s\n' "$output"
+  fi
+  if [ "$status" -eq 0 ]; then
+    exit 0
+  fi
+  if ! requested_refresh "$@"; then
+    exit "$status"
+  fi
+  if ! has_invalid_signature_sync_failure "$output"; then
+    exit "$status"
+  fi
+  if [ "$retries" -ge "$mirror_retry_limit" ]; then
+    exit "$status"
+  fi
+  if ! rotate_mirror_lists; then
+    printf 'pacman refresh failed with an invalid signature, and no mirror list has another server to try\n' >&2
+    exit "$status"
+  fi
+  retries=$((retries + 1))
+  printf 'pacman refresh failed with an invalid signature; retrying with another mirror first (retry %s of %s)\n' \
+    "$retries" "$mirror_retry_limit" >&2
+done
+`;
+}
+
+//endregion Script text
+
+//region Wrapper directory
+
+/**
+ A wrapper directory removed when its scope ends.
+ */
+export type PacmanMirrorRetryWrapper = AsyncDisposable & {
+  /**
+   Absolute path of the directory holding the wrapper.
+   */
+  readonly directory: string;
+  /**
+   Absolute path of the wrapper file to mount into a build.
+   */
+  readonly scriptPath: string;
+};
+
+/**
+ Creates a directory holding the executable `pacman` wrapper for one image build.
+
+ @param cwd - directory from which to find the nearest ancestor `node_modules`, defaults to the process working directory
+
+ @returns the wrapper directory and its script path, disposed by removing the directory
+
+ @throws Error when the wrapper directory or file cannot be created
+
+ @example
+ ```ts
+ await using wrapper = await createPacmanMirrorRetryWrapper();
+ ```
+ */
+export async function createPacmanMirrorRetryWrapper(
+  { cwd = process.cwd(), }: { readonly cwd?: string; } = {},
+): Promise<PacmanMirrorRetryWrapper> {
+  /**
+   Repository directory holding the nearest ancestor `node_modules`.
+   */
+  const projectRoot = await findRoot({
+    marker: directoryNamed('node_modules',),
+    cwd,
+  },);
+  /**
+   Directory under which this build's wrapper directory is created.
+   */
+  const parentDirectory = join(projectRoot, 'node_modules', ...WRAPPER_PARENT_SEGMENTS,);
+  await mkdir(parentDirectory, { recursive: true, },);
+  /**
+   Private directory holding this build's wrapper file.
+   */
+  const directory = await mkdtemp(join(parentDirectory, 'pacman-mirror-retry-',),);
+  /**
+   Path of the wrapper file mounted into the build container.
+   */
+  const scriptPath = join(directory, WRAPPER_FILE_NAME,);
+  try {
+    await writeFile(scriptPath, pacmanMirrorRetryScript(), {
+      encoding: 'utf8',
+      mode: WRAPPER_FILE_MODE,
+    },);
+  }
+  catch (error) {
+    await rm(directory, {
+      force: true,
+      recursive: true,
+    },);
+    throw error;
+  }
+  return {
+    directory,
+    scriptPath,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(directory, {
+        force: true,
+        recursive: true,
+      },);
+    },
+  };
+}
+
+//endregion Wrapper directory
