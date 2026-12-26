@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T21:45-05:00.
+as of 2026-12-25T22:22-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -58,16 +58,12 @@ Being worked on:
   where each chose everything.
   The first whole run of `main` with them is to show what that saves;
   the runs before spent 91 of 309 machine-minutes on the first two.
-- `feat/monorepo-task-core-exec-the-bundles-github-built-are-taken-with-one-command`:
-  a red check of the committed plugin bundles throws away the right files it built.
-  A run keeps them now and a command takes them,
-  at its last check on GitHub (run 51885300566);
-  it takes no run of a pull request,
-  which anybody can open from a branch named `main`.
-  The daily update moves the bundler and builds nothing on the owner's computer,
-  so it left nine bundles behind on 2026-12-25;
-  it is to call that command itself,
-  and a writer for that starts when the command is on `main`.
+- `feat/monorepo-task-core-exec-the-daily-update-takes-the-bundles-github-built`:
+  the daily update moves the bundler and builds nothing on the owner's computer,
+  so it left nine committed plugin bundles behind on 2026-12-25.
+  Since 21:57 that day a red check of the bundles keeps the files it built and `task-take-plugin-bundles` takes them,
+  only from runs a writer of this repository started.
+  A writer lets the update call it.
 - `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
   the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
   A writer divides the files of such a package over machines by their measured times,
@@ -88,7 +84,6 @@ Being worked on:
   and a change of `push-checks.yml` counts for a check only when it touches the check's own job.
 - speed tests,
   one writer for each:
-  `file-manager/variant-electron`,
   `ide/app`,
   `windows-firewall/pop-up-app`,
   and both packages of `browser-selector`.
@@ -179,17 +174,21 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51875693465 (commit of 2026-12-25T20:11-05:00),
-  three jobs of 27,
-  none for work of this register:
+  by its runs 51879146274 and 51887156602 (commits of 2026-12-25T20:23-05:00 and 21:57):
+  - `pi-shared/subagent-driver`:
+    one test gave a run two seconds
+    and expected the message of its last stretch,
+    which a run whose start took four fifths of its clock never gets.
+    It waits for the message since 22:20;
+  - the repository lint:
+    eight findings in `git-policy/cli.e2e` and sixteen in `opened-files/core-rust`,
+    all mended on `main` by 22:21.
+    The long files and folder links of `git-policy/cli` are exempt and go with its next release;
+  - `opened-files` (unused imports on Windows) and a long file of the music player's Windows setup:
+    both mended on `main` since;
   - `mvm/cli`,
-    stopped at its limit;
-  - `opened-files/core-rust` and one place of `sound-engine/core-rust`,
-    not formatted,
-    and one file of `music-player/desktop-app` and two of `truepeak-core` for the repository lint:
-    all with the music player's session;
-  - two findings about the order of files in the Git wrapper,
-    which its session mends on `main`.
+    at its limit of time,
+    until its test files run on several machines.
 - **A whole push run of `main` takes 30 minutes** from its first job to its last (51872324308),
   where the one before it took 52 (51858781061),
   the others of that day 35 to 50,
@@ -328,9 +327,9 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **9 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T21:45-05:00.
-  Five have a writer,
+- **8 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T22:06-05:00.
+  Four have a writer,
   and four belong to work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,

@@ -534,23 +534,16 @@ use music_player::progress::ProgressDebouncer;
 use music_player::session::Session;
 
 /// What:
-///      `use music_player::launcher::{self, Launcher};`.
-///  The desktop-shell integration:
-///  `self` re-imports the MODULE itself (so `launcher::set_window_app_id` still resolves),
-///  and `Launcher` pulls in the struct that emits KDE taskbar progress.
+///      `use music_player::launcher::Launcher;`.
+///  The desktop-shell integration struct that emits KDE taskbar progress.
 /// Why:
-///       `main` installs the app-id hook via the module path and constructs a `Launcher`,
-///  so it needs both the module and the type in scope.
+///       `main` constructs a `Launcher` for the progress updates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as launcher from "music-player/launcher";
 /// import { Launcher } from "music-player/launcher";
 /// ```
-use music_player::launcher::{
-    self,
-    Launcher,
-};
+use music_player::launcher::Launcher;
 
 /// What:
 /// `use music_player::sweep_gate::SweepGate;`.
@@ -565,19 +558,6 @@ use music_player::sweep_gate::SweepGate;
 /// Why:
 /// a failed double-click start on Windows is reported in a message box (`src/startup_failure.rs`).
 use music_player::startup_failure::StartupStep;
-
-/// What:
-///      `use i_slint_backend_winit::Backend;`.
-///  Slint's winit backend,
-///  built explicitly so a window-attributes hook can run.
-/// Why:
-///       The default backend selector gives no hook to set the Wayland app id.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Backend } from "slint-winit-backend";
-/// ```
-use i_slint_backend_winit::Backend;
 
 /// What:
 ///      `use slint::{ComponentHandle, Model, SharedString, VecModel};`.
@@ -656,6 +636,21 @@ use main_startup_failure::{
     finish_step,
     forced_failure,
 };
+/// Install the explicit Slint winit backend before the first window.
+/// What:
+///      `mod main_startup_backend;` loads the sibling `src/main_startup_backend.rs`,
+///  which builds the backend with the Wayland app-id hook.
+/// Why:
+///       The entry point keeps the wiring and the backend setup stays in a file of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as mainStartupBackend from "./main_startup_backend";
+/// ```
+#[path = "main_startup_backend.rs"]
+mod main_startup_backend;
+/// Import the backend installer that `main` calls.
+use main_startup_backend::install_explicit_backend;
 /// What:
 ///      `fn main() -> Result<()>`.
 ///  The entry point.
@@ -802,108 +797,9 @@ fn main() -> Result<()> {
     // const ownPathsAreGathered = holder !== null && cli.paths.length > 0; // Windows only
     // ```
 
-    // What:     Install Slint's winit backend explicitly, with a window-attributes
-    //           hook that stamps the Wayland app id. This `{ ... }` is a BARE BLOCK
-    //           SCOPE: the locals inside (`builder`, `backend`, ...) are dropped at
-    //           its closing brace. This MUST happen before the first window is
-    //           created (which would lock in the default platform).
-    // Why:      KDE attaches taskbar progress to the running window only when the
-    //           window's app id matches the `.desktop` file; the default backend
-    //           selector offers no hook to set it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (process.env.SLINT_MCP_PORT === undefined) {
-    //   const backend = winitBackend({ windowAttributesHook: setWindowAppId });
-    //   slint.setPlatform(backend);
-    // }
-    // ```
-    //
-    // What:     Gate the whole explicit-backend block on `SLINT_MCP_PORT` being UNSET
-    //           (`std::env::var_os(...).is_none()`).
-    // Why:      Slint 1.17's embedded MCP server (the `slint/mcp` feature activated by
-    //           SLINT_MCP_PORT, used by the `mcp` mise task for agent-driven UI
-    //           testing) only starts when SLINT ITSELF creates the backend through its
-    //           selector (`with_global_context` -> `init_testing_backends` ->
-    //           `mcp_server::init`). Calling `set_platform` here would bypass that path,
-    //           so the server would never bind AND `SLINT_BACKEND=headless` would be
-    //           ignored (a real window would open). When the port is set we therefore
-    //           let Slint pick the backend, honoring SLINT_BACKEND; the Wayland app-id
-    //           hook is the only thing dropped, and only for that test-only run.
-    if std::env::var_os("SLINT_MCP_PORT").is_none() {
-        // What:     `let mut builder = Backend::builder().with_window_attributes_hook(launcher::set_window_app_id);`.
-        //           `Backend::builder()` starts a backend builder; `.with_window_attributes_hook(fn)`
-        //           registers the app-id hook (passed by name). `mut` marks the
-        //           binding MUTABLE because a later line may reassign `builder`.
-        // Why:      The hook runs for each window Slint creates (here, the one); `mut`
-        //           is needed because the software-renderer branch reassigns it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let builder = Backend.builder().withWindowAttributesHook(setWindowAppId);
-        // ```
-        let mut builder =
-            Backend::builder().with_window_attributes_hook(launcher::set_window_app_id);
-        // What:     `let force_software = match std::env::var("SLINT_BACKEND") { Ok(value) =>
-        //           value.contains("software"), Err(_) => false };` is true when the variable names the software
-        //           renderer. `var(...)` returns `Result<String, _>`, and an unset variable counts as false.
-        // Why:      Honor the run task's software-renderer escape hatch.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const forceSoftware = (process.env.SLINT_BACKEND ?? "").includes("software");
-        // ```
-        let force_software = match std::env::var("SLINT_BACKEND") {
-            Ok(value) => value.contains("software"),
-            Err(_error) => false,
-        };
-        // What:     `if force_software { builder = builder.with_renderer_name("software"); }`.
-        //           Reassign `builder` (allowed because it is `mut`) to one pinned to
-        //           the software renderer by Slint winit's renderer token. This is
-        //           `software`, not Cargo's `renderer-software` feature name.
-        // Why:      Match the previous behaviour for headless / no-GPU runs.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (forceSoftware) builder = builder.withRendererName("software");
-        // ```
-        if force_software {
-            builder = builder.with_renderer_name("software");
-        }
-        // What:     `let backend = builder.build()?;`. `.build()` returns
-        //           `Result<Backend, PlatformError>`; the `?` unwraps `Ok` or RETURNS
-        //           the `Err` from `main` (e.g. no display server).
-        // Why:      Construction can fail if `WAYLAND_DISPLAY`/`DISPLAY` is unset.
-        // Gotcha:   `?` on a `Result` propagates the ERROR out of `main`; it is early
-        //           return, not optional chaining.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const backend = builder.build(); // throws PlatformError on failure
-        // ```
-        let built = match forced_failure(StartupStep::WindowSystem) {
-            Ok(()) => builder.build(),
-            Err(error) => Err(error),
-        };
-        let backend = finish_step(StartupStep::WindowSystem, built)?;
-        // What:     `slint::platform::set_platform(Box::new(backend)).expect("no Slint platform should already be set");`.
-        //           `Box::new(backend)` moves the backend onto the heap behind an
-        //           owning pointer (the API wants a `Box<dyn Platform>` trait object;
-        //           siblings `Rc`/`Arc` would add sharing we do not need).
-        //           `set_platform` returns a `Result`; `.expect(msg)` unwraps `Ok` or
-        //           PANICS with `msg` on `Err`.
-        // Why:      Make it the process platform so the later `AppWindow::new()` uses
-        //           this backend and its hook; `.expect` because the only failure is
-        //           "a platform was already set", which cannot happen here (first
-        //           Slint call).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // slint.setPlatform(backend); // throws if a platform was already set
-        // ```
-        slint::platform::set_platform(Box::new(backend))
-            .expect("no Slint platform should already be set");
-    }
+    // Install the explicit winit backend and its Wayland app-id hook before any window exists.
+    // `?` hands a failed backend build on to the startup failure path.
+    install_explicit_backend()?;
 
     // What:     `let app = AppWindow::new()?;`. `AppWindow::new()` returns
     //           `Result<AppWindow, PlatformError>`; the `?` unwraps `Ok` or returns

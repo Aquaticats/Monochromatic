@@ -22,6 +22,11 @@
 //! - `one_link.rs`:
 //!   one link,
 //!   measured.
+//! - `empty_slint_window.rs`:
+//!   one turn of the empty Slint window the links are compared with.
+//! - `link_speed.rs`:
+//!   the two link cases,
+//!   each in turns with that control.
 //! - `files_of_links.rs`:
 //!   which files a link opens and which programs run.
 //! - `files_a_link_may_open.rs`:
@@ -47,6 +52,10 @@ mod fixtures;
 mod picker_in_the_session;
 /// One link.
 mod one_link;
+/// The control window.
+mod empty_slint_window;
+/// The two judged link cases.
+mod link_speed;
 /// Files and programs.
 mod files_of_links;
 /// The short list.
@@ -248,7 +257,7 @@ const LINKS: usize = 15;
 /// How long after KWin would draw at once the next link waits,
 /// for the closing of the last window:
 /// KWin's closing animation draws for a moment after the window is gone.
-const CLOSING: Duration = Duration::from_millis(500);
+pub(crate) const CLOSING: Duration = Duration::from_millis(500);
 
 /// How many links with a running server are traced for their files.
 const TRACED_LINKS: usize = 3;

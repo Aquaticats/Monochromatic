@@ -32,7 +32,7 @@ use serde::Deserialize;
 ///  identity,
 ///  shape,
 ///  the full true peak,
-///  and the per-second Catmull-Rom bin peaks (all linear amplitudes from the shared meter).
+///  and the per-second true-peak bin peaks (all linear amplitudes from the shared meter).
 #[derive(Clone, Debug, Deserialize)]
 pub struct Track {
     /// Absolute path,

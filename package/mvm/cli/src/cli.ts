@@ -73,6 +73,16 @@ const rawArgs = process.argv
 // The hidden words of every background worker are answered right below, before anything else is read.
 declareThatThisProgramRunsItsOwnWorkers();
 
+if (rawArgs[0] === '--internal-iap-tunnel') {
+  /**
+   Module running the hidden tunnel ProxyCommand.
+   */
+  const { runIapTunnelProcess, } = await import('./backend/gcloud/iap-tunnel-process.ts');
+  process.exit(
+    await runIapTunnelProcess(rawArgs.slice(1,),),
+  );
+}
+
 if (rawArgs[0] === '--internal-gcloud-kept-disk-sweep') {
   /**
    Module running the detached kept-disk sweep worker.

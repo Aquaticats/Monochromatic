@@ -7,7 +7,7 @@
 //           budget (sibling `*_tests.rs` files are exempt from the linter).
 //
 // Desktop integration tests exercise the source. The gain math
-// (`normalization_gain`) and the Catmull-Rom spline are now owned by the shared
+// (`normalization_gain`) and the true-peak meter are now owned by the shared
 // `truepeak-core` crate and tested there (its `gain_tests.rs` and `meter_tests.rs`), so the
 // former desktop copies of those tests were removed rather than duplicated.
 

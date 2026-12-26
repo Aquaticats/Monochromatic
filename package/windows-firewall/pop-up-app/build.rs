@@ -29,6 +29,14 @@ fn main() {
     // watch('ui/pop-up.slint');
     // ```
     println!("cargo:rerun-if-changed=ui/pop-up.slint");
+    // What: Tell Cargo to rerun this script when the empty control markup changes.
+    // Why: The speed test's control window comes from that markup.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // watch('ui/empty-window.slint');
+    // ```
+    println!("cargo:rerun-if-changed=ui/empty-window.slint");
     // What: Read the target operating system Cargo is compiling for.
     // Why: A Linux test build does not include the Slint window modules.
     //
@@ -53,5 +61,27 @@ fn main() {
         // slint_build.compile('ui/pop-up.slint'); // throws on failure
         // ```
         slint_build::compile("ui/pop-up.slint").expect("compile wfwc pop-up markup");
+        // What: Compile the speed test's empty window into the same output folder.
+        // Why: The control uses the same Slint and renderer without the pop-up's markup.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // compileSlint('ui/empty-window.slint');
+        // ```
+        let manifest_folder = std::path::PathBuf::from(
+            std::env::var_os("CARGO_MANIFEST_DIR")
+                .expect("Cargo sets CARGO_MANIFEST_DIR for build scripts"),
+        );
+        let empty_window_markup = manifest_folder.join("ui/empty-window.slint");
+        let output_folder = std::path::PathBuf::from(
+            std::env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR for build scripts"),
+        );
+        let empty_window_rust = output_folder.join("empty_window.rs");
+        slint_build::compile_with_output_path(
+            empty_window_markup,
+            empty_window_rust,
+            slint_build::CompilerConfiguration::default(),
+        )
+        .expect("compile wfwc pop-up empty-window markup");
     }
 }
