@@ -81,7 +81,8 @@ pub(super) fn retry_remembered(
     // What: the finished branches of each destination branch, read once for the whole pass.
     // Why:  every remembered worktree of one destination asks the same question and would otherwise start Git
     //       three or four times each.
-    let mut finished_by_destination: HashMap<String, Result<HashSet<String>, String>> = HashMap::new();
+    let mut finished_by_destination: HashMap<String, Result<HashSet<String>, String>> =
+        HashMap::new();
     for remembered in earlier_kept {
         if progress.control.stop_if_requested(sweep) {
             return;

@@ -275,14 +275,17 @@ fn a_file_in_a_folder_that_gained_a_later_name_is_named() {
 
 #[test]
 fn a_file_of_an_older_folder_moved_into_place_and_touched_is_named() {
-    let scene: Scene = scene("unchanged-folder-moved-in-and-touched", |worktree: &Path| {
-        keep_the_folder_listed(worktree);
-        write(
-            worktree.join("incoming/draft.secret").as_path(),
-            "older moved file\n",
-        );
-        write(worktree.join("incoming/note.txt").as_path(), "a note\n");
-    });
+    let scene: Scene = scene(
+        "unchanged-folder-moved-in-and-touched",
+        |worktree: &Path| {
+            keep_the_folder_listed(worktree);
+            write(
+                worktree.join("incoming/draft.secret").as_path(),
+                "older moved file\n",
+            );
+            write(worktree.join("incoming/note.txt").as_path(), "a note\n");
+        },
+    );
     write(
         scene.main.join("local/nested/draft.secret").as_path(),
         "the compared checkout's file\n",

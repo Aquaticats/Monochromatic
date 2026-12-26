@@ -382,10 +382,7 @@ fn work_directories_to_sweep(common_dir: &Path) -> Vec<PathBuf> {
     let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
         return directories;
     };
-    let mut linked: Vec<PathBuf> = listing
-        .flatten()
-        .map(|entry| return entry.path())
-        .collect();
+    let mut linked: Vec<PathBuf> = listing.flatten().map(|entry| return entry.path()).collect();
     linked.sort();
     for admin in linked {
         let Ok(metadata) = std::fs::symlink_metadata(admin.as_path()) else {
@@ -432,7 +429,10 @@ async fn sweep_finished_once(
             let (handed_back, slice) = match ran {
                 Ok(pair) => pair,
                 Err(error) => {
-                    warn(format!("a sweep of finished work records did not finish: {error}").as_str());
+                    warn(
+                        format!("a sweep of finished work records did not finish: {error}")
+                            .as_str(),
+                    );
                     return;
                 }
             };
