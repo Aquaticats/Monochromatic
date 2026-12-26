@@ -1931,12 +1931,12 @@ jobs:
             package/music-player/android-app/build/reports/profile/**
           if-no-files-found: warn
       - name: Measure paired Gradle timing experiments
-        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' && matrix.shard == 1 }}
+        if: false
         continue-on-error: true
         timeout-minutes: 90
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-timing-experiment.ts
       - name: Keep the Gradle timing experiments
-        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' && matrix.shard == 1 }}
+        if: false
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: gradle-timing-experiments
