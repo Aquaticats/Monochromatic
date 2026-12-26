@@ -198,28 +198,33 @@ const COUNTED_ROUNDS_AT_MOST: usize = 15;
 const MOST_CONTROL_SPREAD: f64 = 1.25;
 
 /// What:
-///     Provisional multiple of the control for the first link,
-///     replaced after the five measurements of unchanged code.
+///     Most times the control the first link may take:
+///     1.5 times 0.325,
+///     the highest ratio of five measurements of unchanged code on a rented
+///     Google Cloud n4-highcpu-4 (4 vCPUs,
+///     8 GiB) in asia-east2-a on 2026-12-26.
 /// Why:
-///     The measurement on the rented machine sets the final bound.
+///     The owner's rule sets the bound at 1.5 times the highest of five measurements.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_FIRST_LINK = 5.0;
+/// const MOST_TIMES_FIRST_LINK = 0.4875;
 /// ```
-const MOST_TIMES_FIRST_LINK: f64 = 5.0;
+const MOST_TIMES_FIRST_LINK: f64 = 0.4875;
 
 /// What:
-///     Provisional multiple of the control for a link with a running server,
-///     replaced after the five measurements.
+///     Most times the control a link with a running server may take:
+///     1.5 times 0.053,
+///     the highest ratio of five measurements of unchanged code on the same
+///     Google Cloud n4-highcpu-4 in asia-east2-a on 2026-12-26.
 /// Why:
-///     The measurement on the rented machine sets the final bound.
+///     The owner's rule sets the bound at 1.5 times the highest of five measurements.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_WITH_SERVER = 5.0;
+/// const MOST_TIMES_WITH_SERVER = 0.0795;
 /// ```
-const MOST_TIMES_WITH_SERVER: f64 = 5.0;
+const MOST_TIMES_WITH_SERVER: f64 = 0.0795;
 
 /// What:
 ///     Which link a turn shows.
@@ -446,7 +451,7 @@ fn judge_case(
 /// test('a link is answered within times of an empty window', () => { });
 /// ```
 #[test]
-#[ignore = "needs kwin_wayland and release programs; run via the test.wayland or test.link-timing Pants target"]
+#[ignore = "needs kwin_wayland, slint-viewer and release programs; run via the test.wayland or measure.link-speed Pants target"]
 fn a_link_is_answered_within_times_of_an_empty_window() {
     require_a_release_build();
     // What:     `TestFolder::new(...)` makes the folder the control's Slint source is written into;

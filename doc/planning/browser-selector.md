@@ -414,3 +414,35 @@ All runs used hidden sessions while other work loaded the machine.
   and no traced link there started a program.
   A desktop that leaves title bars to programs would pay for them with every link:
   the picker has not been timed on one.
+
+## Relative speed test of a link 2026-12-25T21:41:43-05:00
+
+**Written by Claude**,
+from the owner's request of 2026-12-25 for a test that fails when a clicked link takes
+more than a bounded multiple of an empty window of the same library.
+
+- The test compares processor time of the client and the server of a link against
+the smallest Slint window (`slint-viewer`),
+  taken in turns in one hidden KWin,
+with `package/speed-comparison-in-turns/core-rust`.
+It counts both the first link,
+  which starts the server,
+  and a link with a server running.
+- Five measurements of unchanged code ran on a rented Google Cloud `n4-highcpu-4`
+(4 vCPUs,
+  8 GiB) in `asia-east2-a` on 2026-12-26:
+first link ratios 0.325,
+  0.322,
+  0.325,
+  0.324 and 0.317;
+server running ratios 0.044,
+  0.050,
+  0.050,
+  0.053 and 0.046.
+Control against itself ranged from 1.010 to 1.061.
+- The bounds are 1.5 times the highest ratio:
+  0.4875 for the first link and
+0.0795 for a link with a running server.
+- Processor time leaves out deliberate sleeps;
+  those waits are timed by the tests of
+`package/starting-and-watching-programs/core-rust` and `wayland_boundary.rs`.
