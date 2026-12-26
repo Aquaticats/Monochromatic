@@ -6,5 +6,5 @@ Url=@MUSIC_PLAYER_FLATPAK_REPOSITORY_URL@/repo/
 SuggestRemoteName=music-player
 Homepage=https://aquati.cat
 IsRuntime=false
-RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
+RuntimeRepo=@MUSIC_PLAYER_FLATPAK_RUNTIME_REPOSITORY@
 GPGKey=@MUSIC_PLAYER_FLATPAK_GPG_KEY@
