@@ -118,6 +118,33 @@ export function credentialStoreFailureText({
 }
 
 /**
+ Reads credentials from the encrypted store through the workspace reader.
+
+ @param keys - credential names to ask the store for
+
+ @param cwd - folder the store discovery starts from
+
+ @param env - environment consulted before the store
+
+ @returns values the store holds for the requested names
+ */
+async function readStoredCredentials({
+  keys,
+  cwd,
+  env,
+}: Parameters<CredentialStoreReader>[0],): Promise<{ readonly values: Readonly<Record<string, string>>; }> {
+  /**
+   Reader of the encrypted store, loaded only when a backend asks for stored fill-ins.
+   */
+  const { readEnvLocalJson, } = await import('@monochromatic-dev/env-local-json-core/ts');
+  return await readEnvLocalJson({
+    keys,
+    ...((cwd === undefined) ? {} : { cwd, }),
+    ...((env === undefined) ? {} : { env, }),
+  },);
+}
+
+/**
  Reads the credential names one backend needs from the encrypted store, filling
  only the names the process environment lacks or leaves blank.
 
@@ -171,10 +198,7 @@ export async function loadBackendCredentials({
     /**
      Reader of the encrypted store, loaded only when a backend asks for stored fill-ins.
      */
-    const read: CredentialStoreReader = readStore ?? async function readTheStore(options,) {
-      const { readEnvLocalJson, } = await import('@monochromatic-dev/env-local-json-core/ts');
-      return await readEnvLocalJson(options,);
-    };
+    const read: CredentialStoreReader = readStore ?? readStoredCredentials;
     /**
      Fill-ins the store answered for the missing names.
      */

@@ -46,9 +46,14 @@ type BaseRepository = {
 };
 
 /**
- The shared fixture repository, made on first use.
+ Shared fixture repositories, held by the key of the process's one template.
  */
-let baseRepositoryPromise: Promise<BaseRepository> | undefined;
+const baseRepositories = new Map<string, Promise<BaseRepository>>();
+
+/**
+ Key under which the process's one shared fixture repository is held.
+ */
+const SHARED_REPOSITORY_KEY = 'shared';
 
 /**
  Runs one Git command in the shared fixture repository.
@@ -113,14 +118,52 @@ async function makeBaseRepository(): Promise<BaseRepository> {
     GIT_CONFIG_NOSYSTEM: '1',
     HOME: root,
   };
+  /**
+   HTTPS-shaped remote URL rewritten to the copied bare repository.
+   */
   const remote = 'https://example.invalid/owner/repo.git';
   for (const words of [
-    ['init', '--bare', '--quiet', bare,],
-    ['init', '--quiet', '--initial-branch=main', work,],
-    ['-C', work, 'config', 'user.email', 'test@example.invalid',],
-    ['-C', work, 'config', 'user.name', 'Test',],
-    ['-C', work, 'remote', 'add', 'origin', remote,],
-    ['-C', work, 'config', `url.${bare}.insteadOf`, remote,],
+    [
+      'init',
+      '--bare',
+      '--quiet',
+      bare,
+    ],
+    [
+      'init',
+      '--quiet',
+      '--initial-branch=main',
+      work,
+    ],
+    [
+      '-C',
+      work,
+      'config',
+      'user.email',
+      'test@example.invalid',
+    ],
+    [
+      '-C',
+      work,
+      'config',
+      'user.name',
+      'Test',
+    ],
+    [
+      '-C',
+      work,
+      'remote',
+      'add',
+      'origin',
+      remote,
+    ],
+    [
+      '-C',
+      work,
+      'config',
+      `url.${bare}.insteadOf`,
+      remote,
+    ],
   ] as const) {
     // oxlint-disable-next-line no-await-in-loop -- each Git command builds on the one before it
     await gitIn({
@@ -136,9 +179,30 @@ async function makeBaseRepository(): Promise<BaseRepository> {
     'one\n',
   );
   for (const words of [
-    ['-C', work, 'add', 'file.txt',],
-    ['-C', work, 'commit', '--quiet', '--message', FIXTURE_COMMIT_MESSAGE, '--', 'file.txt',],
-    ['-C', work, 'push', '--quiet', 'origin', 'main',],
+    [
+      '-C',
+      work,
+      'add',
+      'file.txt',
+    ],
+    [
+      '-C',
+      work,
+      'commit',
+      '--quiet',
+      '--message',
+      FIXTURE_COMMIT_MESSAGE,
+      '--',
+      'file.txt',
+    ],
+    [
+      '-C',
+      work,
+      'push',
+      '--quiet',
+      'origin',
+      'main',
+    ],
   ] as const) {
     // oxlint-disable-next-line no-await-in-loop -- each Git command builds on the one before it
     await gitIn({
@@ -151,7 +215,12 @@ async function makeBaseRepository(): Promise<BaseRepository> {
    */
   const commit = (await gitIn({
     env,
-    words: ['-C', work, 'rev-parse', 'HEAD',],
+    words: [
+      '-C',
+      work,
+      'rev-parse',
+      'HEAD',
+    ],
   },)).trim();
   return {
     commit,
@@ -165,8 +234,21 @@ async function makeBaseRepository(): Promise<BaseRepository> {
  @returns its folder and pushed commit hash
  */
 async function baseRepository(): Promise<BaseRepository> {
-  baseRepositoryPromise ??= makeBaseRepository();
-  return await baseRepositoryPromise;
+  /**
+   Promise of the shared repository this process started making, when one was asked for.
+   */
+  const existing = baseRepositories.get(SHARED_REPOSITORY_KEY,);
+  if (existing !== undefined)
+    return await existing;
+  /**
+   Promise of the shared repository this call starts making.
+   */
+  const created = makeBaseRepository();
+  baseRepositories.set(
+    SHARED_REPOSITORY_KEY,
+    created,
+  );
+  return await created;
 }
 
 /**
@@ -176,6 +258,11 @@ async function baseRepository(): Promise<BaseRepository> {
  @param root - folder that receives `bare.git` and `work`
 
  @returns the pushed commit hash and the checkout and bare remote paths
+
+ @example
+ ```ts
+ const { work, } = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), });
+ ```
  */
 export async function copyGitRepository({
   root,

@@ -36,7 +36,7 @@ const PROCESSES_FOR_A_GCLOUD_LISTING = 5;
 /**
  Preload that records each Node process started under the environment.
  */
-const PROCESS_RECORDER = new URL('./fixture.count-started-node-processes.ts', import.meta.url,).href;
+const PROCESS_RECORDER = new URL('fixture.count-started-node-processes.ts', import.meta.url,).href;
 
 await describe({
   name: 'a gcloud listing starts the processes it needs',

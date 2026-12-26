@@ -9,15 +9,15 @@
  */
 
 import {
-  appendFileSync,
-} from 'node:fs';
+  appendFile,
+} from 'node:fs/promises';
 
 /**
  File the started process appends its line to.
  */
-const file = process.env.MVM_TEST_STARTED_PROCESS_FILE ?? '';
+const { MVM_TEST_STARTED_PROCESS_FILE: file = '', } = process.env;
 if (file !== '') {
-  appendFileSync(
+  await appendFile(
     file,
     `${String(process.pid,)}\n`,
   );
