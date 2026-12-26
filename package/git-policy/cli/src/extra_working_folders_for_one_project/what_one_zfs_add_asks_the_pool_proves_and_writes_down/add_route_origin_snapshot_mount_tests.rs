@@ -168,7 +168,7 @@ fn a_receipt_after_the_bound_is_accepted_while_the_round_is_open() {
         failed_step: None,
         errno: None,
         said: None,
-        boot: String::from("boot"),
+        boot: String::from("0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b"),
         time: String::from("2026-12-26T00:00:00-05:00"),
     };
     let folder: ReceiptsFolder = ReceiptsFolder::at(results, unsafe { libc::getuid() });
@@ -176,7 +176,9 @@ fn a_receipt_after_the_bound_is_accepted_while_the_round_is_open() {
     let answer: CloneMountReceipt = receipt.clone();
     let publisher = std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(300));
-        publishing.publish(&answer).expect("the late receipt is filed");
+        publishing
+            .publish(&answer)
+            .expect("the late receipt is filed");
     });
     let look: ReceiptLook = wait_for_the_receipt_with(
         &folder,
