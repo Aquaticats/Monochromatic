@@ -7,7 +7,7 @@
  the same profile, lock and embedded notices, so every library is compiled once for the tests and the release, and the
  window test starts the very program the next step packs.
 
- Imports only `node:` modules and sibling files that do, so it runs on the runner's own Node. Reads `RUNNER_TEMP`.
+ Imports only `node:` modules and sibling files that do, so it runs on the runner's own Node.
 
  @example
  ```bash
@@ -15,7 +15,6 @@
  ```
  */
 
-import { mkdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { runNeededStep, } from './ci-push-checks-package-tests-task.ts';
@@ -23,11 +22,11 @@ import { fetchCrate, } from './ci-push-checks-rust-tests-run.ts';
 import { compositorFailureOf, } from './ci-push-checks-rust-tests-window-compositor.ts';
 import {
   failWith,
-  requiredEnvironment,
   runProgramOrEnd,
   runStep,
 } from './github-actions-step-support.ts';
 import { PANTS_PROGRAM, } from './pants-task-invocation.ts';
+import { giveRuntimeFolder, } from './window-test-runtime-folder.ts';
 
 /**
  The crate the released program is.
@@ -51,13 +50,6 @@ await runStep(async function testTheRelease(): Promise<void> {
    The checkout root.
    */
   const cwd = process.cwd();
-  /**
-   The folder the nested compositor makes its socket in, which a runner without a login session does not have.
-   */
-  const runtimeFolder = join(
-    requiredEnvironment('RUNNER_TEMP',),
-    'window-test-runtime',
-  );
   await runProgramOrEnd({
     file: PANTS_PROGRAM,
     args: [
@@ -81,13 +73,7 @@ await runStep(async function testTheRelease(): Promise<void> {
       status: 1,
     },);
   }
-  await mkdir(
-    runtimeFolder,
-    {
-      mode: 0o700,
-      recursive: true,
-    },
-  );
+  await giveRuntimeFolder();
   await runProgramOrEnd({
     file: 'cargo',
     args: [
@@ -103,6 +89,5 @@ await runStep(async function testTheRelease(): Promise<void> {
       cwd,
       PROGRAM_CRATE,
     ),
-    env: { XDG_RUNTIME_DIR: runtimeFolder, },
   },);
 },);

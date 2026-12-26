@@ -337,7 +337,7 @@ impl fmt::Display for SecretProblem {
                 master,
             } => write!(
                 out,
-                "{name} is locked with the master key {master}, which this computer cannot open now; to see what to do, type: secret check"
+                "{name} is locked with the master key {master}, which this computer cannot open now; to see what to do, type: secret doctor"
             ),
             SecretProblem::Damaged {
                 name,

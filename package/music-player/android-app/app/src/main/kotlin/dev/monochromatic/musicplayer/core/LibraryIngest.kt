@@ -283,6 +283,18 @@ class LibraryIngest(
         /** The whole library, built. */
         val built: BuiltLibrary = installedLibrary?.takeIf { order.size == count }
             ?: buildLibrary(LibraryRows(PackedTracks(held, merged)), playingUri())
+        // What:     setting a field to `null`, or to an array of no numbers, lets the garbage collector take what it
+        //           held.
+        // Why:      the ingest outlives the scan: the source's own answer and the scan's outcome lead back to it. The
+        //           last list shown while the songs still came is of no use beside the whole one, and its order, its
+        //           table of addresses and its index of levels are some 20 bytes a song.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.installedLibrary = undefined; this.order = new Int32Array(0);
+        // ```
+        installedLibrary = null
+        order = IntArray(0)
         /** Where each row, in the order found, stands in the built library; worked out here, off the main thread. */
         val places = IntArray(count)
         for (position in merged.indices) {

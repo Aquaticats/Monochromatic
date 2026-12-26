@@ -90,7 +90,7 @@ pub mod asking_a_question;
 /// Whether something else could start when a person types `secret`.
 pub mod whether_another_secret_comes_first;
 
-/// `secret check`.
+/// `secret doctor`.
 pub mod checking_the_store;
 
 /// Reads a value from the terminal without showing it.
