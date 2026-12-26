@@ -7088,7 +7088,7 @@ impl Fixture {
                 return entries
                     .filter_map(|entry| return entry.ok())
                     .map(|entry| return entry.file_name().to_string_lossy().into_owned())
-                    .find(|name| return name == record.nonce.as_str());
+                    .find(|folder_name| return folder_name == record.nonce.as_str());
             });
         assert!(
             left.is_none(),
