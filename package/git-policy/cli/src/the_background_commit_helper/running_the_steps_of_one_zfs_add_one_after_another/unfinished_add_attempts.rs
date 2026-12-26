@@ -230,8 +230,7 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
 /// What:
 ///  The service's unfinished-add pass with the sweep nudge handed in.
 /// Why:
-///  A unit control shows that a cut-off add whose process is gone nudges a sweep
-///  without opening a pool device.
+///  A unit control shows that a cut-off add whose process is gone nudges a sweep without opening a pool device.
 pub(crate) fn settle_the_unfinished_adds_with_nudge(
     common_dir: &Path,
     real_git: &Path,

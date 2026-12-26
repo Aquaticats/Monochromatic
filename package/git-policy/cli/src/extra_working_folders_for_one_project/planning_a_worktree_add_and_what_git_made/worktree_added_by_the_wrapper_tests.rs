@@ -41,7 +41,9 @@ struct Added {
 fn a_repository_with_one_worktree(name: &str) -> Added {
     let root: PathBuf = fixture(name);
     let main: PathBuf = repository(root.as_path(), "main");
-    let worktree: PathBuf = root.join("worktree");
+    let worktree: PathBuf = main.join(".claude").join("worktrees").join("worktree");
+    std::fs::create_dir_all(worktree.parent().expect("the worktrees folder"))
+        .expect("the worktrees folder");
     git(
         main.as_path(),
         &[
@@ -251,4 +253,177 @@ fn a_clone_needs_its_own_creation_record_and_the_whole_matching_lock() {
     publish_under(&one.common, &binding, "one");
     assert_eq!(creation(), None, "new binding at the same pathname");
     assert!(!added_by_the_wrapper(admin, &one.slot));
+}
+
+/// What:
+///  A fresh ZFS add that records its clone binding clears an old swept mark of the same slot.
+/// Why:
+///  The mark describes an earlier cut-off add's folder,
+///  not the clone this add has just completed and registered;
+///  keeping it would hide a later hand deletion from doctor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordClone(common, slot, binding); expect(exists(mark)).toBe(false);
+/// ```
+const SWEPT_SUFFIX_FOR_CONTROL: &str = ".swept";
+
+fn home_folder_for_control(common: &std::path::Path) -> PathBuf {
+    return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common);
+}
+
+/// What:
+///  The record call a reflink add makes clears an old swept mark of its slot.
+/// Why:
+///  A reflink add shares the ordinary add's record path;
+///  keeping the old mark would explain away a later hand deletion of the new worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordOrLog(common, worktree); expect(exists(mark)).toBe(false);
+/// ```
+#[test]
+fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
+    use super::record_or_log;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+    let added: Added = a_repository_with_one_worktree("reflink-added-swept");
+    let slot: String = slot_of(added.worktree.as_path()).expect("the slot name");
+    let home: PathBuf = home_folder(added.common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_SUFFIX_FOR_CONTROL}"));
+    std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
+    record_or_log(added.common.as_path(), added.worktree.as_path());
+    assert!(
+        !mark.exists(),
+        "the reflink add's record call cleared the old mark"
+    );
+}
+
+/// What:
+///  An ordinary add into a folder whose name is no slot name is still recorded.
+/// Why:
+///  `slot_of` refuses names that are not plain slot names,
+///  and such a folder owns no mark;
+///  its record is what lets a later command remove the worktree by itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// record(common, worktreeNamedWithTrailingSpace); expect(addedByTheWrapper(admin, worktree)).toBe(true);
+/// ```
+#[test]
+fn an_ordinary_add_into_a_folder_that_is_no_slot_still_records_it() {
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log;
+    let root: PathBuf = fixture("added-no-slot");
+    let main: PathBuf = repository(root.as_path(), "main");
+    let worktree: PathBuf = root.join("spaced ");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            worktree.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let common: PathBuf = main.join(".git");
+    let home: PathBuf = home_folder_for_control(common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let mark: PathBuf = home.join(format!("spaced {}", SWEPT_SUFFIX_FOR_CONTROL));
+    std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
+    record_or_log(common.as_path(), worktree.as_path());
+    let admin: PathBuf = only_registration(common.as_path());
+    assert!(
+        added_by_the_wrapper(admin.as_path(), worktree.as_path()),
+        "the ordinary add is recorded although its folder name is no slot"
+    );
+    assert!(
+        mark.exists(),
+        "a name that is no slot has no mark to remove"
+    );
+}
+
+/// What:
+///  An add of a folder with a slot's last name elsewhere leaves that slot's mark.
+/// Why:
+///  The mark belongs to the slot below the wrapper's own worktrees folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write(mark); record(common, elsewhere/topic); expect(exists(mark)).toBe(true);
+/// ```
+#[test]
+fn an_add_of_the_same_last_name_elsewhere_leaves_the_slots_swept_mark() {
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record;
+    let root: PathBuf = fixture("added-elsewhere");
+    let main: PathBuf = repository(root.as_path(), "main");
+    let elsewhere: PathBuf = root.join("elsewhere");
+    std::fs::create_dir_all(elsewhere.as_path()).expect("the elsewhere folder");
+    let worktree: PathBuf = elsewhere.join("topic");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            worktree.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let common: PathBuf = main.join(".git");
+    let home: PathBuf = home_folder_for_control(common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let mark: PathBuf = home.join(format!("topic{}", SWEPT_SUFFIX_FOR_CONTROL));
+    std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
+    record(common.as_path(), worktree.as_path()).expect("the worktree is recorded");
+    assert!(
+        mark.exists(),
+        "a folder elsewhere with the same last name leaves the mark"
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_zfs_add_clears_the_slots_swept_mark() {
+    use super::record_clone;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+        binding_encoding::FolderIdentity,
+        binding_words::Phase,
+        fixture_zfs_binding_record::{a_registered_slot, publish_under, record_naming},
+        lock_words::lock_file_bytes,
+        registration_home::{home_folder, slot_of},
+    };
+    let one = a_registered_slot("zfs-add-swept-mark");
+    let admin = &one.registration;
+    let worktrees: PathBuf = one.repository.join(".claude").join("worktrees");
+    std::fs::create_dir_all(worktrees.as_path()).expect("the worktrees folder");
+    let slot_path: PathBuf = worktrees.join("one");
+    std::fs::rename(one.slot.as_path(), slot_path.as_path())
+        .expect("the slot moves into the worktrees folder");
+    std::fs::write(
+        admin.join("gitdir"),
+        format!("{}\n", slot_path.join(".git").display()),
+    )
+    .expect("the registration's back link");
+    let mut binding = record_naming(
+        Phase::Filled,
+        slot_path.as_path(),
+        admin,
+        Some(one.pointer.clone()),
+    );
+    binding.repository = one.common.as_os_str().as_encoded_bytes().to_vec();
+    binding.repository_identity = FolderIdentity::of_folder(&one.common).expect("common folder");
+    binding.registration_identity = Some(FolderIdentity::of_folder(admin).expect("registration"));
+    publish_under(&one.common, &binding, "one");
+    std::fs::write(admin.join("locked"), lock_file_bytes(&binding.nonce)).expect("managed lock");
+    let home = home_folder(&one.common);
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let slot: String = slot_of(slot_path.as_path()).expect("the slot name");
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_SUFFIX_FOR_CONTROL}"));
+    std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
+    record_clone(&one.common, &slot_path, &binding).expect("fresh add");
+    assert!(!mark.exists(), "the ZFS add cleared the old mark");
 }

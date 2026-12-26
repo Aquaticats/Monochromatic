@@ -356,7 +356,7 @@ pub(crate) fn finish_snapshot(
             // A snapshot of the main checkout prints no copy summary, so it says what it did, on the stream the command was given for its notes; `--quiet` stays silent.
             if source.git_dir == source.common_dir && !plan.quiet {
                 let _noted =
-                    note.write_all(crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE.as_bytes());
+                    note.write_all(crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::MAIN_SNAPSHOT_NOTE.as_bytes());
                 if let Some(changed) = changes_left_out(source) {
                     let _left_out = note.write_all(left_out_note(changed).as_bytes());
                 }

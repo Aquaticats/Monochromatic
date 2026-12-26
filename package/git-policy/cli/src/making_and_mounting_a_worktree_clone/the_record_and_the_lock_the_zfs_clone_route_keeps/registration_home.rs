@@ -44,6 +44,47 @@ pub const BINDING_SUFFIX: &str = ".binding";
 pub(crate) const RETIRED_MOUNT_SUFFIX: &str = ".retired";
 
 /// What:
+///  Removes the mark the cut-off add sweep leaves at a slot when a new worktree takes that slot name
+///  under the wrapper's own worktrees folder.
+/// Why:
+///  An old mark describes an old add's folder,
+///  not the worktree now registered under that name;
+///  a later worktree that is deleted by hand must not be explained away by it.
+///  A folder elsewhere with the same last name owns no slot and leaves the mark,
+///  and a folder whose name is no slot has no mark and is no error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// clearSweptMark(commonDir, destination); // unlink `${slotOf(destination)}.swept` only below `${main}/.claude/worktrees`
+/// ```
+pub(crate) fn clear_swept_mark(
+    common_dir: &Path,
+    destination: &Path,
+) -> Result<(), String> {
+    let Some(main_checkout) = common_dir.parent() else {
+        return Ok(());
+    };
+    let worktrees_parent: PathBuf = main_checkout
+        .join(crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::WRAPPER_FOLDER_BELOW_THE_CHECKOUT)
+        .join(crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::WORKTREES_FOLDER);
+    if destination.parent() != Some(worktrees_parent.as_path()) {
+        return Ok(());
+    }
+    let Ok(slot) = slot_of(destination) else {
+        return Ok(());
+    };
+    let mark: PathBuf = home_folder(common_dir).join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    return match std::fs::remove_file(mark.as_path()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!(
+            "the swept mark {} cannot be removed ({error})",
+            mark.display()
+        )),
+    };
+}
+
+/// What:
 ///  The mark the cut-off add sweep leaves in place of the records it removes.
 /// Why:
 ///  Doctor reads it to say the recorded folder is missing because a cut-off add left no clone,

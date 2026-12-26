@@ -31,7 +31,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_slow_route_words::LEAD;
-use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE;
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::MAIN_SNAPSHOT_NOTE;
 use std::ffi::OsStr;
 use std::path::{
     Path,

@@ -7101,7 +7101,9 @@ whose slot shows no mount and no folder,
 and whose slot claim no living command holds:
 it publishes `<slot>.swept` in place of the records it takes,
 then those records go with one line each saying so,
-so `doctor` tells the slot apart from a folder a person deleted by hand,
+so `doctor` tells the slot apart from a folder a person deleted by hand;
+the next add that registers that slot name removes the mark,
+whichever route copies the worktree.
 and any other record gets its reason written once into its attempt record for `doctor` to show.
 An add at `snapshotted`,
 `cloned`,
@@ -23391,7 +23393,8 @@ the command that started it;
 that is an enhancement,
 and a machine with no manager commits as well as any other.
 A commit service with no client ends by itself at its idle bound (three hours with nothing to do),
-and asks once a minute whether its worktree is gone and ends when it is.
+and asks once a minute whether its worktree is gone and ends when the filesystem proves it,
+including a repository deleted from a folder left empty while the drive is still mounted.
 A service a test fixture starts directly without a service manager lands in the cgroup of the process that started it;
 in a check's scope it belongs to that check's work and ends with the scope when the check's command ends.
 No unit file is written and the release sets no resource limits of its own
@@ -23414,10 +23417,20 @@ the administrative directory is missing and the repository that held it is prove
 (a linked worktree's common Git directory is there,
 or a main checkout's folder is there and holds something,
 or the nearest directory above the Git directory that exists is the root of a mounted filesystem or holds other entries
-and is not one that drives are mounted in;
+and is not one that drives are mounted in,
+or it is empty and the note records the device number and unique mount number of the filesystem the Git directory stood on
+and the empty directory is on the same local disk filesystem instance,
+whose mount table type is in the one list of local file systems;
 a repository on a drive that is not mounted,
 whose mount point holds nothing,
-proves nothing),
+proves nothing,
+and a remounted filesystem with another number,
+a reused device number,
+a bind mount or a remote or user-space mount whose storage is gone (mergerfs,
+sshfs,
+virtiofs) keeps waiting),
+while the retry plans and the state-folder cleaning keep the old proof,
+so a repository its owner moved away from a folder left empty keeps its waiting pushes),
 and the note the service wrote beside its socket,
 or the `gitdir=` records of the service's own journal,
 names that directory and hashes to the instance.
@@ -24072,7 +24085,15 @@ and the log says once which entry and why.
 A worktree whose Git directory is missing and not proven gone may be on a drive that comes back.
 It is not proven gone when the nearest directory above it that exists is empty,
 which is how a mount point looks while its drive is not mounted,
-or is `/`,
+unless the instance's note records the device number and unique mount number of the filesystem the Git directory stood on
+and that empty directory is on the same local disk filesystem instance,
+which proves the drive is still mounted and only the repository is gone;
+a remote or user-space filesystem type (mergerfs,
+sshfs,
+virtiofs) keeps waiting even on the same mount;
+and the retry plans and the state-folder cleaning use the old proof without the remembered filesystem,
+so a moved repository keeps its waiting pushes;
+or when the nearest directory is `/`,
 `/mnt`,
 `/run`,
 `/media`,
@@ -24591,6 +24612,10 @@ so it must not run beside the relink of the same worktree,
 nor beside that worktree's trash emptying,
 its snapshot ahead,
 or the delete of its subvolume.
+A filling whose worktree has a relink record pending,
+claimed or being recovered stays pending without spending a try;
+a relink claim whose holder process is gone is taken back at once,
+so the filling does not wait for a dead process's lease.
 The prewarm of another worktree runs beside it.
 The filling holds its worktree's turn for its whole run,
 and the relink,

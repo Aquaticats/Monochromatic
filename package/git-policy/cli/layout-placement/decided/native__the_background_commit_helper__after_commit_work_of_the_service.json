@@ -28,5 +28,17 @@
     "folder": "after_commit_work_of_the_service",
     "file": "service_work_looks_beside_the_drain_tests",
     "why": "It holds the controls of the two looks beside the repository's other work, so it stands beside them."
+  },
+  "native/the_background_commit_helper/after_commit_work_of_the_service/service_work_drain_what_a_look_left.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "service_work_drain_what_a_look_left",
+    "why": "It holds what one drain look left waiting, its kind order, and the housekeeping still pending."
+  },
+  "native/the_background_commit_helper/after_commit_work_of_the_service/service_work_drain_frees_space.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "service_work_drain_frees_space",
+    "why": "It holds the drain step that deletes subvolumes, runs landed sweeps and empties trashes."
   }
 }

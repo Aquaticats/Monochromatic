@@ -437,6 +437,12 @@
     "file": "add_route_run_start",
     "why": "It holds the checks before the ZFS add route runs and the words the timing record keeps when no clone is made, so the route runner stays under the 300-code-line limit."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fallback_checkout.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_fallback_checkout",
+    "why": "It releases the managed lock, runs Git's own checkout in the kept slot and removes the add's records."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/sweeping_the_cut_off_adds_with_nothing_left_record_folder.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",

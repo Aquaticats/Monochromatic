@@ -188,7 +188,7 @@ fn a_running_git_command_in_the_source_keeps_the_snapshot() {
         stderr_of(&created)
     );
     assert!(
-        stderr_of(&created).contains(git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE),
+        stderr_of(&created).contains(git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::MAIN_SNAPSHOT_NOTE),
         "a snapshot served it: {}",
         stderr_of(&created)
     );
@@ -227,7 +227,7 @@ fn a_snapshot_and_a_failed_add_print_no_slow_route_line() {
     );
     assert!(
         stderr_of(&snapshotted)
-            .contains(git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE),
+            .contains(git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::MAIN_SNAPSHOT_NOTE),
         "positive control: a snapshot served it: {}",
         stderr_of(&snapshotted)
     );
