@@ -21,6 +21,8 @@
 //!   its publication and its reading.
 //! - `unfinished_add_record_names.rs`:
 //!   the file names of the records a settle of an unfinished add adds.
+//! - `add_route_stop_after_variable.rs`:
+//!   the variable that makes a control add die after one named step.
 //! - `add_capture_store.rs`:
 //!   where the capture and the proof marker live,
 //!   and how they are published.
@@ -28,6 +30,9 @@
 //!   who tries to settle an unfinished add,
 //!   what came of it,
 //!   and the word a removal leaves to make a try let go.
+//! - `taking_the_slot_claim_over_a_try_to_settle.rs`:
+//!   taking a slot's claim,
+//!   asking a running try to let go and taking the claim when it has.
 //! - `unfinished_add_doctor_report.rs`:
 //!   the command that removes an unfinished add which stays,
 //!   and what `doctor` says about it.
@@ -101,11 +106,16 @@ pub mod add_capture_record_fields;
 /// The fill tree's digest record and its reading.
 pub mod add_fill_tree_store;
 
+/// The variable that makes a control add die after one named step.
+pub mod add_route_stop_after_variable;
+
 /// Where the capture and the proof's marker live.
 pub mod add_capture_store;
 
 /// One descriptor-relative walk of many tracked paths.
 pub mod add_capture_tree;
+/// Taking a slot's claim and asking a running try to let go while it looks again.
+pub(crate) mod taking_the_slot_claim_over_a_try_to_settle;
 /// The record of who tries to settle an unfinished add and what came of it,
 /// and the word that makes a try let go.
 pub(crate) mod unfinished_add_attempt_record;
@@ -224,9 +234,10 @@ pub use add_route_gate::{
 
 pub use add_route_plan::{
     AddNames,
-    STOP_AFTER_VARIABLE,
     STOP_STEPS,
     Stops,
     name_the_add,
     request_of,
 };
+
+pub use add_route_stop_after_variable::STOP_AFTER_VARIABLE;

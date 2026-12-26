@@ -645,3 +645,55 @@ fn a_folder_another_pass_already_took_is_said_nothing_about() {
     assert!(pass.said.is_empty(), "{pass:?}");
     remove(machine.root.as_path());
 }
+
+/// What:
+///  A cleaning place that cannot be written says the same failure once,
+///  and says it again only when the failure changes.
+/// Why:
+///   A service's cleaning pass runs every minute,
+///  so an unchanged failure wrote one line per service and minute in the journal.
+#[test]
+fn a_cleaning_place_that_cannot_be_written_is_said_once_and_again_when_the_failure_changes() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cleaning-place-failure");
+    let runtime: PathBuf = root.join("runtime");
+    std::fs::create_dir_all(runtime.as_path()).expect("runtime directory");
+    let state: PathBuf = root.join("state");
+    let folders: UnitFolders<'_> = UnitFolders {
+        runtime_dir: runtime.as_path(),
+        state_dir: Some(state.as_path()),
+    };
+    let limits: PassLimits = every_time(1000);
+    let same = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        for _ in 0..3 {
+            let _pass: Pass = cleaning_pass(&folders, None, &limits, SystemTime::now());
+        }
+    });
+    assert_eq!(
+        same.len(),
+        1,
+        "the same write failure is said once over three passes: {:?}",
+        same.iter()
+            .map(|entry| return entry.message.as_str())
+            .collect::<Vec<_>>()
+    );
+    let wrapper_state: PathBuf = state.join(SERVICE_UNIT.current);
+    std::fs::create_dir_all(wrapper_state.as_path()).expect("the wrapper state folder");
+    std::fs::create_dir(wrapper_state.join(PLACE_FILE).as_path())
+        .expect("a folder where the place file goes");
+    let changed = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        for _ in 0..3 {
+            let _pass: Pass = cleaning_pass(&folders, None, &limits, SystemTime::now());
+        }
+    });
+    assert_eq!(
+        changed.len(),
+        1,
+        "the changed write failure is said once over three passes: {:?}",
+        changed
+            .iter()
+            .map(|entry| return entry.message.as_str())
+            .collect::<Vec<_>>()
+    );
+    assert_ne!(same[0].message, changed[0].message);
+    remove(root.as_path());
+}

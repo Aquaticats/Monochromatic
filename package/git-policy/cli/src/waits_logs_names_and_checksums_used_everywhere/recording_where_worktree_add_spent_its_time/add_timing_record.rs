@@ -227,6 +227,34 @@ impl Recorder {
         add_spent(&mut self.spent, frame.name.as_str(), own);
     }
 
+    /// Remove a fact noted earlier,
+    /// when the add's later work made it untrue.
+    pub(crate) fn remove_note(
+        &mut self,
+        key: &str,
+    ) {
+        let mut kept: Vec<(String, String)> = Vec::with_capacity(self.notes.len());
+        for known in self.notes.drain(..) {
+            if known.0 != key {
+                kept.push(known);
+            }
+        }
+        self.notes = kept;
+    }
+
+    /// The value of a fact noted earlier.
+    pub(crate) fn note_value(
+        &self,
+        key: &str,
+    ) -> Option<String> {
+        for known in &self.notes {
+            if known.0 == key {
+                return Some(known.1.clone());
+            }
+        }
+        return None;
+    }
+
     /// Note a fact about the add;
     /// a later note of the same key replaces the earlier one.
     pub fn note(

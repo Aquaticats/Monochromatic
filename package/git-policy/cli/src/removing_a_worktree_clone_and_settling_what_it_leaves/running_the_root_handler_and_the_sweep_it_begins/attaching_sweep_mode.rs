@@ -281,11 +281,16 @@ fn the_sweep_has_unanswered_requests() -> Result<bool, String> {
 fn the_sweep_event_has_unanswered_request(
     sweep: &TheSweepThisThreadIsRunning
 ) -> Result<bool, String> {
+    let origin_snapshot_receipts: ReceiptsFolder = ReceiptsFolder::at(
+        PathBuf::from(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::ORIGIN_SNAPSHOT_RECEIPTS_FOLDER),
+        0,
+    );
     return event_names_unanswered_request(
         &sweep.event,
         &sweep.configuration.parent_dataset,
         &sweep.reader,
         &ReceiptsFolder::live(),
+        &origin_snapshot_receipts,
         sweep.boot.as_str(),
     );
 }

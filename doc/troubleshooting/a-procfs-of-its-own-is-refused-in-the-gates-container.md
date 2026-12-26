@@ -455,23 +455,21 @@ The kernel's refusal is its documented rule,
 podman's overmounts are its documented masking,
 and the workaround belongs to the caller:
 
-1. Is it upstream's fault?
-   No.
-   The kernel applies a rule written in its own documentation,
-   and podman masks paths it documents.
-2. Can upstream fix it?
-   Not without loosening a security rule for a caller's convenience.
-3. Are they supporting this use case?
-   The kernel's documentation names `subset=pid` as the way in,
-   which is the workaround this package took.
-4. Does the repository welcome contributions?
-   Not reached:
-   constraints 1 to 3 already answer no.
-5. Will they likely fix it?
-   No signal either way,
-   and none is needed.
-6. Is a minimal fix prototyped?
-   Not reached.
+- Is it upstream's fault?
+  No.
+  The kernel applies a rule written in its own documentation,
+  and podman masks paths it documents.
+- Can upstream fix it?
+  Not without loosening a security rule for a caller's convenience.
+- Are they supporting this use case?
+  The kernel's documentation names `subset=pid` as the way in,
+  which is the workaround this package took.
+- Does the repository welcome contributions?
+  Not reached:
+  constraints 1 to 3 already answer no.
+- Will they likely fix it?
+  No signal either way,
+  and none is needed.
 
 `.out-of-scope/` was not consulted,
 because no filing is drafted.

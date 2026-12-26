@@ -15,8 +15,8 @@ import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import { AwsSignInError, } from '../aws/failure.ts';
 import {
-  PROVIDER_NAMES,
-  type ProviderName,
+  isHostProviderName,
+  type ChainPlaceName,
 } from '../provider-records.ts';
 import type {
   Backend,
@@ -29,6 +29,8 @@ import type {
 } from '../types.ts';
 import {
   attemptMayStandSentence,
+  backendAt,
+  chainPlaces,
   discardFailedAttempt,
   listAllProviders,
   listingFailuresSentence,
@@ -50,12 +52,23 @@ import {
  */
 const l = tagged({ tag: 'mvm', },);
 
-//region Constants
-
 /**
- Every provider kind the chain sweeps, in chain order.
+ Why a host backend left a leftovers listing with no hosts file, or empty text.
+
+ @param reason - rejection reason the host backend gave
+
+ @returns its message when only a missing hosts file refused it, else empty
  */
-const CHAIN_PROVIDERS: readonly ProviderName[] = PROVIDER_NAMES;
+function missingHostsFileWhy(reason: unknown,): string {
+  if (!Error.isError(reason,))
+    return '';
+  return reason.message
+    .includes('no hosts file at ',)
+    ? reason.message
+    : '';
+}
+
+//region Constants
 
 //endregion Constants
 
@@ -83,9 +96,25 @@ export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },
   const before = await ctx.records
     .list();
   /**
-   Listings of all three providers.
+   Host places a record here names, so no other host is asked by an auto listing.
    */
-  const listings = await listAllProviders(ctx.providers,);
+  const recordedHosts = new Set<ChainPlaceName>(chainPlaces({ providers: ctx.providers, },)
+    .filter(function hasRecordHere(place,) {
+      if (!isHostProviderName(place,))
+        return false;
+      return before.some(function atThisHost(record,) {
+        return (record.provider === place) && ((record.host ?? '') !== '');
+      },);
+    },),);
+  /**
+   Listings of every cloud, local place, and each host a record here names.
+   */
+  const listings = await listAllProviders({
+    includePlace: function recordedPlace(place: ChainPlaceName,): boolean {
+      return (!isHostProviderName(place,)) || recordedHosts.has(place,);
+    },
+    providers: ctx.providers,
+  },);
   /**
    Joined failure sentences of any listing that failed.
    */
@@ -142,11 +171,21 @@ export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },
  */
 export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContext; },): Promise<readonly Leftover[]> {
   /**
-   Answers and failures of the three providers, each kept apart.
+   Places to ask, hosts included when the context holds them.
    */
-  const answers = await Promise.allSettled(CHAIN_PROVIDERS.map(function ask(provider,) {
-    return ctx.providers[provider]
-      .leftovers();
+  const askedPlaces = chainPlaces({ providers: ctx.providers, },);
+  /**
+   Answers and failures of the providers, each kept apart.
+   */
+  const answers = await Promise.allSettled(askedPlaces.map(function ask(provider,) {
+    /**
+     Backend of this place.
+     */
+    const backend = backendAt({
+      place: provider,
+      providers: ctx.providers,
+    },);
+    return backend.leftovers();
   },),);
   /**
    Failure sentences of providers that could not answer.
@@ -161,7 +200,7 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
    provider's template is kept apart from another provider's of the same name.
    */
   const seen = new Set<string>();
-  CHAIN_PROVIDERS.forEach(function collect(
+  askedPlaces.forEach(function collect(
     provider,
     index,
   ) {
@@ -172,6 +211,16 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
     if (answer === undefined)
       return;
     if (answer.status === 'rejected') {
+      if (isHostProviderName(provider,)) {
+        /**
+         Why the host was left out when only a missing hosts file refused it.
+         */
+        const why = missingHostsFileWhy(answer.reason,);
+        if (why !== '') {
+          l.info(`${providerLabel(provider,)} was left out of this leftovers listing: ${why}`,);
+          return;
+        }
+      }
       if ((provider === 'aws') && (answer.reason instanceof AwsSignInError)) {
         /**
          One line saying why AWS was left out.

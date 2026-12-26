@@ -287,39 +287,29 @@ a quiet interval after a teammate build step ended:
 ## Upstream filing decision
 
 Nothing to file.
-The six constraints,
+The filing constraints,
 walked on 2026-11-11:
 
-1. **Is it really upstream's fault?**
-   No.
-   The sized run wrapper is the harness working as designed
-   (AGENTS.md RXI describes per-command cgroups "sized to it");
-   the task count grew because this session ran three concurrent build pipelines.
-   The nearest "upstream" surfaces are the harness
-   (budget sizing is intentional),
-   git (message accurate),
-   and our own `git-policy-cli`
-   (message accurate for the errno;
-   its module doc already names cgroup limits).
-
-2. **Can upstream fix it?**
-   Not applicable;
-   there is no defect on the constraint-1 candidates.
-
-3. **Are they supporting this use case?**
-   The harness supports running work in sized cgroups by design;
-   nothing claims unlimited task counts inside one wrapper.
-
-4. **Would the repo welcome our contribution?**
-   Not applicable;
-   nothing to contribute.
-
-5. **Will they likely fix it?**
-   Not applicable.
-
-6. **Have we prototyped a minimal fix?**
-   Not applicable;
-   the consumer-side relief is workaround 1 and 2 above.
+- **Is it really upstream's fault?**
+  No.
+  The sized run wrapper is the harness working as designed
+  (AGENTS.md RXI describes per-command cgroups "sized to it");
+  the task count grew because this session ran three concurrent build pipelines.
+  The nearest "upstream" surfaces are the harness
+  (budget sizing is intentional),
+  git (message accurate),
+  and our own `git-policy-cli`
+  (message accurate for the errno;
+  its module doc already names cgroup limits).
+- **Can upstream fix it?**
+  Not applicable;
+  there is no defect on the constraint-1 candidates.
+- **Are they supporting this use case?**
+  The harness supports running work in sized cgroups by design;
+  nothing claims unlimited task counts inside one wrapper.
+- **Have we prototyped a minimal fix?**
+  Not applicable;
+  the consumer-side relief is workaround 1 and 2 above.
 
 `.out-of-scope/` holds no entry for the harness run wrapper
 (checked 2026-11-11;

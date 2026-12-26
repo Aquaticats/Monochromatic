@@ -128,8 +128,10 @@ and `PUSH_PULL_MATCH yes bytes=65536`.
   Tradeoff:
   keys and base secret copies live in scratch and expire after a day instead of with `~/.local/share/mvm/utm`;
   the short runtime folder is temporary and not the account's session runtime.
-- The lasting fix is to widen the root-owned local files,
-  which needs a root shell:
+- The lasting fix widens the root-owned local files.
+  It is in place on this computer since 2026-12-26T17:57:39-05:00
+  ([the rules as they were loaded](cachyos-apparmor-enforcement-workload-tuning.md)).
+  Elsewhere it needs a root shell:
   add the `@{run}/user/@{uid}/mvm-host-ssh/` and `mvm-host-ssh/*` lines to `/etc/apparmor.d/local/ssh`,
   add `owner @{HOME}/.local/share/mvm/utm/` and `owner @{HOME}/.local/share/mvm/utm/*` to `/etc/apparmor.d/local/ssh-keygen`,
   then run `sudo apparmor_parser -r /etc/apparmor.d/ssh /etc/apparmor.d/ssh-keygen`.
@@ -139,10 +141,10 @@ and `PUSH_PULL_MATCH yes bytes=65536`.
 
 ## What does not work
 
-- Running the mvm commands from the unconfined shell with default `XDG_RUNTIME_DIR` still fails,
+- Without the lasting fix,
+  running the mvm commands from the unconfined shell with default `XDG_RUNTIME_DIR` fails,
   because ssh and ssh-keygen run under their own profiles.
-- `sudo -n tee -a /etc/apparmor.d/local/ssh` and `sudo -n apparmor_parser -r /etc/apparmor.d/ssh` fail with `sudo: a password is required` in this session,
-  so the lasting AppArmor edit was not applied.
+- `sudo -n tee -a /etc/apparmor.d/local/ssh` and `sudo -n apparmor_parser -r /etc/apparmor.d/ssh` fail with `sudo: a password is required` when nobody touches the security key.
 - `MVM_HOSTS_FILE` alone does not change the denial;
   the hosts file has to name m1,
   and the socket path still has to fit and be allowed.

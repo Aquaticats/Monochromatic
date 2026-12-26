@@ -294,26 +294,13 @@ and `gh search prs` with the same query,
 returned no result;
 `gh search issues --repo Aquaticats/Monochromatic "nested wayland key focus mapped window"` returned no result.
 
-1.  Is it really upstream's fault?
-    No.
-    The compositor is this repository's own package,
-    so "upstream" is this repo and constraint 1 resolves internally.
-2.  Can upstream fix it?
-    Not applicable;
-    the repository owns the control protocol.
-3.  Are they supporting this use case?
-    Not applicable;
-    the repository owns the GUI testing harness.
-4.  Would the repo welcome a contribution?
-    Not applicable;
-    the change is an internal improvement.
-5.  Will they likely fix it?
-    Not applicable;
-    no external maintainer decides it.
-6.  Have we prototyped a minimal fix?
-    Not applicable;
-    this is an improvement idea,
-    not an external defect.
+- Is it really upstream's fault?
+  No.
+  The compositor is this repository's own package,
+  so "upstream" is this repo and constraint 1 resolves internally.
+- Will they likely fix it?
+  Not applicable;
+  no external maintainer decides it.
 
 Improvement idea recorded for a future session instead of an issue filed elsewhere:
 the control protocol could optionally report whether a hosted surface currently holds keyboard

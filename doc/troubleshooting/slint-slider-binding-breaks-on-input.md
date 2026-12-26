@@ -274,33 +274,30 @@ and affected versions bracketing ours.
 There is nothing additive to contribute,
 so no comment is posted.
 
-Six-constraint check (for the audit trail):
+Filing check (for the audit trail):
 
-1.  Really upstream's fault?
-     No. It is intended reactivity semantics (imperative assignment replaces a binding),
-    documented in the Slint reactivity guide and restated by a maintainer on #8102.
-2.  Can upstream fix it?
-     Not applicable as a bug;
-     there is nothing to fix.
-     The behavior is the design,
-     and the supported path (two-way binding) already exists.
-3.  Supporting this use case?
-     Yes.
-     Two-way bindings are the documented,
-     first-class mechanism for exactly this bidirectional widget-value case.
-4.  Would the repo welcome our contribution?
-     Not reached;
-     there is no defect to contribute.
-5.  Will they likely fix it?
-     No,
-     and deliberately:
-     they closed #8102 as working-as-intended with a workaround.
-6.  Minimal fix prototyped compatible with their architecture?
-     Not applicable;
-     the fix is entirely consumer-side
-    (`<=>` in our `app.slint`),
-     already applied and verified in section `Upstream filing decision`.
-     No upstream patch is warranted.
+- Really upstream's fault?
+   No. It is intended reactivity semantics (imperative assignment replaces a binding),
+  documented in the Slint reactivity guide and restated by a maintainer on #8102.
+- Can upstream fix it?
+  Not applicable as a bug;
+  there is nothing to fix.
+  The behavior is the design,
+  and the supported path (two-way binding) already exists.
+- Supporting this use case?
+  Yes.
+  Two-way bindings are the documented,
+  first-class mechanism for exactly this bidirectional widget-value case.
+- Will they likely fix it?
+  No,
+  and deliberately:
+  they closed #8102 as working-as-intended with a workaround.
+- Minimal fix prototyped compatible with their architecture?
+   Not applicable;
+   the fix is entirely consumer-side
+  (`<=>` in our `app.slint`),
+   already applied and verified in section `Upstream filing decision`.
+   No upstream patch is warranted.
 
 Constraints 1,
 2,

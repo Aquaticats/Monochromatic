@@ -519,34 +519,25 @@ program and start-time fallback,
 and the host profile lines are local
 workstation configuration,
 not an upstream tool defect.
-Walking the six constraints:
+Walking the filing constraints:
 
-1. **Is it really upstream's fault?**
-   No.
-   The wrapper fix is in this repository (`168ba76012c`),
-   and the profile
-   lines are local `/etc/apparmor.d/local/zed` and `local/git` changes.
-   No kernel,
-   AppArmor,
-   OpenZFS or ZED defect is claimed here.
-2. **Can upstream fix it?**
-   Not applicable:
-   no upstream defect is identified.
-   The wrapper side was fixed in this repository.
-3. **Are they supporting this use case?**
-   Not applicable.
-   The case is a local workstation profile and this repository's wrapper.
-4. **Would the repo welcome our contribution?**
-   Not applicable;
-   no upstream repository is asked to carry a change.
-5. **Will they likely fix it?**
-   Not applicable.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
-   The wrapper fix is implemented on `main` in `168ba76012c` and
-   `8732063f3c6`,
-   and the host profile lines are applied and measured in
-   [the AppArmor tuning record](cachyos-apparmor-enforcement-workload-tuning.md).
-   Nothing remains to send upstream.
+- **Is it really upstream's fault?**
+  No.
+  The wrapper fix is in this repository (`168ba76012c`),
+  and the profile
+  lines are local `/etc/apparmor.d/local/zed` and `local/git` changes.
+  No kernel,
+  AppArmor,
+  OpenZFS or ZED defect is claimed here.
+- **Are they supporting this use case?**
+  Not applicable.
+  The case is a local workstation profile and this repository's wrapper.
+- **Have we prototyped a minimal fix compatible with their architecture?**
+  The wrapper fix is implemented on `main` in `168ba76012c` and
+  `8732063f3c6`,
+  and the host profile lines are applied and measured in
+  [the AppArmor tuning record](cachyos-apparmor-enforcement-workload-tuning.md).
+  Nothing remains to send upstream.
 
 `.out-of-scope/` holds no exemption naming this topic,
 and no upstream tracker search or filing was done because the decision is

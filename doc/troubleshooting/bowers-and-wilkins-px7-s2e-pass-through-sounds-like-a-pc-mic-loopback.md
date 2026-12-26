@@ -158,23 +158,16 @@ none needed changing.
 Default policy is not to file,
 and this does not reach the first constraint.
 
-1.  Is it really upstream's fault?
-    No. Pass-Through is an intended headphone feature the wearer switches with a button.
-2.  Can upstream fix it?
-    Not applicable:
-    nothing is broken.
-3.  Are they supporting this use case?
-    Yes;
-    the manufacturer's localized Px7 S2e product pages list "Ambient Pass-Through",
-    seen in search results only;
-    the `en-us` product page returned a 404 page.
-4.  Would the repo welcome our contribution?
-    Not checked:
-    there is no public repository for the firmware.
-5.  Will they likely fix it?
-    Not applicable.
-6.  Have we prototyped a minimal fix?
-    Not applicable.
+- Is it really upstream's fault?
+  No. Pass-Through is an intended headphone feature the wearer switches with a button.
+- Are they supporting this use case?
+  Yes;
+  the manufacturer's localized Px7 S2e product pages list "Ambient Pass-Through",
+  seen in search results only;
+  the `en-us` product page returned a 404 page.
+- Would the repo welcome our contribution?
+  Not checked:
+  there is no public repository for the firmware.
 
 `.out-of-scope/` holds no entry for Bowers & Wilkins or PipeWire;
 no duplicate search was run because there is nothing to report.

@@ -157,7 +157,7 @@ fn an_add_whose_first_copy_is_held(
     taking: Taking,
 ) -> Ended {
     fixture.prepare_the_real_handler();
-    let (child, release) = start_a_held_add(fixture, name, BEFORE_THE_THROW_AWAY);
+    let (child, release, _old_root_half) = start_a_held_add(fixture, name, BEFORE_THE_THROW_AWAY);
     let mut seen: String = commit_at_the_capture_hold(fixture, &child, release.as_path());
     if taking == Taking::BeforeTheThrowAway {
         std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
@@ -382,7 +382,7 @@ fn a_write_made_while_the_add_waits_keeps_the_copy() {
     let name: &str = "held-detached-writing";
     let _restore = fixture.shared_restore(Some(name));
     fixture.prepare_the_real_handler();
-    let (child, release) = start_a_held_add(&fixture, name, BEFORE_THE_THROW_AWAY);
+    let (child, release, _old_root_half) = start_a_held_add(&fixture, name, BEFORE_THE_THROW_AWAY);
     let at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
     let seen: String = fixture.serve_the_real_handler_until_the_next_hold(

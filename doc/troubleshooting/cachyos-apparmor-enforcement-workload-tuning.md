@@ -7517,3 +7517,40 @@ owner /var/tmp/** rwlk -> /var/tmp/**,
 
 The diagnosis is in
 [the Homebrew record](aur-brew-git-patch-of-2019-fails-and-the-git-profile-refuses-homebrews-folder.md).
+
+## `ssh` and `ssh-keygen` may use `mvm`'s folders for the owner's own computers, loaded 2026-12-26T17:57:39-05:00
+
+`mvm` makes machines on the owner's Windows computer and Mac.
+It keeps one SSH connection to each open and gives `ssh` a log file of its own,
+and it makes a key for every machine there;
+both profiles refused that.
+The owner chose "Yes,
+add the rules (Recommended)" in the question tool on 2026-12-26,
+under the "Always widen apparmor."
+of 2026-11-25:
+
+```text
+# /etc/apparmor.d/local/ssh
+owner @{run}/user/@{uid}/mvm-host-ssh/ rw,
+owner @{run}/user/@{uid}/mvm-host-ssh/* rwkl -> @{run}/user/@{uid}/mvm-host-ssh/*,
+owner @{HOME}/.local/share/mvm/{utm,hyper-v,windows-sandbox}/{,**} rk,
+
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.local/share/mvm/{utm,hyper-v,windows-sandbox}/ rw,
+owner @{HOME}/.local/share/mvm/{utm,hyper-v,windows-sandbox}/** rw,
+```
+
+- **What it opens:**
+  `ssh` may write `mvm`'s connection files and read the keys of these machines,
+  and `ssh-keygen` may write those keys,
+  only in `mvm`'s own folders.
+- **What was seen after it:**
+  `mvm --backend utm list` and `mvm --backend hyper-v list` answered from a shell with its ordinary runtime folder
+  (1.2 s and 2.3 s).
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh.before-mvms-host-computers-2026-12-26`
+  and `/etc/apparmor.d/local/ssh-keygen.before-mvms-host-computers-2026-12-26`,
+  and reload both profiles.
+
+Diagnosis:
+[the record of the two profiles](apparmor-ssh-refuses-mvms-host-connection-log-and-utm-keys.md).

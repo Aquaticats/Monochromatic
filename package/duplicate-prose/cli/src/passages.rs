@@ -11,6 +11,18 @@
 //! // passagesOfMarkdown(source: string): Passage[]
 //! ```
 
+/// Import the step that takes mail addresses out of a text.
+/// What:
+///     `without_addresses` puts a stand-in where each address stood.
+/// Why:
+///     Every later step takes its text from here,
+///     so no address reaches Voyage or the report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { withoutAddresses } from './addresses.ts';
+/// ```
+use crate::addresses::without_addresses;
 /// Import the type for a stretch of the source.
 /// What:
 ///     `Range` belongs to Rust's standard library and holds where something starts and where it ends,
@@ -85,7 +97,8 @@ pub struct Passage {
     /// Last line that holds text of the passage in the source file,
     /// counted from 1.
     pub end_line: usize,
-    /// Passage text with its lines joined by single spaces and surrounding whitespace removed.
+    /// Passage text with its lines joined by single spaces,
+    /// surrounding whitespace removed and mail addresses replaced by a stand-in.
     pub text: String,
 }
 
@@ -264,7 +277,7 @@ fn finish_passage(
     source: &str,
     starts: &[usize],
 ) -> Option<Passage> {
-    let text: String = normalized_text(passage.text.as_str());
+    let text: String = without_addresses(normalized_text(passage.text.as_str()).as_str());
     // `split_whitespace().count()` counts the words of the already normalized text.
     let word_count: usize = text.split_whitespace().count();
     if text.is_empty() || word_count < MINIMUM_PASSAGE_WORDS {

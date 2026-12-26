@@ -15,6 +15,12 @@
 //! // export { embedPassages, listPassages, passagesOfMarkdown, MINIMUM_PASSAGE_WORDS } from './scan.ts';
 //! ```
 
+/// Declare the module that takes mail addresses out of passages.
+/// What:
+///     `mod addresses;` links `src/addresses.rs` into this crate as a private module.
+/// Why:
+///     Passage extraction calls it before any other step sees a passage's text.
+mod addresses;
 /// Declare the module that runs the check command.
 /// What:
 ///     `mod check;` links `src/check.rs` into this crate as a private module.

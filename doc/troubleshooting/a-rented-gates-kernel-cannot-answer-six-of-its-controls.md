@@ -538,36 +538,33 @@ Its only Podman mention,
 `.out-of-scope/cargo-workspace.md:17`,
 is about building an app package inside a Fedora Podman container.
 
-1. Is it really upstream's fault?
-   No.
-   Each answer is the version's documented behavior:
-   Linux 6.8 predates `NS_GET_ID` and `STATMOUNT_SB_SOURCE`,
-   Linux 7.0.0-28 predates the `subset=pid` visibility exemption,
-   Podman's default profile lists neither `statmount` nor `listmount`,
-   and the provider's catalogue image is the provider's.
-   The workaround is the gate's choice of image and of where its four procfs controls run.
-2. Can upstream fix it?
-   The kernel and Podman already have later releases or series that add the calls,
-   the field,
-   the exemption,
-   and the two names.
-   No upstream defect is claimed.
-3. Are they supporting this use case?
-   The kernel documentation names `subset=pid` as the way in,
-   and this workstation's later kernel carries the exemption.
-   No request to support the older kernel is made.
-4. Would the repo welcome our contribution?
-   Not reached,
-   because no filing or patch is proposed.
-5. Will they likely fix it?
-   Not reached;
-   no tracking search was run because no draft exists.
-6. Have we prototyped a minimal upstream fix?
-   Not reached.
-   The change is a configuration choice at this repository's boundary:
-   the gate image,
-   the four controls' step on the machine,
-   and the derived seccomp profile.
+- Is it really upstream's fault?
+  No.
+  Each answer is the version's documented behavior:
+  Linux 6.8 predates `NS_GET_ID` and `STATMOUNT_SB_SOURCE`,
+  Linux 7.0.0-28 predates the `subset=pid` visibility exemption,
+  Podman's default profile lists neither `statmount` nor `listmount`,
+  and the provider's catalogue image is the provider's.
+  The workaround is the gate's choice of image and of where its four procfs controls run.
+- Can upstream fix it?
+  The kernel and Podman already have later releases or series that add the calls,
+  the field,
+  the exemption,
+  and the two names.
+  No upstream defect is claimed.
+- Are they supporting this use case?
+  The kernel documentation names `subset=pid` as the way in,
+  and this workstation's later kernel carries the exemption.
+  No request to support the older kernel is made.
+- Will they likely fix it?
+  Not reached;
+  no tracking search was run because no draft exists.
+- Have we prototyped a minimal upstream fix?
+  Not reached.
+  The change is a configuration choice at this repository's boundary:
+  the gate image,
+  the four controls' step on the machine,
+  and the derived seccomp profile.
 
 The Podman seccomp profile's own filing audit,
 including the LLM-policy constraint that keeps its draft unfileable,

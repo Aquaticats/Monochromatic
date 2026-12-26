@@ -85,6 +85,8 @@ function attemptOfFileName(name: string,): string {
 
  @param os - host operating system
 
+ @param signal - abort signal that stops the host read
+
  @returns notes
 
  @throws Error when the host cannot be read
@@ -97,9 +99,11 @@ function attemptOfFileName(name: string,): string {
 export async function readHostNotes({
   alias,
   os,
+  signal,
 }: {
   readonly alias: string;
   readonly os: HostOs;
+  readonly signal?: AbortSignal;
 },): Promise<readonly HostNote[]> {
   /**
    Folder holding one note per attempt.
@@ -117,6 +121,7 @@ export async function readHostNotes({
     folder,
     legacyPath,
     os,
+    ...(signal === undefined ? {} : { signal, }),
   },);
   /**
    Notes read from their own files, or from the old file before it is moved.

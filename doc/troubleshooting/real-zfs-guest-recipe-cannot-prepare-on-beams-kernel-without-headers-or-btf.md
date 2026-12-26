@@ -386,29 +386,27 @@ and the missing Ubuntu package and missing BTF belong to the provider's custom k
 Linux kernel headers or OpenZFS.
 No new-issue draft or comment draft is kept.
 
-The six constraints:
+The filing constraints:
 
-1. Is it really upstream's fault?
-   No.
-   The recipe asks Ubuntu's archive for headers of a kernel Beam built,
-   and assumes a BTF file that the running kernel's config does not build.
-   The kernel,
-   apt and OpenZFS behave as their inputs say.
-2. Can upstream fix it?
-   No upstream project was asked to supply a headers package for this image's kernel;
-   the recipe has to prepare the guest from kernel.org source or use an image that carries headers and BTF.
-3. Are they supporting this use case?
-   Not applicable.
-   No upstream issue or feature request would naturally own the provider's image choice.
-4. Would the repo welcome our contribution?
-   No target repository was chosen,
-   so no contribution policy applies.
-   `.out-of-scope/` holds files for unrelated tools only.
-5. Will they likely fix it?
-   Not applicable while nothing is filed.
-6. Have we prototyped a minimal fix compatible with their architecture?
-   No upstream fix is proposed.
-   The manual workaround in Verified workarounds was verified on one disposable guest.
+- Is it really upstream's fault?
+  No.
+  The recipe asks Ubuntu's archive for headers of a kernel Beam built,
+  and assumes a BTF file that the running kernel's config does not build.
+  The kernel,
+  apt and OpenZFS behave as their inputs say.
+- Can upstream fix it?
+  No upstream project was asked to supply a headers package for this image's kernel;
+  the recipe has to prepare the guest from kernel.org source or use an image that carries headers and BTF.
+- Are they supporting this use case?
+  Not applicable.
+  No upstream issue or feature request would naturally own the provider's image choice.
+- Would the repo welcome our contribution?
+  No target repository was chosen,
+  so no contribution policy applies.
+  `.out-of-scope/` holds files for unrelated tools only.
+- Have we prototyped a minimal fix compatible with their architecture?
+  No upstream fix is proposed.
+  The manual workaround in Verified workarounds was verified on one disposable guest.
 
 ## The recipe's preparation and its run of 2026-12-19
 

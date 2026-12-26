@@ -63,8 +63,7 @@ Bring the machine to this starting state before the steps.
 - Xcode 15.2 expanded at `/Volumes/MacData/Xcodes/Xcode.app`.
    If it is gone,
    re-create it:
-   download `Xcode_15.2.xip` from **<https://developer.apple.com/download/all/>** signed in with the developer Apple ID
-  (`little.plan2433@fastmail.com`),
+   download `Xcode_15.2.xip` from **<https://developer.apple.com/download/all/>** signed in with the developer Apple ID,
    then `xip --expand Xcode_15.2.xip` in `/Volumes/MacData/Xcodes`.
 - Xcode 26 remains installed at `/Applications/Xcode.app` (the default toolchain;
    the Restore section switches back to it).
