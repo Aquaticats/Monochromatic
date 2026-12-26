@@ -640,6 +640,11 @@ struct WorkerState<O: AudioOutput> {
     ring_home: Option<RingHome>,
     /// The flag the open output raises when the device takes it away.
     lost: Option<Arc<AtomicBool>>,
+    /// The callback ask count last seen for the open output.
+    asks_seen: u64,
+    /// When `asks_seen` last changed while the open output was to play;
+    /// `None` until the first turn observes the stream and on every new open.
+    asks_unchanged_since: Option<Instant>,
     /// The stretch without an output that is running,
     /// if one is.
     recovery: Option<Recovery>,
@@ -694,6 +699,8 @@ impl<O: AudioOutput> WorkerState<O> {
             loads_handled: 0,
             ring_home: None,
             lost: None,
+            asks_seen: 0,
+            asks_unchanged_since: None,
             recovery: None,
         };
     }
@@ -1338,6 +1345,9 @@ fn open_output<O: AudioOutput>(
     // const flag = { value: false };
     // ```
     let flag = Arc::new(AtomicBool::new(false));
+    // A new output gets its own full second before it can be called stalled.
+    state.asks_seen = control.callback_asks.load(Ordering::Relaxed);
+    state.asks_unchanged_since = None;
     // What:     `let stream = state.output.open(rate, channels, flag, move |out: &mut [f32]| { ... })?;`.
     //           `move |out| { ... }` is a closure (an arrow function) that takes ownership of `ring`,
     //           `callback_control` and `callback_gain`; `out: &mut [f32]` is the lent block to fill,
@@ -1352,6 +1362,8 @@ fn open_output<O: AudioOutput>(
     // });
     // ```
     let stream = state.output.open(rate, channels, Arc::clone(&flag), move |out: &mut [f32]| {
+        // One relaxed add per requested block: no lock, no clock and no allocation on the audio thread.
+        callback_control.callback_asks.fetch_add(1, Ordering::Relaxed);
         // What:     `render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);`
         //           lends each captured value and the block to the function that fills it.
         // Why:      All that sounds is decided in one place the host tests run.
