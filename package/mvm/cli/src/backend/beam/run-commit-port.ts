@@ -32,11 +32,13 @@ import {
   BEAM_REMEDY,
   beamCommand,
   validateBeamName,
+  validateBeamTemplateName,
 } from './config.ts';
 import { beamCreate, } from './create.ts';
 import { beamDestroy, } from './destroy-and-list.ts';
 import { beamPull, } from './exec.ts';
 import { kindOfBeamCreateFailure, } from './failure.ts';
+import { isNameTakenRefusal, } from '../beam-failure.ts';
 import {
   createBeamTemplate,
   listBeamTemplates,
@@ -206,11 +208,15 @@ export async function streamBeamCommand({
  */
 export const beamRunCommitPort: RunCommitPort = {
   kind: 'beam',
+  nameIsTaken(error: unknown,) {
+    return kindOfBeamCreateFailure(error,) === 'name-taken';
+  },
   async createMachine(request: RunCommitCreateRequest,) {
     return await beamCreate({
       ...(request.cpuTier === undefined ? {} : { cpuTier: request.cpuTier, }),
       ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
       name: request.name,
+      ...((request.worktree === undefined) ? {} : { metadata: [`mvm-worktree=${request.worktree}`,], }),
       ...(request.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
       ...((request.templatePresent) ? { template: request.templateName, } : {}),
       ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),
@@ -219,8 +225,10 @@ export const beamRunCommitPort: RunCommitPort = {
   async createTemplate({
     machineName,
     templateName,
+    worktree,
   },) {
     await createBeamTemplate({
+      ...((worktree === undefined) ? {} : { description: `mvm worktree ${worktree}`, }),
       machineName,
       templateName,
     },);
@@ -294,6 +302,9 @@ export const beamRunCommitPort: RunCommitPort = {
   templateIsSnapshotOfRunningMachine: true,
   validateName(name: string,) {
     validateBeamName(name,);
+  },
+  validateTemplateName(name: string,) {
+    validateBeamTemplateName(name,);
   },
 };
 

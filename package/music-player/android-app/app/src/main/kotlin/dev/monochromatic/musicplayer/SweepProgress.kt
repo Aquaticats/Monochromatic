@@ -25,6 +25,27 @@ import androidx.compose.runtime.setValue
 // import { observable } from "mobx";
 // ```
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
+
+// What:     `MEASURES_HELD` is the most measures the window holds, and `MeasureStep` names the songs measured since
+//           the last pass.
+// Why:      More waiting songs than the window holds count as any page; `takeStep` answers with a step.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { MEASURES_HELD } from "./core/MeasureBounds"; import type { MeasureStep } from "./core/MeasureStep";
+// ```
+import dev.monochromatic.musicplayer.core.MEASURES_HELD
+import dev.monochromatic.musicplayer.core.MeasureStep
+
+// What:     `Flow` is a stream of values that a collector takes one after another.
+// Why:      The player host collects one value for each report.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: AsyncIterable<T>.
+// ```
+import kotlinx.coroutines.flow.Flow
 
 // What:     `data class SweepProgressSnapshot(...)` holds the visited and total counts of the sweep as one value.
 // Why:      One immutable value keeps the two counts consistent, so the UI never reads a done count from one report
@@ -123,33 +144,126 @@ object SweepProgress {
     var snapshot: SweepProgressSnapshot by mutableStateOf(SWEEP_PROGRESS_IDLE)
         private set
 
-    // What:     `@Synchronized fun report(done: Int, total: Int)` records one count from the sweep.
-    // Why:      The parallel workers call it at the same time, so the read-merge-write runs under one lock.
+    // What:     `reports` changes on every report, so the host wakes once per report even when out-of-order
+    //           counts merge to the same snapshot.
+    // Why:      A report of a song on the page must not be hidden by an older, larger done count.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // report(done: number, total: number): void { this.snapshot = merge(this.snapshot, done, total); }
+    // let reports = observable(0);
+    // ```
+    /** Number of reports so far, which changes on every report. */
+    private var reports: Int by mutableStateOf(0)
+
+    // What:     `pendingSongs` holds songs reported since the host last took a step.
+    // Why:      Reports that arrive before the host handles one step merge into one check without losing a page song.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let pendingSongs = new Set<string>();
+    // ```
+    /** Songs reported since the last step was taken, in report order. */
+    private var pendingSongs: LinkedHashSet<String> = LinkedHashSet()
+
+    // What:     `pendingAnything` marks a report that named no song, which counts as any page.
+    // Why:      The first and the last report of a sweep concern the whole library, so any page is read again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let pendingAnything = false;
+    // ```
+    /** Whether a report since the last step named no song. */
+    private var pendingAnything: Boolean = false
+
+    // What:     `@Synchronized fun report(done, total)` records one count from the sweep with no song named.
+    // Why:      The first and the last report of a sweep ask for a pass over any page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // report(done: number, total: number): void { this.record(done, total, null); }
     // ```
     /**
-     * Records the visited and total counts that the sweep reports.
+     * Records the visited and total counts of a report that names no song, which counts as any page.
      *
      * @param done tracks visited so far, which the merge clamps into the total
      * @param total tracks the sweep will visit
      */
-    @Synchronized
     fun report(done: Int, total: Int) {
-        snapshot = sweepProgressMerge(current = snapshot, reportedDone = done, reportedTotal = total)
+        record(done = done, total = total, song = null)
     }
 
-    // What:     `fun reset()` returns the holder to the idle snapshot.
-    // Why:      A sweep that ends early or is stopped must not leave a stale count on screen.
+    // What:     `fun report(done, total, song)` records one song whose measure changed.
+    // Why:      The page refresh can skip a song that stands on another page, without reading the shown page.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // reset(): void { this.snapshot = SWEEP_PROGRESS_IDLE; }
+    // reportSong(done: number, total: number, song: string): void { this.record(done, total, song); }
     // ```
-    /** Clears the counts so no stale total remains. */
+    /**
+     * Records the visited and total counts and the song whose measure just changed.
+     *
+     * @param done tracks visited so far, which the merge clamps into the total
+     * @param total tracks the sweep will visit
+     * @param song URI of the track whose measure changed
+     */
+    fun report(done: Int, total: Int, song: String) {
+        record(done = done, total = total, song = song)
+    }
+
+    /** Records one report under the object's lock, bounding the set of waiting songs. */
+    @Synchronized
+    private fun record(done: Int, total: Int, song: String?) {
+        snapshot = sweepProgressMerge(current = snapshot, reportedDone = done, reportedTotal = total)
+        if (song == null) {
+            pendingAnything = true
+            pendingSongs = LinkedHashSet()
+        } else if (!pendingAnything) {
+            pendingSongs.add(song)
+            // More songs than a read asks about can be checked as any page, so memory stays bounded while the host is
+            // busy or absent.
+            if (pendingSongs.size > MEASURES_HELD) {
+                pendingAnything = true
+                pendingSongs = LinkedHashSet()
+            }
+        }
+        reports += 1
+    }
+
+    /** Takes the songs reported since the last step, or null when none are waiting. */
+    @Synchronized
+    internal fun takeStep(): MeasureStep? {
+        if (!pendingAnything && pendingSongs.isEmpty()) {
+            return null
+        }
+        /** Step naming the waiting songs, or no song when a report named none. */
+        val step: MeasureStep = if (pendingAnything) MeasureStep() else MeasureStep(pendingSongs)
+        pendingAnything = false
+        pendingSongs = LinkedHashSet()
+        return step
+    }
+
+    // What:     `fun reset()` returns the holder to the idle snapshot and asks for one more pass over any page.
+    // Why:      A sweep that ends early or is stopped must not leave a stale count, and what it measured last still
+    //           has to reach the page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reset(): void { this.record(0, 0, null); this.snapshot = SWEEP_PROGRESS_IDLE; }
+    // ```
+    /** Clears the counts so no stale total remains, and lets the page be read once more. */
+    @Synchronized
     fun reset() {
+        record(done = 0, total = 0, song = null)
         snapshot = SWEEP_PROGRESS_IDLE
     }
+
+    // What:     `snapshotFlow { reports }` gives the count of reports now and again whenever it changed.
+    // Why:      The page refresh begins a pass at each one and then takes what was measured with [takeStep].
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const steps = (): AsyncIterable<number> => changes(() => this.reports);
+    // ```
+    /** Emits now and after every report; what a report was about waits in [takeStep]. */
+    internal fun steps(): Flow<Int> = snapshotFlow { reports }
 }

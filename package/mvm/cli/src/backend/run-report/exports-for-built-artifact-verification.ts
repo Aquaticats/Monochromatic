@@ -59,6 +59,7 @@ export type {
   RunSizeChoice,
 } from './run-size-choice-types.ts';
 export {
+  AFTER_COMMAND_NOTABLE_SECONDS,
   LARGER_SIZE_AVERAGE_SHARE,
   SMALLER_SIZE_HIGHEST_SHARE,
   buildRunReport,

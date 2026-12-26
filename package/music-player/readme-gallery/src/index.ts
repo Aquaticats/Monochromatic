@@ -112,10 +112,12 @@ export {
   type ShapeName,
 } from './window-shapes.ts';
 export {
+  ANDROID_AVDS,
   ANDROID_SETUPS,
   SETUPS,
   COVER_LAYOUT_MAX_WIDTH_DP,
   usesCoverLayout,
+  type AndroidAvd,
   type AndroidDevice,
   type AndroidSetup,
   type AndroidSetupName,
@@ -153,6 +155,7 @@ export {
   ANDROID_SESSIONS,
   expectedAndroidImages,
   MAIN_DEVICE_SETUP,
+  sessionsOfAvd,
   sessionsOfDevice,
   type AndroidImage,
   type AndroidLibrary,

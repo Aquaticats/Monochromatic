@@ -68,15 +68,15 @@ the three accents (#4E5E8B,
 The colour scheme of each image is in its name,
 so a README `<picture>` can pick one scheme per reader.
 
-Captured with the gallery at commit `dab2191e545` on an Android emulator (Android emulator version 37.2.13.0 (build_id 16740729) (CL:N/A)),
+Captured with the gallery at commit `2470e4534b4` on an Android emulator (Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)),
 headful on the host GPU,
-from a private copy-on-write copy of the owned Pixel 9 Pro Fold AVD and a 360 dp phone AVD made from the installed system image.
+from a private copy-on-write copy of the owned Pixel 9 Pro Fold AVD and phone AVDs made from the installed system image,
+the 360 dp Nexus 5 phone and the Pixel 8 phone in landscape.
 Every Android image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.android`,
 which pushes the invented library into the emulator,
 rescans MediaStore,
 drives the app over adb,
-crops the status bar,
-the display cutout and the navigation bar away,
+crops the status bar and the navigation bar away,
 and strips each capture.
 
 ## The Android setups
@@ -108,10 +108,12 @@ which is the narrowest Android width the owner named ("small Androids")
 
 ### phone-landscape
 
-1920 by 1080 pixels on the phone emulator's primary display.
+2400 by 1080 pixels on the phone emulator's primary display.
 
-the same 360 dp phone in landscape,
-by the emulator's own `rotate` command
+a usual-height phone:
+the Pixel 8 device definition on the installed system image,
+2400 by 1080 pixels at 420 dpi,
+held sideways by the emulator's own `rotate` command
 
 ### fold-tabletop
 
@@ -1622,8 +1624,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   692 CSS px,
   which the README gives the image as its width attribute,
@@ -1647,8 +1648,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   692 CSS px,
   which the README gives the image as its width attribute,
@@ -1656,10 +1656,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-search-fold-inner-light.png`,
-  144686 bytes
+  176977 bytes
 - AVIF:
-  27818 bytes,
-  SSIMULACRA 2 85.48 at `q60 s6 422 ssim`
+  27789 bytes,
+  SSIMULACRA 2 85.53 at `q60 s6 422 ssim`
 
 ### `android-licenses-fold-inner-light.avif`
 
@@ -1673,8 +1673,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   692 CSS px,
   which the README gives the image as its width attribute,
@@ -1699,8 +1698,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   692 CSS px,
   which the README gives the image as its width attribute,
@@ -1724,8 +1722,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   692 CSS px,
   which the README gives the image as its width attribute,
@@ -1733,9 +1730,9 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-search-fold-inner-dark.png`,
-  179914 bytes
+  179794 bytes
 - AVIF:
-  28754 bytes,
+  28720 bytes,
   SSIMULACRA 2 85.96 at `q60 s6 422 ssim`
 
 ### `android-licenses-fold-inner-dark.avif`
@@ -1750,8 +1747,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   692 CSS px,
   which the README gives the image as its width attribute,
@@ -1776,8 +1772,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `2152x1852+0+88`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   717 CSS px,
   which the README gives the image as its width attribute,
@@ -1801,8 +1796,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `2152x1852+0+88`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   717 CSS px,
   which the README gives the image as its width attribute,
@@ -1827,8 +1821,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `2152x1852+0+88`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   717 CSS px,
   which the README gives the image as its width attribute,
@@ -1852,8 +1845,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `2152x1852+0+88`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   717 CSS px,
   which the README gives the image as its width attribute,
@@ -1878,8 +1870,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x1776+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1903,8 +1894,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x1776+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1929,8 +1919,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x1776+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1954,8 +1943,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x1776+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1975,24 +1963,23 @@ drawn from the same session and cropped to the app's own card
   with the seek position moved
 - Setup:
   phone-landscape,
-  1920 by 1080 pixels
+  2400 by 1080 pixels
 - Colour scheme:
   light
 - Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
 - README width:
-  640 CSS px,
+  800 CSS px,
   which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
+  because 2400 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
   `android-player-phone-landscape-light.png`,
-  119153 bytes
+  124688 bytes
 - AVIF:
-  16284 bytes,
-  SSIMULACRA 2 85.26 at `q50 s6 444 ssim`
+  27707 bytes,
+  SSIMULACRA 2 86.33 at `q60 s6 420 ssim`
 
 ### `android-deck-opened-phone-landscape-light.avif`
 
@@ -2001,24 +1988,23 @@ drawn from the same session and cropped to the app's own card
   with the seek position moved
 - Setup:
   phone-landscape,
-  1920 by 1080 pixels
+  2400 by 1080 pixels
 - Colour scheme:
   light
 - Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
 - README width:
-  640 CSS px,
+  800 CSS px,
   which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
+  because 2400 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
   `android-deck-opened-phone-landscape-light.png`,
-  98905 bytes
+  131945 bytes
 - AVIF:
-  21109 bytes,
-  SSIMULACRA 2 86.61 at `q60 s6 420 ssim`
+  22385 bytes,
+  SSIMULACRA 2 86.07 at `q50 s6 444 ssim`
 
 ### `android-search-phone-landscape-light.avif`
 
@@ -2026,24 +2012,23 @@ drawn from the same session and cropped to the app's own card
   the Search page over a query that matches several invented titles and folders
 - Setup:
   phone-landscape,
-  1920 by 1080 pixels
+  2400 by 1080 pixels
 - Colour scheme:
   light
 - Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
 - README width:
-  640 CSS px,
+  800 CSS px,
   which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
+  because 2400 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
   `android-search-phone-landscape-light.png`,
-  97611 bytes
+  109654 bytes
 - AVIF:
-  11783 bytes,
-  SSIMULACRA 2 85.23 at `q50 s6 444 ssim`
+  14155 bytes,
+  SSIMULACRA 2 85.39 at `q50 s6 444 ssim`
 
 ### `android-player-phone-landscape-dark.avif`
 
@@ -2052,24 +2037,23 @@ drawn from the same session and cropped to the app's own card
   with the seek position moved
 - Setup:
   phone-landscape,
-  1920 by 1080 pixels
+  2400 by 1080 pixels
 - Colour scheme:
   dark
 - Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
 - README width:
-  640 CSS px,
+  800 CSS px,
   which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
+  because 2400 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
   `android-player-phone-landscape-dark.png`,
-  114815 bytes
+  121106 bytes
 - AVIF:
-  18768 bytes,
-  SSIMULACRA 2 85.55 at `q60 s6 422 ssim`
+  29304 bytes,
+  SSIMULACRA 2 85.00 at `q60 s6 422 ssim`
 
 ### `android-deck-opened-phone-landscape-dark.avif`
 
@@ -2078,24 +2062,23 @@ drawn from the same session and cropped to the app's own card
   with the seek position moved
 - Setup:
   phone-landscape,
-  1920 by 1080 pixels
+  2400 by 1080 pixels
 - Colour scheme:
   dark
 - Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
 - README width:
-  640 CSS px,
+  800 CSS px,
   which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
+  because 2400 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
   `android-deck-opened-phone-landscape-dark.png`,
-  98990 bytes
+  132351 bytes
 - AVIF:
-  22693 bytes,
-  SSIMULACRA 2 85.98 at `q60 s6 444 ssim`
+  25757 bytes,
+  SSIMULACRA 2 85.74 at `q60 s6 422 ssim`
 
 ### `android-search-phone-landscape-dark.avif`
 
@@ -2103,24 +2086,23 @@ drawn from the same session and cropped to the app's own card
   the Search page over a query that matches several invented titles and folders
 - Setup:
   phone-landscape,
-  1920 by 1080 pixels
+  2400 by 1080 pixels
 - Colour scheme:
   dark
 - Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
 - README width:
-  640 CSS px,
+  800 CSS px,
   which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
+  because 2400 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
   `android-search-phone-landscape-dark.png`,
-  94359 bytes
+  107067 bytes
 - AVIF:
-  13455 bytes,
-  SSIMULACRA 2 86.21 at `q60 s6 422 ssim`
+  23312 bytes,
+  SSIMULACRA 2 85.15 at `q60 s6 422 ssim`
 
 ### `android-library-fold-cover-light.avif`
 
@@ -2134,8 +2116,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2161,8 +2142,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2187,8 +2167,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2212,8 +2191,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2241,8 +2219,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2267,8 +2244,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2292,8 +2268,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2322,8 +2297,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2349,8 +2323,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2375,8 +2348,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2400,8 +2372,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2426,8 +2397,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2453,8 +2423,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2479,8 +2448,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2504,8 +2472,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2533,8 +2500,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2559,8 +2525,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2584,8 +2549,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2614,8 +2578,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2641,8 +2604,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2667,8 +2629,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2692,8 +2653,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2717,8 +2677,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2742,8 +2701,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2817,8 +2775,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2842,8 +2799,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2868,8 +2824,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2894,8 +2849,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,

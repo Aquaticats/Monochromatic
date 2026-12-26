@@ -81,3 +81,24 @@ All were posted word for word as shown,
 with the number of the issue in place of `ISSUE` in the pull request and its release note.
 pnpm released 12.31.0 between the writing and the posting;
 that version had been run the evening before and has the fault as well.
+
+## xot, toml-eslint-parser and the declaration plugin of Rolldown: posted; Open Code Review: prepared
+
+Asked in one sitting that ended on 2026-12-26 about 00:40 -05:00.
+For each report the owner saw the whole text and chose "Post it (Recommended)",
+and each was posted word for word:
+
+- [faassen/xot#47](https://github.com/faassen/xot/issues/47),
+  for issue [546](https://github.com/Aquaticats/Monochromatic/issues/546);
+- [ota-meshi/toml-eslint-parser#306](https://github.com/ota-meshi/toml-eslint-parser/issues/306),
+  which the CI session had found;
+- [sxzz/rolldown-plugin-dts#428](https://github.com/sxzz/rolldown-plugin-dts/issues/428),
+  which the CI session had found.
+  The question said that its ticked boxes speak in the owner's name:
+  that they follow the project's code of conduct and have read its guide.
+
+Asked whether the reproduction for Open Code Review
+(issue [1132](https://github.com/Aquaticats/Monochromatic/issues/1132)) becomes public now,
+so that its link works when the owner posts that report,
+the owner chose "Make it public (Recommended)".
+It is public since then.

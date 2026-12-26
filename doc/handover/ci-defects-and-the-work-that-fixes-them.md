@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T00:21-05:00.
+as of 2026-12-26T00:55-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -56,53 +56,53 @@ Being worked on:
   For the range of run 51848198654 they choose 4 of 75 crates,
   116 of 227 packages for Oxlint and 121 of 233 for the tests,
   where each chose everything.
-  No whole run of `main` has shown yet what that saves:
-  each of the three since then held a change of the programs that choose the tests,
-  and so went over everything.
-  The runs before spent 91 of 309 machine-minutes on the first two.
-- `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
-  the tests of `mvm/cli` take 15 to 20 minutes in one go.
-  Its files are divided over machines by their measured times,
+  Run 51897793452 is the first of `main` they made smaller:
+  9 crates,
+  3 packages for Oxlint and 7 for the tests.
+  It took 37 minutes all the same,
+  because one leg of the Rust tests took 33.5 (the next item).
+- **The lists of measured times go stale**,
+  and nothing renews them.
+  The one of the Rust tests gave the music player 84 seconds where it takes 830,
+  from a run in which it was red and stopped early,
+  so the longest crate shared its leg with two more and that leg took 33.5 minutes.
+  It holds the times of 2026-12-25 since 2026-12-26T00:45-05:00.
+  A brief for renewing all of them each night is written
+  and waits for the branch that says which files judge a package.
+- `perf/push-checks-the-parts-of-a-divided-package-take-about-the-same-time`:
+  since 2026-12-26T00:25-05:00 the test files of a large package are divided over machines,
   every file in exactly one part,
-  and the package is red when one part is;
-  all parts were green in run 51891304928.
-  The findings of style are cleared,
-  and it lands when its last run on GitHub is green.
-  After that:
-  two units stand in the reckoning,
-  so the four parts took from under 2 to 9 minutes,
-  and the two longest came to one machine.
+  and the package is red when one part is.
+  `mvm/cli` took 15 to 20 minutes in one go
+  and takes 1.5 to 5 minutes in four parts (run 51901013856).
+  The reckoning counts files with a known time in another unit than those without one,
+  so the parts are uneven.
+  A writer mends that.
 - `perf/push-checks-the-typescript-tests-look-at-the-packages-that-import-a-changed-file`:
-  the tests run for every user of a changed package,
+  the tests ran for every user of a changed package,
   over any number of steps,
-  so one new helper file in `test-harness/core` runs those of 248 of 265 packages.
-  A graph of the files a package imports is written and green,
-  but narrowed almost nothing:
-  a file that only holds folder names as texts counted as an import of everything in them,
-  and passed that on to all its users.
-  Without that,
-  and without packages that only got a new version number,
-  ten ranges of `main` choose 13,
-  18,
-  32,
-  45,
-  54,
-  80,
-  161 and 221 packages of about 230,
-  and all of them twice.
-  A writer mends it.
-  **Open for the owner once it is measured**:
-  in eight of the ten ranges a program that chooses or starts the tests changed too,
-  and that runs everything whatever the graph says.
-  The choice is between that and the package of these programs with a sample,
-  while the daily run at 04:17 UTC goes over everything as it does now.
+  so one new helper file in `test-harness/core` ran those of 248 of 265 packages.
+  They follow the files a package really imports now,
+  and a `package.json` with only a new version chooses nothing.
+  At its check on GitHub together with the next branch.
 - `perf/push-checks-only-what-judges-a-package-chooses-every-package`:
-  run 51891607757 of `main` goes over every package in four checks
-  because one reason in `ci-push-checks-test-tasks-no-job-runs.data.ts` got other words.
-  The step that only reads out a job's results counts like the programs that judge a package,
-  and lists with one entry for each package count as a whole;
-  the check catalogue alone changed in 116 commits in seven days.
-  A writer mends both.
+  a step that only reads out a job's results no longer counts like the programs that judge a package,
+  a list with one entry for each package chooses the packages of its changed entries,
+  and a list of measured times chooses none.
+  At its check on GitHub.
+  With both,
+  fourteen recorded pushes of `main` choose 5,
+  32,
+  54,
+  79 and 221 packages of about 230,
+  and all of them nine times:
+  in five of these only because a program the test job loads changed,
+  and in four because the rest of the push reaches nearly every package by itself.
+- **A changed program that runs the tests is tried on a sample**,
+  as the owner chose on 2026-12-26
+  ([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).
+  A brief is written;
+  it starts when both branches are on `main`.
 - `feat/push-checks-the-plan-names-the-file-that-chose-every-package`:
   a run that goes over every package says which files made it do so,
   where finding that out took a comparison by hand each time.
@@ -206,28 +206,20 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **What is red on `main`**,
-  by its run 51895578045 (commit of 2026-12-25T23:17-05:00),
-  which two causes turned red:
+- **What was red on `main`**,
+  by its run 51897793452 (commit of 2026-12-25T23:38-05:00),
+  is mended since:
   - the committed bundles of four plugins,
     left behind when `type-guard-core` dropped its library;
     brought up to date at 00:07;
-  - `monorepo-task/core-exec`:
-    a test held a recorded range of commits to the crates that use the changed ones today;
-    mended at 23:19,
-    after that commit.
+  - `ide/app`,
+    two findings of style from the landing of its speed test;
+    mended at 00:23.
 
-  From 23:48 to 00:19 another test of `core-exec` was red:
+  From 23:48 to 00:19 a test of `core-exec` was red:
   the Android player had begun to use `sound-engine/core-rust`,
   which the list of what its release is built from did not name.
-
-  `desktop-notification/core`,
-  red in the run before,
-  waits for its last answer since 23:43.
-  `mvm/cli` passed,
-  with tests made faster at 22:45,
-  and was at its limit of time in the run before;
-  its test files are to run on several machines.
+  No run of `main` has judged a commit with all of these mended yet.
 - **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
   (25 in run 51895578045 with 269 machine-minutes,
   30 in 51872324308),

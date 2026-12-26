@@ -21,6 +21,7 @@ import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.firstRunDecisionFor
 import dev.monochromatic.musicplayer.core.WalkedFile
 import java.io.FileNotFoundException
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,8 +79,8 @@ internal class WalkDocumentsProvider : ContentProvider() {
     /** Told the folder of each query before it is answered, for a test that looks at the walk while it runs. */
     var onQuery: (String) -> Unit = {}
 
-    /** Document id of every query, in order. */
-    val askedFolders: MutableList<String> = mutableListOf()
+    /** Document id of every query, in order. The walk asks from several threads at once, which a plain list loses. */
+    val askedFolders: MutableList<String> = CopyOnWriteArrayList()
 
     /** Reports the provider ready; it holds no state to set up. */
     override fun onCreate(): Boolean = true
