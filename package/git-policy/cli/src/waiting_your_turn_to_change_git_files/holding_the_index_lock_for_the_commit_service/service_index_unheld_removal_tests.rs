@@ -1086,7 +1086,7 @@ fn a_stopped_process_holding_the_lock_open_keeps_it() {
     let (root, index) = index_in("unowned-stopped-holder");
     let lock: PathBuf = lock_path_of(&index);
     std::fs::write(&lock, "").expect("empty lock");
-    let mut holder: std::process::Child = holder_of(&lock);
+    let holder: std::process::Child = holder_of(&lock);
     // SAFETY: the signal goes to the child this control started, named by the number spawn returned.
     let _stopped = unsafe { libc::kill(holder.id() as i32, libc::SIGSTOP) };
     let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &the_bounded_holder_scan);
@@ -1103,7 +1103,7 @@ fn a_stopped_process_holding_the_lock_open_keeps_it() {
 fn a_pid_file_naming_a_number_reused_after_the_lock_does_not_keep_the_lock() {
     let (root, index) = index_in("unowned-reused-number");
     let lock: PathBuf = lock_path_of(&index);
-    let pid_path: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
+    let pid_path: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index);
     std::fs::write(&lock, "").expect("empty lock");
     std::thread::sleep(Duration::from_millis(30));
     let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(

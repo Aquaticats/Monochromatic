@@ -103,7 +103,7 @@ pub(crate) fn hold_the_index_lock(
         Ok(taken) => taken,
         // The owner's rule is that commits never fail: an index lock nothing proves gone keeps the commit,
         //  which lands by itself once the lock is gone, rather than withdrawing it.
-        Err(failure) if failure.code == FailureCode::IndexInUse => {
+        Err(failure) if failure == FailureCode::IndexInUse => {
             let lock: std::path::PathBuf =
                 crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of(
                     the.first.index.as_path(),

@@ -76,8 +76,6 @@ use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a
     host_pid_process,
     read_pid_file_evidence,
 };
-use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command;
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::{ProcessStart, resolve_process_start};
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock_birth_times::birth_time_of;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile as JudgedPidFile;
@@ -581,6 +579,7 @@ fn aside_of(
 ///  closed its descriptor while it waits in a hook or editor,
 ///  and be about to rename its lock into place.
 fn no_live_git_process_started_at_or_before(lock_ctime_ms: i64) -> bool {
+    let _ = lock_ctime_ms;
     #[cfg(test)]
     {
         if let Some(stated) = AGE_PROOF_FOR_THIS_THREAD.with(std::cell::Cell::get) {
@@ -612,11 +611,11 @@ fn no_live_git_process_started_at_or_before(lock_ctime_ms: i64) -> bool {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
                 Err(_) => return false,
             };
-            if !names_git_command(comm.as_str()) {
+            if !crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command(comm.as_str()) {
                 continue;
             }
-            match resolve_process_start(pid) {
-                ProcessStart::Running {
+            match monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::resolve_process_start(pid) {
+                monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::ProcessStart::Running {
                     started_at_ms,
                     resolution_ms,
                 } => {
@@ -624,8 +623,8 @@ fn no_live_git_process_started_at_or_before(lock_ctime_ms: i64) -> bool {
                         return false;
                     }
                 }
-                ProcessStart::Missing => {}
-                ProcessStart::Unknown(_) => return false,
+                monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::ProcessStart::Missing => {}
+                monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::when_a_process_started::ProcessStart::Unknown(_) => return false,
             }
         }
         return true;
