@@ -41,6 +41,7 @@ import {
   requiredEnvironment,
   say,
 } from './github-actions-step-support.ts';
+import { syncWatchedSystemFolderTime, } from './namespace-machine-setup-system-folder-time.ts';
 
 //region The bound and the files the step reads
 
@@ -560,6 +561,10 @@ export async function installSystemLibraries(): Promise<void> {
   const packageText = plan.packages
     .join(' ',);
   say(`Installed the Ubuntu packages ${packageText} from the mirror list ${plan.mirrorsFile}`,);
+  await syncWatchedSystemFolderTime({
+    home: requiredEnvironment('HOME',),
+    cwd: process.cwd(),
+  },);
 }
 
 //endregion Writing the mirror list and running APT

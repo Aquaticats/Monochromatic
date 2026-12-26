@@ -129,9 +129,9 @@ const RUNNER_OF_PLATFORM = new Map<string, string>([
  step of such a job ends green there, because Namespace keeps the volume only of a green job.
  */
 const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
-  ['closure-rust', 'nscloud-cache-tag-push-checks-closure-rust',],
-  ['rust-lint', 'nscloud-cache-tag-push-checks-rust-lint',],
-  ['rust-tests', 'nscloud-cache-tag-push-checks-rust-tests',],
+  ['closure-rust', 'nscloud-cache-tag-push-checks-closure-rust-with-file-times',],
+  ['rust-lint', 'nscloud-cache-tag-push-checks-rust-lint-with-file-times',],
+  ['rust-tests', 'nscloud-cache-tag-push-checks-rust-tests-with-file-times',],
 ],);
 
 /**
