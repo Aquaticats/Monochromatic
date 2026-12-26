@@ -398,6 +398,23 @@ impl<Backend: LiveSignalBackend> LiveSteps<Backend> {
         return self.entries.as_slice();
     }
 
+    /// Whether a step is between its start and its record.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// this.tokens.size > this.entries.size;
+    /// ```
+    pub fn a_step_is_starting(&self) -> bool {
+        // A start keeps a token without an entry, and every entry keeps one token of its own.
+        // Why: A signal that arrives during a start must wait for the entry that names the new process.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.tokens.size > this.entries.size;
+        // ```
+        return self.tokens.len() > self.entries.len();
+    }
+
     /// Whether the signal watch is installed right now.
     ///
     /// In TS you'd write (pseudocode):

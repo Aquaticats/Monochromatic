@@ -266,12 +266,6 @@ the others that of 2026-12-25 13:20.
   task 291),
   never in real use between 06:55 and 13:21 of that day:
   `fix/git-policy-cli-a-landing-is-answered-unavailable` looks for the cause.
-- **Ctrl-C while a guest step starts** (task 292,
-  found by the CI session on GitHub run 51989568214)
-  left the step running:
-  the thread that handles the signal found no record of it.
-  Mended on `fix/git-policy-cli-container-tests-ctrl-c-stops-a-starting-step`,
-  which lands on `main` when both directions are shown.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
