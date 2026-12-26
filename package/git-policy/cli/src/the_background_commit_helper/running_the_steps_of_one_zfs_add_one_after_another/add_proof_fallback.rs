@@ -42,7 +42,7 @@ use super::add_proof_set_the_refused_clone_aside::{
 use super::add_route_report::end_step_with;
 use super::add_proof_fallback_checkout::{
     TheClonesFate,
-    registration_holds_git_index,
+    gits_own_checkout_ended,
     release_and_checkout_with_git,
     remove_the_adds_records,
 };
@@ -82,14 +82,18 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<Vec<String>, StepRefusal> {
-    // What: a registration with its index names a slot whose checkout already ended.
+    // What: Git's own checkout already ended in this slot.
     // Why:  only the add's records are still owed, and running the checkout again would overwrite a person's work.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (registrationHoldsGitIndex(record)) { removeTheAddsRecords(steps); return []; }
+    // if (gitsOwnCheckoutEnded(slotPath, slot, record)) { removeTheAddsRecords(steps); return []; }
     // ```
-    if registration_holds_git_index(record) {
+    if gits_own_checkout_ended(
+        steps.route.destination.as_path(),
+        steps.route.slot.as_str(),
+        record,
+    )? {
         remove_the_adds_records(steps)?;
         return Ok(Vec::new());
     }
@@ -160,14 +164,18 @@ pub(crate) fn finish_with_gits_own_checkout(
     record: &mut BindingRecord,
     reason: &str,
 ) -> Result<FallbackEnd, StepRefusal> {
-    // What: a registration with its index names a slot whose checkout already ended.
+    // What: Git's own checkout already ended in this slot.
     // Why:  only the add's records are still owed, and running the checkout again would overwrite a person's work.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (registrationHoldsGitIndex(record)) { removeTheAddsRecords(steps); return { kind: 'fell-back', lines: [] }; }
+    // if (gitsOwnCheckoutEnded(slotPath, slot, record)) { removeTheAddsRecords(steps); return { kind: 'fell-back', lines: [] }; }
     // ```
-    if registration_holds_git_index(record) {
+    if gits_own_checkout_ended(
+        steps.route.destination.as_path(),
+        steps.route.slot.as_str(),
+        record,
+    )? {
         remove_the_adds_records(steps)?;
         return Ok(FallbackEnd::FellBack(Vec::new()));
     }

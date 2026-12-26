@@ -24,6 +24,18 @@ use super::super::add_proof_settle::{
     ResumedSettle,
     resume_a_proof_settle,
 };
+/// Import the question whether Git's own checkout already ended in a slot.
+/// What:
+///  `gits_own_checkout_ended` reads the registration's index,
+///  the slot folder's entries and the clone's mount.
+/// Why:
+///  One control takes the slot's files away and asks again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gitsOwnCheckoutEnded } from './add_proof_fallback_checkout';
+/// ```
+use super::super::add_proof_fallback_checkout::gits_own_checkout_ended;
 /// Import the settle marker writer and its fallback word.
 /// What:
 ///  `write_settle_marker` publishes the marker a killed command leaves,
@@ -581,6 +593,87 @@ fn a_rerun_after_a_finished_checkout_keeps_edits_stages_a_commit_and_an_untracke
     assert!(
         !home_path.join("topic.settle").exists(),
         "the settle marker is removed once the checkout finished"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  An index in the registration counts as a finished checkout only while files stand in the slot.
+/// Why:
+///  The add's own fill publishes an index before its clone's `.git` is exchanged,
+///  so once that clone is gone the slot holds only the pointer:
+///  skipping the checkout there would leave a worktree whose every file reads as deleted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rmSync(join(slot, 'kept.txt')); expect(gitsOwnCheckoutEnded(slot, 'topic', record)).toBe(false);
+/// ```
+#[test]
+fn an_index_over_a_slot_holding_only_its_pointer_is_no_finished_checkout() {
+    let root: PathBuf =
+        std::fs::canonicalize(fixture("fallback-index-without-files")).expect("the root");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
+    std::fs::write(repo.join("kept.txt"), b"kept\n").expect("the tracked file");
+    git(repo.as_path(), &["add", "--", "kept.txt"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=fixture", "--", "kept.txt"],
+    );
+    let slot: PathBuf = root.join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.parent().expect("the worktrees folder"))
+        .expect("the worktrees folder");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            slot.to_str().expect("a UTF-8 slot path"),
+            "HEAD",
+        ],
+    );
+    let registration: PathBuf = repo.join(".git").join("worktrees").join("topic");
+    let pointer: Vec<u8> = std::fs::read(slot.join(".git")).expect("the pointer reads");
+    let record = record_naming(
+        Phase::Settling,
+        slot.as_path(),
+        registration.as_path(),
+        Some(pointer),
+    );
+    /// Whether the slot counts as finished now.
+    fn ended(
+        slot: &std::path::Path,
+        record: &crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord,
+    ) -> bool {
+        return match gits_own_checkout_ended(slot, "topic", record) {
+            Ok(answer) => answer,
+            Err(refusal) => panic!("the slot reads: {}", refusal.message),
+        };
+    }
+    assert!(
+        !ended(slot.as_path(), &record),
+        "no index stands before the checkout"
+    );
+    git(slot.as_path(), &["reset", "--hard", "--quiet"]);
+    assert!(
+        registration.join("index").is_file(),
+        "the checkout wrote the index"
+    );
+    assert!(
+        ended(slot.as_path(), &record),
+        "an index and the checked out files stand"
+    );
+    for entry in std::fs::read_dir(slot.as_path()).expect("the slot lists") {
+        let path: PathBuf = entry.expect("the entry").path();
+        if path != slot.join(".git") {
+            std::fs::remove_file(path.as_path()).expect("the checked out file goes");
+        }
+    }
+    assert!(
+        !ended(slot.as_path(), &record),
+        "an index over a slot holding only its pointer is no finished checkout"
     );
     remove(root.as_path());
 }

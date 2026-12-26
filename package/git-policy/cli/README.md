@@ -1133,7 +1133,7 @@ run the real Git unchanged.
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
   Git writes the worktree's index at the end of its checkout,
-  so a second add that finds the index already there removes only the add's records
+  so a second add that finds the index there and files in the slot removes only the add's records
   and never runs the checkout again over a person's edits,
   staged state,
   commit or untracked file.

@@ -6824,7 +6824,10 @@ and every step reads the state a kill at the step before it leaves:
   nothing more is needed for this worktree,
   and a later ZFS clone needs another worktree name such as `<slot>-2`.
   Git writes the worktree's index at the end of its checkout,
-  so a registration that already holds the index names a slot whose checkout ended:
+  so a registration that holds the index names a slot whose checkout ended when files stand beside the slot's
+  `.git` pointer and the add's clone is not mounted there
+  (the fill publishes an index too,
+  while its clone is still mounted):
   a second add at that slot,
   from either this fallback or the leaving-clone way,
   removes only the add's records and never runs the checkout again over a person's edits,

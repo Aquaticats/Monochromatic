@@ -30,7 +30,7 @@ use super::add_proof_fallback::{
 };
 use super::add_proof_fallback_checkout::{
     TheClonesFate,
-    registration_holds_git_index,
+    gits_own_checkout_ended,
     release_and_checkout_with_git,
     remove_the_adds_records,
 };
@@ -211,14 +211,18 @@ fn run_the_retry_settle(
     reason: &str,
     attempt: u32,
 ) -> Result<RetrySettleEnd, StepRefusal> {
-    // What: a registration with its index names a slot whose checkout already ended.
+    // What: Git's own checkout already ended in this slot.
     // Why:  only the add's records are still owed, and rerunning the settle must not touch the person's work.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (registrationHoldsGitIndex(record)) { removeTheAddsRecords(steps); return { kind: 'fell-back', lines: [] }; }
+    // if (gitsOwnCheckoutEnded(slotPath, slot, record)) { removeTheAddsRecords(steps); return { kind: 'fell-back', lines: [] }; }
     // ```
-    if registration_holds_git_index(record) {
+    if gits_own_checkout_ended(
+        steps.route.destination.as_path(),
+        steps.route.slot.as_str(),
+        record,
+    )? {
         remove_the_adds_records(steps)?;
         return Ok(RetrySettleEnd::FellBack(Vec::new()));
     }

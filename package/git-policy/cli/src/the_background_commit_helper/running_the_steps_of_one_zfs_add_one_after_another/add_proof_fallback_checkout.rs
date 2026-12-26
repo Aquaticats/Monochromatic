@@ -27,6 +27,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     clone_written_name,
     marker_name,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_git::RouteGit;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -81,23 +82,54 @@ pub(super) enum TheClonesFate {
 }
 
 /// What:
-///  Whether Git's own checkout already wrote the registration's index.
+///  Whether Git's own checkout already ended in the slot:
+///  the registration has its index,
+///  the slot folder holds files beside its `.git` pointer,
+///  and the add's clone is not mounted there.
 /// Why:
 ///  Git writes the index at the end of a checkout,
-///  so a registration that already has it names a slot whose checkout ended,
-///  and a second add at that slot must keep whatever a person did there
+///  and a second add at such a slot must keep whatever a person did there
 ///  rather than run the checkout over it.
+///  The index alone does not say that:
+///  the add's fill publishes one while its clone is still mounted at the slot,
+///  and once that clone is gone the folder holds the pointer and no file,
+///  so taking the index for a finished checkout would leave a worktree whose every file reads as deleted.
+///
+/// # Errors
+/// The slot's mount cannot be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ended = exists(join(registrationPath(record), 'index'));
+/// const ended = exists(join(registration, 'index')) && holdsMoreThanItsPointer(slot) && !isMounted(clone, slot);
 /// ```
-pub(super) fn registration_holds_git_index(record: &BindingRecord) -> bool {
+pub(super) fn gits_own_checkout_ended(
+    slot_path: &Path,
+    slot: &str,
+    record: &BindingRecord,
+) -> Result<bool, StepRefusal> {
     // `let Some` leaves when the record names no registration.
     let Some(registration) = record.registration_path() else {
-        return false;
+        return Ok(false);
     };
-    return registration.join("index").is_file();
+    if !registration.join("index").is_file() {
+        return Ok(false);
+    }
+    // A folder that cannot be opened proves no finished checkout, and the steps after this one refuse it in their own words.
+    let Ok(folder) = open_folder(slot_path) else {
+        return Ok(false);
+    };
+    // `matches!` answers whether the folder holds an entry other than the pointer.
+    let holds_files: bool = matches!(
+        check_the_slot_folder(&folder, slot_path, registration.as_path(), slot),
+        Err(SlotFolderRefusal::ForeignEntries { .. })
+    );
+    if !holds_files {
+        return Ok(false);
+    }
+    return match the_mount_at(slot_path, record.clone_dataset.as_str()) {
+        Ok(mounted) => Ok(mounted.is_none()),
+        Err(reason) => Err(StepRefusal::refused(reason)),
+    };
 }
 
 /// What:
@@ -193,15 +225,19 @@ pub(super) fn release_and_checkout_with_git(
     record: &BindingRecord,
     fate: TheClonesFate,
 ) -> Result<Vec<String>, StepRefusal> {
-    // What: a registration with its index already names a slot whose checkout ended.
+    // What: nothing is left to check out where Git's own checkout already ended.
     // Why:  the managed lock was released before that checkout,
     //  and only the add's records still need removing; running the checkout again would reset a person's work.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (registrationHoldsGitIndex(record)) return [];
+    // if (gitsOwnCheckoutEnded(slotPath, slot, record)) return [];
     // ```
-    if registration_holds_git_index(record) {
+    if gits_own_checkout_ended(
+        steps.route.destination.as_path(),
+        steps.route.slot.as_str(),
+        record,
+    )? {
         return Ok(Vec::new());
     }
     // `?` stops before the lock is released when the slot holds work a checkout would overwrite.
