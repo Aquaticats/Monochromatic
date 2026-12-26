@@ -132,7 +132,6 @@ export async function writeHostFileWhole({
    */
   const answer = await runOnHost({
     alias,
-    ...(signal === undefined ? {} : { signal, }),
     words: scriptWords({
       macScript: `mkdir -p ${posixQuote(folder,)} && printf %s ${posixQuote(encoded,)} | base64 -d > ${posixQuote(temp,)} && mv -f -- ${posixQuote(temp,)} ${posixQuote(path,)}`,
       os,
@@ -290,6 +289,7 @@ export async function readHostNoteFiles({
    */
   const answer = await runOnHost({
     alias,
+    ...(signal === undefined ? {} : { signal, }),
     words: scriptWords({
       macScript: `if [ -d ${folderQ} ]; then for f in ${folderQ}/*.json; do [ -f "$f" ] || continue; c=$(base64 < "$f" | tr -d '\\n\\r'); if [ -n "$c" ] || [ -f "$f" ]; then printf 'F\\t%s\\t%s\\n' "\${f##*/}" "$c"; fi; done; fi; if [ -f ${legacyQ} ]; then c=$(base64 < ${legacyQ} | tr -d '\\n\\r'); if [ -n "$c" ] || [ -f ${legacyQ} ]; then printf 'L\\t%s\\n' "$c"; fi; fi`,
       os,

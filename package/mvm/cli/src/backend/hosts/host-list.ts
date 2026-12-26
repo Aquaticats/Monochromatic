@@ -293,12 +293,10 @@ export async function askEveryHost<T>({
   backend,
   host,
   ask,
-  signal,
 }: {
   readonly backend: HostBackendKind;
   readonly host?: string;
   readonly ask: (entry: HostEntry,) => Promise<T>;
-  readonly signal?: AbortSignal;
 },): Promise<{
   readonly failures: readonly string[];
   readonly values: readonly T[];

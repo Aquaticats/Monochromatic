@@ -258,7 +258,6 @@ export async function list(args?: { readonly host?: string; readonly signal?: Ab
     },
     backend: 'utm',
     ...(args?.host === undefined ? {} : { host: args.host, }),
-    ...(args?.signal === undefined ? {} : { signal: args.signal, }),
   },);
   /**
    Rows of the Macs that answered.

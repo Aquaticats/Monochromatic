@@ -14,7 +14,7 @@ import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import { AwsSignInError, } from '../aws/failure.ts';
-import { isHostProviderName, } from '../provider-records.ts';
+import { isHostProviderName, type ChainPlaceName, } from '../provider-records.ts';
 import type {
   Backend,
   BackendKind,

@@ -72,7 +72,7 @@ export const defaultHostPlaces: HostPlaces = {
     return await hostAvailableMemoryBytes({
       alias: place.alias,
       os: hostOsFor(place.backend,),
-      signal,
+      ...(signal === undefined ? {} : { signal, }),
     },);
   },
   notesNamed: async function notesNamed(place, name, signal,) {
@@ -82,7 +82,7 @@ export const defaultHostPlaces: HostPlaces = {
     const notes = await readHostNotes({
       alias: place.alias,
       os: hostOsFor(place.backend,),
-      signal,
+      ...(signal === undefined ? {} : { signal, }),
     },);
     return notes.filter(function sameName(note,) {
       return note.name === name;

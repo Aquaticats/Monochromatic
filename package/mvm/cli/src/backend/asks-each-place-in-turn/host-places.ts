@@ -44,6 +44,7 @@ import {
 import type {
   HostPlace,
   HostPlaceReason,
+  HostPlaces,
   HostPlacesAnswer,
 } from './host-places-types.ts';
 

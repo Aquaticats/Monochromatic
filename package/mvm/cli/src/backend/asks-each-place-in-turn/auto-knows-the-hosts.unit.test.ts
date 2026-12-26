@@ -938,7 +938,7 @@ await describe({
             notes.push({
               attempt: 'own-attempt',
               backend: 'utm',
-              computer: identity.computer,
+              computer: identity.computer ?? 'test-computer',
               createdAt: '2026-12-25T19:00:00.000Z',
               folder: '/Volumes/MacData/mvm/own-1-own',
               name: args.name,
