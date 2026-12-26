@@ -57,6 +57,8 @@ pub(crate) struct DifferenceWork {
     pub(crate) pool_requests: usize,
     /// Bytes the pool wrote into the caller's file.
     pub(crate) bytes_read: usize,
+    /// Path bytes the object facts answers carried.
+    pub(crate) path_bytes_read: usize,
     /// Object facts asked for,
     /// one per object in the rewritten ranges.
     pub(crate) objects_asked: usize,

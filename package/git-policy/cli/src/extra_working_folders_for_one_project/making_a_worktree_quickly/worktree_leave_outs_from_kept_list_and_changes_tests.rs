@@ -167,10 +167,10 @@ fn below(
 
 impl SnapshotTree {
     /// A new empty snapshot root.
-    fn new(root: PathBuf) -> SnapshotTree {
-        std::fs::create_dir_all(root.as_path()).expect("the fixture root");
+    fn new(root: &Path) -> SnapshotTree {
+        std::fs::create_dir_all(root).expect("the fixture root");
         return SnapshotTree {
-            root,
+            root: root.to_path_buf(),
             nodes: BTreeMap::new(),
             touched: BTreeSet::new(),
             next_object: 1,
@@ -517,6 +517,64 @@ impl TreeOfTheSnapshot for ModelTree<'_> {
     }
 }
 
+/// The full walk the comparison uses:
+/// every kept folder listed once,
+/// the same rules as the add's walk.
+fn reference_full_walk(
+    root: &Path,
+    tracked: &HashSet<Vec<u8>>,
+) -> Vec<LeftOutFolder> {
+    let mut left_out: Vec<LeftOutFolder> = Vec::new();
+    let mut pending: Vec<Vec<u8>> = vec![Vec::new()];
+    while let Some(relative) = pending.pop() {
+        let directory: PathBuf = if relative.is_empty() {
+            root.to_path_buf()
+        } else {
+            root.join(OsStr::from_bytes(relative.as_slice()))
+        };
+        let listing: std::fs::ReadDir = std::fs::read_dir(directory.as_path()).expect("a kept folder lists");
+        let mut entries: Vec<(Vec<u8>, std::fs::FileType, std::fs::Metadata)> = Vec::new();
+        for item in listing {
+            let entry: std::fs::DirEntry = item.expect("an entry");
+            let name: Vec<u8> = entry.file_name().as_bytes().to_vec();
+            let kind: std::fs::FileType = entry.file_type().expect("a file type");
+            let metadata: std::fs::Metadata = entry.metadata().expect("entry facts");
+            entries.push((name, kind, metadata));
+        }
+        let names: Vec<Vec<u8>> = entries.iter().map(|(name, _kind, _meta)| return name.clone()).collect();
+        let prune: Prune = Prune::main_checkout();
+        if !relative.is_empty() && prune.skips_checkout(names.as_slice()) && !tracked.contains(relative.as_slice()) {
+            left_out.push(LeftOutFolder {
+                relative,
+                checkout: true,
+            });
+            continue;
+        }
+        for (name, kind, metadata) in entries {
+            if !kind.is_dir() {
+                continue;
+            }
+            let child: Vec<u8> = join_bytes(relative.as_slice(), name.as_slice());
+            if child == b".git" || child == b".claude/cli-git-trash" {
+                continue;
+            }
+            if metadata.ino() == 2 {
+                continue;
+            }
+            if !tracked.contains(child.as_slice()) && prune.skips_path(child.as_slice()) {
+                left_out.push(LeftOutFolder {
+                    relative: child,
+                    checkout: false,
+                });
+            } else {
+                pending.push(child);
+            }
+        }
+    }
+    left_out.sort_by(|left, right| return left.relative.cmp(&right.relative));
+    return left_out;
+}
+
 /// What one full walk of the model gives,
 /// as the kept list of its snapshot.
 fn full_list(
@@ -686,7 +744,7 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
     const ROUNDS: usize = 80;
     println!("SEED={SEED}");
     let root: PathBuf = fixture("leave-out-kept-list-random");
-    let mut tree: SnapshotTree = SnapshotTree::new(root);
+    let mut tree: SnapshotTree = SnapshotTree::new(root.as_path());
     let mut random: Random = Random {
         state: SEED,
     };
@@ -796,7 +854,7 @@ fn random_changed_trees_always_give_what_the_full_walk_gives() {
 #[test]
 fn a_renamed_folder_is_walked_whole() {
     let root: PathBuf = fixture("leave-out-kept-list-rename");
-    let mut tree: SnapshotTree = SnapshotTree::new(root);
+    let mut tree: SnapshotTree = SnapshotTree::new(root.as_path());
     tree.make_folder(b"old".to_vec());
     tree.make_folder(b"old/.cache".to_vec());
     tree.make_file(b"old/kept.txt".to_vec(), b"x\n");
@@ -848,7 +906,7 @@ fn a_renamed_folder_is_walked_whole() {
 #[test]
 fn counts_are_zero_for_no_change_and_the_walk_is_chosen_when_changes_are_many() {
     let root: PathBuf = fixture("leave-out-kept-list-counts");
-    let mut tree: SnapshotTree = SnapshotTree::new(root);
+    let mut tree: SnapshotTree = SnapshotTree::new(root.as_path());
     tree.make_folder(b"src".to_vec());
     tree.make_folder(b"src/.cache".to_vec());
     tree.make_file(b"src/file.txt".to_vec(), b"a\n");
