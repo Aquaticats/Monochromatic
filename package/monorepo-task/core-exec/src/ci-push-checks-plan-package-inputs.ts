@@ -27,6 +27,9 @@ import {
   fileTextOf,
   fileTextsOf,
 } from './ci-push-checks-git-file-texts.ts';
+import { treePathsOf, } from './ci-push-checks-git.ts';
+import { importGraphOfCommit, type ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
+import { programStartsOf, } from './ci-push-checks-package-tests-import-selection.ts';
 import {
   cargoFoldersOf,
   packageFilesOf,
@@ -403,6 +406,57 @@ export async function packageInputsOf({
    */
   const { folderOfName, } = manifestGraphOf(manifests,);
   /**
+   The file import graph of one commit, read once per commit.
+   */
+  const importGraphs = new Map<string, Promise<ImportGraph>>();
+  /**
+   The file import graph of one commit, read from its own tree and blobs.
+
+   @param at - the commit whose tree the graph follows
+
+   @returns the graph
+
+   @example
+   ```ts
+   await importGraphAt(head);
+   ```
+   */
+  function importGraphAt(at: string,): Promise<ImportGraph> {
+    /**
+     The graph an earlier call read for this commit.
+     */
+    const held = importGraphs.get(at,);
+    if (held !== undefined) return held;
+    /**
+     The graph this call reads.
+     */
+    const read = (async function readImportGraph(): Promise<ImportGraph> {
+      /**
+       Every path the commit's tree holds.
+       */
+      const paths = await treePathsOf({
+        runner,
+        commit: at,
+      },);
+      return await importGraphOfCommit({
+        paths,
+        manifests,
+        textsOf: async function textsOfCommit(sourcePaths: readonly string[],) {
+          return await fileTextsOf({
+            runner,
+            commit: at,
+            paths: sourcePaths,
+          },);
+        },
+      },);
+    })();
+    importGraphs.set(
+      at,
+      read,
+    );
+    return read;
+  }
+  /**
    What the package tests check can test, with the files its job runs.
    */
   const testablePackages: TestablePackages = {
@@ -414,6 +468,8 @@ export async function packageInputsOf({
       textsOf,
       folderOfName,
     },),
+    importGraphAt,
+    programStarts: programStartsOf(buildFiles,),
   };
   return {
     testableContainerTasks: containerTasks,

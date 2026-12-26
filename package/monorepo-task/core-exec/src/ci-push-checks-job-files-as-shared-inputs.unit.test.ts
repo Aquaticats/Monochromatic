@@ -199,6 +199,7 @@ async function plannedRun({
             taskDependencyFolders: [],
             tsconfigFolders: [],
             outsideReads: [],
+            namedFileReads: [],
           },
         ],
       ],),

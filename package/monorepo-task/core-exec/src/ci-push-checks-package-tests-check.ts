@@ -18,6 +18,11 @@ import {
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
+import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
+import {
+  manifestFallbackFoldersOf,
+  narrowedFoldersOf,
+} from './ci-push-checks-package-tests-import-selection.ts';
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 import type {
@@ -135,16 +140,18 @@ export function keptRedPackagesOf({
 export function readersOf({
   paths,
   tested,
+  named = false,
 }: {
   readonly paths: readonly string[];
   readonly tested: ReadonlyMap<string, PackageTestTarget>;
+  readonly named?: boolean;
 },): readonly string[] {
   return [...tested.values(),]
     .filter(function readsAChange(target: PackageTestTarget,): boolean {
       return paths.some(function isRead(path: string,): boolean {
         return anyPathMatches({
           path,
-          patterns: target.outsideReads,
+          patterns: named ? target.namedFileReads ?? target.outsideReads : target.outsideReads,
         },);
       },);
     },)
@@ -177,6 +184,8 @@ export function readersOf({
  @param rootInputsShared - whether the inputs the root `BUILD` gives every test select every package, which the browser
    tests check keeps and this check no longer does
 
+ @param importGraph - the file import graph of the commit, which narrows the changed packages to their importers
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -194,6 +203,7 @@ export async function selectTestedPackages({
   rootBuild,
   sharedInputPatterns = PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   rootInputsShared = false,
+  importGraph,
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -204,6 +214,7 @@ export async function selectTestedPackages({
   readonly rootBuild?: RootBuildImpact;
   readonly sharedInputPatterns?: readonly string[];
   readonly rootInputsShared?: boolean;
+  readonly importGraph?: ImportGraph;
 },): Promise<PackageSelection> {
   /**
    The changed paths, in the order the range listed them.
@@ -297,20 +308,60 @@ export async function selectTestedPackages({
     };
   }
   /**
-   Every folder a change reaches through the dependency graph, the testable ones among them or not.
+   The changed package folders themselves.
    */
-  const reached = withDependentsOf({
+  const changedFolders = changedFoldersOf(paths,);
+  /**
+   The graph with the edges the package targets declare beyond their manifests.
+   */
+  const presentGraph = graphWithTaskEdges({
+    graph,
+    tested: testable.tested,
+  },);
+  /**
+   Every folder a change of the lock, a content input or the root BUILD reaches under the present rule.
+   */
+  const nonFileReached = withDependentsOf({
     folders: [
-      ...changedFoldersOf(paths,),
       ...impact.folders,
       ...content.reached,
       ...(rootBuild?.reached ?? []),
     ],
-    graph: graphWithTaskEdges({
-      graph,
-      tested: testable.tested,
-    },),
+    graph: presentGraph,
   },);
+  /**
+   Every folder a change reaches, the testable ones among them or not.
+   */
+  const reached = importGraph === undefined
+    ? withDependentsOf({
+      folders: [
+        ...changedFolders,
+        ...impact.folders,
+        ...content.reached,
+        ...(rootBuild?.reached ?? []),
+      ],
+      graph: presentGraph,
+    },)
+    : narrowedFoldersOf({
+      changedPaths: paths,
+      changedFolders,
+      importGraph,
+      graph: presentGraph,
+      tested: testable.tested,
+      readers: readersOf({
+        paths,
+        tested: testable.tested,
+        named: true,
+      },),
+      nonFileReached,
+      manifestFallback: await manifestFallbackFoldersOf({
+        paths,
+        textAt,
+        startCommit: changed.start,
+        headCommit,
+      },),
+      ...(testable.programStarts === undefined ? {} : { programStarts: testable.programStarts, }),
+    },);
   return {
     all: false,
     packages: orderedFoldersOf([
@@ -419,6 +470,12 @@ export async function decidePackageTestsCheck({
         readonly changed: ChangedPaths;
         readonly redPackages: readonly string[];
       },): Promise<PackageSelection> {
+        /**
+         The file import graph of the commit, when the plan supplies one.
+         */
+        const importGraph = testable.importGraphAt === undefined
+          ? undefined
+          : await testable.importGraphAt(headCommit,);
         return await selectTestedPackages({
           changed,
           redPackages,
@@ -426,6 +483,7 @@ export async function decidePackageTestsCheck({
           testable,
           headCommit,
           textAt,
+          ...(importGraph === undefined ? {} : { importGraph, }),
           ...(await rootBuildOfRange({
             changed,
             ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),

@@ -24,7 +24,7 @@ import type { WorkspacePackage, } from './ci-push-checks-package-tests-import-pa
  ```
  */
 function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null);
+  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
 }
 
 /**

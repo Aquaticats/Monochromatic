@@ -169,3 +169,18 @@ export {
   shardMatrixOf,
 } from './ci-push-checks-per-package-shards.ts';
 export { fileTextsOf, } from './ci-push-checks-git-file-texts.ts';
+export type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+export {
+  importersClosureOf,
+  importGraphOf,
+  importGraphOfCommit,
+  type ImportGraph,
+} from './ci-push-checks-package-tests-import-graph.ts';
+export {
+  declaredReadersOf,
+  manifestFallbackFoldersOf,
+  manifestFallbackOf,
+  narrowedFoldersOf,
+  programStartsOf,
+} from './ci-push-checks-package-tests-import-selection.ts';
+export { workspacePackagesOf, } from './ci-push-checks-package-tests-import-paths.ts';

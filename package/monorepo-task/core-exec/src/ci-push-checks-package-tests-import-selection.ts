@@ -14,6 +14,7 @@ import {
   type ImportGraph,
 } from './ci-push-checks-package-tests-import-graph.ts';
 import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-paths.ts';
+import { programsStartedBy, } from './ci-push-checks-package-tests-job-files.ts';
 import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import {
@@ -57,7 +58,7 @@ const PACKAGE_MANIFEST_NAME = 'package.json';
  ```
  */
 function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null);
+  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
 }
 
 /**
@@ -203,6 +204,49 @@ export async function manifestFallbackFoldersOf({
 //endregion Reading a changed manifest
 
 //region Following package edges the import graph cannot see
+
+/**
+ The programs one package's \`BUILD\` file starts by path in another package, as program file and starter package
+ pairs.
+
+ @param buildFiles - each package folder's \`BUILD\` text
+
+ @returns each program path with the package whose tasks start it
+
+ @example
+ \`\`\`ts
+ programStartsOf(new Map([['package/b/core', 'runWorkspaceNode('package/a/core', 'prog', [])']]));
+ \`\`\`
+ */
+export function programStartsOf(
+  buildFiles: ReadonlyMap<string, string>,
+): readonly {
+  readonly program: string;
+  readonly package: string
+}[] {
+  /**
+   The pairs found so far.
+   */
+  const starts: {
+    readonly program: string;
+    readonly package: string
+  }[] = [];
+  for (const [folder, text,] of buildFiles) {
+    for (const program of programsStartedBy(text,)) {
+      /**
+       The package folder the program file sits in.
+       */
+      const programFolder = workspaceFolderOf(program,);
+      if ((!programFolder.present) || (programFolder.value === folder)) continue;
+      starts.push({
+        program,
+        package: folder,
+      },);
+    }
+  }
+  return starts;
+}
+
 
 /**
  The readers each package folder has through declared task and tsconfig edges, by the folder read.
@@ -401,6 +445,7 @@ export function narrowedFoldersOf({
   readers,
   nonFileReached,
   manifestFallback,
+  programStarts = [],
 }: {
   readonly changedPaths: readonly string[];
   readonly changedFolders: readonly string[];
@@ -410,6 +455,7 @@ export function narrowedFoldersOf({
   readonly readers: readonly string[];
   readonly nonFileReached: ReadonlySet<string>;
   readonly manifestFallback: readonly string[];
+  readonly programStarts?: readonly { readonly program: string; readonly package: string }[];
 },): readonly string[] {
   /**
    The files that import a changed file directly or through other files.
@@ -419,11 +465,25 @@ export function narrowedFoldersOf({
     graph: importGraph,
   },);
   /**
-   The changed package folders and the folders of files importing them.
+   Every file reached: the changed files and the files importing them.
+   */
+  const reachedFiles = new Set<string>([
+    ...changedPaths,
+    ...importingFiles,
+  ],);
+  /**
+   The changed package folders and the folders of files importing them, and the packages whose tasks start a reached
+   program by its path.
    */
   const seeds = new Set<string>([
     ...changedFolders,
-    ...foldersOfFiles(importingFiles),
+    ...foldersOfFiles(reachedFiles),
+    ...programStarts.filter(function startsReachedProgram(start: { readonly program: string; readonly package: string },): boolean {
+      return reachedFiles.has(start.program,);
+    },)
+      .map(function startPackage(start: { readonly program: string; readonly package: string },): string {
+        return start.package;
+      },),
   ],);
   /**
    The packages the task, tsconfig and built-path edges reach.

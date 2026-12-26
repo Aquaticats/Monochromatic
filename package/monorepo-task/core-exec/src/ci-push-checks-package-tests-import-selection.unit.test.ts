@@ -52,6 +52,7 @@ function targetOf(
     taskDependencyFolders: options.taskDependencyFolders ?? [],
     tsconfigFolders: options.tsconfigFolders ?? [],
     outsideReads: [],
+    namedFileReads: [],
   };
 }
 

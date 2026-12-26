@@ -78,7 +78,148 @@ export type ImportResolution =
 
 //endregion Shapes
 
+//region Reading one target and one workspace name
+
+/**
+ Whether a parsed JSON value is an object with named fields.
+
+ @param value - the parsed value
+
+ @returns whether fields can be read from it by name
+
+ @example
+ ```ts
+ isRecord({}); // true
+ ```
+ */
+function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
+  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+}
+
+/**
+ One target string resolved against the package that owns the map.
+
+ @param folder - the folder of the package that declares the target
+
+ @param target - the target string, relative to that folder
+
+ @param paths - every path the commit's tree holds
+
+ @returns the file it resolves to, or the reason it resolves to none
+
+ @example
+ ```ts
+ targetResolutionOf({ folder: 'package/a/core', target: './src/index.ts', paths });
+ ```
+ */
+function targetResolutionOf({
+  folder,
+  target,
+  paths,
+}: {
+  readonly folder: string;
+  readonly target: string;
+  readonly paths: ReadonlySet<string>;
+},): ImportResolution {
+  if (!target.startsWith('./',)) return { kind: 'unresolved', };
+  /**
+   The repository-relative path the target names.
+   */
+  const joined = posix.normalize(posix.join(
+    folder,
+    target,
+  ),);
+  /**
+   The source file mapped from a built target, when it is one.
+   */
+  const built = builtSourceOf({
+    builtPath: joined,
+    paths,
+  },);
+  if (built.folder !== '') {
+    if (built.file !== undefined) return {
+      kind: 'file',
+      file: built.file,
+    };
+    return {
+      kind: 'unmapped-built',
+      folder: built.folder,
+    };
+  }
+  /**
+   The file the target path itself names.
+   */
+  const found = fileAtPath({
+    base: joined,
+    paths,
+  },);
+  return found.present ? {
+    kind: 'file',
+    file: found.value,
+  } : { kind: 'unresolved', };
+}
+
+/**
+ The workspace package one specifier names, when it names one.
+
+ @param specifier - the module specifier
+
+ @param packages - the workspace packages of the commit
+
+ @returns the package and the subpath key its remainder names
+
+ @example
+ ```ts
+ workspaceSpecifierOf({ specifier: '@scope/a/ts', packages });
+ ```
+ */
+function workspaceSpecifierOf({
+  specifier,
+  packages,
+}: {
+  readonly specifier: string;
+  readonly packages: WorkspacePackageIndex;
+},): Absence<{
+  readonly workspacePackage: WorkspacePackage;
+  readonly subpath: string;
+}> {
+  /**
+   The parts the specifier is made of.
+   */
+  const parts = specifier.split('/',);
+  /**
+   How many parts a package name holds: two for a scoped name, one for an unscoped name.
+   */
+  const namePartCount = specifier.startsWith('@',) ? 2 : 1;
+  if (parts.length < namePartCount) return NOTHING_FOUND;
+  /**
+   The package's name as the specifier spells it.
+   */
+  const name = parts.slice(
+    0,
+    namePartCount,
+  )
+    .join('/',);
+  /**
+   The workspace package that name declares, when one does.
+   */
+  const workspacePackage = packages.byName.get(name,);
+  if (workspacePackage === undefined) return NOTHING_FOUND;
+  /**
+   The remainder after the package name.
+   */
+  const rest = parts.slice(namePartCount,)
+    .join('/',);
+  return present({
+    workspacePackage,
+    subpath: rest === '' ? '.' : `./${rest}`,
+  },);
+}
+
+//endregion Reading one target and one workspace name
+
 //region Resolving one specifier
+
 
 /**
  Resolves one relative specifier against the importing file, mapping built output back to source and treating an
