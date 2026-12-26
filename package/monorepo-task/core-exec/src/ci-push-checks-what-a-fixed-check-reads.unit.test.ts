@@ -782,9 +782,9 @@ await describe({
             /**
              The job files of the closure check, none of which the range changed.
              */
-            const jobFilesFrom = async function jobFiles(): Promise<readonly string[]> {
+            async function jobFilesFrom(): Promise<readonly string[]> {
               return ['package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts',];
-            };
+            }
             /**
              What the check decides for the recorded range.
              */

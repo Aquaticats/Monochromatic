@@ -5643,6 +5643,8 @@ as `src/ci-push-checks-fixed-check-coverage.ts` decides.
 `rust-tests` does not name `rust-ubuntu-packages.ts` as a shared input,
 so its selection is unchanged;
 `rust-lint` reads it by entries through the same comparison.
+The closure rule reads only the configuration blocks that set `rust/avoidable-closure`,
+so a renamed layout block selects no crate.
 
 The check catalogue,
 `src/ci-push-checks-catalogue.data.ts`,

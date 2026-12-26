@@ -282,7 +282,13 @@ export async function changedFoldersOfListTexts({
 
  @throws TypeError when the text is not an array of objects
  */
-function blocksOfText(text: string, rule?: string,): readonly string[] {
+function blocksOfText({
+  text,
+  rule,
+}: {
+  readonly text: string;
+  readonly rule?: string;
+},): readonly string[] {
   /**
    The parsed blocks.
    */
@@ -370,11 +376,25 @@ export function changedFoldersOfLinterConfigTexts({
     /**
      The blocks at the start of the range.
      */
-    const earlier = new Set(blocksOfText(before, rule,),);
+    const previous = blocksOfText({
+      text: before,
+      ...(rule === undefined ? {} : { rule, }),
+    },);
     /**
      The blocks at the commit under test.
      */
-    const later = new Set(blocksOfText(after, rule,),);
+    const next = blocksOfText({
+      text: after,
+      ...(rule === undefined ? {} : { rule, }),
+    },);
+    /**
+     The blocks at the start of the range, as a set.
+     */
+    const earlier = new Set(previous,);
+    /**
+     The blocks at the commit under test, as a set.
+     */
+    const later = new Set(next,);
     /**
      The blocks only one version holds.
      */
