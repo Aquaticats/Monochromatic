@@ -79,3 +79,5 @@ jobs:
         shell: bash
         working-directory: package/music-player/desktop-app
         run: cargo test --locked --release --lib
+
+# round 5: rerun on the merge commit
