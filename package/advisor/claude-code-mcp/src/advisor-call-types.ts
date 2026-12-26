@@ -113,6 +113,11 @@ export type RunAdvisorCallOptions = Readonly<{
    Optional reviewer executable override; defaults to `claude` on `PATH`.
    */
   readonly executable?: string;
+  /**
+   Wall-clock milliseconds when the MCP server started, used to set aside scripts
+   started before it when a newer running script remains.
+   */
+  readonly serverStartedAtMs?: number;
 }>;
 
 //endregion Types
