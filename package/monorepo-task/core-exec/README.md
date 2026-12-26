@@ -2768,6 +2768,8 @@ which needs only `quick`.
 Each matrix leg is one shard;
 `ci-push-checks-package-tests-shards.ts` sizes the shards from each package's and each file's measured time
 (`ci-push-checks-tested-package-times.data.ts` and `ci-push-checks-tested-package-file-times.data.ts`),
+which only load their JSON lists (`ci-push-checks-tested-package-times.data.json` and
+`ci-push-checks-tested-package-file-times.data.json`) and hold their defaults,
 with what its type check adds,
 and gives each shard its packages and package parts longest first.
 
@@ -2786,19 +2788,25 @@ never from a fixed count or a list of packages,
 and no part holds more file time than the target or the slowest file,
 whichever is more.
 `ci-push-checks-tested-package-file-times.data.json` holds each file's last known GitHub time,
-measured from the `unit test file passed` and `unit test file failed` lines a job log already holds;
+measured from the `measured-time package-test-files` line the discovery program prints for a passed file;
 a file with no measured time counts as the average of its package's measured files.
 `ci-push-checks-package-test-parts.ts` reckons a part's time on the clock as the greater of its slowest file
 and its file sum divided by how many files `root-unit-test-discovery.ts` runs at a time on the job's machine
 (`PACKAGE_TESTS_RUNNER_PROCESSORS` and `unitTestFilesAtATime` in `root-unit-test-discovery-workers.ts`),
 plus what the package has beside its unit test files on the first part.
-`ci-push-checks-tested-package-file-times-from-log.ts` renews the table from one job log
-without a person choosing numbers,
-reading both workflow command lines and GitHub's job log lines with timestamps,
-colour escapes and `##[group]`:
-`node package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times-from-log.ts <job log>`
-prints the updated JSON for the data file;
-the job logs of all shards of one run can be concatenated into that one log.
+A passed package,
+Rust crate,
+Clippy crate or closure package prints
+`measured-time <list> <item> <milliseconds>` through `ci-push-checks-measured-time.ts`,
+which also warns when an item took more than twice and five minutes longer than its list says;
+a divided package's files come from the discovery program's passed line.
+`node package/monorepo-task/core-exec/src/ci-push-checks-renew-measured-times.ts` renews the JSON lists from the newest
+finished scheduled runs of `main` (at most three),
+taking the middle measurement and writing a number only when it moved
+past the spread among those runs;
+an unmeasured item keeps its number and a gone package leaves the list.
+and the daily update runs it each night as a step of its own that commits the
+changed lists with explicit paths and never blocks the update.
 `ci-push-checks-package-test-parts.ts` hands files out longest first by that time,
 each to the part with the least file time so far,
 and `partitionProblemsOf` checks the parts together:
@@ -3368,7 +3376,9 @@ in its own job,
 which needs only `quick`.
 Each matrix leg is one shard;
 `ci-push-checks-rust-lint-shards.ts` sizes the shards from each crate's measured time
-(`ci-push-checks-rust-lint-times.data.ts`) and gives each shard its crates longest first.
+(`ci-push-checks-rust-lint-times.data.ts`,
+which loads `ci-push-checks-rust-lint-times.data.json`) and gives each
+shard its crates longest first.
 `ci-push-checks-rust-lint-job-run.ts` runs one crate after another:
 `cargo fetch --locked`,
 then each target through Pants,
@@ -3758,7 +3768,7 @@ and each leg spent about 2 minutes before its first crate.
 It ran seven legs and billed about 93 minutes.
 The longest were `package/terminal/app` at 803 s,
 `package/git-policy/cli.bench` at 345 s and `package/chromapm/cli` at 246 s.
-`ci-push-checks-rust-tests-times.data.ts` holds each crate's time,
+`ci-push-checks-rust-tests-times.data.ts` holds each crate's time in `ci-push-checks-rust-tests-times.data.json`,
 from which `ci-push-checks-rust-tests-shards.ts` sizes and fills the shards.
 A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it did not start as red.
 
@@ -4144,7 +4154,8 @@ README,
 bin script and `#[cfg(test)]` test modules are read by no step of the closure job.
 
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
-which `src/ci-push-checks-closure-package-times.ts` holds with where it comes from.
+which `src/ci-push-checks-closure-package-times.data.ts` loads from
+`src/ci-push-checks-closure-package-times.data.json` with where it comes from.
 The packages of one folder below `package/`,
 such as the crates of `package/git-policy`,
 go to one shard:

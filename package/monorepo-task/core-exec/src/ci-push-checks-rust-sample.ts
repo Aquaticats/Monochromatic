@@ -2,7 +2,7 @@
  The sample profiles of the closure rule, Rust lint and Rust tests checks when one of their programs changes.
  */
 
-import { closurePackageMillisecondsOf, } from './ci-push-checks-closure-package-times.ts';
+import { closurePackageMillisecondsOf, } from './ci-push-checks-closure-shards.ts';
 import {
   allRunnerNeedWays,
   runnerNeedWayOf,
