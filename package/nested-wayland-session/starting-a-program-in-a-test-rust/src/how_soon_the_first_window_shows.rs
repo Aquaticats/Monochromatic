@@ -244,6 +244,87 @@ pub struct CompositorForTimedStarts {
 }
 
 /// What:
+///     Answers the processor time every thread of a running program has used so far,
+///     read from `/proc/<pid>/task/*/schedstat`,
+///     whose first field is nanoseconds.
+///     `u32` is the unsigned 32-bit whole number a process number has;
+///     `Duration` is a span of time.
+/// Why:
+///     A program has several threads,
+///     and its first picture arrives while it still runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function processorTimeOfRunningProgram(pid: number): number
+/// ```
+fn processor_time_of_running_program(pid: u32) -> Duration {
+    // The total nanoseconds collected so far.
+    let mut nanoseconds: u64 = 0;
+    // What:     `std::fs::read_dir` walks the thread folders of the program, each a `Result`.
+    // Why:      `/proc/<pid>/task` holds one folder per thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const entry of readdirSync(`/proc/${pid}/task`)) { ... }
+    // ```
+    let threads = std::fs::read_dir(format!("/proc/{pid}/task"))
+        .expect("list the threads of the timed program");
+    for thread in threads {
+        // What:     `thread.expect(...)` takes the entry out of its `Result`, and `.path()` is its path.
+        // Why:      A thread that ended while the folder was read is skipped below.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const folder = entry.path;
+        // ```
+        let folder = thread.expect("read a thread entry").path();
+        // What:     `if let Ok(text) = std::fs::read_to_string(...)` reads the thread's statistics and skips one that vanished.
+        // Why:      A thread may end while the program's statistics are read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let text; try { text = readFileSync(join(folder, 'schedstat'), 'utf8'); } catch { continue; }
+        // ```
+        if let Ok(text) = std::fs::read_to_string(folder.join("schedstat")) {
+            // What:     `text.split_whitespace().next()` takes the first word, `parse::<u64>()` turns it into a number,
+            //           and `if let Some(value) = ...` adds it only when both worked.
+            // Why:      The first field is the thread's processor nanoseconds.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const first = text.trim().split(/\\s+/)[0]; if (first) nanoseconds += Number(first);
+            // ```
+            if let Some(value) = text
+                .split_whitespace()
+                .next()
+                .and_then(|word: &str| word.parse::<u64>().ok())
+            {
+                nanoseconds += value;
+            }
+        }
+    }
+    // What:     `assert!` stops the test when no thread reported any processor time.
+    // Why:      A time of zero would make the ratio infinite and the run says nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(nanoseconds > 0);
+    // ```
+    assert!(
+        nanoseconds > 0,
+        "the timed program ran no measurable processor time"
+    );
+    // What:     `Duration::from_nanos(nanoseconds)` builds the span and returns it.
+    // Why:      It is the turn's processor time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return nanoseconds;
+    // ```
+    return Duration::from_nanos(nanoseconds);
+}
+
+/// What:
 ///     `impl` adds functions to the type,
 ///     as methods of a class.
 /// Why:
@@ -485,6 +566,198 @@ impl CompositorForTimedStarts {
         self.wait_until_no_window();
         // Hand back the time.
         return took;
+    }
+
+    /// What:
+    ///     The file every timed program's standard output and standard error are appended to.
+    ///     `&Path` lends its path to read.
+    /// Why:
+    ///     A test that waits for a program's own record of what it drew reads it from this file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// programLog(): string
+    /// ```
+    pub fn program_log(&self) -> &Path {
+        return &self.log;
+    }
+
+    /// What:
+    ///     Starts `program`,
+    ///     waits until the compositor lists its window,
+    ///     answers the processor time every thread of the program used until then,
+    ///     and ends it.
+    /// Why:
+    ///     Processor time holds no time spent waiting for a processor,
+    ///     so it compares a program with its control on a shared computer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// timeToFirstWindowInProcessorTime(program: TimedProgram): number
+    /// ```
+    pub fn time_to_first_window_in_processor_time(
+        &mut self,
+        program: &TimedProgram,
+    ) -> Duration {
+        // The program is started and ended the same way as every other timed turn.
+        let (mut child, _log) = self.start_timed_program(program);
+        // What:     `self.wait_for_a_window(&mut child)` waits until the compositor lists a window.
+        // Why:      An empty window is on the picture at that moment.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await waitForAWindow(child);
+        // ```
+        self.wait_for_a_window(&mut child);
+        // The processor time of the program until its window was listed.
+        let took: Duration = processor_time_of_running_program(child.id());
+        // End the program and wait until no window of it remains for the next turn.
+        self.end_timed_program(child);
+        // Hand back the processor time.
+        return took;
+    }
+
+    /// What:
+    ///     Starts `program`,
+    ///     waits until `ready` answers true about its child,
+    ///     answers the processor time every thread of the program used until then,
+    ///     and ends it.
+    ///     `impl FnMut(&mut Child) -> bool` is any check called every millisecond.
+    /// Why:
+    ///     A program is ready at its own condition,
+    ///     such as a line in its log that names the text it drew.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// timeToReadyInProcessorTime(program: TimedProgram, ready: (child: Child) => boolean): number
+    /// ```
+    pub fn time_to_ready_in_processor_time(
+        &mut self,
+        program: &TimedProgram,
+        mut ready: impl FnMut(&mut Child) -> bool,
+    ) -> Duration {
+        // The moment the program is started.
+        let began: Instant = Instant::now();
+        // The started program and the handle on the log it writes into.
+        let (mut child, _log) = self.start_timed_program(program);
+        // What:     `loop { ... break; }` repeats until `ready` accepts the program.
+        // Why:      The program draws when it is ready; there is no event a test could wait on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (!ready(child)) { /* check the limits, then sleep */ }
+        // ```
+        loop {
+            if ready(&mut child) {
+                break;
+            }
+            // What:     `.try_wait()` asks whether the program ended, without waiting.
+            // Why:      A program that ended will never be ready.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const ended = child.exitCode;
+            // ```
+            let ended: Option<std::process::ExitStatus> =
+                child.try_wait().expect("ask whether the program ended");
+            assert!(
+                ended.is_none(),
+                "the program ended ({ended:?}) before it was ready\n{}",
+                self.logs()
+            );
+            assert!(
+                began.elapsed() < self.session.step_limit,
+                "the program was not ready within {:?}\n{}",
+                self.session.step_limit,
+                self.logs()
+            );
+            std::thread::sleep(LOOK_EVERY_WHILE_TIMING);
+        }
+        // The processor time of the program until it was ready.
+        let took: Duration = processor_time_of_running_program(child.id());
+        // End the program and wait until no window of it remains for the next turn.
+        self.end_timed_program(child);
+        // Hand back the processor time.
+        return took;
+    }
+
+    /// What:
+    ///     Starts one timed program of a turn and answers its handle and the log handle it writes through.
+    /// Why:
+    ///     Every processor-time turn opens the log and starts the program the same way.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startTimedProgram(program: TimedProgram): [Child, File]
+    /// ```
+    fn start_timed_program(
+        &mut self,
+        program: &TimedProgram,
+    ) -> (Child, std::fs::File) {
+        // A window of an earlier turn would count as this one's.
+        self.wait_until_no_window();
+        // What:     `File::options()` describes how to open a file: create it, and write at its end.
+        // Why:      Every turn's output is kept for a failure's message and for a test's readiness check.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const log = openSync(this.#log, 'a');
+        // ```
+        let log: std::fs::File = std::fs::File::options()
+            .create(true)
+            .append(true)
+            .open(&self.log)
+            .expect("open the timed programs' log");
+        // The command of this turn.
+        let mut command: Command = self.command(&program.path);
+        command.args(&program.arguments);
+        for (name, value) in &program.environment {
+            command.env(name, value);
+        }
+        // What:     `.try_clone()` makes a second handle on the same file.
+        // Why:      Standard output and standard error both go there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // stdio: ['ignore', log, log]
+        // ```
+        command
+            .stdout(log.try_clone().expect("a second handle on the log"))
+            .stderr(log.try_clone().expect("a second handle on the log"));
+        // What:     `.spawn()` starts the program and answers its `Child`.
+        // Why:      Its readiness is waited for, and it is ended afterwards.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = spawn(program.path, program.arguments, options);
+        // ```
+        let child: Child = command.spawn().expect("start the timed program");
+        return (child, log);
+    }
+
+    /// What:
+    ///     Ends one timed program and waits until the compositor lists no window of it.
+    /// Why:
+    ///     The next turn starts with no program and no window of this one left.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// endTimedProgram(child: Child): void
+    /// ```
+    fn end_timed_program(
+        &self,
+        mut child: Child,
+    ) {
+        // What:     `.kill()` ends the program at once, and `.wait()` collects it.
+        // Why:      The next turn starts with no program of this one left.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // child.kill('SIGKILL'); await once(child, 'exit');
+        // ```
+        child.kill().expect("end the timed program");
+        child.wait().expect("collect the timed program");
+        self.wait_until_no_window();
     }
 
     /// Wait until the compositor lists a window of the program just started,
