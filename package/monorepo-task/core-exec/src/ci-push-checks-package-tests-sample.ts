@@ -289,7 +289,13 @@ export function selectionWithSampleOf(request: {
   readonly runs?: string;
   readonly candidates?: Iterable<string>;
 },): PackageSelection {
-  const { changedJobFiles, reachedPackages, } = request;
+  /**
+   The changed files of the job, and the packages the push reaches without them.
+   */
+  const {
+    changedJobFiles,
+    reachedPackages,
+  } = request;
   if (changedJobFiles.length === 0) {
     return {
       all: false,
