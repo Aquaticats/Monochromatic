@@ -299,15 +299,23 @@ export function buildRunSummaryLine({
   /**
    Clause naming a notable span after the command ended, such as a slow sync.
    */
-  const afterCommandClause = ((usage.afterCommandSeconds === undefined)
-    || (usage.afterCommandSeconds < AFTER_COMMAND_NOTABLE_SECONDS))
-    ? ''
-    : `; after command ${
+  const afterCommandClause = ((usage.syncSeconds !== undefined)
+    && (usage.syncSeconds >= AFTER_COMMAND_NOTABLE_SECONDS))
+    ? `; sync before template save ${
       fixed({
         decimals: SECOND_DECIMALS,
-        value: usage.afterCommandSeconds,
+        value: usage.syncSeconds,
       },)
-    } s`;
+    } s`
+    : ((usage.afterCommandSeconds === undefined)
+      || (usage.afterCommandSeconds < AFTER_COMMAND_NOTABLE_SECONDS))
+      ? ''
+      : `; after command ${
+        fixed({
+          decimals: SECOND_DECIMALS,
+          value: usage.afterCommandSeconds,
+        },)
+      } s`;
   return `mvm: ran on ${provider}: ${kind}${
     (sizeWords === '') ? '' : `, ${sizeWords}`
   }; setup ${fixed({
