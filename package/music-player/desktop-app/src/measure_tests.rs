@@ -277,9 +277,7 @@ fn three_fixture_tracks() -> Vec<PathBuf> {
 /// so tests wait for its effects;
 /// D184 in `design/decisions.md` holds a wait for another thread open only until `A_HANG`,
 /// so a loaded machine does not fail a valid run.
-fn wait_for(
-    mut condition: impl FnMut() -> bool,
-) -> bool {
+fn wait_for(mut condition: impl FnMut() -> bool) -> bool {
     let end = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     loop {
         if condition() {
@@ -466,10 +464,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .iter()
-                    .any(|report| return matches!(
-                        report,
-                        SweepReport::Progress { .. }
-                    ))),
+                    .any(|report| return matches!(report, SweepReport::Progress { .. }))),
                 "the first sweep finished its peek and began"
             );
         }
@@ -696,8 +691,7 @@ fn a_sweep_whose_peek_found_the_cache_closed_asks_again_before_measuring() {
         known_facts: Arc::default(),
     });
     assert!(
-        wait_for(|| return asks.load(std::sync::atomic::Ordering::SeqCst)
-            >= 1),
+        wait_for(|| return asks.load(std::sync::atomic::Ordering::SeqCst) >= 1),
         "the page peek did not ask the keystore"
     );
     release_tx.send(()).expect("the keystore answer waits");

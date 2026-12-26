@@ -6,13 +6,13 @@
 
 use super::*;
 use crate::disk_view::RealDisk;
-use crate::time_limits_for_tests::hold_to_the_limit;
 use crate::refresh_test_support::{
     MemoryDisk,
     Rng,
     TempTree,
     pick_stem,
 };
+use crate::time_limits_for_tests::hold_to_the_limit;
 use std::cell::RefCell;
 use std::collections::{
     BTreeSet,
@@ -543,7 +543,11 @@ fn a_hundred_thousand_named_paths_are_planned_and_applied_in_bounded_time() {
         applied.as_secs_f64() * 1000.0
     );
     hold_to_the_limit(planned, PLAN_BAR, "planning a hundred thousand named paths");
-    hold_to_the_limit(applied, APPLY_BAR, "applying the plan of a hundred thousand named paths");
+    hold_to_the_limit(
+        applied,
+        APPLY_BAR,
+        "applying the plan of a hundred thousand named paths",
+    );
     assert_eq!(next.len(), library.len() - expected_removed);
     assert_eq!(plan.touched.len(), dirty.len() - expected_removed);
 }

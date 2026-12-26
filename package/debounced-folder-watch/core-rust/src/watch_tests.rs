@@ -415,7 +415,9 @@ fn a_file_written_in_place_is_reported_by_its_own_path() {
             panic!("a write is not everything: {change:?}")
         };
         let named = set.sorted();
-        let plain = named.iter().any(|(path, _structural)| return path == &target)
+        let plain = named
+            .iter()
+            .any(|(path, _structural)| return path == &target)
             && named.iter().all(|(_path, structural)| return !structural);
         if plain || Instant::now() >= deadline {
             break named;
