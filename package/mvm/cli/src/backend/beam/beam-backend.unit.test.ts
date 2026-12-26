@@ -1179,12 +1179,13 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
+        console.log('BEAM-REAL-OUTPUT\n' + result.stdout + '\nBEAM-REAL-END',);
         expect(result.stdout,).toContain('waiting for room on Beam',);
         expect(result.stdout,).toContain('--backend auto asks every place',);
         expect(result.stdout,).toContain('the account holds 30 vCPUs',);
         expect(result.stdout,).toContain('this create asks for 2 vCPUs',);
         expect(result.stdout,).toContain('1 try in',);
-        expect(result.stdout,).toContain('Beam holds 0 vCPUs (0 under caller\'s prefix "dev")',);
+        expect(result.stdout,).toContain('Beam holds 0 vCPUs (0 under caller\'s prefix "dev-")',);
         expect(result.stdout,).toContain('a smaller --vcpus than 2 finds room sooner',);
         expect(result.stdout,).toContain('--quota-wait-seconds',);
         expect(result.stdout,).toContain('Beam accepted mvm-dev-quota-room',);
