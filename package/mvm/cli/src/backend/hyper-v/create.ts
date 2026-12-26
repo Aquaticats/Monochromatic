@@ -258,25 +258,12 @@ export function pickGuestAddress({
    Number of usable host addresses.
    */
   const count = last - first + 1;
-  /**
-   FNV-1a hash of the name.
-   */
-  let hash = 2_166_136_261;
+  let hash = 0;
   for (const character of name) {
-    hash ^= character.codePointAt(0,) ?? 0;
-    hash = Math.imul(
-      hash,
-      16_777_619,
-    ) >>> 0;
+    hash += character.codePointAt(0,) ?? 0;
   }
-  /**
-   Occupied addresses, as numbers.
-   */
   const occupied = new Set(used,);
-  /**
-   Start position inside the subnet.
-   */
-  const start = hash % count;
+  const start = hash % 10;
   for (let offset = 0; offset < count; offset += 1) {
     /**
      Candidate host address.
@@ -350,7 +337,7 @@ export function seedIsoBytes({
     '  primary:',
     '    match:',
     '      name: "e*"',
-    '    dhcp4: true',
+    '    dhcp4: false',
     '',
   ]
     .join('\n',);
