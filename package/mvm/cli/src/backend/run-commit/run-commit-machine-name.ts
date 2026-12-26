@@ -45,10 +45,12 @@ import { gitQueryOf, } from './commit-git-query.ts';
 export const DEFAULT_RUN_COMMIT_PREFIX = 'wt-';
 
 /**
- Longest template name Beam accepts, also the limit used for every provider's
- derived template name (`https://docs.beam.cloud/v2/vm/configuration`).
+ Longest template name after `mvm-`: Beam allows 24 lowercase letters, digits
+ and hyphens for the full name, and mvm validates the template name with
+ `mvm-` in front, so 20 keeps it valid
+ (`https://docs.beam.cloud/v2/vm/configuration`).
  */
-export const TEMPLATE_NAME_MAX_CHARS = 24;
+export const TEMPLATE_NAME_MAX_CHARS = 20;
 
 /**
  Longest machine name before mvm's own `mvm-` prefix: Beam allows 24
