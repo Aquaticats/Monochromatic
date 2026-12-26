@@ -271,10 +271,16 @@ function rootRegistryDependenciesOf(lock: LockFile,): readonly string[] {
 
  @example
  ```ts
- changedRootDependencyNamesOf(earlier, later); // ['rolldown']
+ changedRootDependencyNamesOf({ earlier, later }); // ['rolldown']
  ```
  */
-function changedRootDependencyNamesOf(earlier: LockFile, later: LockFile,): readonly string[] {
+function changedRootDependencyNamesOf({
+  earlier,
+  later,
+}: {
+  readonly earlier: LockFile;
+  readonly later: LockFile;
+},): readonly string[] {
   /**
    One lock's root registry dependencies by name.
    */
@@ -372,7 +378,10 @@ export function lockImpactOf({
     /**
      The root dependency names whose resolved value differs.
      */
-    const names = namedListOf(changedRootDependencyNamesOf(earlier, later,),);
+    const names = namedListOf(changedRootDependencyNamesOf({
+      earlier,
+      later,
+    },),);
     return {
       all: true,
       reason: names === ''

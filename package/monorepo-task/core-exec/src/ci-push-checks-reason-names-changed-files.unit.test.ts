@@ -192,10 +192,16 @@ function toolLockOf(versions: Readonly<Record<string, string>>,): string {
 
  @example
  ```ts
- rootLockOf('rolldown', '1.0.0');
+ rootLockOf({ dependency: 'rolldown', version: '1.0.0' });
  ```
  */
-function rootLockOf(dependency: string, version: string,): string {
+function rootLockOf({
+  dependency,
+  version,
+}: {
+  readonly dependency: string;
+  readonly version: string;
+},): string {
   return [
     "lockfileVersion: '9.0'",
     'importers:',
@@ -329,8 +335,8 @@ await describe({
               headCommit: HEAD,
               textAt: textsOf({
                 'pnpm-lock.yaml': {
-                  before: rootLockOf('rolldown', '1.0.0',),
-                  after: rootLockOf('rolldown', '2.0.0',),
+                  before: rootLockOf({ dependency: 'rolldown', version: '1.0.0', },),
+                  after: rootLockOf({ dependency: 'rolldown', version: '2.0.0', },),
                 },
               },),
             },);
@@ -352,8 +358,8 @@ await describe({
                   after: "catalog:\n  'tinytool': '>=2.0.0'\n",
                 },
                 'pnpm-lock.yaml': {
-                  before: rootLockOf('tinytool', '1.0.0',),
-                  after: rootLockOf('tinytool', '1.0.0',),
+                  before: rootLockOf({ dependency: 'tinytool', version: '1.0.0', },),
+                  after: rootLockOf({ dependency: 'tinytool', version: '1.0.0', },),
                 },
               },),
             },);
