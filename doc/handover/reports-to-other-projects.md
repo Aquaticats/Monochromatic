@@ -46,10 +46,10 @@ Run it in a container.
 - [jsonc-parser](https://github.com/dprint/jsonc-parser/issues/95):
   fixed on its main branch,
   not in a release yet.
-- Open Code Review ([1132](https://github.com/Aquaticats/Monochromatic/issues/1132)):
-  ready,
-  and its reproduction is public;
-  the owner posts it.
+- [Open Code Review](https://github.com/alibaba/open-code-review/issues/2487):
+  posted by the owner on 2026-12-26.
+  The project expects the owner's own understanding in every answer there,
+  so no agent answers.
 - `hcl-edit` 0.10.2,
   not released yet,
   makes [the heredoc patch](../troubleshooting/hcl-edit-heredoc-dedent.md) needless.
