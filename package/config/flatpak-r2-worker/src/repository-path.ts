@@ -83,9 +83,9 @@ export function isRepositoryPath(path: string,): boolean {
     }
   }
   for (const segment of path.split('/',)) {
-    if ((segment === '') || (segment === '.') || (segment === '..')) {
-      return false;
-    }
+    if (segment === '') return false;
+    if (segment === '.') return false;
+    if (segment === '..') return false;
   }
   return path.startsWith('repo/',) || ROOT_PATHS.has(path,);
 }
@@ -130,8 +130,8 @@ export function cacheControlForPath(path: string,): string {
  ```
  */
 export function mediaTypeForPath(path: string,): string {
-  if (path.endsWith('.flatpakrepo',) || path.endsWith('.flatpakref',) || (path === 'repo/config')) {
-    return 'text/plain; charset=utf-8';
-  }
+  if (path.endsWith('.flatpakrepo',)) return 'text/plain; charset=utf-8';
+  if (path.endsWith('.flatpakref',)) return 'text/plain; charset=utf-8';
+  if (path === 'repo/config') return 'text/plain; charset=utf-8';
   return 'application/octet-stream';
 }

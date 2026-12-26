@@ -28,6 +28,11 @@ const PULL_REMOTE_NAME = 'music-player-published';
 const PUBLISHED_REF = 'app/dev.monochromatic.musicplayer/x86_64/stable';
 
 /**
+ Largest slice of an upload error response kept in a thrown error.
+ */
+const MAXIMUM_RESPONSE_TEXT_LENGTH = 500;
+
+/**
  Build the URL of one bucket key under the Worker's base URL.
 
  @param baseUrl - Worker origin with no trailing slash
@@ -74,7 +79,10 @@ export async function repositoryHasSummary(baseUrl: string,): Promise<boolean> {
    Answer to the summary probe.
    */
   const response = await fetch(
-    repositoryUrl({ baseUrl, path: 'repo/summary.idx', },),
+    repositoryUrl({
+      baseUrl,
+      path: 'repo/summary.idx',
+    },),
     { method: 'HEAD', },
   );
   if (response.status === NOT_FOUND_STATUS) return false;
@@ -91,8 +99,6 @@ export async function repositoryHasSummary(baseUrl: string,): Promise<boolean> {
  @param baseUrl - Worker origin with no trailing slash
 
  @param repositoryDirectory - initialized local archive repository
-
- @returns nothing
 
  @throws {@link Error} When OSTree fails
 
@@ -135,13 +141,18 @@ export async function pullRepository({
 }
 
 /**
+ Marker returned when the Worker has no stored object at a requested path.
+ */
+export const PUBLISHED_FILE_ABSENT: unique symbol = Symbol('requested repository path is absent from the R2 bucket',);
+
+/**
  Read one published file from the Worker.
 
  @param baseUrl - Worker origin with no trailing slash
 
  @param path - bucket key
 
- @returns file bytes, or `null` when the Worker answers 404
+ @returns file bytes, or {@link PUBLISHED_FILE_ABSENT} when the Worker answers 404
 
  @throws {@link Error} On a status other than 200 or 404
 
@@ -156,15 +167,18 @@ export async function readPublishedFile({
 }: {
   readonly baseUrl: string;
   readonly path: string;
-}): Promise<Buffer | null> {
+}): Promise<Buffer | typeof PUBLISHED_FILE_ABSENT> {
   /**
    Answer for the file.
    */
   const response = await fetch(
-    repositoryUrl({ baseUrl, path, },),
+    repositoryUrl({
+      baseUrl,
+      path,
+    },),
     { method: 'GET', },
   );
-  if (response.status === NOT_FOUND_STATUS) return null;
+  if (response.status === NOT_FOUND_STATUS) return PUBLISHED_FILE_ABSENT;
   if (response.status !== OK_STATUS) {
     throw new Error(`GET ${path} answered ${String(response.status,)} ${response.statusText}. The Worker must serve the bucket anonymously for reads.`,);
   }
@@ -181,8 +195,6 @@ export async function readPublishedFile({
  @param body - file bytes
 
  @param writeToken - upload secret from the workflow secret
-
- @returns nothing
 
  @throws {@link Error} When the Worker refuses or fails the upload
 
@@ -205,26 +217,33 @@ export async function uploadRepositoryFile({
   /**
    HTTP Basic credential the Worker compares against its write secret.
    */
-  const authorization = Buffer.from(`release:${writeToken}`,).toString('base64',);
+  const authorization = Buffer.from(`release:${writeToken}`,)
+    .toString('base64',);
   /**
    Answer to the upload.
    */
   const response = await fetch(
-    repositoryUrl({ baseUrl, path, },),
+    repositoryUrl({
+      baseUrl,
+      path,
+    },),
     {
       method: 'PUT',
       headers: {
         Authorization: `Basic ${authorization}`,
         'Content-Type': 'application/octet-stream',
       },
-      body,
+      body: new Uint8Array(body),
     },
   );
   if (!response.ok) {
     /**
      Response text, bounded so an HTML error page cannot flood the log.
      */
-    const responseText = (await response.text()).slice(0, 500,);
+    const responseText = (await response.text()).slice(
+      0,
+      MAXIMUM_RESPONSE_TEXT_LENGTH,
+    );
     throw new Error(`PUT ${path} answered ${String(response.status,)} ${response.statusText}${responseText === '' ? '' : `: ${responseText}`}. Files uploaded before this one are stored, but the old summary still points at the old version. Fix the cause and rerun the release step: it pulls the old summary and uploads the remaining changed files.`,);
   }
 }

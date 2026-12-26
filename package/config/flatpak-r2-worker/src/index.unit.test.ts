@@ -100,7 +100,8 @@ await describe({
             expect(response.headers.get('Cache-Control',),).toBe(IMMUTABLE_CACHE_CONTROL,);
             expect(response.headers.get('Content-Type',),).toBe('application/octet-stream',);
             expect(response.headers.get('Content-Length',),).toBe(String(OBJECT_BYTES.byteLength,),);
-            expect(new Uint8Array(await response.arrayBuffer(),),).toEqual(OBJECT_BYTES,);
+            const bytes = new Uint8Array(await response.arrayBuffer(),);
+            expect(bytes,).toEqual(OBJECT_BYTES,);
           },
         },),
         it({
@@ -181,12 +182,14 @@ await describe({
           name: 'answers 404 for an absent file on GET and HEAD',
           fn: async () => {
             const { env, } = fresh();
-            for (const method of ['GET', 'HEAD',]) {
-              const response = await handleRequest({
+            const responses = await Promise.all(['GET', 'HEAD',].map(async function request(method: string,) {
+              return await handleRequest({
                 request: new Request(`${ORIGIN}/repo/absent`, { method, },),
                 env,
                 l,
               },);
+            },));
+            for (const response of responses) {
               expect(response.status,).toBe(NOT_FOUND,);
             }
           },
@@ -201,7 +204,8 @@ await describe({
               l,
             },);
             expect(response.status,).toBe(200,);
-            expect(new Uint8Array(await response.arrayBuffer(),),).toEqual(OBJECT_BYTES,);
+            const bytes = new Uint8Array(await response.arrayBuffer(),);
+            expect(bytes,).toEqual(OBJECT_BYTES,);
           },
         },),
         it({
@@ -248,7 +252,7 @@ await describe({
               { name: 'blank secret', env: { BUCKET: createMemoryObjectStore(), FLATPAK_WRITE_TOKEN: '   ', }, authorization: `Basic ${btoa('release:   ',)}`, },
               { name: 'non-Basic scheme', env: { BUCKET: createMemoryObjectStore(), FLATPAK_WRITE_TOKEN: TOKEN, }, authorization: `Bearer ${TOKEN}`, },
             ];
-            for (const one of cases) {
+            const results = await Promise.all(cases.map(async function attempt(one) {
               const response = await handleRequest({
                 request: new Request(`${ORIGIN}/repo/objects/ab/cdef.filez`, {
                   method: 'PUT',
@@ -258,15 +262,19 @@ await describe({
                 env: one.env,
                 l,
               },);
-              expect(response.status,).toBe(UNAUTHORIZED,);
-              expect(await one.env.BUCKET.head('repo/objects/ab/cdef.filez',),).toBeNull();
+              const head = await one.env.BUCKET.head('repo/objects/ab/cdef.filez',);
+              return { response, head, };
+            },));
+            for (const result of results) {
+              expect(result.response.status,).toBe(UNAUTHORIZED,);
+              expect(result.head,).toBeNull();
             }
           },
         },),
         it({
           name: 'stores the body for a write carrying the secret, with or without a user name',
           fn: async () => {
-            for (const authorization of [AUTHORIZATION, BARE_AUTHORIZATION,]) {
+            const results = await Promise.all([AUTHORIZATION, BARE_AUTHORIZATION,].map(async function storeOne(authorization: string,) {
               const store = createMemoryObjectStore();
               const body = new TextEncoder().encode('uploaded bytes',);
               const response = await handleRequest({
@@ -278,9 +286,14 @@ await describe({
                 env: { BUCKET: store, FLATPAK_WRITE_TOKEN: TOKEN, },
                 l,
               },);
-              expect(response.status,).toBe(200,);
-              expect(await response.text(),).toBe('',);
-              expect(store.objects.get('repo/objects/ab/cdef.filez',),).toEqual(body,);
+              const text = await response.text();
+              const stored = store.objects.get('repo/objects/ab/cdef.filez',);
+              return { response, text, stored, body, };
+            },));
+            for (const result of results) {
+              expect(result.response.status,).toBe(200,);
+              expect(result.text,).toBe('',);
+              expect(result.stored,).toEqual(result.body,);
             }
           },
         },),

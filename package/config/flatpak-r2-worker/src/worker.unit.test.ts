@@ -11,9 +11,9 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import {
-  type ExecutionContextLike,
-  type WorkerEnv,
+import type {
+  ExecutionContextLike,
+  WorkerEnv,
 } from '@monochromatic-dev/config-flatpak-r2-worker';
 import worker from '@monochromatic-dev/config-flatpak-r2-worker/worker';
 import { createMemoryObjectStore, } from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
@@ -80,7 +80,8 @@ await describe({
           ctx,
         );
         expect(response.status,).toBe(200,);
-        expect(new Uint8Array(await response.arrayBuffer(),),).toEqual(OBJECT_BYTES,);
+        const answerBytes = new Uint8Array(await response.arrayBuffer(),);
+        expect(answerBytes,).toEqual(OBJECT_BYTES,);
       },
     },),
     it({

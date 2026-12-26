@@ -27,7 +27,7 @@ make_bundle() {
   repo="$ROOT/app-$version"
   bundle="$ROOT/v$version.flatpak"
   mkdir -p "$dir/files/bin" "$dir/files/share/doc"
-  printf '#!/bin/sh\necho %s\n' "$version" > "$dir/files/bin/marker"
+  printf '%s\n' "$version" > "$dir/files/bin/marker"
   chmod 755 "$dir/files/bin/marker"
   printf 'version %s\n' "$version" > "$dir/files/share/doc/version.txt"
   printf '[Application]\nname=dev.monochromatic.musicplayer\n' > "$dir/metadata"
@@ -122,7 +122,12 @@ createServer((request, response) => {
     }).then(async (answer) => {
       const bytes = Buffer.from(await answer.arrayBuffer());
       appendFileSync(logFile, `${Date.now()} ${request.method} ${request.url} ${answer.status} ${body.length} ${bytes.length}\n`);
-      response.writeHead(answer.status, Object.fromEntries(answer.headers));
+      const out = {};
+      for (const name of ["content-type", "content-length", "cache-control", "etag", "last-modified"]) {
+        const value = answer.headers.get(name);
+        if (value !== null) out[name] = value;
+      }
+      response.writeHead(answer.status, out);
       response.end(bytes);
     }).catch((error) => {
       appendFileSync(logFile, `${Date.now()} ${request.method} ${request.url} 502 ${body.length} 0\n`);
@@ -164,6 +169,7 @@ publish() {
 
 for u in consumer oldclient wrongclient cutclient; do
   id "$u" 2>/dev/null || useradd --create-home --shell /bin/bash "$u"
+  rm --recursive --force /home/consumer/.local/share/flatpak /home/oldclient/.local/share/flatpak /home/wrongclient/.local/share/flatpak /home/cutclient/.local/share/flatpak /home/consumer/.cache/flatpak /home/oldclient/.cache/flatpak /home/wrongclient/.cache/flatpak /home/cutclient/.cache/flatpak
   mkdir -p "/home/$u/runtime" "/home/$u/.local/share" "/home/$u/.cache" "/home/$u/.config"
   chmod 700 "/home/$u/runtime"
   chown -R "$u:$u" "/home/$u"
@@ -217,8 +223,8 @@ figure consumer-update-v2 "$start_line" "$start_time"
 test "$(marker_of consumer)" = 2
 
 # Cut publication of version 3 after two PUTs.
-put_so_far=$(awk '$1 == "PUT" { n += 1 } END { print n + 0 }' "$ROOT/http.log")
-printf '%s\n' "$((put_so_far + 2))" > "$ROOT/cut-after"
+put_so_far=$(awk '$2 == "PUT" { n += 1 } END { print n + 0 }' "$ROOT/http.log")
+printf '%s\n' "$((put_so_far + 5))" > "$ROOT/cut-after"
 start_line=$(line_count); start_time=$(date +%s)
 set +e
 publish 3 "$BASE_URL" "$TOKEN" > "$ROOT/publish-v3-cut.out" 2>&1
@@ -261,12 +267,16 @@ grep -q 'already holds' "$ROOT/publish-v3-again.out"
 
 # Wrong key refused by the client.
 BASE64_B=$(base64 --wrap=0 "$ROOT/pubkey-b.gpg")
-printf '%s\n' '[Flatpak Repo]' 'Title=Wrong key trial' "Url=$BASE_URL/repo/" 'DefaultBranch=stable' "GPGKey=$BASE64_B" > "$ROOT/wrongkey.flatpakrepo"
-run_as wrongclient flatpak remote-add --user --if-not-exists wrongrepo "$ROOT/wrongkey.flatpakrepo"
+printf '%s\n' '[Flatpak Repo]' 'Title=Wrong key trial' "Url=$BASE_URL/repo/" 'DefaultBranch=stable' "GPGKey=$BASE64_B" > "/home/wrongclient/wrongkey.flatpakrepo"
+chown wrongclient:wrongclient /home/wrongclient/wrongkey.flatpakrepo
 start_line=$(line_count); start_time=$(date +%s)
 set +e
-run_as wrongclient flatpak install --user --noninteractive --no-deps wrongrepo dev.monochromatic.musicplayer > "$ROOT/wrongkey-install.out" 2>&1
+run_as wrongclient flatpak remote-add --user --if-not-exists wrongrepo "/home/wrongclient/wrongkey.flatpakrepo" > "$ROOT/wrongkey-remote-add.out" 2>&1
 WRONG_STATUS=$?
+if [ "$WRONG_STATUS" -eq 0 ]; then
+  run_as wrongclient flatpak install --user --noninteractive --no-deps wrongrepo dev.monochromatic.musicplayer > "$ROOT/wrongkey-install.out" 2>&1
+  WRONG_STATUS=$?
+fi
 set -e
 figure wrongkey-install "$start_line" "$start_time"
 echo "STEP wrongkey-status=$WRONG_STATUS"

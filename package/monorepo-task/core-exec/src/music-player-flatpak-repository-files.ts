@@ -6,8 +6,14 @@
  */
 
 import { createHash, } from 'node:crypto';
-import { readFile, readdir, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  readFile,
+  readdir,
+} from 'node:fs/promises';
+import {
+  join,
+  relative,
+} from 'node:path';
 
 import { REPOSITORY_PREFIX, } from './music-player-flatpak-repository-order.ts';
 
@@ -50,18 +56,18 @@ const UNCOMPRESSED_CACHE_DIRECTORY_NAME = 'uncompressed-objects-cache';
 /**
  One published file with its hash and size.
  */
-export interface RepositoryFileEntry {
+export type RepositoryFileEntry = {
   readonly path: string;
   readonly sha256: string;
   readonly size: number;
-}
+};
 
 /**
  One local repository file with its hash, size and absolute path.
  */
-export interface LocalRepositoryFile extends RepositoryFileEntry {
+export type LocalRepositoryFile = {
   readonly absolutePath: string;
-}
+} & RepositoryFileEntry;
 
 /**
  SHA-256 of some bytes as hexadecimal text.
@@ -76,7 +82,9 @@ export interface LocalRepositoryFile extends RepositoryFileEntry {
  ```
  */
 export function sha256OfBytes(bytes: Buffer,): string {
-  return createHash('sha256',).update(bytes,).digest('hex',);
+  return createHash('sha256',)
+    .update(bytes,)
+    .digest('hex',);
 }
 
 /**
@@ -94,7 +102,8 @@ export function sha256OfBytes(bytes: Buffer,): string {
  */
 function isLocalRepositoryState(relativePath: string,): boolean {
   if (relativePath === OSTREE_LOCK_FILE_NAME) return true;
-  return relativePath.split('/',).includes(UNCOMPRESSED_CACHE_DIRECTORY_NAME,);
+  return relativePath.split('/',)
+    .includes(UNCOMPRESSED_CACHE_DIRECTORY_NAME,);
 }
 
 /**
@@ -117,55 +126,63 @@ export async function localRepositoryFiles({
   readonly repositoryDirectory: string;
 }): Promise<readonly LocalRepositoryFile[]> {
   /**
-   Paths still to visit, relative to the repository directory.
+   Every entry under the repository directory, recursively.
    */
-  const pending = [''];
+  const entries = await readdir(
+    repositoryDirectory,
+    {
+      recursive: true,
+      withFileTypes: true,
+    },
+  );
   /**
-   Hashed files found so far.
+   Relative paths of the files that are published.
    */
-  const found: LocalRepositoryFile[] = [];
-  while (pending.length > 0) {
+  const relativePaths = entries
+    .filter(function isFile(entry,) {
+      return entry.isFile();
+    },)
+    .map(function relativePath(entry,) {
+      /**
+       Directory relative to the repository directory.
+       */
+      const directory = relative(
+        repositoryDirectory,
+        entry.parentPath,
+      );
+      return directory === '' ? entry.name : `${directory}/${entry.name}`;
+    },)
+    .filter(function isPublished(relativePath: string,): boolean {
+      return (!relativePath.split('/',)
+        .includes(UNCOMPRESSED_CACHE_DIRECTORY_NAME,))
+        && (!isLocalRepositoryState(relativePath,));
+    },);
+  /**
+   Hashed published files.
+   */
+  const found = await Promise.all(relativePaths.map(async function hashOne(relativePath: string,): Promise<LocalRepositoryFile> {
     /**
-     Relative directory to list next.
+     Absolute path of this file.
      */
-    const relativeDirectory = pending.pop() ?? '';
-    /**
-     Entries of that directory.
-     */
-    const entries = await readdir(
-      join(repositoryDirectory, relativeDirectory,),
-      { withFileTypes: true, },
+    const absolutePath = join(
+      repositoryDirectory,
+      relativePath,
     );
-    for (const entry of entries) {
-      /**
-       Path relative to the repository directory, with `/` separators.
-       */
-      const relativePath = relativeDirectory === ''
-        ? entry.name
-        : `${relativeDirectory}/${entry.name}`;
-      if (entry.isDirectory()) {
-        if (relativePath.split('/',).includes(UNCOMPRESSED_CACHE_DIRECTORY_NAME,)) continue;
-        pending.push(relativePath,);
-        continue;
-      }
-      if (isLocalRepositoryState(relativePath,)) continue;
-      /**
-       Absolute path of this file.
-       */
-      const absolutePath = join(repositoryDirectory, relativePath,);
-      /**
-       This file's bytes.
-       */
-      const bytes = await readFile(absolutePath,);
-      found.push({
-        path: `${REPOSITORY_PREFIX}${relativePath}`,
-        absolutePath,
-        sha256: sha256OfBytes(bytes,),
-        size: bytes.byteLength,
-      },);
-    }
-  }
-  return found.toSorted(function byPath(left: LocalRepositoryFile, right: LocalRepositoryFile,): number {
+    /**
+     This file's bytes.
+     */
+    const bytes = await readFile(absolutePath,);
+    return {
+      path: `${REPOSITORY_PREFIX}${relativePath}`,
+      absolutePath,
+      sha256: sha256OfBytes(bytes,),
+      size: bytes.byteLength,
+    };
+  },));
+  return found.toSorted(function byPath(
+    left: LocalRepositoryFile,
+    right: LocalRepositoryFile,
+  ): number {
     return left.path < right.path ? -1 : (left.path > right.path ? 1 : 0);
   },);
 }
@@ -212,8 +229,8 @@ export async function renderedTemplate({
     publicKeyBase64,
   )
     .replaceAll(
-      REPOSITORY_URL_PLACEHOLDER,
-      repositoryUrl,
+    REPOSITORY_URL_PLACEHOLDER,
+    repositoryUrl,
     );
 }
 
@@ -231,8 +248,14 @@ export async function renderedTemplate({
  */
 export function filesByPath(files: readonly RepositoryFileEntry[],): ReadonlyMap<string, RepositoryFileEntry> {
   return new Map(
-    files.map(function byPath(entry: RepositoryFileEntry,): [string, RepositoryFileEntry] {
-      return [entry.path, entry,];
+    files.map(function byPath(entry: RepositoryFileEntry,): [
+      string,
+      RepositoryFileEntry
+    ] {
+      return [
+        entry.path,
+        entry,
+      ];
     },),
   );
 }

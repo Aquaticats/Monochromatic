@@ -13,7 +13,6 @@
 
 import {
   type BasicCredentialResult,
-  type ExecutionContextLike,
   describeMissingCredential,
   parseBasicCredential,
   sharedSecretDecision,
@@ -38,7 +37,7 @@ export {
   NO_CACHE_CONTROL,
   NO_STORE_CACHE_CONTROL,
 } from './repository-path.ts';
-export type { ExecutionContextLike, };
+export type { ExecutionContextLike, } from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
 export type { WorkerEnv, } from './env.ts';
 
 //region Status codes
@@ -153,6 +152,45 @@ export function writeSecretAuthorized({
 }
 
 //endregion Write authorization
+
+//region Request path
+
+/**
+ Decode a request pathname into a bucket key, or empty text when the path is
+ not valid percent-encoding.
+
+ @param pathname - request URL pathname with its leading slash
+
+ @param l - logger for a decoding failure
+
+ @returns decoded bucket key, or empty text
+
+ @example
+ ```ts
+ repositoryPathOf({ pathname: '/repo/summary.idx', l });
+ ```
+ */
+function repositoryPathOf({
+  pathname,
+  l,
+}: {
+  readonly pathname: string;
+  readonly l: Logger;
+},): string {
+  /**
+   Request pathname without its leading slash.
+   */
+  const withoutSlash = pathname.startsWith('/',) ? pathname.slice(1,) : pathname;
+  try {
+    return decodeURIComponent(withoutSlash,);
+  }
+  catch (error) {
+    l.info(`path ${pathname} did not decode: ${String(error,)}`,);
+    return '';
+  }
+}
+
+//endregion Request path
 
 //region File routes
 
@@ -439,15 +477,14 @@ export async function handleRequest({
   hl.debug(`${request.method} ${url.pathname}`,);
   /**
    The pathname without its leading slash, decoded once, which is also the
-   bucket key; an encoding that does not decode names no repository file.
+   bucket key, or empty text when it does not decode.
    */
-  let path: string;
-  try {
-    const rawPath = url.pathname.startsWith('/',) ? url.pathname.slice(1,) : url.pathname;
-    path = decodeURIComponent(rawPath,);
-  }
-  catch (error) {
-    hl.info(`undecodable path for ${request.method} ${url.pathname}: ${String(error,)}`,);
+  const path = repositoryPathOf({
+    pathname: url.pathname,
+    l: hl,
+  },);
+  if (path === '') {
+    hl.info(`undecodable path for ${request.method} ${url.pathname}`,);
     return new Response(
       'Not found',
       { status: NOT_FOUND, },

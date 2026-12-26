@@ -130,12 +130,25 @@ function uploadRankOf(path: string,): number {
  ```
  */
 export function flatpakRepositoryUploadOrder(paths: readonly string[],): readonly string[] {
-  return paths.toSorted(function compare(left: string, right: string,): number {
+  return paths.toSorted(function compare(
+    left: string,
+    right: string,
+  ): number {
+    /**
+     Rank difference between the two keys.
+     */
     const rankDifference = uploadRankOf(left,) - uploadRankOf(right,);
     if (rankDifference !== 0) return rankDifference;
+    /**
+     Position of the left key among legacy summary files.
+     */
     const leftSummary = LEGACY_SUMMARY_PATHS.indexOf(left,);
+    /**
+     Position of the right key among legacy summary files.
+     */
     const rightSummary = LEGACY_SUMMARY_PATHS.indexOf(right,);
-    if ((leftSummary !== (-1)) && (rightSummary !== (-1)) && (leftSummary !== rightSummary)) {
+    if ((leftSummary !== (-1)) && (rightSummary !== (-1))
+      && (leftSummary !== rightSummary)) {
       return leftSummary - rightSummary;
     }
     return left < right ? -1 : (left > right ? 1 : 0);
