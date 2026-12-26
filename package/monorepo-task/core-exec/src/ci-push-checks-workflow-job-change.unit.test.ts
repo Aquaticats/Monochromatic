@@ -53,6 +53,7 @@ import measured from './ci-push-checks-workflow-job-change-measured-ranges/fixtu
 
 const BASE = '1'.repeat(40,);
 const HEAD = '2'.repeat(40,);
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
 
 const NO_DECLARATIONS: DependencyGraph = {
   folderOfName: new Map(),
@@ -136,7 +137,7 @@ await describe({
     it({
       name: 'reads the current workflow as the yaml library does, including comments, block scalars and expressions',
       fn: async () => {
-        const text = readFileSync('.github/workflows/push-checks.yml', 'utf8',);
+        const text = readFileSync(join(REPOSITORY_ROOT, '.github/workflows/push-checks.yml',), 'utf8',);
         const ours = workflowDocumentOf({ text, },);
         expect(ours.present,).toBe(true,);
         if (!ours.present) return;
