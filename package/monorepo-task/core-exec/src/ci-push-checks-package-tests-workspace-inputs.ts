@@ -230,10 +230,12 @@ function catalogDependenciesOf(importerText: string,): ReadonlySet<string> {
     const indent = line.length - trimmed.length;
     if (indent === DEPENDENCY_LIST_INDENT) {
       at.inList = trimmed.endsWith(':',)
-        && DEPENDENCY_LISTS.has(unquoted(trimmed.slice(
-          0,
-          -1,
-        ),),);
+        && DEPENDENCY_LISTS.has(
+          unquoted(trimmed.slice(
+            0,
+            -1,
+          ),),
+        );
       at.pending = '';
       continue;
     }
@@ -257,7 +259,8 @@ function catalogDependenciesOf(importerText: string,): ReadonlySet<string> {
     )
       .trim(),) !== 'specifier') continue;
     if (unquoted(trimmed.slice(colon + 1,)
-      .trim(),).startsWith('catalog:',)) names.add(at.pending,);
+      .trim(),)
+      .startsWith('catalog:',)) names.add(at.pending,);
   }
   return names;
 }
@@ -292,24 +295,36 @@ export function workspaceImpactOf({
    The workspace file at each end.
    */
   const earlier = workspaceSectionsOf(before,);
+  /**
+   The workspace file at the commit under test.
+   */
   const later = workspaceSectionsOf(after,);
-  if ((earlier.sections.size === 0) || (later.sections.size === 0)) return {
+  /**
+   The sections of `pnpm-workspace.yaml` at the start of the range.
+   */
+  const earlierSections = earlier.sections;
+  /**
+   The sections of `pnpm-workspace.yaml` at the commit under test.
+   */
+  const laterSections = later.sections;
+  if ((earlierSections.size === 0) || (laterSections.size === 0)) return {
     all: true,
     reason: 'pnpm-workspace.yaml could not be read',
   };
   for (const name of new Set([
-    ...earlier.sections
-      .keys(),
-    ...later.sections
-      .keys(),
+    ...earlierSections.keys(),
+    ...laterSections.keys(),
   ],)) {
     if (name === 'catalog') continue;
-    if ((earlier.sections
-      .get(name,)
-      ?? []).join('\n',)
-      !== (later.sections
-        .get(name,)
-        ?? []).join('\n',)) return {
+    /**
+     The earlier lines of this section.
+     */
+    const earlierLines = earlierSections.get(name,) ?? [];
+    /**
+     The later lines of this section.
+     */
+    const laterLines = laterSections.get(name,) ?? [];
+    if (earlierLines.join('\n',) !== laterLines.join('\n',)) return {
       all: true,
       reason: `pnpm-workspace.yaml changed ${name}, which reaches every package`,
     };
@@ -322,6 +337,9 @@ export function workspaceImpactOf({
    The catalog entries at each end.
    */
   const earlierCatalog = earlier.catalog;
+  /**
+   The catalog entries at the commit under test.
+   */
   const laterCatalog = later.catalog;
   /**
    The catalog tools whose version range changed.
@@ -340,7 +358,11 @@ export function workspaceImpactOf({
    The lock read at the commit under test.
    */
   const lock = lockFileOf(lockText,);
-  if (lock.importers.size === 0) return {
+  /**
+   The lock's importer entries, one per package folder and the root.
+   */
+  const importers = lock.importers;
+  if (importers.size === 0) return {
     all: true,
     reason: 'pnpm-workspace.yaml changed its catalog and pnpm-lock.yaml could not be read to tell which packages declare the changed tools',
   };
@@ -348,7 +370,7 @@ export function workspaceImpactOf({
    The package folders declaring a changed tool from the catalog.
    */
   const folders: string[] = [];
-  for (const [folder, entry,] of lock.importers) {
+  for (const [folder, entry,] of importers) {
     /**
      The catalog tools this importer declares.
      */

@@ -21,16 +21,17 @@ import {
   manifestGraphOf,
   oxlintLockImpactOfRange,
   oxlintToolLockChanged,
+  OXLINT_MEASURED_RANGES,
   runProgram,
   selectOxlintPackages,
   type ChangedPaths,
   type DependencyGraph,
   type LintableFolders,
   type ManifestFile,
-  type ProgramRunner,
+  type ProgramRequest,
+  type ProgramRun,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { packageInputsOf, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
-import { OXLINT_MEASURED_RANGES, } from './ci-push-checks-oxlint-measured-ranges.data.ts';
 
 //region Fixtures
 
@@ -64,6 +65,33 @@ const GRAPH: DependencyGraph = {
     ['package/app/core', ['package/consumer/core',],],
   ],),
 };
+
+/**
+ Whether a path names one package's file, `package/<category>/<name>/<fileName>`.
+
+ @param path - repository-relative path
+
+ @param fileName - the file's base name
+
+ @returns whether the path names that package file
+ */
+function isPackageFileOf({
+  path,
+  fileName,
+}: {
+  readonly path: string;
+  readonly fileName: string;
+},): boolean {
+  /**
+   The path's segments.
+   */
+  const [top, category, name, file, ...rest] = path.split('/',);
+  return (top === 'package')
+    && (category !== undefined) && (category !== '')
+    && (name !== undefined) && (name !== '')
+    && (file === fileName)
+    && (rest.length === 0);
+}
 
 /**
  One range of changed paths.
@@ -184,7 +212,7 @@ const TRACKED: readonly string[] = gitOf(['ls-files',],).split('\n',)
  */
 const REPOSITORY_GRAPH: DependencyGraph = manifestGraphOf(TRACKED
   .filter(function isPackageManifest(path: string,): boolean {
-    return /^package\/[^/]+\/[^/]+\/package\.json$/.test(path,);
+    return isPackageFileOf({ path, fileName: 'package.json', },);
   },)
   .map(function manifestOf(path: string,): ManifestFile {
     return {
@@ -205,8 +233,8 @@ const REPOSITORY_GRAPH: DependencyGraph = manifestGraphOf(TRACKED
 const REPOSITORY_LINTABLE: LintableFolders = (function lintableOf(): LintableFolders {
   const linted = new Set<string>();
   const present = new Set<string>();
-  for (const path of TRACKED.filter(function isBuildFile(path: string,): boolean {
-    return /^package\/[^/]+\/[^/]+\/BUILD$/.test(path,);
+  for (const path of TRACKED.filter(function isBuildFile(buildPath: string,): boolean {
+    return isPackageFileOf({ path: buildPath, fileName: 'BUILD', },);
   },)) {
     const folder = path.slice(
       0,
@@ -246,7 +274,7 @@ const REPOSITORY_LINTABLE: LintableFolders = (function lintableOf(): LintableFol
  ```
  */
 async function oxlintJobFilesOfCheckout(): Promise<readonly string[]> {
-  const runner: ProgramRunner = async function inCheckout(request,) {
+  async function inCheckout(request: ProgramRequest,): Promise<ProgramRun> {
     return await runProgram({
       ...request,
       args: [
@@ -255,13 +283,13 @@ async function oxlintJobFilesOfCheckout(): Promise<readonly string[]> {
         ...request.args,
       ],
     },);
-  };
+  }
   const inputs = await packageInputsOf({
     commit: gitOf(['rev-parse', 'HEAD',],),
-    runner,
+    runner: inCheckout,
     namedChecks: '',
     manifests: TRACKED.filter(function isManifest(path: string,): boolean {
-      return /^package\/[^/]+\/[^/]+\/package\.json$/.test(path,);
+      return isPackageFileOf({ path, fileName: 'package.json', },);
     },)
       .map(function manifestOf(path: string,): ManifestFile {
         return {
@@ -436,7 +464,7 @@ await describe({
         it({
           name: 'reads the workspace lock at both ends, selecting every package for an absent or unreadable one',
           fn: async () => {
-            const lockOf = function lockOf(version: string,): string {
+            const lockOf = (version: string,): string => {
               return [
                 'lockfileVersion: \'9.0\'',
                 'importers:',
@@ -459,7 +487,7 @@ await describe({
                 '',
               ].join('\n',);
             };
-            const textAt = async function textAt({ commit, path, }: { readonly commit: string; readonly path: string; },): Promise<string> {
+            const textAt = async ({ commit, path, }: { readonly commit: string; readonly path: string; },): Promise<string> => {
               if ((path !== 'pnpm-lock.yaml') || (commit === 'missing')) return '';
               return commit === BASE ? lockOf('1.0.0',) : lockOf('2.0.0',);
             };
@@ -499,11 +527,9 @@ await describe({
               'cargo:monochromatic-file-enforcer-cli': '1.0.0',
               other: '1.0.0',
             },);
-            const textAtOf = function textAtOf(after: string,) {
-              return async function textAt({ commit, path, }: { readonly commit: string; readonly path: string; },): Promise<string> {
-                if (path !== 'chromapm.lock.json') return '';
-                return commit === BASE ? before : after;
-              };
+            const textAtOf = (after: string,) => async ({ commit, path, }: { readonly commit: string; readonly path: string; },): Promise<string> => {
+              if (path !== 'chromapm.lock.json') return '';
+              return commit === BASE ? before : after;
             };
             expect(await oxlintToolLockChanged({
               changed: rangeOf(['chromapm.lock.json',],),
@@ -523,8 +549,8 @@ await describe({
                 pants: '1.0.0',
                 'cargo:monochromatic-file-enforcer-cli': '1.0.0',
                 other: '1.0.0',
+                [changedRow]: '2.0.0',
               };
-              afterRows[changedRow] = '2.0.0';
               // oxlint-disable-next-line eslint/no-await-in-loop -- one row at a time names the failing row.
               expect(await oxlintToolLockChanged({
                 changed: rangeOf(['chromapm.lock.json',],),

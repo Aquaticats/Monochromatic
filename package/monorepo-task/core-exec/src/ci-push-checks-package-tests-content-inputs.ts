@@ -18,6 +18,7 @@ import {
   unitTestExemptImpactOf,
   workspaceImpactOf,
 } from './ci-push-checks-package-tests-per-entry-inputs.ts';
+import type { EntryImpact, } from './ci-push-checks-package-tests-entry-impact.ts';
 import { PNPM_LOCK_PATH, } from './ci-push-checks-package-tests-shared-inputs.ts';
 import type { ChangedPaths, } from './ci-push-checks-types.ts';
 
@@ -45,11 +46,11 @@ export type ContentInputsImpact =
     /**
      The folders whose change reaches their dependents too.
      */
-    readonly reached: readonly string[];
+      readonly reached: readonly string[];
     /**
      The folders whose own tests changed, without their dependents.
      */
-    readonly listed: readonly string[];
+      readonly listed: readonly string[];
     };
 
 //endregion Shapes
@@ -89,7 +90,7 @@ export async function contentInputsImpactOfRange({
   /**
    The changed paths, in the order the range listed them.
    */
-  const paths = [...changed.paths,];
+  const paths = new Set(changed.paths,);
   /**
    The texts of one content-read input at the range's two commits.
 
@@ -116,7 +117,7 @@ export async function contentInputsImpactOfRange({
   /**
    Whether this check reads `sandbox-deps.json` by its entries in this range.
    */
-  const readsSandboxDeps = (!rootInputsShared) && paths.includes(SANDBOX_DEPS_PATH,);
+  const readsSandboxDeps = (!rootInputsShared) && paths.has(SANDBOX_DEPS_PATH,);
   /**
    `sandbox-deps.json` at the range's two commits.
    */
@@ -140,8 +141,8 @@ export async function contentInputsImpactOfRange({
   /**
    What a change of `pnpm-workspace.yaml` reaches.
    */
-  const workspace = (!rootInputsShared) && paths.includes(PNPM_WORKSPACE_PATH,)
-    ? (async function workspaceOfEnds() {
+  const workspace = (!rootInputsShared) && paths.has(PNPM_WORKSPACE_PATH,)
+    ? (async function workspaceOfEnds(): Promise<EntryImpact> {
       /**
        The workspace file at each end.
        */
@@ -170,7 +171,7 @@ export async function contentInputsImpactOfRange({
   /**
    Whether this check reads `unit_test_exempt_packages.json` by its entries in this range.
    */
-  const readsExemptList = (!rootInputsShared) && paths.includes(UNIT_TEST_EXEMPT_PATH,);
+  const readsExemptList = (!rootInputsShared) && paths.has(UNIT_TEST_EXEMPT_PATH,);
   /**
    `unit_test_exempt_packages.json` at the range's two commits.
    */

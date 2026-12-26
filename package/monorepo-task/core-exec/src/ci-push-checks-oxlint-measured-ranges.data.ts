@@ -8,6 +8,8 @@
  @module
  */
 
+import type { LockImpact, } from './ci-push-checks-per-package-lock-impact.ts';
+
 /**
  One measured run's changed paths and the package selection the check makes now.
  */
@@ -15,8 +17,11 @@ export type OxlintMeasuredRange = {
   readonly run: string;
   readonly start: string;
   readonly head: string;
-  readonly lockImpact: { readonly all: true; readonly reason: string } | { readonly all: false; readonly folders: readonly string[] } | undefined;
-  readonly expected: { readonly all: boolean; readonly packages: readonly string[] };
+  readonly lockImpact?: LockImpact;
+  readonly expected: {
+    readonly all: boolean;
+    readonly packages: readonly string[]
+  };
   readonly paths: readonly string[];
 };
 
@@ -24,16 +29,19 @@ export type OxlintMeasuredRange = {
  The three measured ranges.
  */
 export const OXLINT_MEASURED_RANGES: readonly OxlintMeasuredRange[] = [
-{
-  run: '51858781061',
-  start: '5f53dc0dae0',
-  head: 'ac84be2c789',
-  lockImpact: {
-    "all": true,
-    "reason": "the dependencies of the repository root changed, which every package can reach"
-  },
-  expected: { all: true, packages: [] },
-  paths: `
+  {
+    run: '51858781061',
+    start: '5f53dc0dae0',
+    head: 'ac84be2c789',
+    lockImpact: {
+      "all": true,
+      "reason": "the dependencies of the repository root changed, which every package can reach"
+    },
+    expected: {
+      all: true,
+      packages: []
+    },
+    paths: `
 doc/decision/a-container-never-costs-more-than-the-machine-it-replaces.md
 doc/handover/ci-defects-and-the-work-that-fixes-them.md
 doc/handover/questions-for-the-owner.md
@@ -202,148 +210,149 @@ pnpm-workspace.yaml
 rust-catalog.toml
 sandbox-deps.json
 speed_test_entries.json
-`.trim().split('\n'),
-},
-{
-  run: '51848198654',
-  start: 'afc664400b4',
-  head: '938a12f7558',
-  lockImpact: {
-    "all": false,
-    "folders": [
-      "package/async-iter/core",
-      "package/dom/core",
-      "package/fuzz/coverage-gate",
-      "package/i18n-compose/core",
-      "package/jsonc-edit/core-ts",
-      "package/kv-store/core",
-      "package/kv-store/memoize",
-      "package/pi-plugin/refresh-before-load",
-      "package/wg/core-allowedips"
-    ]
+`.trim()
+      .split('\n'),
   },
-  expected: {
- all: false,
- packages: [
-  'package/advisor/claude-code-mcp',
-  'package/advisor/pi-plugin',
-  'package/agent-harness-shared/qwen-token-plan-individual-listing',
-  'package/android-exempt-unused/cli',
-  'package/async-iter/core',
-  'package/backup-path/cli',
-  'package/claude-code-plugin/bash-output-filter',
-  'package/claude-code-plugin/claude-spawn',
-  'package/claude-code-plugin/correction-reminder',
-  'package/claude-code-plugin/cost-dismissal',
-  'package/claude-code-plugin/guardrail',
-  'package/claude-code-plugin/prompt-time',
-  'package/claude-code-plugin/session-start-housekeeping',
-  'package/claude-code-plugin/session-transcript',
-  'package/claude-code-plugin/source',
-  'package/claude-code-plugin/stop-reminder',
-  'package/claude-code-plugin/terminal-title',
-  'package/config/opensnitch-ebpf-module-rebuild',
-  'package/config/oxlint',
-  'package/config/pnpr',
-  'package/config/tofu',
-  'package/container-limit/core',
-  'package/crate-release/cli',
-  'package/css/cli',
-  'package/css/core-edit.bench',
-  'package/css/core-edit.fuzz',
-  'package/dependency-catalog/cli-cube',
-  'package/dependency-catalog/cli-tighten',
-  'package/dependency-catalog/cli-tighten.matrix',
-  'package/deps-update/cli',
-  'package/dom/core',
-  'package/done/variant-postcss',
-  'package/dsh-plugin/qwen-token-plan-individual',
-  'package/env-local-json/core',
-  'package/environment/launcher',
-  'package/firewall/ivpn-ipv6-rule-repair',
-  'package/fuzz/coverage-gate',
-  'package/fy/cli',
-  'package/git-clone-size/cli',
-  'package/i18n-compose/core',
-  'package/jsonc-edit/core-ts',
-  'package/jsonc-edit/core-ts.bench',
-  'package/jsonc-edit/core-ts.conformance',
-  'package/jsonc-edit/core-ts.fuzz',
-  'package/kv-store/core',
-  'package/kv-store/memoize',
-  'package/linter/monochromatic-lint',
-  'package/llm/image-diff',
-  'package/llm/token-count',
-  'package/logger/core.fuzz',
-  'package/mcp/mvm',
-  'package/monorepo-task/core-exec',
-  'package/monorepo-task/pants-build',
-  'package/music-player/desktop-e2e',
-  'package/music-player/readme-gallery',
-  'package/mutation-test/cli',
-  'package/mutation-test/cli-cargo-mutants',
-  'package/mutation-test/cli-unused-export',
-  'package/mvm/cli',
-  'package/open-code-review-issue/cli',
-  'package/oxlint-plugin/no-restricted-syntax',
-  'package/oxlint-plugin/prefer-readonly-parameter-type',
-  'package/page-weight/cli',
-  'package/pi-plugin/agent-settled-notification',
-  'package/pi-plugin/ask-user-question',
-  'package/pi-plugin/bash-poke',
-  'package/pi-plugin/cost-dismissal',
-  'package/pi-plugin/current-time-context',
-  'package/pi-plugin/goal',
-  'package/pi-plugin/guardrail',
-  'package/pi-plugin/model-retirement',
-  'package/pi-plugin/neuralwatt',
-  'package/pi-plugin/openai-fast',
-  'package/pi-plugin/openference',
-  'package/pi-plugin/qwen-token-plan-individual',
-  'package/pi-plugin/rate-limit-fallback',
-  'package/pi-plugin/refresh-before-load',
-  'package/pi-plugin/spawn',
-  'package/pi-plugin/statusline',
-  'package/pi-plugin/terminal-title',
-  'package/pi-plugin/thinking-default',
-  'package/pi-plugin/vercel-token-pass',
-  'package/pi-shared/extension-verification',
-  'package/pi-shared/subagent-driver',
-  'package/repository-link/check',
-  'package/repository-move/cli',
-  'package/rgffplay/cli',
-  'package/rss/app',
-  'package/search-fetch/cli',
-  'package/search-fetch/core',
-  'package/search-fetch/mcp',
-  'package/search-fetch/pi-plugin',
-  'package/search-shadow/cli',
-  'package/ssg/aquati.cat',
-  'package/terminal-exec/cli',
-  'package/terminal-recording/readme-images',
-  'package/terminal-recording/recorder',
-  'package/terminal-recording/windows-desktop-video',
-  'package/test-container/core',
-  'package/test-harness/core-matrix',
-  'package/toml-edit/core.fuzz',
-  'package/upstream-fork/conf.fuzz',
-  'package/upstream-fork/deepmerge-ts.fuzz',
-  'package/upstream-fork/make-asynchronous.fuzz',
-  'package/upstream-fork/matcher.fuzz',
-  'package/upstream-fork/p-limit.fuzz',
-  'package/upstream-fork/p-map.fuzz',
-  'package/upstream-fork/p-memoize.fuzz',
-  'package/upstream-fork/pify.fuzz',
-  'package/upstream-fork/quick-lru.fuzz',
-  'package/vm-builder/cli',
-  'package/vmsync/cli',
-  'package/watch-restart/cli',
-  'package/wg/cli-allowedips',
-  'package/wg/cli-quicker',
-  'package/wg/core-allowedips',
- ],
- },
-  paths: `
+  {
+    run: '51848198654',
+    start: 'afc664400b4',
+    head: '938a12f7558',
+    lockImpact: {
+      "all": false,
+      "folders": [
+        "package/async-iter/core",
+        "package/dom/core",
+        "package/fuzz/coverage-gate",
+        "package/i18n-compose/core",
+        "package/jsonc-edit/core-ts",
+        "package/kv-store/core",
+        "package/kv-store/memoize",
+        "package/pi-plugin/refresh-before-load",
+        "package/wg/core-allowedips"
+      ]
+    },
+    expected: {
+      all: false,
+      packages: [
+        'package/advisor/claude-code-mcp',
+        'package/advisor/pi-plugin',
+        'package/agent-harness-shared/qwen-token-plan-individual-listing',
+        'package/android-exempt-unused/cli',
+        'package/async-iter/core',
+        'package/backup-path/cli',
+        'package/claude-code-plugin/bash-output-filter',
+        'package/claude-code-plugin/claude-spawn',
+        'package/claude-code-plugin/correction-reminder',
+        'package/claude-code-plugin/cost-dismissal',
+        'package/claude-code-plugin/guardrail',
+        'package/claude-code-plugin/prompt-time',
+        'package/claude-code-plugin/session-start-housekeeping',
+        'package/claude-code-plugin/session-transcript',
+        'package/claude-code-plugin/source',
+        'package/claude-code-plugin/stop-reminder',
+        'package/claude-code-plugin/terminal-title',
+        'package/config/opensnitch-ebpf-module-rebuild',
+        'package/config/oxlint',
+        'package/config/pnpr',
+        'package/config/tofu',
+        'package/container-limit/core',
+        'package/crate-release/cli',
+        'package/css/cli',
+        'package/css/core-edit.bench',
+        'package/css/core-edit.fuzz',
+        'package/dependency-catalog/cli-cube',
+        'package/dependency-catalog/cli-tighten',
+        'package/dependency-catalog/cli-tighten.matrix',
+        'package/deps-update/cli',
+        'package/dom/core',
+        'package/done/variant-postcss',
+        'package/dsh-plugin/qwen-token-plan-individual',
+        'package/env-local-json/core',
+        'package/environment/launcher',
+        'package/firewall/ivpn-ipv6-rule-repair',
+        'package/fuzz/coverage-gate',
+        'package/fy/cli',
+        'package/git-clone-size/cli',
+        'package/i18n-compose/core',
+        'package/jsonc-edit/core-ts',
+        'package/jsonc-edit/core-ts.bench',
+        'package/jsonc-edit/core-ts.conformance',
+        'package/jsonc-edit/core-ts.fuzz',
+        'package/kv-store/core',
+        'package/kv-store/memoize',
+        'package/linter/monochromatic-lint',
+        'package/llm/image-diff',
+        'package/llm/token-count',
+        'package/logger/core.fuzz',
+        'package/mcp/mvm',
+        'package/monorepo-task/core-exec',
+        'package/monorepo-task/pants-build',
+        'package/music-player/desktop-e2e',
+        'package/music-player/readme-gallery',
+        'package/mutation-test/cli',
+        'package/mutation-test/cli-cargo-mutants',
+        'package/mutation-test/cli-unused-export',
+        'package/mvm/cli',
+        'package/open-code-review-issue/cli',
+        'package/oxlint-plugin/no-restricted-syntax',
+        'package/oxlint-plugin/prefer-readonly-parameter-type',
+        'package/page-weight/cli',
+        'package/pi-plugin/agent-settled-notification',
+        'package/pi-plugin/ask-user-question',
+        'package/pi-plugin/bash-poke',
+        'package/pi-plugin/cost-dismissal',
+        'package/pi-plugin/current-time-context',
+        'package/pi-plugin/goal',
+        'package/pi-plugin/guardrail',
+        'package/pi-plugin/model-retirement',
+        'package/pi-plugin/neuralwatt',
+        'package/pi-plugin/openai-fast',
+        'package/pi-plugin/openference',
+        'package/pi-plugin/qwen-token-plan-individual',
+        'package/pi-plugin/rate-limit-fallback',
+        'package/pi-plugin/refresh-before-load',
+        'package/pi-plugin/spawn',
+        'package/pi-plugin/statusline',
+        'package/pi-plugin/terminal-title',
+        'package/pi-plugin/thinking-default',
+        'package/pi-plugin/vercel-token-pass',
+        'package/pi-shared/extension-verification',
+        'package/pi-shared/subagent-driver',
+        'package/repository-link/check',
+        'package/repository-move/cli',
+        'package/rgffplay/cli',
+        'package/rss/app',
+        'package/search-fetch/cli',
+        'package/search-fetch/core',
+        'package/search-fetch/mcp',
+        'package/search-fetch/pi-plugin',
+        'package/search-shadow/cli',
+        'package/ssg/aquati.cat',
+        'package/terminal-exec/cli',
+        'package/terminal-recording/readme-images',
+        'package/terminal-recording/recorder',
+        'package/terminal-recording/windows-desktop-video',
+        'package/test-container/core',
+        'package/test-harness/core-matrix',
+        'package/toml-edit/core.fuzz',
+        'package/upstream-fork/conf.fuzz',
+        'package/upstream-fork/deepmerge-ts.fuzz',
+        'package/upstream-fork/make-asynchronous.fuzz',
+        'package/upstream-fork/matcher.fuzz',
+        'package/upstream-fork/p-limit.fuzz',
+        'package/upstream-fork/p-map.fuzz',
+        'package/upstream-fork/p-memoize.fuzz',
+        'package/upstream-fork/pify.fuzz',
+        'package/upstream-fork/quick-lru.fuzz',
+        'package/vm-builder/cli',
+        'package/vmsync/cli',
+        'package/watch-restart/cli',
+        'package/wg/cli-allowedips',
+        'package/wg/cli-quicker',
+        'package/wg/core-allowedips',
+      ],
+    },
+    paths: `
 doc/handover/ci-defects-and-the-work-that-fixes-them.md
 doc/planning/music-player-desktop-as-a-flatpak.md
 package/advisor/claude-code-mcp/package.json
@@ -635,15 +644,18 @@ package/wg/core-allowedips/src/generating-time-grows-with-the-input.unit.test.ts
 pnpm-lock.yaml
 sandbox-deps.json
 speed_test_entries.json
-`.trim().split('\n'),
-},
-{
-  run: '51843381525',
-  start: '8fdeba024ea',
-  head: 'afc664400b4',
-  lockImpact: undefined,
-  expected: { all: true, packages: [] },
-  paths: `
+`.trim()
+      .split('\n'),
+  },
+  {
+    run: '51843381525',
+    start: '8fdeba024ea',
+    head: 'afc664400b4',
+    expected: {
+      all: true,
+      packages: []
+    },
+    paths: `
 .github/workflows/push-checks.yml
 BUILD
 doc/decision/secret-store-first-version.md
@@ -929,6 +941,7 @@ package/wg/cli-quicker/package.json
 package/wg/core-allowedips/package.json
 rust-catalog.toml
 speed_test_entries.json
-`.trim().split('\n'),
-},
+`.trim()
+      .split('\n'),
+  },
 ];

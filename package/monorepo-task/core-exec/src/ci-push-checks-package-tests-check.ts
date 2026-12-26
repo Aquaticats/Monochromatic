@@ -18,8 +18,6 @@ import {
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
-
-export { graphWithTaskEdges, };
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 import type {
@@ -48,6 +46,8 @@ import {
   type RootBuildImpact,
   type RootBuildImpactReader,
 } from './ci-push-checks-what-a-root-build-change-reaches.ts';
+
+export { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 
 //region Constants
 

@@ -41,16 +41,14 @@ import {
   testToolsOf,
   typeCheckTargetOf,
   leftOutAddressesOf,
+  MEASURED_RANGES,
   packageTasksOf,
   targetsIn,
   type CommitTextReader,
+  type MeasuredRange,
   type PackageSelection,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { declaredInputsOf, } from './ci-push-checks-declared-task-inputs-fixture.ts';
-import {
-  MEASURED_RANGES,
-  type MeasuredRange,
-} from './ci-push-checks-package-tests-measured-ranges.data.ts';
 import {
   CHECK_CATALOGUE,
   manifestGraphOf,

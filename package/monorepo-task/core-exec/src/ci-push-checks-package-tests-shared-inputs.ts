@@ -20,7 +20,7 @@ export {
   PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   PNPM_LOCK_PATH,
   TOOL_LOCK_PATH,
-};
+} from './ci-push-checks-package-tests-inputs.data.ts';
 
 /**
  The entries of the tool lock that run a test: the Node that runs it, the pnpm that installs for it and the Pants that

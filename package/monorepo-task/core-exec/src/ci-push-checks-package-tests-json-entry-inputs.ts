@@ -23,6 +23,24 @@ import {
 //region Reading JSON inputs
 
 /**
+ Whether a value is a non-null, non-array object.
+
+ @param value - the value to narrow
+
+ @returns whether the value is a record
+
+ @example
+ ```ts
+ isRecordOf({}); // true
+ ```
+ */
+function isRecordOf(value: unknown,): value is Readonly<Record<string, unknown>> {
+  if ((typeof value) !== 'object') return false;
+  if (value === null) return false;
+  return !Array.isArray(value,);
+}
+
+/**
  One text parsed as a JSON object, or nothing when it is not one.
 
  @param text - the text
@@ -40,8 +58,8 @@ function parsedObjectOf(text: string,): Absence<Readonly<Record<string, unknown>
      The parsed value.
      */
     const parsed: unknown = JSON.parse(text,);
-    if (((typeof parsed) !== 'object') || (parsed === null) || Array.isArray(parsed,)) return NOTHING_FOUND;
-    return present(parsed as Readonly<Record<string, unknown>>,);
+    if (!isRecordOf(parsed,)) return NOTHING_FOUND;
+    return present(parsed,);
   }
   catch (error) {
     // A file that is not JSON answers `all`, which the caller reads as every package.
@@ -63,8 +81,8 @@ function parsedObjectOf(text: string,): Absence<Readonly<Record<string, unknown>
  ```
  */
 function recordOf(value: unknown,): Absence<Readonly<Record<string, unknown>>> {
-  if (((typeof value) !== 'object') || (value === null) || Array.isArray(value,)) return NOTHING_FOUND;
-  return present(value as Readonly<Record<string, unknown>>,);
+  if (!isRecordOf(value,)) return NOTHING_FOUND;
+  return present(value,);
 }
 
 /**
@@ -132,8 +150,10 @@ export function sandboxDepsImpactOf({
    Each package's entry at each end.
    */
   const [readEarlierPackages, readLaterPackages,] = [
-    recordOf(readEarlier.value.packages,),
-    recordOf(readLater.value.packages,),
+    recordOf(readEarlier.value
+      .packages,),
+    recordOf(readLater.value
+      .packages,),
   ];
   if ((!readEarlierPackages.present) || (!readLaterPackages.present)) return {
     all: true,
@@ -143,6 +163,9 @@ export function sandboxDepsImpactOf({
    The manifest's package entries at each end.
    */
   const earlierPackages = readEarlierPackages.value;
+  /**
+   The manifest's package entries at the commit under test.
+   */
   const laterPackages = readLaterPackages.value;
   /**
    The package folders whose entries changed.
@@ -204,6 +227,9 @@ export function unitTestExemptImpactOf({
    The list's entries at each end.
    */
   const earlier = readEarlier.value;
+  /**
+   The list's entries at the commit under test.
+   */
   const later = readLater.value;
   return {
     all: false,
@@ -211,7 +237,9 @@ export function unitTestExemptImpactOf({
       before: earlier,
       after: later,
     },)
-      .filter(isPackageFolder,)
+      .filter(function isPackageFolderEntry(folder: string,): boolean {
+        return isPackageFolder(folder,);
+      },)
       .toSorted(),
   };
 }

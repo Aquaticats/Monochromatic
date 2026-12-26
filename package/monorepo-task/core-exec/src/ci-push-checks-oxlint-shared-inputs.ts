@@ -45,7 +45,11 @@ export {
 /**
  Reads one lock file's text at one commit.
 
- @param request - the commit and the path
+ @param commit - the commit to read at
+
+ @param path - the repository-relative path of the lock file
+
+ @param textAt - reads one file at one commit
 
  @returns the text, empty when the commit holds no such file
  */
@@ -89,7 +93,8 @@ export async function oxlintLockImpactOfRange({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Promise<LockImpact> {
-  if ((changed.start === WHOLE_TREE_START) || (!changed.paths.has(PNPM_LOCK_PATH,))) {
+  if ((changed.start === WHOLE_TREE_START) || (!changed.paths
+    .has(PNPM_LOCK_PATH,))) {
     return {
       all: false,
       folders: [],
@@ -127,11 +132,18 @@ export async function oxlintToolLockChanged({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Promise<boolean> {
-  if ((changed.start === WHOLE_TREE_START) || (!changed.paths.has(TOOL_LOCK_PATH,))) return false;
+  if ((changed.start === WHOLE_TREE_START) || (!changed.paths
+    .has(TOOL_LOCK_PATH,))) return false;
+  /**
+   The tool lock rows at the range's two ends.
+   */
   const rows = await Promise.all([
     changed.start,
     headCommit,
   ].map(async function rowsAt(commit: string,): Promise<string> {
+    /**
+     The tool lock text at this commit.
+     */
     const text = await lockTextAt({
       commit,
       path: TOOL_LOCK_PATH,
@@ -142,6 +154,9 @@ export async function oxlintToolLockChanged({
       names: OXLINT_TOOL_LOCK_ROWS,
     },);
   },),);
+  /**
+   The tool lock rows at the start and head commits.
+   */
   const [before = '', after = '',] = rows;
   return (before === '') || (before !== after);
 }

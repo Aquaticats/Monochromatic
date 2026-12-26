@@ -136,6 +136,7 @@ export {
   oxlintLockImpactOfRange,
   oxlintToolLockChanged,
 } from './ci-push-checks-oxlint-shared-inputs.ts';
+export { OXLINT_MEASURED_RANGES, } from './ci-push-checks-oxlint-measured-ranges.data.ts';
 export {
   mergeOxlintRecordStates,
   OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS,
