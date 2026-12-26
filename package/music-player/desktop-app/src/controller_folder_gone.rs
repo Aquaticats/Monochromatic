@@ -5,28 +5,6 @@
 //! Nothing is walked and nothing is written to the folder,
 //! until the waiting that a start uses finds it again.
 
-/// Import the watch over the open folder.
-/// What:
-///     `FolderPresence` looks at the folder's entry on a thread of its own.
-/// Why:
-///     The controller learns that the folder has gone without asking the drive itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FolderPresence } from './folder_presence';
-/// ```
-use crate::folder_presence::FolderPresence;
-/// Import the controller.
-/// What:
-///     `Controller` is the player's state on the engine thread.
-/// Why:
-///     These are more of its methods.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Controller } from './controller';
-/// ```
-use crate::controller::Controller;
 /// Import what the controller tells the window.
 /// What:
 ///     `Update` is the message the engine sends to the window.
@@ -38,17 +16,28 @@ use crate::controller::Controller;
 /// import type { Update } from './command';
 /// ```
 use crate::command::Update;
-/// Import the length of time.
+/// Import the controller.
 /// What:
-///     `Duration` is a length of time.
+///     `Controller` is the player's state on the engine thread.
 /// Why:
-///     The longest rest between two looks while music plays is one.
+///     These are more of its methods.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const restMs: number = 60_000;
+/// import { Controller } from './controller';
 /// ```
-use std::time::Duration;
+use crate::controller::Controller;
+/// Import the watch over the open folder.
+/// What:
+///     `FolderPresence` looks at the folder's entry on a thread of its own.
+/// Why:
+///     The controller learns that the folder has gone without asking the drive itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderPresence } from './folder_presence';
+/// ```
+use crate::folder_presence::FolderPresence;
 /// Import the path types.
 /// What:
 ///     `Path` is a borrowed file path and `PathBuf` an owned one.
@@ -63,6 +52,17 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import the length of time.
+/// What:
+///     `Duration` is a length of time.
+/// Why:
+///     The longest rest between two looks while music plays is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const restMs: number = 60_000;
+/// ```
+use std::time::Duration;
 
 /// The longest a playing player goes without looking at its folder when nothing hints at a loss.
 /// It is needed because no system reports every loss:
@@ -110,6 +110,15 @@ pub(crate) struct WaitingFailures {
     pub(crate) looked_at_nanos: u64,
 }
 
+/// What a drop of the waiting failures costs is counted on the thread that drops them,
+/// so a test sees when the controller lets a whole library of them go.
+impl Drop for WaitingFailures {
+    /// Count the failures that are freed here.
+    fn drop(&mut self) {
+        crate::walked::note(self.unreadable.len() + self.skipped.len());
+    }
+}
+
 /// The methods for a folder that goes away while the player runs.
 impl Controller {
     /// Start watching the folder that was just opened,
@@ -124,8 +133,9 @@ impl Controller {
         root: &Path,
     ) {
         self.leave_the_folder_gone();
-        // Whatever waited on the folder before has nothing to say about this one.
-        self.waiting_failures = WaitingFailures::default();
+        // Whatever waited on the folder before has nothing to say about this one, and a whole library of it is freed elsewhere.
+        let left: WaitingFailures = std::mem::take(&mut self.waiting_failures);
+        crate::prepared_track_list::free_elsewhere(left);
         self.waiting_failures.looked_at_nanos = self.listening_now_nanos();
         // What:     `Some(...)` is the present value of an `Option`; the old thread is ended by the assignment.
         // Why:      One folder is looked at.
@@ -180,7 +190,7 @@ impl Controller {
         };
         presence.look();
         self.waiting_failures.looked_at_nanos = now;
-        return true
+        return true;
     }
 
     /// Look once a minute while music plays,
@@ -191,9 +201,11 @@ impl Controller {
     /// pollFolderPresence(): boolean
     /// ```
     pub(crate) fn poll_folder_presence(&mut self) -> bool {
-        let since: u64 = self.listening_now_nanos().saturating_sub(self.waiting_failures.looked_at_nanos);
+        let since: u64 = self
+            .listening_now_nanos()
+            .saturating_sub(self.waiting_failures.looked_at_nanos);
         // `as_nanos` counts in a wider number than the clock here holds; a minute fits.
-        if self.playing && u128::from(since) >= LOOK_WITHOUT_A_HINT_AFTER.as_nanos() {
+        if self.audio.is_playing() && u128::from(since) >= LOOK_WITHOUT_A_HINT_AFTER.as_nanos() {
             self.look_at_the_folder();
         }
         // While the folder is still being opened the answer waits:
@@ -201,7 +213,7 @@ impl Controller {
         if self.music_folder_start.pending_open.is_some() {
             return false;
         }
-        return self.act_on_a_look()
+        return self.act_on_a_look();
     }
 
     /// Act on a look that has answered,
@@ -218,7 +230,11 @@ impl Controller {
         // ```ts
         // const gone = this.folderPresence?.answer(); if (gone === undefined) return false;
         // ```
-        let Some(gone) = self.folder_presence.as_mut().and_then(FolderPresence::answer) else {
+        let Some(gone) = self
+            .folder_presence
+            .as_mut()
+            .and_then(FolderPresence::answer)
+        else {
             return false;
         };
         if gone {
@@ -226,7 +242,7 @@ impl Controller {
         } else {
             self.say_what_failed();
         }
-        return true
+        return true;
     }
 
     /// Load the track a move has come to.
@@ -321,11 +337,16 @@ impl Controller {
     /// ```
     fn drop_what_failed(&mut self) {
         let waiting: WaitingFailures = std::mem::take(&mut self.waiting_failures);
-        if waiting.chosen.is_none() && waiting.walked.is_none() {
+        // A failed walk or sweep waits with as many paths as the library: freed elsewhere, not on the controller.
+        let chosen: bool = waiting.chosen.is_some() || waiting.walked.is_some();
+        let moved_from: Option<usize> = waiting.moved_from;
+        let moved_by_person: bool = waiting.moved_by_person;
+        crate::prepared_track_list::free_elsewhere(waiting);
+        if !chosen {
             return;
         }
-        self.select_again(waiting.moved_from);
-        if waiting.moved_by_person {
+        self.select_again(moved_from);
+        if moved_by_person {
             self.answer_folder_gone();
             return;
         }
@@ -341,13 +362,23 @@ impl Controller {
     #[cfg(test)]
     pub(crate) fn await_the_look_in_a_test(&mut self) {
         if self.folder_questions.answers_are_polled_in_a_test
-            || self.source_root.as_deref().is_some_and(crate::folder_question::hung_drive::is_hung)
+            || self
+                .source_root
+                .as_deref()
+                .is_some_and(crate::folder_question::hung_drive::is_hung)
         {
             return;
         }
         let deadline = std::time::Instant::now() + Duration::from_secs(120);
-        while self.folder_presence.as_ref().is_some_and(FolderPresence::is_looking) {
-            assert!(std::time::Instant::now() < deadline, "the look did not answer");
+        while self
+            .folder_presence
+            .as_ref()
+            .is_some_and(FolderPresence::is_looking)
+        {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the look did not answer"
+            );
             if !self.act_on_a_look() {
                 std::thread::park_timeout(Duration::from_micros(200));
             }
@@ -430,7 +461,7 @@ impl Controller {
         if self.is_leaving(path) {
             return self.read_ahead.holds_whole(path);
         }
-        return !self.music_folder_start.folder_gone || self.read_ahead.holds(path)
+        return !self.music_folder_start.folder_gone || self.read_ahead.holds(path);
     }
 
     /// Tell the person that what they asked for is in the folder that is away.
@@ -478,7 +509,7 @@ impl Controller {
         }
         self.select_again(before);
         self.answer_folder_gone();
-        return true
+        return true;
     }
 
     /// Put the selection back where it was.

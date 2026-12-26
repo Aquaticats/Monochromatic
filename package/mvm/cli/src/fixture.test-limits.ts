@@ -7,28 +7,27 @@
  takes even when every stand-in is made slow (see
  `fixture.stand-in-pause.ts`): the slowest cases took some minutes that way.
 
+ The unit test runner also ends a whole file that runs long, sooner than
+ {@link HANG_LIMIT_MS} (`run-one-test-file-under-a-limit.ts` in
+ `package/monorepo-task/core-exec`), which names how to lengthen that for a run
+ made slow on purpose.
+
  @module
  */
 
 import { it as harnessIt, } from '@monochromatic-dev/test-harness-core/ts';
 
-/**
- Longest one wait inside a case may go on before the case gives up and says what
- never came.
- */
-export const LAST_RESORT_MS = 300_000;
+import {
+  HANG_LIMIT_MS,
+  LAST_RESORT_MS,
+} from './fixture.test-limits-values.ts';
 
-/**
- Longest one case that starts processes may take. Twice {@link LAST_RESORT_MS},
- so a wait that gives up reports before its case is ended.
- */
-export const HANG_LIMIT_MS: number = LAST_RESORT_MS * 2;
-
-/**
- `--quota-wait-seconds` of a case in which the wait for room must never be what
- decides: the create is accepted, or ends for another reason, long before.
- */
-export const UNDECIDING_QUOTA_WAIT_SECONDS: string = String(HANG_LIMIT_MS,);
+export {
+  HANG_LIMIT_MS,
+  LAST_RESORT_MS,
+  PLUGIN_END_MS,
+  UNDECIDING_QUOTA_WAIT_SECONDS,
+} from './fixture.test-limits-values.ts';
 
 /**
  The harness's `it` with {@link HANG_LIMIT_MS} as its limit, for the files whose

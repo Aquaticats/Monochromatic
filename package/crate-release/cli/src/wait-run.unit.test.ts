@@ -1,3 +1,4 @@
+import { curlDownloadRetryFlags, } from '@monochromatic-dev/download-retry-core/ts';
 import {
   describe,
   expect,
@@ -6,6 +7,7 @@ import {
 
 import {
   cratesIoApiBase,
+  cratesIoIndexBase,
   failureExitCode,
   millisecondsPerSecond,
 } from './constants.ts';
@@ -16,6 +18,11 @@ import {
   recordedReleaseRunFailed,
   recordedRunStillGoing,
 } from './fixture/recorded-run-answers.ts';
+import { indexLine } from './fixture/crates-io-index-stand-in.ts';
+import {
+  githubPrints,
+  runRequestsFrom,
+} from './fixture/github-stand-in.ts';
 import type {
   ProgramCall,
   ProgramResult,
@@ -41,7 +48,13 @@ const options: WaitOptions = {
   userAgent: 'agent',
   maxTimeSeconds: 30,
   shipsReleaseArchives: true,
+  olderVersions: { yanked: false, reason: 'the fixture keeps them' },
 };
+
+/**
+ The line a wait prints for the fixture's older versions, which stay.
+ */
+const olderVersionsStay = 'older versions of c stay on crates.io: the fixture keeps them';
 
 /**
  Milliseconds the wait sleeps between two looks, as the production poll computes it.
@@ -56,7 +69,7 @@ const followBound = describeDuration(options.followAttempts * options.pollInterv
 /**
  Run listing that holds the commit.
  */
-const foundListing = JSON.stringify([{ databaseId: 42, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]);
+const foundListing = JSON.stringify({ workflow_runs: [{ id: 42, head_sha: 'abcdef0123456789abcdef0123456789abcdef01' }] });
 
 /**
  Complete release, as the GitHub REST release route prints it.
@@ -123,7 +136,43 @@ type Script = {
    */
   readonly crates?: string | ProgramResult;
   readonly release?: ProgramResult | ((call: ProgramCall) => ProgramResult);
+  /**
+   Answer of the crates.io index, for a wait that yanks.
+   */
+  readonly index?: string;
+  /**
+   Answer of `cargo yank`; it succeeds without one.
+   */
+  readonly yank?: ProgramResult;
 };
+
+/**
+ Options of a wait whose older versions are yanked.
+ */
+const yankingOptions: WaitOptions = { ...options, olderVersions: { yanked: true, dependents: [] } };
+
+/**
+ Index that offers the released version and two older ones.
+ */
+const indexOfThree = ['0.4.8', '0.4.9', '0.4.10'].map(function lineOf(version) {
+  return indexLine({ version });
+})
+  .join('\n');
+
+/**
+ The versions the yank calls of a wait name.
+
+ @param calls - every call of the wait
+ @returns the versions in call order
+ */
+function yankedIn(calls: readonly ProgramCall[]): readonly string[] {
+  return calls.filter(function isYank(call) {
+    return call.program === 'cargo';
+  })
+    .map(function versionOf({ args }) {
+      return args[args.indexOf('--version') + 1] ?? 'no version';
+    });
+}
 
 /**
  Run the wait against scripted tools.
@@ -144,26 +193,32 @@ async function record({
   const printed: string[] = [];
   const listings = [...(script.listings ?? [])];
   const views = [...(script.views ?? [])];
+  const aboutRun = runRequestsFrom(function viewOf() {
+    return (views.length > 1 ? views.shift() : views[0]) ?? passedRunAnswer();
+  });
   const status = await waitForPublish({
     options: waitOptions,
     run: async function run(call) {
       calls.push(call);
+      if (call.program === 'cargo')
+        return script.yank ?? answer('');
+      if ((script.index !== undefined) && (call.args.at(-1)?.startsWith(cratesIoIndexBase) === true))
+        return answer(script.index);
       if (call.program === 'curl') {
         if ((typeof script.crates) === 'string')
           return { status: 0, stdout: script.crates, stderr: '' };
         return script.crates ?? { status: 0, stdout: publishedVersion, stderr: '' };
       }
-      if ((call.args[0] === 'run') && (call.args[1] === 'list')) {
+      const about = aboutRun(call);
+      if (about !== undefined)
+        return about;
+      if (call.args[1]?.includes('/runs?') === true) {
         const next = listings.length > 1 ? listings.shift() : listings[0];
-        return next ?? answer(foundListing);
-      }
-      if ((call.args[0] === 'run') && (call.args[1] === 'view')) {
-        const next = views.length > 1 ? views.shift() : views[0];
-        return next ?? passedRunAnswer();
+        return githubPrints({ call, result: next ?? answer(foundListing) });
       }
       if ((typeof script.release) === 'function')
         return script.release(call);
-      return script.release ?? { status: 0, stdout: completeRelease, stderr: '' };
+      return githubPrints({ call, result: script.release ?? { status: 0, stdout: completeRelease, stderr: '' } });
     },
     sleep: async function sleep(milliseconds) {
       sleeps.push(milliseconds);
@@ -178,7 +233,7 @@ async function record({
 /**
  Listing answer that holds no run yet.
  */
-const emptyListing = { status: 0, stdout: '[]', stderr: '' };
+const emptyListing = { status: 0, stdout: '{"workflow_runs":[]}', stderr: '' };
 
 await describe({
   name: '',
@@ -196,6 +251,7 @@ await describe({
               'cargo-publish.yml run 42: completed with success',
               'crates.io 0.4.10: 2026-10-29T12:00:00+00:00',
               'release c-v0.4.10 assets: c-0.4.10-a.tar.gz, c-0.4.10-b.tar.gz',
+              olderVersionsStay,
               'PUBLISHED c-v0.4.10',
             ]);
           },
@@ -207,10 +263,11 @@ await describe({
             expect(result.calls).toEqual([
               {
                 program: 'gh',
-                args: ['run', 'list', '--workflow=cargo-publish.yml', '--limit=10', '--json=databaseId,headSha'],
+                args: ['api', 'repos/{owner}/{repo}/actions/workflows/cargo-publish.yml/runs?per_page=10', '--include'],
                 cwd: '/repo',
               },
-              { program: 'gh', args: ['run', 'view', '42', '--json=attempt,createdAt,status,conclusion,jobs,workflowName'], cwd: '/repo' },
+              { program: 'gh', args: ['api', 'repos/{owner}/{repo}/actions/runs/42', '--include'], cwd: '/repo' },
+              { program: 'gh', args: ['api', 'repos/{owner}/{repo}/actions/runs/42/jobs?per_page=100&page=1', '--include'], cwd: '/repo' },
               {
                 program: 'curl',
                 args: [
@@ -220,11 +277,12 @@ await describe({
                   '30',
                   '--user-agent',
                   'agent',
+                  ...curlDownloadRetryFlags(),
                   `${cratesIoApiBase}/${options.crateName}/${options.version}`,
                 ],
                 cwd: '/repo',
               },
-              { program: 'gh', args: ['api', 'repos/{owner}/{repo}/releases/tags/c-v0.4.10'], cwd: '/repo' },
+              { program: 'gh', args: ['api', 'repos/{owner}/{repo}/releases/tags/c-v0.4.10', '--include'], cwd: '/repo' },
             ]);
           },
         }),
@@ -235,13 +293,10 @@ await describe({
             const ghCalls = result.calls.filter(function isGh(call) {
               return call.program === 'gh';
             });
-            expect(ghCalls).toHaveLength(3);
-            for (const call of ghCalls) {
-              if (call.args[0] === 'api')
-                expect(call.args[1]?.startsWith('repos/o/n/')).toBe(true);
-              else
-                expect(call.args).toContain('--repo=o/n');
-            }
+            // The listing, the run, its jobs and the release, each a request that names the repository.
+            expect(ghCalls).toHaveLength(4);
+            for (const call of ghCalls)
+              expect(call.args[1]?.startsWith('repos/o/n/')).toBe(true);
           },
         }),
         it({
@@ -263,7 +318,7 @@ await describe({
               'last result: No listed run was built from abcdef0.',
             ]);
             expect(result.calls.filter(function isList(call) {
-              return call.args[1] === 'list';
+              return call.args[1]?.includes('/runs?') === true;
             })).toHaveLength(options.attempts);
           },
         }),
@@ -485,6 +540,52 @@ await describe({
           },
         }),
         it({
+          name: 'yanks the older versions once everything is in place, and prints the verdict after that',
+          fn: async () => {
+            const result = await record({ script: { index: indexOfThree }, waitOptions: yankingOptions });
+            expect(result.status).toBe(0);
+            expect(yankedIn(result.calls)).toEqual(['0.4.8', '0.4.9']);
+            expect(result.printed.slice(-3)).toEqual(['yanked c 0.4.8', 'yanked c 0.4.9', 'PUBLISHED c-v0.4.10']);
+          },
+        }),
+        ...([
+          ['the run failed', { views: [failedRunAnswer()] }],
+          ['crates.io does not know the version', { crates: '{"errors":[{"detail":"Not Found"}]}' }],
+          ['the release lacks an archive', { release: answer('{"assets":[]}') }],
+        ] as const).map(function yanksNothing([what, script]) {
+          return it({
+            name: `yanks nothing when ${what}`,
+            fn: async () => {
+              const result = await record({ script: { index: indexOfThree, ...script }, waitOptions: yankingOptions });
+              expect(result.status).toBe(failureExitCode);
+              expect(yankedIn(result.calls)).toEqual([]);
+            },
+          });
+        }),
+        it({
+          name: 'yanks nothing for an alpha, which never goes to crates.io',
+          fn: async () => {
+            const result = await record({
+              script: { index: indexOfThree, release: answer(JSON.stringify({ assets: [{ name: 'c-0.4.10-alpha.1-a.tar.gz' }, { name: 'c-0.4.10-alpha.1-b.tar.gz' }] })) },
+              waitOptions: { ...yankingOptions, version: '0.4.10-alpha.1' },
+            });
+            expect(result.status).toBe(0);
+            expect(yankedIn(result.calls)).toEqual([]);
+          },
+        }),
+        it({
+          name: 'fails without the verdict when a yank fails',
+          fn: async () => {
+            const result = await record({
+              script: { index: indexOfThree, yank: { status: 101, stdout: '', stderr: 'error: no token found' } },
+              waitOptions: yankingOptions,
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.printed.at(-1)).toContain('YANK FAILED: c 0.4.10 is published');
+            expect(result.printed).not.toContain('PUBLISHED c-v0.4.10');
+          },
+        }),
+        it({
           name: 'checks no archives for a library crate and succeeds on the publish run and crates.io alone',
           fn: async () => {
             const libraryOptions: WaitOptions = {
@@ -495,9 +596,9 @@ await describe({
             const result = await record({ script: {}, waitOptions: libraryOptions });
             expect(result.status).toBe(0);
             expect(result.calls.some(function isRelease(call) {
-              return (call.program === 'gh') && (call.args[0] === 'release');
+              return call.args[1]?.includes('/releases/tags/') === true;
             })).toBe(false);
-            expect(result.printed).toContain('release monochromatic-file-enforcer-v0.4.10: none, a library crate has no GitHub release');
+            expect(result.printed).toContain('release monochromatic-file-enforcer-v0.4.10: none, the registry names no GitHub release for the crate');
             expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.4.10');
           },
         }),
@@ -516,7 +617,7 @@ await describe({
               return call.program === 'curl';
             })).toBe(false);
             expect(result.calls.some(function isRelease(call) {
-              return (call.program === 'gh') && (call.args[0] === 'release');
+              return call.args[1]?.includes('/releases/tags/') === true;
             })).toBe(false);
             expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.4.10-alpha.1');
           },

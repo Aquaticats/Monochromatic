@@ -137,6 +137,7 @@ fn remove_with_last_look(
             plan: &plan,
             common_dir: made.common.as_path(),
             last_look: Some(look),
+            remote_fetch_is_no_reason: false,
         },
     );
 }
@@ -316,6 +317,7 @@ fn a_checked_out_cut_off_add_whose_files_match_a_later_commit_on_main_is_removed
             plan: &plan,
             common_dir: common.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
     assert_eq!(
@@ -403,6 +405,7 @@ fn a_checked_out_cut_off_add_whose_git_folder_is_a_copy_is_removed() {
             plan: &plan,
             common_dir: common.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
     assert_eq!(
@@ -453,6 +456,7 @@ fn a_checked_out_cut_off_add_whose_files_match_no_commit_is_refused() {
             plan: &plan,
             common_dir: made.common.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
     let RemoveOutcome::Refused(said) = outcome else {

@@ -17,6 +17,62 @@ import {
   gcloudRunCommitAttempt,
 } from './run-commit-port.ts';
 import { validateGcloudName, } from './config.ts';
+import { gcloudMachineTypes, } from './kept-machine-types.ts';
+import { resolveGcloudProject, } from './runner.ts';
+import { resolveGcloudZones, } from './zones.ts';
+import type { ProviderSize, } from '../run-report/run-size-choice-types.ts';
+import type { RunCommitAttempt, } from '../run-commit/port.ts';
+import type { RunCommitAttemptsInput, } from '../run-commit/run-commit-plan.ts';
+
+/**
+ Reads the sizes Google Cloud offers in every zone it lists, for clamping a
+ recorded size choice to the provider's own catalogue.
+
+ @returns offered sizes, or the fallback empty list when the catalogue cannot be read
+ */
+async function gcloudOfferedSizes(): Promise<readonly ProviderSize[]> {
+  /**
+   Project the machine types are read in.
+   */
+  const project = await resolveGcloudProject();
+  /**
+   Zones whose offered machine types are read.
+   */
+  const zones = await resolveGcloudZones({ project, },);
+  return (await gcloudMachineTypes({
+    project,
+    wanted: [],
+    zones,
+  },))
+    .map(function sizeOf(type,) {
+      return {
+        memoryGiB: type.memoryGiB,
+        vcpus: type.vcpus,
+      };
+    },);
+}
+
+/**
+ Builds the Google Cloud attempts for one sized run.
+
+ @param input - attempts input carrying the effective arguments
+
+ @returns the single Google Cloud attempt
+ */
+function gcloudAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[] {
+  /**
+   Effective arguments for this attempt.
+   */
+  const { args: sizedArgs, } = input;
+  return [
+    gcloudRunCommitAttempt({
+      ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
+      ...(sizedArgs.needs === undefined ? {} : { needs: sizedArgs.needs, }),
+      ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
+      ...(sizedArgs.vcpus === undefined ? {} : { vcpus: sizedArgs.vcpus, }),
+    },),
+  ];
+}
 
 //region Operations
 
@@ -32,7 +88,7 @@ import { validateGcloudName, } from './config.ts';
 
  @param memoryGiB - least memory a fresh machine may have, in gibibytes
 
- @param needs - needs only a virtual machine meets; accepted for the shared argument shape
+ @param needs - needs only a virtual machine meets; `kvm` picks a machine type whose guest has `/dev/kvm`
 
  @param quotaWaitSeconds - longest a quota wait may last, in seconds, or omitted for no deadline
 
@@ -55,6 +111,7 @@ export async function gcloudRunCommit({
   needs,
   prefix,
   pull = [],
+  quietReport,
   quotaWaitSeconds,
   vcpus,
   words,
@@ -64,6 +121,7 @@ export async function gcloudRunCommit({
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
   readonly words: readonly string[];
@@ -81,20 +139,14 @@ export async function gcloudRunCommit({
       ...(needs === undefined ? {} : { needs, }),
       ...(prefix === undefined ? {} : { prefix, }),
       pull,
+      ...(quietReport === undefined ? {} : { quietReport, }),
       ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
     },
-    attemptsFor: function gcloudAttempts() {
-      return [
-        gcloudRunCommitAttempt({
-          ...(memoryGiB === undefined ? {} : { memoryGiB, }),
-          ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
-          ...(vcpus === undefined ? {} : { vcpus, }),
-        },),
-      ];
-    },
+    attemptsFor: gcloudAttempts,
     logName: 'gcloudRunCommit',
+    recordedSize: { providerSizesOf: gcloudOfferedSizes, },
     validateName: validateGcloudName,
   },);
   return {

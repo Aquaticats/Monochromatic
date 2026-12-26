@@ -4,7 +4,7 @@
   "description": "Openference provider for pi, and the virtual provider openference-free",
   "type": "module",
   "private": true,
-  "version": "0.0.3",
+  "version": "0.0.18",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

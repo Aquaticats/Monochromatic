@@ -5,6 +5,12 @@
  and `chromapm`'s network client.
 
  `update-hosts.unit.test.ts` scans those sources and fails when a host appears there that this list lacks.
+
+ `s3.amazonaws.com` is shared storage under which anybody's bucket can be read,
+ so whatever else loads files from that name leaves the tunnel too.
+ The toolchain fetches the AWS session manager plugin there,
+ and the rule for update hosts has no exception:
+ `doc/decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md`.
  */
 export const PLAN_UPDATE_HOSTS: readonly string[] = [
   'api.adoptium.net',
@@ -20,6 +26,7 @@ export const PLAN_UPDATE_HOSTS: readonly string[] = [
   'proxy.golang.org',
   'pypi.org',
   'registry.npmjs.org',
+  's3.amazonaws.com',
   'static.rust-lang.org',
   'unofficial-builds.nodejs.org',
   'ziglang.org',

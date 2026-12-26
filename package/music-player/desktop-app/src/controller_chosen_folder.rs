@@ -50,9 +50,12 @@ use crate::session::Session;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const sessionNamingTheFolder = (stored: Session, root: string): Session | undefined =>
-///   stored.sourceRoot === root ? undefined : { ...stored, sourceRoot: root, selected: undefined, position: 0 };
+///   stored.sourceRoot === root ? undefined : { ...stored, sourceRoot: root, selectedSealed: undefined, position: 0 };
 /// ```
-fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
+fn session_naming_the_folder(
+    stored: Session,
+    root: &Path,
+) -> Option<Session> {
     // What:     `as_deref` lends the stored `PathBuf` as `&Path`; `Some(root)` wraps ours to compare like with like.
     // Why:      Nothing has to be written for the folder already named.
     // In TS you'd write (pseudocode):
@@ -63,19 +66,19 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
         return None;
     }
     // What:     `mut` lets the copy be changed; `to_path_buf` makes an owned path from the borrowed one.
-    // Why:      The rest of the session (volume, settings) stays as it was.
+    // Why:      The rest of the session (the settings) stays as it was.
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { ...stored, sourceRoot: root, selected: undefined, selectedSealed: undefined, position: 0 };
+    // return { ...stored, sourceRoot: root, selectedSealed: undefined, position: 0 };
     // ```
     let mut next: Session = stored;
     next.source_root = Some(root.to_path_buf());
-    next.selected = None;
     next.selected_sealed = None;
     next.position_secs = 0.0;
     next.position_written_at_nanos = None;
     // The place kept by hash is one of the earlier folder too, and would be taken for one of this folder.
     next.last_place = None;
+    next.visited_since_the_place = false;
     return Some(next);
 }
 
@@ -87,7 +90,10 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
 /// const nameTheFolder = (session: Session, root: string): void =>
 ///   void Object.assign(session, sessionNamingTheFolder(session, root) ?? session);
 /// ```
-fn name_the_folder(session: &mut Session, root: &Path) {
+fn name_the_folder(
+    session: &mut Session,
+    root: &Path,
+) {
     // `if let Some(next)` runs when the folder is new; `*session = next` writes into the borrowed record.
     if let Some(next) = session_naming_the_folder(session.clone(), root) {
         *session = next;
@@ -115,7 +121,10 @@ impl Controller {
     /// ```ts
     /// keepAChosenFolder(root: string): void
     /// ```
-    pub(crate) fn keep_a_chosen_folder(&self, root: &Path) {
+    pub(crate) fn keep_a_chosen_folder(
+        &self,
+        root: &Path,
+    ) {
         // What:     `update` changes the session file with no other writer in between, giving the named
         //           function the record and `root`.
         // Why:      The reading and the writing are one step.
@@ -131,7 +140,10 @@ impl Controller {
         // try { update(); } catch (error) { log.warn(error); }
         // ```
         if let Err(error) = saved {
-            tracing::warn!(?error, "the chosen folder was not saved; a restart may open the previous one");
+            tracing::warn!(
+                ?error,
+                "the chosen folder was not saved; a restart may open the previous one"
+            );
         }
     }
 }

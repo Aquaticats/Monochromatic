@@ -1,7 +1,6 @@
 // Owns the one process-wide native encrypted true-peak cache service handle.
 // Connects AndroidKeyStore (PeakCacheKeystore) to truepeak_core::PrivacyCacheLibrary
-// under filesDir/peak-cache/. Legacy decisions.db* and track-durations*.tsv* are deleted
-// natively on open ("delete and re-measure").
+// under filesDir/peak-cache/.
 
 package dev.monochromatic.musicplayer
 
@@ -528,6 +527,22 @@ object TruePeakGain {
         val sealed = NativeBridge.nativeSealSelected(h, plaintext)
         noteCacheAccess(context)
         return sealed
+    }
+
+    /**
+     * Seals bytes after waiting off the main thread until the private cache unlocks or its key store settles, then
+     * seals them with the working generation's key. Never call this on the main thread.
+     */
+    fun sealSelectedAwaitingUnlock(context: Context, plaintext: ByteArray): ByteArray? {
+        /** Shared native service handle the wait and seal use. */
+        val h: Long = handle(context)
+        if (h == 0L) {
+            return null
+        }
+        if (!NativeBridge.nativeAwaitUnlocked(h)) {
+            return null
+        }
+        return sealSelected(context, plaintext)
     }
 
     /** Open sealed selected-track or ledger bytes using any unlocked generation's secret. */

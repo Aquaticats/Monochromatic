@@ -43,6 +43,11 @@ const EVIDENCE = {
     'remaining',
     'unclear',
   ],
+  user_need: [
+    'answer',
+    'own_steps',
+    'nothing',
+  ],
 } as const;
 
 /**
@@ -125,7 +130,7 @@ globalThis.fetch = async function answer(
         return question.name;
       },)
       .join(',',)
-      !== 'situation,ownership,pending_duty,job_state,status_source,surrounding_report')
+      !== 'situation,ownership,pending_duty,job_state,status_source,surrounding_report,user_need')
     || body.includes('offline-only',))
     throw new TypeError('Unexpected gateway request',);
   if (choice === 'offline')

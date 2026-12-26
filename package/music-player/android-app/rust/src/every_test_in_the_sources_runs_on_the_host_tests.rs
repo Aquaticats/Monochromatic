@@ -69,7 +69,10 @@ fn rust_files(folder: &Path) -> Vec<PathBuf> {
             let path: PathBuf = entry.expect("an entry of a source folder").path();
             if path.is_dir() {
                 folders.push(path);
-            } else if path.extension().is_some_and(|extension| return extension == "rs") {
+            } else if path
+                .extension()
+                .is_some_and(|extension| return extension == "rs")
+            {
                 files.push(path);
             }
         }
@@ -85,7 +88,10 @@ fn listed_tests(arguments: &[&str]) -> Vec<String> {
         .args(arguments)
         .output()
         .expect("the test binary lists its tests");
-    assert!(output.status.success(), "listing the tests failed: {output:?}");
+    assert!(
+        output.status.success(),
+        "listing the tests failed: {output:?}"
+    );
     return String::from_utf8(output.stdout)
         .expect("test names are text")
         .lines()
@@ -110,13 +116,23 @@ fn every_test_in_the_sources_runs_on_the_host() {
     let sources: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut written: Vec<String> = Vec::new();
     for file in rust_files(&sources) {
-        written.extend(test_functions(&fs::read_to_string(&file).expect("readable source")));
+        written.extend(test_functions(
+            &fs::read_to_string(&file).expect("readable source"),
+        ));
     }
     let held: Vec<String> = listed_tests(&[]);
     let ignored: Vec<String> = listed_tests(&["--ignored"]);
     let own_name: &str = "every_test_in_the_sources_runs_on_the_host";
-    assert_eq!(count_of(&written, own_name), 1, "the search finds the tests in the sources");
-    assert_eq!(count_of(&held, own_name), 1, "the listing names the tests of the binary");
+    assert_eq!(
+        count_of(&written, own_name),
+        1,
+        "the search finds the tests in the sources"
+    );
+    assert_eq!(
+        count_of(&held, own_name),
+        1,
+        "the listing names the tests of the binary"
+    );
     let mut not_run: Vec<&str> = Vec::new();
     for name in &written {
         let run: usize = count_of(&held, name) - count_of(&ignored, name);
@@ -124,9 +140,15 @@ fn every_test_in_the_sources_runs_on_the_host() {
             not_run.push(name);
         }
     }
-    let exempt: Vec<&str> = NOT_RUN_ON_THE_HOST.iter().map(|(name, _reason)| return *name).collect();
+    let exempt: Vec<&str> = NOT_RUN_ON_THE_HOST
+        .iter()
+        .map(|(name, _reason)| return *name)
+        .collect();
     for name in &exempt {
-        assert!(not_run.contains(name), "{name} runs or is gone; take it out of NOT_RUN_ON_THE_HOST");
+        assert!(
+            not_run.contains(name),
+            "{name} runs or is gone; take it out of NOT_RUN_ON_THE_HOST"
+        );
     }
     not_run.retain(|name| return !exempt.contains(name));
     assert!(

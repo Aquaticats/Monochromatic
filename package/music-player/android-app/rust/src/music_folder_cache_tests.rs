@@ -1,11 +1,21 @@
 //! Host tests of the Android folder traits over an in-memory stand-in and the shared library scenarios.
 
 use std::collections::HashMap;
-use std::ffi::{OsStr, OsString};
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::io;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{
+    AtomicBool,
+    AtomicUsize,
+    Ordering,
+};
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 use std::thread;
 use std::time::Duration;
 
@@ -17,20 +27,25 @@ use truepeak_core::appended_records::{
     file_name,
     write_new_file,
 };
-use truepeak_core::facts_of_a_library::{FolderLook, Level, ObservedFile};
-use truepeak_core::music_folder_library::{AppFolder, CacheFileEntry, CacheFolder, MusicFolderLibrary};
-use truepeak_core::{Decision, DecisionKind};
+use truepeak_core::facts_of_a_library::{
+    FolderLook,
+    Level,
+    ObservedFile,
+};
+use truepeak_core::music_folder_library::{
+    AppFolder,
+    CacheFileEntry,
+    CacheFolder,
+    MusicFolderLibrary,
+};
+use truepeak_core::{
+    Decision,
+    DecisionKind,
+};
 
-use crate::music_folder_library_events::{Event, OPENED_ROWS_AT_ONCE, OpenSummary, Report};
-use crate::music_folder_library_requests::{Measured, Place};
-use crate::music_folder_library_worker::{Folders, Located, MusicFolderLibraryWorker};
-use crate::music_folder_owners_by_handle::{owner, register, release};
 use crate::music_folder_cache_folders::{
     AndroidAppFolder,
     AndroidCacheFolder,
-    FolderOps,
-    error_from_code,
-    error_with_exception,
     ERROR_ALREADY_EXISTS,
     ERROR_CREATE_UNSUPPORTED,
     ERROR_FULL_CARD,
@@ -39,6 +54,30 @@ use crate::music_folder_cache_folders::{
     ERROR_MISSING_FOLDER,
     ERROR_REFUSED_WRITE,
     ERROR_RENAMED_FILE,
+    FolderOps,
+    error_from_code,
+    error_with_exception,
+};
+use crate::music_folder_library_events::{
+    Event,
+    OPENED_ROWS_AT_ONCE,
+    OpenSummary,
+    REPORTED_ROWS_AT_ONCE,
+    Report,
+};
+use crate::music_folder_library_requests::{
+    Measured,
+    Place,
+};
+use crate::music_folder_library_worker::{
+    Folders,
+    Located,
+    MusicFolderLibraryWorker,
+};
+use crate::music_folder_owners_by_handle::{
+    owner,
+    register,
+    release,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,11 +132,21 @@ impl StandIn {
         };
     }
 
-    fn fail_once(&self, fault: Fault) {
-        self.state.lock().expect("state").faults.push((fault, false));
+    fn fail_once(
+        &self,
+        fault: Fault,
+    ) {
+        self.state
+            .lock()
+            .expect("state")
+            .faults
+            .push((fault, false));
     }
 
-    fn fail_full_card(&self, fault: Fault) {
+    fn fail_full_card(
+        &self,
+        fault: Fault,
+    ) {
         self.state.lock().expect("state").faults.push((fault, true));
     }
 
@@ -105,11 +154,18 @@ impl StandIn {
         self.state.lock().expect("state").faults.clear();
     }
 
-    fn fail_with(&self, fault: Fault, error: fn() -> io::Error) {
+    fn fail_with(
+        &self,
+        fault: Fault,
+        error: fn() -> io::Error,
+    ) {
         self.state.lock().expect("state").error_once = Some((fault, error));
     }
 
-    fn maybe(&self, fault: Fault) -> io::Result<()> {
+    fn maybe(
+        &self,
+        fault: Fault,
+    ) -> io::Result<()> {
         let mut guard = self.state.lock().expect("state");
         if let Some((item, make)) = guard.error_once
             && item == fault
@@ -117,12 +173,19 @@ impl StandIn {
             guard.error_once = None;
             return Err(make());
         }
-        let Some(index) = guard.faults.iter().position(|(item, _)| return *item == fault) else {
+        let Some(index) = guard
+            .faults
+            .iter()
+            .position(|(item, _)| return *item == fault)
+        else {
             return Ok(());
         };
         let (_, full) = guard.faults.remove(index);
         if full || fault == Fault::SyncNew {
-            return Err(io::Error::new(io::ErrorKind::StorageFull, "the storage card is full"));
+            return Err(io::Error::new(
+                io::ErrorKind::StorageFull,
+                "the storage card is full",
+            ));
         }
         return Err(io::Error::other("injected failure"));
     }
@@ -138,7 +201,10 @@ impl StandIn {
         return names;
     }
 
-    fn corrupt_file(&self, name: &str) {
+    fn corrupt_file(
+        &self,
+        name: &str,
+    ) {
         let mut guard = self.state.lock().expect("state");
         let file = guard.files.get_mut(name).expect("file");
         file.push(0_u8);
@@ -160,7 +226,10 @@ impl FolderOps for StandIn {
         return Ok(out);
     }
 
-    fn open_read_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>> {
+    fn open_read_handle(
+        &self,
+        name: &str,
+    ) -> io::Result<Box<dyn RecordFile>> {
         self.maybe(Fault::OpenRead)?;
         let guard = self.state.lock().expect("state");
         if !guard.files.contains_key(name) {
@@ -174,11 +243,17 @@ impl FolderOps for StandIn {
         }));
     }
 
-    fn open_append_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>> {
+    fn open_append_handle(
+        &self,
+        name: &str,
+    ) -> io::Result<Box<dyn RecordFile>> {
         return self.open_read_handle(name);
     }
 
-    fn create_file_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>> {
+    fn create_file_handle(
+        &self,
+        name: &str,
+    ) -> io::Result<Box<dyn RecordFile>> {
         self.maybe(Fault::Create)?;
         let mut guard = self.state.lock().expect("state");
         if guard.files.contains_key(name) {
@@ -194,11 +269,18 @@ impl FolderOps for StandIn {
         }));
     }
 
-    fn rename(&self, from: &str, to: &str) -> io::Result<()> {
+    fn rename(
+        &self,
+        from: &str,
+        to: &str,
+    ) -> io::Result<()> {
         self.maybe(Fault::Rename)?;
         let mut guard = self.state.lock().expect("state");
         if guard.files.contains_key(to) {
-            return Err(io::Error::new(io::ErrorKind::AlreadyExists, "target exists"));
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "target exists",
+            ));
         }
         let Some(bytes) = guard.files.remove(from) else {
             return Err(io::Error::new(io::ErrorKind::NotFound, "source missing"));
@@ -208,7 +290,10 @@ impl FolderOps for StandIn {
         return Ok(());
     }
 
-    fn delete(&self, name: &str) -> io::Result<()> {
+    fn delete(
+        &self,
+        name: &str,
+    ) -> io::Result<()> {
         self.maybe(Fault::Delete)?;
         let mut guard = self.state.lock().expect("state");
         if guard.files.remove(name).is_none() {
@@ -217,17 +302,31 @@ impl FolderOps for StandIn {
         return Ok(());
     }
 
-    fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>> {
+    fn read_note(
+        &self,
+        key: &str,
+    ) -> io::Result<Option<Vec<u8>>> {
         return Ok(self.state.lock().expect("state").notes.get(key).cloned());
     }
 
-    fn write_note(&self, key: &str, bytes: &[u8]) -> io::Result<()> {
+    fn write_note(
+        &self,
+        key: &str,
+        bytes: &[u8],
+    ) -> io::Result<()> {
         self.maybe(Fault::WriteNote)?;
-        self.state.lock().expect("state").notes.insert(key.to_owned(), bytes.to_vec());
+        self.state
+            .lock()
+            .expect("state")
+            .notes
+            .insert(key.to_owned(), bytes.to_vec());
         return Ok(());
     }
 
-    fn delete_note(&self, key: &str) -> io::Result<()> {
+    fn delete_note(
+        &self,
+        key: &str,
+    ) -> io::Result<()> {
         self.maybe(Fault::DeleteNote)?;
         self.state.lock().expect("state").notes.remove(key);
         return Ok(());
@@ -250,12 +349,20 @@ impl FolderOps for StandIn {
 impl RecordFile for MemFile {
     fn len(&self) -> io::Result<u64> {
         let guard = self.state.lock().expect("state");
-        return guard.files.get(&self.name).map(|bytes| return bytes.len() as u64).ok_or_else(|| {
-            return io::Error::new(io::ErrorKind::NotFound, "missing");
-        });
+        return guard
+            .files
+            .get(&self.name)
+            .map(|bytes| return bytes.len() as u64)
+            .ok_or_else(|| {
+                return io::Error::new(io::ErrorKind::NotFound, "missing");
+            });
     }
 
-    fn read_exact_at(&self, buffer: &mut [u8], offset: u64) -> io::Result<()> {
+    fn read_exact_at(
+        &self,
+        buffer: &mut [u8],
+        offset: u64,
+    ) -> io::Result<()> {
         if self.is_new {
             self.maybe_new(Fault::ReadBackNew)?;
         }
@@ -263,7 +370,10 @@ impl RecordFile for MemFile {
         let bytes = guard.files.get(&self.name).expect("file exists");
         let start = offset as usize;
         let Some(end) = start.checked_add(buffer.len()) else {
-            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "offset overflow"));
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "offset overflow",
+            ));
         };
         if end > bytes.len() {
             return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "short read"));
@@ -272,7 +382,11 @@ impl RecordFile for MemFile {
         return Ok(());
     }
 
-    fn write_all_at(&self, bytes: &[u8], offset: u64) -> io::Result<()> {
+    fn write_all_at(
+        &self,
+        bytes: &[u8],
+        offset: u64,
+    ) -> io::Result<()> {
         if self.is_new {
             self.maybe_new(Fault::WriteNew)?;
         }
@@ -291,7 +405,10 @@ impl RecordFile for MemFile {
         return Ok(());
     }
 
-    fn set_len(&self, length: u64) -> io::Result<()> {
+    fn set_len(
+        &self,
+        length: u64,
+    ) -> io::Result<()> {
         let mut guard = self.state.lock().expect("state");
         let file = guard.files.get_mut(&self.name).expect("file exists");
         file.resize(length as usize, 0);
@@ -307,7 +424,10 @@ impl RecordFile for MemFile {
 }
 
 impl MemFile {
-    fn maybe_new(&self, fault: Fault) -> io::Result<()> {
+    fn maybe_new(
+        &self,
+        fault: Fault,
+    ) -> io::Result<()> {
         let mut guard = self.state.lock().expect("state");
         if let Some((item, make)) = guard.error_once
             && item == fault
@@ -315,12 +435,19 @@ impl MemFile {
             guard.error_once = None;
             return Err(make());
         }
-        let Some(index) = guard.faults.iter().position(|(item, _)| return *item == fault) else {
+        let Some(index) = guard
+            .faults
+            .iter()
+            .position(|(item, _)| return *item == fault)
+        else {
             return Ok(());
         };
         let (_, full) = guard.faults.remove(index);
         if full || fault == Fault::SyncNew {
-            return Err(io::Error::new(io::ErrorKind::StorageFull, "the storage card is full"));
+            return Err(io::Error::new(
+                io::ErrorKind::StorageFull,
+                "the storage card is full",
+            ));
         }
         return Err(io::Error::other("injected failure"));
     }
@@ -330,7 +457,11 @@ fn identity() -> truepeak_core::CacheIdentity {
     return crate::service_run::android_identity();
 }
 
-pub(crate) fn observed(path: &[u8], size: u64, time: i128) -> ObservedFile {
+pub(crate) fn observed(
+    path: &[u8],
+    size: u64,
+    time: i128,
+) -> ObservedFile {
     return ObservedFile {
         path: path.to_vec(),
         size,
@@ -355,7 +486,12 @@ fn decision(gain: f32) -> Decision {
     };
 }
 
-fn open_library(ops: &StandIn) -> (MusicFolderLibrary, truepeak_core::music_folder_library::OpenAnswer) {
+fn open_library(
+    ops: &StandIn
+) -> (
+    MusicFolderLibrary,
+    truepeak_core::music_folder_library::OpenAnswer,
+) {
     let writer = ops.writer_number().expect("writer");
     let writer_ops: Arc<dyn FolderOps> = Arc::new(ops.clone());
     let cache_ops: Arc<dyn FolderOps> = Arc::new(ops.clone());
@@ -426,14 +562,38 @@ fn a_facts_file_written_by_desktop_real_identity_is_accepted_by_android() {
 
 #[test]
 fn error_codes_map_to_distinct_io_kinds() {
-    assert_eq!(error_from_code(ERROR_MISSING_FOLDER).kind(), io::ErrorKind::NotFound);
-    assert_eq!(error_from_code(ERROR_MISSING_FILE).kind(), io::ErrorKind::NotFound);
-    assert_eq!(error_from_code(ERROR_CREATE_UNSUPPORTED).kind(), io::ErrorKind::Unsupported);
-    assert_eq!(error_from_code(ERROR_REFUSED_WRITE).kind(), io::ErrorKind::PermissionDenied);
-    assert_eq!(error_from_code(ERROR_FULL_CARD).kind(), io::ErrorKind::StorageFull);
-    assert_eq!(error_from_code(ERROR_RENAMED_FILE).kind(), io::ErrorKind::Other);
-    assert_eq!(error_from_code(ERROR_ALREADY_EXISTS).kind(), io::ErrorKind::AlreadyExists);
-    assert_eq!(error_from_code(ERROR_INVALID_KEY).kind(), io::ErrorKind::InvalidInput);
+    assert_eq!(
+        error_from_code(ERROR_MISSING_FOLDER).kind(),
+        io::ErrorKind::NotFound
+    );
+    assert_eq!(
+        error_from_code(ERROR_MISSING_FILE).kind(),
+        io::ErrorKind::NotFound
+    );
+    assert_eq!(
+        error_from_code(ERROR_CREATE_UNSUPPORTED).kind(),
+        io::ErrorKind::Unsupported
+    );
+    assert_eq!(
+        error_from_code(ERROR_REFUSED_WRITE).kind(),
+        io::ErrorKind::PermissionDenied
+    );
+    assert_eq!(
+        error_from_code(ERROR_FULL_CARD).kind(),
+        io::ErrorKind::StorageFull
+    );
+    assert_eq!(
+        error_from_code(ERROR_RENAMED_FILE).kind(),
+        io::ErrorKind::Other
+    );
+    assert_eq!(
+        error_from_code(ERROR_ALREADY_EXISTS).kind(),
+        io::ErrorKind::AlreadyExists
+    );
+    assert_eq!(
+        error_from_code(ERROR_INVALID_KEY).kind(),
+        io::ErrorKind::InvalidInput
+    );
 }
 
 #[test]
@@ -457,7 +617,9 @@ fn write_cut_off_at_each_step_is_reported_and_retried_without_new_number() {
             assert!(result.failure.is_some(), "fault {fault:?} must be reported");
             assert_eq!(result.kept.len(), 1, "fault {fault:?} keeps records");
             assert!(
-                ops.names().iter().all(|name| return !name.ends_with(".tmp")),
+                ops.names()
+                    .iter()
+                    .all(|name| return !name.ends_with(".tmp")),
                 "fault {fault:?} removes its temporary file: {:?}",
                 ops.names()
             );
@@ -466,9 +628,17 @@ fn write_cut_off_at_each_step_is_reported_and_retried_without_new_number() {
         let (mut library, _) = open_library(&ops);
         library.apply_look(&look(present.clone()), 10);
         let done = library.flush_facts();
-        assert!(done.failure.is_none(), "fault {fault:?} retries: {:?}", done.failure);
+        assert!(
+            done.failure.is_none(),
+            "fault {fault:?} retries: {:?}",
+            done.failure
+        );
         assert_eq!(done.written.len(), 1);
-        assert_eq!(ops.take_new_calls(), 0, "fault {fault:?} keeps the writer number");
+        assert_eq!(
+            ops.take_new_calls(),
+            0,
+            "fault {fault:?} keeps the writer number"
+        );
     }
 }
 
@@ -485,7 +655,10 @@ fn full_card_comes_back_as_storage_full_and_keeps_records() {
     assert_eq!(failed.kept.len(), 1);
     ops.clear_faults();
     let retried = library.flush_facts();
-    assert!(retried.failure.is_none(), "the kept record is written on retry");
+    assert!(
+        retried.failure.is_none(),
+        "the kept record is written on retry"
+    );
 }
 
 #[test]
@@ -501,14 +674,21 @@ fn a_changed_own_file_takes_a_new_number_and_leaves_the_old_file() {
     ops.corrupt_file(&own_name);
     {
         let (mut library, _) = open_library(&ops);
-        assert!(library.record_measurement(&present[0], decision(0.3), Some(11)).is_some());
+        assert!(
+            library
+                .record_measurement(&present[0], decision(0.3), Some(11))
+                .is_some()
+        );
         assert!(library.flush_facts().failure.is_none());
     }
     assert_eq!(ops.take_new_calls(), 1);
     let new_name = file_name(FileKind::Facts, 8, 1);
     let names = ops.names();
     assert!(names.contains(&own_name), "the old file stays: {names:?}");
-    assert!(names.contains(&new_name), "the new writer number writes its own file: {names:?}");
+    assert!(
+        names.contains(&new_name),
+        "the new writer number writes its own file: {names:?}"
+    );
 }
 
 #[test]
@@ -517,10 +697,15 @@ fn notes_round_trip_and_delete_as_absent() {
     let app_ops: Arc<dyn FolderOps> = ops.clone();
     let mut app = AndroidAppFolder::new(app_ops, 7);
     assert_eq!(app.read_note("library-facts-current").expect("read"), None);
-    app.write_note("library-facts-current", b"note").expect("write");
-    assert_eq!(app.read_note("library-facts-current").expect("read"), Some(b"note".to_vec()));
+    app.write_note("library-facts-current", b"note")
+        .expect("write");
+    assert_eq!(
+        app.read_note("library-facts-current").expect("read"),
+        Some(b"note".to_vec())
+    );
     app.delete_note("library-facts-current").expect("delete");
-    app.delete_note("library-facts-current").expect("delete absent");
+    app.delete_note("library-facts-current")
+        .expect("delete absent");
     assert_eq!(app.read_note("library-facts-current").expect("read"), None);
     assert_eq!(app.writer_number(), 7);
     assert_eq!(app.take_new_writer_number().expect("new number"), 8);
@@ -545,7 +730,9 @@ fn non_utf8_names_are_refused_by_every_folder_call() {
         Err(error) => error,
     };
     assert_eq!(append_error.kind(), io::ErrorKind::InvalidInput);
-    let create_error = cache.create_new_file(bad, &mut |_| return Ok(())).expect_err("create refused");
+    let create_error = cache
+        .create_new_file(bad, &mut |_| return Ok(()))
+        .expect_err("create refused");
     assert_eq!(create_error.kind(), io::ErrorKind::InvalidInput);
     let delete_error = cache.delete(bad).expect_err("delete refused");
     assert_eq!(delete_error.kind(), io::ErrorKind::InvalidInput);
@@ -559,7 +746,10 @@ const ANSWER_DEADLINE: Duration = Duration::from_secs(10);
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
 fn folder_key() -> String {
-    return format!("test-folder-{}", NEXT_FOLDER.fetch_add(1, Ordering::Relaxed));
+    return format!(
+        "test-folder-{}",
+        NEXT_FOLDER.fetch_add(1, Ordering::Relaxed)
+    );
 }
 
 /// A clock that stands still,
@@ -587,7 +777,11 @@ fn located(
             );
             return Ok(folders);
         }),
-        opened_path_of: Box::new(|uri| return uri.strip_prefix("track:").map(|path| return path.as_bytes().to_vec())),
+        opened_path_of: Box::new(|uri| {
+            return uri
+                .strip_prefix("track:")
+                .map(|path| return path.as_bytes().to_vec());
+        }),
         clock: still_clock(),
     };
 }
@@ -599,9 +793,12 @@ fn start_keyed(
     opened_prefix: Vec<u8>,
 ) -> Arc<MusicFolderLibraryWorker> {
     let shared: Arc<dyn FolderOps> = Arc::new(ops.clone());
-    return Arc::new(MusicFolderLibraryWorker::start_with(identity(), move || {
-        return Ok(located(shared, key, opened_prefix));
-    }));
+    return Arc::new(MusicFolderLibraryWorker::start_with(
+        identity(),
+        move || {
+            return Ok(located(shared, key, opened_prefix));
+        },
+    ));
 }
 
 pub(crate) fn start_worker(
@@ -619,7 +816,9 @@ fn next(worker: &Arc<MusicFolderLibraryWorker>) -> Option<Event> {
     thread::spawn(move || {
         let _ = sender.send(waiting.wait_event());
     });
-    return receiver.recv_timeout(ANSWER_DEADLINE).expect("an answer or the end");
+    return receiver
+        .recv_timeout(ANSWER_DEADLINE)
+        .expect("an answer or the end");
 }
 
 pub(crate) fn opened(worker: &Arc<MusicFolderLibraryWorker>) -> OpenSummary {
@@ -644,6 +843,37 @@ fn opened_run(worker: &Arc<MusicFolderLibraryWorker>) -> OpenSummary {
 }
 
 #[test]
+fn a_long_report_is_handed_out_in_runs_and_the_look_answer_is_on_the_last() {
+    let ops = StandIn::new(7);
+    let count: usize = 2 * REPORTED_ROWS_AT_ONCE + 1;
+    let files: Vec<ObservedFile> = (0..count)
+        .map(|number| return observed(format!("A/{number:05}.flac").as_bytes(), 10, 20))
+        .collect();
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(files), 10);
+    let runs: Vec<(usize, bool, bool)> = (0..3)
+        .map(|_| {
+            return match next(&worker) {
+                Some(Event::Reported(report)) => {
+                    (report.rows.len(), report.more_follows, report.looked)
+                }
+                _ => panic!("expected the answer to a look"),
+            };
+        })
+        .collect();
+    assert_eq!(
+        runs,
+        vec![
+            (REPORTED_ROWS_AT_ONCE, true, false),
+            (REPORTED_ROWS_AT_ONCE, true, false),
+            (1, false, true),
+        ]
+    );
+    close_and_finish(worker);
+}
+
+#[test]
 fn a_long_list_is_opened_in_runs_and_the_next_answer_waits_behind_them() {
     let ops = StandIn::new(7);
     let count: usize = 2 * OPENED_ROWS_AT_ONCE + 1;
@@ -660,16 +890,38 @@ fn a_long_list_is_opened_in_runs_and_the_next_answer_waits_behind_them() {
             return (run.launch_list.len(), run.more_follows);
         })
         .collect();
-    assert_eq!(runs, vec![(OPENED_ROWS_AT_ONCE, true), (OPENED_ROWS_AT_ONCE, true), (1, false)]);
+    assert_eq!(
+        runs,
+        vec![
+            (OPENED_ROWS_AT_ONCE, true),
+            (OPENED_ROWS_AT_ONCE, true),
+            (1, false)
+        ]
+    );
     let _ = report(&worker);
     close_and_finish(worker);
 }
 
 pub(crate) fn report(worker: &Arc<MusicFolderLibraryWorker>) -> Report {
-    return match next(worker) {
+    let mut whole = match next(worker) {
         Some(Event::Reported(report)) => report,
         _ => panic!("expected the answer to a look or a write"),
     };
+    while whole.more_follows {
+        let next_run = match next(worker) {
+            Some(Event::Reported(report)) => report,
+            _ => panic!("expected the next run of the answer"),
+        };
+        whole.rows.extend(next_run.rows);
+        whole.changed.extend(next_run.changed);
+        whole.kept.extend(next_run.kept);
+        whole.looked = whole.looked || next_run.looked;
+        if whole.problem.is_none() {
+            whole.problem = next_run.problem;
+        }
+        whole.more_follows = next_run.more_follows;
+    }
+    return whole;
 }
 
 /// The levels an answer's rows carry,
@@ -692,7 +944,12 @@ pub(crate) fn close_and_finish(worker: Arc<MusicFolderLibraryWorker>) {
     worker.wait_until_ended();
 }
 
-pub(crate) fn measured(path: &str, size: u64, time: i128, gain: f32) -> Measured {
+pub(crate) fn measured(
+    path: &str,
+    size: u64,
+    time: i128,
+    gain: f32,
+) -> Measured {
     return Measured {
         track_uri: format!("track:{path}"),
         size,
@@ -702,11 +959,19 @@ pub(crate) fn measured(path: &str, size: u64, time: i128, gain: f32) -> Measured
     };
 }
 
-fn seed_facts(ops: &StandIn, files: Vec<ObservedFile>, gain: f32) {
+fn seed_facts(
+    ops: &StandIn,
+    files: Vec<ObservedFile>,
+    gain: f32,
+) {
     let (mut library, _) = open_library(ops);
     library.apply_look(&look(files.clone()), 10);
     if let Some(first) = files.first() {
-        assert!(library.record_measurement(first, decision(gain), Some(11)).is_some());
+        assert!(
+            library
+                .record_measurement(first, decision(gain), Some(11))
+                .is_some()
+        );
     }
     assert!(library.flush_facts().failure.is_none());
 }
@@ -714,12 +979,20 @@ fn seed_facts(ops: &StandIn, files: Vec<ObservedFile>, gain: f32) {
 /// Write the facts of `files`,
 /// each with a level of `gain`,
 /// as an earlier run would have.
-pub(crate) fn seed_measured_facts(ops: &StandIn, files: &[ObservedFile], gain: f32) {
+pub(crate) fn seed_measured_facts(
+    ops: &StandIn,
+    files: &[ObservedFile],
+    gain: f32,
+) {
     let (mut library, _) = open_library(ops);
     // `&` lends the look to the library, which copies what it keeps.
     library.apply_look(&look(files.to_vec()), 10);
     for file in files {
-        assert!(library.record_measurement(file, decision(gain), Some(11)).is_some());
+        assert!(
+            library
+                .record_measurement(file, decision(gain), Some(11))
+                .is_some()
+        );
     }
     assert!(library.flush_facts().failure.is_none());
 }
@@ -748,9 +1021,12 @@ fn releasing_an_owner_wakes_its_reader_and_leaves_nothing_behind() {
     let ops = StandIn::new(7);
     let shared: Arc<dyn FolderOps> = Arc::new(ops.clone());
     let key = folder_key();
-    let number = register(MusicFolderLibraryWorker::start_with(identity(), move || {
-        return Ok(located(shared, key, Vec::new()));
-    }));
+    let number = register(MusicFolderLibraryWorker::start_with(
+        identity(),
+        move || {
+            return Ok(located(shared, key, Vec::new()));
+        },
+    ));
     let held = owner(number).expect("registered");
     opened(&held);
     let (sender, receiver) = mpsc::channel::<bool>();
@@ -759,14 +1035,21 @@ fn releasing_an_owner_wakes_its_reader_and_leaves_nothing_behind() {
         let _ = sender.send(waiting.wait_event().is_none());
     });
     release(number);
-    assert!(receiver.recv_timeout(ANSWER_DEADLINE).expect("the reader wakes"));
+    assert!(
+        receiver
+            .recv_timeout(ANSWER_DEADLINE)
+            .expect("the reader wakes")
+    );
     assert!(owner(number).is_none());
     release(number);
     // A call that looked the owner up before the release does nothing.
     held.send_look(look(vec![observed(b"A/1.flac", 10, 1)]), 10);
     held.send_flush();
     assert!(held.wait_event().is_none());
-    assert!(ops.names().is_empty(), "a closed owner writes nothing for a later call");
+    assert!(
+        ops.names().is_empty(),
+        "a closed owner writes nothing for a later call"
+    );
 }
 
 /// A failed opening is answered once,
@@ -799,26 +1082,34 @@ fn an_owner_closed_while_finding_its_folder_opens_nothing() {
     let (release_tx, release_rx) = mpsc::channel::<()>();
     let (ran_tx, ran_rx) = mpsc::channel::<()>();
     let (entered_tx, entered_rx) = mpsc::channel::<()>();
-    let worker = Arc::new(MusicFolderLibraryWorker::start_with(identity(), move || {
-        let _ = entered_tx.send(());
-        let _ = release_rx.recv();
-        return Ok(Located {
-            folder_key: folder_key(),
-            opened_prefix: Vec::new(),
-            folders: Box::new(move || {
-                let _ = ran_tx.send(());
-                return Err(io::Error::other("must not be asked"));
-            }),
-            opened_path_of: Box::new(|_| return None),
-            clock: still_clock(),
-        });
-    }));
-    entered_rx.recv_timeout(ANSWER_DEADLINE).expect("the folder is being found");
+    let worker = Arc::new(MusicFolderLibraryWorker::start_with(
+        identity(),
+        move || {
+            let _ = entered_tx.send(());
+            let _ = release_rx.recv();
+            return Ok(Located {
+                folder_key: folder_key(),
+                opened_prefix: Vec::new(),
+                folders: Box::new(move || {
+                    let _ = ran_tx.send(());
+                    return Err(io::Error::other("must not be asked"));
+                }),
+                opened_path_of: Box::new(|_| return None),
+                clock: still_clock(),
+            });
+        },
+    ));
+    entered_rx
+        .recv_timeout(ANSWER_DEADLINE)
+        .expect("the folder is being found");
     worker.close();
     assert!(next(&worker).is_none());
     release_tx.send(()).expect("the thread waits");
     // The sender inside `folders` is dropped unused.
-    assert_eq!(ran_rx.recv_timeout(ANSWER_DEADLINE), Err(mpsc::RecvTimeoutError::Disconnected));
+    assert_eq!(
+        ran_rx.recv_timeout(ANSWER_DEADLINE),
+        Err(mpsc::RecvTimeoutError::Disconnected)
+    );
 }
 
 /// The second owner of one folder opens only after the first one ended.
@@ -838,10 +1129,20 @@ fn a_second_owner_of_one_folder_waits_for_the_first() {
         receiver.recv_timeout(Duration::from_millis(300)).is_err(),
         "the second owner must not open beside the first",
     );
-    first.send_look(look(vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)]), 10);
+    first.send_look(
+        look(vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)]),
+        10,
+    );
     first.close();
-    assert!(receiver.recv_timeout(ANSWER_DEADLINE).expect("opens once the first ended"));
-    second.send_look(look(vec![observed(b"A/2.flac", 20, 1_700_000_000_000_000_000)]), 10);
+    assert!(
+        receiver
+            .recv_timeout(ANSWER_DEADLINE)
+            .expect("opens once the first ended")
+    );
+    second.send_look(
+        look(vec![observed(b"A/2.flac", 20, 1_700_000_000_000_000_000)]),
+        10,
+    );
     report(&second);
     assert_eq!(ops.take_new_calls(), 0, "no records were mixed");
 }
@@ -850,19 +1151,26 @@ fn a_second_owner_of_one_folder_waits_for_the_first() {
 #[test]
 fn a_second_owner_closed_while_waiting_stops_waiting() {
     let key = folder_key();
-    let held = crate::music_folder_one_owner_per_folder::claim(&key, || return false).expect("free");
+    let held =
+        crate::music_folder_one_owner_per_folder::claim(&key, || return false).expect("free");
     let closed = Arc::new(AtomicBool::new(false));
     let theirs = Arc::clone(&closed);
     let (sender, receiver) = mpsc::channel::<bool>();
     let wanted = key.clone();
     thread::spawn(move || {
-        let got = crate::music_folder_one_owner_per_folder::claim(&wanted, || return theirs.load(Ordering::SeqCst));
+        let got = crate::music_folder_one_owner_per_folder::claim(&wanted, || {
+            return theirs.load(Ordering::SeqCst);
+        });
         let _ = sender.send(got.is_none());
     });
     thread::sleep(Duration::from_millis(100));
     closed.store(true, Ordering::SeqCst);
     crate::music_folder_one_owner_per_folder::wake_waiting_claims();
-    assert!(receiver.recv_timeout(ANSWER_DEADLINE).expect("the wait ends"));
+    assert!(
+        receiver
+            .recv_timeout(ANSWER_DEADLINE)
+            .expect("the wait ends")
+    );
     drop(held);
 }
 
@@ -872,12 +1180,20 @@ fn a_second_owner_closed_while_waiting_stops_waiting() {
 fn a_hanging_provider_holds_up_only_its_own_thread() {
     let (entered_tx, entered_rx) = mpsc::channel::<()>();
     let (release_tx, release_rx) = mpsc::channel::<()>();
-    let first = Arc::new(MusicFolderLibraryWorker::start_with(identity(), move || {
-        let _ = entered_tx.send(());
-        let _ = release_rx.recv();
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "provider hung"));
-    }));
-    entered_rx.recv_timeout(ANSWER_DEADLINE).expect("the loader runs on its own thread");
+    let first = Arc::new(MusicFolderLibraryWorker::start_with(
+        identity(),
+        move || {
+            let _ = entered_tx.send(());
+            let _ = release_rx.recv();
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "provider hung",
+            ));
+        },
+    ));
+    entered_rx
+        .recv_timeout(ANSWER_DEADLINE)
+        .expect("the loader runs on its own thread");
     let second = start_worker(&StandIn::new(7), Vec::new());
     assert!(opened(&second).launch_list.is_empty());
     first.close();
@@ -901,7 +1217,11 @@ fn a_level_measured_to_the_second_stays_at_the_next_look() {
         if measured_before_the_look {
             worker.record_measured(measured("A/1.flac", 10, cut, 0.4));
             worker.send_flush();
-            assert_eq!(report(&worker).written, 0, "it waits for the file's exact time");
+            assert_eq!(
+                report(&worker).written,
+                0,
+                "it waits for the file's exact time"
+            );
             worker.send_look(present.clone(), 10);
             assert_eq!(levels_of(&report(&worker)).len(), 1);
         } else {
@@ -914,7 +1234,10 @@ fn a_level_measured_to_the_second_stays_at_the_next_look() {
         worker.send_look(present, 11);
         let again = report(&worker);
         assert!(again.changed.is_empty(), "the file is recognized");
-        assert!(again.rows.is_empty(), "a recognized file is not named again");
+        assert!(
+            again.rows.is_empty(),
+            "a recognized file is not named again"
+        );
         close_and_finish(worker);
         assert_eq!(open_library(&ops).1.levels.len(), 1, "its level stays");
     }
@@ -939,7 +1262,10 @@ fn desktops_times_of_the_same_file_are_recognized() {
         let answer = report(&worker);
         assert!(answer.changed.is_empty());
         // A time that differs is written down anew and names the track; the same time names nothing.
-        assert_eq!(levels_of(&answer).len(), usize::from(phone_time != desktop_time));
+        assert_eq!(
+            levels_of(&answer).len(),
+            usize::from(phone_time != desktop_time)
+        );
         close_and_finish(worker);
         let (_, kept) = open_library(&ops);
         assert_eq!(kept.levels.len(), 1);
@@ -965,9 +1291,17 @@ fn closing_writes_what_waits() {
 #[test]
 fn the_answer_about_a_written_place_carries_no_level_and_takes_none_away() {
     let ops = StandIn::new(7);
-    seed_facts(&ops, vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)], 0.4);
+    seed_facts(
+        &ops,
+        vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)],
+        0.4,
+    );
     let worker = start_worker(&ops, Vec::new());
-    assert_eq!(opened(&worker).levels.len(), 1, "the opening carries the level");
+    assert_eq!(
+        opened(&worker).levels.len(),
+        1,
+        "the opening carries the level"
+    );
     worker.write_listening_state(Place {
         track_uri: "track:A/1.flac".to_owned(),
         position_secs: 42.0,
@@ -1001,7 +1335,10 @@ fn a_level_sent_before_a_written_place_is_answered_by_the_flush() {
     worker.send_flush();
     let flushed = report(&worker);
     assert_eq!(levels_of(&flushed).len(), 1);
-    assert_eq!(flushed.rows[0].duration_secs, Some(decision(0.4).duration_secs));
+    assert_eq!(
+        flushed.rows[0].duration_secs,
+        Some(decision(0.4).duration_secs)
+    );
     close_and_finish(worker);
 }
 
@@ -1013,7 +1350,10 @@ fn a_level_sent_before_a_written_place_is_answered_by_the_flush() {
 fn a_missing_file_is_named_once_with_nothing_in_its_row() {
     let ops = StandIn::new(7);
     let time: i128 = 1_700_000_000_000_000_000;
-    let both = vec![observed(b"A/1.flac", 10, time), observed(b"A/2.flac", 20, time)];
+    let both = vec![
+        observed(b"A/1.flac", 10, time),
+        observed(b"A/2.flac", 20, time),
+    ];
     seed_facts(&ops, both.clone(), 0.4);
     let worker = start_worker(&ops, Vec::new());
     opened(&worker);
@@ -1023,12 +1363,22 @@ fn a_missing_file_is_named_once_with_nothing_in_its_row() {
     assert_eq!(missed.rows.len(), 1);
     assert_eq!(missed.rows[0].path, b"A/1.flac".to_vec());
     assert!(missed.rows[0].level.is_none() && missed.rows[0].duration_secs.is_none());
-    assert!(missed.changed.is_empty(), "a file that is only missing keeps its level in the table of gains");
+    assert!(
+        missed.changed.is_empty(),
+        "a file that is only missing keeps its level in the table of gains"
+    );
     worker.send_look(one.clone(), 11);
-    assert!(report(&worker).rows.is_empty(), "the same day says nothing again");
+    assert!(
+        report(&worker).rows.is_empty(),
+        "the same day says nothing again"
+    );
     worker.send_look(one, 12);
     let dropped = report(&worker);
-    assert_eq!(dropped.changed, vec![b"A/1.flac".to_vec()], "a later day drops the record");
+    assert_eq!(
+        dropped.changed,
+        vec![b"A/1.flac".to_vec()],
+        "a later day drops the record"
+    );
     assert_eq!(dropped.rows.len(), 1);
     close_and_finish(worker);
 }
@@ -1046,8 +1396,19 @@ fn a_level_taken_over_for_a_listed_track_is_answered() {
     let other = StandIn::new(8);
     seed_facts(&other, vec![present.clone()], 0.35);
     let other_name = file_name(FileKind::Facts, 8, 1);
-    let other_bytes = other.state.lock().expect("state").files.get(&other_name).cloned().expect("other facts bytes");
-    ops.state.lock().expect("state").files.insert(other_name, other_bytes);
+    let other_bytes = other
+        .state
+        .lock()
+        .expect("state")
+        .files
+        .get(&other_name)
+        .cloned()
+        .expect("other facts bytes");
+    ops.state
+        .lock()
+        .expect("state")
+        .files
+        .insert(other_name, other_bytes);
     let worker = start_worker(&ops, Vec::new());
     opened(&worker);
     worker.send_look(look(vec![present]), 10);
@@ -1166,7 +1527,13 @@ fn a_drive_error_reaches_the_answer_with_its_number_and_the_size_needed() {
     worker.send_look(look(vec![observed(b"A/1.flac", 10, 1)]), 10);
     assert!(report(&worker).problem.is_none());
     ops.fail_with(Fault::WriteNote, || return io::Error::from_raw_os_error(5));
-    worker.send_look(look(vec![observed(b"A/1.flac", 10, 1), observed(b"A/2.flac", 20, 1)]), 10);
+    worker.send_look(
+        look(vec![
+            observed(b"A/1.flac", 10, 1),
+            observed(b"A/2.flac", 20, 1),
+        ]),
+        10,
+    );
     let problem = report(&worker).problem.expect("the write failed");
     assert_eq!(problem.errno, 5);
     assert_eq!(problem.code, 9);
@@ -1181,7 +1548,9 @@ fn the_exception_of_a_provider_call_reaches_the_answer() {
     let ops = StandIn::new(7);
     let worker = start_worker(&ops, Vec::new());
     opened(&worker);
-    ops.fail_with(Fault::Create, || return error_with_exception(ERROR_REFUSED_WRITE, Some(Arc::new("the exception"))));
+    ops.fail_with(Fault::Create, || {
+        return error_with_exception(ERROR_REFUSED_WRITE, Some(Arc::new("the exception")));
+    });
     worker.send_look(look(vec![observed(b"A/1.flac", 10, 1)]), 10);
     let problem = report(&worker).problem.expect("the write failed");
     assert_eq!(problem.code, ERROR_REFUSED_WRITE);
@@ -1194,12 +1563,20 @@ fn the_exception_of_a_provider_call_reaches_the_answer() {
 #[test]
 fn prefixed_worker_translates_both_ways_and_incomplete_look_marks_nothing_gone() {
     let ops = StandIn::new(7);
-    let artist_file = observed(b"Artist/Alb\xC3\xBCm 50%: live/01 \xC3\xA9.flac", 10, 1_700_000_000_000_000_000);
+    let artist_file = observed(
+        b"Artist/Alb\xC3\xBCm 50%: live/01 \xC3\xA9.flac",
+        10,
+        1_700_000_000_000_000_000,
+    );
     let sibling_file = observed(b"Artist2/other.flac", 20, 1_700_000_001_000_000_000);
     let outside_file = observed(b"Other/third.flac", 30, 1_700_000_002_000_000_000);
     seed_facts(
         &ops,
-        vec![artist_file.clone(), sibling_file.clone(), outside_file.clone()],
+        vec![
+            artist_file.clone(),
+            sibling_file.clone(),
+            outside_file.clone(),
+        ],
         0.4,
     );
     let worker = start_worker(&ops, b"Artist".to_vec());
@@ -1220,7 +1597,10 @@ fn prefixed_worker_translates_both_ways_and_incomplete_look_marks_nothing_gone()
     );
     let incomplete = report(&worker);
     assert!(incomplete.changed.is_empty());
-    assert!(incomplete.rows.is_empty(), "an incomplete look marks nothing as gone");
+    assert!(
+        incomplete.rows.is_empty(),
+        "an incomplete look marks nothing as gone"
+    );
     let artist_opened = observed(&opened_path, 10, 1_700_000_000_000_000_000);
     worker.send_look(look(vec![artist_opened.clone()]), 12);
     assert!(report(&worker).changed.is_empty());
@@ -1228,14 +1608,31 @@ fn prefixed_worker_translates_both_ways_and_incomplete_look_marks_nothing_gone()
     changed_file.size = 11;
     worker.send_look(look(vec![changed_file]), 13);
     let changed = report(&worker);
-    assert_eq!(changed.changed, vec![opened_path], "the changed path reaches Kotlin");
+    assert_eq!(
+        changed.changed,
+        vec![opened_path],
+        "the changed path reaches Kotlin"
+    );
     assert_eq!(changed.rows.len(), 1);
-    assert!(changed.rows[0].level.is_none(), "a changed file keeps no old level");
+    assert!(
+        changed.rows[0].level.is_none(),
+        "a changed file keeps no old level"
+    );
     close_and_finish(worker);
     let (_, answer) = open_library(&ops);
-    let root_paths: Vec<Vec<u8>> = answer.launch_list.into_iter().map(|entry| return entry.path).collect();
-    assert!(root_paths.contains(&sibling_file.path), "sibling outside the opened folder stays");
-    assert!(root_paths.contains(&outside_file.path), "other folder outside the opened folder stays");
+    let root_paths: Vec<Vec<u8>> = answer
+        .launch_list
+        .into_iter()
+        .map(|entry| return entry.path)
+        .collect();
+    assert!(
+        root_paths.contains(&sibling_file.path),
+        "sibling outside the opened folder stays"
+    );
+    assert!(
+        root_paths.contains(&outside_file.path),
+        "other folder outside the opened folder stays"
+    );
 }
 
 /// A write that fails at any step comes back with its code and the kept paths,
@@ -1255,15 +1652,29 @@ fn failed_worker_write_reports_its_code_and_kept_paths() {
         let worker = start_worker(&ops, Vec::new());
         opened(&worker);
         ops.fail_full_card(fault);
-        worker.send_look(look(vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)]), 10);
+        worker.send_look(
+            look(vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)]),
+            10,
+        );
         let failed = report(&worker);
         assert_eq!(failed.written, 0, "fault {fault:?} writes nothing");
-        assert_eq!(failed.problem.expect("failed").code, 5, "fault {fault:?} keeps its code");
-        assert_eq!(failed.kept, vec![b"A/1.flac".to_vec()], "fault {fault:?} names kept paths");
+        assert_eq!(
+            failed.problem.expect("failed").code,
+            5,
+            "fault {fault:?} keeps its code"
+        );
+        assert_eq!(
+            failed.kept,
+            vec![b"A/1.flac".to_vec()],
+            "fault {fault:?} names kept paths"
+        );
         ops.clear_faults();
         worker.send_flush();
         let retried = report(&worker);
-        assert_eq!(retried.written, 1, "fault {fault:?} retry writes kept record");
+        assert_eq!(
+            retried.written, 1,
+            "fault {fault:?} retry writes kept record"
+        );
         assert!(retried.problem.is_none(), "fault {fault:?} retry succeeds");
         assert!(retried.kept.is_empty());
     }
@@ -1285,13 +1696,20 @@ fn worker_takes_over_another_devices_changed_facts_file() {
         .get(&other_name)
         .cloned()
         .expect("other facts bytes");
-    ops.state.lock().expect("state").files.insert(other_name, other_bytes);
+    ops.state
+        .lock()
+        .expect("state")
+        .files
+        .insert(other_name, other_bytes);
     let worker = start_worker(&ops, Vec::new());
     opened(&worker);
     worker.send_look(look(vec![present]), 10);
     let answer = report(&worker);
     assert!(answer.problem.is_none());
-    assert_eq!(answer.written, 2, "own fact and taken-over fact were written");
+    assert_eq!(
+        answer.written, 2,
+        "own fact and taken-over fact were written"
+    );
     let levels = levels_of(&answer);
     assert_eq!(levels.len(), 1);
     assert_eq!(levels[0].1.gain, 0.35);
@@ -1327,9 +1745,13 @@ fn an_unreadable_file_of_another_device_stops_no_writing() {
 fn a_large_library_is_written_in_batches_and_an_unchanged_launch_writes_nothing() {
     let ops = StandIn::new(7);
     let time: i128 = 1_766_500_123_456_000_000;
-    let paths: Vec<String> = (0..5_000).map(|number| return format!("A/{number}.flac")).collect();
-    let files: Vec<ObservedFile> =
-        paths.iter().map(|path| return observed(path.as_bytes(), 10, time)).collect();
+    let paths: Vec<String> = (0..5_000)
+        .map(|number| return format!("A/{number}.flac"))
+        .collect();
+    let files: Vec<ObservedFile> = paths
+        .iter()
+        .map(|path| return observed(path.as_bytes(), 10, time))
+        .collect();
     let worker = start_worker(&ops, Vec::new());
     opened(&worker);
     worker.send_look(look(files.clone()), 10);
@@ -1348,7 +1770,10 @@ fn a_large_library_is_written_in_batches_and_an_unchanged_launch_writes_nothing(
     let opening = started.elapsed();
     again.send_look(look(files), 10);
     let answer = report(&again);
-    println!("writes {writes}, unchanged launch: opened in {opening:?}, look answered after {:?}", started.elapsed());
+    println!(
+        "writes {writes}, unchanged launch: opened in {opening:?}, look answered after {:?}",
+        started.elapsed()
+    );
     assert_eq!(writes, 158, "one for the list and one for each batch of 32");
     assert_eq!(answer.written, 0);
     assert!(answer.rows.is_empty(), "nothing changed");

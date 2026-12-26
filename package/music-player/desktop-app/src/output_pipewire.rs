@@ -250,7 +250,6 @@ use spa::pod::{
 /// ```
 use spa::utils::Direction;
 
-
 /// The read end of the sample ring,
 /// on loan,
 /// and the slot it returns to.
@@ -259,11 +258,6 @@ use sound_output_recovery::{
     RingHome,
 };
 
-/// Imports the underrun meter and its snapshot that the realtime callback feeds.
-use crate::audio_meter::{
-    AudioMeter,
-    MeterSnapshot,
-};
 /// What:
 ///      `use crate::error::PlayerError;`.
 ///  Our one app-wide error type.
@@ -276,7 +270,13 @@ use crate::audio_meter::{
 /// ```
 use crate::error::PlayerError;
 /// How a stream stands.
-use crate::sound_output::Flow;
+use monochromatic_sound_engine::Flow;
+/// Imports the underrun meter and its snapshot that the realtime callback feeds
+/// from the sound engine crate (`package/sound-engine/core-rust`).
+use monochromatic_sound_engine::{
+    AudioMeter,
+    MeterSnapshot,
+};
 
 /// What:
 ///      `const F32_BYTES: usize = size_of::<f32>();`.
@@ -650,11 +650,13 @@ impl Output {
         // ```
         // A server that goes away reports it on the connection itself, before any stream says anything.
         let lost = Arc::new(AtomicBool::new(false));
-        let core_listener = lost_reports::watch_connection(&core, Arc::clone(&lost), worker.clone());
+        let core_listener =
+            lost_reports::watch_connection(&core, Arc::clone(&lost), worker.clone());
 
         // Sinks, links and routes are heard on the same connection, before the stream is linked.
         let watched = Arc::new(output_watch::Watched::default());
-        let (registry_listener, registry) = output_watch::listen(&core, &watched).at_step("registry")?;
+        let (registry_listener, registry) =
+            output_watch::listen(&core, &watched).at_step("registry")?;
 
         thread_loop.start();
 
@@ -775,7 +777,9 @@ impl Output {
         // const lent = LentRing.borrow(ring); if (!lent) throw new PlayerError();
         // ```
         let Some(lent) = LentRing::borrow(ring) else {
-            return Err(PlayerError::Audio("the last output has not given the sample ring back".to_string()));
+            return Err(PlayerError::Audio(
+                "the last output has not given the sample ring back".to_string(),
+            ));
         };
 
         let process_data = ProcessData {

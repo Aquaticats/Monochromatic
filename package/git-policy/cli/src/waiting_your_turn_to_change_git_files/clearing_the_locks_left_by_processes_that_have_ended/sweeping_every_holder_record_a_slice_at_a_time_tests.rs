@@ -12,16 +12,32 @@
 //! ```
 
 use super::{
-    SWEEP_NOTE_FILE,
+    LockSearch,
+    MOST_ENTRIES_OF_ONE_GIT_DIRECTORY,
     Slice,
     WholeFolderSweep,
+    locks_of_the_repository,
+};
+use super::super::the_note_that_lets_one_sweep_run_at_a_time::{
+    SWEEP_NOTE_FILE,
     sweep_is_due,
 };
 use super::super::abandoned_locks::{
     Outcome,
     clear_abandoned_locks,
+    walked,
 };
 use super::super::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+    open_entry_for_reading,
+    open_folder,
+    read_entry_bytes,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+    HolderState,
+    holder_state,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     SELF_KIND,
     folder_of,
@@ -324,6 +340,169 @@ fn a_record_that_can_explain_a_standing_lock_of_any_worktree_stays() {
     remove(root.as_path());
 }
 
+/// How many entries this repository's common Git directory held on 2026-12-24,
+/// which is more than a command's pass reads.
+const ENTRIES_OF_A_LARGE_COMMON_DIRECTORY: usize = 10_480;
+
+/// Write `count` empty files into `folder`,
+/// which is made first.
+fn fill(
+    folder: &Path,
+    count: usize,
+) {
+    std::fs::create_dir_all(folder).expect("a folder to fill");
+    for number in 0..count {
+        std::fs::write(folder.join(format!("filler-{number}")), b"").expect("a filler file");
+    }
+}
+
+/// A lock in the Git directory `git_dir` whose PID file names `pid`.
+fn planted_lock(
+    git_dir: &Path,
+    pid: i64,
+) -> PathBuf {
+    std::fs::create_dir_all(git_dir).expect("a Git directory");
+    let lock: PathBuf = git_dir.join("index.lock");
+    std::fs::write(lock.as_path(), b"").expect("a lock");
+    std::fs::write(
+        pid_file_beside(lock.as_path()).as_path(),
+        format!("pid {pid}\n"),
+    )
+    .expect("its PID file");
+    return lock;
+}
+
+/// A common Git directory too large for a command's pass does not hide the locks of a linked worktree.
+#[test]
+fn a_large_common_directory_hides_no_lock_of_a_linked_worktree() {
+    let root: PathBuf = fixture("holder-sweep-large-common");
+    let common: &Path = root.as_path();
+    fill(common, ENTRIES_OF_A_LARGE_COMMON_DIRECTORY);
+    assert!(
+        !walked(std::slice::from_ref(&root)).complete,
+        "the control needs a directory above the bound of a command's pass"
+    );
+    let _lock: PathBuf = planted_lock(
+        common.join("worktrees").join("topic").as_path(),
+        UNGIVEN_PID,
+    );
+    let explains: PathBuf = plant(
+        common,
+        "names-the-lock",
+        UNGIVEN_PID,
+        elsewhere(STATED_BOOT).as_str(),
+    );
+    let other: PathBuf = plant(
+        common,
+        "names-nothing",
+        UNGIVEN_PID + 1,
+        elsewhere(STATED_BOOT).as_str(),
+    );
+    state(common, STATED_BOOT);
+    assert_eq!(sweep_whole(common, 8).0, 1);
+    assert!(explains.exists() && !other.exists());
+    remove(root.as_path());
+}
+
+/// A Git directory with more entries than the search reads keeps every record,
+/// and the same folder within the bound lets the record go.
+#[test]
+fn a_git_directory_not_seen_whole_keeps_every_record() {
+    let root: PathBuf = fixture("holder-sweep-not-whole");
+    let common: &Path = root.as_path();
+    let linked: PathBuf = common.join("worktrees").join("topic");
+    let bound: usize = 16;
+    fill(linked.as_path(), bound + 1);
+    let record: PathBuf = plant(
+        common,
+        "names-nothing",
+        UNGIVEN_PID,
+        elsewhere(STATED_BOOT).as_str(),
+    );
+    state(common, STATED_BOOT);
+    let mut sweep: WholeFolderSweep = WholeFolderSweep::begin(common).expect("a folder to sweep");
+    assert_eq!(sweep.most_entries, MOST_ENTRIES_OF_ONE_GIT_DIRECTORY);
+    sweep.most_entries = bound;
+    let slice: Slice = sweep.slice(8);
+    assert_eq!(slice.removed, 0);
+    assert!(slice.ended && record.exists());
+    drop(sweep);
+    assert_eq!(sweep_whole(common, 8).0, 1);
+    remove(root.as_path());
+}
+
+/// A linked worktree's directory,
+/// and the folder of them,
+/// that cannot be listed keep every record.
+/// A link that names itself cannot be listed by any account,
+/// root included.
+#[test]
+fn a_git_directory_that_cannot_be_listed_keeps_every_record() {
+    let root: PathBuf = fixture("holder-sweep-unlistable");
+    let common: &Path = root.as_path();
+    let linked: PathBuf = common.join("worktrees");
+    std::fs::create_dir_all(linked.as_path()).expect("the folder of linked worktrees");
+    let looped: PathBuf = linked.join("looped");
+    std::os::unix::fs::symlink(looped.as_path(), looped.as_path()).expect("a link to itself");
+    let record: PathBuf = plant(
+        common,
+        "names-nothing",
+        UNGIVEN_PID,
+        elsewhere(STATED_BOOT).as_str(),
+    );
+    state(common, STATED_BOOT);
+    assert_eq!(sweep_whole(common, 8).0, 0);
+    assert!(record.exists());
+    std::fs::remove_file(looped.as_path()).expect("the link goes");
+    std::fs::remove_dir(linked.as_path()).expect("the folder goes");
+    std::os::unix::fs::symlink(linked.as_path(), linked.as_path()).expect("a link to itself");
+    assert_eq!(sweep_whole(common, 8).0, 0);
+    assert!(record.exists());
+    std::fs::remove_file(linked.as_path()).expect("the link goes");
+    assert_eq!(sweep_whole(common, 8).0, 1);
+    remove(root.as_path());
+}
+
+/// One search lists the common directory and its branches,
+/// the folder of linked worktrees,
+/// and for each worktree its own directory and its references.
+/// The object store,
+/// the reflogs,
+/// the record folder and this program's data are not listed.
+#[test]
+fn a_search_of_a_hundred_worktrees_lists_two_folders_for_each() {
+    let root: PathBuf = fixture("holder-sweep-reads");
+    let common: &Path = root.as_path();
+    let worktrees: usize = 100;
+    // The common directory, `refs`, `refs/heads` and the folder of linked worktrees.
+    let folders_of_the_common_directory: usize = 4;
+    // A worktree's own directory and its `refs`.
+    let folders_of_one_worktree: usize = 2;
+    let skipped: [&str; 4] = [
+        "objects/ab",
+        "logs/refs",
+        "cli-git-lock-holders",
+        "monochromatic-git-policy-cli/work",
+    ];
+    std::fs::create_dir_all(common.join("refs").join("heads")).expect("the branches");
+    for folder in skipped {
+        std::fs::create_dir_all(common.join(folder)).expect("a folder the search passes over");
+    }
+    for number in 0..worktrees {
+        let linked: PathBuf = common.join("worktrees").join(format!("topic-{number}"));
+        for folder in ["refs", "logs/refs", "monochromatic-git-policy-cli/work"] {
+            std::fs::create_dir_all(linked.join(folder)).expect("a worktree's folder");
+        }
+    }
+    let search: LockSearch = locks_of_the_repository(common, MOST_ENTRIES_OF_ONE_GIT_DIRECTORY);
+    assert!(search.whole && search.locks.is_empty());
+    assert_eq!(
+        search.folders_read,
+        folders_of_the_common_directory + worktrees * folders_of_one_worktree
+    );
+    remove(root.as_path());
+}
+
 /// A lock whose number a record of an unjudged holder names stays;
 /// once that boot is stated over it is cleared.
 #[test]
@@ -387,5 +566,230 @@ fn a_sweep_is_spaced_out_by_its_note_and_due_again_when_a_boot_is_stated() {
     assert!(sweep_is_due(common, day, day), "a boot was stated since");
     std::fs::write(common.join(SWEEP_NOTE_FILE), "torn").expect("a damaged note");
     assert!(sweep_is_due(common, day, day), "a damaged note");
+    remove(root.as_path());
+}
+
+/// How many records the controls of what one sweep reads plant.
+const MANY_RECORDS: usize = 200;
+
+/// How many entries one slice reads in those controls:
+/// several slices for the records planted.
+const A_SLICE: usize = MANY_RECORDS / 5;
+
+/// The read calls this thread has made so far,
+/// as the kernel counts them.
+fn read_calls() -> u64 {
+    let counts: String =
+        std::fs::read_to_string("/proc/thread-self/io").expect("this thread's I/O counts");
+    for line in counts.lines() {
+        if let Some(count) = line.strip_prefix("syscr: ") {
+            return count.parse::<u64>().expect("a count of read calls");
+        }
+    }
+    panic!("the kernel gave no count of read calls: {counts}");
+}
+
+/// One sweep over many records of a running holder reads each record once
+/// and asks the process table about each holder once.
+/// Asking is measured here as reading is,
+/// so the bound is the cost of one question a record and no number of its own.
+#[test]
+fn one_sweep_reads_each_record_and_asks_about_its_holder_once() {
+    let root: PathBuf = fixture("holder-sweep-read-calls");
+    let common: &Path = root.as_path();
+    let own_pid: i64 = i64::from(std::process::id());
+    let own: String = identity_of_process(own_pid).expect("own identity");
+    let holder: (i64, String) = (own_pid, own.clone());
+    let mut names: Vec<std::ffi::OsString> = Vec::new();
+    for number in 0..MANY_RECORDS {
+        let name: String = format!("running-{number}");
+        let _record: PathBuf = plant(common, name.as_str(), own_pid, own.as_str());
+        names.push(std::ffi::OsString::from(name));
+    }
+    // What the reader learns about itself is read once a process, so it is read before anything is counted.
+    assert_eq!(holder_state(Some(&holder)), HolderState::Running);
+    let folder: std::fs::File =
+        open_folder(folder_of(common).as_path()).expect("the record folder");
+    let before_reading: u64 = read_calls();
+    for name in &names {
+        let mut file: std::fs::File =
+            open_entry_for_reading(&folder, name.as_os_str()).expect("a record opens");
+        let _bytes: Vec<u8> =
+            read_entry_bytes(&mut file, SMALL_FILE_LIMIT).expect("a record reads");
+    }
+    let reading: u64 = read_calls() - before_reading;
+    let before_asking: u64 = read_calls();
+    for _name in &names {
+        assert_eq!(holder_state(Some(&holder)), HolderState::Running);
+    }
+    let asking: u64 = read_calls() - before_asking;
+    let before_sweep: u64 = read_calls();
+    assert_eq!(sweep_whole(common, A_SLICE).0, 0);
+    let swept: u64 = read_calls() - before_sweep;
+    assert!(
+        swept < reading + asking + asking / 2,
+        "a sweep made {swept} read calls; reading each record once is {reading} and asking about each holder once is {asking}"
+    );
+    remove(root.as_path());
+}
+
+/// While one sweep of a repository runs,
+/// no other one is begun.
+#[test]
+fn a_sweep_is_not_begun_while_another_one_of_the_repository_runs() {
+    let root: PathBuf = fixture("holder-sweep-one-at-a-time");
+    let common: &Path = root.as_path();
+    let _record: PathBuf = plant(common, "one", UNGIVEN_PID, elsewhere(OTHER_BOOT).as_str());
+    let running: WholeFolderSweep = WholeFolderSweep::begin(common).expect("a folder to sweep");
+    assert!(
+        WholeFolderSweep::begin(common).is_none(),
+        "a second sweep began beside the first"
+    );
+    drop(running);
+    assert!(
+        WholeFolderSweep::begin(common).is_some(),
+        "the next sweep begins once the first is gone"
+    );
+    remove(root.as_path());
+}
+
+/// One sweep over many records reads each of them once,
+/// no slice more than it was given:
+/// the listing goes on where the slice before stopped.
+#[test]
+fn one_sweep_reads_each_record_once_a_slice_at_a_time() {
+    let root: PathBuf = fixture("holder-sweep-records-read");
+    let common: &Path = root.as_path();
+    let (dead_pid, dead) = ended_process();
+    for number in 0..MANY_RECORDS {
+        // Half go as the sweep passes them, so the listing changes under it.
+        let identity: String = if number % 2 == 0 {
+            dead.clone()
+        } else {
+            elsewhere(OTHER_BOOT)
+        };
+        let _record: PathBuf = plant(
+            common,
+            format!("record-{number}").as_str(),
+            dead_pid,
+            identity.as_str(),
+        );
+    }
+    let mut sweep: WholeFolderSweep = WholeFolderSweep::begin(common).expect("a folder to sweep");
+    let mut read: usize = 0;
+    loop {
+        let slice: Slice = sweep.slice(A_SLICE);
+        assert!(slice.read <= A_SLICE, "a slice read {}", slice.read);
+        read += slice.read;
+        assert!(read <= MANY_RECORDS, "a record was read again");
+        if slice.ended {
+            break;
+        }
+    }
+    assert_eq!(read, MANY_RECORDS);
+    remove(root.as_path());
+}
+
+/// Services that all ask for a sweep before any of them has said that one runs make one sweep between them,
+/// which reads each record once.
+#[test]
+fn of_several_services_that_ask_together_one_reads_the_folder() {
+    let root: PathBuf = fixture("holder-sweep-several-services");
+    let common: &Path = root.as_path();
+    for number in 0..MANY_RECORDS {
+        let _record: PathBuf = plant(
+            common,
+            format!("unjudged-{number}").as_str(),
+            UNGIVEN_PID,
+            elsewhere(OTHER_BOOT).as_str(),
+        );
+    }
+    let services: usize = 8;
+    let day: Duration = Duration::from_secs(24 * 60 * 60);
+    // Every answer is kept, so no sweep gives up its hold before all have asked.
+    let mut answers: Vec<Option<WholeFolderSweep>> = Vec::new();
+    for _service in 0..services {
+        answers.push(WholeFolderSweep::begin_if_due(common, day, day));
+    }
+    let mut read_by_each_sweep: Vec<usize> = Vec::new();
+    for mut sweep in answers.into_iter().flatten() {
+        let mut read: usize = 0;
+        loop {
+            let slice: Slice = sweep.slice(A_SLICE);
+            read += slice.read;
+            if slice.ended {
+                break;
+            }
+        }
+        read_by_each_sweep.push(read);
+    }
+    assert_eq!(
+        read_by_each_sweep,
+        vec![MANY_RECORDS],
+        "the records each sweep read"
+    );
+    remove(root.as_path());
+}
+
+/// A note that has grown old starts no second sweep while its writer holds it.
+/// Once the holder is gone,
+/// the words decide as before,
+/// for a service of an earlier release holds nothing.
+#[test]
+fn a_held_note_is_left_alone_however_old_its_words_are() {
+    let root: PathBuf = fixture("holder-sweep-held-note");
+    let common: &Path = root.as_path();
+    let _record: PathBuf = plant(common, "one", UNGIVEN_PID, elsewhere(OTHER_BOOT).as_str());
+    let day: Duration = Duration::from_secs(24 * 60 * 60);
+    let running: WholeFolderSweep =
+        WholeFolderSweep::begin_if_due(common, day, day).expect("no note: a sweep is due");
+    running.note_running();
+    assert!(
+        WholeFolderSweep::begin_if_due(common, day, Duration::ZERO).is_none(),
+        "a sweep began beside one that still runs"
+    );
+    drop(running);
+    assert!(
+        WholeFolderSweep::begin_if_due(common, day, day).is_none(),
+        "words this fresh may be of a service that holds nothing"
+    );
+    assert!(
+        WholeFolderSweep::begin_if_due(common, day, Duration::ZERO).is_some(),
+        "old words nobody holds are of a service that ended"
+    );
+    remove(root.as_path());
+}
+
+/// A sweep that goes lets its hold go,
+/// though another handle still has the note open,
+/// as a child program has for the moment before it has started.
+#[test]
+fn a_sweep_that_goes_lets_its_hold_go_though_the_note_is_still_open() {
+    let root: PathBuf = fixture("holder-sweep-hold-let-go");
+    let common: &Path = root.as_path();
+    let _record: PathBuf = plant(common, "one", UNGIVEN_PID, elsewhere(OTHER_BOOT).as_str());
+    let running: WholeFolderSweep = WholeFolderSweep::begin(common).expect("a folder to sweep");
+    let still_open: std::fs::File = running.hold.try_clone().expect("a second handle");
+    drop(running);
+    assert!(
+        WholeFolderSweep::begin(common).is_some(),
+        "the hold stayed with a handle that sweeps nothing"
+    );
+    drop(still_open);
+    remove(root.as_path());
+}
+
+/// A note that cannot be held,
+/// here a folder at its name,
+/// starts no sweep,
+/// since nothing would keep the services from sweeping side by side.
+#[test]
+fn a_note_that_cannot_be_held_starts_no_sweep() {
+    let root: PathBuf = fixture("holder-sweep-note-not-held");
+    let common: &Path = root.as_path();
+    let record: PathBuf = plant(common, "one", UNGIVEN_PID, elsewhere(OTHER_BOOT).as_str());
+    std::fs::create_dir(common.join(SWEEP_NOTE_FILE)).expect("a folder at the note's name");
+    assert!(WholeFolderSweep::begin(common).is_none());
+    assert!(record.exists());
     remove(root.as_path());
 }

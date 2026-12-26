@@ -8,12 +8,6 @@
 //!  The supporting line comes from a caller-supplied function that stands in for the template engine,
 //!  and this module owns only the trim and empty-to-`None` step that follows it.
 
-/// Folder list types that the track rows are built from.
-use search_core::folder_index::{
-    FolderEntry,
-    FolderListItem,
-    FolderTrackRow,
-};
 /// Template fields that the supporting-line function reads.
 use crate::template_model::TrackFields;
 /// Measures keyed by display name,
@@ -22,8 +16,12 @@ use crate::track_measure::{
     TrackMeasure,
     fields_with_measure,
 };
-/// The map type the measures arrive in.
-use std::collections::HashMap;
+/// Folder list types that the track rows are built from.
+use search_core::folder_index::{
+    FolderEntry,
+    FolderListItem,
+    FolderTrackRow,
+};
 /// What:
 ///      `use search_core::track_entries::{EXTENSION_SEPARATOR, TRACK_PATH_SEPARATOR, file_name_of, track_title_for};`
 ///  brings the shared title and path helpers.
@@ -41,6 +39,8 @@ use search_core::track_entries::{
     file_name_of,
     track_title_for,
 };
+/// The map type the measures arrive in.
+use std::collections::HashMap;
 
 /// What:
 ///      `pub struct TrackRowModel { index_in_library, title, supporting_line, is_current }`.
@@ -223,11 +223,12 @@ fn track_fields_for(display_path: &str) -> TrackFields {
 /// ```
 fn supporting_line_for(
     display_path: &str,
+    index_in_library: usize,
     measures: &HashMap<String, TrackMeasure>,
     supporting_line: &dyn crate::track_supporting_line::SupportingLine,
 ) -> Option<String> {
     let fields = fields_with_measure(track_fields_for(display_path), measures.get(display_path));
-    return match supporting_line.evaluate(&fields) {
+    return match supporting_line.evaluate_at(&fields, index_in_library) {
         Some(text) => {
             let trimmed: String = text.trim().to_string();
             if trimmed.is_empty() {
@@ -260,7 +261,12 @@ fn row_for(
     return TrackRowModel {
         index_in_library: row.index_in_library,
         title: track_title_for(display_path),
-        supporting_line: supporting_line_for(display_path, measures, supporting_line),
+        supporting_line: supporting_line_for(
+            display_path,
+            row.index_in_library,
+            measures,
+            supporting_line,
+        ),
         is_current: current_index == Some(row.index_in_library),
     };
 }

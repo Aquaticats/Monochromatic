@@ -8,7 +8,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { publishStageCount, } from './constants.ts';
+import {
+  publishStageCount,
+  sourcePackageTarget,
+} from './constants.ts';
 import {
   type CrateRegistry,
   loadCrateRegistry,
@@ -266,7 +269,7 @@ await describe({
             const plan = await planOf({ publishing: everyCrate });
             expect(plan.publishStages).toHaveLength(publishStageCount);
             expect(stagesOf(plan).flat().toSorted()).toEqual([...registry.keys()].toSorted());
-            // Every crate that ships a binary gets one build per target and one release.
+            // Every crate with a release gets one build per target, one for its source package, and one release.
             const shipping = [...registry].filter(function ships([, entry]) {
               return entry.publishSettings.githubRelease !== undefined;
             });
@@ -277,7 +280,8 @@ await describe({
             }));
             expect(plan.builds).toHaveLength(shipping.reduce(
               function count(total, [, entry]) {
-                return total + (entry.publishSettings.githubRelease?.builds.length ?? 0);
+                const release = entry.publishSettings.githubRelease;
+                return total + (release?.builds.length ?? 0) + (release?.sourcePackage === true ? 1 : 0);
               },
               0,
             ));
@@ -403,6 +407,57 @@ await describe({
             expect(chromapm?.notes).toBe('chromapm v0.4.0-alpha.1, from the monochromatic-chromapm crate. Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only. Linux (x86_64 and aarch64, gnu and static musl) and macOS arm64. Verify an archive with sha256sum --check against the checksums file or with gh attestation verify.');
             expect(wayland?.title).toBe('nested-wayland-session v0.8.0');
             expect(wayland?.notes).toBe('monochromatic-nested-wayland-session v0.8.0. crates.io: https://crates.io/crates/monochromatic-nested-wayland-session/0.8.0. Linux only (x86_64 and aarch64 gnu). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify.');
+          },
+        }),
+        it({
+          name: 'plans the alpha of a library as one source package, which its release holds alone, and compiles nothing',
+          fn: async () => {
+            const crate = 'monochromatic-desktop-notification';
+            const version = '0.1.0-alpha.1';
+            const plan = await planOf({ publishing: { [crate]: version } });
+            expect(plan.tests).toEqual([]);
+            expect(plan.alphaPublishes.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual([crate]);
+            expect(plan.builds).toHaveLength(1);
+            const [build] = plan.builds;
+            expect(build?.sourcePackage).toBe(true);
+            expect(build?.bins).toEqual([]);
+            expect(build?.target).toBe(sourcePackageTarget);
+            // Cargo names the package and the folder in it, so the program that copies it can only find it by these.
+            expect(build?.stage).toBe(`${crate}-${version}`);
+            expect(build?.archive).toBe(`${crate}-${version}.crate`);
+            const [release] = plan.alphaReleases;
+            expect(release?.tag).toBe(`${crate}-v${version}`);
+            expect(release?.title).toBe(`${crate} v${version}`);
+            expect(release?.archives).toEqual([`${crate}-${version}.crate`]);
+            expect(release?.notes).toContain('Not published to crates.io');
+            expect(release?.notes).toContain('name its folder as a path dependency');
+          },
+        }),
+        it({
+          name: 'says of no program how to take a source package, and packs none for it',
+          fn: async () => {
+            const plan = await planOf({ publishing: { 'monochromatic-chromapm': '0.4.0-alpha.1' } });
+            expect(plan.alphaReleases[0]?.notes).not.toContain('source package');
+            expect(plan.builds.some(function packsSource({ sourcePackage }) {
+              return sourcePackage;
+            })).toBe(false);
+          },
+        }),
+        it({
+          name: 'tells a release whether its version goes to crates.io, where the release is made only from the source crates.io holds',
+          fn: async () => {
+            const plan = await planOf({
+              publishing: {
+                'monochromatic-chromapm': '0.4.0-alpha.1',
+                'monochromatic-nested-wayland-session': '0.8.0',
+              },
+            });
+            const [chromapm] = plan.alphaReleases;
+            const [wayland] = plan.releases;
+            expect(chromapm?.toCratesIo).toBe(false);
+            expect(wayland?.toCratesIo).toBe(true);
           },
         }),
         it({
@@ -645,6 +700,7 @@ await describe({
             expect([...crateDependencies(registry).get('monochromatic-file-enforcer-cli') ?? []].toSorted()).toEqual([
               'monochromatic-browserslist',
               'monochromatic-dependency-catalog',
+              'monochromatic-desktop-notification',
               'monochromatic-file-enforcer',
               'monochromatic-jsonc-edit',
               'monochromatic-xml-edit',

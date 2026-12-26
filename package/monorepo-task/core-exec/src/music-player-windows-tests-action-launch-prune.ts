@@ -28,6 +28,66 @@ const APP_FOLDER = join(
 );
 
 /**
+ The names Cargo gives what it builds from the crates of this repository that the player uses.
+ */
+const OWN_ARTIFACT_PATTERNS: readonly string[] = [
+  'music_player-*',
+  'libmusic_player-*',
+  'music-player-*',
+  'music-player.*',
+  'monochromatic_trash_and_put_back-*',
+  'libmonochromatic_trash_and_put_back-*',
+  'monochromatic-trash-and-put-back-*',
+  'paired_text-*',
+  'paired-text-*',
+  'libpaired_text-*',
+  'search_core-*',
+  'libsearch_core-*',
+  'search-core-*',
+  'truepeak_core-*',
+  'libtruepeak_core-*',
+  'truepeak-core-*',
+  'monochromatic_file_read_ahead-*',
+  'libmonochromatic_file_read_ahead-*',
+  'monochromatic-file-read-ahead-*',
+  'monochromatic_sound_engine-*',
+  'libmonochromatic_sound_engine-*',
+  'monochromatic-sound-engine-*',
+  'monochromatic_debounced_folder_watch-*',
+  'libmonochromatic_debounced_folder_watch-*',
+  'monochromatic-debounced-folder-watch-*',
+  'monochromatic_drive_answer-*',
+  'libmonochromatic_drive_answer-*',
+  'monochromatic-drive-answer-*',
+  'monochromatic_desktop_notification-*',
+  'libmonochromatic_desktop_notification-*',
+  'monochromatic-desktop-notification-*',
+];
+
+/**
+ The words with which `find` takes an entry that has any of these names.
+ */
+const OWN_ARTIFACT_NAME_TESTS: readonly string[] = [
+  '(',
+  ...OWN_ARTIFACT_PATTERNS.flatMap(function nameTest(
+    pattern: string,
+    at: number,
+  ): readonly string[] {
+    return at === 0
+      ? [
+        '-name',
+        pattern,
+      ]
+      : [
+        '-o',
+        '-name',
+        pattern,
+      ];
+  },),
+  ')',
+];
+
+/**
  The byte an ANSI escape sequence starts with, which `grep --fixed-strings $'\x1b'` looks for.
  */
 const ESCAPE_BYTE = 0x1B;
@@ -167,77 +227,44 @@ export async function pruneWindowsTarget(): Promise<void> {
     ],
     cwd: APP_FOLDER,
   },);
-  await Promise.all([
-    'music_player-*',
-    'libmusic_player-*',
-    'music-player-*',
-    'music-player.*',
-    'monochromatic_trash_and_put_back-*',
-    'libmonochromatic_trash_and_put_back-*',
-    'monochromatic-trash-and-put-back-*',
-    'paired_text-*',
-    'paired-text-*',
-    'libpaired_text-*',
-    'search_core-*',
-    'libsearch_core-*',
-    'search-core-*',
-    'truepeak_core-*',
-    'libtruepeak_core-*',
-    'truepeak-core-*',
-    'monochromatic_file_read_ahead-*',
-    'libmonochromatic_file_read_ahead-*',
-    'monochromatic-file-read-ahead-*',
-    'monochromatic_debounced_folder_watch-*',
-    'libmonochromatic_debounced_folder_watch-*',
-    'monochromatic-debounced-folder-watch-*',
-    'monochromatic_drive_answer-*',
-    'libmonochromatic_drive_answer-*',
-    'monochromatic-drive-answer-*',
-    'monochromatic_desktop_notification-*',
-    'libmonochromatic_desktop_notification-*',
-    'monochromatic-desktop-notification-*',
-  ].flatMap(function stepsOf(pattern: string,): readonly Promise<void>[] {
-    return [
-      runProgramOrEnd({
-        file: 'find',
-        args: [
-          'target',
-          '-type',
-          'f',
-          '-path',
-          '*/deps/*',
-          '-name',
-          pattern,
-          '-delete',
-        ],
-        cwd: APP_FOLDER,
-      },),
-      runProgramOrEnd({
-        file: 'find',
-        args: [
-          'target',
-          '-type',
-          'd',
-          '(',
-          '-path',
-          '*/.fingerprint/*',
-          '-o',
-          '-path',
-          '*/build/*',
-          ')',
-          '-name',
-          pattern,
-          '-prune',
-          '-exec',
-          'rm',
-          '-rf',
-          '{}',
-          '+',
-        ],
-        cwd: APP_FOLDER,
-      },),
-    ];
-  },),);
+  // One search after the other, each for every name at once: a search that walks the tree while another one deletes from
+  // it meets folders that are gone, says so and ends with an error.
+  await runProgramOrEnd({
+    file: 'find',
+    args: [
+      'target',
+      '-type',
+      'f',
+      '-path',
+      '*/deps/*',
+      ...OWN_ARTIFACT_NAME_TESTS,
+      '-delete',
+    ],
+    cwd: APP_FOLDER,
+  },);
+  await runProgramOrEnd({
+    file: 'find',
+    args: [
+      'target',
+      '-type',
+      'd',
+      '(',
+      '-path',
+      '*/.fingerprint/*',
+      '-o',
+      '-path',
+      '*/build/*',
+      ')',
+      ...OWN_ARTIFACT_NAME_TESTS,
+      '-prune',
+      '-exec',
+      'rm',
+      '-rf',
+      '{}',
+      '+',
+    ],
+    cwd: APP_FOLDER,
+  },);
   await runProgram({
     file: 'du',
     args: [

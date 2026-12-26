@@ -15,10 +15,12 @@ import {
   map,
   multiple,
   optional,
+  withDefault,
 } from '@optique/core/modifiers';
 import {
   argument,
   command,
+  flag,
   option,
 } from '@optique/core/primitives';
 import {
@@ -38,6 +40,7 @@ import type {
   MvmArgs,
   SubcommandParser,
 } from './index-parsers.ts';
+import { noRunReportOption, } from './index-parsers-run-options.ts';
 
 /**
  TODO: deprecate Optique
@@ -108,7 +111,7 @@ const needsVmOption = multiple(
     ),
     {
       description:
-        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
+        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, graphics-card, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
     },
   ),
 );
@@ -131,7 +134,7 @@ const pullOption = multiple(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--prefix LETTERS] [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
+ Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
  run a command line on a fresh machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
@@ -144,17 +147,27 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'NAME', },),
           {
             description:
-              message`Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
+              message`Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) and the machine's words (unless --prefix also names them): the machine takes the words of --name cut to each place's limit with random digits, and a name too long for a place is shortened there from whole words and a digest of the full name, with one line saying the name it is kept under; omitted derives a stable name from the worktree's folder or branch words and canonical path`,
+          },
+        ),
+      ),
+      locationOption: optional(
+        option(
+          '--location',
+          string({ metavar: 'REGIONS', },),
+          {
+            description:
+              message`Regions the aws backend's run-commit machine may be made in, separated by commas; omitted searches every enabled region`,
           },
         ),
       ),
       prefixOption: optional(
         option(
           '--prefix',
-          string({ metavar: 'LETTERS', },),
+          string({ metavar: 'WORDS', },),
           {
             description:
-              message`Two lowercase letters prefixed to the worktree-derived template name and the ephemeral machine name, such as a round's qd- prefix`,
+              message`Words naming the ephemeral machine, and the derived template when --name is absent, such as fix-lint; it wins the machine's words over --name, a round's two letters such as qd still work, and omitted uses --name's words or the worktree's folder or branch words; words with no letter or digit are refused`,
           },
         ),
       ),
@@ -163,6 +176,7 @@ export const runCommitCmd: SubcommandParser = command(
       vcpus: vcpusOption,
       memory: memoryOption,
       pull: pullOption,
+      noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
     },),
     function toRunCommitArgs(v,): MvmArgs {
@@ -171,10 +185,12 @@ export const runCommitCmd: SubcommandParser = command(
         words: v.args,
         needs: v.needs,
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
+        ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
+        ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         pull: v.pull,
       };
     },

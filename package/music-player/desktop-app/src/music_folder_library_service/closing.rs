@@ -17,7 +17,10 @@ use std::time::{
 /// Closing the handle and waiting for its worker.
 impl MusicFolderLibrary {
     /// Say through `reached` when everything sent so far is written.
-    pub(crate) fn say_when_written(&self, reached: std::sync::mpsc::Sender<()>) -> std::io::Result<()> {
+    pub(crate) fn say_when_written(
+        &self,
+        reached: std::sync::mpsc::Sender<()>,
+    ) -> std::io::Result<()> {
         return self.send(super::worker::Request::Barrier {
             reached,
         });
@@ -38,6 +41,13 @@ impl MusicFolderLibrary {
         if self.served.recv_timeout(wait) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
             self.say_left_running(wait);
         }
+    }
+
+    /// For a measurement:
+    /// the shared cell that names the request the worker handles now.
+    #[cfg(test)]
+    pub(crate) fn work_slot_in_a_test(&self) -> std::sync::Arc<std::sync::Mutex<&'static str>> {
+        return std::sync::Arc::clone(&self.current_work);
     }
 
     /// Log that the worker is left running,

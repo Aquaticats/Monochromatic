@@ -21,10 +21,10 @@ import {
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { downloadLockedToolArchive, } from './locked-tool-archive-download.ts';
 import { unzipProgram, } from './repo-tools-setup-without-tar.ts';
 import {
   checkSha256,
-  download,
   fetchReleaseArchive,
 } from './repo-tools-setup-release-archive.ts';
 
@@ -57,6 +57,7 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'dylint-link',
   'slint-viewer',
   'nextest',
+  'cargo-fuzz',
   'caddy',
   'pagefind',
   'agent-browser',
@@ -387,9 +388,11 @@ export async function fetchLockedArchive(
       return url.endsWith(extension,);
     },) ?? '.tar.gz'}`,
   );
-  await download({
+  await downloadLockedToolArchive({
+    tool,
     url,
     output: archive,
+    sha256: sum,
   },);
   await checkSha256({
     lines: [`${sum}  ${archive}`,],

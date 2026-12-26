@@ -4,8 +4,8 @@
  A new worktree takes the checkout's ignored `dist` files and `.bin` shims, so a command whose
  manifest names a bundled program runs code older than the source beside it without a word. Every
  command must therefore be one of: a manifest `bin` naming TypeScript source; a built copy under
- `dist/` that carries the start-time stale-copy guard the shared Node build adds; or one of the
- committed Claude Code plugin bundles, whose own CI step builds and compares them with their commit.
+ `dist/` that carries the start-time stale-copy guard the shared Node build adds; or a committed bundle
+ under `bundle/node/`, whose CI step builds and compares it with its commit.
  Every command whose package the pnpr registry publishes must also name a built file in
  `publishConfig.bin` (or its unchanged built `bin`), never TypeScript source or a launcher.
 
@@ -56,14 +56,10 @@ const LAUNCHER_MARKER = 'monochromatic:the-command-runs-the-source-beside-it';
 const STALE_BUILT_COPY_MARKER = 'monochromatic:the-command-names-a-stale-built-copy';
 
 /**
- Prefix of the Claude Code plugin packages whose committed bundles Claude Code caches without dependencies.
+ Folder inside a workspace package holding a committed bundle the plugin-bundles push check builds and compares with its
+ commit.
  */
-const PLUGIN_PACKAGE_PREFIX = 'package/claude-code-plugin/';
-
-/**
- Folder inside a Claude Code plugin package holding its committed bundle.
- */
-const PLUGIN_BUNDLE_FOLDER = 'bundle/node/';
+const COMMITTED_BUNDLE_FOLDER = 'bundle/node/';
 
 /**
  Folder node builds write their command files into.
@@ -222,7 +218,7 @@ async function recordedDroppedCommands(): Promise<ReadonlyMap<string, ReadonlySe
  */
 type CommandJudgment =
   | {
-    readonly kind: 'source' | 'staleGuard' | 'pluginBundle';
+    readonly kind: 'source' | 'staleGuard' | 'committedBundle';
   }
     | {
       readonly kind: 'fault';
@@ -478,7 +474,7 @@ function faultOf({ command, }: { readonly command: WorkspaceCommand; }): string 
 }
 
 /**
- Judges whether one command runs its source, a guarded built copy, a committed plugin bundle or an unguarded bundled program.
+ Judges whether one command runs its source, a guarded built copy, a committed bundle or an unguarded bundled program.
 
  @param command - workspace command to judge
 
@@ -502,10 +498,8 @@ async function judgeCommand(command: WorkspaceCommand,): Promise<CommandJudgment
       };
     }
   }
-  if (command.packageFolder.startsWith(PLUGIN_PACKAGE_PREFIX,)
-    && command.targetRelative.startsWith(PLUGIN_BUNDLE_FOLDER,)) {
-    return { kind: 'pluginBundle', };
-  }
+  if (command.targetRelative.startsWith(COMMITTED_BUNDLE_FOLDER,))
+    return { kind: 'committedBundle', };
   if (command.targetRelative.startsWith(BUILT_COMMAND_FOLDER,)) {
     try {
       /**
@@ -646,7 +640,7 @@ await describe({
   name: 'every command of the repository',
   children: [
     it({
-      name: 'runs its source, a guarded built copy or a committed plugin bundle',
+      name: 'runs its source, a guarded built copy or a committed bundle',
       timeout: 60_000,
       fn: async () => {
         /**
@@ -691,9 +685,9 @@ await describe({
          */
         let sawStaleGuard = false;
         /**
-         Whether at least one command ran a committed plugin bundle.
+         Whether at least one command ran a committed bundle.
          */
-        let sawPluginBundle = false;
+        let sawCommittedBundle = false;
         /**
          Whether at least one published command exposes a built file.
          */
@@ -706,7 +700,7 @@ await describe({
           else if (checkout.kind === 'staleGuard')
             sawStaleGuard = true;
           else
-            sawPluginBundle = true;
+            sawCommittedBundle = true;
           if (published.kind === 'fault')
             publishedFaults.push(published.fault,);
           else if (published.kind === 'built')
@@ -716,7 +710,7 @@ await describe({
         expect(publishedFaults,).toEqual([],);
         expect(sawSource,).toBe(true,);
         expect(sawStaleGuard,).toBe(true,);
-        expect(sawPluginBundle,).toBe(true,);
+        expect(sawCommittedBundle,).toBe(true,);
         expect(sawPublishedBuilt,).toBe(true,);
         /**
          Launcher that core-exec's own build wrote for the `task-command` shim an older install names.

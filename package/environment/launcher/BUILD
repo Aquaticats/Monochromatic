@@ -1,6 +1,7 @@
 # Pants task definitions for this package.
 
-files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
+files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!bundle/**"])
+files(name="bundle", sources=["bundle/**"])
 files(name="build_outputs", sources=["dist/**"])
 
 # task //package/environment/launcher:build
@@ -907,6 +908,7 @@ adhoc_tool(
         "//:sandbox_root_inputs",
         "//:sandbox_tools_without_built_config_oxlint",
         "//:workspace_sources_package_environment_launcher",
+        ":bundle",
     ],
     workdir=".",
     cache_scope="success",
@@ -1585,7 +1587,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":build",
         "//:workspace_sources_package_environment_launcher",
     ],
     workdir=".",
@@ -1593,6 +1595,7 @@ adhoc_tool(
     cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "bundle/**",
         "LICENSES/**",
         "README.md",
         "package.json",
@@ -1764,6 +1767,7 @@ adhoc_tool(
     cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "bundle/**",
         "LICENSES/**",
         "README.md",
         "package.json",
@@ -1915,6 +1919,7 @@ adhoc_tool(
     cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "bundle/**",
         "LICENSES/**",
         "README.md",
         "package.json",

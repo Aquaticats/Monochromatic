@@ -96,15 +96,16 @@ use sound_output_recovery::LentRing;
 
 /// The underrun counters.
 /// What:
-///     `AudioMeter` counts short buffers.
+///     `AudioMeter` counts short buffers,
+///     from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///     The callback is where they happen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioMeter } from "./audio_meter";
+/// import { AudioMeter } from "monochromatic-sound-engine";
 /// ```
-use crate::audio_meter::AudioMeter;
+use monochromatic_sound_engine::AudioMeter;
 
 /// The sample size and how much one call fills.
 use super::{
@@ -423,7 +424,8 @@ pub(super) fn process_stream_buffer(
                     // const playing = Atomics.load(playingFlag, 0) !== 0;
                     // ```
                     // Silent too while it is in doubt whether the output was pulled out.
-                    let playing = pd.playing.load(Ordering::Relaxed) && !pd.watched.held.load(Ordering::Acquire);
+                    let playing = pd.playing.load(Ordering::Relaxed)
+                        && !pd.watched.held.load(Ordering::Acquire);
 
                     // What:     `let got = if playing { pd.consumer.pop_slice(&mut pd.scratch[..want]) } else { 0 };`.
                     //           When playing, pop up to `want` samples from the

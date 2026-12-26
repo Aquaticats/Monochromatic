@@ -20,6 +20,22 @@
 //! await settleInterruptedMerges({ identity }); // throws the stop
 //! ```
 
+/// Making a saved merge again on a target that moved.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::make_saved_merges_again;
+/// Where the saved merges of this worktree are.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::WhereTheSavedMergesAre;
+/// The notices of saved merges that were not made again.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::tell_the_notices;
+/// The sweep of the worktrees whose branches a merge landed.
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::{
+    LandedWindow,
+    after_a_merge,
+    window,
+};
+/// The options that select this repository for a command run elsewhere.
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_identity;
+/// How version corrections are staged into a private index.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_stage_corrections::stage_corrections_in_the_private_index;
 /// A conflicting merge beside staged files that a dead process left part way.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_left_by_a_dead_process::{
     a_stopped_merge_waits,
@@ -235,8 +251,18 @@ fn settle_merges(
     environment: &[(OsString, OsString)],
     git_dir: &Path,
     common_dir: &Path,
+    identity: &WorktreeIdentity,
     out: &mut dyn Write,
+    moving_or_publishing: bool,
 ) -> Result<(), RecoveryError> {
+    // What: a saved merge of this branch that another command could not make again is said here, once.
+    // Why:  the person whose branch it is learns it from their own next command (issue 7290).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tellTheNotices(git, worktreeRoot, commonDir, out);
+    // ```
+    tell_the_notices(context, worktree_root, common_dir, out);
     // A conflicting merge a dead process made beside staged files is finished first: its index must be in place before
     //  any command reads it. A failure leaves it for a later command and stops nothing.
     if a_stopped_merge_waits(git_dir)
@@ -258,9 +284,45 @@ fn settle_merges(
         common_dir: common_dir.to_path_buf(),
         git_dir: git_dir.to_path_buf(),
     };
+    // What: the commit this worktree names before anything lands, for the sweep of landed worktrees.
+    // Why:  a merge made again lands branches as a typed merge does, and their worktrees are swept the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const landedWindow = window(sweepContext, identity);
+    // ```
+    let sweep_context: GitContext = GitContext {
+        global_prefix: Vec::new(),
+        common_dir: None,
+        ..context.clone()
+    };
+    let landed_window: Option<(GitContext, LandedWindow)> = window(sweep_context, identity);
+    // What: a saved merge whose target moved is made again before recovery reads its record.
+    // Why:  recovery would otherwise end that record for the moved target.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const madeAgain = makeSavedMergesAgain(where, out);
+    // ```
+    let made_again: bool = make_saved_merges_again(
+        &WhereTheSavedMergesAre {
+            git: context,
+            root: worktree_root,
+            git_dir,
+            common_dir,
+            repository: of_identity(identity).as_slice(),
+            environment,
+            write_corrections: &stage_corrections_in_the_private_index,
+            say_wait_each_command: moving_or_publishing,
+        },
+        out,
+    );
     // The notices of what recovery did go to the command's standard error, so a person who ran a read-only command
     //  learns that it finished a merge (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`, finding 1).
     let outcomes = recover_interrupted_merges(&place, git_dir, out)?;
+    if made_again && let Some((swept_context, before)) = landed_window.as_ref() {
+        let _swept = after_a_merge(swept_context, identity, before, 0);
+    }
     if !outcomes.is_empty() {
         debug(
             "startupGate",
@@ -319,6 +381,119 @@ pub fn recover_for_command_with_home(
     environment: &[(OsString, OsString)],
     home: Option<&Path>,
 ) -> Gate {
+    return recover_for_command_with_home_and_word(
+        context,
+        identity,
+        environment,
+        home,
+        None,
+        None,
+    );
+}
+
+/// What:
+///  The startup step for a command whose subcommand word is known.
+/// Why:
+///  A command that moves or publishes the branch says a waiting saved merge's line at every run,
+///  while other commands say it once for each cause.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recoverForCommandForWord({ context, identity, environment, word });
+/// ```
+pub(crate) fn recover_for_command_for_word(
+    context: &GitContext,
+    identity: &WorktreeIdentity,
+    environment: &[(OsString, OsString)],
+    word: &[u8],
+    region: &[OsString],
+) -> Gate {
+    let home: Option<PathBuf> = environment_home(environment);
+    return recover_for_command_with_home_and_word(
+        context,
+        identity,
+        environment,
+        home.as_deref(),
+        Some(word),
+        Some(region),
+    );
+}
+
+/// What:
+///  Whether a command asks for help and so moves nothing,
+///  read through the option readers the package already has.
+/// Why:
+///  A help request prints a page and exits without touching a branch,
+///  so it does not wait for a saved merge and says no waiting line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asksForHelp = (word, region) => word === 'help' || (word === 'merge' && runsNoMerge(region)) || parseErr(word, region) === 'help-requested';
+/// ```
+pub(crate) fn asks_for_help(
+    word: &[u8],
+    region: &[OsString],
+) -> bool {
+    return match word {
+        b"help" => true,
+        b"merge" => region.first().is_some_and(|first| {
+            return matches!(first.as_encoded_bytes(), b"--help" | b"-h");
+        }),
+        b"commit" => crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::parse_commit_region(region, &[])
+            .err()
+            .is_some_and(|error| return error.kind == crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind::HelpRequested),
+        b"push" => crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::parse_push_region(region, &[])
+            .err()
+            .is_some_and(|error| return error.kind == crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind::HelpRequested),
+        b"pull" => crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option::parse_options(
+            region,
+            crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_fetch::PULL_TABLE,
+            crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::DEFAULT_MODE,
+            &[],
+        )
+        .err()
+        .is_some_and(|error| return error.kind == crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind::HelpRequested),
+        _ => false,
+    };
+}
+
+/// What:
+///  Whether a subcommand moves or publishes the branch,
+///  so a waiting saved merge is named at every run.
+/// Why:
+///  Those commands are the ones whose person or session needs the line each time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const movesOrPublishes = (word) => ['commit','merge','pull','push'].includes(word);
+/// ```
+pub(crate) fn moves_or_publishes_a_branch(word: Option<&[u8]>) -> bool {
+    return matches!(word, Some(b"commit" | b"merge" | b"pull" | b"push"));
+}
+
+/// What:
+///  The startup step with the home and the command word the caller knows.
+/// Why:
+///  The wait line's repetition depends on the word,
+///  and the home is a test's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recoverForCommandWithHomeAndWord({ context, identity, environment, home, word });
+/// ```
+fn recover_for_command_with_home_and_word(
+    context: &GitContext,
+    identity: &WorktreeIdentity,
+    environment: &[(OsString, OsString)],
+    home: Option<&Path>,
+    word: Option<&[u8]>,
+    region: Option<&[OsString]>,
+) -> Gate {
+    if let (Some(command_word), Some(command_region)) = (word, region)
+        && asks_for_help(command_word, command_region)
+    {
+        return Gate::Clear;
+    }
     let Some((git_dir, common_dir, worktree_root)) = worktree_directories(identity) else {
         return Gate::Clear;
     };
@@ -339,7 +514,9 @@ pub fn recover_for_command_with_home(
         environment,
         git_dir,
         common_dir,
+        identity,
         &mut std::io::stderr(),
+        moves_or_publishes_a_branch(word),
     ) {
         return stopped(&error);
     }

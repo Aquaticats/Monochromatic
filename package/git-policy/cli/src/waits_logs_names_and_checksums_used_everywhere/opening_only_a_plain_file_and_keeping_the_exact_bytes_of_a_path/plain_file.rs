@@ -260,6 +260,8 @@ fn read_bounded(
 ) -> std::io::Result<Vec<u8>> {
     let mut bytes: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(&mut std::io::Read::take(&file, limit + 1), &mut bytes)?;
+    #[cfg(test)]
+    note_bytes_read(bytes.len());
     if bytes.len() as u64 > limit {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
@@ -285,6 +287,99 @@ pub fn read_plain_file(
     limit: u64,
 ) -> std::io::Result<Vec<u8>> {
     return read_plain_file_with(path, limit, Links::NotFollowed);
+}
+
+/// How many bytes one read that stops at the first line takes from the file at once.
+/// Why:
+///  A reflog line is a few hundred bytes,
+/// so one chunk holds the line and a caller reads no more of a multi-megabyte file
+///  than that chunk,
+///  while the chunk keeps the number of read calls small when a sweep reads many branches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIRST_LINE_READ_CHUNK = 4096;
+/// ```
+const FIRST_LINE_READ_CHUNK: usize = 4096;
+
+/// What:
+///  The bytes of the plain file at `path` through its first line break,
+///  opened without blocking and without following a link,
+///  refused when it is anything else or its first line is larger than `limit`.
+/// Why:
+///  A caller that reads only a reflog's oldest entry,
+///  such as the question of what a branch was made from,
+///  needs no byte after the first line break,
+///  and a reflog grows with every move of its branch while its first line stays put.
+///  The limit bounds the first line alone,
+///  so a file past it is still read when its first line is short.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readPlainFileFirstLine(path: string, limit: number): Buffer; // throws
+/// ```
+pub(crate) fn read_plain_file_first_line(
+    path: &Path,
+    limit: u64,
+) -> std::io::Result<Vec<u8>> {
+    #[cfg(test)]
+    note_a_read(path);
+    let mut file: std::fs::File = opened_plain(path, Links::NotFollowed)?;
+    return read_first_line_bounded(&mut file, limit);
+}
+
+/// What:
+///  Read chunks from `file` until its first line break or the end,
+///  and refuse it when the bytes through that break are more than `limit`.
+/// Why:
+///  One loop holds both bounds:
+///  the first line is kept whole,
+///  and no byte past its break is added to the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readFirstLineBounded(file: File, limit: number): Buffer {
+///   let bytes = Buffer.alloc(0);
+///   while (true) {
+///     const chunk = file.read(FIRST_LINE_READ_CHUNK);
+///     if (chunk.length === 0) return bytes;
+///     const at = chunk.indexOf(0x0a);
+///     const taken = at === -1 ? chunk.length : at + 1;
+///     if (bytes.length + taken > limit) throw new Error('it is larger than this command reads');
+///     bytes = Buffer.concat([bytes, chunk.subarray(0, taken)]);
+///     if (at !== -1) return bytes;
+///   }
+/// }
+/// ```
+fn read_first_line_bounded(
+    file: &mut std::fs::File,
+    limit: u64,
+) -> std::io::Result<Vec<u8>> {
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut chunk: [u8; FIRST_LINE_READ_CHUNK] = [0_u8; FIRST_LINE_READ_CHUNK];
+    loop {
+        let count: usize = std::io::Read::read(file, &mut chunk)?;
+        if count == 0 {
+            return Ok(bytes);
+        }
+        #[cfg(test)]
+        note_bytes_read(count);
+        let line_end: Option<usize> = chunk[..count].iter().position(|byte| return *byte == b'\n');
+        let taken: usize = match line_end {
+            Some(at) => at + 1,
+            None => count,
+        };
+        if bytes.len() as u64 + taken as u64 > limit {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "it is larger than this command reads",
+            ));
+        }
+        bytes.extend_from_slice(&chunk[..taken]);
+        if line_end.is_some() {
+            return Ok(bytes);
+        }
+    }
 }
 
 /// What:
@@ -422,6 +517,40 @@ pub fn write_plain_file(
     return file.write_all(bytes);
 }
 
+/// What:
+///  Open the plain file at `path` for reading and writing without changing a byte of it,
+///  created empty when it is not there,
+///  without blocking and without following a link,
+///  and refused when the name holds anything else.
+///  `std::io::Result<std::fs::File>` is the open file or the reason there is none.
+/// Why:
+///  A process takes a hold on such a file (an exclusive `flock`),
+///  and some file systems give that hold only on a file opened for writing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file = openPlainFileToHold(path); // throws when the name holds a link, a pipe, a device or a directory
+/// ```
+pub(crate) fn open_plain_file_to_hold(path: &Path) -> std::io::Result<std::fs::File> {
+    // What: `OpenOptions` is the builder of an open; `?` returns the error to the caller at once.
+    //       No `.truncate(true)`, so what the file holds stays.
+    //       `custom_flags` adds the Linux flags: do not block, close in child programs, do not follow a link.
+    // Why:  See the function's own comment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = await open(path, O_RDWR | O_CREAT | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+    // ```
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC | libc::O_NOFOLLOW)
+        .open(path)?;
+    return require_plain(file);
+}
+
 // What: The plain files this thread has read, and the writer that records them.
 // Why:  A control says how many files a step opens, which is the cost that a machine under I/O pressure makes a person wait
 //       for; a step that reads a queue of thousands of records to use one of them shows here
@@ -433,6 +562,50 @@ thread_local! {
     static READS: std::cell::RefCell<Vec<std::path::PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
+// What:
+//  The bytes the reads on this thread took since the last control took them.
+// Why:
+//  A control that says a read stops at a reflog's first line counts bytes rather than time,
+//  and the count must not grow with the rest of the file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const BYTES_READ = 0;
+// ```
+#[cfg(test)]
+thread_local! {
+    /// The bytes read on this thread since the last control took them.
+    static BYTES_READ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Counts bytes this thread's plain-file reads returned from the operating system.
+/// Why:
+///  Every bounded read records the bytes it took,
+///  including the bytes one chunk holds past a first line break.
+#[cfg(test)]
+fn note_bytes_read(count: usize) {
+    BYTES_READ.with(|bytes| {
+        bytes.set(bytes.get() + count as u64);
+    });
+}
+
+/// What:
+///  The bytes this thread's plain-file reads took since the last call,
+///  taken and forgotten.
+/// Why:
+///  A control asks how much a step it is about to run read,
+///  so the count starts empty at the question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const bytes = takeBytesRead();
+/// ```
+#[cfg(test)]
+pub(crate) fn take_bytes_read() -> u64 {
+    return BYTES_READ.with(|bytes| {
+        return bytes.replace(0);
+    });
+}
 /// Records one read of the thread's own list,
 /// which the controls read.
 #[cfg(test)]
@@ -458,6 +631,75 @@ pub(crate) fn take_reads() -> Vec<std::path::PathBuf> {
     return READS.with(|reads| {
         return std::mem::take(&mut *reads.borrow_mut());
     });
+}
+
+/// How many bytes one read of a plain copy takes.
+///  The index of this repository held about four megabytes on 2026-12-25,
+///  so its copy takes a handful of reads,
+///  and a larger file takes no more memory than one piece.
+const COPY_CHUNK_BYTES: usize = 1 << 20;
+
+/// What:
+///  Copies the file `source` names to `destination` by reading and writing its bytes,
+///  gives the copy the source's permission bits,
+///  and answers the number of bytes written.
+///  A link at the source is followed,
+///  as `std::fs::copy` follows it,
+///  and a link at the destination is refused.
+/// Why:
+///  `std::fs::copy` asks Linux to copy from file to file,
+///  which ZFS answers with a block clone,
+///  and a clone of a file written a moment ago waits until the pool has written that round out.
+///  On 2026-12-25 one round took 323.8 s and held four commits,
+///  whose index was such a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copied = copyFileBytesByReadingAndWriting(source, destination); // throws on failure
+/// ```
+pub(crate) fn copy_file_bytes_by_reading_and_writing(
+    source: &Path,
+    destination: &Path,
+) -> std::io::Result<u64> {
+    let mut input: std::fs::File = opened_plain(source, Links::Followed)?;
+    let metadata: std::fs::Metadata = input.metadata()?;
+    let mut output: std::fs::File = opened_for_writing(destination)?;
+    let copied: u64 = copy_open_bytes_by_reading_and_writing(&mut input, &mut output)?;
+    output.set_permissions(metadata.permissions())?;
+    return Ok(copied);
+}
+
+/// What:
+///  Reads `reader` in pieces until it answers end of file,
+///  writes every piece to `writer`,
+///  and answers the number of bytes written.
+/// Why:
+///  A caller that opened its two files itself,
+///  because their times or their creation matter to it,
+///  copies between those two and not between whatever the names hold by then.
+///  `std::io::copy` between two files is the block clone `copy_file_bytes_by_reading_and_writing` is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let total = 0; for (;;) { const n = reader.read(buffer); if (n === 0) break; writer.write(buffer.subarray(0, n)); total += n; } return total;
+/// ```
+pub(crate) fn copy_open_bytes_by_reading_and_writing(
+    reader: &mut dyn std::io::Read,
+    writer: &mut dyn std::io::Write,
+) -> std::io::Result<u64> {
+    let mut buffer: Vec<u8> = vec![0_u8; COPY_CHUNK_BYTES];
+    let mut copied: u64 = 0;
+    loop {
+        let read: usize = match reader.read(buffer.as_mut_slice()) {
+            Ok(0) => break,
+            Ok(count) => count,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        };
+        writer.write_all(&buffer[..read])?;
+        copied += read as u64;
+    }
+    return Ok(copied);
 }
 
 /// Plain-file controls stay out of the release executable.

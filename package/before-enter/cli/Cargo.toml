@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.13"
 categories = ["command-line-utilities"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/before-enter/cli"
@@ -47,7 +47,7 @@ clap = { workspace = true, features = ["derive"] }
 
 # Posts a rule's warning as a desktop notification, from a process of its own
 # (src/answering_the_shell_and_the_person/desktop_notification.rs).
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0" }
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1" }
 
 # Reads the rule files (`.jsonc`) into the types of src/reading_rule_files/rules_as_written.rs.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
@@ -71,7 +71,10 @@ unicode-width = { workspace = true }
 [dev-dependencies]
 # A private bus with a notification service that records each call, for the tests of a rule's notification
 # (tests/desktop_notification.rs).
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }
+
+# Takes turns of a check and `true` and judges the ratio (tests/how_fast_a_check_is.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 # Real bash, zsh and fish sessions through a pseudo-terminal in the hook tests.
 portable-pty = { workspace = true }

@@ -1,5 +1,5 @@
 /**
- The views a session shoots beyond the playing library: the Settings page, the template editor, the first-run pane,
+ The views a session shoots beyond the playing library: the Settings page, the template editor,
  and the two step sets the session table composes from them and from `./steps.ts`.
 
  Splitting the step builders from the step types keeps each file under the package's own line bound, and the two files
@@ -18,8 +18,10 @@
 import { LONGEST_TRACK_TITLE, } from '../library-spec.data.ts';
 import {
   description,
+  descriptionContaining,
   descriptionPrefix,
   DISMISS_PREFIX,
+  DECK_PAUSE,
   FEEDBACK_EXPIRY_MS,
   LABEL_WAIT_MS,
   MENU_FIRST_ACTION,
@@ -36,6 +38,7 @@ import {
 } from './steps.ts';
 import {
   licensesSteps,
+  permissionsSteps,
   settingsSteps,
 } from './steps-views-pages.ts';
 import {
@@ -47,6 +50,7 @@ import {
 export {
   licensesSteps,
   mediaCardSteps,
+  permissionsSteps,
   settingsSteps,
   templateNoneSteps,
 } from './steps-views-pages.ts';
@@ -86,6 +90,10 @@ export function trashSteps(
     ...seekSteps(),
     {
       does: 'ensurePlaying',
+    },
+    {
+      does: 'scrollListToTop',
+      swipes: 4,
     },
     {
       does: 'longPress',
@@ -129,36 +137,6 @@ export function trashSteps(
 }
 
 /**
- The steps of the first-run pane, which the app shows when it cannot read the device's music: wait for the pane's own
- action, then shoot it.
-
- @returns the steps, in order
-
- @example
- ```ts
- emptySteps();
- ```
- */
-export function emptySteps(): readonly AndroidStep[] {
-  return [
-    { does: 'refusePermissionDialog', },
-    {
-      does: 'waitFor',
-      label: text('Allow access',),
-      timeoutMs: LABEL_WAIT_MS,
-    },
-    {
-      does: 'wait',
-      ms: PANEL_SETTLE_MS,
-    },
-    {
-      does: 'shot',
-      view: 'empty',
-    },
-  ];
-}
-
-/**
  Every view the main device shows: the playing library, its row menu, its folder picker, Search, and Settings.
 
  Nothing else taps the playing row: a second tap on a row that is already playing stops it, and the shot after it would
@@ -178,6 +156,10 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
     ...seekSteps(),
     {
       does: 'ensurePlaying',
+    },
+    {
+      does: 'scrollListToTop',
+      swipes: 4,
     },
     {
       does: 'shot',
@@ -236,6 +218,7 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
     ...searchSteps(),
     ...settingsSteps(),
     ...licensesSteps(),
+    ...permissionsSteps(),
     ...detailsSteps(),
     ...pausedSteps(),
     ...searchNoneSteps(),
@@ -245,6 +228,10 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
     },),
     ...seekSteps(),
     { does: 'ensurePlaying', },
+    {
+      does: 'scrollListToTop',
+      swipes: 4,
+    },
     {
       does: 'shot',
       view: 'wrapped',
@@ -271,8 +258,63 @@ export function playerAndSearchSteps(): readonly AndroidStep[] {
       does: 'ensurePlaying',
     },
     {
+      does: 'scrollListToTop',
+      swipes: 4,
+    },
+    {
       does: 'shot',
       view: 'player',
+    },
+    ...searchSteps(),
+  ];
+}
+
+/**
+ The steps of the phone in landscape, the gallery's short window: its player, the deck opened from the round button,
+ and Search.
+
+ The `player` shot is after the right pane is scrolled to the top, which closes the opened deck to its round button as
+ a scroll beside the deck does; the `deck-opened` view then taps that round button, waits for the deck's Pause control,
+ and shoots the deck standing open.
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ playerSearchAndDeckOpenedSteps();
+ ```
+ */
+export function playerSearchAndDeckOpenedSteps(): readonly AndroidStep[] {
+  return [
+    ...playSteps(),
+    ...seekSteps(),
+    {
+      does: 'ensurePlaying',
+    },
+    {
+      does: 'scrollListToTop',
+      swipes: 4,
+    },
+    {
+      does: 'shot',
+      view: 'player',
+    },
+    {
+      does: 'tap',
+      label: descriptionContaining('Opens the playback controls',),
+    },
+    {
+      does: 'waitFor',
+      label: description(DECK_PAUSE,),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
+      does: 'shot',
+      view: 'deck-opened',
     },
     ...searchSteps(),
   ];

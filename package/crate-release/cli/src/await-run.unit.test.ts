@@ -21,6 +21,10 @@ import {
   recordedRunStillGoing,
 } from './fixture/recorded-run-answers.ts';
 import {
+  githubPrints,
+  runRequestsFrom,
+} from './fixture/github-stand-in.ts';
+import {
   describeDuration,
   expandTemplate,
 } from './publish-results.ts';
@@ -48,6 +52,7 @@ const options: AwaitOptions = {
   userAgent: 'ua',
   maxTimeSeconds: 30,
   shipsReleaseArchives: true,
+  olderVersions: { yanked: false, reason: 'the fixture keeps them' },
 };
 
 /**
@@ -75,6 +80,20 @@ const olderSha = 'a'.repeat(40);
  Version that the commit of the crate holds before the release, which is not the released one.
  */
 const previousVersion = '0.6.0';
+
+/**
+ The listing GitHub answers with, from entries written the way `gh run list` printed them.
+
+ @param entries - the runs
+ @returns the finished call
+ */
+function listingOf(entries: readonly { readonly databaseId: number; readonly headSha: string; readonly createdAt: string }[]): ProgramResult {
+  return answer(JSON.stringify({
+    workflow_runs: entries.map(function restEntry({ databaseId, headSha, createdAt }) {
+      return { id: databaseId, head_sha: headSha, created_at: createdAt };
+    }),
+  }));
+}
 
 /**
  An answer of `gh run view` that reports the given text.
@@ -154,10 +173,10 @@ const happyVersions: ReadonlyMap<string, string> = new Map([
  */
 const happy = {
   release: releasePassedAnswer(),
-  list: answer(JSON.stringify([
+  list: listingOf([
     { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
     { databaseId: 901, headSha: olderSha, createdAt: '2026-10-01T09:00:00Z' },
-  ])),
+  ]),
   publish: publishPassedAnswer(),
   curl: answer('{"version":{"created_at":"2026-11-11T01:30:00+00:00"}}'),
   releaseView: answer(JSON.stringify({
@@ -223,28 +242,25 @@ async function record({
   const sleeps: number[] = [];
   const printed: string[] = [];
   const releaseViews = [...(merged.releaseViews ?? [merged.release])];
+  const aboutRun = runRequestsFrom(function viewOf(runId) {
+    // The publish run is every run this await reads after the release run.
+    if (runId !== options.releaseRunId)
+      return merged.publish;
+    return (releaseViews.length > 1 ? releaseViews.shift() : releaseViews[0]) ?? merged.release;
+  });
   const status = await awaitRelease({
     options: awaitOptions,
     run: async function run(call) {
       calls.push(call);
-      const [first, second] = call.args;
       if (call.program === 'curl')
         return merged.curl;
-      if ((first === 'run') && (second === 'view')) {
-        // The release run is read first, so its answer is the one still left in the queue while the queue holds more.
-        const next = releaseViews.length > 1 ? releaseViews.shift() : releaseViews[0];
-        // The publish run is every run this await reads after the release run.
-        const isReleaseRun = call.args[2] === options.releaseRunId;
-        return isReleaseRun ? (next ?? merged.release) : merged.publish;
-      }
-      if ((first === 'run') && (second === 'list'))
-        return merged.list;
-      if (first === 'api') {
-        if (second?.includes('/contents/') === true)
-          return manifestAnswer({ call, versions: merged.versions });
-        return merged.releaseView;
-      }
-      return merged.releaseView;
+      const about = aboutRun(call);
+      if (about !== undefined)
+        return about;
+      const path = call.args[1] ?? '';
+      if (path.includes('/contents/'))
+        return githubPrints({ call, result: manifestAnswer({ call, versions: merged.versions }) });
+      return githubPrints({ call, result: path.includes('/runs?') ? merged.list : merged.releaseView });
     },
     sleep: async function sleep(milliseconds) {
       sleeps.push(milliseconds);
@@ -270,10 +286,12 @@ await describe({
             expect(result.calls.map(function argsOf(call) {
               return call.args.slice(0, call.args[0] === 'api' ? 2 : 3).join(' ');
             })).toEqual([
-              'run view 500',
-              `run list --workflow=${options.workflow}`,
+              'api repos/{owner}/{repo}/actions/runs/500',
+              'api repos/{owner}/{repo}/actions/runs/500/jobs?per_page=100&page=1',
+              `api repos/{owner}/{repo}/actions/workflows/${options.workflow}/runs?branch=release%2F${options.crateName}-${options.version}&event=workflow_dispatch&per_page=${String(options.runLimit)}`,
               `api repos/{owner}/{repo}/contents/${options.manifestPath}?ref=${publishSha}`,
-              'run view 902',
+              'api repos/{owner}/{repo}/actions/runs/902',
+              'api repos/{owner}/{repo}/actions/runs/902/jobs?per_page=100&page=1',
               '--silent --show-error --max-time',
               `api repos/{owner}/{repo}/releases/tags/${expandTemplate({ template: options.tagTemplate, crateName: options.crateName, version: options.version })}`,
             ]);
@@ -291,19 +309,18 @@ await describe({
           fn: async () => {
             const result = await record();
             expect(result.calls[0]?.args).toEqual([
-              'run',
-              'view',
-              '500',
-              '--json=attempt,createdAt,status,conclusion,jobs,workflowName',
+              'api',
+              'repos/{owner}/{repo}/actions/runs/500',
+              '--include',
             ]);
-            expect(result.calls[1]?.args).toContain('--event=workflow_dispatch');
+            expect(result.calls[2]?.args[1]).toContain('event=workflow_dispatch');
           },
         }),
         it({
           name: 'picks the publish run created since the release run, not an older manual one',
           fn: async () => {
             const result = await record();
-            expect(result.calls[3]?.args.slice(0, 3)).toEqual(['run', 'view', '902']);
+            expect(result.calls[4]?.args[1]).toBe('repos/{owner}/{repo}/actions/runs/902');
             expect(result.sleeps).toEqual([]);
           },
         }),
@@ -314,7 +331,7 @@ await describe({
             const own = { databaseId: 904, headSha: 'd'.repeat(40), createdAt: '2026-11-11T00:56:17Z' };
             const result = await record({
               answers: {
-                list: answer(JSON.stringify([own, unrelated])),
+                list: listingOf([own, unrelated]),
                 versions: new Map([
                   [unrelated.headSha, previousVersion],
                   [own.headSha, options.version],
@@ -327,7 +344,7 @@ await describe({
             expect(result.status).toBe(0);
             expect(result.printed).toContain(`publish run built from ${own.headSha}`);
             expect(result.calls.some(function watchesUnrelated(call) {
-              return call.args.includes(String(unrelated.databaseId));
+              return call.args[1]?.includes(`/runs/${String(unrelated.databaseId)}`) === true;
             })).toBe(false);
           },
         }),
@@ -353,7 +370,7 @@ await describe({
             const own = { databaseId: 904, headSha: 'd'.repeat(40), createdAt: '2026-11-11T00:56:17Z' };
             const result = await record({
               answers: {
-                list: answer(JSON.stringify([own, unreadable])),
+                list: listingOf([own, unreadable]),
                 versions: new Map([[own.headSha, options.version]]),
                 releaseView: answer(JSON.stringify({
                   assets: [{ name: expandTemplate({ template: options.assetTemplates[0] ?? '', crateName: options.crateName, version: options.version }) }],
@@ -369,13 +386,13 @@ await describe({
           fn: async () => {
             const odd = { databaseId: 903, headSha: 'main?x=1', createdAt: '2026-11-11T00:56:00Z' };
             const result = await record({
-              answers: { list: answer(JSON.stringify([odd])) },
+              answers: { list: listingOf([odd]) },
             });
             expect(result.status).toBe(failureExitCode);
             expect(result.printed.at(-1)).toContain(`run ${String(odd.databaseId)}`);
             expect(result.printed.at(-1)).toContain('the commit');
             expect(result.calls.some(function readsManifest(call) {
-              return call.args[0] === 'api';
+              return call.args[1]?.includes('/contents/') === true;
             })).toBe(false);
           },
         }),
@@ -389,7 +406,7 @@ await describe({
             expect(lastResult).toContain(`run 902 (created 2026-11-11T01:00:30Z, commit ${publishSha})`);
             expect(lastResult).toContain(`run 901 (created 2026-10-01T09:00:00Z, commit ${olderSha}) was created before the release run (${releaseCreatedAt})`);
             expect(result.calls.some(function readsPublish(call) {
-              return (call.args[0] === 'run') && (call.args[1] === 'view') && (call.args[2] === '902');
+              return call.args[1]?.includes('/runs/902') === true;
             })).toBe(false);
           },
         }),
@@ -399,7 +416,8 @@ await describe({
             const result = await record({ answers: { releaseViews: [publishPassedAnswer()] } });
             expect(result.status).toBe(failureExitCode);
             expect(result.sleeps).toEqual([]);
-            expect(result.calls).toHaveLength(1);
+            // The run and its jobs, which together say what the run says about itself.
+            expect(result.calls).toHaveLength(2);
             expect(result.printed.join('\n')).toContain('workflow "cargo-publish"');
             expect(result.printed.join('\n')).toContain(`not ${releaseWorkflow}`);
             expect(result.printed.join('\n')).toContain('release.wait takes the run the release command printed after RELEASE STARTED');
@@ -413,7 +431,8 @@ await describe({
             const result = await record({ answers: { releaseViews: [answer(JSON.stringify(recordedRunStillGoing))] } });
             expect(result.status).toBe(failureExitCode);
             expect(result.sleeps).toEqual([]);
-            expect(result.calls).toHaveLength(1);
+            // The run and its jobs, which together say what the run says about itself.
+            expect(result.calls).toHaveLength(2);
             expect(result.printed.join('\n')).toContain('workflow "Test Linux"');
           },
         }),
@@ -428,7 +447,8 @@ await describe({
             );
             expect(result.printed.at(-1)).toContain('RELEASE RUN FAILED: no publish was started');
             expect(result.printed.at(-1)).toContain(`gh run view ${options.releaseRunId} --log-failed`);
-            expect(result.calls).toHaveLength(1);
+            // The run and its jobs, which together say what the run says about itself.
+            expect(result.calls).toHaveLength(2);
           },
         }),
         it({
@@ -462,7 +482,7 @@ await describe({
               `RELEASE RUN NOT FINISHED: The run was still going after ${followBound}, waiting for `,
             )).toBe(true);
             expect(result.calls.some(function isList(call) {
-              return call.args[1] === 'list';
+              return call.args[1]?.includes('/runs?') === true;
             })).toBe(false);
           },
         }),
@@ -472,23 +492,24 @@ await describe({
             let lists = 0;
             const sleeps: number[] = [];
             const printed: string[] = [];
+            const aboutRun = runRequestsFrom(function viewOf(runId) {
+              return runId === options.releaseRunId ? happy.release : happy.publish;
+            });
             const status = await awaitRelease({
               options,
               run: async function run(call) {
                 if (call.program === 'curl')
                   return happy.curl;
-                if ((call.args[0] === 'run') && (call.args[1] === 'view'))
-                  return call.args[2] === options.releaseRunId ? happy.release : happy.publish;
-                if ((call.args[0] === 'run') && (call.args[1] === 'list')) {
+                const about = aboutRun(call);
+                if (about !== undefined)
+                  return about;
+                if (call.args[1]?.includes('/runs?') === true) {
                   lists += 1;
-                  return lists < 3 ? answer('[]') : happy.list;
+                  return githubPrints({ call, result: lists < 3 ? listingOf([]) : happy.list });
                 }
-                if (call.args[0] === 'api') {
-                  if (call.args[1]?.includes('/contents/') === true)
-                    return manifestAnswer({ call, versions: happyVersions });
-                  return happy.releaseView;
-                }
-                return happy.releaseView;
+                if (call.args[1]?.includes('/contents/') === true)
+                  return githubPrints({ call, result: manifestAnswer({ call, versions: happyVersions }) });
+                return githubPrints({ call, result: happy.releaseView });
               },
               sleep: async function sleep(milliseconds) {
                 sleeps.push(milliseconds);
@@ -505,7 +526,7 @@ await describe({
         it({
           name: 'gives up after the last look without sleeping after it, names the bound and the last reason',
           fn: async () => {
-            const result = await record({ answers: { list: answer('[]') } });
+            const result = await record({ answers: { list: listingOf([]) } });
             expect(result.status).toBe(failureExitCode);
             expect(result.sleeps).toEqual([pollSleepMilliseconds, pollSleepMilliseconds]);
             expect(result.printed).toContain(
@@ -513,6 +534,54 @@ await describe({
             );
             expect(result.printed.at(-1)).toContain(`last result: No listed run was created at or after ${releaseCreatedAt}`);
             expect(result.printed.at(-1)).toContain('The listing holds no run.');
+          },
+        }),
+        it({
+          name: 'waits out a refusal for the rate limit in the middle of following, and the release still passes',
+          fn: async () => {
+            const sleeps: number[] = [];
+            const printed: string[] = [];
+            const resetAfterSeconds = 1_234;
+            const refusedAt = 'Fri, 25 Dec 2026 09:40:00 GMT';
+            let refusals = 0;
+            const aboutRun = runRequestsFrom(function viewOf(runId) {
+              return runId === options.releaseRunId ? happy.release : happy.publish;
+            });
+            const status = await awaitRelease({
+              options,
+              run: async function run(call) {
+                if (call.program === 'curl')
+                  return happy.curl;
+                // The first request for the jobs of the publish run finds the hour's requests used up.
+                if ((call.args[1]?.includes('/runs/902/jobs') === true) && (refusals === 0)) {
+                  refusals += 1;
+                  return {
+                    status: 1,
+                    stdout: `HTTP/2.0 403 Forbidden\nDate: ${refusedAt}\nX-Ratelimit-Remaining: 0\nX-Ratelimit-Reset: ${String((Date.parse(refusedAt) / millisecondsPerSecond) + resetAfterSeconds)}\n\n{"message":"API rate limit exceeded"}`,
+                    stderr: 'gh: API rate limit exceeded (HTTP 403)',
+                  };
+                }
+                const about = aboutRun(call);
+                if (about !== undefined)
+                  return about;
+                if (call.args[1]?.includes('/runs?') === true)
+                  return githubPrints({ call, result: happy.list });
+                if (call.args[1]?.includes('/contents/') === true)
+                  return githubPrints({ call, result: manifestAnswer({ call, versions: happyVersions }) });
+                return githubPrints({ call, result: happy.releaseView });
+              },
+              sleep: async function sleep(milliseconds) {
+                sleeps.push(milliseconds);
+              },
+              print: function printLine(line) {
+                printed.push(line);
+              },
+            });
+            expect(status).toBe(0);
+            // One wait, to a second past the reset GitHub named.
+            expect(sleeps).toEqual([(resetAfterSeconds + 1) * millisecondsPerSecond]);
+            expect(printed.join('\n')).toContain('rate limit');
+            expect(printed.at(-1)).toBe(`PUBLISHED forbidden-strings-v${options.version}`);
           },
         }),
         it({
@@ -554,7 +623,7 @@ await describe({
               return (call.program === 'gh') && (call.args[0] === 'api')
                 && (call.args[1]?.includes('/releases/tags/') === true);
             })).toBe(false);
-            expect(result.printed).toContain('release monochromatic-file-enforcer-v0.6.1: none, a library crate has no GitHub release');
+            expect(result.printed).toContain('release monochromatic-file-enforcer-v0.6.1: none, the registry names no GitHub release for the crate');
             expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.6.1');
           },
         }),
@@ -568,29 +637,35 @@ await describe({
             let publishViews = 0;
             const calls: ProgramCall[] = [];
             const printed: string[] = [];
+            const aboutRun = runRequestsFrom(function viewOf(runId) {
+              if (runId === options.releaseRunId)
+                return happy.release;
+              publishViews += 1;
+              return publishViews === 1
+                ? answer(JSON.stringify(withoutMachine))
+                : answer(JSON.stringify({ ...withoutMachine, attempt: 2, conclusion: 'success', jobs: [] }));
+            });
             const status = await awaitRelease({
               options,
               run: async function run(call) {
                 calls.push(call);
                 if (call.program === 'curl')
                   return happy.curl;
-                if ((call.args[0] === 'run') && (call.args[1] === 'view')) {
-                  if (call.args[2] === options.releaseRunId)
-                    return happy.release;
-                  publishViews += 1;
-                  return publishViews === 1
-                    ? answer(JSON.stringify(withoutMachine))
-                    : answer(JSON.stringify({ ...withoutMachine, attempt: 2, conclusion: 'success', jobs: [] }));
-                }
-                if (call.args[1] === 'rerun')
-                  return answer('');
-                if (call.args[1] === 'list')
-                  return happy.list;
+                const about = aboutRun(call);
+                if (about !== undefined)
+                  return about;
+                if (call.args.includes('--method=POST'))
+                  return githubPrints({ call, result: answer('') });
+                if (call.args[1]?.includes('/runs?') === true)
+                  return githubPrints({ call, result: happy.list });
                 if (call.args[1]?.includes('/contents/') === true)
-                  return manifestAnswer({ call, versions: happyVersions });
-                return call.args[1]?.includes('/annotations') === true
-                  ? answer(JSON.stringify(recordedJobWithoutMachineAnnotations))
-                  : happy.releaseView;
+                  return githubPrints({ call, result: manifestAnswer({ call, versions: happyVersions }) });
+                return githubPrints({
+                  call,
+                  result: call.args[1]?.includes('/annotations') === true
+                    ? answer(JSON.stringify(recordedJobWithoutMachineAnnotations))
+                    : happy.releaseView,
+                });
               },
               sleep: async function sleep() {},
               print: function printLine(line) {
@@ -599,11 +674,11 @@ await describe({
             });
             expect(status).toBe(0);
             expect(calls.filter(function isRerun(call) {
-              return call.args[1] === 'rerun';
+              return call.args.includes('--method=POST');
             })
-              .map(function runOf(call) {
+              .map(function requestOf(call) {
                 return call.args[2];
-              })).toEqual(['902']);
+              })).toEqual(['repos/{owner}/{repo}/actions/runs/902/rerun-failed-jobs']);
             expect(printed.at(-1)).toBe(`PUBLISHED forbidden-strings-v${options.version}`);
           },
         }),
@@ -617,40 +692,46 @@ await describe({
             };
             let releaseViews = 0;
             const calls: ProgramCall[] = [];
+            const aboutRun = runRequestsFrom(function viewOf(runId) {
+              if (runId !== options.releaseRunId)
+                return happy.publish;
+              releaseViews += 1;
+              return releaseViews === 1
+                ? answer(JSON.stringify(withoutMachine))
+                : answer(JSON.stringify({ ...withoutMachine, attempt: 2, conclusion: 'success', jobs: [] }));
+            });
             const status = await awaitRelease({
               options,
               run: async function run(call) {
                 calls.push(call);
                 if (call.program === 'curl')
                   return happy.curl;
-                if ((call.args[0] === 'run') && (call.args[1] === 'view')) {
-                  if (call.args[2] !== options.releaseRunId)
-                    return happy.publish;
-                  releaseViews += 1;
-                  return releaseViews === 1
-                    ? answer(JSON.stringify(withoutMachine))
-                    : answer(JSON.stringify({ ...withoutMachine, attempt: 2, conclusion: 'success', jobs: [] }));
-                }
-                if (call.args[1] === 'rerun')
-                  return answer('');
-                if (call.args[1] === 'list')
-                  return happy.list;
+                const about = aboutRun(call);
+                if (about !== undefined)
+                  return about;
+                if (call.args.includes('--method=POST'))
+                  return githubPrints({ call, result: answer('') });
+                if (call.args[1]?.includes('/runs?') === true)
+                  return githubPrints({ call, result: happy.list });
                 if (call.args[1]?.includes('/contents/') === true)
-                  return manifestAnswer({ call, versions: happyVersions });
-                return call.args[1]?.includes('/annotations') === true
-                  ? answer(JSON.stringify(recordedJobWithoutMachineAnnotations))
-                  : happy.releaseView;
+                  return githubPrints({ call, result: manifestAnswer({ call, versions: happyVersions }) });
+                return githubPrints({
+                  call,
+                  result: call.args[1]?.includes('/annotations') === true
+                    ? answer(JSON.stringify(recordedJobWithoutMachineAnnotations))
+                    : happy.releaseView,
+                });
               },
               sleep: async function sleep() {},
               print: function printLine() {},
             });
             expect(status).toBe(0);
             expect(calls.filter(function isRerun(call) {
-              return call.args[1] === 'rerun';
+              return call.args.includes('--method=POST');
             })
-              .map(function runOf(call) {
+              .map(function requestOf(call) {
                 return call.args[2];
-              })).toEqual([options.releaseRunId]);
+              })).toEqual([`repos/{owner}/{repo}/actions/runs/${options.releaseRunId}/rerun-failed-jobs`]);
           },
         }),
         it({

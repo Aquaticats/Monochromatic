@@ -1053,6 +1053,20 @@ the version history (1.3.1 self round trip passes while conforming readers alrea
 and the downstream effect on xmltree with the fix reaching it unchanged.
 The thread's other half (carriage return in character data) is not addressed by this prototype.
 
+Checked again on 2026-12-25,
+post nothing:
+[kornelski/xml-rs#92](https://github.com/kornelski/xml-rs/pull/92),
+opened on 2026-10-18,
+adds the same escape for the tab,
+mends the carriage return in character data too,
+and brings tests for both.
+It is open and the maintainer has not answered yet.
+`xml` 1.4.0,
+the newest release
+(the crate is published as `xml` now),
+and `main` at `4550475` still write the tab as it is.
+Our comment would only repeat that pull request.
+
 ### Upstream filing decision: xmltree
 
 1.  **Is it really upstream's fault?**
@@ -1349,181 +1363,62 @@ xml-rs,
 and xmltree row,
 with no change to xmltree.
 
-### Draft new issue for faassen/xot (fileable)
+### Text to post for faassen/xot
 
-The user chose to file this personally;
-tracked in issue #546 (2026-09-17).
+**Posted on 2026-12-26** as [faassen/xot#47](https://github.com/faassen/xot/issues/47),
+word for word.
 
-Title and labels:
+Checked on 2026-12-25:
 
-```text
-Title: Attribute values with tab, newline, or carriage return come back as spaces after to_string and parse
-Labels: bug
-```
+- The fault exists in 0.31.2,
+  the newest release,
+  which is also what `main` holds.
+  The last commit there is from 2025-04-09,
+  so an answer may take long.
+- The project has no contributing guide,
+  no issue form and no rule about AI.
+- The three arms of "Prototype:
+  xot" were added to that `main` with a test,
+  and all tests of the project pass.
+- The searches of that day found no report of this and no pull request.
+- [The reproduction](https://github.com/Aquaticat/xot-attribute-whitespace-lost-on-round-trip-reproduction) fails in two runs at the step "Expected" and nowhere else.
+- A DeepSeek model,
+  another vendor than the writer's,
+  looked for rules the text breaks;
+  what it found was weighed and worked in.
+
+Posting puts the owner's account in front of strangers,
+and a maintainer can hold a report they find careless against it;
+whether to post is the owner's decision.
 
 ~~~md
-## Description
+Title: Tabs and line breaks in attribute values become spaces after `to_string` and `parse`
 
-`Xot::to_string` escapes `&`, `<`, `'`, and `"` in attribute values,
-but writes tab, newline, and carriage return literally.
-XML 1.0 attribute-value normalization (https://www.w3.org/TR/xml/#AVNormalize)
-turns each literal one into a space on the next parse,
-and `Xot::parse` implements that normalization,
-so these values do not survive `to_string` followed by `parse`.
-No edit is needed to hit it:
-parsing `<r v="a&#9;b"/>` and serializing it writes a literal tab.
-
-Source trace at v0.31.2 (`4a44505`):
-
-- `src/output/xml_serializer.rs:154-163` writes each attribute as `name="..."` through `serialize_attribute`.
-- `src/entity.rs:218-252` (`serialize_attribute`) has match arms for `&`, `<`, `'`, and `"` only.
-- `src/entity.rs:28-40` and `:99-103` (`parse_content` with `attribute: true`, from `src/parse.rs:107`)
-  replace literal carriage return, tab, and newline in attribute values with spaces.
-- `src/output/xml.rs:9-13` says serialization follows the XML output method of XSLT and XQuery Serialization.
-  Section 5 of Serialization 3.1 (https://www.w3.org/TR/xslt-xquery-serialization-31/#xml-output) says:
-  "CR, NL, TAB, NEL and LINE SEPARATOR characters in attribute nodes MUST be output respectively
-  as "&#xD;", "&#xA;", "&#x9;", "&#x85;", and "&#x2028;", or their equivalents."
-  The divergence list at `src/output/xml.rs:15-30` does not mention this.
-
-The serialize-then-parse property test generates attribute values without whitespace
-(`src/proptest.rs:28`, `:34`), so it does not cover this.
-
-## Reproduction
+`Xot::to_string` writes a tab, newline or carriage return in an attribute value as it is. [An XML parser reads each of them as a space](https://www.w3.org/TR/xml/#AVNormalize), so the value changes when the output is parsed again:
 
 ```rust
-// Cargo.toml: xot = "=0.31.2"
+use xot::Xot;
+
 fn main() {
-    let mut xot = xot::Xot::new();
+    let mut xot = Xot::new();
     let root = xot.parse(r#"<r v="a&#9;b&#10;c&#13;d"/>"#).unwrap();
-    let element = xot.document_element(root).unwrap();
-    let v = xot.name("v").unwrap();
-    assert_eq!(xot.get_attribute(element, v), Some("a\tb\nc\rd"));
-
     let out = xot.to_string(root).unwrap();
-    println!("{out:?}");
+    println!("{out:?}"); // "<r v=\"a\tb\nc\rd\"/>"
 
-    let mut again = xot::Xot::new();
-    let root = again.parse(&out).unwrap();
-    let element = again.document_element(root).unwrap();
-    let v = again.name("v").unwrap();
-    println!("{:?}", again.get_attribute(element, v));
+    let again = xot.parse(&out).unwrap();
+    let element = xot.document_element(again).unwrap();
+    let v = xot.name("v").unwrap();
+    println!("{:?}", xot.get_attribute(element, v)); // Some("a b c d"), was "a\tb\nc\rd"
 }
 ```
 
-Output:
+I ran this with xot 0.31.2, which is also what `main` holds.
 
-```text
-"<r v=\"a\tb\nc\rd\"/>"
-Some("a b c d")
-```
+[The comment in `src/output/xml.rs`](https://github.com/faassen/xot/blob/4a44505f23/src/output/xml.rs#L9-L30) says that the output follows the rules of XSLT and XQuery Serialization, and lists exceptions; this is not one of them. [Those rules](https://www.w3.org/TR/xslt-xquery-serialization-31/#:~:text=CR%2C%20NL%2C%20TAB%2C%20NEL) ask for `&#xD;`, `&#xA;` and `&#x9;` in attribute values. [`serialize_attribute`](https://github.com/faassen/xot/blob/4a44505f23/src/entity.rs#L225-L245) escapes `&`, `<`, `'` and `"` only. Escaping the three characters there as well fixes it, and all tests pass with that change.
 
-Expected: the second line is `Some("a\tb\nc\rd")`.
+Workflow that shows it: https://github.com/Aquaticat/xot-attribute-whitespace-lost-on-round-trip-reproduction/actions/runs/51876168822
 
-## Suggested fix
-
-Add three arms to the match in `serialize_attribute` (`src/entity.rs:226-244`):
-
-```rust
-'\t' => {
-    change = true;
-    result.push_str("&#x9;")
-}
-'\n' => {
-    change = true;
-    result.push_str("&#xA;")
-}
-'\r' => {
-    change = true;
-    result.push_str("&#xD;")
-}
-```
-
-With a unit test for `serialize_attribute`
-and a `tests/roundtrip.rs` case `<root foo="a&#x9;b&#xA;c&#xD;d"/>`,
-`cargo test` passes in full (485 passed, 0 failed, Rust 1.97.1),
-and the reproduction prints `"<r v=\"a&#x9;b&#xA;c&#xD;d\"/>"` and `Some("a\tb\nc\rd")`.
-Without the three arms the new unit test and roundtrip case fail.
-The HTML5 serializer reuses `serialize_attribute` for attributes in a namespace
-(`src/output/html5_serializer.rs:245-246`); its tests pass unchanged.
-
-NEL and LINE SEPARATOR are left alone, since xot parses XML 1.0 only.
-
-Related: #43 (Canonical XML).
-
-Prepared with AI assistance;
-the reproduction and the test runs in this report were executed against the v0.31.2 tag.
-~~~
-
-### Draft comment for kornelski/xml-rs#88 (additive)
-
-The user chose to post this personally;
-tracked in issue #547 (2026-09-17).
-
-~~~md
-The attribute half has a one-line fix:
-`AttributeEscapes` (`src/escape.rs:81-90`) has arms for `\n` and `\r` but not `\t`.
-
-```diff
-     b'\n' => "&#xA;",
-     b'\r' => "&#xD;",
-+    b'\t' => "&#x9;",
- );
-```
-
-Tested on the `1.4.0` tag with the doc comment on `escape_str_attribute` updated,
-`test_escape_str_attribute` extended with `\t`,
-and this new test in `tests/event_writer.rs`:
-
-```rust
-#[test]
-fn attribute_whitespace_survives_reading_back() {
-    use xml::reader::XmlEvent as ReaderEvent;
-    use xml::writer::XmlEvent;
-
-    let value = "a\tb\nc\rd";
-    let mut b = Vec::new();
-    {
-        let mut w = EmitterConfig::new()
-            .write_document_declaration(false)
-            .create_writer(&mut b);
-        unwrap_all! {
-            w.write(XmlEvent::start_element("hello").attr("test", value));
-            w.write(XmlEvent::end_element())
-        }
-    }
-    assert_eq!(str::from_utf8(&b).unwrap(), "<hello test=\"a&#x9;b&#xA;c&#xD;d\" />");
-
-    let read_back = EventReader::new(b.as_slice())
-        .into_iter()
-        .find_map(|e| match e.unwrap() {
-            ReaderEvent::StartElement { attributes, .. } => Some(attributes[0].value.clone()),
-            _ => None,
-        })
-        .unwrap();
-    assert_eq!(read_back, value);
-}
-```
-
-`cargo test` (Rust 1.97.1): 157 passed, 0 failed, 2 ignored doctests, including `xmlconf`.
-Without the new arm, `test_escape_str_attribute` and the new test fail with the literal tab in the output.
-This does not touch the character-data `\r` half of this issue.
-
-Version history, from the same writer-to-reader check:
-the escape table is unchanged from 1.3.1, where xml-rs reads its own tab back unchanged,
-but `roxmltree` 0.21.1 (and any reader applying XML 1.0 section 3.3.3) already reads it as a space.
-#80 (`4e76ad5`, first released in 1.4.0) made the mismatch visible inside xml-rs.
-
-Downstream: `xmltree` 0.12.0 writes attributes through `EventWriter` unchanged,
-so its `write_with_config` output has the same literal tab;
-with this patch applied through `[patch.crates-io]`, xmltree output round-trips with no xmltree change.
-
-The rule for serializers is spelled out in XSLT and XQuery Serialization 3.1, section 5
-(https://www.w3.org/TR/xslt-xquery-serialization-31/#xml-output):
-"CR, NL, TAB, NEL and LINE SEPARATOR characters in attribute nodes MUST be output respectively
-as "&#xD;", "&#xA;", "&#x9;", "&#x85;", and "&#x2028;", or their equivalents."
-
-Prepared with AI assistance;
-the test runs in this comment were executed against the 1.4.0 tag.
+Written by an agent (Claude Code, claude-opus-5-6).
 ~~~
 
 [xml10-avn]: https://www.w3.org/TR/xml/#AVNormalize

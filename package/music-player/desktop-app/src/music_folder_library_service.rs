@@ -11,30 +11,33 @@
 //! a hung folder therefore never stops playback,
 //! and the shared rules live in `truepeak_core` for Android to use as well.
 
-/// The real cache-folder implementation.
-mod desktop_cache_folder;
+/// The handle requests for changes and measured batches.
+mod change_requests;
 /// The real app-folder notes and writer-number lock implementation.
 mod desktop_app_folder;
+/// The real cache-folder implementation.
+mod desktop_cache_folder;
+/// Opening a library after the worker before it has stopped.
+mod open_after;
 /// Public request,
 /// answer and failure shapes.
 mod service_types;
 /// The worker message loop.
 mod worker;
-/// Opening a library after the worker before it has stopped.
-mod open_after;
-/// The worker operations that answer requests.
-mod worker_operations;
-/// The worker handlers for changes,
-/// measured batches and carry-over.
-mod worker_extra;
-/// The handle requests for changes and measured batches.
-mod change_requests;
 /// What the worker tells the controller:
 /// everything once,
 /// then the changes.
 mod worker_changes;
+/// The worker handlers for changes,
+/// measured batches and carry-over.
+mod worker_extra;
+/// The worker operations that answer requests.
+mod worker_operations;
 /// The two shapes of an answer's library data.
-pub use self::service_types::{FactChanges, PreparedLibrary};
+pub use self::service_types::{
+    FactChanges,
+    PreparedLibrary,
+};
 
 /// Closing the handle and waiting for its worker.
 mod closing;
@@ -53,6 +56,18 @@ mod worker_paths;
 /// ```
 mod before_the_cache;
 
+/// Imports the call that tells a test which question the drive is asked next.
+/// What:
+///     `#[cfg(test)]` compiles the import into test builds alone.
+/// Why:
+///     A test holds or delays one question by its name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { questionOfTheDrive } from "./music_folder_library_service/before_the_cache";
+/// ```
+#[cfg(test)]
+use self::before_the_cache::question_of_the_drive;
 /// Imports the three functions of that file which the opening calls.
 /// What:
 ///     `self::before_the_cache::{..}` names items of the sibling declared by `mod`.
@@ -70,21 +85,10 @@ use self::before_the_cache::{
     prefix_below_the_library,
     saved_folder_is,
 };
-/// Imports the call that tells a test which question the drive is asked next.
-/// What:
-///     `#[cfg(test)]` compiles the import into test builds alone.
-/// Why:
-///     A test holds or delays one question by its name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { questionOfTheDrive } from "./music_folder_library_service/before_the_cache";
-/// ```
-#[cfg(test)]
-use self::before_the_cache::question_of_the_drive;
 
-/// Re-export the cache identity.
-pub use truepeak_core::CacheIdentity;
+/// Re-export the test hooks for tests.
+#[cfg(test)]
+pub(crate) use self::service_types::DesktopTestHooks;
 /// Re-export the public request and result shapes.
 pub use self::service_types::{
     FlushResult,
@@ -94,32 +98,21 @@ pub use self::service_types::{
     OpenAnswer,
     OpenRequest,
 };
-/// Re-export the test hooks for tests.
-#[cfg(test)]
-pub(crate) use self::service_types::DesktopTestHooks;
+/// What:
+/// imports `self::worker::Request` so music folder library service can reach the shared types and helpers it names.
+use self::worker::Request;
+/// What:
+/// imports `self::worker_operations::Worker` so music folder library service can reach the shared types and helpers it names.
+use self::worker_operations::Worker;
+/// Re-export the two path conversion helpers the controller uses.
+pub(crate) use self::worker_paths::{
+    path_below_root,
+    path_from_below_root,
+};
 /// Import the desktop cache folder finder and writer-number lock.
 use crate::music_folder_cache::{
     find_cache_folder,
     hold_writer_number,
-};
-/// What:
-/// imports `` so music folder library service can reach the shared types and helpers it names.
-use truepeak_core::music_folder_library::{
-    self as shared,
-    AppFolder,
-    CacheFolder,
-};
-/// What:
-/// imports `truepeak_core::Decision` so music folder library service can reach the shared types and helpers it names.
-use truepeak_core::Decision;
-/// What:
-/// imports `truepeak_core::appended_records::ListeningState` so music folder library service can reach the shared types and helpers it names.
-use truepeak_core::appended_records::ListeningState;
-/// What:
-/// imports `` so music folder library service can reach the shared types and helpers it names.
-use truepeak_core::facts_of_a_library::{
-    FolderLook,
-    ObservedFile,
 };
 /// What:
 /// imports `std::io` so music folder library service can reach the shared types and helpers it names.
@@ -144,19 +137,27 @@ use std::thread::{
 };
 /// What:
 /// imports `` so music folder library service can reach the shared types and helpers it names.
-use std::time::{
-    Duration,
+use std::time::Duration;
+/// Re-export the cache identity.
+pub use truepeak_core::CacheIdentity;
+/// What:
+/// imports `truepeak_core::Decision` so music folder library service can reach the shared types and helpers it names.
+use truepeak_core::Decision;
+/// What:
+/// imports `truepeak_core::appended_records::ListeningState` so music folder library service can reach the shared types and helpers it names.
+use truepeak_core::appended_records::ListeningState;
+/// What:
+/// imports `` so music folder library service can reach the shared types and helpers it names.
+use truepeak_core::facts_of_a_library::{
+    FolderLook,
+    ObservedFile,
 };
 /// What:
-/// imports `self::worker::Request` so music folder library service can reach the shared types and helpers it names.
-use self::worker::Request;
-/// What:
-/// imports `self::worker_operations::Worker` so music folder library service can reach the shared types and helpers it names.
-use self::worker_operations::Worker;
-/// Re-export the two path conversion helpers the controller uses.
-pub(crate) use self::worker_paths::{
-    path_below_root,
-    path_from_below_root,
+/// imports `` so music folder library service can reach the shared types and helpers it names.
+use truepeak_core::music_folder_library::{
+    self as shared,
+    AppFolder,
+    CacheFolder,
 };
 
 /// How long dropping the handle waits for the worker before leaving it running.
@@ -198,7 +199,13 @@ impl MusicFolderLibrary {
         request: OpenRequest,
         wake: thread::Thread,
     ) -> MusicFolderLibrary {
-        return Self::start(request, wake, None, #[cfg(test)] None);
+        return Self::start(
+            request,
+            wake,
+            None,
+            #[cfg(test)]
+            None,
+        );
     }
 
     /// Start the worker thread and return its handle immediately.
@@ -260,7 +267,11 @@ impl MusicFolderLibrary {
             // ```
             if !found.may_exist {
                 tracing::debug!(folder = %request.opened_folder.display(), "no cache folder yet; the walk goes ahead of making it");
-                let answer: OpenAnswer = answer_without_a_cache(saved_folder_is_opened, cache_folder.clone(), held.number());
+                let answer: OpenAnswer = answer_without_a_cache(
+                    saved_folder_is_opened,
+                    cache_folder.clone(),
+                    held.number(),
+                );
                 let _ = events_tx.send(MusicFolderEvent::NoCacheFolder(answer));
                 wake.unpark();
             }
@@ -300,13 +311,16 @@ impl MusicFolderLibrary {
             // Test seam: the mark's question is answered; no question of the drive is asked by this call.
             #[cfg(test)]
             question_of_the_drive(&hooks, "mark_was_read");
-            drop(crate::drive_of_the_folder::remember_beside_the_opening(
-                number,
-                request.app_folder.clone(),
-                request.opened_folder.clone(),
-                mark.clone(),
-                crate::drive_of_the_folder::ThisComputer,
-            ));
+            // The record is of the chosen folder's drive, so a visit to another folder leaves it alone (D171).
+            if request.saved_folder.is_none() || saved_folder_is_opened {
+                drop(crate::drive_of_the_folder::remember_beside_the_opening(
+                    number,
+                    request.app_folder.clone(),
+                    request.opened_folder.clone(),
+                    mark.clone(),
+                    crate::drive_of_the_folder::ThisComputer,
+                ));
+            }
             let library_key: PathBuf = library_key_of(mark, &cache_folder);
             let app = desktop_app_folder::DesktopAppFolder {
                 app_folder: request.app_folder.clone(),
@@ -341,12 +355,17 @@ impl MusicFolderLibrary {
                 saved_folder_is_opened,
                 cache_folder: worker.cache_folder.clone(),
                 library: worker.prepare(entries),
-                last_listening_state: worker.opened_listening_state(shared_answer.last_listening_state),
+                last_listening_state: worker
+                    .opened_listening_state(shared_answer.last_listening_state),
                 writer_number: shared_answer.writer_number,
                 damaged_start: shared_answer.damaged_start,
                 newer_format: shared_answer.newer_format,
             };
-            if worker.events.send(MusicFolderEvent::Opened(Ok(answer))).is_err() {
+            if worker
+                .events
+                .send(MusicFolderEvent::Opened(Ok(answer)))
+                .is_err()
+            {
                 return;
             }
             wake.unpark();
@@ -373,10 +392,18 @@ impl MusicFolderLibrary {
     ) -> io::Result<()> {
         let sender = match self.sender.as_ref() {
             Some(sender) => sender,
-            None => return Err(io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder handle is closed")),
+            None => {
+                return Err(io::Error::new(
+                    io::ErrorKind::BrokenPipe,
+                    "the music-folder handle is closed",
+                ));
+            }
         };
         if sender.send(request).is_err() {
-            return Err(io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+            return Err(io::Error::new(
+                io::ErrorKind::BrokenPipe,
+                "the music-folder worker stopped",
+            ));
         }
         return Ok(());
     }
@@ -392,84 +419,11 @@ impl MusicFolderLibrary {
         }
         return events;
     }
-
-    /// Apply one folder look on the worker without takeover or flush.
-    pub fn apply_look(
-        &self,
-        look: FolderLook,
-        day: u32,
-    ) -> io::Result<()> {
-        return self.send(Request::ApplyLook {
-            look,
-            day,
-        });
-    }
-
-    /// Apply the look after a start,
-    /// take over changed other files and flush once.
-    pub fn look(
-        &self,
-        look: FolderLook,
-        day: u32,
-    ) -> io::Result<()> {
-        return self.look_leaving(look, Vec::new(), day);
-    }
-
-    /// As `look`,
-    /// where the files at or below `unread` (relative to the opened folder) could not be read,
-    /// so none of them counts as gone.
-    pub fn look_leaving(
-        &self,
-        look: FolderLook,
-        unread: Vec<Vec<u8>>,
-        day: u32,
-    ) -> io::Result<()> {
-        return self.send(Request::Look {
-            look,
-            unread,
-            day,
-        });
-    }
-
-    /// Record one measured level on the worker.
-    pub fn record_measurement(
-        &self,
-        file: ObservedFile,
-        decision: Decision,
-        content_id: Option<u128>,
-    ) -> io::Result<()> {
-        return self.send(Request::RecordMeasurement {
-            file,
-            decision,
-            content_id,
-        });
-    }
-
-    /// Read other devices' changed facts files on the worker.
-    pub fn take_over(
-        &self,
-        present: Vec<ObservedFile>,
-    ) -> io::Result<()> {
-        return self.send(Request::TakeOver {
-            present,
-        });
-    }
-
-    /// Write every held fact change on the worker.
-    pub fn flush_facts(&self) -> io::Result<()> {
-        return self.send(Request::FlushFacts);
-    }
-
-    /// Write one last track and position on the worker.
-    pub fn write_listening_state(
-        &self,
-        state: ListeningState,
-    ) -> io::Result<()> {
-        return self.send(Request::WriteListening {
-            state,
-        });
-    }
 }
+
+/// Sending one request to the worker thread.
+#[path = "music_folder_library_service_requests.rs"]
+mod requests;
 
 /// Unit tests over real folders under the build directory's test scratch.
 #[cfg(test)]

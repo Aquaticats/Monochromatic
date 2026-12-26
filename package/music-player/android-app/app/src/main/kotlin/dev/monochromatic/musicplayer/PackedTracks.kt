@@ -18,6 +18,14 @@ package dev.monochromatic.musicplayer
 // // Built in: decodeURIComponent(tail)
 // ```
 import android.net.Uri
+// What:     `BitSet` is a growable set of small whole numbers, one bit each.
+// Why:      the rows already matched by the opening or the walk are named by number.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const taken = new Set<number>();
+// ```
+import java.util.BitSet
 // What:     the two-question view of a list that the Search intake reads.
 // Why:      this list answers both without making a row.
 //
@@ -47,6 +55,8 @@ internal class PackedTracks(
     val rows: PackedRows,
     /** The places of those rows in path order. */
     val order: IntArray,
+    /** Counts the rows a lookup compares, when a test asked for counting. */
+    private val comparisons: RowCompareCounter? = null,
 ) :
     AbstractList<Track>(),
     PathsAndAddresses {
@@ -60,11 +70,20 @@ internal class PackedTracks(
     /** How many tracks the list holds. */
     override val size: Int get() = order.size
 
+    /** [byAddress], made when first asked for; a test asks whether it stands already. */
+    val addressIndex: Lazy<LevelsOfPackedList> = lazy { LevelsOfPackedList(this) }
+
     /**
      * This list's one way to find the row of any address without going through all of them; see
-     * [LevelsOfPackedList]. Made when first asked for, which reads every row, and kept as long as the list.
+     * [LevelsOfPackedList]. Making it reads every row, so whoever builds a library asks for it on its own thread
+     * and a lookup on the main thread finds it made. It is kept as long as the list.
      */
-    val byAddress: LevelsOfPackedList by lazy { LevelsOfPackedList(this) }
+    val byAddress: LevelsOfPackedList get() = addressIndex.value
+
+    /** Notes one compared row, when a test asked for counting. */
+    fun comparedRow() {
+        comparisons?.rowCompared()
+    }
 
     /** The record of the row at [index]; two new strings and one object at each call. */
     override fun get(index: Int): Track = Track(uri = uriAt(index), displayPath = pathAt(index))
@@ -74,6 +93,9 @@ internal class PackedTracks(
 
     /** The address at [position]. */
     override fun uriAt(position: Int): String = rows.uri(order[position])
+
+    /** The provider's document id at [position], which the kept list stores in place of the whole address. */
+    fun documentIdAt(position: Int): String = rows.documentId(order[position])
 
     /** The file's own name at [position], as the provider gave it. */
     fun nameAt(position: Int): String = rows.name(order[position])
@@ -205,27 +227,97 @@ internal class PackedTracks(
     }
 
     /**
-     * The position of the track with this address, or -1. An address made from its path is found by binary
-     * search; any other is compared with what each row holds, making no row and no string.
+     * The first position with [path] and [uri] that [taken] does not hold, or -1. The rows are read in place and no
+     * address is made for a row that does not match.
      */
-    fun positionOfUri(uri: String): Int {
-        /** Found by its path, which is the quick way. */
-        val byPath: Int = positionOfPathUri(uri)
-        if (byPath >= 0) {
-            return byPath
+    fun unseenPositionOf(path: String, uri: String, taken: BitSet): Int {
+        /** The path looked for. */
+        val wanted = PackedPathSpan()
+        wanted.whole(packText(path))
+        /** The path being compared with it. */
+        val here = PackedPathSpan()
+        /** Start of the part still searched. */
+        var low = 0
+        /** End of the part still searched. */
+        var high: Int = size
+        while (low < high) {
+            /** Halfway. */
+            val middle: Int = (low + high) ushr 1
+            rows.fill(here, order[middle])
+            if (here.compareTo(wanted) < 0) {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        /** Where the songs of the path are read from, one after another. */
+        var position: Int = low
+        while (position < size) {
+            rows.fill(here, order[position])
+            if (here.compareTo(wanted) != 0) {
+                break
+            }
+            if (!taken.get(position) && rowHoldsAddress(order[position], path, uri)) {
+                return position
+            }
+            position += 1
+        }
+        return -1
+    }
+
+    /** Whether the row at [place], whose path is [path], has the address [uri], without making its address. */
+    private fun rowHoldsAddress(place: Int, path: String, uri: String): Boolean {
+        /** How the row's address is made. */
+        val form: Byte = rows.addressForm(place)
+        if (form == ADDRESS_FROM_PATH) {
+            /** The row's address stem. */
+            val stem: AddressStem = rows.stem(place)
+            if (!uri.startsWith(stem.base)) {
+                return false
+            }
+            /** Where the address goes on after the stem's id prefix. */
+            val afterPrefix: Int = encodedEnd(uri, stem.base.length, stem.idPrefix)
+            return afterPrefix >= 0 && encodedEnd(uri, afterPrefix, path) == uri.length
         }
         /** Where the last part of the address begins. */
         val cut: Int = uri.lastIndexOf('/') + 1
-        /** Its last part. */
-        val tail: String = uri.substring(cut)
         /** What the address begins with. */
         val base: String = uri.substring(0, cut)
-        return heldPosition(uri, base, tail, documentIdIn(base, tail))
+        /** Its last part. */
+        val tail: String = uri.substring(cut)
+        if (form == ADDRESS_HELD_WHOLE) {
+            return rows.holds(place, packText(uri))
+        }
+        /** The decoded document id, when the address has that shape. */
+        val documentId: String? = documentIdIn(base, tail)
+        if (form == ADDRESS_FROM_NUMBER) {
+            /** The number a row would hold, and what stands before it in the id. */
+            val numbered: NumberedId = numberedIdIn(documentId ?: tail) ?: return false
+            /** The row's address stem. */
+            val stem: AddressStem = rows.stem(place)
+            return stem.base == base && stem.idPrefix == numbered.idPrefix &&
+                rows.addressValue(place) == numbered.number
+        }
+        if (form == ADDRESS_FROM_DOCUMENT_ID) {
+            if (documentId == null) {
+                return false
+            }
+            /** The row's address stem. */
+            val stem: AddressStem = rows.stem(place)
+            return stem.base == base && rows.holds(place, packText(documentId))
+        }
+        return false
     }
 
     /**
+     * The position of the track with this address, or -1. An address made from its path is found by binary search;
+     * any other is found through [byAddress], so no lookup walks over every row.
+     */
+    fun positionOfUri(uri: String): Int = byAddress.positionOf(uri)
+
+    /**
      * The position of the track with this address when the address can be made from its path, or -1. Costs a binary
-     * search whatever the answer, where [positionOfUri] goes on to compare every row.
+     * search whatever the answer.
      */
     fun positionOfPathUri(uri: String): Int {
         // What:     `lastIndexOf('/') + 1` is where the last part begins; `substring` cuts as in TS.
@@ -290,6 +382,7 @@ internal class PackedTracks(
             /** Halfway; `ushr 1` halves. */
             val middle: Int = (low + high) ushr 1
             rows.fill(here, order[middle])
+            comparedRow()
             if (here.compareTo(wanted) < 0) {
                 low = middle + 1
             } else {
@@ -311,6 +404,7 @@ internal class PackedTracks(
         var position: Int = firstNotBefore(wanted, here)
         while (position < order.size) {
             rows.fill(here, order[position])
+            comparedRow()
             if (here.compareTo(wanted) != 0) {
                 break
             }
@@ -321,74 +415,21 @@ internal class PackedTracks(
         }
         return -1
     }
+}
 
-    /**
-     * The position of the first row holding this address as an id, a number or text, or -1. Rows are read in the
-     * order they were added, which is the order they lie in memory.
-     */
-    private fun heldPosition(uri: String, base: String, tail: String, documentId: String?): Int {
-        // What:     `?.let { ... }` runs the block only when the value is not null, the block's `it` being that value.
-        // Why:      the bytes a row holding this document id would have.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const idBytes = documentId === undefined ? undefined : packText(documentId);
-        // ```
-        /** The bytes a row holding this document id would have. */
-        val idBytes: ByteArray? = documentId?.let { packText(it) }
-        /** The number a row would hold, and what stands before it in the id; a media row has nothing there. */
-        val numbered: NumberedId? = numberedIdIn(documentId ?: tail)
-        /** The bytes a row holding the whole address would have. */
-        val uriBytes: ByteArray = packText(uri)
-        // What:     `ArrayList<Int>()` is a growable list of numbers.
-        // Why:      the places holding the address; normally one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const matches: number[] = [];
-        // ```
-        /** Places holding the address. */
-        val matches = ArrayList<Int>()
-        // An order that lost songs holds places beyond its size, and places below it that are no song of it.
-        for (place in order) {
-            /** How its address is made. */
-            val form: Byte = rows.addressForm(place)
-            /** Whether this row's address is the one looked for. */
-            val same: Boolean = if (form == ADDRESS_HELD_WHOLE) {
-                rows.holds(place, uriBytes)
-            } else if (form == ADDRESS_FROM_NUMBER && numbered != null) {
-                rows.addressValue(place) == numbered.number && rows.stem(place).base == base &&
-                    rows.stem(place).idPrefix == numbered.idPrefix
-            } else if (form == ADDRESS_FROM_DOCUMENT_ID && idBytes != null) {
-                rows.holds(place, idBytes) && rows.stem(place).base == base
-            } else {
-                false
-            }
-            if (same) {
-                matches.add(place)
-            }
-        }
-        if (matches.isEmpty()) {
-            return -1
-        }
-        if (matches.size == 1) {
-            // What:     `indexOf` on an `IntArray` compares plain numbers.
-            // Why:      asking a list whether it holds each number would make an object for every row.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return order.indexOf(matches[0]);
-            // ```
-            return order.indexOf(matches[0])
-        }
-        // What:     `indexOfFirst { ... }` is `findIndex` with an arrow function; `it` is the element.
-        // Why:      several rows with one address: the first of them in the list's order, as `indexOf` would answer.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return order.findIndex((place) => matches.includes(place));
-        // ```
-        return order.indexOfFirst { it in matches }
+/** Counts the rows a lookup compares, for tests that hold lookups to a few rows. */
+internal class RowCompareCounter {
+    /** Rows compared so far. */
+    var count: Int = 0
+
+    /** Notes one compared row. */
+    fun rowCompared() {
+        count += 1
+    }
+
+    /** Forgets the rows counted so far. */
+    fun clear() {
+        count = 0
     }
 }
 

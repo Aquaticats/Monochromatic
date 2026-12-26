@@ -34,7 +34,7 @@ import {
   type ExpiredImageRemovalFailure,
 } from './stored-image-store.ts';
 import { isRecord, } from './record-fields.ts';
-import { parseGcloudJson, } from './records.ts';
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import {
   resolveGcloudProject,
   runGcloud,

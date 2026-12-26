@@ -148,8 +148,8 @@ impl Controller {
     /// `pub(crate) fn reload_if_replaced(&mut self, looked_at)` opens the selected track's file again when
     /// its size or modified time differs from the file the decoder was opened on,
     /// and swaps it in at the same position,
-    /// keeping the playing state,
-    /// the page and the volume.
+    /// keeping the playing state
+    /// and the page.
     /// `&mut self` means "this method borrows the controller and may change it",
     /// the way a TypeScript method may assign to `this`.
     /// Why:
@@ -318,7 +318,7 @@ impl Controller {
         // ```ts
         // const wasPlaying: boolean = this.playing;
         // ```
-        let was_playing: bool = self.playing;
+        let was_playing: bool = self.audio.is_playing();
         // What:     `let position: f64 = self.audible_secs();` reads the audible playback position in seconds into a
         //           local `f64`. `audible_secs` takes `&self`, so it only reads the controller.
         // Why:      The position the listener hears now is where the new file must continue.
@@ -421,7 +421,8 @@ impl Controller {
     /// in one step for the tests of the reload.
     pub(crate) fn reload_current_when_its_file_changed(&mut self) {
         let looked_at = self.queue.current_path().and_then(|path| {
-            return crate::peakcache::fingerprint(path).map(|version| return (path.clone(), version));
+            return crate::peakcache::fingerprint(path)
+                .map(|version| return (path.clone(), version));
         });
         self.reload_if_replaced(looked_at);
     }

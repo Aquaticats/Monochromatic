@@ -129,6 +129,9 @@ import org.junit.After
 // import { expect } from "test";
 // ```
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 // What:     `Test` marks each method as a case.
 // Why:      Gradle runs only marked methods.
 //
@@ -289,5 +292,81 @@ class BackgroundSweepFolderLookTest {
         assertEquals(BackgroundSweepResult.NOTHING_NEW, runBlocking { run.run() })
         assertEquals("no folder walk query", 0, provider.childQueries)
         assertEquals("one look that names nothing", listOf(0 to false), library.looks.map { it.files.size to it.complete })
+    }
+
+    /** A listing that answered null stays null, even when the app holds rows; nothing is measured or noted failed. */
+    @Test(timeout = LOOK_CASE_MS)
+    fun aNullListingStaysNullWhenTheAppHoldsAList() {
+        shadowOf(app).grantPermissions(
+            Manifest.permission.READ_MEDIA_AUDIO,
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+        )
+        Robolectric.setupContentProvider(ChildCountingProvider::class.java, LOOK_AUTHORITY)
+        LibraryRoot.save(app, tree)
+        app.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        /** What is known of the folder, with the app's held rows. */
+        val known: MusicFolderKnownLevels = MusicFolderKnownLevels(later = { action -> action() })
+        known.switched(tree.toString())
+        /** Packed rows the app holds for the folder. */
+        val builder = PackedTracksBuilder()
+        /** Address of the one held song. */
+        val heldUri: String = DocumentsContract.buildDocumentUriUsingTree(
+            tree,
+            "primary:Music/One.flac",
+        ).toString()
+        builder.add(
+            uri = heldUri,
+            displayPath = "One.flac",
+            sizeBytes = 10L,
+            modifiedMs = 1_000L,
+            name = "One.flac",
+            unit = tree.toString(),
+        )
+        known.adopt(builder.snapshot())
+        /** Folder owner the run talks to. */
+        val owner = MusicFolderOwner(
+            facadeFor = { _ -> library },
+            gains = object : MusicFolderGains {
+                override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
+
+                override fun forget(uris: List<String>) = Unit
+            },
+            writes = object : MusicFolderWrites {
+                override fun switched(folder: String?) = Unit
+
+                override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
+
+                override fun worked(folder: String) = Unit
+            },
+            control = { task -> task.run() },
+            known = known,
+        )
+        MusicFolderProcessOwner.replaceForTests(owner)
+        ChosenFolderWalks.receiver = { folder, walk -> MusicFolderProcessOwner.walked(app, folder, walk) }
+        /** Songs the run reported measuring. */
+        val measured: MutableList<String> = mutableListOf()
+        /** Whether the run wrote a ledger. */
+        var ledgerWritten: Boolean = false
+        /** The run with a listing that answered null while the app held rows. */
+        val run = BackgroundSweepRun(
+            context = app,
+            markOf = { _, _ -> dev.monochromatic.musicplayer.core.MediaStoreMark("v", 1L) },
+            listIndex = { _, _, _ -> null },
+            heldList = { _ -> known.listHeld() },
+            readLedger = { SweepLedgerRead.Loaded(ledger = dev.monochromatic.musicplayer.core.SweepLedger.EMPTY) },
+            writeLedger = { _, _ -> ledgerWritten = true },
+            registerViews = { _, _ -> },
+            measure = { _, track, _ ->
+                measured.add(track.uri)
+                SweepOutcome.MEASURED
+            },
+            needCache = {},
+            withdrawNotice = { _ -> },
+        )
+        assertEquals("the null listing ends the run as unavailable", BackgroundSweepResult.INDEX_UNAVAILABLE,
+            runBlocking { run.run() })
+        assertTrue("no song was measured", measured.isEmpty())
+        assertFalse("no ledger was written", ledgerWritten)
+        assertNull("no look was recorded", readSweepLook(app))
     }
 }

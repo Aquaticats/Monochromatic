@@ -32,17 +32,6 @@ use std::sync::mpsc::SyncSender;
 /// ```
 use std::time::Duration;
 
-/// Import the shared keystore answer the settled-lock check reads.
-/// What:
-///     `KeystoreAnswer` is the four-way quiet keystore result shared with `truepeak-core`.
-/// Why:
-///     A settled-lock check depends on whether the answer was `Unreachable` or final.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { KeystoreAnswer } from "truepeak-core/cache_keystore.ts";
-/// ```
-use truepeak_core::KeystoreAnswer;
 /// Import the shared retry window that bounds how long each waiting request may wait.
 /// What:
 ///     `KEYSTORE_RETRY_WINDOW` is the shared five-second duration of the quiet keystore retry schedule.
@@ -55,6 +44,17 @@ use truepeak_core::KeystoreAnswer;
 /// import { KEYSTORE_RETRY_WINDOW } from "truepeak-core/cache_keystore.ts";
 /// ```
 use truepeak_core::KEYSTORE_RETRY_WINDOW;
+/// Import the shared keystore answer the settled-lock check reads.
+/// What:
+///     `KeystoreAnswer` is the four-way quiet keystore result shared with `truepeak-core`.
+/// Why:
+///     A settled-lock check depends on whether the answer was `Unreachable` or final.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeystoreAnswer } from "truepeak-core/cache_keystore.ts";
+/// ```
+use truepeak_core::KeystoreAnswer;
 
 /// Import the three-way selected-track answer the parent module defines.
 use super::SelectedOpenState;
@@ -266,7 +266,8 @@ impl ActorState {
         // for (const reply of this.pendingUnlockWaiters) reply.send(true);
         // this.pendingUnlockWaiters = [];
         // ```
-        let waiters: Vec<(SyncSender<bool>, Duration)> = std::mem::take(&mut self.pending_unlock_waiters);
+        let waiters: Vec<(SyncSender<bool>, Duration)> =
+            std::mem::take(&mut self.pending_unlock_waiters);
         for (reply, _deadline) in waiters {
             let _ = reply.send(true);
         }
@@ -317,7 +318,8 @@ impl ActorState {
         // for (const reply of this.pendingUnlockWaiters) reply.send(false);
         // this.pendingUnlockWaiters = [];
         // ```
-        let waiters: Vec<(SyncSender<bool>, Duration)> = std::mem::take(&mut self.pending_unlock_waiters);
+        let waiters: Vec<(SyncSender<bool>, Duration)> =
+            std::mem::take(&mut self.pending_unlock_waiters);
         for (reply, _deadline) in waiters {
             let _ = reply.send(false);
         }

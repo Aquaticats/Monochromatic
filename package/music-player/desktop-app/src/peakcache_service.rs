@@ -18,21 +18,21 @@ use std::thread;
 /// Import the duration type for debounced automatic saves.
 use std::time::Duration;
 
-/// Import the cached decision type carried by requests and replies.
-use truepeak_core::Decision;
-/// Import the in-memory gain table and the lock-free reader the handle clones.
-use truepeak_core::{
-    GainsOfTracksHeldInMemory,
-    GainsOfTracksReader,
-};
-/// Import the cache budget so the gain table takes its share of the same cap.
-use truepeak_core::cache_budget;
-/// Import the keystore answer type passed by test-only actors.
-use truepeak_core::KeystoreAnswer;
 /// Import the quiet keystore source and retry clock types used by the spawn functions.
 use self::keystore_retry::{
     KeystoreSource,
     RetryClock,
+};
+/// Import the cached decision type carried by requests and replies.
+use truepeak_core::Decision;
+/// Import the keystore answer type passed by test-only actors.
+use truepeak_core::KeystoreAnswer;
+/// Import the cache budget so the gain table takes its share of the same cap.
+use truepeak_core::cache_budget;
+/// Import the in-memory gain table and the lock-free reader the handle clones.
+use truepeak_core::{
+    GainsOfTracksHeldInMemory,
+    GainsOfTracksReader,
 };
 
 /// Save debounce delay after the most recent unsaved write (2 seconds).
@@ -102,21 +102,19 @@ pub(crate) struct CacheReadStats {
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
-    #[cfg(test)]
-    pub(super) fn spawn(
-        root: Option<PathBuf>,
-        cleanup_legacy: bool,
-        test_secret: Option<[u8; 32]>,
-        memory_limit_mb: Option<usize>,
-    ) -> (ReadSender, WriteSender, GainsOfTracksReader) {
-        return spawn_with_events(
-            root,
-            cleanup_legacy,
-            test_secret.map(KeystoreAnswer::Opened),
-            crate::peakcache_events::noop_keystore_notice_sink(),
-            memory_limit_mb,
-        );
-    }
+#[cfg(test)]
+pub(super) fn spawn(
+    root: Option<PathBuf>,
+    test_secret: Option<[u8; 32]>,
+    memory_limit_mb: Option<usize>,
+) -> (ReadSender, WriteSender, GainsOfTracksReader) {
+    return spawn_with_events(
+        root,
+        test_secret.map(KeystoreAnswer::Opened),
+        crate::peakcache_events::noop_keystore_notice_sink(),
+        memory_limit_mb,
+    );
+}
 
 /// Spawn the actor thread with an explicit test keystore answer and notice-event callback.
 /// What:
@@ -129,7 +127,6 @@ pub(crate) struct CacheReadStats {
 #[allow(clippy::needless_pass_by_value)]
 pub(super) fn spawn_with_events(
     root: Option<PathBuf>,
-    cleanup_legacy: bool,
     test_answer: Option<KeystoreAnswer>,
     events: crate::peakcache_events::KeystoreNoticeSink,
     memory_limit_mb: Option<usize>,
@@ -140,7 +137,6 @@ pub(super) fn spawn_with_events(
     };
     return spawn_with_keystore_source(
         root,
-        cleanup_legacy,
         source,
         is_test,
         RetryClock::production(),
@@ -160,61 +156,51 @@ pub(super) fn spawn_with_events(
 #[allow(clippy::needless_pass_by_value)]
 pub(super) fn spawn_with_keystore_source(
     root: Option<PathBuf>,
-    cleanup_legacy: bool,
     source: KeystoreSource,
     is_test: bool,
     clock: RetryClock,
     events: crate::peakcache_events::KeystoreNoticeSink,
     memory_limit_mb: Option<usize>,
 ) -> (ReadSender, WriteSender, GainsOfTracksReader) {
-        let shared = Arc::new(SharedQueues::new());
-        let read_tx = ReadSender::new(&shared);
-        let write_tx = WriteSender::new(&shared);
-        // What:     Compute the cap from the saved memory limit and take the gain table's share from cache_budget::split.
-        // Why:      The design bounds the table by the same cap and share the cache uses, and a chosen limit holds from
-        //           the first opening before anything is filled.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [cap, transient] = memoryLimit.capAndTransient(memoryLimitMb);
-        // const budget = cacheBudgetSplit(cap).gain_table;
-        // ```
-        let (cap, transient) = crate::memory_limit::cap_and_transient(memory_limit_mb);
-        let gain_table_budget: usize = cache_budget::split(cap).gain_table;
-        // What:     Build the single-writer table and take one reader handle for the CacheHandle.
-        // Why:      The actor thread owns the writer while the controller's handle carries only reads.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const gains = GainsOfTracksHeldInMemory.new(gainTableBudget);
-        // const gainsReader = gains.reader();
-        // ```
-        let gains = GainsOfTracksHeldInMemory::new(gain_table_budget);
-        let gains_reader = gains.reader();
-        // What:     Move the writer into the actor thread and keep the reader for the returning handles.
-        // Why:      The single writer stays on the actor thread, and spawn returns a lock-free reader beside the senders.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // thread.spawn(() => run(root, cleanupLegacy, source, isTest, clock, shared, events, gains));
-        // return [readTx, writeTx, gainsReader];
-        // ```
-        thread::spawn(move || {
-            run::run(
-                root,
-                cleanup_legacy,
-                source,
-                is_test,
-                clock,
-                shared,
-                events,
-                gains,
-                cap,
-                transient,
-            );
-        });
-        return (read_tx, write_tx, gains_reader);
-    }
+    let shared = Arc::new(SharedQueues::new());
+    let read_tx = ReadSender::new(&shared);
+    let write_tx = WriteSender::new(&shared);
+    // What:     Compute the cap from the saved memory limit and take the gain table's share from cache_budget::split.
+    // Why:      The design bounds the table by the same cap and share the cache uses, and a chosen limit holds from
+    //           the first opening before anything is filled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [cap, transient] = memoryLimit.capAndTransient(memoryLimitMb);
+    // const budget = cacheBudgetSplit(cap).gain_table;
+    // ```
+    let (cap, transient) = crate::memory_limit::cap_and_transient(memory_limit_mb);
+    let gain_table_budget: usize = cache_budget::split(cap).gain_table;
+    // What:     Build the single-writer table and take one reader handle for the CacheHandle.
+    // Why:      The actor thread owns the writer while the controller's handle carries only reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gains = GainsOfTracksHeldInMemory.new(gainTableBudget);
+    // const gainsReader = gains.reader();
+    // ```
+    let gains = GainsOfTracksHeldInMemory::new(gain_table_budget);
+    let gains_reader = gains.reader();
+    // What:     Move the writer into the actor thread and keep the reader for the returning handles.
+    // Why:      The single writer stays on the actor thread, and spawn returns a lock-free reader beside the senders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // thread.spawn(() => run(root, cleanupLegacy, source, isTest, clock, shared, events, gains));
+    // return [readTx, writeTx, gainsReader];
+    // ```
+    thread::spawn(move || {
+        run::run(
+            root, source, is_test, clock, shared, events, gains, cap, transient,
+        );
+    });
+    return (read_tx, write_tx, gains_reader);
+}
 
 /// Re-export the queue types to the actor modules.
 pub(super) use self::queues::{
@@ -225,39 +211,31 @@ pub(super) use self::queues::{
     Write,
     WriteSender,
 };
-/// In-memory page listing catalog owned by the actor.
-#[path = "peakcache_service/page_catalog.rs"]
-mod page_catalog;
-/// Read requests served strictly ahead of writes.
-#[path = "peakcache_service/read_requests.rs"]
-mod read_requests;
 /// Mutable actor state and the read-side operations.
 #[path = "peakcache_service/actor.rs"]
 mod actor;
-/// Listing-time lock attempts and end-of-listing fallback.
-#[path = "peakcache_service/actor_listing.rs"]
-mod actor_listing;
-/// Sliced lock rebuilding from the actor's listings and the cache's records.
-#[path = "peakcache_service/actor_relock.rs"]
-mod actor_relock;
-/// The cost of one renewal in a large listing,
-/// measured by name.
-#[cfg(test)]
-#[path = "peakcache_service/relock_scale_tests.rs"]
-mod relock_scale_tests;
-/// Which tracks a renewal covers,
-/// and whether one is due.
-#[path = "peakcache_service/actor_relock_scope.rs"]
-mod actor_relock_scope;
-/// Quiet keystore retries and answer handling.
-#[path = "peakcache_service/actor_keystore_retry.rs"]
-mod actor_keystore_retry;
+/// Gain-table fill state,
+/// startable ordering,
+/// and memory-cap handling on the actor thread.
+#[path = "peakcache_service/actor_gain_fill_order.rs"]
+mod actor_gain_fill_order;
+/// Gain-table decision ranking between the music folder and the private cache.
+#[path = "peakcache_service/actor_gain_ranking.rs"]
+mod actor_gain_ranking;
+/// Gain-table recording,
+/// preloading,
+/// and bounded fill slices on the actor thread.
+#[path = "peakcache_service/actor_gains.rs"]
+mod actor_gains;
 /// First quiet keystore ask and unlock-settled waiters.
 #[path = "peakcache_service/actor_keystore_ask.rs"]
 mod actor_keystore_ask;
-/// Queue plumbing served by the actor loop.
-#[path = "peakcache_service/queues.rs"]
-mod queues;
+/// Quiet keystore retries and answer handling.
+#[path = "peakcache_service/actor_keystore_retry.rs"]
+mod actor_keystore_retry;
+/// Listing-time lock attempts and end-of-listing fallback.
+#[path = "peakcache_service/actor_listing.rs"]
+mod actor_listing;
 /// Page listing,
 /// refresh,
 /// and cluster operations of the actor state.
@@ -266,12 +244,13 @@ mod actor_page_listing;
 /// Page lookup operations of the actor state.
 #[path = "peakcache_service/actor_pages.rs"]
 mod actor_pages;
-/// Wide-page read-ahead planning and row execution.
-#[path = "peakcache_service/read_ahead.rs"]
-mod read_ahead;
-/// Queued-work selection for the actor loop.
-#[path = "peakcache_service/scheduling.rs"]
-mod scheduling;
+/// Sliced lock rebuilding from the actor's listings and the cache's records.
+#[path = "peakcache_service/actor_relock.rs"]
+mod actor_relock;
+/// Which tracks a renewal covers,
+/// and whether one is due.
+#[path = "peakcache_service/actor_relock_scope.rs"]
+mod actor_relock_scope;
 /// Write-side operations of the actor state.
 #[path = "peakcache_service/actor_writes.rs"]
 mod actor_writes;
@@ -281,22 +260,29 @@ mod keystore_events;
 /// Quiet keystore retry timing and its test clock.
 #[path = "peakcache_service/keystore_retry.rs"]
 pub(crate) mod keystore_retry;
+/// In-memory page listing catalog owned by the actor.
+#[path = "peakcache_service/page_catalog.rs"]
+mod page_catalog;
+/// Queue plumbing served by the actor loop.
+#[path = "peakcache_service/queues.rs"]
+mod queues;
+/// Wide-page read-ahead planning and row execution.
+#[path = "peakcache_service/read_ahead.rs"]
+mod read_ahead;
+/// Read requests served strictly ahead of writes.
+#[path = "peakcache_service/read_requests.rs"]
+mod read_requests;
+/// The cost of one renewal in a large listing,
+/// measured by name.
+#[cfg(test)]
+#[path = "peakcache_service/relock_scale_tests.rs"]
+mod relock_scale_tests;
 /// Actor loop and on-disk library opening.
 #[path = "peakcache_service/run.rs"]
 mod run;
-/// Gain-table fill state,
-/// startable ordering,
-/// and memory-cap handling on the actor thread.
-#[path = "peakcache_service/actor_gain_fill_order.rs"]
-mod actor_gain_fill_order;
-/// Gain-table recording,
-/// preloading,
-/// and bounded fill slices on the actor thread.
-#[path = "peakcache_service/actor_gains.rs"]
-mod actor_gains;
-/// Gain-table decision ranking between the music folder and the private cache.
-#[path = "peakcache_service/actor_gain_ranking.rs"]
-mod actor_gain_ranking;
+/// Queued-work selection for the actor loop.
+#[path = "peakcache_service/scheduling.rs"]
+mod scheduling;
 
 /// Unit tests for the encrypted peak-cache actor.
 #[cfg(test)]

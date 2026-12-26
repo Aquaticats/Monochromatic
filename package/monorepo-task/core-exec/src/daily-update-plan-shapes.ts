@@ -15,7 +15,7 @@ import {
 /**
  Repository-relative path of the environment launcher entry the plan runs.
  */
-export const ENVIRONMENT_LAUNCHER_SCRIPT = 'package/environment/launcher/src/bin/launcher.ts';
+export const ENVIRONMENT_LAUNCHER_SCRIPT = 'package/environment/launcher/bundle/node/bin.mjs';
 
 /**
  Milliseconds in one second.
@@ -43,6 +43,23 @@ const RESOLVE_MINUTES = 15;
  The measured longest was under one minute on warm caches; a cold toolchain download is the case this bound covers.
  */
 const INSTALL_MINUTES = 45;
+
+/**
+ Minutes the writing of the Gradle checksum files on a rented machine may take: at each of two providers up to fifteen of
+ waiting for room and the run, measured at 494 seconds on 2026-12-25 with nothing prepared.
+ */
+const RENTED_CHECKSUM_WRITE_MINUTES = 60;
+
+/**
+ Longest the writing of the Gradle checksum files may run, in milliseconds.
+ */
+export const RENTED_CHECKSUM_WRITE_TIMEOUT_MS: number = RENTED_CHECKSUM_WRITE_MINUTES * MILLISECONDS_PER_MINUTE;
+
+/**
+ Repository-relative path of the step that writes the Gradle checksum files on a rented machine.
+ */
+export const GRADLE_CHECKSUMS_STEP_PROGRAM =
+  'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts';
 
 /**
  Longest a lock re-resolution may run, in milliseconds.
@@ -108,6 +125,12 @@ export type UpdateCommand = {
    version at that version for the run, so pnpm does not refuse the update over a patch the move would leave unused.
    */
   readonly holdsPatchedVersions?: boolean;
+  /**
+   How far from the start of its step, in milliseconds, the instant lies that pnpm judges time-dependent policy as of
+   when it runs this command: `0` is the start itself and a negative number an instant before it. Absent for a command
+   that is given no instant. {@link atStepStart} turns it into the argument.
+   */
+  readonly referenceTimeFromStepStartMs?: number;
 };
 
 /**
@@ -266,6 +289,52 @@ export function launcherExec({
       ...words,
     ],
     timeoutMs,
+  };
+}
+
+/**
+ A command as a step that starts now runs it: one that asks for a fixed reference time gets it as its last argument.
+
+ The instant is taken when the step starts and never when the plan is built. Every step before it has resolved its
+ versions by then, and a version that was old enough for the release age when it was resolved is old enough at any later
+ instant. The plan of 2026-12-25 held the instant it was built at, half an hour before the update resolved, so the proof
+ refused a version that had turned a day old in between.
+
+ @param command - the command the plan holds
+
+ @param stepStart - when its step starts
+
+ @returns the command to run
+
+ @example
+ ```ts
+ atStepStart({ command, stepStart: new Date(), },);
+ ```
+ */
+export function atStepStart({
+  command,
+  stepStart,
+}: {
+  readonly command: UpdateCommand;
+  readonly stepStart: Date;
+},): UpdateCommand {
+  if (command.referenceTimeFromStepStartMs === undefined)
+    return command;
+  /**
+   The instant pnpm judges time-dependent policy as of.
+   */
+  const referenceTime = new Date(stepStart.getTime() + command.referenceTimeFromStepStartMs,).toISOString();
+  /**
+   The setting pnpm reads it from.
+   */
+  const argument = `--config.referenceTime=${referenceTime}`;
+  return {
+    ...command,
+    label: `${command.label} ${argument}`,
+    argv: [
+      ...command.argv,
+      argument,
+    ],
   };
 }
 

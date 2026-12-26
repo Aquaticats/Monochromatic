@@ -12,18 +12,6 @@ use super::reading_turns::{
     ReadingTurns,
     Turn,
 };
-/// Import the trait a byte source of the decoder library implements.
-/// What:
-///     `symphonia` is the pure Rust audio decoding library the player decodes with;
-///     `MediaSource` is its interface for something bytes can be read and sought in.
-/// Why:
-///     The wrapper must be accepted wherever a file is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { RandomAccessSource } from './decoder-library';
-/// ```
-use symphonia::core::io::MediaSource;
 /// Import per-thread storage.
 /// What:
 ///     `RefCell` lets a value be changed through a shared handle,
@@ -44,6 +32,18 @@ use std::io::{
 };
 /// Import shared ownership.
 use std::sync::Arc;
+/// Import the trait a byte source of the decoder library implements.
+/// What:
+///     `symphonia` is the pure Rust audio decoding library the player decodes with;
+///     `MediaSource` is its interface for something bytes can be read and sought in.
+/// Why:
+///     The wrapper must be accepted wherever a file is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RandomAccessSource } from './decoder-library';
+/// ```
+use symphonia::core::io::MediaSource;
 
 /// What a measuring thread waits for.
 #[derive(Clone)]
@@ -100,7 +100,10 @@ pub(crate) fn source<File: MediaSource + 'static>(file: File) -> Box<dyn MediaSo
     let Some(pace) = found else {
         return Box::new(file);
     };
-    return Box::new(PacedFile { file, pace });
+    return Box::new(PacedFile {
+        file,
+        pace,
+    });
 }
 
 /// A file whose reads wait.
@@ -114,15 +117,48 @@ struct PacedFile<File> {
 /// Every read waits first and is counted after.
 impl<File: Read> Read for PacedFile<File> {
     /// Waits,
-    /// reads one piece and counts it.
-    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+    /// reads one piece and counts it,
+    /// and refuses once a quit was asked for.
+    fn read(
+        &mut self,
+        buffer: &mut [u8],
+    ) -> std::io::Result<usize> {
+        // What: return the same refusal a quit gives every measuring read.
+        // Why: no piece of the file may start after the quit was asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (SweepGate.shared().isQuitting()) throw new Error("the player is quitting");
+        // ```
+        if crate::sweep_gate::SweepGate::shared().is_quitting() {
+            return Err(std::io::Error::other("the player is quitting"));
+        }
         match &self.pace {
             Pace::StepAside(turns) => {
                 turns.heard.wait_until_lowered();
+                // What: check the quit after the wait a quit can end.
+                // Why: the header read must not start after the quit was asked for.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (SweepGate.shared().isQuitting()) throw new Error("the player is quitting");
+                // ```
+                if crate::sweep_gate::SweepGate::shared().is_quitting() {
+                    return Err(std::io::Error::other("the player is quitting"));
+                }
                 return self.file.read(buffer);
             }
             Pace::Reader(turn) => {
-                turn.wait_to_read();
+                // What: `wait_to_read` answers false once a quit was asked for.
+                // Why: a false answer returns the read error before the file's next piece starts.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!turn.waitToRead()) throw new Error("the player is quitting");
+                // ```
+                if !turn.wait_to_read() {
+                    return Err(std::io::Error::other("the player is quitting"));
+                }
                 // What:     `?` returns the error early.
                 // Why:      A failed read counts no bytes.
                 let read: usize = self.file.read(buffer)?;
@@ -137,7 +173,10 @@ impl<File: Read> Read for PacedFile<File> {
 /// so it passes through.
 impl<File: Seek> Seek for PacedFile<File> {
     /// Passes the seek to the file.
-    fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+    fn seek(
+        &mut self,
+        position: SeekFrom,
+    ) -> std::io::Result<u64> {
         return self.file.seek(position);
     }
 }

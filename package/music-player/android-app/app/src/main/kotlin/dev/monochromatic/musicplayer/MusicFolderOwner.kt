@@ -64,6 +64,15 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 
+// What:     `runBlocking` runs a suspending block to its end on the calling thread.
+// Why:      the answers thread waits for the kept list's one read without starting another task.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// await current.held;
+// ```
+import kotlinx.coroutines.runBlocking
+
 // What:     `fun interface`-like `interface` of the two calls the gain table takes.
 // Why:      the tests record the calls instead of loading the native library.
 //
@@ -97,6 +106,14 @@ internal interface MusicFolderWrites {
 
 /** A run without what [MusicFolderOwner] has no more use for once its rows are made: its paths and their facts. */
 private fun MusicFolderAnswer.Opened.toName(): MusicFolderAnswer.Opened = copy(paths = emptyList(), facts = emptyMap())
+
+/**
+ * What the held list of a folder was last read or written as.
+ *
+ * @property digest digest of the list
+ * @property sealed whether its file is sealed
+ */
+private data class HeldKept(val digest: String, val sealed: Boolean)
 
 /** One open folder: its facade and the list its file answered with. */
 private class OpenFolder(
@@ -189,8 +206,8 @@ internal class MusicFolderOwner(
     /** The open folder, or null when none is chosen. */
     private var open: OpenFolder? = null
 
-    /** A digest of the list held for one folder as last read or written; touched only on [heldWork]. */
-    private var heldNow: Pair<String, String>? = null
+    /** What the list held for one folder was last read or written as; touched only on [heldWork]. */
+    private var heldNow: Pair<String, HeldKept>? = null
 
     init {
         // A list the app holds anyway is read instead of an equal one of the folder's own.
@@ -250,7 +267,11 @@ internal class MusicFolderOwner(
                 }
                 // A walk that is not whole would take tracks out of the held list.
                 if (walk.complete && heldLists.keeps(folder)) {
-                    heldWork.execute { hold(folder, walk.tracks) }
+                    /** The walk's tracks, kept until the folder's answer tells whether its list needs a seal. */
+                    val walked: List<Track> = walk.tracks
+                    known.atFirstAnswer(folder, AtFirstAnswer.KEEP_THE_LIST) {
+                        heldWork.execute { hold(folder, walked) }
+                    }
                 }
             }
         }
@@ -292,6 +313,54 @@ internal class MusicFolderOwner(
             }
         }
         return answer
+    }
+
+    /**
+     * What:     the packed rows of [folder]'s list in memory, once the kept list read gives them, or null when it names
+     *           no track.
+     * Why:      a reader that needs the list while it is being read waits for the same read and gets the same rows.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async heldRowsOf(folder: string): Promise<PackedTracks | undefined> {
+     *   const held = await (await use(folder)).held;
+     *   return held instanceof PackedFileList && held.tracks.size > 0 ? held.tracks : undefined;
+     * }
+     * ```
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun heldRowsOf(folder: String): Deferred<PackedTracks?> {
+        /** Answer for this caller. */
+        val answer: CompletableDeferred<PackedTracks?> = CompletableDeferred()
+        control.execute {
+            use(folder)
+            /** The folder just opened. */
+            val current: OpenFolder? = synchronized(lock) { open }
+            if (current == null) {
+                answer.complete(null)
+                return@execute
+            }
+            current.held.invokeOnCompletion {
+                answer.complete(heldRowsOfOpen(current))
+            }
+        }
+        return answer
+    }
+
+    /**
+     * What:     the packed rows of [current]'s kept list, when its read is in and named tracks.
+     * Why:      the opening and the measuring service ask the list in memory instead of the file.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun heldRowsOfOpen(current: OpenFolder): PackedTracks? {
+        if (!current.held.isCompleted) {
+            return null
+        }
+        /** The app's own copy. */
+        val held: List<Pair<String, String>> = current.held.getCompleted()
+        /** The packed rows behind it, when it has them. */
+        val rows: PackedTracks? = (held as? PackedFileList)?.tracks
+        return rows?.takeIf { list -> list.size > 0 }
     }
 
     /**
@@ -366,6 +435,15 @@ internal class MusicFolderOwner(
         synchronized(lock) { open }?.facade?.flush()
     }
 
+    /** Deletes the clear held list of [folder] after its folder turned to the private cache for its levels. */
+    internal fun dropHeldList(folder: String) {
+        heldWork.execute {
+            if (known.placeOf(folder) == MusicFolderPlace.PRIVATE && heldLists.deleteClear(folder)) {
+                heldNow = null
+            }
+        }
+    }
+
     /** Switches to [folder] on the control thread. */
     private fun use(folder: String?, reopenEnded: Boolean = false, kept: String? = null) {
         /** Folder open before this switch. */
@@ -398,7 +476,27 @@ internal class MusicFolderOwner(
         // A folder that was given up or replaced takes its held list with it; one only out of reach keeps it.
         heldWork.execute { heldLists.keepOnly(folder ?: kept) }
         if (next != null) {
-            heldWork.execute { readHeld(next) }
+            // What:     `known.listHeldWhole()` gives the whole rows the app already holds in memory for this folder.
+            // Why:      no reader asks the kept list's file again when the whole list in memory answers; a part shown
+            //           before the whole list is not the kept list.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const held = known.listHeldWhole();
+            // if (held !== null) next.held.complete(new PackedFileList(held));
+            // ```
+            /** The whole list the app holds in memory for this folder, or null. */
+            val inMemory: PackedTracks? = known.listHeldWhole()
+            if (inMemory != null) {
+                /** Pairs view of the list in memory. */
+                val pairs = PackedFileList(inMemory)
+                next.facade.remember(pairs)
+                next.held.complete(pairs)
+            } else if (heldLists.keeps(next.folder)) {
+                heldWork.execute { readHeld(next) }
+            } else {
+                next.held.complete(emptyList())
+            }
             startAnswerThread { readAnswers(next) }
         }
     }
@@ -407,6 +505,19 @@ internal class MusicFolderOwner(
     private fun readAnswers(current: OpenFolder) {
         try {
             current.facade.start()
+            // What:     `if (heldLists.keeps(current.folder)) runBlocking { current.held.await() }`
+            //           waits for the one read.
+            // Why:      the address of a provider whose ids are not paths comes from the kept list; waiting for that
+            //           same read lets the opening's rows match the list in memory
+            //           instead of holding a level and length by path for every song.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (await heldLists.keeps(current.folder)) await runBlocking(() => current.held.await());
+            // ```
+            if (heldLists.keeps(current.folder)) {
+                runBlocking { current.held.await() }
+            }
             while (true) {
                 /** Next answer; null ends the loop for good. */
                 val answer: MusicFolderAnswer = current.facade.nextEvent() ?: break
@@ -443,18 +554,51 @@ internal class MusicFolderOwner(
     private fun ticketOf(current: OpenFolder): Int? =
         synchronized(lock) { if (open === current) known.switches() else null }
 
+    /** The whole list the app will show for [current], or null while only parts of a list still arriving stand. */
+    private fun wholeListOf(current: OpenFolder): PackedTracks? =
+        known.listHeldWhole() ?: heldRowsOfOpen(current)
+
     /** Applies one run of what the folder's file held when it was opened; the last run completes the list. */
     private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
         if (answer.failed) {
             current.ended = true
         }
+        // Every run carries the last place, so whoever waits need not wait for every row of the opening. Where the
+        // provider's addresses follow no path, its song has a name only once the kept list stands beside this
+        // opening: the next run after that answers. A later complete on the same value is harmless.
+        if (!answer.failed && !current.place.isCompleted) {
+            /** The last place with its track's address, when this run names one. */
+            val place: FolderPlace? = answer.lastPlace?.let { last ->
+                last.copy(trackUri = current.facade.trackUriOf(last.path))
+            }
+            if (place != null && place.trackUri != null) {
+                current.place.complete(place)
+            }
+        }
         /** What the runs so far have made. */
-        val reading: OpeningRead = current.reading
-            ?: OpeningRead(
-                installed = known.listHeld(),
-                levelsInRows = known.holdsNoList(),
+        val reading: OpeningRead = current.reading ?: run {
+            // What:     `wholeListOf(current)` picks the whole list the app shows, never a part shown before it.
+            // Why:      comparing with a part left every song of the file unmatched and built a second list beside it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const installedRows = known.listHeldWhole() ?? heldRowsOfOpen(current);
+            // const begun = new OpeningRead(installedRows, current.folder);
+            // current.reading = begun;
+            // if (installedRows !== null && !answer.failed) known.appointColumns(current.folder, installedRows);
+            // ```
+            /** Whole rows the opening compares with, or null when no whole list is there yet. */
+            val installedRows: PackedTracks? = wholeListOf(current)
+            OpeningRead(
+                installed = installedRows,
                 unit = current.folder,
-            ).also { begun -> current.reading = begun }
+            ).also { begun ->
+                current.reading = begun
+                if (installedRows != null && !answer.failed) {
+                    known.appointColumns(current.folder, installedRows)
+                }
+            }
+        }
         // What:     A `HashMap` from path to address, like a JS `Map`, filled by the loop below and dropped on return.
         // Why:      Making an address is the dearest step a song has here, so each is made once
         //           and the levels look it up; it holds one run's addresses only.
@@ -467,10 +611,14 @@ internal class MusicFolderOwner(
             /** Address of this path's track. */
             val uri: String = current.facade.trackUriOf(path) ?: continue
             addresses[path] = uri
-            /** The row built for this song, or -1. */
+            /** The row built for this song, or one less than the negated matched row's position. */
             val row: Int = reading.add(uri, path, answer.facts[path])
-            if (row >= 0 && reading.levelsInRows) {
-                rowOf[uri] = row
+            if (row >= 0) {
+                if (reading.levelsInRows) {
+                    rowOf[uri] = row
+                }
+            } else if (!reading.levelsInRows) {
+                rowOf[uri] = -1 - row
             }
         }
         // A run with a path no address is known for yet is kept, so that a held list or a walk may name it.
@@ -491,8 +639,10 @@ internal class MusicFolderOwner(
                 writeAgain(current)
             }
         }
-        for ((uri, row) in rowOf) {
-            tracks[uri]?.let { track -> reading.setKnown(row, track) }
+        if (reading.levelsInRows) {
+            for ((uri, row) in rowOf) {
+                tracks[uri]?.let { track -> reading.setKnown(row, track) }
+            }
         }
         /** The whole list, once its last run stands in it. */
         val rows: PackedTracks? = if (answer.last) reading.rows() else null
@@ -508,6 +658,8 @@ internal class MusicFolderOwner(
             first = answer.first,
             last = answer.last,
             inRows = reading.levelsInRows,
+            placed = rowOf,
+            placedIn = reading.installedList,
         )
         if (rows != null) {
             finishOpened(current, answer, reading, rows, lastRunKept = unnamed)
@@ -598,7 +750,11 @@ internal class MusicFolderOwner(
             failed = failure != null,
             worked = answer.recordsWritten > 0,
             ticket = ticket,
+            last = answer.last,
         )
+        if (!answer.last) {
+            return
+        }
         /** Tracks whose level could not be written. */
         val kept: List<String> =
             if (failure == null) emptyList() else answer.kept.mapNotNull(current.facade::trackUriOf)
@@ -622,10 +778,19 @@ internal class MusicFolderOwner(
     private fun readHeld(current: OpenFolder) {
         /** The held list; empty for a folder none is kept for. */
         var held: List<Pair<String, String>> = emptyList()
+        /** What the file was last read as, or null when no file answered. */
+        var kept: HeldKept? = null
         try {
             if (heldLists.keeps(current.folder)) {
-                held = heldLists.read(current.folder)
-                heldNow = current.folder to digestOf(held)
+                /** The list and whether its file is sealed, as read from the app's own storage. */
+                val heldFile: HeldList = heldLists.read(current.folder)
+                held = heldFile.tracks
+                /** The file's digest and sealing, or null for a stand-in that gives none. */
+                val stamp: HeldListStamp? = heldFile.stamp
+                kept = HeldKept(
+                    digest = stamp?.digest ?: digestOf(held),
+                    sealed = stamp?.sealed ?: heldFile.sealed,
+                )
             }
             if (held.isNotEmpty()) {
                 current.facade.remember(held)
@@ -635,7 +800,10 @@ internal class MusicFolderOwner(
         } catch (expectedFailure: Exception) {
             reportFailure(expectedFailure)
         } finally {
+            // The kept file's stamp stands beside the list,
+            // so comparing a later walk asks neither the file nor a hash pass.
             current.held.complete(held)
+            kept?.let { found -> heldNow = current.folder to found }
         }
     }
 
@@ -684,18 +852,41 @@ internal class MusicFolderOwner(
 
     /** Writes the list of a whole walk of [folder] when it differs from what is held. Runs on [heldWork]. */
     private fun hold(folder: String, walked: List<Track>) {
+        /** Where the folder's levels belong now, which also says whether its list needs a seal. */
+        val place: MusicFolderPlace = known.placeOf(folder)
+        if (place != MusicFolderPlace.FILE && place != MusicFolderPlace.PRIVATE) {
+            return
+        }
+        /** Whether names must stay out of clear text in the app's own storage. */
+        val sealed: Boolean = place == MusicFolderPlace.PRIVATE
         /** The walk in path order, since a provider may list the same folder in another order; no pair is stored. */
         val sorted: List<Pair<String, String>> = walked.packedRows()?.let { rows -> PackedFileList(rows) }
             ?: pairsOf(walked).sortedBy { (_, path) -> path }
-        /** The digest of what is held for this folder, unknown after another folder's. */
-        val before: String? = heldNow?.takeIf { it.first == folder }?.second
-        /** The digest of the walk's list. */
+        /** What is held for this folder, unknown after another folder's. */
+        val remembered: HeldKept? = heldNow?.takeIf { it.first == folder }?.second
+        // What:     `remembered ?: heldLists.stamp(folder)` asks the file's stamp only when memory has none.
+        // Why:      a new walk compared with the old list reads the file piece by piece and holds no second list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const before = remembered ?? heldLists.stamp(folder);
+        // ```
+        /** What stands in the file now, from memory or read piece by piece. */
+        val before: HeldKept? = remembered ?: heldLists.stamp(folder)?.let { stamp ->
+            /** The stamp kept for a later walk in this process. */
+            val kept = HeldKept(digest = stamp.digest, sealed = stamp.sealed)
+            heldNow = folder to kept
+            kept
+        }
+        /** The digest of the walk's list, taken before anything is written: most starts find nothing changed. */
         val after: String = digestOf(sorted)
-        if (after == before) {
+        if (after == before?.digest && sealed == before.sealed) {
             return
         }
-        if (heldLists.write(folder, sorted)) {
-            heldNow = folder to after
+        if (heldLists.write(folder, sorted, sealed)) {
+            heldNow = folder to HeldKept(digest = after, sealed = sealed)
+        } else {
+            Log.w(OWNER_LOG_TAG, "a folder's held list was not written")
         }
     }
 

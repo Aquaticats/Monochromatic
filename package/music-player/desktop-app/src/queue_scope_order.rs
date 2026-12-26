@@ -52,15 +52,26 @@ pub(super) struct PlayOrder {
 impl PlayOrder {
     /// A scope walked in order,
     /// after `prelude` if there is one.
-    fn of_scope(prelude: Option<usize>, scope: Scope) -> PlayOrder {
+    fn of_scope(
+        prelude: Option<usize>,
+        scope: Scope,
+    ) -> PlayOrder {
         // `Vec::new()` is an empty growable array.
-        return PlayOrder { prelude, scope, history: Vec::new() };
+        return PlayOrder {
+            prelude,
+            scope,
+            history: Vec::new(),
+        };
     }
 
     /// A shuffle history that starts with `first`.
     fn of_history(first: usize) -> PlayOrder {
         // `vec![first]` is the array of one element.
-        return PlayOrder { prelude: None, scope: Scope::default(), history: vec![first] };
+        return PlayOrder {
+            prelude: None,
+            scope: Scope::default(),
+            history: vec![first],
+        };
     }
 
     /// How many slots the order has.
@@ -76,7 +87,10 @@ impl PlayOrder {
 
     /// The track in slot `slot`,
     /// which must be below `len`.
-    pub(super) fn at(&self, slot: usize) -> usize {
+    pub(super) fn at(
+        &self,
+        slot: usize,
+    ) -> usize {
         // `!self.history.is_empty()` says a shuffle is under way.
         if !self.history.is_empty() {
             return self.history[slot];
@@ -96,7 +110,10 @@ impl PlayOrder {
     }
 
     /// Append a shuffle pick.
-    pub(super) fn push(&mut self, track: usize) {
+    pub(super) fn push(
+        &mut self,
+        track: usize,
+    ) {
         self.history.push(track);
     }
 
@@ -107,7 +124,10 @@ impl PlayOrder {
     }
 
     /// The first slot that holds `track`.
-    pub(super) fn place_of(&self, track: usize) -> Option<usize> {
+    pub(super) fn place_of(
+        &self,
+        track: usize,
+    ) -> Option<usize> {
         if !self.history.is_empty() {
             // `position` is the standard library's `indexOf`; `*held` reads the number behind the reference.
             for (slot, held) in self.history.iter().enumerate() {
@@ -190,7 +210,10 @@ impl Queue {
     /// The page of the track at `position`,
     /// from the index made with the list;
     /// the whole list when the index has no page for it.
-    pub(super) fn page_of_track(&self, position: usize) -> Scope {
+    pub(super) fn page_of_track(
+        &self,
+        position: usize,
+    ) -> Scope {
         // What:     `match` takes the page number when there is one.
         // Why:      a position outside the list still gets a scope.
         //
@@ -444,5 +467,17 @@ impl Queue {
             self.cycle_start = 0;
             self.sequential_start = 0;
         }
+    }
+
+    /// Restores a relocated selected track without replacing the displayed-page scope.
+    pub fn restore_index_preserving_page(
+        &mut self,
+        track: usize,
+    ) -> Option<usize> {
+        if track >= self.tracks.len() {
+            return None;
+        }
+        self.rebuild_scope_order(Some(track));
+        return Some(track);
     }
 }

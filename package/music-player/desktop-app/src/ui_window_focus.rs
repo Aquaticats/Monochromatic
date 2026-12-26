@@ -3,10 +3,6 @@
 //! tells whoever asks that it came back,
 //! and brings it there after a click on a notification.
 
-/// Imports the command enum sent to the engine.
-use music_player::command::Command;
-/// Imports the engine handle used to queue the command.
-use music_player::engine::Engine;
 /// Imports the Slint window type.
 use crate::AppWindow;
 /// Imports the winit accessor on Slint windows.
@@ -15,8 +11,31 @@ use i_slint_backend_winit::{
     WinitWindowAccessor,
     winit,
 };
+/// Imports the command enum sent to the engine.
+use music_player::command::Command;
+/// Imports the engine handle used to queue the command.
+use music_player::engine::Engine;
 /// Imports Slint's component handle trait.
 use slint::ComponentHandle;
+/// Imports Slint's one-shot timer for the focus wait.
+use slint::Timer;
+/// Imports a thread-local changeable flag and the timer type.
+/// What:
+///     `Cell<bool>` is a changeable boolean that needs no lock on this thread;
+///     `Duration` is a length of time.
+///     `Timer` is Slint's timer that runs on the window's thread.
+/// Why:
+///     Focus is a window-thread fact,
+/// and the wait for a focus event after an activation needs a timer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a module-level `let focused = false` and `setTimeout`.
+/// ```
+use std::cell::Cell;
+/// Imports the length of time the non-Windows focus wait uses.
+#[cfg(not(windows))]
+use std::time::Duration;
 
 /// What a window event says of the front.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,7 +85,10 @@ pub(crate) fn pointer_seen(
     // switch (event.type) { case 'move': ...; case 'press': ...; }
     // ```
     match event {
-        winit::event::WindowEvent::CursorMoved { position, .. } => {
+        winit::event::WindowEvent::CursorMoved {
+            position,
+            ..
+        } => {
             // What:     `as f32` narrows the window system's `f64` to Slint's `f32`; `*cursor` writes through the reference.
             // Why:      Slint places things in `f32`; a screen coordinate fits it.
             //
@@ -81,7 +103,9 @@ pub(crate) fn pointer_seen(
             state: winit::event::ElementState::Pressed,
             ..
         }
-        | winit::event::WindowEvent::MouseWheel { .. } => return Some(*cursor),
+        | winit::event::WindowEvent::MouseWheel {
+            ..
+        } => return Some(*cursor),
         winit::event::WindowEvent::Touch(touch)
             if touch.phase == winit::event::TouchPhase::Started =>
         {
@@ -92,6 +116,279 @@ pub(crate) fn pointer_seen(
         }
         _ => return None,
     }
+}
+
+/// The two ways a later start's open asks for the window to come forward.
+///
+/// What:
+///     `Way::WithToken` carries the activation token wanted;
+///     `Way::Attention` asks for user attention when no token is usable.
+/// Why:
+///     The choice is pure so a test names which way a token,
+///     an empty token and no token take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Way = { kind: 'withToken'; token: string } | { kind: 'attention' };
+/// ```
+#[cfg(any(not(windows), test))]
+pub(crate) enum Way {
+    /// A usable token asks the compositor to activate the surface.
+    WithToken(
+        /// The activation token text sent to the compositor.
+        String,
+    ),
+    /// No usable token asks for user attention instead.
+    Attention,
+}
+
+/// Which way a later start's open takes for `token`.
+/// What:
+///     `way_for_token` answers `Way::WithToken` for a non-empty token after trimming,
+///     and `Way::Attention` for an empty,
+/// whitespace-only or absent token.
+/// Why:
+///     The trial showed an empty token does nothing on GNOME and Plasma,
+///     so only a non-empty token is worth sending to the compositor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wayForToken(token?: string): Way {
+///   return token !== undefined && token.trim() !== '' ? { kind: 'withToken', token } : { kind: 'attention' };
+/// }
+/// ```
+#[cfg(any(not(windows), test))]
+pub(crate) fn way_for_token(token: Option<&str>) -> Way {
+    // `match` picks the arm by the shape of the option and whether the text is blank.
+    return match token {
+        // A token with any visible character goes to the compositor unchanged.
+        Some(text) if !text.trim().is_empty() => Way::WithToken(text.to_string()),
+        // Missing, empty and blank tokens cannot activate the window.
+        _ => Way::Attention,
+    };
+}
+
+/// How long the window waits for a focus event before asking for attention on non-Windows systems.
+/// A choice,
+/// not a measurement:
+/// long enough for a compositor to deliver focus after an activation request,
+/// and short against the time a person notices that nothing moved.
+#[cfg(not(windows))]
+const FRONT_WAIT: Duration = Duration::from_secs(1);
+/// Windows raises the window directly and asks for attention as soon as Windows refuses.
+#[cfg(windows)]
+#[path = "ui_window_focus_windows.rs"]
+mod windows_front;
+
+thread_local! {
+    /// Whether the window last heard that it has the front.
+    static FOCUSED: Cell<bool> = const { Cell::new(false) };
+    /// Runs out when an activation did not bring a focus event within `FRONT_WAIT`.
+    static FRONT_FALLBACK: &'static Timer = Box::leak(Box::new(Timer::default()));
+}
+
+/// Asks for user attention on winit's window;
+/// a named function because `with_winit_window` keeps no closure.
+fn ask_for_attention(window: &winit::window::Window) {
+    window.request_user_attention(Some(winit::window::UserAttentionType::Informational));
+}
+
+/// Gives focus to winit's window where the window system allows it on non-Windows systems.
+#[cfg(not(windows))]
+fn focus_window_now(window: &winit::window::Window) {
+    window.focus_window();
+}
+
+/// This thread's focus-fallback timer.
+fn front_fallback() -> &'static Timer {
+    return FRONT_FALLBACK.with(Clone::clone);
+}
+
+/// Stops waiting for a focus event after the window came to the front.
+pub(crate) fn front_came() {
+    FOCUSED.set(true);
+    front_fallback().stop();
+}
+
+/// Records that the window lost the front.
+pub(crate) fn front_lost() {
+    FOCUSED.set(false);
+}
+
+/// Asks for attention when no focus event arrived within `FRONT_WAIT`.
+#[cfg(not(windows))]
+fn wait_for_focus_then_ask_attention(app: &AppWindow) {
+    let weak = app.as_weak();
+    front_fallback().start(slint::TimerMode::SingleShot, FRONT_WAIT, move || {
+        if FOCUSED.get() {
+            return;
+        }
+        // `if let Some` runs only while the window still exists.
+        if let Some(window) = weak.upgrade() {
+            let _ = window.window().with_winit_window(ask_for_attention);
+        }
+    });
+}
+
+/// Asks the Wayland compositor to bring the window forward with `token`,
+/// and answers whether the request was sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function raisedOnWayland(app: AppWindow, token: string): boolean
+/// ```
+#[cfg(target_os = "linux")]
+fn raised_on_wayland(
+    app: &AppWindow,
+    token: String,
+) -> bool {
+    // `with_winit_window` lends winit's window and answers `None` when Slint has none.
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "with_winit_window passes only the window; the token is this open's state and no parameter carries it"
+        )
+    )]
+    let attempt = app.window().with_winit_window(move |window| {
+        return crate::wayland_activation::activate_standing_window(window, &token);
+    });
+    return match attempt {
+        Some(Ok(())) => true,
+        // An X11 window is told here too, so this is no warning.
+        Some(Err(reason)) => {
+            tracing::debug!(%reason, "the window was not raised through Wayland");
+            false
+        }
+        None => false,
+    };
+}
+
+/// The other systems have no Wayland and take the window's own call.
+#[cfg(all(not(target_os = "linux"), not(windows)))]
+fn raised_on_wayland(
+    _app: &AppWindow,
+    _token: String,
+) -> bool {
+    return false;
+}
+
+/// Brings the window forward for songs a later start handed over,
+/// using `token` on Wayland and winit's `focus_window` where that works.
+/// When no focus event arrives shortly after,
+/// the window asks for attention.
+/// `Option<String>` is the caller's token,
+/// owned because it arrives on the bus thread.
+pub(crate) fn front_for_a_later_start(
+    app: AppWindow,
+    token: Option<String>,
+) {
+    // What:     Windows brings the window forward without a token.
+    // Why:      The parameter is kept for the other systems' activation call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Windows ignores the activation token.
+    // ```
+    #[cfg(windows)]
+    let _ = token;
+    // A window already in front needs no activation and must not show an attention notice.
+    // What:     On Windows a minimized window still counts as focused here, so it must be raised anyway.
+    // Why:      The trial saw a minimized window keep the focus flag and never come back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const alreadyInFront = focused && !(isWindows && window.isMinimized());
+    // ```
+    #[cfg(windows)]
+    let already_in_front: bool = FOCUSED.get() && !app.window().is_minimized();
+    #[cfg(not(windows))]
+    let already_in_front: bool = FOCUSED.get();
+    if already_in_front {
+        return;
+    }
+    // `if let Err` warns only when showing failed.
+    if let Err(error) = app.window().show() {
+        tracing::warn!(%error, "the window could not be shown for songs from a later start");
+    }
+    // What:     On Windows the later start gave this process the foreground right.
+    // Why:      Restore a minimized window, call `SetForegroundWindow` directly,
+    //           and flash in the taskbar immediately when Windows refuses.
+    #[cfg(windows)]
+    {
+        // What:     Restores the window if it was minimized before raising it.
+        // Why:      `SetForegroundWindow` cannot bring a minimized window forward.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // app.window().setMinimized(false);
+        // ```
+        app.window().set_minimized(false);
+        // What:     `raised` is true when Windows brought the window to the foreground.
+        // Why:      A refusal is answered with the taskbar flash.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const raised = app.window().withWinitWindow(windowsFront.raiseStandingWindow);
+        // ```
+        let raised: bool = app
+            .window()
+            .with_winit_window(windows_front::raise_standing_window)
+            .unwrap_or(false);
+        // What:     `if !raised` asks Windows for attention in the taskbar.
+        // Why:      Windows refused the foreground change, so the person still sees the window flash.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!raised) app.window().withWinitWindow(askForAttention);
+        // ```
+        tracing::debug!(raised, "a later start asked the window to come forward");
+        if !raised {
+            tracing::info!(
+                "the running window could not be brought forward; asked for taskbar attention"
+            );
+            let _ = app.window().with_winit_window(ask_for_attention);
+        }
+        // What:     Ends the Windows bring-forward after its immediate outcome.
+        // Why:      The Windows path does not use the Wayland/X11 token logic or the focus timer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return;
+    }
+    // What:     The pure rule picks activation only for a non-empty token.
+    // Why:      An empty or missing token would do nothing, so attention is asked after the wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const way = wayForToken(token);
+    // ```
+    #[cfg(not(windows))]
+    let way = way_for_token(token.as_deref());
+    // What:     `wayland_raised` is true when a Wayland activation was sent.
+    // Why:      Only then must the X11 unminimize and focus_window calls be skipped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waylandRaised = way.kind === 'withToken' && raisedOnWayland(app, way.token);
+    // ```
+    #[cfg(not(windows))]
+    let wayland_raised: bool = match way {
+        Way::WithToken(text) => raised_on_wayland(&app, text),
+        Way::Attention => false,
+    };
+    // X11 and other platforms use winit's focus_window; Wayland has no such call.
+    #[cfg(not(windows))]
+    if !wayland_raised {
+        // On X11 an iconic window must be restored before it can take focus.
+        app.window().set_minimized(false);
+        let _ = app.window().with_winit_window(focus_window_now);
+    }
+    // Wait one short while for the focus event, then ask for attention if none came.
+    #[cfg(not(windows))]
+    wait_for_focus_then_ask_attention(&app);
 }
 
 /// Register the window event filter.
@@ -106,19 +403,36 @@ pub(crate) fn wire_front(
 ) {
     let sender = engine.sender();
     // What:     `as_weak` is a handle that does not keep the window alive; `cursor` lives inside the closure.
-    // Why:      The window owns the closure, so a strong handle in it would keep the window for ever.
+    // Why:      The window owns the closure, so a strong handle in it would keep the window for ever. The handle
+    //           reaches both the round button's open deck (D162) and the notification message (D170).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const deck = new WeakRef(app); let cursor = [0, 0];
+    // const heard = new WeakRef(app); let cursor = [0, 0];
     // ```
-    let deck = app.as_weak();
+    let heard = app.as_weak();
     let mut cursor: (f32, f32) = (0.0, 0.0);
     app.window().on_winit_window_event(move |window, event| {
-        if let Some((x, y)) = pointer_seen(event, &mut cursor, window.scale_factor())
-            && let Some(front) = deck.upgrade()
-        {
-            front.invoke_deck_pointer(x, y);
+        // This runs before Slint handles the event. Slint's Windows backend asks for less motion while it handles a
+        // gain of focus, so it is put back before the next event, a press among them, starts an animation (D172).
+        crate::system_motion::let_small_animations_run();
+        // Read before the window is asked for, because every move has to be noted in `cursor`.
+        let pointer: Option<(f32, f32)> = pointer_seen(event, &mut cursor, window.scale_factor());
+        // The one place where a press is heard and both are told.
+        if let Some(front) = heard.upgrade() {
+            if let Some((x, y)) = pointer {
+                front.invoke_deck_pointer(x, y);
+            }
+            if crate::ui_notification_reason::is_press(event) {
+                crate::ui_notification_reason::take_away(&front);
+            }
+            if front_change(event) == Some(Front::Came) {
+                crate::ui_notification_reason::window_came(&front);
+                front_came();
+            }
+            if front_change(event) == Some(Front::Lost) {
+                front_lost();
+            }
         }
         // `match` picks what each change calls.
         match front_change(event) {

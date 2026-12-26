@@ -2,8 +2,8 @@
 //!
 //! What:
 //! `impl ActorState` methods that look up requested paths page by page using the catalog's full-listing clusters,
-//! plan wide-page read-ahead around the screen rows,
-//! and report which paths already carry an exact cached decision.
+//! look up one path through that page lookup,
+//! and plan wide-page read-ahead around the screen rows.
 //! Why:
 //! the rows on screen come from one page read,
 //! and a wide page prefetches only the folders of the rows asked for while leaving other actor work answered.
@@ -11,8 +11,17 @@
 //! refresh,
 //! and cluster construction live in `actor_page_listing.rs`.
 
-/// Import the set type returned by exact-path queries.
-use std::collections::HashSet;
+/// Import the page lookup result and flag.
+use super::PageLookup;
+/// Import the actor state these operations extend.
+use super::actor::ActorState;
+/// Import the read-ahead step type and screen span helper the screen lookup plans with.
+use super::read_ahead::{
+    ReadAheadStep,
+    screen_bounds,
+};
+/// Import the borrowed path type used by single-path lookups.
+use std::path::Path;
 /// Import the owned path type used by page lookups.
 use std::path::PathBuf;
 /// Import shared ownership for the unlock path slice.
@@ -22,15 +31,6 @@ use truepeak_core::{
     Decision,
     PrivacyCacheListed,
 };
-/// Import the actor state these operations extend.
-use super::actor::ActorState;
-/// Import the read-ahead step type and screen span helper the screen lookup plans with.
-use super::read_ahead::{
-    ReadAheadStep,
-    screen_bounds,
-};
-/// Import the page lookup result and flag.
-use super::PageLookup;
 
 /// What:
 ///     `fn first_slot_of_pair(pair: (usize, usize)) -> usize` returns the page slot from a catalog page-and-row pair.
@@ -51,6 +51,50 @@ pub(super) fn first_slot_of_pair(pair: (usize, usize)) -> usize {
     // return pair[0];
     // ```
     return pair.0;
+}
+
+/// Single-path lookups over the page lookup.
+impl ActorState {
+    /// What:
+    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one track's cached decision.
+    /// Why:
+    ///     The playing and staged tracks keep one lookup each;
+    ///     the lookup uses the track's page clusters so it finds
+    ///     the record written for that page and prefetches that page.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// getPath(path: string): Decision | null { return this.lookupPage([path]).decisions[0]; }
+    /// ```
+    /// What:
+    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one cached decision.
+    /// Why:
+    ///     playback reads one track's decision.
+    pub(super) fn get_path(
+        &mut self,
+        path: &Path,
+    ) -> Option<Decision> {
+        // What:     Count one single-path lookup for the page-read test.
+        // Why:      The page peek path must never call this entry point.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pathLookups += 1;
+        // ```
+        #[cfg(test)]
+        {
+            self.path_lookups += 1;
+        }
+        // What:     Look up the one path and return its decision. Tail expression.
+        // Why:      One call keeps the single-track lookup shape while reusing the page-cluster path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.lookupPage([path]).decisions[0];
+        // ```
+        let mut result = self.lookup_page(std::slice::from_ref(&path.to_path_buf()), false);
+        return result.decisions.first_mut().and_then(Option::take);
+    }
 }
 
 /// Exact-path filtering over page lookups.
@@ -348,11 +392,14 @@ impl ActorState {
                         }
                     }
                     if screen && let Some(page_slot) = group_keys[group_index] {
-                        let mut page_rows: Vec<Option<(usize, usize)>> = Vec::with_capacity(members.len());
+                        let mut page_rows: Vec<Option<(usize, usize)>> =
+                            Vec::with_capacity(members.len());
                         for &position in members {
                             page_rows.push(pending[position].page_row);
                         }
-                        if let Some((screen_start, screen_end)) = screen_bounds(&page_rows, page_slot) {
+                        if let Some((screen_start, screen_end)) =
+                            screen_bounds(&page_rows, page_slot)
+                        {
                             let page_len: usize = self.pages.page(page_slot).rows.len();
                             planned_steps.extend(self.read_ahead.plan_visible(
                                 page_slot,
@@ -386,62 +433,5 @@ impl ActorState {
             whole_page,
             available: cache_available,
         };
-    }
-    /// What:
-    ///     `pub(super) fn known_paths(&mut self, paths: &[PathBuf]) -> HashSet<PathBuf>` returns the paths that
-    ///     already carry a final non-estimate decision.
-    /// Why:
-    ///     Restore asks for the exact rows of the scanned queue;
-    ///     the page lookup keeps the clusters consistent.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// knownPaths(paths: string[]): Set<string> {
-    ///   const exact = new Set<string>();
-    ///   const result = this.lookupPage(paths);
-    ///   result.decisions.forEach((decision, i) => { if (decision && decision.kind !== "probeEstimate") exact.add(paths[i]); });
-    ///   return exact;
-    /// }
-    /// ```
-    /// What:
-    ///     `pub(super) fn known_paths(&mut self, paths)` returns paths with an exact decision.
-    /// Why:
-    ///     the sweep needs the exact paths.
-    pub(super) fn known_paths(
-        &mut self,
-        paths: &[PathBuf],
-    ) -> HashSet<PathBuf> {
-        // What:     Build the result set that the caller checks by path.
-        // Why:      The caller tests membership rather than position order.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const exact = new Set<string>();
-        // ```
-        let mut exact: HashSet<PathBuf> = HashSet::new();
-        // What:     Look up the requested paths as page-grouped rows, keeping their listing keys consistent.
-        // Why:      A per-path lookup would miss clustered stat records and read more chunks.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = this.lookupPage(paths);
-        // ```
-        let found = self.lookup_page(paths, false);
-        // What:     Keep each path whose decision is final and non-estimate.
-        // Why:      Only an exact measurement lets the sweep skip decoding that row.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // found.decisions.forEach((decision, i) => { if (decision && decision.kind !== "probeEstimate") exact.add(paths[i]); });
-        // ```
-        for (index, candidate) in found.decisions.into_iter().enumerate() {
-            if let Some(decision) = candidate
-                && decision.kind != truepeak_core::DecisionKind::ProbeEstimate
-                && let Some(path) = paths.get(index)
-            {
-                exact.insert(path.clone());
-            }
-        }
-        return exact;
     }
 }

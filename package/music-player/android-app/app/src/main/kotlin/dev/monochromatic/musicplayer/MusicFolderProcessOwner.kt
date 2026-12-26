@@ -172,8 +172,6 @@ object MusicFolderProcessOwner {
         val known = MusicFolderKnownLevels()
         // The rows on screen read their length and peak again.
         known.changed = { uris -> MeasureInvalidation.report(uris) }
-        // The private cache serves this folder now, so it learns the tracks the screen showed.
-        known.becamePrivate = { MusicFolderPrivateViews.register(app) }
         /** The owner being made. */
         val made = MusicFolderOwner(
             facadeFor = { folder -> MusicFolderCacheFacade(app, folder.toUri()) },
@@ -183,8 +181,9 @@ object MusicFolderProcessOwner {
             // Left out of Android's backup: another device's provider hands out other addresses.
             heldLists = MusicFolderHeldListFiles(
                 directory = File(app.noBackupFilesDir, HELD_LISTS_FOLDER_NAME),
-                // The key the private cache uses, as for the saved selection and the sweep ledger.
-                seal = { clear -> TruePeakGain.sealSelected(app, clear) },
+                // The key the private cache uses, as for the saved selection and the sweep ledger; only a folder
+                // that does not hold its own facts file seals its kept list, so the cache is awake by then.
+                seal = { clear -> sealHeldList(app, clear) },
                 unseal = { sealed -> unsealHeldList(app, sealed) },
             ),
             heldWork = Executors.newSingleThreadExecutor { task ->
@@ -200,21 +199,26 @@ object MusicFolderProcessOwner {
                 Thread(task, "music-folder-owner").also { thread -> thread.isDaemon = true }
             },
         )
+        // The private cache serves this folder now, so it learns the tracks the screen showed and seals its list.
+        known.becamePrivate = { folder ->
+            MusicFolderPrivateViews.register(app)
+            made.dropHeldList(folder)
+        }
         owner = made
         return made
     }
 
     // What:     sets the controller's hook; `{ list -> ... }` is an arrow function.
     // Why:      what is known of the folder's tracks stands in the columns of the list the app holds, so whoever keeps
-    //           it has to be told which list that is.
+    //           it has to be told which list that is and whether it is whole.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // controller.onListInstalled = (list) => ownerOf(context).known.adopt(list);
+    // controller.onListInstalled = (list) => ownerOf(context).known.adopt(list, !controller.loadingList);
     // ```
     /** Has the levels of the folder's tracks kept in whichever list [controller] holds. */
     internal fun keepLevelsInTheList(context: Context, controller: PlayerController) {
-        controller.onListInstalled = { list -> of(context).known.adopt(list) }
+        controller.onListInstalled = { list -> of(context).known.adopt(list, whole = !controller.loadingList) }
     }
 
     /** Suspends until what was asked of the owner's thread before this call is done. */
@@ -251,6 +255,20 @@ object MusicFolderProcessOwner {
     /** Size and time by path as the folder's file gave them with its list; see [MusicFolderOwner.takeFileFacts]. */
     internal fun fileFactsOf(context: Context, folder: Uri): Map<String, FileFacts> =
         of(context).takeFileFacts(folder.toString())
+
+    /**
+     * What:     the packed rows of the folder's kept list, once the start's one read gives them, or null when none.
+     * Why:      the measuring service waits for that same read instead of walking the folder a second time.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * heldRowsOf(context: Context, folder: Uri): Promise<PackedTracks | undefined> {
+     *   return of(context).heldRowsOf(folder.toString());
+     * }
+     * ```
+     */
+    internal fun heldRowsOf(context: Context, folder: Uri): Deferred<PackedTracks?> =
+        of(context).heldRowsOf(folder.toString())
 
     /** Tells about Android's media library, unless a chosen folder has gone. Returns at once. */
     fun mediaLibraryOpened(context: Context) {

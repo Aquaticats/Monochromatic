@@ -103,8 +103,7 @@ fn an_untracked_repository_is_a_reason() {
     let repo: PathBuf = a_dirty_checkout("shapes-untracked-repository");
     a_repository_at(repo.join("nested").as_path());
     let reasons: Vec<String> =
-        reasons_the_restore_cannot_prove((&git_context(), &the_source(repo.as_path())))
-            .expect("Git answers");
+        reasons_the_restore_cannot_prove(&the_source(repo.as_path())).expect("Git answers");
     assert_eq!(
         reasons.len(),
         1,
@@ -133,8 +132,7 @@ fn a_repository_below_an_untracked_directory_is_a_reason() {
     let repo: PathBuf = a_dirty_checkout("shapes-repository-below");
     a_repository_at(repo.join("pkg").join("nested").as_path());
     let reasons: Vec<String> =
-        reasons_the_restore_cannot_prove((&git_context(), &the_source(repo.as_path())))
-            .expect("Git answers");
+        reasons_the_restore_cannot_prove(&the_source(repo.as_path())).expect("Git answers");
     assert_eq!(
         reasons.len(),
         1,
@@ -143,6 +141,43 @@ fn a_repository_below_an_untracked_directory_is_a_reason() {
     assert!(
         reasons[0].contains("pkg/"),
         "the reason names the untracked directory the proof lists: {reasons:?}"
+    );
+    remove(repo.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A repository in a folder that also holds tracked files is a reason,
+///  named by its own folder.
+/// Why:
+///  The status names it inside the tracked folder,
+///  where no wholly untracked folder stands above it,
+///  and the clean keeps it all the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await aRepositoryAt('kept/nested'); expect(reasonsTheRestoreCannotProve(source)).toContain('kept/nested/');
+/// ```
+#[test]
+fn a_repository_beside_tracked_files_is_a_reason() {
+    let repo: PathBuf = a_dirty_checkout("shapes-repository-beside-tracked");
+    std::fs::create_dir(repo.join("kept")).expect("the tracked folder");
+    std::fs::write(repo.join("kept").join("file.txt"), b"kept\n").expect("the tracked file");
+    git(repo.as_path(), &["add", "--", "kept/file.txt"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=kept", "--", "kept/file.txt"],
+    );
+    a_repository_at(repo.join("kept").join("nested").as_path());
+    let reasons: Vec<String> =
+        reasons_the_restore_cannot_prove(&the_source(repo.as_path())).expect("the source answers");
+    assert_eq!(
+        reasons.len(),
+        1,
+        "one repository is one reason: {reasons:?}"
+    );
+    assert!(
+        reasons[0].starts_with("kept/nested/ "),
+        "the reason names the repository's own folder: {reasons:?}"
     );
     remove(repo.parent().expect("the fixture root"));
 }
@@ -169,8 +204,7 @@ fn an_ignored_repository_is_no_reason() {
     git(repo.as_path(), &["commit", "--quiet", "--message=ignore"]);
     a_repository_at(repo.join("cache").join("nested").as_path());
     let reasons: Vec<String> =
-        reasons_the_restore_cannot_prove((&git_context(), &the_source(repo.as_path())))
-            .expect("Git answers");
+        reasons_the_restore_cannot_prove(&the_source(repo.as_path())).expect("Git answers");
     assert_eq!(
         reasons,
         Vec::<String>::new(),
@@ -199,8 +233,7 @@ fn a_directory_where_the_index_records_a_file_is_a_reason() {
     std::fs::write(repo.join("tracked.txt").join("inside.txt"), b"inside\n")
         .expect("a file inside it");
     let reasons: Vec<String> =
-        reasons_the_restore_cannot_prove((&git_context(), &the_source(repo.as_path())))
-            .expect("Git answers");
+        reasons_the_restore_cannot_prove(&the_source(repo.as_path())).expect("Git answers");
     assert_eq!(reasons.len(), 1, "one directory is one reason: {reasons:?}");
     assert!(
         reasons[0].contains("tracked.txt") && reasons[0].contains("directory"),
@@ -223,8 +256,7 @@ fn a_directory_where_the_index_records_a_file_is_a_reason() {
 fn an_ordinary_change_is_no_reason() {
     let repo: PathBuf = a_dirty_checkout("shapes-ordinary-change");
     let reasons: Vec<String> =
-        reasons_the_restore_cannot_prove((&git_context(), &the_source(repo.as_path())))
-            .expect("Git answers");
+        reasons_the_restore_cannot_prove(&the_source(repo.as_path())).expect("Git answers");
     assert_eq!(
         reasons,
         Vec::<String>::new(),
@@ -237,7 +269,7 @@ fn an_ordinary_change_is_no_reason() {
 ///  A clean checkout is asked nothing,
 ///  because the fill restores nothing of it.
 /// Why:
-///  The two questions cost Git runs and a walk of the untracked directories,
+///  The two questions cost a walk of the tracked paths and of the untracked directories,
 ///  and a clean source has none of the shapes they look for.
 ///  The tracked file is aged before Git records it,
 ///  so the entry is not one Git has to settle by content.
@@ -265,8 +297,8 @@ fn a_clean_checkout_is_asked_nothing() {
     let source: SnapshotSource =
         source_or_dirty(&git_context(), &identity).expect("a clean checkout is a source");
     assert!(source.dirty.is_none(), "the fixture's checkout is clean");
-    let reasons: Vec<String> = reasons_the_restore_cannot_prove((&git_context(), &source))
-        .expect("a clean source is not asked");
+    let reasons: Vec<String> =
+        reasons_the_restore_cannot_prove(&source).expect("a clean source is not asked");
     assert_eq!(reasons, Vec::<String>::new());
     remove(root.as_path());
 }
@@ -301,8 +333,7 @@ fn a_path_the_clean_cannot_remove_is_no_reason() {
     )
     .expect("the directory loses its write permission");
     let reasons: Vec<String> =
-        reasons_the_restore_cannot_prove((&git_context(), &the_source(repo.as_path())))
-            .expect("Git answers");
+        reasons_the_restore_cannot_prove(&the_source(repo.as_path())).expect("Git answers");
     std::fs::set_permissions(
         held.as_path(),
         std::os::unix::fs::PermissionsExt::from_mode(0o700),

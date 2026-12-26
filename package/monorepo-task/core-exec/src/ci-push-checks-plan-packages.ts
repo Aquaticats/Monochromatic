@@ -13,6 +13,20 @@ import { browserTestsShardMatrixOf, } from './ci-push-checks-browser-tests-shard
 import { decideClosureRustCheck, } from './ci-push-checks-closure-check-decision.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { closureShardMatrixOf, } from './ci-push-checks-closure-shards.ts';
+import {
+  CONTAINER_TESTS_CHECK_ID,
+  decideContainerTestsCheck,
+  namedContainerTestsDecisionOf,
+} from './ci-push-checks-container-tests-check.ts';
+import { containerTestsShardMatrixOf, } from './ci-push-checks-container-tests-shards.ts';
+import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
+import {
+  decideFuzzCheck,
+  FUZZ_CHECK_ID,
+  namedFuzzTasksDecisionOf,
+} from './ci-push-checks-fuzz-check.ts';
+import { fuzzTasksShardMatrixOf, } from './ci-push-checks-fuzz-shards.ts';
+import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { oxlintShardMatrixOf, } from './ci-push-checks-oxlint-shards.ts';
@@ -20,6 +34,7 @@ import {
   decidePackageTestsCheck,
   PACKAGE_TESTS_CHECK_ID,
   type CommitTextReader,
+  type CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
 import { packageTestsShardMatrixOf, } from './ci-push-checks-package-tests-shards.ts';
 import {
@@ -93,40 +108,6 @@ export function unnamedDecisionOf(check: PushCheck,): CheckDecision {
 }
 
 /**
- Nothing to test, for a plan that was given no test targets.
-
- @returns no target and no folder
-
- @example
- ```ts
- nothingTestable();
- ```
- */
-export function nothingTestable(): TestablePackages {
-  return {
-    tested: new Map(),
-    leftOut: new Set(),
-    present: new Set(),
-    sharedInputs: [],
-    jobFiles: [],
-  };
-}
-
-/**
- Reads no file, for a plan that was given no reader.
-
- @returns an empty text
-
- @example
- ```ts
- await nothingToRead();
- ```
- */
-export function nothingToRead(): Promise<string> {
-  return Promise.resolve('',);
-}
-
-/**
  The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
 
  @returns the matrix
@@ -151,7 +132,12 @@ export type PackagePlanner = {
   /**
    The matrix of shards one package list needs.
    */
-  readonly matrixOf: (request: { readonly packages: string; },) => string;
+  readonly matrixOf: (request: { readonly packages: string; },) => string | Promise<string>;
+  /**
+   Makes the decision of a manual run that names packages, for a check whose list holds something else than the named
+   folders.
+   */
+  readonly namedDecision?: (request: { readonly named: readonly string[]; },) => PackageDecision;
 };
 
 /**
@@ -178,6 +164,12 @@ export type PackagePlanner = {
  @param lintedFolders - the folders whose `BUILD` file declares an Oxlint task, or nothing when they were not read
 
  @param crates - what the Rust tests check can test
+
+ @param containerTasks - what the container tests check can run
+
+ @param fuzzTasks - what the fuzz check can run
+
+ @param isNamed - whether a manual run names this check
 
  @param headCommit - the commit under test
 
@@ -206,8 +198,12 @@ export function packagePlannerOf({
   browserSuites,
   lintedFolders,
   crates,
+  containerTasks,
+  fuzzTasks,
+  isNamed,
   headCommit,
   textAt,
+  textsAt,
   rootImpactReaders,
   jobFilesReaders,
 }: {
@@ -222,8 +218,12 @@ export function packagePlannerOf({
   readonly browserSuites: TestablePackages;
   readonly lintedFolders?: ReadonlySet<string>;
   readonly crates: TestableCrates;
+  readonly containerTasks: TestableContainerTasks;
+  readonly fuzzTasks: TestableFuzzTasks;
+  readonly isNamed: boolean;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly textsAt?: CommitTextsReader;
   readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
 },): Absence<PackagePlanner> {
@@ -260,6 +260,9 @@ export function packagePlannerOf({
           ...run,
           ...rootImpact,
           ...jobFiles,
+          headCommit,
+          textAt,
+          ...(textsAt === undefined ? {} : { textsAt, }),
           ...(lintedFolders === undefined
             ? {}
             : {
@@ -285,6 +288,8 @@ export function packagePlannerOf({
           ...rootImpact,
           ...jobFiles,
           cargoFolders,
+          headCommit,
+          textAt,
         },);
       },
       matrixOf: closureShardMatrixOf,
@@ -299,6 +304,7 @@ export function packagePlannerOf({
           testable,
           headCommit,
           textAt,
+          ...(textsAt === undefined ? {} : { textsAt, }),
         },);
       },
       matrixOf: packageTestsShardMatrixOf,
@@ -356,6 +362,46 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: rustTestsShardMatrixOf,
+    },);
+  }
+  if (id === CONTAINER_TESTS_CHECK_ID) {
+    return present({
+      decision: async function decideContainerTasks(): Promise<PackageDecision> {
+        return await decideContainerTestsCheck({
+          ...run,
+          isNamed,
+          testable: containerTasks,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: containerTestsShardMatrixOf,
+      namedDecision: function decideNamedContainerTasks({ named, }: { readonly named: readonly string[]; },): PackageDecision {
+        return namedContainerTestsDecisionOf({
+          named,
+          testable: containerTasks,
+        },);
+      },
+    },);
+  }
+  if (id === FUZZ_CHECK_ID) {
+    return present({
+      decision: async function decideFuzzTasks(): Promise<PackageDecision> {
+        return await decideFuzzCheck({
+          ...run,
+          isNamed,
+          testable: fuzzTasks,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: fuzzTasksShardMatrixOf,
+      namedDecision: function decideNamedFuzzTasks({ named, }: { readonly named: readonly string[]; },): PackageDecision {
+        return namedFuzzTasksDecisionOf({
+          named,
+          testable: fuzzTasks,
+        },);
+      },
     },);
   }
   return NOTHING_FOUND;

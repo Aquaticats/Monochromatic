@@ -17,6 +17,12 @@
     "file": "add_proof_kept_clone",
     "why": "It finishes the worktree from a clone another mount namespace holds, which is the end of the add's proof refusal path this folder holds."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_who_holds_the_copy.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_who_holds_the_copy",
+    "why": "It names the processes that keep the copy an add could not throw away, for the line the settle steps of this folder print."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_objects.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
@@ -160,6 +166,18 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_fill_conversion_write",
     "why": "The paths a .gitattributes rule reaches, written through Git's own conversion."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_large_files_settings_that_leave_them_alone.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_large_files_settings_that_leave_them_alone",
+    "why": "Whether the new worktree's settings let Git LFS write a large file's whole content, asked by the fill."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_large_files_the_clone_already_holds.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_large_files_the_clone_already_holds",
+    "why": "The large files the fill's conversion write leaves alone, because the clone holds them as Git would write them."
   },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_leave_outs.rs": {
     "crate": "cli",
@@ -364,5 +382,65 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_left_over_comparison_clone",
     "why": "It hands a second clone that will not go to the commit service and removes what was handed over, a step of the add route's settles this folder holds."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_ask_the_commit_service.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_ask_the_commit_service",
+    "why": "It asks the commit service to take up what these steps leave for it, an unfinished add and a clone set aside."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/refusing_a_command_in_the_folder_of_an_unfinished_add.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "refusing_a_command_in_the_folder_of_an_unfinished_add",
+    "why": "It ends a command typed in the folder of an add that is still at work or did not finish, from the records the settling of unfinished adds in this folder reads."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_clean_removes_record.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_clean_removes_record",
+    "why": "It records what the clean of these steps removes from the clone, which their tree comparison reads back."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_set_the_refused_clone_aside.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_set_the_refused_clone_aside",
+    "why": "It sets a clone the frozen proof refused aside for the commit service, a step of the proof settles this folder holds."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_attempts.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_attempts",
+    "why": "It is the one try the commit service makes to settle each unfinished add by these steps."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_notices.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_notices",
+    "why": "It says what a command elsewhere says about an unfinished add of these steps and asks the service for the try."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_asking_the_pool_which_objects_changed.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_asking_the_pool_which_objects_changed",
+    "why": "It asks the kernel's ZFS device which objects of a clone were written since its origin snapshot, which only the proof steps of one add in this folder need."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_no_object_changed_since_it_was_made.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_no_object_changed_since_it_was_made",
+    "why": "It answers from the rewritten objects whether anything in a clone changed since it was made, one of the proofs an add takes before it gives a clone up."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_questions_about_a_clones_objects.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_questions_about_a_clones_objects",
+    "why": "It holds the two questions about a clone's objects and the shape of their answers, which the proof beside it asks and the pool or a control answers."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_shown_untouched.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_shown_untouched",
+    "why": "It shows a mounted copy untouched by the pool's list or by the walk of change times and asks once more after the unmount, the step an add takes before it removes that copy."
   }
 }

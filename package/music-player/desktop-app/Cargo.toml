@@ -27,9 +27,12 @@ path = "src/main.rs"
 paired-text = { path = "../paired-text", version = "=0.1.0" }
 # When a lost sound output is opened again and the ring read end that outlives it, shared with the Android player.
 sound-output-recovery = { path = "../sound-output-recovery", version = "=0.1.0" }
+# The sound engine crate (package/sound-engine/core-rust): the output's underrun meter today, and the pieces of the
+# sound path that name nothing of the player (D154).
+monochromatic-sound-engine = { path = "../../sound-engine/core-rust", version = "=0.1.0" }
 # System notifications: post, replace, withdraw, buttons and a job's progress (D154). Words and what is told when
 # stay here.
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0" }
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1" }
 # The system's media controls and media keys (D160): MPRIS on Linux, through playwire. What is shown and what a
 # button does stay here (src/media_controls_feed.rs).
 monochromatic-media-controls = { path = "../../media-controls/core-rust", version = "=0.1.0" }
@@ -112,6 +115,12 @@ symphonia = { workspace = true, features = ["all"] }
 # Path dependencies like truepeak-core: unpublished in-repo crates with their own empty [workspace].
 monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }
 monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", version = "=0.1.0" }
+# The rule for the folder that songs named from outside are opened as (D171).
+monochromatic-common-folder = { path = "../../common-folder/core-rust", version = "=0.1.0" }
+# The names the disk stores for each named path, so a Finder spelling matches the folder listing's bytes.
+monochromatic-disk-stored-names = { path = "../../disk-stored-names/core-rust", version = "=0.1.0" }
+# Hands songs named by a later start to the player that already runs (D171).
+monochromatic-opened-files = { path = "../../opened-files/core-rust", version = "=0.1.0" }
 monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0" }
 # The watcher of the Source Root (package/debounced-folder-watch/core-rust): a burst of changes is one report.
 monochromatic-debounced-folder-watch = { path = "../../debounced-folder-watch/core-rust", version = "=0.1.0" }
@@ -134,7 +143,7 @@ search-core = { path = "../search-core", version = "=0.1.0" }
 # targets in RUST_LOG hears it again (see the icu_provider note below).
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
-# Shared true-peak core: the Catmull-Rom meter and attenuate-only normalization gain
+# Shared true-peak core: the true-peak meter and attenuate-only normalization gain
 # (src/truepeak.rs), plus, behind the `service` feature, the whole persistent decision
 # cache (`DecisionCache`) and the policy resolvers (`resolve_decision`, `resolve_full_scan`)
 # that src/peakcache_service.rs and src/peak_swap.rs / src/measure.rs now drive. A path
@@ -179,6 +188,11 @@ futures-util = { workspace = true, default-features = false }
 # the copy failed in the nested end-to-end session and on any desktop without XWayland (2026-12-02). With it the default
 # wait leaves a background process serving the text after the `Clipboard` is dropped.
 arboard = { workspace = true, features = ["wayland-data-control"] }
+# Raising the standing window on Wayland (src/wayland_activation.rs), Linux only: winit's backend takes an activation token
+# only while it creates a window, so the player opens its own wayland-client connection on winit's display.
+wayland-backend = { workspace = true, features = ["client_system"] }
+wayland-client = { workspace = true }
+wayland-protocols = { workspace = true, features = ["client", "staging"] }
 # ALSA fallback for Linux (src/output_linux.rs), OPTIONAL and compiled only with the `alsa-fallback` feature below.
 # cpal drives ALSA on Linux and links libasound, so a default Linux build, which needs only PipeWire, gets no new
 # link-time or run-time dependency. Same 0.18 line as the non-Linux table, so Cargo.lock holds one cpal.
@@ -214,6 +228,13 @@ cpal = { workspace = true }
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 libc = { workspace = true }
 
+# The Mac's "Reduce motion" setting and its notification (src/system_motion_from_the_mac_workspace.rs, D172), at the
+# versions Slint's winit backend and arboard already pull.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = { workspace = true }
+objc2-app-kit = { workspace = true, default-features = false, features = ["std", "NSWorkspace", "NSAccessibility"] }
+objc2-foundation = { workspace = true, default-features = false, features = ["std", "NSNotification", "NSOperation", "NSString", "block2"] }
+
 # Windows-only runtime bindings. Four Windows features need the Win32 API:
 # - src/measure.rs lowers the background sweep thread with SetThreadPriority /
 #   THREAD_PRIORITY_IDLE (the Windows counterpart to Linux SCHED_IDLE and macOS
@@ -233,7 +254,7 @@ libc = { workspace = true }
 # machinery; the same crate also exposes the threading call, so one dependency
 # covers both. The same crate builds for both Windows ABIs (MSVC and GNU).
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { workspace = true, features = ["Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 # `alsa-fallback` makes the Linux output try PipeWire first and the default ALSA device second (src/output_linux.rs).
 # Alpine Linux and other minimal installs run no sound server by default, so the Alpine build turns it on
@@ -253,7 +274,7 @@ alsa-fallback = ["dep:cpal"]
 [dev-dependencies]
 i-slint-backend-testing = { workspace = true }
 # The private bus and recording notification service, for the notifiers' tests.
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }
 # The parity oracle for the desktop scale tests (`src/search_scale_tests.rs`); the
 # `testing` feature exposes it without compiling it into the production library.
 search-core = { path = "../search-core", version = "=0.1.0", features = ["testing"] }
@@ -310,6 +331,7 @@ i-slint-core = "pinned"
 [workspace.dependencies]
 anyhow = ">=1.0.105"
 arboard = ">=3.7.0"
+block2 = ">=0.6.2"
 clap = ">=4.6.10"
 cpal = ">=0.18.2"
 directories = ">=6"
@@ -320,10 +342,12 @@ i-slint-core = "=1.19.1"
 icu_provider = ">=2.4.0"
 icu_segmenter = ">=2.4.0"
 libc = ">=0.2.192"
+objc2-app-kit = { version = ">=0.3.2", default-features = false }
+objc2-foundation = { version = ">=0.3.2", default-features = false }
 opus = ">=0.4"
 pipewire = ">=0.10.1"
 rfd = ">=0.18.0"
-ringbuf = ">=0.6.0"
+ringbuf = ">=0.6.1"
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"
 slint = ">=1.19.1"
@@ -332,6 +356,9 @@ swash = ">=0.2.11"
 symphonia = ">=0.6.1"
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"
+wayland-backend = ">=0.3.17"
+wayland-client = ">=0.31.15"
+wayland-protocols = ">=0.32.13"
 windows = ">=0.101.0"
 winresource = ">=0.1.34"
 zbus = ">=6.8.0"

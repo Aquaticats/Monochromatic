@@ -4,8 +4,8 @@
 //!  inter-sample peak) is the highest level the analog waveform
 //! reaches AFTER a DAC reconstructs it between the stored samples;
 //!  it can sit above the largest stored sample.
-//!  This crate estimates it by oversampling each channel
-//! ~4x with a cubic (Catmull-Rom) interpolation and taking the largest magnitude seen,
+//!  This crate estimates it by working out three points between every two samples
+//!  from the forty samples around them (`meter_filter.rs`) and taking the largest magnitude seen,
 //!  then turns that estimate into one constant per-track gain that brings the
 //! track down to a -1 dBTP ceiling (never up),
 //!  so playback cannot overflow the converter.
@@ -90,8 +90,11 @@ pub mod pcm_conversion;
 /// ```
 pub mod seek_to_the_place;
 
-/// The shared Catmull-Rom true-peak meter and its whole-buffer helper.
+/// The shared true-peak meter and its whole-buffer helper.
 mod meter;
+
+/// The filter that finds what lies between two samples.
+mod meter_filter;
 
 /// The decoded-audio source contract and the `AudioSpec` describing a stream.
 mod source;
@@ -269,13 +272,13 @@ pub mod gain_ranking;
 #[cfg(all(test, feature = "service"))]
 mod cache_privacy_tests;
 
+/// Tests of one lock folder for each unit.
+#[cfg(all(test, feature = "service"))]
+mod cache_lock_folder_tests;
 /// Power loss at a save,
 /// a merge and a lock rebuild of the segment store (behind `service`).
 #[cfg(all(test, feature = "service"))]
 mod cache_store_power_loss_tests;
-/// Tests of one lock folder for each unit.
-#[cfg(all(test, feature = "service"))]
-mod cache_lock_folder_tests;
 
 /// What:
 ///     `mod cache_cap_change_test_support` attaches the shared fixture helpers for the cap-change tests.

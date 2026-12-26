@@ -1,4 +1,5 @@
 import type { StopInput, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
+import type { PostNotificationOptions, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   describe,
   expect,
@@ -19,6 +20,7 @@ import {
   TAIL_BYTES,
 } from './continuation-depth.ts';
 import { evidenceAnswers, type Selections, } from './evidence.test-fixture.ts';
+import { ANSWER_COUNT, } from './situation-questions.ts';
 import {
   STEP_DEPENDENCY_QUESTION,
   type StepDependencyChoice,
@@ -196,6 +198,10 @@ type Harness = {
   readonly run: (overrides?: StopOverrides,) => ReturnType<ReturnType<typeof createStopRemindersHandler>>;
   readonly requests: string[];
   readonly logPath: string;
+  /**
+   What the handler asked to post on the desktop.
+   */
+  readonly notices: PostNotificationOptions[];
 };
 
 /**
@@ -209,7 +215,7 @@ type Harness = {
 
  @param readKey - credential reader override
 
- @returns the runner, the request bodies the fake saw, and the verdict log path
+ @returns the runner, the request bodies the fake saw, the verdict log path and the desktop notices asked for
 
  @example
  ```ts
@@ -247,9 +253,16 @@ async function harness(
    */
   const requests: string[] = [];
   /**
+   What the handler asked to post: a stand-in for the desktop, so no case reaches a session bus.
+   */
+  const notices: PostNotificationOptions[] = [];
+  /**
    Handler under test.
    */
   const handler = createStopRemindersHandler({
+    postNotification: async function standInDesktop(notice: PostNotificationOptions,): Promise<void> {
+      notices.push(notice,);
+    },
     env: {
       MONOCHROMATIC_STOP_AUTO_CONTINUE: 'on',
       MONOCHROMATIC_STOP_VERDICT_LOG: logPath,
@@ -276,7 +289,7 @@ async function harness(
         .text();
       try {
         const parsed = JSON.parse(text,) as { answers?: unknown[]; };
-        if (asksDependency && Array.isArray(parsed.answers,) && (parsed.answers.length === 6)) {
+        if (asksDependency && Array.isArray(parsed.answers,) && (parsed.answers.length === ANSWER_COUNT)) {
           parsed.answers.push({ type: 'refusal', name: STEP_DEPENDENCY_QUESTION.name, },);
           return Response.json(parsed, {
             status: reply.status,
@@ -298,6 +311,7 @@ async function harness(
   return {
     requests,
     logPath,
+    notices,
     run: async (overrides = {},) => await handler({
       session_id: 'test-session',
       transcript_path: transcript,
@@ -1249,13 +1263,12 @@ await describe({
           },
         },),
         it({
-          name: 'records missing credentials without an inline warning or a blind retry',
+          name: 'records missing credentials and posts one notice, without an inline warning or a blind retry',
           fn: async () => {
             const h = await harness({
               lines: OPEN,
               reply: verdictReply('work_closed',),
               readKey: async () => { throw new GatewayKeyMissingError('STOP_REMINDER_LLMGATEWAY_API_KEY is unavailable',); },
-              env: { PATH: SCRATCH, HOME: SCRATCH, },
             },);
 
             const output = await h.run();
@@ -1265,6 +1278,9 @@ await describe({
             const [record,] = await records(h.logPath,);
             expect(String(record?.detail,),).toContain('STOP_REMINDER_LLMGATEWAY_API_KEY',);
             expect(h.requests,).toHaveLength(0,);
+            expect(h.notices.map(function channelName(notice,) {
+              return notice.channel?.name;
+            },),).toEqual(['monochromatic-stop-check-needs-a-key',],);
           },
         },),
       ],

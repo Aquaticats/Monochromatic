@@ -13,11 +13,19 @@
  @module
  */
 
-import { randomBytes, } from 'node:crypto';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { isoWithOffset, } from './iso-with-offset.ts';
+import {
+  createProviderRecordStore,
+  isRecordProviderName,
+  PROVIDER_RECORD_VERSION,
+  type ProviderRecord,
+  type ProviderRecordStore,
+} from './provider-records.ts';
 import { machineMayStillStandSentence, } from '../machine-may-still-stand.ts';
+import { VM_PREFIX, } from '../config.ts';
 import type {
   Backend,
   BackendKind,
@@ -25,6 +33,11 @@ import type {
   RunOutcome,
 } from './types.ts';
 import type { VirtualMachineNeed, } from './machine-kind.ts';
+import {
+  cloneKeepingSourceSize,
+  detachSignals,
+  generateEphemeralName,
+} from './ephemeral-run-parts.ts';
 import {
   describeSizeRequest,
   isEmptySizeRequest,
@@ -40,6 +53,14 @@ import {
   refuseScreenOnAClone,
   type ScreenMode,
 } from '../screen-mode.ts';
+import { execWithGuestMetrics, } from './run-report/measured-exec.ts';
+import { recordedSizeForEphemeralRun, } from './run-report/recorded-size-for-ephemeral-run.ts';
+import type { ProviderSize, } from './run-report/run-size-choice-types.ts';
+import {
+  NO_GUEST_METRICS,
+  parseGuestMetrics,
+  runUsageFromGuestMetrics,
+} from './run-report/run-usage.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -52,9 +73,9 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Number of random bytes used to generate the ephemeral VM name suffix.
+ Milliseconds in one second, the unit host create timings are measured in.
  */
-const NAME_RANDOM_BYTES = 4;
+const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
  Subset of {@link Backend} operations an ephemeral run needs, together with the
@@ -77,79 +98,6 @@ export type EphemeralOps = Pick<
      */
     readonly kind: BackendKind;
   };
-
-/**
- Clones the source machine and answers with no size line, because a clone keeps
- its source's own size and made no size choice of its own.
- 
- @param name - name the clone is given
- 
- @param ops - backend operations the clone runs through
- 
- @param source - machine to clone
- 
- @returns the size line of a clone, which is empty
- 
- @example
- ```ts
- const created = await cloneKeepingSourceSize({ name: 'ephemeral-1', ops, source: 'base-01' });
- ```
- */
-async function cloneKeepingSourceSize({
-  name,
-  ops,
-  source,
-}: {
-  readonly name: string;
-  readonly ops: Pick<EphemeralOps, 'clone'>;
-  readonly source: string;
-},): Promise<CreatedMachine> {
-  await ops.clone({
-    destination: name,
-    forOneCommand: true,
-    source,
-  },);
-  return { sizeLine: '', };
-}
-
-/**
- Generates a unique ephemeral VM name using a random hex suffix.
- 
- @returns name in the format `ephemeral-<hex>`
- 
- @example
- ```ts
- generateEphemeralName(); // => "ephemeral-a1b2c3d4"
- ```
- */
-function generateEphemeralName(): string {
-  /**
-   Hex-encoded random suffix; keeps collision probability negligible across concurrent ephemeral VMs.
-   */
-  const suffix = randomBytes(NAME_RANDOM_BYTES,)
-    .toString('hex',);
-  return `ephemeral-${suffix}`;
-}
-
-/**
- Removes the listeners an ephemeral run registered for the two signals an
- interruption arrives as.
-
- It stands at module level because it closes over nothing: the listener it
- removes is the caller's.
-
- @param listener - handler one run registered for both signals
- */
-function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
-  process.removeListener(
-    'SIGINT',
-    listener,
-  );
-  process.removeListener(
-    'SIGTERM',
-    listener,
-  );
-}
 
 /**
  Creates an ephemeral VM, executes a command inside it, and destroys the VM.
@@ -207,7 +155,9 @@ export async function ephemeralRun(
     memoryGiB,
     needs,
     network,
+    measure,
     ops,
+    providerSizesOf,
     quotaWaitSeconds,
     screen,
     vcpus,
@@ -215,10 +165,12 @@ export async function ephemeralRun(
   }: {
     readonly from?: string;
     readonly image?: string;
+    readonly measure?: boolean;
     readonly memoryGiB?: number;
     readonly needs?: readonly VirtualMachineNeed[];
     readonly network?: NetworkMode;
     readonly ops: EphemeralOps;
+    readonly providerSizesOf?: () => Promise<readonly ProviderSize[]>;
     readonly quotaWaitSeconds?: number;
     readonly screen?: ScreenMode;
     readonly vcpus?: number;
@@ -269,6 +221,13 @@ export async function ephemeralRun(
    Ephemeral VM name; unique per invocation so concurrent runs do not collide.
    */
   const name = generateEphemeralName();
+  /**
+   Record store and record of a run-owned machine, when this provider keeps one.
+   */
+  const owned: {
+    record?: ProviderRecord;
+    store?: ProviderRecordStore;
+  } = {};
 
   rl.info(
     `ephemeral VM: ${name}${from !== undefined ? ` (cloned from ${from})` : ' (fresh)'}`,
@@ -300,6 +259,16 @@ export async function ephemeralRun(
     rl.info(`destroying ephemeral VM ${name}`,);
     try {
       await ops.destroy({ word: name, },);
+      if ((owned.store !== undefined) && (owned.record !== undefined)) {
+        try {
+          await owned
+            .store
+            .remove(name,);
+        }
+        catch (error: unknown) {
+          rl.info(`could not remove the provider record of ${name}: ${caughtValueText(error,)}`,);
+        }
+      }
     }
     catch (err: unknown) {
       rl.info(
@@ -388,31 +357,146 @@ export async function ephemeralRun(
    `run`, which parses no option that names a size outright, so its refusals name
    only the environment variable.
    */
-  const created: CreatedMachine = (from === undefined)
-    ? await ops.create({
-      forOneCommand: true,
-      name,
-      ...((image === undefined) ? {} : { image, }),
-      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+  /**
+   Size chosen from records when the caller named neither number and the run
+   rents a virtual machine, absent otherwise.
+   */
+  const chosenSize = (from === undefined) && isEmptySizeRequest({ request, },)
+    ? (await recordedSizeForEphemeralRun({
+      kind: ops.kind,
       ...((needs === undefined) ? {} : { needs, }),
-      ...(network === undefined ? {} : { network, }),
-      ...((screen === undefined) ? {} : { screen, }),
-      ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-      ...((vcpus === undefined) ? {} : { vcpus, }),
-    },)
-    : await cloneKeepingSourceSize({
-      name,
-      ops,
-      source: from,
-    },);
+      ...((providerSizesOf === undefined) ? {} : { providerSizesOf, }),
+      words,
+    },)).size
+    : undefined;
+  /**
+   Processors the create asks for: the recorded choice, or the caller's number.
+   */
+  const effectiveVcpus = chosenSize?.vcpus ?? vcpus;
+  /**
+   Memory the create asks for: the recorded choice, or the caller's number.
+   */
+  const effectiveMemoryGiB = chosenSize?.memoryGiB ?? memoryGiB;
+  /**
+   Start of the host's machine-create measurement, when the run measures.
+   */
+  const createStartedAt = performance.now();
+  /**
+   Machine the run made or cloned from.
+   */
+  const created: CreatedMachine = await (async function makeMachine(): Promise<CreatedMachine> {
+    /**
+     Backend kind this run makes its machine on.
+     */
+    const { kind, } = ops;
+    if ((kind !== 'auto') && isRecordProviderName(kind,)) {
+      /**
+       Record store this run's machine records into.
+       */
+      const store = createProviderRecordStore();
+      /**
+       This process's identity, including its start time.
+       */
+      const identity = await store.identity();
+      /**
+       Record written before the machine is made.
+       */
+      const record: ProviderRecord = {
+        attempt: name,
+        ...(identity.computer === undefined ? {} : { computer: identity.computer, }),
+        createdAt: isoWithOffset(new Date(),),
+        name,
+        owner: 'run',
+        pid: identity.pid,
+        processStart: identity.processStart,
+        provider: kind,
+        providerName: `${VM_PREFIX}${name}`,
+        state: 'creating',
+        version: PROVIDER_RECORD_VERSION,
+      };
+      await store.writeCreating(record,);
+      owned.record = record;
+      owned.store = store;
+    }
+    // A failed create or clone may have left a machine behind, so the record
+    // stays for the sweep of a later command of this provider.
+    /**
+     What the create or clone of the ephemeral machine answered.
+     */
+    const made: CreatedMachine = (from === undefined)
+      ? await ops.create({
+        forOneCommand: true,
+        name,
+        ...((image === undefined) ? {} : { image, }),
+        ...((effectiveMemoryGiB === undefined) ? {} : { memoryGiB: effectiveMemoryGiB, }),
+        ...((needs === undefined) ? {} : { needs, }),
+        ...(network === undefined ? {} : { network, }),
+        ...((screen === undefined) ? {} : { screen, }),
+        ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+        ...((effectiveVcpus === undefined) ? {} : { vcpus: effectiveVcpus, }),
+      },)
+      : await cloneKeepingSourceSize({
+        name,
+        ops,
+        source: from,
+      },);
+    if ((owned.store !== undefined) && (owned.record !== undefined)) {
+      owned.record = {
+        ...owned.record,
+        state: 'ready',
+      };
+      await owned
+        .store
+        .writeReplacing(owned.record,);
+    }
+    return made;
+  })();
 
+  /**
+   Milliseconds the host spent making the machine, when the run measures.
+   */
+  const machineCreateMilliseconds = measure === true
+    ? performance.now() - createStartedAt
+    : undefined;
+  /**
+   Whether the guest can run the Linux measurement wrapper.
+   */
+  const canMeasure = (measure === true)
+    && ((created.osFamily === undefined) || (created.osFamily === 'linux'));
   /**
    Captured stdio and exit code from the guest command; returned to the caller.
    */
-  const result = await ops.exec({
-    name,
-    words,
-  },);
+  const measured = canMeasure
+    ? await execWithGuestMetrics({
+      execute: ops.exec,
+      name,
+      words,
+    },)
+    : {
+      result: await ops.exec({
+        name,
+        words,
+      },),
+    };
+  /**
+   Command result the caller receives.
+   */
+  const { result, } = measured;
+  /**
+   Guest metrics the wrapper left, when the run measured and it was readable.
+   */
+  const reading = (measured.metricsText === undefined)
+    ? NO_GUEST_METRICS
+    : parseGuestMetrics(measured.metricsText,);
+  /**
+   Measured usage, combining the guest reading and the host create time.
+   */
+  const usage = (reading === NO_GUEST_METRICS) || (machineCreateMilliseconds === undefined)
+    ? undefined
+    : runUsageFromGuestMetrics({
+      machineCreateSeconds: machineCreateMilliseconds / MILLISECONDS_PER_SECOND,
+      reading,
+    },);
   // The teardown runs here rather than only at scope exit, so this answer can say
   // whether the machine is confirmed gone. The guard's disposal answers the same
   // promise, so the machine is destroyed once and the sentence is said once.
@@ -420,6 +504,8 @@ export async function ephemeralRun(
   return {
     created,
     machineGone: teardown.failure === undefined,
+    ...(machineCreateMilliseconds === undefined ? {} : { machineCreateMilliseconds, }),
     result,
+    ...(usage === undefined ? {} : { usage, }),
   };
 }

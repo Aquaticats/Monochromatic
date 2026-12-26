@@ -57,6 +57,7 @@ import {
   UNDECIDING_QUOTA_WAIT_SECONDS,
   boundLongEnough,
 } from '../../fixture.test-limits.ts';
+import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 //region Helpers
 
@@ -260,6 +261,10 @@ async function startInterruptedCreate({
     },
   );
   /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
+  /**
    Both streams collected as the child writes them.
    */
   const stdout: Buffer[] = [];
@@ -387,6 +392,7 @@ async function startInterruptedCreate({
      Exit status and signal the child ended with.
      */
     const closedResult: readonly unknown[] = await closed;
+    bound.throwIfEnded();
     const [status, signal,] = closedResult;
     return {
       signal,
@@ -413,7 +419,7 @@ const FIRST_QUOTA_DEADLINE_MS = 2_000;
 
 await describe({
   name: 'Beam backend registry',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'is a registered kind, resolves from a word and loads a full backend',
@@ -448,7 +454,7 @@ await describe({
 
 await describe({
   name: 'Beam create',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'asks for spot first, prints the tier and hourly cost, and keeps provider ids and addresses out of its output',
@@ -760,29 +766,28 @@ await describe({
       },
     },),
     it({
-      name: 'explains how much of the Beam name limit remains after the prefix',
+      name: 'refuses a name over Beam\'s limit before asking Beam, saying how many characters remain after the prefix',
       fn: async () => {
         // Beam's answer to the ZFS guest create on December 21. A different limit tests a provider change.
         const observed = 24;
         const prefix = 'mvm-';
-        await Promise.all([observed, observed + prefix.length,].map(async function refused(limit,) {
+        await Promise.all([observed, observed + prefix.length,].map(async function refused(length,) {
           await using sandbox = await createSandbox({},);
-          const refusal = `Error: name must begin with a letter and contain at most ${String(limit,)} lowercase letters, digits or hyphens.`;
           const state = await prepareBeamWorld({
             machines: {},
-            scenario: { tierFailures: { spot: refusal, }, },
             sandbox,
           },);
           const result = await runBeamCli({
-            args: ['create', 'a'.repeat(limit,),],
+            args: ['create', 'a'.repeat(length,),],
             env: beamEnv({ state, }),
             sandbox,
           },);
           expect(result.exitCode,).not.toBe(0,);
-          expect(result.stderr,).toContain(refusal,);
+          expect(result.stderr,).toContain('exceeds Beam\'s name limit',);
+          expect(result.stderr,).toContain(`Beam allows at most ${String(observed,)} characters`,);
           expect(result.stderr,).toContain(`mvm adds the ${prefix} prefix`,);
-          expect(result.stderr,).toContain(`at most ${String(limit - prefix.length,)} characters`,);
-          expect(newCalls({ calls: await beamCalls({ state, },), },),).toHaveLength(1,);
+          expect(result.stderr,).toContain(`at most ${String(observed - prefix.length,)} characters`,);
+          expect(newCalls({ calls: await beamCalls({ state, },), },),).toHaveLength(0,);
         },),);
       },
     },),
@@ -1171,7 +1176,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('waiting for room on Beam',);
-        expect(result.stdout,).toContain('use --backend local-beam-gcloud',);
+        expect(result.stdout,).toContain('use --backend auto',);
         expect(result.stdout,).toContain('the account holds 30 vCPUs',);
         expect(result.stdout,).toContain('this request needs 2 vCPUs',);
         expect(result.stdout,).toContain('Beam accepted mvm-dev-quota-room',);
@@ -1718,7 +1723,7 @@ await describe({
 
 await describe({
   name: 'Beam exec, file transfer and list',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'returns the guest command\'s exit code and both streams',
@@ -2433,7 +2438,7 @@ await describe({
 
 await describe({
   name: 'Beam destroy',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'ends the machine and confirms it gone from two listing reads after the rm',
@@ -2763,7 +2768,7 @@ await describe({
 
 await describe({
   name: 'Beam one-shot run, clone, sizes and update',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'runs one command in a fresh machine and destroys it after',

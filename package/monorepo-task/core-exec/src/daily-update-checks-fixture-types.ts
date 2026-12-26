@@ -1,39 +1,40 @@
 /**
- The shapes the daily update's check fixture takes, records and hands back.
+ The shapes the daily update's fixture takes, records and hands back.
 
  @module
  */
 
 import type {
   CheckEffects,
-  CheckOutcome,
+  CheckState,
   DailyUpdateEffects,
   GhRequest,
   GhResult,
-  PackageCheck,
   RenderedIssue,
 } from '../dist/final/node/testing.mjs';
-import type {
-  ScriptedCheck,
-  ScriptedCheckRun as FixtureCheckRun,
-} from './daily-update-checks-fixture-script.ts';
 
 /**
- The state a fixture starts with, before the update.
+ The answer of a scripted `gh api` callback that leaves the call to the fixture's own answer.
  */
-export type FixtureCheckState =
-  | {
-    /**
-     The packages whose checks failed in an earlier run.
-     */
-    readonly failedPackages: readonly string[];
-    /**
-     ISO 8601 time of the last full Rust pass.
-     */
-    readonly lastFullRustPassAt: string;
-  }
-    | 'missing'
-    | 'unreadable';
+export const NOT_SCRIPTED_ANSWER: unique symbol = Symbol('the test did not script this gh api answer');
+
+/**
+ One push run of `push-checks.yml` as the stand-in `gh` answers it.
+ */
+export type FixtureRun = {
+  /**
+   Commit the run was started for.
+   */
+  readonly commit: string;
+  /**
+   Names of the record steps its jobs hold, each succeeded.
+   */
+  readonly records: readonly string[];
+  /**
+   The log of its jobs.
+   */
+  readonly log?: string;
+};
 
 /**
  A commit made by the fixture, with the paths it holds.
@@ -88,25 +89,29 @@ export type FixtureWorld = {
    */
   readonly notifications: FixtureNotification[];
   /**
-   Package checks that ran, in order, each with the pass it ran in.
-   */
-  readonly checksRun: FixtureCheckRun[];
-  /**
    Requests the stand-in `gh` received.
    */
   readonly ghCalls: GhRequest[];
+  /**
+   The `gh api` reads the report made, kept apart from the issue calls.
+   */
+  readonly apiCalls: GhRequest[];
   /**
    Pending issues the run persisted.
    */
   pending: readonly RenderedIssue[];
   /**
-   Most package checks that were running at one moment.
+   The check state as it was last written, or as the run found it.
    */
-  maximumInFlight: number;
+  checkState: CheckState;
   /**
    Texts of tracked files at past commits: commit id, then repository-relative path.
    */
   readonly history: Map<string, ReadonlyMap<string, string>>;
+  /**
+   The commit the repository is at.
+   */
+  head: string;
 };
 
 /**
@@ -118,50 +123,51 @@ export type FixtureOptions = {
    */
   readonly tracked: Readonly<Record<string, string>>;
   /**
-   Checks the repository offers, as task names `//package/x/y:task`, with how each behaves.
-   */
-  readonly checks: Readonly<Record<string, ScriptedCheck>>;
-  /**
-   What each listed task runs, by task name; a task left out names no command, so its check takes its kind from the
-   task's name, as every check did before the kind came from the command.
-   */
-  readonly commands?: Readonly<Record<string, string>>;
-  /**
-   Task dependencies of each listed task, by task name; a task left out depends on nothing.
-   */
-  readonly dependencies?: Readonly<Record<string, readonly string[]>>;
-  /**
    File edits per update command label.
    */
   readonly edits?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /**
-   Answers of the stand-in `gh`; the default answers an empty issue list and a created issue.
+   Answers of the stand-in `gh` to calls other than `gh api`; the default answers like a repository with no open issues.
    */
-  readonly gh?: (request: GhRequest,) => GhResult;
+  readonly gh?: (
+    request: GhRequest,
+    world?: FixtureWorld,
+  ) => GhResult | Promise<GhResult>;
+  /**
+   Scripted answers to `gh api` calls, by request; the default answers the push-check store from `runs`.
+   */
+  readonly api?: (
+    request: GhRequest,
+    world: FixtureWorld,
+  ) => GhResult | typeof NOT_SCRIPTED_ANSWER;
+  /**
+   Folder the temporary artifact download is extracted into.
+   */
+  readonly temporaryRoot?: string;
+  /**
+   Push runs the stand-in `gh api` answers, newest first; none when absent.
+   */
+  readonly runs?: readonly FixtureRun[];
+  /**
+   What every `gh api` call is refused with; none are refused when absent.
+   */
+  readonly apiRefusal?: string;
+  /**
+   Commits that are in history before the run, oldest first, after `c0`.
+   */
+  readonly earlierCommits?: readonly string[];
   /**
    Issues left pending by an earlier run.
    */
   readonly pending?: readonly RenderedIssue[];
   /**
-   Whether listing the checks throws.
-   */
-  readonly listingFails?: boolean;
-  /**
    Repository-relative paths that already have uncommitted changes when the run starts.
    */
   readonly dirty?: readonly string[];
   /**
-   How a check is run, standing in for the package's own task; the fixture's scripted answer when absent.
-   */
-  readonly runCheck?: (check: PackageCheck,) => Promise<CheckOutcome>;
-  /**
    The check state the run starts with; missing when absent.
    */
-  readonly checkState?: FixtureCheckState;
-  /**
-   ISO 8601 wall-clock time the run reads; fixed when absent.
-   */
-  readonly wallNow?: string;
+  readonly checkState?: CheckState;
 };
 
 /**
@@ -173,7 +179,7 @@ export type Fixture = {
    */
   readonly effects: DailyUpdateEffects;
   /**
-   Effects of the package checks.
+   Effects of the report of GitHub's checks.
    */
   readonly checkEffects: CheckEffects;
   /**

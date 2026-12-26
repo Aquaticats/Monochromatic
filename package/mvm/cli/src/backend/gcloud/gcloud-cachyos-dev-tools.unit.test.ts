@@ -11,11 +11,9 @@
  */
 
 import { access, } from 'node:fs/promises';
-import {
-  join,
-  resolve as resolvePath,
-} from 'node:path';
+import { join, } from 'node:path';
 
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import {
   describe,
   expect,
@@ -38,6 +36,7 @@ import {
   GCLOUD_CACHYOS_BAKE_UNIT,
   MACHINE_CLEARING_SCRIPT,
   STORED_IMAGE_LIFETIME_MS,
+  withVirtualizationTools,
 } from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -72,19 +71,19 @@ import { it, } from '../../fixture.test-limits.ts';
 //region Fixtures
 
 /**
- Repository root holding the lock file the recipe reads, from this package
- folder.
+ Repository root holding the lock file the recipe reads, found from wherever
+ the test runner started the file.
  */
-const REPOSITORY_ROOT = resolvePath(
-  process.cwd(),
-  '../../..',
-);
+const REPOSITORY_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
  Digest of the CachyOS recipe this checkout makes.
  */
-const { digest: CURRENT_DIGEST, } = await devToolsRecipeOf({
-  root: REPOSITORY_ROOT,
+const { digest: CURRENT_DIGEST, } = withVirtualizationTools({
+  recipe: await devToolsRecipeOf({
+    root: REPOSITORY_ROOT,
+    system: 'cachyos',
+  },),
   system: 'cachyos',
 },);
 

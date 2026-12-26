@@ -93,7 +93,7 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'cargo-shadow-suite',
-    'pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check',
+    `${RUN_OWN_PROGRAM}ci-push-checks-cargo-shadow-suite.ts`,
   ],
   [
     'bash-poke-tui',
@@ -133,7 +133,7 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'package-test-kinds',
-    `${RUN_OWN_PROGRAM}package-test-kinds.ts`,
+    `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}package-test-kinds.ts`,
   ],
   [
     'music-player-android-app',
@@ -166,6 +166,14 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   [
     'rust-tests',
     'pants --no-pantsd export-codegen //package/<category>/<name>:test (for each crate the log of the check step names)',
+  ],
+  [
+    'container-tests',
+    'pants --no-pantsd export-codegen //package/<category>/<name>:<target> (for each task the log of the check step names; run for a run_shell_command target)',
+  ],
+  [
+    'fuzz',
+    'pants --no-pantsd export-codegen //package/<category>/<name>:<target> (for each task the log of the check step names; run for a run_shell_command target)',
   ],
 ],);
 

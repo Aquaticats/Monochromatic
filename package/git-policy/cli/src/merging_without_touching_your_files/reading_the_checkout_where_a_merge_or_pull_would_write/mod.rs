@@ -46,6 +46,9 @@
 //!   the bounded wait for that merge to conclude.
 //! - `merge_isolation_dirty_paths.rs`:
 //!   the paths a merge that writes or deletes them would discard.
+//! - `merge_isolation_stale_branch_paths.rs`:
+//!   the paths whose bytes are only an earlier commit's bytes on this branch,
+//!   which are no uncommitted change of a person.
 //! - `merge_isolation_editor.rs`:
 //!   the editor a merge opens for its message when the checkout holds the person's own work:
 //!   the file it reads,
@@ -97,6 +100,9 @@
 //! ```
 /// The paths a merge that writes or deletes them would discard.
 pub mod merge_isolation_dirty_paths;
+
+/// The paths whose bytes are only an earlier commit's bytes on this branch.
+pub mod merge_isolation_stale_branch_paths;
 
 /// What a pull kept of the person's untracked files,
 /// and what it could not keep.

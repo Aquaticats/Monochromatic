@@ -3,17 +3,8 @@
 //! an append cut short,
 //! and the shape of a failure.
 
-/// Import the I/O result type and error kind.
-use std::io;
-/// Import the borrowed file name.
-use std::ffi::OsStr;
-/// Import the two folder traits.
-use super::traits::{
-    AppFolder,
-    CacheFolder,
-};
-/// Import the shared failure type.
-use super::types::WriteFailure;
+/// Import the slot of one own file.
+use super::opening::OwnFileSlot;
 /// Import the note helpers and position verdict.
 use super::state::{
     PositionNote,
@@ -25,8 +16,17 @@ use super::state::{
     read_last_record,
     verdict,
 };
-/// Import the slot of one own file.
-use super::opening::OwnFileSlot;
+/// Import the two folder traits.
+use super::traits::{
+    AppFolder,
+    CacheFolder,
+};
+/// Import the shared failure type.
+use super::types::WriteFailure;
+/// Import the borrowed file name.
+use std::ffi::OsStr;
+/// Import the I/O result type and error kind.
+use std::io;
 
 /// What:
 /// `fn read_position(folder: &dyn CacheFolder, name: &OsStr) -> io::Result<Option<PositionNote>>`
@@ -96,7 +96,9 @@ fn still_holds(
         return Ok(false);
     };
     let mut held: Vec<u8> = vec![0_u8; note.last_record.len()];
-    folder.open_for_read(name)?.read_exact_at(&mut held, start)?;
+    folder
+        .open_for_read(name)?
+        .read_exact_at(&mut held, start)?;
     return Ok(held == note.last_record);
 }
 
@@ -147,11 +149,7 @@ pub(crate) fn verify_owner(
         Ok(note) => note,
         Err(error) => return Err(failure(error, earlier_write_worked)),
     };
-    match verdict(
-        current.as_ref(),
-        position.length,
-        &position.last_record,
-    ) {
+    match verdict(current.as_ref(), position.length, &position.last_record) {
         PositionVerdict::StillMine => return Ok(Some(position)),
         PositionVerdict::TakeNewNumber => {}
     }
@@ -165,7 +163,10 @@ pub(crate) fn verify_owner(
     {
         // Only the pending note names this file's state, and the write that follows replaces that note:
         // the current note takes it over first, or the write does not happen.
-        if let Err(error) = app.write_note(&current_key, &encode_note(position.length, &position.last_record)) {
+        if let Err(error) = app.write_note(
+            &current_key,
+            &encode_note(position.length, &position.last_record),
+        ) {
             return Err(failure(error, earlier_write_worked));
         }
         slot.length = position.length;
@@ -190,7 +191,10 @@ pub(crate) fn verify_owner(
     {
         match still_holds(folder, name.as_os_str(), known) {
             Ok(true) => {
-                tracing::info!(length = position.length, "an own append was cut short; the file is written anew");
+                tracing::info!(
+                    length = position.length,
+                    "an own append was cut short; the file is written anew"
+                );
                 slot.length = position.length;
                 slot.last_record = position.last_record;
                 slot.force_rewrite = true;

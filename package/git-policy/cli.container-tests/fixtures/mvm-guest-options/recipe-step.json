@@ -127,13 +127,13 @@
       }
     },
     {
-      "name": "prepare-local-beam-gcloud",
+      "name": "prepare-auto",
       "input": {
         "name": "git-policy-lock",
         "logDirectory": "/logs",
         "step": "prepare",
         "extraArgumentWords": [],
-        "backendKind": "local-beam-gcloud"
+        "backendKind": "auto"
       },
       "expected": {
         "outcome": {
@@ -143,7 +143,7 @@
           "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
           "prepare",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "git-policy-lock",
           "--log-dir",

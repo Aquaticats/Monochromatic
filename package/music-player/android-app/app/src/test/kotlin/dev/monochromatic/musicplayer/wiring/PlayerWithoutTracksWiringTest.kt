@@ -22,6 +22,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import dev.monochromatic.musicplayer.DECK_BUTTON_TAG
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -33,12 +35,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.DpRect
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LocalTabletopBand
+import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.RAIL_BOUNDARY_TAG
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -143,6 +146,8 @@ class PlayerWithoutTracksWiringTest {
     /** Saves the track-row template the host reads rows through. */
     @Before
     fun saveTemplate() {
+        // A question left waiting by another class would be a second live region here (D170).
+        NotificationQuestion.answered()
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
     }
@@ -209,8 +214,18 @@ class PlayerWithoutTracksWiringTest {
     }
 
     /** Where the header and every playback control stand. */
-    private fun frame(): Map<String, Rect> =
-        FIXED_CONTROLS.associateWith { name -> boundsOf(name) } + ("Open" to openBounds())
+    private fun frame(): Map<String, Rect> {
+        // A short window has no deck under the list: its round button (D162) is what has to stay where it is.
+        val button = composeTestRule.onAllNodes(hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes()
+            .filter { node -> node.layoutInfo.isPlaced }
+        val controls: Map<String, Rect> = if (button.isEmpty()) {
+            FIXED_CONTROLS.associateWith { name -> boundsOf(name) }
+        } else {
+            (FIXED_CONTROLS - PLAYBACK_CONTROLS.toSet()).associateWith { name -> boundsOf(name) } +
+                ("round button" to button.single().boundsInRoot)
+        }
+        return controls + ("Open" to openBounds())
+    }
 
     /** Every passage of one window keeps the header, the controls and the list area where they were. */
     private fun assertPassagesKeepTheFrame() {
@@ -470,7 +485,7 @@ class PlayerWithoutTracksWiringTest {
 
     /** In an area too short for pinned buttons the whole message scrolls, so both buttons can still be brought up. */
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    @Config(qualifiers = "w360dp-h300dp-xhdpi")
     fun aShortAreaScrollsBothButtonsIntoView() {
         RuntimeEnvironment.setFontScale(2f)
         show()
@@ -481,6 +496,10 @@ class PlayerWithoutTracksWiringTest {
         for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
             composeTestRule.onNodeWithText(label).performScrollTo()
             composeTestRule.onNodeWithText(label).assertIsDisplayed()
+            // The short window's round button (D162) floats at the bottom and covers no button brought up.
+            val brought: DpRect = composeTestRule.onNodeWithText(label).getUnclippedBoundsInRoot()
+            val round: DpRect = tagBounds(DECK_BUTTON_TAG)
+            assert(brought.bottom <= round.top) { "$label at $brought is under the round button at $round" }
         }
     }
 

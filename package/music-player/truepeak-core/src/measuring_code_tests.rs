@@ -3,7 +3,10 @@
 use super::*;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering,
+};
 
 static SCRATCH_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -14,8 +17,8 @@ impl ScratchDir {
     fn new(label: &str) -> ScratchDir {
         let seq = SCRATCH_SEQ.fetch_add(1, Ordering::Relaxed);
         let pid = std::process::id();
-        let dir = crate::test_scratch::scratch_root()
-            .join(format!("measuring-code-{label}-{pid}-{seq}"));
+        let dir =
+            crate::test_scratch::scratch_root().join(format!("measuring-code-{label}-{pid}-{seq}"));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("make scratch dir");
         return ScratchDir(dir);
@@ -33,7 +36,10 @@ impl Drop for ScratchDir {
 }
 
 // Copy only the listed sources below `root` into `dest`, omitting any Git metadata.
-fn copy_measuring_sources(root: &Path, dest: &Path) {
+fn copy_measuring_sources(
+    root: &Path,
+    dest: &Path,
+) {
     for relative in MEASURING_SOURCES {
         let from = root.join(relative);
         let to = dest.join(relative);
@@ -89,7 +95,7 @@ fn changed_code_line_changes_id_and_changed_comment_does_not() {
     copy_measuring_sources(&root, code_dir.path());
     let changed_meter = code_dir.path().join("src/meter.rs");
     let text = fs::read_to_string(&changed_meter).expect("read meter for code edit");
-    let changed = text.replacen("return self.peak;", "return self.peak + 0.0;", 1);
+    let changed = text.replacen("return self.largest;", "return self.largest + 0.0;", 1);
     assert_ne!(changed, text, "the meter copy contains the edited line");
     fs::write(&changed_meter, changed).expect("write code edit");
     assert_ne!(measuring_code_id(code_dir.path()), base);
@@ -126,9 +132,7 @@ fn tokens_of(source: &str) -> Vec<String> {
         if current.is_alphabetic() || current == '_' {
             let start = index;
             index += 1;
-            while index < chars.len()
-                && (chars[index].is_alphanumeric() || chars[index] == '_')
-            {
+            while index < chars.len() && (chars[index].is_alphanumeric() || chars[index] == '_') {
                 index += 1;
             }
             tokens.push(chars[start..index].iter().collect());
@@ -141,7 +145,11 @@ fn tokens_of(source: &str) -> Vec<String> {
 }
 
 // Resolve one module name to its source file relative to the crate root.
-fn module_path_for(current: &str, module: &str, is_child: bool) -> Option<String> {
+fn module_path_for(
+    current: &str,
+    module: &str,
+    is_child: bool,
+) -> Option<String> {
     let root = crate_root();
     if is_child {
         let without_ext = current.strip_suffix(".rs")?;
@@ -200,7 +208,10 @@ fn referenced_modules(relative: &str) -> Vec<String> {
 // Every module referenced by the measuring list is itself in the list, so a new measuring file cannot be omitted.
 #[test]
 fn measuring_sources_include_every_module_the_code_references() {
-    let listed: BTreeSet<String> = MEASURING_SOURCES.iter().map(|p| return (*p).to_string()).collect();
+    let listed: BTreeSet<String> = MEASURING_SOURCES
+        .iter()
+        .map(|p| return (*p).to_string())
+        .collect();
     let mut referenced: BTreeSet<String> = BTreeSet::new();
     for relative in MEASURING_SOURCES {
         assert!(

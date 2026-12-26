@@ -18,7 +18,7 @@ package dev.monochromatic.musicplayer
 // A hand-written test double for the `AudioEngine` interface, used by
 // `PlayerControllerTest` to drive `PlayerController` on a plain JVM with no
 // device, no native engine, and no audio. It records the calls the controller
-// makes (which URI was loaded, the last volume, the last seek) and returns
+// makes (which URI was loaded, the last gain, the last seek) and returns
 // canned values for the reads (`positionSec`, `durationSec`, `playWhenReady`).
 //
 // The one behaviour that MATTERS for the resume tests: `seekTo` records the
@@ -62,8 +62,8 @@ class FakeAudioEngine : AudioEngine {
     // What:     `var lastVolume: Float = 1.0f` declares a public, reassignable `Float` (32-bit
     //           float; the `f` suffix makes `1.0f` a `Float`, not the 64-bit `Double` `1.0`),
     //           initialised to full gain.
-    // Why:      Records the last `setVolume(...)` so a test can assert the early settings
-    //           application reached the engine.
+    // Why:      Records the last `setVolume(...)` so a test can assert the controller left the engine
+    //           at full gain.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -114,6 +114,14 @@ class FakeAudioEngine : AudioEngine {
     // playWhenReadyValue = false;
     // ```
     var playWhenReadyValue: Boolean = false
+
+    /** Mount folders of volumes the controller told the engine are leaving, in order. */
+    val volumesLeft: MutableList<String> = mutableListOf()
+
+    /** Records that the volume at [folder] is leaving. */
+    override fun volumeLeaving(folder: String) {
+        volumesLeft.add(folder)
+    }
 
     /** Handler that the controller registered for a load that could not start; null until it registers one. */
     private var onLoadFailed: ((uri: String, reason: LoadFailure) -> Unit)? = null
@@ -188,6 +196,11 @@ class FakeAudioEngine : AudioEngine {
         lastSeek = positionSec
     }
 
+    /** Whether the loaded track still reads from its file. */
+    var needsFiles: Boolean = true
+
+    override fun needsFilesUnder(folder: String): Boolean = needsFiles
+
     // What:     `override fun setVolume(volume: Float) { lastVolume = volume }` provides
     //           `setVolume`.
     // Why:      Record the gain the controller applied.
@@ -196,11 +209,6 @@ class FakeAudioEngine : AudioEngine {
     // ```ts
     // setVolume(volume: number): void { this.lastVolume = volume; }
     // ```
-    /** Whether the loaded track still reads from its file. */
-    var needsFiles: Boolean = true
-
-    override fun needsFilesUnder(folder: String): Boolean = needsFiles
-
     override fun setVolume(volume: Float) {
         lastVolume = volume
     }

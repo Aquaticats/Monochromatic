@@ -27,14 +27,24 @@ import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
+  answerStandInGuestCommand,
+  answerStandInGuestCopy,
+  answerStandInGuestPush,
+} from './fixture.gcloud-guest-files.ts';
+import {
   serveStandInTunnel,
   STAND_IN_INSTANCE_ID,
 } from './fixture.stand-in-guest.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import {
   LAST_RESORT_MS,
-} from '../../fixture.test-limits.ts';
+} from '../../fixture.test-limits-values.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
+
+/**
+ Exit status OpenSSH ends with when the connection itself failed, as `man ssh` says.
+ */
+const SSH_FAILED = 255;
 
 //region State
 
@@ -85,6 +95,25 @@ type StandInInstance = {
   readonly image?: string;
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
+  readonly accelerators?: readonly StandInAccelerator[];
+};
+
+/**
+ One graphics card attached to an instance, as the listing record carries it.
+ */
+type StandInAccelerator = {
+  readonly acceleratorType: string;
+  readonly acceleratorCount?: number;
+};
+
+/**
+ One graphics-card quota as the stand-in holds it: the accelerator type whose
+ cards the project holds at most `limit` at a time, in one region.
+ */
+type StandInGraphicsCardQuota = {
+  readonly acceleratorType: string;
+  readonly limit: number;
+  readonly region: string;
 };
 
 /**
@@ -107,6 +136,8 @@ type StandInDisk = {
   readonly status?: string;
   readonly type?: string;
   readonly labels?: Readonly<Record<string, string>>;
+  readonly creationTimestamp?: string;
+  readonly lastDetachTimestamp?: string;
 };
 
 /**
@@ -212,12 +243,33 @@ type StandInWorld = {
    */
   readonly machineTypesAwaits?: string;
   readonly listFails?: string;
+  /**
+   How many of the next `compute instances list` calls hang until their deadline ends them, then answers.
+   */
+  readonly instanceListHangsTimes?: number;
+  /**
+   Whether every `compute instances list` call hangs until its deadline ends it.
+   */
+  readonly instanceListNeverAnswers?: boolean;
+  /**
+   Whether answering a readiness probe removes the machine from the world, as a machine reclaimed right after it booted.
+   */
+  readonly machineVanishesAfterReadinessProbe?: boolean;
   readonly disksFails?: string;
   readonly machineTypesFails?: string;
+  /**
+   How the list of each next `compute machine-types list` arrives, one word used up by each call, then whole.
+   */
+  readonly machineTypesArrivals?: readonly ('cut' | 'hangs' | 'killed' | 'pieces')[];
+  /**
+   Characters of a `description` each listed machine type carries, so a list can have the size of a real one.
+   */
+  readonly machineTypeDescriptionCharacters?: number;
   readonly deleteFails?: string;
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
+  readonly acceleratorTypes?: readonly string[];
   readonly diskCreateFails?: string;
   /**
    Zones that have no room for a new disk.
@@ -227,6 +279,11 @@ type StandInWorld = {
    Regions whose disk quota is full.
    */
   readonly diskQuotaRegions?: readonly string[];
+  readonly diskQuotaRefusalsLeft?: Readonly<Record<string, number>>;
+  readonly regionDiskQuotas?: Readonly<Record<string, Readonly<Record<string, {
+    readonly usage: number;
+    readonly limit: number
+  }>>>>;
   readonly diskUpdateFails?: string;
   /**
    Text of a command line, as `compute disks create`, whose answer is held back after its
@@ -243,6 +300,7 @@ type StandInWorld = {
    */
   readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
+  readonly graphicsCardQuotas?: readonly StandInGraphicsCardQuota[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
@@ -262,10 +320,32 @@ type StandInWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  /**
+   Replies keyed by text contained in the guest command, each with its own exit
+   status and streams; a stand-in for a guest phase that fails or loses its
+   connection while another phase succeeds.
+   */
+  readonly sshContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  /**
+   Number of disk listings the stand-in answers with its disks before it drops
+   them, modelling a template listed while its disk is gone.
+   */
+  readonly diskListsBeforeGone?: number;
   readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
+  /**
+   Characters a transient failure writes on standard error before its sentence, and as many after it.
+   */
+  readonly sshTransientNoiseCharacters?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
+  readonly guestFolder?: string;
+  readonly guestVanishesWithTheCommand?: boolean;
 };
 
 //endregion State
@@ -587,7 +667,7 @@ function listZones({
 
  @param zones - zones requested, empty for every zone
  */
-function listInstances({
+async function listInstances({
   project,
   world,
   zones,
@@ -595,10 +675,20 @@ function listInstances({
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
-},): void {
+},): Promise<void> {
   if (world.listFails !== undefined) {
     fail(world.listFails,);
     return;
+  }
+  if (world.instanceListNeverAnswers === true) {
+    await heldUntilReleased(stateDirectory,);
+  }
+  if ((world.instanceListHangsTimes ?? 0) > 0) {
+    await writeWorld({
+      ...world,
+      instanceListHangsTimes: (world.instanceListHangsTimes ?? 0) - 1,
+    },);
+    await heldUntilReleased(stateDirectory,);
   }
   answerJson([
     ...(world.instances ?? [])
@@ -633,6 +723,15 @@ function listInstances({
           ...((instance.terminationTimestamp === undefined) ? {} : {
             resourceStatus: { scheduling: { terminationTimestamp: instance.terminationTimestamp, }, },
           }),
+          ...((instance.accelerators === undefined) ? {} : {
+            guestAccelerators: instance.accelerators
+              .map(function oneAccelerator(accelerator,) {
+                return {
+                  acceleratorCount: accelerator.acceleratorCount ?? 1,
+                  acceleratorType: `${API_BASE}/${project}/zones/${instance.zone}/acceleratorTypes/${accelerator.acceleratorType}`,
+                };
+              },),
+          }),
           selfLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
           status: instance.status ?? 'RUNNING',
           zone: `${API_BASE}/${project}/zones/${instance.zone}`,
@@ -655,7 +754,7 @@ function listInstances({
 
  @param zones - zones requested, empty for every zone
  */
-function listDisks({
+async function listDisks({
   project,
   world,
   zones,
@@ -663,10 +762,23 @@ function listDisks({
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
-},): void {
+},): Promise<void> {
   if (world.disksFails !== undefined) {
     fail(world.disksFails,);
     return;
+  }
+  if (world.diskListsBeforeGone !== undefined) {
+    /**
+     Listings left before the disks drop.
+     */
+    const before = world.diskListsBeforeGone;
+    if (before > 0) {
+      await writeWorld({
+        ...world,
+        diskListsBeforeGone: before - 1,
+        ...((before === 1) ? { disks: [], } : {}),
+      },);
+    }
   }
   answerJson((world.disks ?? [])
     .filter(function inZones(disk,) {
@@ -684,7 +796,9 @@ function listDisks({
         return (instance.zone === disk.zone) && (instance.disks ?? []).includes(disk.name,);
       },);
       return {
+        ...((disk.creationTimestamp === undefined) ? {} : { creationTimestamp: disk.creationTimestamp, }),
         labels: disk.labels ?? { mvm: 'true', },
+        ...((disk.lastDetachTimestamp === undefined) ? {} : { lastDetachTimestamp: disk.lastDetachTimestamp, }),
         ...((users.length === 0) ? {} : {
           users: users.map(function selfLinkOf(instance,) {
             return `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`;
@@ -693,7 +807,7 @@ function listDisks({
         name: disk.name,
         selfLink: `${API_BASE}/${project}/zones/${disk.zone}/disks/${disk.name}`,
         status: disk.status ?? 'READY',
-        type: disk.type ?? 'hyperdisk-balanced',
+        type: `${API_BASE}/${project}/zones/${disk.zone}/diskTypes/${disk.type ?? 'hyperdisk-balanced'}`,
         zone: `${API_BASE}/${project}/zones/${disk.zone}`,
       };
     },),);
@@ -701,6 +815,129 @@ function listDisks({
     world,
     zones,
   },);
+}
+
+/**
+ Pieces a listing that arrives over a while is written in.
+ */
+const LIST_PIECES = 64;
+
+/**
+ Pause between two of those pieces, in milliseconds. No case waits on it.
+ */
+const PIECE_PAUSE_MS = 5;
+
+/**
+ Writes on standard output and waits until the stream has handed the text on.
+
+ @param text - text to write
+ */
+async function written(text: string,): Promise<void> {
+  /**
+   Settles once the text left this process's buffer.
+   */
+  const handed = Promise.withResolvers<undefined>();
+  /**
+   This process's standard output.
+   */
+  const { stdout, } = process;
+  stdout.write(
+    text,
+    function handedOn(): void {
+      handed.resolve(undefined,);
+    },
+  );
+  await handed.promise;
+}
+
+/**
+ Writes one listing the way the case says the next one arrives.
+
+ @param records - records of the whole list
+
+ @param world - the scenario's world
+ */
+async function answerList({
+  records,
+  world,
+}: {
+  readonly records: readonly unknown[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   How this call's list arrives, and how the later ones do.
+   */
+  const [
+    arrival,
+    ...later
+  ] = world.machineTypesArrivals ?? [];
+  if (arrival === undefined) {
+    answerJson(records,);
+    return;
+  }
+  await writeWorld({
+    ...world,
+    machineTypesArrivals: later,
+  },);
+  /**
+   The whole list as printed.
+   */
+  const text = JSON.stringify(records,);
+  if (arrival === 'pieces') {
+    /**
+     Characters of one piece.
+     */
+    const size = Math.ceil(text.length / LIST_PIECES,);
+    for (let start = 0; start < text.length; start += size) {
+      // oxlint-disable-next-line no-await-in-loop -- one piece after another is the point
+      await written(text.slice(
+        start,
+        start + size,
+      ),);
+      // oxlint-disable-next-line no-await-in-loop -- a pause between two pieces
+      await delay(PIECE_PAUSE_MS,);
+    }
+    return;
+  }
+  await written(text.slice(
+    0,
+    Math.floor(text.length / 2,),
+  ),);
+  if (arrival === 'killed') {
+    process.kill(
+      process.pid,
+      'SIGKILL',
+    );
+  }
+  if (arrival === 'hangs')
+    await heldUntilReleased(stateDirectory,);
+}
+
+/**
+ The fields a `--format=json(a,b)` word names, of which `gcloud` prints no others.
+
+ @param argv - this invocation's words
+
+ @returns the fields, or none when every field is printed
+ */
+function requestedFields(argv: readonly string[],): readonly string[] {
+  /**
+   Start of the word naming fields.
+   */
+  const start = '--format=json(';
+  /**
+   The word, when the command carries one.
+   */
+  const word = argv.find(function isFormat(candidate,) {
+    return candidate.startsWith(start,);
+  },);
+  return (word === undefined)
+    ? []
+    : word.slice(
+      start.length,
+      -1,
+    )
+      .split(',',);
 }
 
 /**
@@ -712,22 +949,27 @@ function listDisks({
 
  @param zones - zones requested, empty for every zone
  */
-function listMachineTypes({
+async function listMachineTypes({
+  fields,
   names,
   project,
   world,
   zones,
 }: {
+  readonly fields: readonly string[];
   readonly names: readonly string[];
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
-},): void {
+},): Promise<void> {
   if (world.machineTypesFails !== undefined) {
     fail(world.machineTypesFails,);
     return;
   }
-  answerJson((world.machineTypes ?? [])
+  /**
+   Records of the whole list, with every field.
+   */
+  const records = (world.machineTypes ?? [])
     .filter(function inZones(type,) {
       return answersZone({
         world,
@@ -744,8 +986,28 @@ function listMachineTypes({
         name: type.name,
         selfLink: `${API_BASE}/${project}/zones/${type.zone}/machineTypes/${type.name}`,
         zone: type.zone,
+        ...((world.machineTypeDescriptionCharacters === undefined)
+          ? {}
+          : { description: 'd'.repeat(world.machineTypeDescriptionCharacters,), }),
       };
-    },),);
+    },);
+  await answerList({
+    records: (fields.length === 0)
+      ? records
+      : records.map(function onlyFields(whole: Readonly<Record<string, unknown>>,) {
+        return Object.fromEntries(Object.keys(whole,)
+          .filter(function asked(key,) {
+            return fields.includes(key,);
+          },)
+          .map(function valued(key,) {
+            return [
+              key,
+              whole[key],
+            ] as const;
+          },),);
+      },),
+    world,
+  },);
   warnZoneFailures({
     world,
     zones,
@@ -1625,6 +1887,7 @@ async function createInstance({
     zone: string;
     labels?: Record<string, string>;
     terminationTimestamp?: string;
+    accelerators?: readonly StandInAccelerator[];
   } = {
     ...endOf(argv,),
     disks: [],
@@ -1739,6 +2002,120 @@ async function createInstance({
     fail('(gcloud.compute.instances.create) Could not fetch resource: - code: ZONE_RESOURCE_POOL_EXHAUSTED',);
     return;
   }
+  /**
+   Graphics card the create asks to attach, when any.
+   */
+  const acceleratorWord = flagValue({
+    argv,
+    name: 'accelerator',
+  },);
+  /**
+   Card type that option names, or empty text when it names none.
+   */
+  const askedCardType = acceleratorWord
+    .split(',',)
+    .find(function isType(part,) {
+      return part.startsWith('type=',);
+    },)
+    ?.slice('type='.length,)
+    ?? '';
+  if ((acceleratorWord !== '') && (world.acceleratorTypes !== undefined)
+    && (!world.acceleratorTypes
+      .includes(askedCardType,))) {
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - Accelerator type is not found in the zone`,);
+    return;
+  }
+  /**
+   Accelerator records this instance carries, from its `--accelerator=` word.
+   */
+  const accelerators: StandInAccelerator[] = (function readAccelerator(): StandInAccelerator[] {
+    if (acceleratorWord === '')
+      return [];
+    /**
+     Accelerator type name the word asks for.
+     */
+    const type = acceleratorWord.split(',',)
+      .find(function isType(part,) {
+        return part.startsWith('type=',);
+      },)
+      ?.slice('type='.length,)
+      ?? '';
+    /**
+     Number of cards the word asks for.
+     */
+    const count = Number(acceleratorWord.split(',',)
+      .find(function isCount(part,) {
+        return part.startsWith('count=',);
+      },)
+      ?.slice('count='.length,)
+      ?? '1',);
+    return (type === '') ? [] : [{
+      acceleratorCount: count,
+      acceleratorType: type,
+    },];
+  })();
+  /**
+   Cards of this accelerator type already attached to running instances in the
+   same region.
+   */
+  const cardsInRegion = (world.instances ?? [])
+    .filter(function sameRegion(instance,) {
+      return (regionOfZone(instance.zone,) === regionOfZone(zone,))
+        && (instance.status !== 'TERMINATED');
+    },)
+    .flatMap(function cardsOf(instance,) {
+      return instance.accelerators ?? [];
+    },)
+    .filter(function sameType(accelerator,) {
+      return accelerator.acceleratorType
+        === accelerators[0]
+          ?.acceleratorType;
+    },)
+    .reduce(
+    function total(
+      sum,
+      accelerator,
+    ) {
+      return sum + (accelerator.acceleratorCount ?? 1);
+    },
+    0,
+    );
+  /**
+   Graphics-card quota for this card type and region, when the world holds one.
+   */
+  const cardQuota = (world.graphicsCardQuotas ?? [])
+    .find(function sameCard(quota,) {
+      return (quota.acceleratorType
+        === accelerators[0]
+          ?.acceleratorType)
+        && (quota.region === regionOfZone(zone,));
+    },);
+  if ((cardQuota !== undefined) && ((cardsInRegion + (accelerators[0]
+    ?.acceleratorCount
+    ?? 0)) > cardQuota.limit)) {
+    // A refusal shaped after the family quota refusal captured on 2026-12-23; this
+    // graphics-card quota refusal is a stand-in and no claim about real Google
+    // Cloud words rests on it.
+    /**
+     Upper-case card token the quota metric carries.
+     */
+    const token = (accelerators[0]
+      ?.acceleratorType
+      ?? '')
+      .replace(
+      'nvidia-',
+      '',
+      )
+      .replaceAll(
+      '-',
+      '_',
+      )
+      .toUpperCase();
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - Quota '${token}_GPUS' exceeded. Limit: ${String(cardQuota.limit,)}.0 in region ${regionOfZone(zone,)}`,);
+    return;
+  }
+  if (accelerators.length > 0)
+    newInstance.accelerators = accelerators;
   newInstance.disks = [(attachedDiskName === '') ? name : attachedDiskName,];
   if ((attachedDiskName !== '')
     && ((world.attachedDiskNames ?? []).includes(attachedDiskName,))) {
@@ -1847,9 +2224,11 @@ function listImages({
 async function createDisk({
   argv,
   world,
+  writeWorld: writeWorldForCase,
 }: {
   readonly argv: readonly string[];
   readonly world: StandInWorld;
+  readonly writeWorld: (world: StandInWorld,) => Promise<void>;
 },): Promise<void> {
   /**
    Where `create` stands among the words.
@@ -1866,16 +2245,50 @@ async function createDisk({
     argv,
     name: 'zone',
   },);
+  /**
+   Image named after `--image=`, empty text when the disk boots a family.
+   */
+  const namedImage = flagValue({
+    argv,
+    name: 'image',
+  },);
   if (world.diskCreateFails !== undefined) {
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - ${world.diskCreateFails}`,);
     return;
   }
-  if ((world.diskQuotaRegions ?? []).some(function holds(region,) {
-    return zone.startsWith(`${region}-`,);
+  if ((namedImage !== '')
+    && (world.refuseImages ?? []).includes(namedImage,)) {
+    // Stand-in wording shaped like the instances create refusal of a missing image in this file;
+    // no capture of a real disks create refusal was taken.
+    fail(`(gcloud.compute.disks.create) Could not fetch resource: - The resource 'projects/stand-in/global/images/${namedImage}' was not found`,);
+    return;
+  }
+  /**
+   Region named after `--zone=`.
+   */
+  const region = regionOfZone(zone,);
+  /**
+   Disk quota refusals this region still answers.
+   */
+  const refusalsLeft = world.diskQuotaRefusalsLeft?.[region];
+  if ((refusalsLeft !== undefined) && (refusalsLeft > 0)) {
+    await writeWorldForCase({
+      ...world,
+      diskQuotaRefusalsLeft: {
+        ...world.diskQuotaRefusalsLeft,
+        [region]: refusalsLeft - 1,
+      },
+    },);
+    fail(`(gcloud.compute.disks.create) Could not fetch resource:
+ - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${region}.`,);
+    return;
+  }
+  if ((world.diskQuotaRegions ?? []).some(function holds(forcedRegion,) {
+    return zone.startsWith(`${forcedRegion}-`,);
   },)) {
     // The words Google Cloud printed for asia-south2 on 2026-12-25.
     fail(`(gcloud.compute.disks.create) Could not fetch resource:
- - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${zone.replace(/-[a-z]$/u, '',)}.`,);
+ - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${regionOfZone(zone,)}.`,);
     return;
   }
   if ((world.diskCapacityZones ?? []).includes(zone,)) {
@@ -1906,6 +2319,7 @@ message: The zone 'projects/stand-in/zones/${zone}' does not have
     disks: [
       ...(world.disks ?? []),
       {
+        creationTimestamp: new Date().toISOString(),
         labels: labelsFromArgs(argv,),
         name,
         type: flagValue({
@@ -2114,6 +2528,53 @@ async function snapshotCommand({
     return;
   }
   fail(`the stand-in does not answer snapshots ${action}`,);
+}
+
+/**
+ Answers `gcloud compute regions describe`.
+
+ @param argv - words of this invocation
+
+ @param world - the scenario's world
+ */
+function describeRegion({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): void {
+  /**
+   Region name after `describe`.
+   */
+  const at = argv.indexOf('describe',);
+  /**
+   Region record's name.
+   */
+  const region = argv[at + 1] ?? '';
+  /**
+   Quota entries this region's world records, when any.
+   */
+  const quotas = world.regionDiskQuotas?.[region];
+  answerJson({
+    name: region,
+    quotas: Object.entries(quotas ?? {})
+      .map(function oneQuota(
+        [metric, values,]: readonly [
+          string,
+          {
+            readonly limit: number;
+            readonly usage: number;
+          },
+        ],
+      ) {
+        return {
+          limit: values.limit,
+          metric,
+          usage: values.usage,
+        };
+      },),
+  },);
 }
 
 /**
@@ -2393,10 +2854,46 @@ async function computeSsh({
   if ((world.sshCommandHeldContains !== undefined)
     && command.includes(world.sshCommandHeldContains,))
     await heldUntilReleased(stateDirectory,);
+  if (world.sshContainsReplies !== undefined) {
+    /**
+     Reply matching this command, when one is scripted.
+     */
+    const reply = world.sshContainsReplies
+      .find(function matches(entry,) {
+        return command.includes(entry.contains,);
+      },);
+    if (reply !== undefined) {
+      process.stderr
+        .write(reply.stderr,);
+      // The detached runner frames what its command printed and how it ended, unless the connection itself is lost.
+      if (command.includes('mvm-detached-runner',) && (reply.exit_code !== SSH_FAILED)) {
+        if (reply.stdout !== '')
+          process.stdout
+            .write(`MVM1 OUT ${
+              Buffer.from(
+                reply.stdout,
+                'utf8',
+              )
+                .toString('base64',)
+            }\n`,);
+        process.stdout
+          .write(`MVM1 END ${String(reply.exit_code,)}\n`,);
+        return;
+      }
+      process.stdout
+        .write(reply.stdout,);
+      process.exitCode = reply.exit_code;
+      return;
+    }
+  }
   if ((world.sshCommandFails !== undefined)
     && command.includes(world.sshCommandFails,)) {
     process.stderr
       .write(`${world.sshCommandFails} failed in the stand-in guest\n`,);
+    // The detached runner frames the failed command's status too.
+    if (command.includes('mvm-detached-runner',))
+      process.stdout
+        .write('MVM1 END 1\n',);
     process.exitCode = 1;
     return;
   }
@@ -2407,15 +2904,22 @@ async function computeSsh({
       ...world,
       sshTransientFailures: (world.sshTransientFailures ?? 0) - 1,
     },);
+    /**
+     Warning lines of the case's length, none when it names none.
+     */
+    const noise = (world.sshTransientNoiseCharacters === undefined)
+      ? ''
+      : `${'w'.repeat(world.sshTransientNoiseCharacters,)}\n`;
     process.stderr
-      .write("ERROR: [0] Error during local connection to [stdin]: Error while connecting [4047: 'Failed to lookup instance'].\nERROR: (gcloud.compute.ssh) [/usr/bin/ssh] exited with return code [255].\n",);
+      .write(`${noise}ERROR: [0] Error during local connection to [stdin]: Error while connecting [4047: 'Failed to lookup instance'].\n${noise}ERROR: (gcloud.compute.ssh) [/usr/bin/ssh] exited with return code [255].\n`,);
     process.exitCode = 255;
     return;
   }
   if (world.sshFails !== undefined) {
     process.stderr
       .write(`${world.sshFails}\n`,);
-    process.exitCode = 1;
+    // gcloud ends with the status `ssh` gave: `CommandError` in its `command_lib/util/ssh/ssh.py` hands the return code on.
+    process.exitCode = 255;
     return;
   }
   /**
@@ -2424,8 +2928,88 @@ async function computeSsh({
   const readinessProbe = argv.some(function isTrueCommand(arg,) {
     return arg === '--command=true';
   },);
-  if (readinessProbe)
+  if (readinessProbe) {
+    if (world.machineVanishesAfterReadinessProbe === true) {
+      await writeWorld({
+        ...world,
+        instances: [],
+      },);
+    }
     return;
+  }
+  // The detached runner frames the guest command's output on its standard
+  // output; a guest folder runs it for real, any other world answers the
+  // frame with its configured streams and status.
+  if (command.includes('mvm-detached-runner',)) {
+    // The setup phase fetches a commit and installs tools, which no pretend guest can: it went well.
+    if (command.includes('mvm-run-commit-setup-phase',)) {
+      process.stdout
+        .write('MVM1 END 0\n',);
+      return;
+    }
+    if (world.guestFolder !== undefined) {
+      if (world.guestVanishesWithTheCommand === true) {
+        await writeWorld({
+          ...world,
+          instances: [],
+        },);
+      }
+      await answerStandInGuestCommand({
+        command,
+        folder: world.guestFolder,
+      },);
+      return;
+    }
+    /**
+     Base64 of the configured standard output.
+     */
+    const out = Buffer.from(
+      world.sshStdout ?? '',
+      'utf8',
+    )
+      .toString('base64',);
+    if (out !== '')
+      process.stdout
+        .write(`MVM1 OUT ${out}\n`,);
+    if (world.sshStderr !== undefined)
+      process.stderr
+        .write(world.sshStderr,);
+    process.stdout
+      .write(`MVM1 END ${String(world.sshExitCode ?? 0,)}\n`,);
+    return;
+  }
+  if (world.guestFolder !== undefined) {
+    if (!command.includes('systemd-run',)) {
+      /**
+       Text this invocation's standard input carries.
+       */
+      const chunks: Buffer[] = [];
+      for await (const chunk of process.stdin) {
+        if ((typeof chunk) === 'string') {
+          chunks.push(Buffer.from(chunk,),);
+          continue;
+        }
+        if (chunk instanceof Uint8Array) {
+          chunks.push(Buffer.from(chunk,),);
+          continue;
+        }
+        throw new Error('standard input carried a value that is no bytes and no text',);
+      }
+      await answerStandInGuestCommand({
+        command,
+        folder: world.guestFolder,
+        input: Buffer.concat(chunks,)
+          .toString('utf8',),
+      },);
+      return;
+    }
+    if (world.guestVanishesWithTheCommand === true) {
+      await writeWorld({
+        ...world,
+        instances: [],
+      },);
+    }
+  }
   if (command.includes('systemctl halt',) && (world.guestNeverHalts !== true)) {
     await haltGuest({
       argv,
@@ -2434,6 +3018,8 @@ async function computeSsh({
     process.exitCode = world.haltSshExitCode ?? 0;
     return;
   }
+  if (command.includes('mvm-run-commit-setup-phase',))
+    return;
   if (world.sshStdout !== undefined)
     process.stdout
       .write(world.sshStdout,);
@@ -2479,6 +3065,24 @@ async function computeScp({
    Destination path of this copy.
    */
   const destination = paths.at(-1,) ?? '';
+  if (world.guestFolder !== undefined) {
+    if (destination.includes(':',)) {
+      await answerStandInGuestPush({
+        destination,
+        folder: world.guestFolder,
+        source,
+      },);
+      return;
+    }
+    if (source.includes(':',)) {
+      await answerStandInGuestCopy({
+        destination,
+        folder: world.guestFolder,
+        source,
+      },);
+      return;
+    }
+  }
   if (source.includes(':',) && (destination !== '')) {
     await writeFile(
       destination,
@@ -2545,7 +3149,7 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'compute')
   && (argv[1] === 'instances')
   && (argv[2] === 'list')) {
-  listInstances({
+  await listInstances({
     project,
     world,
     zones: requestedZones(argv,),
@@ -2562,7 +3166,7 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'compute')
   && (argv[1] === 'disks')
   && (argv[2] === 'list')) {
-  listDisks({
+  await listDisks({
     project,
     world,
     zones: requestedZones(argv,),
@@ -2574,7 +3178,8 @@ else if ((argv[0] === 'compute')
   if ((world.machineTypesAwaits !== undefined) && (!(await seesCommand(world.machineTypesAwaits,))))
     fail(`no one asked ${world.machineTypesAwaits} while this question stood open`,);
   else {
-    listMachineTypes({
+    await listMachineTypes({
+      fields: requestedFields(argv,),
       names: requestedNames(argv,),
       project,
       world,
@@ -2605,6 +3210,7 @@ else if ((argv[0] === 'compute')
   await createDisk({
     argv,
     world,
+    writeWorld,
   },);
 }
 else if ((argv[0] === 'compute')
@@ -2635,6 +3241,14 @@ else if ((argv[0] === 'compute')
   await routerCommand({
     argv,
     project,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'regions')
+  && (argv[2] === 'describe')) {
+  describeRegion({
+    argv,
     world,
   },);
 }

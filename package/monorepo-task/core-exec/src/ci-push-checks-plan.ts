@@ -1,6 +1,6 @@
 /**
- The plan itself: every check's answer for one run of the push-checks workflow, and the lines a workflow step writes into
- `GITHUB_OUTPUT`.
+ The plan itself: every check's answer for one run of the push-checks workflow; `ci-push-checks-plan-lines.ts` writes
+ those answers into `GITHUB_OUTPUT`.
 
  The plan is assembled from three answers: what kind of run this is, what the record store holds for each check, and what
  each check reads out of the range its record anchors. `decideCheck` turns one check and those answers into one decision,
@@ -9,7 +9,11 @@
  @module
  */
 
-import { coverageOf, } from './ci-push-checks-coverage.ts';
+import { withAndroidAppShardMatrix, } from './ci-push-checks-android-app-shards.ts';
+import {
+  coverageOf,
+  type CheckCoverage,
+} from './ci-push-checks-coverage.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { carryTokenOf, } from './ci-push-checks-carry.ts';
 import {
@@ -18,17 +22,26 @@ import {
   type RunKind,
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
+import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
+import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import {
   noTestableCrates,
   type TestableCrates,
 } from './ci-push-checks-rust-tests-targets.ts';
 import {
+  noContainerTasks,
   nothingTestable,
   nothingToRead,
+} from './ci-push-checks-plan-defaults.ts';
+import {
   packagePlannerOf,
   unnamedDecisionOf,
 } from './ci-push-checks-plan-packages.ts';
@@ -157,9 +170,21 @@ export type PlanInput = {
    */
   readonly testableCrates?: TestableCrates;
   /**
+   What the container tests check can run, nothing when left out.
+   */
+  readonly testableContainerTasks?: TestableContainerTasks;
+  /**
+   What the fuzz check can run, nothing when left out.
+   */
+  readonly testableFuzzTasks?: TestableFuzzTasks;
+  /**
    Reads one file's text at one commit, which is how a lock file's change is read.
    */
   readonly textAt?: CommitTextReader;
+  /**
+   Reads many files' texts at one commit in one answer, when the plan already read many files.
+   */
+  readonly textsAt?: CommitTextsReader;
   /**
    The checks a manual run names, none when it names none, which runs every check.
    */
@@ -261,6 +286,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ?.tested
       .keys()
       ?? [],
+    containerTasks: input.testableContainerTasks ?? noContainerTasks(),
+    fuzzTasks: input.testableFuzzTasks ?? { tested: new Map(), },
   },);
   requireNameablePackages({
     namedPackages,
@@ -284,9 +311,12 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       continue;
     }
     /**
-     The record the store holds for this check on a push to main, and no record for any other run.
+     The record the store holds for this check, which a push to main reads for every check and the daily run for the
+     checks that run at night; no record for any other run.
      */
-    const stored = input.kind === 'push-main' ? input.recordOf(check.id,) : NO_RECORD;
+    const stored = (input.kind === 'push-main') || ((input.kind === 'schedule') && (check.nightly === true))
+      ? input.recordOf(check.id,)
+      : NO_RECORD;
     /**
      The planner of this check, when it decides package by package.
      */
@@ -302,26 +332,33 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       browserSuites: input.browserSuites ?? nothingTestable(),
       ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
       crates: input.testableCrates ?? noTestableCrates(),
+      containerTasks: input.testableContainerTasks ?? noContainerTasks(),
+      fuzzTasks: input.testableFuzzTasks ?? { tested: new Map(), },
+      isNamed: named.has(check.id,),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
+      ...(input.textsAt === undefined ? {} : { textsAt: input.textsAt, }),
       ...(input.rootImpactReaders === undefined ? {} : { rootImpactReaders: input.rootImpactReaders, }),
       ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
     },);
     if (planner.present) {
       /**
-       The decision the check's own selection made, or the named packages' when a manual run names some, whose package list
-       is carried in its own output line.
+       The decision the check's own selection made, or the named packages' when a manual run names some and this check can be
+       narrowed to packages, whose package list is carried in its own output line.
        */
-      const decided = namedPackages.length > 0
-        ? namedPackagesDecisionOf({
-          id: check.id,
-          namedPackages,
-          checkable: nameable.get(check.id,) ?? new Set<string>(),
-        },)
+      const decided = ((namedPackages.length > 0) && nameable.has(check.id,))
+        ? planner.value
+          .namedDecision
+          ?.({ named: namedPackages, },)
+          ?? namedPackagesDecisionOf({
+            id: check.id,
+            namedPackages,
+            checkable: nameable.get(check.id,) ?? new Set<string>(),
+          },)
         : await planner.value
           .decision();
       /**
-       The carry token the quick job writes for this check.
+       The carry token the plan job writes for this check.
        */
       const carry = carryTokenOf({
         check,
@@ -332,7 +369,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       },);
       decisions.push({
         ...decided,
-        matrix: planner.value
+        matrix: await planner.value
           .matrixOf({ packages: decided.packages, },),
         ...(carry === '' ? {} : { carry, }),
       },);
@@ -356,7 +393,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       evidence,
     },);
     /**
-     The carry token the quick job writes for this check.
+     The carry token the plan job writes for this check.
      */
     const carry = carryTokenOf({
       check,
@@ -371,7 +408,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  return decisions;
+  return withAndroidAppShardMatrix({ decisions, },);
 }
 
 /**
@@ -403,14 +440,35 @@ async function evidenceOf({
   readonly requestChanged: ChangedPaths;
   readonly rangeAt: (start: string,) => Promise<ChangedPaths>;
 },): Promise<CheckEvidence> {
+  /**
+   What this check reads out of one range, judging the workflow per check's job.
+
+   @param range - the check's range
+
+   @returns its coverage
+
+   @example
+   ```ts
+   await coverageAt(requestChanged);
+   ```
+   */
+  async function coverageAt(range: ChangedPaths,): Promise<CheckCoverage> {
+    return coverageOf({
+      check,
+      changed: range,
+      graph: input.graph,
+      ...(await workflowJobChangeOfRange({
+        changed: range,
+        checkId: check.id,
+        headCommit: input.headCommit,
+        textAt: input.textAt ?? nothingToRead,
+      },)),
+    },);
+  }
   if (requestChanged.start !== WHOLE_TREE_START) {
     return {
       record: NO_RECORD,
-      coverage: coverageOf({
-        check,
-        changed: requestChanged,
-        graph: input.graph,
-      },),
+      coverage: await coverageAt(requestChanged,),
     };
   }
   if ((input.kind === 'request') || (input.kind === 'dispatch')) return { record: NO_RECORD, };
@@ -418,11 +476,7 @@ async function evidenceOf({
     if ((check.platform === 'linux') || (input.dayStart === '')) return { record: NO_RECORD, };
     return {
       record: NO_RECORD,
-      coverage: coverageOf({
-        check,
-        changed: await input.changedPathsFrom(input.dayStart,),
-        graph: input.graph,
-      },),
+      coverage: await coverageAt(await input.changedPathsFrom(input.dayStart,),),
     };
   }
   /**
@@ -433,109 +487,8 @@ async function evidenceOf({
   if (record.kind !== 'found') return { record, };
   return {
     record,
-    coverage: coverageOf({
-      check,
-      changed: await rangeAt(record.commit,),
-      graph: input.graph,
-    },),
+    coverage: await coverageAt(await rangeAt(record.commit,),),
   };
 }
 
 //endregion Assembling the plan
-
-//region The lines a workflow step writes
-
-/**
- Every line the plan writes into `GITHUB_OUTPUT`, one per line, each in the `name=value` form a workflow reads.
-
- The lines are per check and hold no newline: a check's reason is one sentence, so a step that appends these lines needs
- no heredoc. `checks-run` and `checks-failed` gather the ids, so the one Linux job can read the selected tasks from one
- value instead of twenty.
-
- @param event - the event that started the run
-
- @param headCommit - the commit this run validates
-
- @param decisions - each check's answer
-
- @param recordsDetail - the store's own line, or why this run read none
-
- @returns the lines, in a stable order: the run's own facts, then each check's
-
- @example
- ```ts
- outputLinesOf({ event: 'push', headCommit, decisions, recordsDetail: '2 run(s) read' });
- ```
- */
-export function outputLinesOf({
-  event,
-  headCommit,
-  decisions,
-  recordsDetail,
-}: {
-  readonly event: WorkflowEventName;
-  readonly headCommit: string;
-  readonly decisions: readonly CheckDecision[];
-  readonly recordsDetail: string;
-},): readonly string[] {
-  /**
-   The checks the workflow must run, in catalogue order.
-   */
-  const running = decisions.filter(function runs(decision: CheckDecision,): boolean {
-    return decision.run;
-  },);
-  /**
-   The checks that must be reported as failed without running.
-   */
-  const failing = decisions.filter(function fails(decision: CheckDecision,): boolean {
-    return decision.fail;
-  },);
-  /**
-   The run's own facts, which a workflow reads once, and then each check's answer.
-   */
-  const lines = [
-    `event=${event}`,
-    `head=${headCommit}`,
-    `records=${recordsDetail}`,
-    `checks-run=${idsOf(running,)}`,
-    `checks-failed=${idsOf(failing,)}`,
-  ];
-  for (const decision of decisions) {
-    lines.push(
-      `check-${decision.id}-runs=${String(decision.run,)}`,
-      `check-${decision.id}-since=${decision.start}`,
-      `check-${decision.id}-record=${decision.record}`,
-      `check-${decision.id}-carry=${decision.carry ?? ''}`,
-      `check-${decision.id}-fail=${String(decision.fail,)}`,
-      `check-${decision.id}-reason=${decision.reason}`,
-    );
-    if (decision.packages !== undefined) {
-      lines.push(`check-${decision.id}-packages=${decision.packages}`,);
-    }
-    if (decision.matrix !== undefined) {
-      lines.push(`check-${decision.id}-matrix=${decision.matrix}`,);
-    }
-  }
-  return lines;
-}
-
-/**
- The ids of some checks, as one space-separated value.
-
- @param decisions - the checks whose ids are named
-
- @returns each check's id, space-separated
-
- @example
- ```ts
- idsOf(decisions); // 'unit-logger-core unit-toml-edit-core'
- ```
- */
-function idsOf(decisions: readonly CheckDecision[],): string {
-  return decisions.map(function idOf(decision: CheckDecision,): string {
-    return decision.id;
-  },)
-    .join(' ',);
-}
-
-//endregion The lines a workflow step writes

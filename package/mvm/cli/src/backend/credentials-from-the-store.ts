@@ -12,12 +12,10 @@
 import {
   caughtValueText,
 } from '@monochromatic-dev/caught-value-core/ts';
-import {
-  readEnvLocalJson,
-} from '@monochromatic-dev/env-local-json-core/ts';
 
-import type {
-  BackendKind,
+import {
+  AUTO_BACKEND_KIND,
+  type BackendKind,
 } from './types.ts';
 
 //region Constants
@@ -41,9 +39,10 @@ export const CREDENTIAL_NAMES_BY_BACKEND: Readonly<Record<BackendKind, readonly 
   'beam-container': [],
   gcloud: [],
   'gcloud-run': [],
+  aws: [],
   hetzner: ['HCLOUD_TOKEN',],
   libvirt: [],
-  'local-beam-gcloud': [],
+  [AUTO_BACKEND_KIND]: [],
   podman: [],
   ovh: [
     'OVH_ENDPOINT',
@@ -119,6 +118,33 @@ export function credentialStoreFailureText({
 }
 
 /**
+ Reads credentials from the encrypted store through the workspace reader.
+
+ @param keys - credential names to ask the store for
+
+ @param cwd - folder the store discovery starts from
+
+ @param env - environment consulted before the store
+
+ @returns values the store holds for the requested names
+ */
+async function readStoredCredentials({
+  keys,
+  cwd,
+  env,
+}: Parameters<CredentialStoreReader>[0],): Promise<{ readonly values: Readonly<Record<string, string>>; }> {
+  /**
+   Reader of the encrypted store, loaded only when a backend asks for stored fill-ins.
+   */
+  const { readEnvLocalJson, } = await import('@monochromatic-dev/env-local-json-core/ts');
+  return await readEnvLocalJson({
+    keys,
+    ...((cwd === undefined) ? {} : { cwd, }),
+    ...((env === undefined) ? {} : { env, }),
+  },);
+}
+
+/**
  Reads the credential names one backend needs from the encrypted store, filling
  only the names the process environment lacks or leaves blank.
 
@@ -141,7 +167,7 @@ export async function loadBackendCredentials({
   kind,
   cwd = import.meta.dirname,
   env = process.env,
-  readStore = readEnvLocalJson,
+  readStore,
 }: {
   readonly kind: BackendKind;
   readonly cwd?: string;
@@ -170,9 +196,13 @@ export async function loadBackendCredentials({
   }
   try {
     /**
+     Reader of the encrypted store, loaded only when a backend asks for stored fill-ins.
+     */
+    const read: CredentialStoreReader = readStore ?? readStoredCredentials;
+    /**
      Fill-ins the store answered for the missing names.
      */
-    const { values, } = await readStore({
+    const { values, } = await read({
       keys: missing,
       cwd,
       env,

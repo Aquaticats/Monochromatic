@@ -42,7 +42,7 @@ fn index_of_the_hashed_track(
             return Some(index);
         }
     }
-    return None
+    return None;
 }
 
 /// The track of the last place,
@@ -67,7 +67,7 @@ fn track_of_the_last_place(
     {
         return AwaitedTrack::Path(path_from_below_root(root, &state.path));
     }
-    return AwaitedTrack::Hash(hash.to_owned())
+    return AwaitedTrack::Hash(hash.to_owned());
 }
 
 /// The methods that restore a saved place.
@@ -88,16 +88,21 @@ impl Controller {
         position: f64,
         place: &SessionPlace,
     ) -> (Option<PathBuf>, f64) {
-        if let Some(state) = answer.last_listening_state.as_ref() {
-            let in_folder: (Option<PathBuf>, f64) =
-                (Some(path_from_below_root(root, &state.path)), state.position_secs);
+        // After a visit that may have written the folder's record, the session's place is the person's own.
+        let record = if place.visited_since && answer.saved_folder_is_opened {
+            None
+        } else {
+            answer.last_listening_state.as_ref()
+        };
+        if let Some(state) = record {
+            let in_folder: (Option<PathBuf>, f64) = (
+                Some(path_from_below_root(root, &state.path)),
+                state.position_secs,
+            );
             let session_is_newer: bool = answer.saved_folder_is_opened
                 && i128::from(place.written_at_nanos.unwrap_or(0)) > state.written_at_nanos;
             if !session_is_newer {
                 return in_folder;
-            }
-            if let Some(saved) = place.saved_track(root) {
-                return (Some(saved), place.position_secs);
             }
             if place.holds_sealed_track {
                 return (None, place.position_secs);
@@ -105,19 +110,7 @@ impl Controller {
             return in_folder;
         }
         if place.written_at_nanos.is_some() {
-            let saved_matches: bool = answer.saved_folder_is_opened
-                && match (place.saved_track(root), selected.as_ref()) {
-                    (Some(saved), Some(chosen)) => {
-                        let chosen_abs: PathBuf = if chosen.is_relative() {
-                            root.join(chosen)
-                        } else {
-                            chosen.clone()
-                        };
-                        saved == chosen_abs
-                    }
-                    (_, None) => true,
-                    _ => false,
-                };
+            let saved_matches: bool = answer.saved_folder_is_opened && selected.is_none();
             if !saved_matches {
                 return (selected, 0.0);
             }
@@ -128,11 +121,14 @@ impl Controller {
     /// A position that still lies inside the loaded track.
     /// Why:
     /// a saved position past the end starts the track from its beginning instead of failing to seek.
-    pub(crate) fn restore_position(&self, position: f64) -> f64 {
+    pub(crate) fn restore_position(
+        &self,
+        position: f64,
+    ) -> f64 {
         if !position.is_finite() || position <= 0.0 {
             return 0.0;
         }
-        if let Some(spec) = self.spec.as_ref()
+        if let Some(spec) = self.audio.spec()
             && position >= spec.duration_secs
         {
             return 0.0;
@@ -147,7 +143,6 @@ impl Controller {
         list: PreparedList,
         selected: Option<PathBuf>,
         position: f64,
-        volume: f32,
         playback_mode: PlaybackMode,
     ) {
         // The worker made the list, in walk order.
@@ -167,12 +162,11 @@ impl Controller {
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
-        self.emit(Update::Volume(volume));
         self.emit(Update::PlaybackMode(playback_mode));
         match found {
             Some(index) => {
                 self.queue.restore_index_preserving_page(index);
-                self.playing = false;
+                self.audio.set_playing(false);
                 let loaded: bool = self.load_current();
                 if !loaded {
                     self.emit_no_track();
@@ -187,11 +181,12 @@ impl Controller {
                 // A list kept in the folder can be behind the folder: not yet written when the player closed,
                 // or without a file added since. The saved place waits for the walk that follows.
                 if let Some(path) = saved_path {
-                    self.music_folder_start.place_awaiting_the_walk = Some((AwaitedTrack::Path(path), position, false));
+                    self.music_folder_start.place_awaiting_the_walk =
+                        Some((AwaitedTrack::Path(path), position, false));
                 }
                 self.queue.clear_selection();
                 self.emit_no_track();
-                self.playing = false;
+                self.audio.set_playing(false);
                 self.emit(Update::Playing(false));
             }
         }
@@ -220,7 +215,8 @@ impl Controller {
         // ```ts
         // const awaited = this.placeAwaitingTheWalk; if (!awaited) return;
         // ```
-        let Some((track, position, play)) = self.music_folder_start.place_awaiting_the_walk.take() else {
+        let Some((track, position, play)) = self.music_folder_start.place_awaiting_the_walk.take()
+        else {
             return;
         };
         if self.queue.current_path().is_some() {
@@ -240,7 +236,7 @@ impl Controller {
             return;
         };
         self.queue.restore_index_preserving_page(index);
-        self.playing = false;
+        self.audio.set_playing(false);
         if !self.load_current() {
             return;
         }
@@ -274,113 +270,24 @@ impl Controller {
         // `?` leaves with `None` when the session holds no such place.
         let last = place.last_place.as_ref()?;
         let in_the_folder: i128 = match answer.last_listening_state.as_ref() {
-            Some(state) => state.written_at_nanos,
-            None => 0,
+            // What a visit wrote there does not count against the place saved before it.
+            Some(state) if !place.visited_since => state.written_at_nanos,
+            _ => 0,
         };
-        let with_a_name: u64 = if place.selected.is_some() || place.holds_sealed_track {
+        let with_a_name: u64 = if place.holds_sealed_track {
             place.written_at_nanos.unwrap_or(0)
         } else {
             0
         };
-        if i128::from(last.written_at_nanos) <= in_the_folder || last.written_at_nanos <= with_a_name {
+        if i128::from(last.written_at_nanos) <= in_the_folder
+            || last.written_at_nanos <= with_a_name
+        {
             return None;
         }
-        let track: AwaitedTrack = track_of_the_last_place(root, &last.track, answer.last_listening_state.as_ref());
+        let track: AwaitedTrack =
+            track_of_the_last_place(root, &last.track, answer.last_listening_state.as_ref());
         self.music_folder_start.place_awaiting_the_walk = Some((track, last.position_secs, play));
-        return Some(last.position_secs)
-    }
-
-    /// Show a cached folder open's list before any walk.
-    pub(crate) fn install_cached_open(
-        &mut self,
-        root: &Path,
-        answer: &OpenAnswer,
-        list: PreparedList,
-        select: Option<PathBuf>,
-        play: bool,
-        place: &SessionPlace,
-    ) {
-        // The worker made the list, in walk order.
-        self.queue.install(list);
-        self.emit(Update::Library(self.queue.shared_tracks()));
-        self.emit(Update::Queue(self.queue.names()));
-        self.emit_source_root();
-        match select {
-            Some(sel) => match self.queue.position_of_path(&sel) {
-                Some(idx) => {
-                    self.queue.play_index(idx);
-                    let ok = self.load_current();
-                    self.set_playing(play && ok);
-                }
-                None => {
-                    // The named file may be newer than the kept list; the walk may still find it.
-                    self.music_folder_start.place_awaiting_the_walk = Some((AwaitedTrack::Path(sel), 0.0, play));
-                    self.queue.clear_selection();
-                    self.emit_no_track();
-                    self.set_playing(false);
-                }
-            },
-            None => {
-                if self.await_the_last_place(root, answer, place, play).is_some() {
-                    self.queue.clear_selection();
-                    self.emit_no_track();
-                    self.set_playing(false);
-                    self.choose_the_place_that_awaited_the_walk(root, false);
-                } else if let Some(state) = answer.last_listening_state.as_ref() {
-                    let listening_track: PathBuf = path_from_below_root(root, &state.path);
-                    // What:     Take the track that was chosen, or the folder's own when the newer one is sealed.
-                    // Why:      Opening a folder by hand shows its list at once and asks no keystore for a track.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const [track, position] = chosen.track ? [chosen.track, chosen.position] : [inFolder, state.positionSecs];
-                    // ```
-                    let (track, position): (PathBuf, f64) = match self.choose_restored_place(
-                        root,
-                        answer,
-                        Some(listening_track.clone()),
-                        state.position_secs,
-                        place,
-                    ) {
-                        (Some(chosen), chosen_position) => (chosen, chosen_position),
-                        (None, _) => (listening_track, state.position_secs),
-                    };
-                    let found: Option<usize> = match crate::walk_order::locate(self.queue.tracks(), root, &track) {
-                        Ok(index) => Some(index),
-                        Err(_) => self.queue.position_of_path(&track),
-                    };
-                    match found {
-                        Some(index) => {
-                            self.queue.restore_index_preserving_page(index);
-                            let loaded: bool = self.load_current();
-                            if !loaded {
-                                self.emit_no_track();
-                            }
-                            let safe_position: f64 = self.restore_position(position);
-                            if loaded && safe_position > 0.0 && self.queue.current_index() == Some(index) {
-                                self.seek(safe_position);
-                            }
-                            self.emit(Update::Playing(play && loaded));
-                            self.playing = play && loaded;
-                        }
-                        None => {
-                            // As at a restore: the kept list can be behind the folder.
-                            self.music_folder_start.place_awaiting_the_walk = Some((AwaitedTrack::Path(track), position, play));
-                            self.queue.clear_selection();
-                            self.emit_no_track();
-                            self.set_playing(false);
-                        }
-                    }
-                } else if play && self.queue.current_path().is_some() {
-                    let ok = self.load_current();
-                    self.set_playing(ok);
-                } else {
-                    self.queue.clear_selection();
-                    self.emit_no_track();
-                    self.set_playing(false);
-                }
-            }
-        }
+        return Some(last.position_secs);
     }
 }
 

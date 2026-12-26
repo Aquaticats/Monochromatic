@@ -1,7 +1,7 @@
 // What:     Controller-level tests for the audible position and the track-end handoff, pulled in by
 //           `#[cfg(test)] #[path = "controller_position_tests.rs"] mod position_tests;` at the bottom of
 //           `controller_audio.rs`.
-// Why:      The pure arithmetic is covered in `playback_clock_tests.rs`; these tests drive the real controller
+// Why:      The pure arithmetic is covered in `package/sound-engine/core-rust/src/playback_clock_tests.rs`; these tests drive the real controller
 //           with a real decoder and a hand-made ring buffer whose consumer plays the part of the output
 //           callback, so a regression to "position follows the decoder" or "next track starts when the decoder
 //           finishes" fails here.
@@ -21,6 +21,14 @@ use ringbuf::{
     HeapCons,
     HeapRb,
 };
+// What:     `use std::path::PathBuf;` brings the owned path type.
+// Why:      The rig stores the folder path on its struct.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a path is a string in TS
+// ```
+use std::path::PathBuf;
 
 // What:     `use std::sync::{Arc, Mutex};`.
 // Why:      The update callback appends what the controller emits to a list the test reads.
@@ -35,11 +43,11 @@ use std::time::Duration;
 
 // What:     `use monochromatic_debounced_folder_watch::{Change, DirtyPaths}` and `Command`.
 // Why:      The trash regression sends the watcher's structural removal command through the real controller.
+use crate::command::Command;
 use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
 };
-use crate::command::Command;
 
 // What:     `use crate::peakcache::CacheHandle;`.
 // Why:      `Controller::new` takes a cache handle; the degraded one touches no disk.
@@ -144,13 +152,13 @@ fn rig(
     );
     controller.queue.set_tracks(vec![first, second]);
     controller.queue.play_index(0);
-    controller.playing = true;
+    controller.audio.set_playing(true);
     assert!(
         controller.load_current(),
         "the first test track should load"
     );
     let (producer, consumer) = HeapRb::<f32>::new(RATE as usize).split();
-    controller.producer = Some(producer);
+    controller.audio.set_producer(Some(producer));
     return Rig {
         controller,
         consumer,
@@ -290,13 +298,14 @@ fn guard_removing_the_playing_track_clears_the_clock_and_a_late_tick_stays_at_ze
     assert!((rig.controller.audible_secs() - 0.5).abs() < 1e-9);
     let playing = rig.directory.join("t1.wav");
     std::fs::remove_file(&playing).expect("the playing file should be removed");
-    rig.controller.handle_command(Command::SourceChanged(Change::Paths(
-        DirtyPaths::single(playing, true),
-    )));
+    rig.controller
+        .handle_command(Command::SourceChanged(Change::Paths(DirtyPaths::single(
+            playing, true,
+        ))));
     assert_eq!(rig.controller.queue.current_path(), None);
     assert!(rig.controller.source.is_none());
-    assert!(rig.controller.spec.is_none());
-    assert!(rig.controller.producer.is_none());
+    assert!(rig.controller.audio.spec().is_none());
+    assert!(!rig.controller.audio.has_producer());
     assert_eq!(positions(&rig.seen).last().copied(), Some(0.0));
     let after_removal = positions(&rig.seen).len();
     // The old track must not report progress after the selection is cleared.
@@ -310,7 +319,10 @@ fn guard_removing_the_playing_track_clears_the_clock_and_a_late_tick_stays_at_ze
         rig.controller.queue.current_path(),
         Some(&rig.directory.join("t2.wav"))
     );
-    assert_eq!(now_playing(&rig.seen).last().map(String::as_str), Some("t2.wav"));
+    assert_eq!(
+        now_playing(&rig.seen).last().map(String::as_str),
+        Some("t2.wav")
+    );
     assert_eq!(positions(&rig.seen).last().copied(), Some(0.0));
 }
 
@@ -341,13 +353,13 @@ fn guard_the_saved_position_is_the_audible_one() {
 #[test]
 fn guard_a_same_format_next_track_follows_in_the_same_ring_and_is_announced_when_audible() {
     let mut rig = rig("gapless", RATE);
-    let first_gain = rig.controller.gain_change.current_gain();
+    let first_gain = rig.controller.audio.current_gain();
     let mut played: Vec<f32> = Vec::new();
     let mut staged_while_old_audible = false;
     let mut announced_at_samples = None;
     for _ in 0..1_000 {
         pump_all(&mut rig.controller);
-        if rig.controller.staged.is_some() && now_playing(&rig.seen) == names(&["t1.wav"]) {
+        if rig.controller.audio.has_staged() && now_playing(&rig.seen) == names(&["t1.wav"]) {
             staged_while_old_audible = true;
             // The old behavior had already rebuilt the output here and dropped the ring: no drain, no flush.
             assert!(!rig.controller.clock.is_draining());
@@ -374,9 +386,9 @@ fn guard_a_same_format_next_track_follows_in_the_same_ring_and_is_announced_when
     );
     assert_eq!(now_playing(&rig.seen), names(&["t1.wav", "t2.wav"]));
     assert_eq!(rig.controller.queue.current_index(), Some(1));
-    assert!(rig.controller.staged.is_none());
+    assert!(!rig.controller.audio.has_staged());
     // No sample of the first track is lost and the second begins on the very next sample.
-    let second_gain = rig.controller.gain_change.current_gain();
+    let second_gain = rig.controller.audio.current_gain();
     let first = decode_all(&rig.directory.join("t1.wav"));
     let second = decode_all(&rig.directory.join("t2.wav"));
     assert_eq!(first.len(), TRACK_SAMPLES);
@@ -419,7 +431,7 @@ fn guard_a_different_format_next_track_waits_for_the_tail_and_no_sample_is_lost(
             // The old behavior had already announced the second track here and dropped the ring.
             assert_eq!(now_playing(&rig.seen), names(&["t1.wav"]));
             assert_eq!(rig.controller.queue.current_index(), Some(0));
-            assert!(rig.controller.staged.is_none());
+            assert!(!rig.controller.audio.has_staged());
         }
         consumed += consume(&mut rig.consumer, 2_000).len();
         if rig.controller.tick_playback() {
@@ -463,10 +475,10 @@ fn a_paused_player_does_not_start_the_next_format_until_play_resumes() {
     }
     consume(&mut rig.consumer, RATE as usize);
     assert_eq!(rig.consumer.occupied_len(), 0);
-    rig.controller.playing = false;
+    rig.controller.audio.set_playing(false);
     assert!(!rig.controller.tick_playback());
     assert_eq!(now_playing(&rig.seen), names(&["t1.wav"]));
-    rig.controller.playing = true;
+    rig.controller.audio.set_playing(true);
     assert!(rig.controller.tick_playback());
     assert_eq!(now_playing(&rig.seen), names(&["t1.wav", "t2.wav"]));
 }
@@ -480,7 +492,7 @@ fn seek_resets_the_position_to_the_target_and_counts_from_there() {
     // With an output, `seek` rebuilds the ring; here the test swaps in a fresh one the same way.
     rig.controller.seek(2.0);
     let (producer, consumer) = HeapRb::<f32>::new(RATE as usize).split();
-    rig.controller.producer = Some(producer);
+    rig.controller.audio.set_producer(Some(producer));
     rig.consumer = consumer;
     assert_eq!(positions(&rig.seen).last().copied(), Some(2.0));
     assert!((rig.controller.audible_secs() - 2.0).abs() < 1e-9);
@@ -517,7 +529,7 @@ fn seeking_during_the_drain_cancels_the_handoff() {
 fn seeking_while_the_next_track_is_staged_seeks_the_audible_track() {
     let mut rig = rig("seek-staged", RATE);
     let mut guard = 0;
-    while rig.controller.staged.is_none() {
+    while !rig.controller.audio.has_staged() {
         pump_all(&mut rig.controller);
         consume(&mut rig.consumer, 2_000);
         rig.controller.tick_playback();
@@ -527,7 +539,7 @@ fn seeking_while_the_next_track_is_staged_seeks_the_audible_track() {
     assert_eq!(rig.controller.queue.current_index(), Some(0));
     rig.controller.seek(1.0);
     assert!(
-        rig.controller.staged.is_none(),
+        !rig.controller.audio.has_staged(),
         "the seek cancels the staged track"
     );
     assert!(!rig.controller.clock.has_boundary());
@@ -536,9 +548,9 @@ fn seeking_while_the_next_track_is_staged_seeks_the_audible_track() {
     // The decoder is back on the first track near 1.0 s: the next samples are a run of the first track's samples
     // (the decoder may restart at the start of the packet that holds 1.0 s, so the run is searched for, not assumed).
     let (producer, mut consumer) = HeapRb::<f32>::new(RATE as usize).split();
-    rig.controller.producer = Some(producer);
+    rig.controller.audio.set_producer(Some(producer));
     pump_all(&mut rig.controller);
-    let gain = rig.controller.gain_change.current_gain();
+    let gain = rig.controller.audio.current_gain();
     let reference = decode_all(&rig.directory.join("t1.wav"));
     let played = consume(&mut consumer, 500);
     assert_eq!(played.len(), 500);
@@ -560,7 +572,7 @@ fn seeking_while_the_next_track_is_staged_seeks_the_audible_track() {
 fn a_user_skip_while_the_next_track_is_staged_drops_the_staging() {
     let mut rig = rig("skip-staged", RATE);
     let mut guard = 0;
-    while rig.controller.staged.is_none() {
+    while !rig.controller.audio.has_staged() {
         pump_all(&mut rig.controller);
         consume(&mut rig.consumer, 2_000);
         rig.controller.tick_playback();
@@ -571,7 +583,7 @@ fn a_user_skip_while_the_next_track_is_staged_drops_the_staging() {
     let moved = rig.controller.queue.advance(false);
     assert_eq!(moved, Some(1));
     assert!(rig.controller.load_current());
-    assert!(rig.controller.staged.is_none());
+    assert!(!rig.controller.audio.has_staged());
     assert!(!rig.controller.clock.has_boundary());
     assert_eq!(now_playing(&rig.seen), names(&["t1.wav", "t2.wav"]));
 }
@@ -580,7 +592,7 @@ fn a_user_skip_while_the_next_track_is_staged_drops_the_staging() {
 fn a_queue_change_while_staged_reloads_instead_of_announcing_the_stale_track() {
     let mut rig = rig("stale-staged", RATE);
     let mut guard = 0;
-    while rig.controller.staged.is_none() {
+    while !rig.controller.audio.has_staged() {
         pump_all(&mut rig.controller);
         consume(&mut rig.consumer, 2_000);
         rig.controller.tick_playback();
@@ -601,7 +613,7 @@ fn a_queue_change_while_staged_reloads_instead_of_announcing_the_stale_track() {
         }
     }
     assert!(handed_off);
-    assert!(rig.controller.staged.is_none());
+    assert!(!rig.controller.audio.has_staged());
     assert_eq!(rig.controller.queue.current_index(), Some(0));
     assert_eq!(now_playing(&rig.seen), names(&["t1.wav", "t1.wav"]));
 }
@@ -609,7 +621,7 @@ fn a_queue_change_while_staged_reloads_instead_of_announcing_the_stale_track() {
 #[test]
 fn silent_mode_reports_no_position_and_never_hands_off() {
     let mut rig = rig("silent", RATE);
-    rig.controller.producer = None;
+    rig.controller.audio.drop_producer();
     assert!(!rig.controller.tick_playback());
     assert_eq!(positions(&rig.seen), vec![0.0]);
 }

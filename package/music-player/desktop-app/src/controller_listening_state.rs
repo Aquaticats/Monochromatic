@@ -52,14 +52,18 @@ pub(crate) fn now_ns_u64() -> u64 {
 /// ```
 fn keep_the_place(
     session: &mut crate::session::Session,
-    (root, sealed_name, last_place): (std::path::PathBuf, Option<String>, crate::session::PlaceByHash),
+    (root, sealed_name, last_place): (
+        std::path::PathBuf,
+        Option<String>,
+        crate::session::PlaceByHash,
+    ),
 ) {
     session.source_root = Some(root);
-    session.selected = None;
     session.selected_sealed = sealed_name;
     session.position_secs = last_place.position_secs;
     session.position_written_at_nanos = Some(last_place.written_at_nanos);
     session.last_place = Some(last_place);
+    session.visited_since_the_place = false;
 }
 
 /// Methods of `Controller` that keep the app-folder and music-folder listening state.
@@ -218,6 +222,10 @@ impl Controller {
         let Some(root) = self.source_root.clone() else {
             return;
         };
+        // During a visit (D171) the session keeps the chosen folder and the place in it.
+        if self.music_folder_start.away_from_the_chosen_folder {
+            return;
+        }
         let relative = crate::music_folder_library_service::path_from_below_root(
             std::path::Path::new(""),
             &state.path,
@@ -230,7 +238,8 @@ impl Controller {
         let asked: Sealing = if self.peaks.is_asleep() {
             Sealing::NotYet
         } else {
-            self.sealed_selection.take(&self.peaks, &relative, Duration::ZERO)
+            self.sealed_selection
+                .take(&self.peaks, &relative, Duration::ZERO)
         };
         let sealing: Sealing = match asked {
             Sealing::Refused if waking => Sealing::NotYet,
@@ -271,9 +280,13 @@ impl Controller {
         // ```ts
         // Session.update([root, sealedName, lastPlace], keepThePlace);
         // ```
-        let saved = crate::session::Session::update((root, sealed_name, last_place), keep_the_place);
+        let saved =
+            crate::session::Session::update((root, sealed_name, last_place), keep_the_place);
         if let Err(error) = saved {
-            tracing::warn!(?error, "could not keep the listening state in the session file");
+            tracing::warn!(
+                ?error,
+                "could not keep the listening state in the session file"
+            );
         }
     }
 
@@ -296,7 +309,10 @@ impl Controller {
         if let Some(library) = self.music_folder_start.library.as_ref()
             && let Err(error) = library.write_listening_state(state)
         {
-            tracing::warn!(?error, "could not write the listening state of the folder that is back");
+            tracing::warn!(
+                ?error,
+                "could not write the listening state of the folder that is back"
+            );
         }
     }
 
@@ -369,9 +385,7 @@ impl Controller {
     /// Why:
     /// opening another library writes the old one's place,
     /// and the new one's place comes from its own files.
-    pub(crate) fn reset_listening_for_library(
-        &mut self,
-    ) {
+    pub(crate) fn reset_listening_for_library(&mut self) {
         self.listening_pending = None;
         self.listening_due_nanos = None;
         self.listening_last_sent = None;

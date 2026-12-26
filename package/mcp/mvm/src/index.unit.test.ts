@@ -286,7 +286,7 @@ await describe({
         const loaded = reports.join('\n',);
         // Reports that do not name the server's own entry say nothing about what it loaded.
         expect(loaded,).toContain('/package/mcp/mvm/src/index.ts',);
-        for (const kind of ['hetzner', 'ovh', 'local-beam-gcloud',])
+        for (const kind of ['hetzner', 'ovh', 'asks-each-place-in-turn',])
           expect(loaded,).toContain(`/backend/${kind}/index.ts`,);
       },
     },),

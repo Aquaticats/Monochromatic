@@ -25,6 +25,7 @@ export {
   SETTLED_GONE_READS,
   TTL_ENV,
   validateBeamName,
+  validateBeamTemplateName,
   type BeamTier,
 } from './config.ts';
 /**
@@ -58,6 +59,7 @@ export {
   runBeam,
   type BeamAnswer,
 } from './runner.ts';
+export { execResultOf, } from './beam-exec-answer.ts';
 /**
  Beam lifecycle, exec, destroy and presence reads, exposed for built-artifact
  verification.
@@ -147,15 +149,35 @@ export {
 export { beamRunCommit, } from './run-commit.ts';
 export {
   acquireRunCommitLock,
+  isRunCommitLockHeld,
   RunCommitMachineBusyError,
   type RunCommitMachineLock,
 } from '../run-commit/run-commit-lock.ts';
 export {
   DEFAULT_RUN_COMMIT_PREFIX,
   ephemeralRunCommitMachineNameOf,
-  normaliseRunCommitPrefix,
+  legacyWorktreeMachineNameOf,
+  MACHINE_NAME_MAX_CHARS,
+  TEMPLATE_NAME_MAX_CHARS,
   worktreeMachineNameOf,
+  worktreeWordsOfTemplateName,
 } from '../run-commit/run-commit-machine-name.ts';
+export {
+  machineNameFor,
+  namedTemplateNameFor,
+  normaliseRunCommitPrefix,
+  templateNameFor,
+  worktreeDigestOf,
+} from '../run-commit/run-commit-name-words.ts';
+export { runCommitWordsOf, } from '../run-commit/run-commit-name-thinning.ts';
+export { BEAM_FULL_NAME_MAX_CHARS, } from '../machine-name-rules.ts';
+export {
+  BEAM_PLACE_NAME_LIMITS,
+  GCLOUD_FULL_NAME_MAX_CHARS,
+  GCLOUD_PLACE_NAME_LIMITS,
+  nameLimitsOfProvider,
+  type PlaceNameLimits,
+} from '../run-commit/place-name-limits.ts';
 export {
   bringBackRunCommitResults,
   resultTargetsOf,
@@ -171,6 +193,21 @@ export {
 } from '../run-commit/run-commit-toolchain.ts';
 export { lockRootOf, } from '../run-commit/run-commit-work-needs.ts';
 export { runCommitNeedsOf, } from '../run-commit/run-commit-work-needs.ts';
+export { linesOfToolsLeftOut, } from '../run-commit/tools-left-out-of-a-run.ts';
+export {
+  CONNECTION_LOST_EXIT_STATUS,
+  guestCommandOutcomeOf,
+} from '../run-commit/connection-lost.ts';
+export {
+  RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
+  RUN_COMMIT_GIT_CONFIG_PATH,
+  RUN_COMMIT_PHASE_MARKER_DIRECTORY,
+  RUN_COMMIT_SETUP_MARKER,
+  runCommitCommandScriptOf,
+  runCommitEnvironmentLinesOf,
+  runCommitSetupScriptOf,
+} from '../run-commit/run-commit-phase-scripts.ts';
+export { exportedNamesOf, } from '../run-commit/setup-exports-reach-the-command.ts';
 export {
   PODMAN_RELEASE,
   readToolchainPins,

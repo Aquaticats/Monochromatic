@@ -593,7 +593,7 @@ Tradeoffs:
 
 Decision:
 all six constraints hold,
-so the draft in "Draft issue" is fileable once a human completes "Before filing".
+so the text in "Text to post" may be posted when the owner says yes.
 Nothing was filed or commented upstream from this session.
 
 `.out-of-scope/` was checked:
@@ -781,7 +781,7 @@ EDIT output "{\n  \"compilerOptions\": {\n    /* strictness */\n    \"strict\": 
 EDIT reparse ok
 ```
 
-The reproduction in "Draft issue" also ran as written against unpatched 0.3.1
+The reproduction of the older draft also ran as written against unpatched 0.3.1
 (as a third binary of the "Harness" crate):
 
 ```text
@@ -791,106 +791,61 @@ thread 'main' (1) panicked at .../json-five-0.3.1/src/rt/parser.rs:371:21:
 end byte index 16 is not a char boundary; it is inside 'é' (bytes 15..17 of string)
 ```
 
-### Before filing
+### Text to post
 
-A human must personally:
+**Posted on 2026-12-26** as [spyoungtech/json-five-rs#28](https://github.com/spyoungtech/json-five-rs/issues/28),
+word for word.
 
-- rerun the reproduction in "Draft issue" against the latest `json-five` release;
-- open `src/tokenize.rs` on current `main` and confirm `process_comment` still returns `last_idx` for block comments;
-- apply the patch and run `cargo test`;
-- remove any clause of the draft's footer describing a check they did not do.
+Checked on 2026-12-25:
 
-### Draft issue
+- Both faults exist in 0.3.1,
+  the newest release,
+  and on `main` at `650be6a`.
+- The project has no contributing guide,
+  no issue form and no rule about AI.
+- [The patch](json-five-unterminated-block-comment.patch) applies to that `main`,
+  and all tests of the project pass with it,
+  the new ones included.
+- The searches of that day found no report of this and no pull request.
+- [The reproduction](https://github.com/Aquaticat/json-five-round-trip-drops-comment-slash-reproduction) fails in two runs at the step "Expected" and nowhere else.
+- A DeepSeek model,
+  another vendor than the writer's,
+  looked for rules the text breaks;
+  what it found was weighed and worked in.
+
+Posting puts the owner's account in front of strangers,
+and a maintainer can hold a report they find careless against it;
+whether to post is the owner's decision.
 
 ~~~md
-Title: Round-trip tokenizer ends comment spans early: block comments lose `/`, multibyte line-comment ends panic
-Labels: bug
+Title: Round trip parser drops the closing `/` of block comments
 
-`json_five::rt::parser::from_str(src)?.to_string()` drops the closing `/` of every block comment, even with no edits,
-so the output no longer parses. The same span bug makes the round-trip parser panic on a `//` comment whose last
-character is multibyte.
-
-## Reproduction (json-five 0.3.1, also `main` at 650be6a)
+When using the round trip parser, a block comment loses its last character, and the output no longer parses:
 
 ```rust
 use json_five::rt::parser::from_str;
 
 fn main() {
-    let src = "{ /* block */ \"a\": 1 }";
-    let out = from_str(src).unwrap().to_string();
+    let out = from_str("{ /* block */ \"a\": 1 }").unwrap().to_string();
     println!("{out}"); // { /* block * "a": 1 }
-    println!("{:?}", from_str(&out).map(|_| ())); // Err(... "Unexpected end of input
-while processing block comment" ...)
-
-    // panics: end byte index 16 is not a char boundary; it is inside 'é' (bytes 15..17 of string)
-    let _ = from_str("{\"a\": 1} // café");
+    assert!(from_str(&out).is_ok()); // fails
 }
 ```
 
-`source_to_tokens` has the same problem: the `BlockComment` lexeme is `/* block *`, later lexemes shift by one byte,
-`tokens_to_source` drops the document's last byte, and `"{\"a\": 1} // café"` hits
-`unreachable!("Unexpected end of document")` in `src/rt/tokenize.rs`.
+The parser also panics on a line comment at the end of the input when its last character has more than one byte. This line inside a `main` shows it:
 
-## Cause
-
-`TokenSpan` ends are noninclusive (`src/tokenize.rs:36`), but `process_comment` returns the index of the closing `/`
-for block comments (`src/tokenize.rs:531`: `return Ok((start_idx, TokType::BlockComment, last_idx))`).
-The line-comment branch returns `last_idx+1` (`:494`, `:500`), where `last_idx` is the start of the last character,
-which is inside that character when it is multibyte (`é`, or a U+2028/U+2029 terminator).
-`rt::parser` slices comment text by these spans (`get_tok_source`, `src/rt/parser.rs:371`), and
-`source_to_tokens` sizes its buffers from them. `from_str` and `model_from_str` are unaffected because they discard
-comment spans (`src/tokenize.rs:596-601`).
-
-## Suggested fix
-
-```diff
---- a/src/tokenize.rs
-+++ b/src/tokenize.rs
-@@ -488,19 +488,21 @@ impl <'input> Tokenizer<'input> {
-         match star_or_slash {
-             '/' => {
-                 // line comment
-+                let mut last_char = star_or_slash;
-                 loop {
-                     match self.chars.peek() {
-                         None => {
--                            return Ok((start_idx, TokType::LineComment, last_idx+1))
-+                            return Ok((start_idx, TokType::LineComment, last_idx + last_char.len_utf8()))
-                         },
-                         Some((peeked_idx, peeked_char)) => {
-                             match peeked_char {
-                                 '\n' | '\r' | '\u{2028}' | '\u{2029}' => {
--                                    (last_idx, _) = self.advance().unwrap();
--                                    return Ok((start_idx, TokType::LineComment, last_idx+1))
-+                                    (last_idx, last_char) = self.advance().unwrap();
-+                                    return Ok((start_idx, TokType::LineComment, last_idx + last_char.len_utf8()))
-                                 }
-                                 _ => {
-                                     last_idx = *peeked_idx;
-+                                    last_char = *peeked_char;
-                                     self.advance();
-                                 }
-                             }
-@@ -528,7 +530,7 @@ impl <'input> Tokenizer<'input> {
-                                             match next_peeked_char {
-                                                 '/' => {
-                                                     (last_idx, _) = self.advance().unwrap();
--                                                    return Ok((start_idx, TokType::BlockComment, last_idx))
-+                                                    return Ok((start_idx, TokType::BlockComment, last_idx + 1))
-                                                 }
-                                                 _ => {
-                                                     continue
+```rust
+let _ = json_five::rt::parser::from_str("{\"a\": 1} // café");
+// end byte index 16 is not a char boundary; it is inside 'é' (bytes 15..17 of string)
 ```
 
-With a span test in `src/tokenize.rs` and byte-identical round-trip tests in `src/rt/parser.rs` and
-`src/rt/tokenize.rs` (block comments in several positions, `é` at end of input, U+2028 and U+2029 terminators),
-the three new tests fail before this change and pass after it, and the existing `cargo test` suite still passes
-(375 unit tests, both example tests, 9 doctests). I can open this as a pull request.
+I ran both with json-five 0.3.1 and with `main` at 650be6a.
 
----
+[The end of a `TokenSpan` is noninclusive](https://github.com/spyoungtech/json-five-rs/blob/650be6a395/src/tokenize.rs#L36-L37), but `process_comment` returns [the index of the closing `/`](https://github.com/spyoungtech/json-five-rs/blob/650be6a395/src/tokenize.rs#L529-L531) for a block comment. For a line comment it returns [the start of the last character plus one](https://github.com/spyoungtech/json-five-rs/blob/650be6a395/src/tokenize.rs#L494-L503), which is inside a character of several bytes. Returning the index after the last character in both cases fixes it: the existing tests pass, and so do new ones for these two cases.
 
-Written by an agent (Claude Code, claude-opus-5).
-A human reran the reproduction, checked the cited source lines, and ran the patched test suite before filing.
+Workflow that shows it: https://github.com/Aquaticat/json-five-round-trip-drops-comment-slash-reproduction/actions/runs/51876164911
+
+Written by an agent (Claude Code, claude-opus-5-6).
 ~~~
 
 [json-five-rs]: https://github.com/spyoungtech/json-five-rs

@@ -34,6 +34,8 @@ import {
   PACKAGE_TESTS_MARKER,
   packageTestsShardCountOf,
   packageTestsShardFoldersOf,
+  packageTestsShardWorksOf,
+  packageTestWorksOfSelection,
   packageUnitTestTaskOf,
   selectTestedPackages,
   stepsNeededBy,
@@ -41,9 +43,12 @@ import {
   testToolsOf,
   typeCheckTargetOf,
   leftOutAddressesOf,
+  MEASURED_RANGES,
   packageTasksOf,
   targetsIn,
+  workKeyOf,
   type CommitTextReader,
+  type MeasuredRange,
   type PackageSelection,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { declaredInputsOf, } from './ci-push-checks-declared-task-inputs-fixture.ts';
@@ -260,6 +265,14 @@ const TOOL_INPUTS: readonly string[] = targetsIn(textOf('BUILD',),).get('sandbox
   ?? [];
 
 /**
+ The root files the root `BUILD` gives every test, which generated targets list as cache inputs rather than as files
+ their program opens.
+ */
+const ROOT_INPUTS: readonly string[] = targetsIn(textOf('BUILD',),).get('sandbox_root_inputs',)
+  ?.inputs
+  ?? [];
+
+/**
  Every path Git tracks in this checkout.
  */
 const TRACKED: readonly string[] = spawnSync(
@@ -278,6 +291,107 @@ const TRACKED: readonly string[] = spawnSync(
   .filter(function isPath(path: string,): boolean {
     return path !== '';
   },);
+
+/**
+ Every tracked path that is not one of the tools every test is given.
+ */
+const READABLE_TRACKED: readonly string[] = TRACKED
+  .filter(function isNotToolInput(path: string,): boolean {
+    return !TOOL_INPUTS.some(function isTool(tool: string,): boolean {
+      return pathMatches({
+        path,
+        pattern: tool,
+      },);
+    },);
+  },)
+  .toSorted();
+
+/**
+ The leading text of a glob up to its first wildcard, which every path it matches starts with.
+
+ @param pattern - the glob
+
+ @returns its literal prefix
+
+ @example
+ ```ts
+ literalPrefixOf('package/a/core/src/**'); // 'package/a/core/src/'
+ ```
+ */
+function literalPrefixOf(pattern: string,): string {
+  for (let at = 0; at < pattern.length; at += 1) {
+    /**
+     The pattern character at this position.
+     */
+    const character = pattern.charAt(at,);
+    if ((character === '*') || (character === '?')) return pattern.slice(0, at,);
+  }
+  return pattern;
+}
+
+/**
+ Where the first path not ordered before a prefix stands in a sorted list.
+
+ @param paths - the sorted paths
+
+ @param prefix - the text every later path is at or after
+
+ @returns the position
+
+ @example
+ ```ts
+ lowerBoundOf(['a', 'c',], 'b'); // 1
+ ```
+ */
+function lowerBoundOf(paths: readonly string[], prefix: string,): number {
+  /**
+   The range still to halve.
+   */
+  const range = {
+    low: 0,
+    high: paths.length,
+  };
+  while (range.low < range.high) {
+    /**
+     The middle position of the range.
+     */
+    const middle = Math.floor((range.low + range.high) / 2);
+    if ((paths[middle] ?? '') < prefix) range.low = middle + 1;
+    else range.high = middle;
+  }
+  return range.low;
+}
+
+/**
+ The first tracked path a glob reads, among the paths that are not tools every test is given.
+
+ @param pattern - the glob
+
+ @returns the path alone in a list, or an empty one when the checkout holds no tracked file the glob reads
+
+ @example
+ ```ts
+ firstReadableTrackedMatching('README.md'); // ['README.md']
+ ```
+ */
+function firstReadableTrackedMatching(pattern: string,): readonly string[] {
+  /**
+   The text every matching path starts with.
+   */
+  const prefix = literalPrefixOf(pattern,);
+  for (let at = lowerBoundOf(READABLE_TRACKED, prefix,); at < READABLE_TRACKED.length; at += 1) {
+    /**
+     The path at this position.
+     */
+    const path = READABLE_TRACKED[at] ?? '';
+    if ((prefix !== '') && (!path.startsWith(prefix,))) break;
+    if (pathMatches({
+      path,
+      pattern,
+    },)) return [path,];
+  }
+  return [];
+}
 
 /**
  A commit the stand-in ranges start at.
@@ -358,6 +472,41 @@ async function selectionOf({
 }
 
 /**
+ The packages one measured range of a push run selects.
+
+ @param range - the measured range, with its changed paths and its content-read files' texts
+
+ @returns the selection
+
+ @example
+ ```ts
+ await selectionOfRange(MEASURED_RANGES[0]);
+ ```
+ */
+async function selectionOfRange(range: MeasuredRange,): Promise<PackageSelection> {
+  return await selectTestedPackages({
+    changed: {
+      start: range.start,
+      paths: new Set(range.paths,),
+    },
+    redPackages: [],
+    graph: GRAPH,
+    testable: TESTABLE,
+    headCommit: range.head,
+    textAt: async function textAt({ commit, path, },): Promise<string> {
+      /**
+       The content-read input's text at both ends, when this range changed it.
+       */
+      const held = range.texts[path];
+      if (held === undefined) return '';
+      if (commit === range.start) return held.before;
+      if (commit === range.head) return held.after;
+      return '';
+    },
+  },);
+}
+
+/**
  A package of this checkout that holds a manifest and declares no unit test target.
  */
 const UNTESTED = [...GRAPH.folderOfName
@@ -381,6 +530,19 @@ const UNTESTED = [...GRAPH.folderOfName
  await namedRun({ namedChecks: ['package-tests'], namedPackages: ['package/or-throw/core'] });
  ```
  */
+/**
+ The package folders that hold a Rust crate.
+ */
+const CARGO_FOLDERS: ReadonlySet<string> = new Set(PACKAGE_FOLDERS.filter(function holdsCrate(folder: string,): boolean {
+  return textOf(`${folder}/Cargo.toml`,) !== '';
+},),);
+/**
+ The package folders that declare the Oxlint check.
+ */
+const LINTED_FOLDERS: ReadonlySet<string> = new Set(PACKAGE_FOLDERS.filter(function declaresLint(folder: string,): boolean {
+  return textOf(`${folder}/BUILD`,).includes('name="lint.oxlint",',);
+},),);
+
 async function namedRun({
   namedChecks,
   namedPackages,
@@ -395,9 +557,7 @@ async function namedRun({
     dayStart: '',
     checks: CHECK_CATALOGUE,
     graph: GRAPH,
-    cargoFolders: new Set(PACKAGE_FOLDERS.filter(function holdsCrate(folder: string,): boolean {
-      return textOf(`${folder}/Cargo.toml`,) !== '';
-    },),),
+    cargoFolders: CARGO_FOLDERS,
     recordOf: function none() {
       return { kind: 'absent', } as const;
     },
@@ -408,9 +568,7 @@ async function namedRun({
       };
     },
     testablePackages: TESTABLE,
-    lintedFolders: new Set(PACKAGE_FOLDERS.filter(function declaresLint(folder: string,): boolean {
-      return textOf(`${folder}/BUILD`,).includes('name="lint.oxlint",',);
-    },),),
+    lintedFolders: LINTED_FOLDERS,
     namedChecks,
     namedPackages,
   },);
@@ -458,18 +616,16 @@ await describe({
                A tracked file the glob reads. The tools every test is given are declared inputs of every task, and a task
                reads of them only what the job runs, which selects every package by the job's own files.
                */
-              const sample = TRACKED.find(function isRead(path: string,): boolean {
-                return (!TOOL_INPUTS.some(function isTool(tool: string,): boolean {
-                  return pathMatches({
-                    path,
-                    pattern: tool,
-                  },);
-                },)) && pathMatches({
-                  path,
-                  pattern: glob,
-                },);
-              },);
+              const [sample,] = firstReadableTrackedMatching(glob,);
               if (sample === undefined) continue;
+              // The root files the root BUILD gives every test are Pants cache inputs, not files these tasks open; one
+              // entry of this check's own input list decides each of them.
+              if (ROOT_INPUTS.some(function matchesRootInput(pattern: string,): boolean {
+                return pathMatches({
+                  path: sample,
+                  pattern,
+                },);
+              },)) continue;
               samples.set(
                 sample,
                 new Set([
@@ -537,6 +693,23 @@ await describe({
             const { packages, } = await selectionOf({ paths: ['package/nested-wayland-session/cli/src/main.rs',], },);
             expect(packages,).toContain('package/electron-infra/app-counter',);
             expect(packages,).toContain('package/file-manager/variant-electron',);
+          },
+        },),
+        it({
+          name: 'starts the test of the library-site switch on a change to either build\'s Gradle version, to the script and to the test',
+          fn: async () => {
+            // A Gradle update is the day this test is for: the script reaches into Gradle's insides, and no generic case of this file
+            // notices a `BUILD` file that stops declaring another package's wrapper.
+            for (const path of [
+              'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties',
+              'package/linter/kotlin/gradle/wrapper/gradle-wrapper.properties',
+              'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
+              'package/gradle/switch-library-sites/src/switch-library-sites.unit.test.ts',
+            ]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each selection is its own case, and one at a time keeps a failure readable
+              expect({ path, started: (await selectionOf({ paths: [path,], },)).packages
+                .includes('package/gradle/switch-library-sites',), },).toStrictEqual({ path, started: true, },);
+            }
           },
         },),
         it({
@@ -631,7 +804,6 @@ await describe({
             for (const path of [
               'pants.toml',
               'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
-              'unit_test_exempt_packages.json',
               '.browserslistrc',
             ]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
@@ -716,8 +888,232 @@ await describe({
             expect(selection.packages,).toStrictEqual([UNTESTED,],);
           },
         },),
+        it({
+          name: 'selects every package for each input the check shares with every package',
+          fn: async () => {
+            for (const path of [
+              'BUILD',
+              'pants.toml',
+              '.browserslistrc',
+              'browserslist-data.lock.json',
+              'package/config/typescript/tsconfig.options.json',
+              'package/pnpm-override/shim-katex/package.json',
+            ]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
+              expect({ path, all: (await selectionOf({ paths: [path,], },)).all, },).toStrictEqual({ path, all: true, },);
+            }
+          },
+        },),
+        it({
+          name: 'selects no package, or only the package that declares it, for a root file the check\'s programs and tools do not open',
+          fn: async () => {
+            for (const [path, packages,] of [
+              ['.gitignore', [],],
+              ['oxlint.config.ts', [],],
+              // Only this package's tasks declare it as their own input.
+              ['chromapm.plan.jsonc', ['package/wg/cli-quicker',],],
+              ['speed_test_entries.json', [],],
+            ] as const) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
+              expect({ path, selection: await selectionOf({ paths: [path,], },), },).toStrictEqual({
+                path,
+                selection: {
+                  all: false,
+                  packages,
+                },
+              },);
+            }
+          },
+        },),
+        it({
+          name: 'chooses no package for a manifest whose only change is its version line, and still chooses one for another field',
+          fn: async () => {
+            /**
+             What a manifest with only its version changed selects.
+             */
+            const versionOnly = await selectionOf({
+              paths: ['package/dom/core/package.json',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? '{"version":"1.0.0"}' : '{"version":"1.0.1"}';
+              },
+            },);
+            expect(versionOnly,).toStrictEqual({
+              all: false,
+              packages: [],
+            },);
+            /**
+             What the same manifest selects when a field other than its version changed.
+             */
+            const realChange = await selectionOf({
+              paths: ['package/dom/core/package.json',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? '{"version":"1.0.0","description":"before"}' : '{"version":"1.0.1","description":"after"}';
+              },
+            },);
+            expect(realChange.packages,).toContain('package/dom/core',);
+          },
+        },),
+        it({
+          name: 'reads unit_test_exempt_packages.json by its entries, selecting the package whose entry changed',
+          fn: async () => {
+            /**
+             The list before the range.
+             */
+            const before = JSON.stringify({ 'package/dom/core': { 'own-tests': 'no unit test yet', }, },);
+            /**
+             The list after the range.
+             */
+            const after = JSON.stringify({ 'package/dom/core': { 'own-tests': 'still no unit test', }, },);
+            expect(await selectionOf({
+              paths: ['unit_test_exempt_packages.json',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? before : after;
+              },
+            },),).toStrictEqual({
+              all: false,
+              packages: ['package/dom/core',],
+            },);
+          },
+        },),
+        it({
+          name: 'reads sandbox-deps.json by its entries, selecting the package whose entry changed',
+          fn: async () => {
+            /**
+             The manifest before the range.
+             */
+            const before = JSON.stringify({
+              packages: { 'package/dom/core': { dep: { kind: 'store', version: '1.0.0', }, }, },
+            },);
+            /**
+             The manifest after the range.
+             */
+            const after = JSON.stringify({
+              packages: { 'package/dom/core': { dep: { kind: 'store', version: '2.0.0', }, }, },
+            },);
+            /**
+             The packages whose tasks declare they read the manifest, which the job's sandbox setup opens for them.
+             */
+            const declaring = [...TESTABLE.tested.values(),]
+              .filter(function declaresIt(target,): boolean {
+                return target.outsideReads.includes('sandbox-deps.json',);
+              },)
+              .map(function folderOfTarget(target,): string {
+                return target.folder;
+              },);
+            expect(await selectionOf({
+              paths: ['sandbox-deps.json',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? before : after;
+              },
+            },),).toStrictEqual({
+              all: false,
+              packages: [...new Set([
+                ...declaring,
+                'package/dom/core',
+              ],),].toSorted(function byPath(left: string, right: string,): number {
+                return left.localeCompare(right,);
+              },),
+            },);
+          },
+        },),
+        it({
+          name: 'reads a pnpm-workspace catalog entry by its name, selecting the packages that declare that tool from the catalog',
+          fn: async () => {
+            /**
+             The workspace file before the range.
+             */
+            const before = "catalog:\n  'tinytool': '>=1.0.0'\n";
+            /**
+             The workspace file after the range.
+             */
+            const after = "catalog:\n  'tinytool': '>=2.0.0'\n";
+            /**
+             The lock at the head, with one importer declaring the changed tool from the catalog.
+             */
+            const lock = [
+              "lockfileVersion: '9.0'",
+              '',
+              'importers:',
+              '  package/dom/core:',
+              '    devDependencies:',
+              '      tinytool:',
+              "        specifier: 'catalog:'",
+              '        version: 1.0.0',
+              '',
+            ].join('\n',);
+            expect(await selectionOf({
+              paths: ['pnpm-workspace.yaml',],
+              textAt: async function textAt({ commit, path, },): Promise<string> {
+                if (path === 'pnpm-workspace.yaml') return commit === BASE ? before : after;
+                return lock;
+              },
+            },),).toStrictEqual({
+              all: false,
+              packages: ['package/dom/core',],
+            },);
+          },
+        },),
+        it({
+          name: 'selects every package when pnpm-workspace.yaml changes outside its catalog',
+          fn: async () => {
+            /**
+             The workspace file before the range.
+             */
+            const before = "catalog:\n  'tinytool': '>=1.0.0'\nhoist: false\n";
+            /**
+             The workspace file after the range.
+             */
+            const after = "catalog:\n  'tinytool': '>=1.0.0'\nhoist: true\n";
+            expect((await selectionOf({
+              paths: ['pnpm-workspace.yaml',],
+              textAt: async function textAt({ commit, },): Promise<string> {
+                return commit === BASE ? before : after;
+              },
+            },)).all,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'selects the packages the three measured ranges reach, from fixtures of their changed paths',
+          fn: async () => {
+            /**
+             Each measured range by its run number.
+             */
+            const byRun = new Map(MEASURED_RANGES.map(function entryOf(range: MeasuredRange,) {
+              return [range.run, range,] as const;
+            },),);
+            /**
+             The range of run 51843381525.
+             */
+            const first = byRun.get('51843381525',);
+            if (first === undefined) throw new Error('the fixture holds no run 51843381525',);
+            /**
+             The range of run 51848198654.
+             */
+            const second = byRun.get('51848198654',);
+            if (second === undefined) throw new Error('the fixture holds no run 51848198654',);
+            /**
+             The range of run 51858781061.
+             */
+            const third = byRun.get('51858781061',);
+            if (third === undefined) throw new Error('the fixture holds no run 51858781061',);
+            // Run 51843381525 changed the job's own programs, so every package's tests run.
+            expect((await selectionOfRange(first,)).all,).toBe(true,);
+            // Run 51848198654 changed lock and sandbox-deps entries of nine packages, so those and their dependents run.
+            /**
+             What the range of run 51848198654 selects.
+             */
+            const secondSelection = await selectionOfRange(second,);
+            expect(secondSelection.all,).toBe(false,);
+            expect(secondSelection.packages,).toContain('package/dom/core',);
+            expect(secondSelection.packages
+              .length,).toBeLessThan(TESTABLE.tested
+                .size,);
+            // Run 51858781061 changed the root importer's rolldown dependency in the lock, which reaches every package.
+            expect((await selectionOfRange(third,)).all,).toBe(true,);
+          },
+        },),
       ],
-    },),
+    }),
     describe({
       name: typeCheckTargetOf.name,
       children: [
@@ -1112,7 +1508,54 @@ await describe({
           },
         },),
         it({
-          name: 'fails the plan for a folder no named check can check, for names without a check, and for a check that decides as one',
+          name: 'runs whole a named check that cannot be narrowed to packages, beside one that can',
+          fn: async () => {
+            /**
+             The plan of a run that names a check of each kind and one package.
+             */
+            const decisions = await namedRun({
+              namedChecks: [
+                PACKAGE_TESTS_CHECK_ID,
+                'music-player-android-app',
+              ],
+              namedPackages: ['package/or-throw/core',],
+            },);
+            /**
+             The checks the plan starts.
+             */
+            const running = decisions
+              .filter(function runs(decision: CheckDecision,): boolean {
+                return decision.run;
+              },)
+              .map(function idOf(decision: CheckDecision,): string {
+                return decision.id;
+              },)
+              .toSorted();
+            expect(running,).toStrictEqual([
+              'music-player-android-app',
+              PACKAGE_TESTS_CHECK_ID,
+            ],);
+          },
+        },),
+        it({
+          name: 'lints only the named crates in a run that names the Rust lint check, and records nothing',
+          fn: async () => {
+            const decisions = await namedRun({
+              namedChecks: ['rust-lint',],
+              namedPackages: ['package/fy/cli-rust',],
+            },);
+            expect(decisions.find(function isRustLint(decision: CheckDecision,): boolean {
+              return decision.id === 'rust-lint';
+            },),).toMatchObject({
+              run: true,
+              packages: 'package/fy/cli-rust',
+              record: 'never',
+              matrix: '[{"shard":1,"shards":1}]',
+            },);
+          },
+        },),
+        it({
+          name: 'fails the plan for a folder no named check can check, for names without a check, and for checks of which none can be narrowed',
           fn: async () => {
             for (const [namedChecks, namedPackages, word,] of [
               [
@@ -1128,7 +1571,7 @@ await describe({
               [
                 ['lint',],
                 ['package/or-throw/core',],
-                'the check lint',
+                'none of the checks it names (lint)',
               ],
             ] as const) {
               /**
@@ -1239,7 +1682,6 @@ await describe({
                 needs: [
                   'user-manager',
                   'user-namespaces',
-                  'history',
                   'system-node',
                   'tool:sops',
                   'tool:dprint',
@@ -1270,7 +1712,6 @@ await describe({
             },),).toStrictEqual({
               userManager: true,
               userNamespaces: true,
-              history: true,
               systemNode: true,
               tools: [
                 'age',
@@ -1287,7 +1728,6 @@ await describe({
             },),).toStrictEqual({
               userManager: false,
               userNamespaces: false,
-              history: false,
               systemNode: false,
               tools: [],
               rustToolchain: false,
@@ -1432,21 +1872,35 @@ await describe({
       name: packageTestsShardCountOf.name,
       children: [
         it({
-          name: 'starts no more shards than packages, and gives every package to exactly one shard',
+          name: 'starts no more shards than work items, and gives every package or part to exactly one shard',
           fn: async () => {
-            expect(packageTestsShardCountOf({ packages: 'package/a/core', },),).toBe(1,);
+            expect(packageTestsShardCountOf({
+              packages: 'package/a/core',
+              cwd: REPOSITORY_ROOT,
+            },),).toBe(1,);
             /**
              Every testable package of this checkout.
              */
             const all = [...TESTABLE.tested
               .keys(),].join(' ',);
             /**
+             Every work item those packages make.
+             */
+            const works = packageTestWorksOfSelection({
+              folders: all.split(' ',),
+              cwd: REPOSITORY_ROOT,
+            },);
+            /**
              How many shards they need.
              */
-            const total = packageTestsShardCountOf({ packages: all, },);
+            const total = packageTestsShardCountOf({
+              packages: all,
+              cwd: REPOSITORY_ROOT,
+              works,
+            },);
             expect(total,).toBeGreaterThan(1,);
             /**
-             The packages of every shard together.
+             The work items of every shard together.
              */
             const dealt = Array.from(
               { length: total, },
@@ -1454,8 +1908,10 @@ await describe({
                 _value: unknown,
                 at: number,
               ) {
-                return packageTestsShardFoldersOf({
+                return packageTestsShardWorksOf({
                   packages: all,
+                  cwd: REPOSITORY_ROOT,
+                  works,
                   shard: {
                     index: at + 1,
                     total,
@@ -1463,8 +1919,25 @@ await describe({
                 },);
               },
             ).flat();
-            expect(dealt.toSorted(),).toStrictEqual(all.split(' ',)
-              .toSorted(),);
+            expect(dealt.map(function keyOf(work) {
+              return workKeyOf(work,);
+            },)
+              .toSorted(),).toStrictEqual(works.map(function keyOf(work) {
+                return workKeyOf(work,);
+              },)
+                .toSorted(),);
+            expect(packageTestsShardFoldersOf({
+              packages: all,
+              cwd: REPOSITORY_ROOT,
+              works,
+              shard: {
+                index: 1,
+                total,
+              },
+            },).every(function isAFolder(folder: string,): boolean {
+              return all.split(' ',)
+                .includes(folder,);
+            },),).toBe(true,);
           },
         },),
       ],

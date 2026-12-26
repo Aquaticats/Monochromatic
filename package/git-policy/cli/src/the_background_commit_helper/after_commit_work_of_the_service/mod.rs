@@ -13,6 +13,9 @@
 //!   and its stop.
 //! - `service_claim_watch_note_within_a_ceiling.rs`:
 //!   the wait a landing gives the note that names its repository to the next service.
+//! - `failed_work_records_that_say_why_and_go_in_time.rs`:
+//!   the sweep that removes failed records nothing can use any more,
+//!   and the one line for each kind that failed lately that `doctor` prints.
 //! - `service_hold_retry.rs`:
 //!   a forwarded index writer started again when the commit service took the index before its Git did.
 //! - `service_retry.rs`:
@@ -98,6 +101,9 @@
 //!   the service's own run of one landed sweep and the notices it records.
 //! - `service_work_unreachable_repository_plans.rs`:     
 //!   the plans of a repository that is gone or cannot be reached.
+//! - `service_work_looks_beside_the_drain.rs`:
+//!   the two looks that run beside the repository's other work:
+//!   the set-aside clones and the unfinished adds.
 //! - `service_work_worktree_upkeep.rs`:
 //!   the worktree work a landed commit leaves:
 //!   trash,
@@ -145,6 +151,10 @@ pub mod service_retry;
 
 /// The wait a landing gives the note that names its repository to the next service.
 pub mod service_claim_watch_note_within_a_ceiling;
+
+/// The sweep that removes failed work records nothing can use any more,
+/// and the one line for each kind that failed lately that `doctor` prints.
+pub mod failed_work_records_that_say_why_and_go_in_time;
 
 /// The words and the names the index lock uses:
 /// the path of a lock,
@@ -327,3 +337,7 @@ pub mod service_review;
 
 /// The task of a serving service that sweeps the whole folder of lock-holder records.
 pub(crate) mod service_sweeping_lock_holder_records_beside_it;
+
+/// The two looks that run beside the repository's other work:
+/// the look through the set-aside clones and the tries at unfinished adds.
+pub mod service_work_looks_beside_the_drain;

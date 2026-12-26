@@ -491,14 +491,10 @@ the release as `sign:macos` and Apple's notarization leave it
 (with the hardened runtime,
 which keeps the test program out).
 
-## Open for the owner
+## What names the player on Windows
 
-Windows has no name for the player's entry (see "Name and icon").
-What names it is a shortcut `Music Player.lnk` under `%APPDATA%\Microsoft\Windows\Start Menu\Programs`,
-whose target is the program,
-with its `System.AppUserModel.ID` property set to `Monochromatic.MusicPlayer`
-and an icon.
-It also lists the player in the Start menu,
-and would have to follow the program when that moves.
-D160 says nothing is stored,
-so the shortcut needs the owner's yes.
+The setup file writes the shortcut in the Start menu that names the player's entry
+([D174](decisions.md#d174-on-windows-a-setup-file-tells-the-system-about-the-player-2026-12-25t152520-0500)).
+The program itself stores nothing.
+The ways that were compared:
+[ways for Windows to know the player](plan-songs-opened-from-a-file-manager.md#ways-for-windows-to-know-the-player).

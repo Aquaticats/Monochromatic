@@ -7,8 +7,6 @@
 //! the actor serves these strictly ahead of writes,
 //! and keeping the request list in its own file keeps the service module within the line budget.
 
-/// Imports the set of exact cached paths returned by the known-paths request.
-use std::collections::HashSet;
 /// Imports the owned path type used by request payloads.
 use std::path::PathBuf;
 /// Imports the bounded one-shot reply channel sender.
@@ -21,11 +19,11 @@ use truepeak_core::Decision;
 /// Imports the quiet keystore answer type carried by the unlock request.
 use truepeak_core::KeystoreAnswer;
 
-/// Imports the page lookup result type that page requests reply with.
-use super::PageLookup;
 /// Imports the test snapshot type that the stats request replies with.
 #[cfg(test)]
 use super::CacheReadStats;
+/// Imports the page lookup result type that page requests reply with.
+use super::PageLookup;
 
 /// Read requests served strictly ahead of writes.
 pub(crate) enum Read {
@@ -38,13 +36,6 @@ pub(crate) enum Read {
         /// Controller thread to wake after the answer is sent,
         /// or `None` when the caller waits on the reply channel itself.
         wake: Option<Thread>,
-    },
-    /// Check which of `paths` already carry an exact cached decision.
-    KnownPaths {
-        /// Paths checked against the saved cache and dirty overlay.
-        paths: Vec<PathBuf>,
-        /// One-shot channel carrying the exact cached paths.
-        reply: SyncSender<HashSet<PathBuf>>,
     },
     /// Start a fresh listing whose finished folders may try time locks.
     BeginListing,

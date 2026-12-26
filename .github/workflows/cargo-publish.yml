@@ -1,9 +1,15 @@
 name: cargo-publish
 
-# Publishes this repository's Rust crates: the `.crate` to crates.io and, for a crate that ships a binary, its release
-# archives to a GitHub release. There is one job of each kind here, and the `detect` job fills each with one matrix entry
-# per crate (and per target) from package/crate-release/cli/releasable-crates.json. Adding a crate is one entry there
-# (package/crate-release/cli/README.md, "Adding a crate"); the two lists of crates below are written from it.
+# Publishes this repository's Rust crates: the `.crate` to crates.io and, for a crate whose registry entry names a GitHub
+# release, its archives there: the binaries of a program, the source package of a library. There is one job of each kind
+# here, and the `detect` job fills each with one matrix entry per crate (and per target) from
+# package/crate-release/cli/releasable-crates.json. Adding a crate is one entry there (package/crate-release/cli/README.md,
+# "Adding a crate"); the two lists of crates below are written from it.
+#
+# A release dispatches this file on the branch release/<crate>-<version>, which holds the commit named for the release and
+# the version bump on it, and nothing else; the detect job refuses the run otherwise, and the last job merges the bump
+# into main once everything is published. A push to main publishes a version that no release made (a hand bump), and
+# nothing of a version that is released or that a release branch still holds.
 #
 # The file name is part of two contracts. crates.io's trusted publishing compares it with the configured workflow file
 # name (the `workflow_ref` claim), and a build provenance attestation names this file as its signer (the
@@ -36,15 +42,17 @@ on:
         - monochromatic-zfs-request-to-openzfs-kernel-device
         - monochromatic-before-enter
         - monochromatic-async-prompt
+        - monochromatic-desktop-notification
         default: forbidden-strings
       dry-run:
         description: 'Dry run (package, build and verify; no crates.io upload, no GH release, no attestation)'
         type: boolean
         default: true
-      # Gates the detect job's path comparison only. Every checkout, the archives, the .crate and the attestations use
-      # github.sha, the commit this run was dispatched on, and each release tag names that same commit.
+      # Read by the detect job's guard only. Every checkout, the archives, the .crate and the attestations use github.sha,
+      # the commit this run was dispatched on, and each release tag names that same commit. A run on a release branch is
+      # refused without it.
       release-commit:
-        description: 'Release commit the release workflow pushed; the publish refuses when a path the release depends on differs between it and this run''s commit'
+        description: 'Bump commit the release workflow put on the release branch; the run refuses unless it is built from exactly that commit'
         type: string
         required: false
   push:
@@ -70,6 +78,7 @@ on:
     - 'package/zfs/request-to-openzfs-kernel-device/Cargo.toml'
     - 'package/before-enter/cli/Cargo.toml'
     - 'package/async-prompt/cli/Cargo.toml'
+    - 'package/desktop-notification/core-rust/Cargo.toml'
 
 permissions:
   contents: read
@@ -124,15 +133,11 @@ jobs:
         install-dependencies: 'false'
         install-filter: '@monochromatic-dev/crate-release-cli...'
 
-    - name: Install the Rust toolchain chromapm.lock.json names
-      if: ${{ inputs.release-commit != '' }}
-      uses: ./.github/actions/rust-toolchain-setup
-
-    # A push publishes a crate whose manifest version it changed; a dispatch publishes the crate it names. A dispatch
-    # from the release workflow also hands the commit it checked and pushed as RELEASE_COMMIT, and the program refuses
-    # the run when a path the release depends on differs between that commit and this one; a main that moved only
-    # elsewhere is harmless and the publish goes on. The label rule of the owner (doc/planning/crates-io-footprint.md: a
-    # plain number and -rc.N go to crates.io) is read from the same module every reader of it uses.
+    # A push publishes a crate whose manifest version it changed, unless that version is released or a release branch
+    # holds it; a dispatch publishes the crate it names. A run on a release branch is first checked to be the named commit
+    # plus its bump and nothing else, and fails before it decides anything otherwise. The label rule of the owner
+    # (doc/planning/crates-io-footprint.md: a plain number and -rc.N go to crates.io) is read from the same module every
+    # reader of it uses.
     - name: Detect every crate's version bump and label
       id: detect
       env:
@@ -141,8 +146,9 @@ jobs:
         INPUT_CRATE: ${{ github.event.inputs.crate }}
         RELEASE_COMMIT: ${{ inputs.release-commit }}
         DRY_RUN: ${{ inputs.dry-run }}
-        # The comparison with the release commit and the release tag lookups ask GitHub through gh; reading is all this
-        # token may do.
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        # The release branch guard and the release tag and branch lookups ask GitHub through gh; reading is all this token
+        # may do.
         GH_TOKEN: ${{ github.token }}
       run: node package/crate-release/cli/bin/detect-publish-state.ts
 
@@ -375,6 +381,8 @@ jobs:
   # built: a build that links but cannot start, reports another version than Cargo.toml, or is damaged by packaging fails
   # here. A dry run builds and verifies every target too; attestation and the release stay behind !inputs.dry-run. Every
   # archive is built with the nightly chromapm.lock.json names (the owner on 2026-11-15: "Everything nightly.").
+  # The source package of a library is one more entry (`sourcePackage`): cargo packs it, nothing is compiled and nothing is
+  # run, so the steps of a compile are left out for it.
   build-binary:
     needs: detect
     if: ${{ needs.detect.outputs.build_binaries != '[]' }}
@@ -418,6 +426,7 @@ jobs:
       run: node package/monorepo-task/core-exec/src/crate-release-archive-step.ts system-packages
 
     - name: Add rust target
+      if: ${{ !matrix.sourcePackage }}
       shell: bash
       env:
         TARGET: ${{ matrix.target }}
@@ -428,6 +437,7 @@ jobs:
       run: rustc --version --verbose
 
     - name: Build binary
+      if: ${{ !matrix.sourcePackage }}
       shell: bash
       env:
         LEG: ${{ toJSON(matrix) }}
@@ -452,7 +462,7 @@ jobs:
       run: node package/monorepo-task/core-exec/src/crate-release-archive-step.ts check-no-visual-cpp-runtime
 
     - name: Smoke-run the binary
-      if: ${{ matrix.smoke != 'git-policy-release-smoke' }}
+      if: ${{ !matrix.sourcePackage && matrix.smoke != 'git-policy-release-smoke' }}
       shell: bash
       env:
         LEG: ${{ toJSON(matrix) }}
@@ -574,3 +584,39 @@ jobs:
       with:
         leg: ${{ toJSON(matrix) }}
         speed-check-result: ${{ needs.async-prompt-speed.result }}
+
+  # The version bump of a release branch reaches the default branch here, after the version is published and only then:
+  # main never holds a version that is not out. The program merges nothing when a job failed, so the branch stays for the
+  # failed jobs to run again, and fails when GitHub refuses the merge, saying how to do it by hand. A dry run rehearses
+  # the merge on a throwaway branch and deletes the trial branches. A push this job's token makes starts no workflow.
+  merge-release:
+    needs: [detect, detection-result, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, publish-crate-alpha, build-binary, async-prompt-speed, create-release, create-release-alpha]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/release/') }}
+    runs-on: ubuntu-latest
+    # A few API calls after the setup the detect job does, whose longest measured run was 1.8 minutes.
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+    # Depth two, because the merge is computed here with the bump's parent as its base.
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 2
+        persist-credentials: false
+
+    - name: Set up the pinned Node and the workspace packages the program imports
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+        install-filter: '@monochromatic-dev/crate-release-cli...'
+
+    - name: Merge the version bump into the default branch
+      env:
+        NEEDS: ${{ toJSON(needs) }}
+        INPUT_CRATE: ${{ inputs.crate }}
+        RELEASE_COMMIT: ${{ inputs.release-commit }}
+        DRY_RUN: ${{ inputs.dry-run }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        GH_TOKEN: ${{ github.token }}
+      run: node package/crate-release/cli/bin/merge-release.ts

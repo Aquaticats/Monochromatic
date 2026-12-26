@@ -1,11 +1,13 @@
 /**
- The types of one named-call desktop notification: what the desktop is told, what one execution of the notifier is given, and how it
- ended.
+ The types of one named-call desktop notification: what the desktop is told, how it is posted, and where a delivery that did not
+ go out is reported.
 
  `notification-of-a-named-call.ts` re-exports these at the path callers knew.
 
  @module
  */
+
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 
 //region Types
 
@@ -25,7 +27,7 @@ export type NamedCallNotification = {
 };
 
 /**
- The channel that tells the desktop about a named call, which every caller of the naming hands in.
+ The sender that tells the desktop about a named call, which every caller of the naming hands in.
 
  It is a request and not a report: it returns as soon as the delivery is under way, and nothing it meets may end, delay or steer
  the run that named the call.
@@ -33,77 +35,10 @@ export type NamedCallNotification = {
 export type NotifyOfNamedCall = (notification: NamedCallNotification) => void;
 
 /**
- One execution of the notification executable: what to run, and the bound it is given.
+ Injectable poster of one notification, so a test verifies the delivery without a desktop. It settles when the notification
+ server has the notification, and rejects when the notification was not shown.
  */
-export type NotificationAttempt = {
-  /**
-   Executable resolved through `PATH`.
-   */
-  readonly command: string;
-
-  /**
-   Fixed arguments kept outside shell syntax.
-   */
-  readonly args: readonly string[];
-
-  /**
-   Milliseconds after which the executable is killed.
-   */
-  readonly timeoutMilliseconds: number;
-};
-
-/**
- How one run of the notification executable ended, and what it wrote while it ran.
- */
-export type NotificationAttemptOutcome =
-  | {
-    /**
-     The executable chose its own exit status.
-     */
-    readonly kind: 'exited';
-
-    /**
-     The status it exited with, where zero is the desktop having accepted the notification.
-     */
-    readonly exitCode: number;
-
-    /**
-     What it wrote on standard error, trimmed.
-     */
-    readonly stderr: string;
-  }
-    | {
-    /**
-     A signal ended the executable.
-     */
-      readonly kind: 'ended-by-signal';
-
-    /**
-     Signal that ended it.
-     */
-      readonly signalName: string;
-
-    /**
-     What it wrote on standard error, trimmed.
-     */
-      readonly stderr: string;
-    }
-    | {
-    /**
-     This module's bound killed the executable.
-     */
-      readonly kind: 'killed-at-its-bound';
-
-    /**
-     What it wrote on standard error, trimmed.
-     */
-      readonly stderr: string;
-    };
-
-/**
- Injectable process boundary, so a test verifies the delivery without a desktop.
- */
-export type NotificationProcessRunner = (attempt: NotificationAttempt) => Promise<NotificationAttemptOutcome>;
+export type NotificationPoster = (notification: DesktopNotification) => Promise<void>;
 
 /**
  Where one line about a delivery that did not go out goes, which is this process's standard error.

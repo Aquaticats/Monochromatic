@@ -6,7 +6,6 @@
  @module
  */
 
-import { createHash, } from 'node:crypto';
 import {
   readFile,
   rm,
@@ -17,8 +16,11 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
-import packageManifest from '../../../package.json' with { type: 'json', };
 import { CACHE_DIR, } from '../../config.ts';
+import {
+  isKeptAnswerFresh,
+  keptAnswerPath,
+} from '../kept-answer-file.ts';
 import { isRecord, } from './record-fields.ts';
 import type { GcloudProject, } from './runner.ts';
 import type { GcloudMachineType, } from './types.ts';
@@ -54,6 +56,15 @@ export const KEPT_MACHINE_TYPES_MAX_AGE_MS: number = HOURS_PER_DAY
   * MINUTES_PER_HOUR
   * SECONDS_PER_MINUTE
   * MILLISECONDS_PER_SECOND;
+
+/**
+ Shape of the kept file, part of its name. Every worktree's build of mvm shares
+ the one cache folder, so a file is told apart by the shape of what it holds and
+ not by the version of the package that wrote it: told apart by version, each
+ build read another's file as holding nothing and asked for every type of every
+ zone again. Raise it when a kept record gains a field or changes a meaning.
+ */
+const KEPT_SHAPE = 1;
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -106,12 +117,11 @@ export function keptPath({
   readonly dir: string;
   readonly project: GcloudProject;
 },): string {
-  return join(
+  return keptAnswerPath({
     dir,
-    `${createHash('sha256',)
-      .update(project.id,)
-      .digest('hex',)}.json`,
-  );
+    key: project.id,
+    shape: KEPT_SHAPE,
+  });
 }
 
 //endregion Constants and types
@@ -155,8 +165,7 @@ function isKeptZone(value: unknown,): value is KeptZone {
 
  @param path - file of one project
 
- @returns the kept zones, or none when the file is absent, damaged or another
- version's
+ @returns the kept zones, or none when the file is absent or damaged
 
  @example
  ```ts
@@ -173,7 +182,6 @@ export async function readKeptZones(path: string,): Promise<ReadonlyMap<string, 
       'utf8',
     ),);
     if ((!isRecord(file,))
-      || (file.mvmVersion !== packageManifest.version)
       || (!isRecord(file.zones,)))
       return new Map();
     /**
@@ -221,11 +229,11 @@ export function isFresh({
   readonly kept: KeptZone;
   readonly now: Date;
 },): boolean {
-  /**
-   Milliseconds since the zone was read; not a number for an unreadable time.
-   */
-  const age = now.getTime() - Date.parse(kept.readAt,);
-  return (age >= 0) && (age < KEPT_MACHINE_TYPES_MAX_AGE_MS);
+  return isKeptAnswerFresh({
+    maxAgeMs: KEPT_MACHINE_TYPES_MAX_AGE_MS,
+    now,
+    readAt: kept.readAt,
+  });
 }
 
 /**

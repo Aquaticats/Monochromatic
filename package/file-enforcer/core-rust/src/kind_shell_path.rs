@@ -1,12 +1,11 @@
 //! What:
 //!  The `shell-path` rule kind:
-//! writes a bash file and a fish file that append the checkout's tool directories to PATH.
+//!  plans a bash file and a fish file that place the checkout's tool directories on PATH.
 //! Why:
 //!  An interactive shell sources the two files instead of running `jq` over two JSON files.
-//!  The fixed entries come from the launcher's repository declaration,
-//! the package bin directories come from the committed package manifests matching the configured globs,
-//! every entry is relative to the checkout root each file finds when sourced,
-//! and the generated code holds no regular expression and calls no other program.
+//!  The plan reads the launcher declaration and the package bin globs,
+//!  refuses directories a shell PATH cannot carry,
+//!  and hands the ordered entries to the renderers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,12 +14,18 @@
 
 /// Imports `Diagnostic` from `crate::diagnostic`.
 use crate::diagnostic::Diagnostic;
-/// Imports `collect_non_empty_directories` from `crate::kind_directory_path_list`.
-use crate::kind_directory_path_list::collect_non_empty_directories;
-/// Imports `parent_directory` from `crate::path_text`.
-use crate::path_text::parent_directory;
-/// Imports `EntryKind` from `crate::real_fs`.
-use crate::real_fs::EntryKind;
+/// Imports `collect_committed_directory_entries`,
+/// `read_declaration_entries` from `crate::kind_shell_path_entries`.
+use crate::kind_shell_path_entries::{
+    collect_committed_directory_entries,
+    read_declaration_entries,
+};
+/// Imports `render_bash`,
+/// `render_fish` from `crate::kind_shell_path_shell_files`.
+use crate::kind_shell_path_shell_files::{
+    render_bash,
+    render_fish,
+};
 /// Imports `Change`,
 /// `Rule`,
 /// `RulePlan` from `crate::rule`.
@@ -31,26 +36,26 @@ use crate::rule::{
 };
 /// Imports `View` from `crate::view`.
 use crate::view::View;
-/// Imports `expand_glob` from `crate::view_glob`.
-use crate::view_glob::expand_glob;
 /// Imports `BTreeSet` from `std::collections`.
 use std::collections::BTreeSet;
 
-/// The directory suffix whose globs name package bin folders.
+/// What:
+///  Environment variables that mark a shell as an agent's shell.
+/// Why:
+///  The same words chromapm's agent check and the agent hosts use let the
+///  generated lines put the shadows first for agents only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const NODE_MODULES_BIN = 'node_modules/.bin';
+/// const AGENT_MARKERS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING', 'PI_CODING_AGENT', 'CODEX_THREAD_ID'];
 /// ```
-const NODE_MODULES_BIN: &str = "node_modules/.bin";
-
-/// The leading-slash suffix a configured package bin glob ends with.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NODE_MODULES_BIN_SUFFIX = '/node_modules/.bin';
-/// ```
-const NODE_MODULES_BIN_SUFFIX: &str = "/node_modules/.bin";
+pub(crate) const AGENT_MARKERS: &[&str] = &[
+    "CLAUDECODE",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING",
+    "PI_CODING_AGENT",
+    "CODEX_THREAD_ID",
+];
 
 /// What:
 ///  A planned `shell-path` rule.
@@ -64,7 +69,12 @@ const NODE_MODULES_BIN_SUFFIX: &str = "/node_modules/.bin";
 /// class ShellPathRule implements Rule { id: string; declaration: string; directories: string[]; bashOutput: string; fishOutput: string }
 /// ```
 pub struct ShellPathRule {
-    /// Rule id.
+    /// What:
+    ///  The rule id from the config entry,
+    ///  which events print beside a finding to name the rule.
+    /// Why:
+    ///  Several `shell-path` rules can be configured,
+    ///  so a reader has to know which one planned or refused a file.
     pub id: String,
     /// Repo-relative path of the launcher declaration whose `pathEntries` are read.
     pub declaration: String,
@@ -74,281 +84,6 @@ pub struct ShellPathRule {
     pub bash_output: String,
     /// Repo-relative output path of the fish file.
     pub fish_output: String,
-}
-
-/// What:
-///  Whether a declared path entry is a safe checkout-relative directory path.
-/// Why:
-///  The declaration is data outside this crate,
-/// so an absolute path or a `..` segment is refused before it is read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isSafeRelativePath(entry: string): boolean
-/// ```
-fn is_safe_relative_path(entry: &str) -> bool {
-    if entry.is_empty() || entry.starts_with('/') {
-        return false;
-    }
-    for segment in entry.split('/') {
-        if segment.is_empty() || segment == "." || segment == ".." {
-            return false;
-        }
-    }
-    return true;
-}
-
-/// What:
-///  Collect the package bin folders from committed package manifests matching the globs.
-/// Why:
-///  A package folder whose `node_modules/.bin` is absent on this checkout must still be listed,
-/// so two checkouts of one commit generate the same file;
-/// a glob ending in `node_modules/.bin` names package bin folders and is derived from the `package.json` of each matching package folder.
-///  Any other directory glob keeps listing existing non-empty directories.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function collectCommittedPackageBinDirectories(view: View, directories: string[]): string[]
-/// ```
-fn collect_committed_directory_entries(
-    view: &mut View,
-    directories: &[String],
-) -> Result<Vec<String>, Diagnostic> {
-    let mut found: Vec<String> = Vec::new();
-    for pattern in directories {
-        let package_prefix = if pattern == NODE_MODULES_BIN {
-            Some("")
-        } else {
-            pattern.strip_suffix(NODE_MODULES_BIN_SUFFIX)
-        };
-        if let Some(prefix) = package_prefix {
-            let manifest_glob = if prefix.is_empty() {
-                String::from("package.json")
-            } else {
-                format!("{prefix}/package.json")
-            };
-            for manifest in expand_glob(view, &manifest_glob, EntryKind::File)? {
-                let package_dir = parent_directory(&manifest);
-                if package_dir.is_empty() {
-                    found.push(NODE_MODULES_BIN.to_string());
-                } else {
-                    found.push(format!("{package_dir}/{NODE_MODULES_BIN}"));
-                }
-            }
-            continue;
-        }
-        for directory in collect_non_empty_directories(view, std::slice::from_ref(pattern))? {
-            found.push(directory);
-        }
-    }
-    found.sort();
-    found.dedup();
-    return Ok(found);
-}
-
-/// What:
-///  How many parent segments a repo-relative file path has.
-/// Why:
-///  A generated shell file climbs that many `..` steps from its own directory to the checkout root.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parentDepth(path: string): number
-/// ```
-fn parent_depth(path: &str) -> usize {
-    let parent = parent_directory(path);
-    if parent.is_empty() {
-        return 0;
-    }
-    return parent.split('/').count();
-}
-
-/// What:
-///  Read the `pathEntries` array from the launcher declaration through the view.
-/// Why:
-///  The launcher's declaration is the one owner of the fixed path entries;
-/// the view records the read so watch follows the declaration.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readDeclarationEntries(view: View, declaration: string): string[]
-/// ```
-fn read_declaration_entries(
-    view: &mut View,
-    declaration: &str,
-) -> Result<Vec<String>, Diagnostic> {
-    let Some(text) = view.read_text(declaration)? else {
-        let message = format!("the launcher declaration {declaration} does not exist");
-        return Err(Diagnostic::new("input-missing", &message).with_path(declaration));
-    };
-    let value: serde_json::Value = match serde_json::from_str(&text) {
-        Ok(parsed) => parsed,
-        Err(error) => {
-            let message =
-                format!("the launcher declaration {declaration} is not valid JSON: {error}");
-            return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-        }
-    };
-    let Some(object) = value.as_object() else {
-        let message = format!(
-            "the launcher declaration {declaration} must be a JSON object with pathEntries"
-        );
-        return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-    };
-    let Some(raw_entries) = object.get("pathEntries") else {
-        let message = format!("the launcher declaration {declaration} has no pathEntries array");
-        return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-    };
-    let Some(entries_array) = raw_entries.as_array() else {
-        let message = format!(
-            "the launcher declaration {declaration} field pathEntries must be an array of strings"
-        );
-        return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-    };
-    let mut entries: Vec<String> = Vec::new();
-    for raw in entries_array {
-        let Some(entry) = raw.as_str() else {
-            let message = format!(
-                "the launcher declaration {declaration} field pathEntries must hold only strings"
-            );
-            return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-        };
-        if !is_safe_relative_path(entry) {
-            let message = format!(
-                "the launcher declaration {declaration} pathEntries holds {entry:?}, which is not a checkout-relative path without empty, . or .. segments"
-            );
-            return Err(Diagnostic::new("declaration-invalid", &message).with_path(declaration));
-        }
-        entries.push(entry.to_string());
-    }
-    return Ok(entries);
-}
-
-/// What:
-///  Quote text as one bash single-quoted literal.
-/// Why:
-///  Every generated path is quoted at the point it is written,
-/// so spaces,
-///  quotes,
-///  `$`,
-///  backslashes,
-///  newlines and stars stay literal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function quoteBash(text: string): string
-/// ```
-fn quote_bash(text: &str) -> String {
-    let mut quoted = String::from("'");
-    for character in text.chars() {
-        if character == '\'' {
-            quoted.push_str("'\\''");
-        } else {
-            quoted.push(character);
-        }
-    }
-    quoted.push('\'');
-    return quoted;
-}
-
-/// What:
-///  Quote text as one fish single-quoted literal.
-/// Why:
-///  Fish single quotes hold every character except `\` and `'`,
-/// which are escaped with their own backslash escapes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function quoteFish(text: string): string
-/// ```
-fn quote_fish(text: &str) -> String {
-    let mut quoted = String::from("'");
-    for character in text.chars() {
-        match character {
-            '\\' => quoted.push_str("\\\\"),
-            '\'' => quoted.push_str("\\'"),
-            other => quoted.push(other),
-        }
-    }
-    quoted.push('\'');
-    return quoted;
-}
-
-/// What:
-///  Render the bash file that finds the checkout root,
-/// appends each existing folder once,
-///  and exports PATH.
-/// Why:
-///  The file holds only repo-relative paths,
-/// so every checkout of one commit generates the same text;
-/// a `[ -d ]` test skips a folder this checkout does not have,
-/// and a bash case guard skips a folder already on PATH without a regular expression.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function renderBash(entries: string[], outputPath: string): string
-/// ```
-fn render_bash(
-    entries: &[String],
-    output_path: &str,
-) -> String {
-    let ascend = "/..".repeat(parent_depth(output_path));
-    let mut text = String::from("# Generated by file-enforcer; do not edit.\n");
-    text.push_str("case \"${BASH_SOURCE[0]}\" in\n");
-    text.push_str("  */*) _file_enforcer_dir=\"${BASH_SOURCE[0]%/*}\" ;;\n");
-    text.push_str("  *) _file_enforcer_dir=. ;;\n");
-    text.push_str("esac\n");
-    text.push_str(&format!(
-        "_file_enforcer_root=\"$(cd -- \"$_file_enforcer_dir{ascend}\" && pwd)\"\n"
-    ));
-    for path in entries {
-        let quoted = quote_bash(&format!("/{path}"));
-        text.push_str(&format!(
-            "_file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
-        ));
-        text.push_str("if [ -d \"$_file_enforcer_path\" ]; then\n");
-        text.push_str("  case \":$PATH:\" in\n");
-        text.push_str("    *\":$_file_enforcer_path:\"*) ;;\n");
-        text.push_str("    *) PATH=\"$PATH:$_file_enforcer_path\" ;;\n");
-        text.push_str("  esac\n");
-        text.push_str("fi\n");
-    }
-    text.push_str("unset _file_enforcer_dir _file_enforcer_root _file_enforcer_path\n");
-    text.push_str("export PATH\n");
-    return text;
-}
-
-/// What:
-///  Render the fish file that finds the checkout root and appends each relative folder.
-/// Why:
-///  The file holds only repo-relative paths,
-/// so every checkout of one commit generates the same text;
-/// `fish_add_path --path --append` skips a folder this checkout does not have,
-/// appends a missing folder once,
-///  and uses no regular expression or other program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function renderFish(entries: string[], outputPath: string): string
-/// ```
-fn render_fish(
-    entries: &[String],
-    output_path: &str,
-) -> String {
-    let ascend = "/..".repeat(parent_depth(output_path));
-    let mut text = String::from("# Generated by file-enforcer; do not edit.\n");
-    text.push_str("set -l _file_enforcer_dir (status dirname)\n");
-    text.push_str(&format!(
-        "set -l _file_enforcer_root (path resolve \"$_file_enforcer_dir{ascend}\")\n"
-    ));
-    for path in entries {
-        let quoted = quote_fish(&format!("/{path}"));
-        text.push_str(&format!(
-            "set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
-        ));
-        text.push_str("fish_add_path --path --append \"$_file_enforcer_path\"\n");
-    }
-    return text;
 }
 
 /// What:
@@ -389,21 +124,28 @@ impl Rule for ShellPathRule {
         view: &mut View,
     ) -> Result<RulePlan, Diagnostic> {
         let declaration_entries = read_declaration_entries(view, &self.declaration)?;
-        let mut relative_dirs: Vec<String> = Vec::new();
+        let mut prepended_dirs: Vec<String> = Vec::new();
+        let mut appended_dirs: Vec<String> = Vec::new();
         let mut selected: BTreeSet<String> = BTreeSet::new();
-        for entry in declaration_entries {
+        for entry in declaration_entries.before_inherited {
             if selected.insert(entry.clone()) {
-                relative_dirs.push(entry);
+                prepended_dirs.push(entry);
+            }
+        }
+        for entry in declaration_entries.after_inherited {
+            if selected.insert(entry.clone()) {
+                appended_dirs.push(entry);
             }
         }
         let package_dirs = collect_committed_directory_entries(view, &self.directories)?;
         for directory in package_dirs {
             if selected.insert(directory.clone()) {
-                relative_dirs.push(directory);
+                appended_dirs.push(directory);
             }
         }
         let root = view.root().to_path_buf();
-        for relative in &relative_dirs {
+        // `.iter().chain(...)` walks both lists in one loop without copying either.
+        for relative in prepended_dirs.iter().chain(&appended_dirs) {
             let diagnostic_path = root.join(relative);
             let Some(text) = diagnostic_path.to_str() else {
                 let message = format!(
@@ -429,8 +171,18 @@ impl Rule for ShellPathRule {
                 );
             }
         }
-        let bash = render_bash(&relative_dirs, &self.bash_output);
-        let fish = render_fish(&relative_dirs, &self.fish_output);
+        let bash = render_bash(
+            AGENT_MARKERS,
+            &prepended_dirs,
+            &appended_dirs,
+            &self.bash_output,
+        );
+        let fish = render_fish(
+            AGENT_MARKERS,
+            &prepended_dirs,
+            &appended_dirs,
+            &self.fish_output,
+        );
         let changes = vec![
             Change::Write {
                 path: self.bash_output.clone(),

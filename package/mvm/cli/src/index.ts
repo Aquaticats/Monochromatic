@@ -199,10 +199,11 @@ export {
  @internal
  */
 export { sizes, } from './sizes.ts';
+export * from './backend/run-report/exports-for-built-artifact-verification.ts';
 export * from './backend/beam/exports-for-built-artifact-verification.ts';
-export * from './backend/gcloud/exports-for-built-artifact-verification.ts';
+export * from './backend/exports-for-built-artifact-verification.ts';
 export * from './backend/price-lists/index.ts';
-export * from './backend/local-beam-gcloud/index.ts';
+export * from './backend/asks-each-place-in-turn/index.ts';
 export * from './backend/machine-kind.ts';
 export * from './backend/libvirt/run-commit-command-stream.ts';
 export * from './backend/libvirt/run-commit-port.ts';
@@ -213,6 +214,16 @@ export type {
   RunCommitPort,
 } from './backend/run-commit/port.ts';
 export { runCommitWithPorts, } from './backend/run-commit/run-commit-core.ts';
+export * from './backend/run-owned-machines.ts';
+export * from './backend/create-timeout.ts';
+export {
+  declareThatThisProgramRunsItsOwnWorkers,
+  printBackgroundMessages,
+  scriptOfThisProgramsWorkers,
+  startDetachedProcess,
+  writeBackgroundMessage,
+} from './backend/background-process.ts';
+export { computerMark, } from './backend/computer-mark.ts';
 export type { RunCommitOutcome, } from './backend/run-commit/run-commit-outcome.ts';
 export * from './backend/route-failure.ts';
 export * from './backend/local-container-toolchain.ts';
@@ -220,11 +231,13 @@ export * from './backend/podman/index.ts';
 export * from './backend/beam-container/index.ts';
 export * from './backend/gcloud-run/index.ts';
 export * from './backend/gcloud-run/offers.ts';
+export * from './backend/gcloud/gone-run-machine-sweep-when.ts';
 export * from './backend/container-routes/route-store.ts';
 export {
   createProviderRecordStore,
   DEFAULT_RECORD_IO,
   isProviderRecord,
+  isRecordProviderName,
   NO_PROVIDER_RECORD,
   PROVIDER_RECORD_VERSION,
   PROVIDER_RECORDS_DIR_ENV,
@@ -232,32 +245,17 @@ export {
   ProviderRecordExistsError,
   providerRecordPath,
   providerRecordsDir,
+  RECORD_PROVIDER_NAMES,
   type ProcessStartAnswer,
   type ProviderName,
   type ProviderRecord,
+  type RecordProviderName,
   type ProviderRecordIo,
   type ProviderRecordIoOverrides,
   type ProviderRecordState,
   type ProviderRecordStore,
 } from './backend/provider-records.ts';
-export {
-  checkLocalToolchain,
-  CPU_SAMPLE_INTERVAL_MS,
-  defaultLocalResourceSources,
-  defaultLocalToolchainSources,
-  describeResourceReading,
-  KVM_DEVICE_PATH,
-  LXO_THRESHOLD_PERCENT,
-  logLocalResourceReadings,
-  probeLocalResources,
-  type GpuProbeAnswer,
-  type LocalResourceProbe,
-  type LocalResourceSources,
-  type LocalToolchainCheck,
-  type LocalToolchainSources,
-  type ResourceReading,
-  type ResourceStatus,
-} from './backend/local-resources.ts';
+export * from './backend/local-resources.ts';
 export * from './backend/registry.ts';
 export * from './backend/size-request.ts';
 export * from './leftover-removal.ts';
@@ -352,6 +350,20 @@ export * from './destroy.ts';
  */
 export { domainXml, } from './domain-xml.ts';
 export * from './exec.ts';
+/**
+ The two ssh exec functions, exposed for built-artifact verification: the input
+ a guest command reads and the words it is given are read there, and a test of
+ them needs no machine.
+
+ @internal
+ */
+export { sshExec as hetznerSshExec, } from './backend/hetzner/ssh.ts';
+/**
+ The OVHcloud ssh exec function, exposed for built-artifact verification.
+
+ @internal
+ */
+export { sshExec as ovhSshExec, } from './backend/ovh/ssh.ts';
 export * from './file-transfer-route.ts';
 export * from './file-transfer.ts';
 export * from './fixed-image-templates.ts';

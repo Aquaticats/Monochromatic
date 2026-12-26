@@ -111,34 +111,11 @@ use crate::looking_for_the_saved_drive::Search;
 /// ```
 use std::path::PathBuf;
 
-/// What happens once the folder answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OnceThere = { restore: { selected?: string; position: number } } | { open: { play: boolean } };
-/// ```
-enum OnceThere {
-    /// Go back to the saved track and position,
-    /// paused.
-    Restore {
-        /// The saved folder,
-        /// when a player had one:
-        /// the drive may bring it back under another path.
-        saved_root: Option<PathBuf>,
-        /// Saved selected track.
-        selected: Option<PathBuf>,
-        /// Saved position in seconds.
-        position: f64,
-    },
-    /// Open what the command line named.
-    Open {
-        /// Whether to start playing.
-        play: bool,
-    },
-    /// Take up the open folder again,
-    /// which went away while the player ran.
-    Rejoin,
-}
+/// What the controller does once the folder it waits for answers.
+#[path = "controller_waiting_for_the_folder_once_there.rs"]
+mod once_there;
+/// Import the answer action of a folder wait.
+use once_there::OnceThere;
 
 /// The one wait the controller can hold.
 ///
@@ -153,23 +130,6 @@ pub(crate) struct FolderWait {
     name: String,
     /// What to do with the answer.
     then: OnceThere,
-}
-
-/// Put the folder before a track saved below it;
-/// a whole path stays as it is.
-/// The restore without a music-folder cache matches whole paths.
-fn track_in_folder(
-    root: &std::path::Path,
-    track: Option<PathBuf>,
-) -> Option<PathBuf> {
-    // What:     `?` leaves with `None` when no track is saved; `root.join(..)` puts the folder before it.
-    // Why:      A session stores the track below its folder.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return track && path.resolve(root, track);
-    // ```
-    let below: PathBuf = track?;
-    return Some(root.join(below));
 }
 
 /// What a look at a folder to be opened finds:
@@ -194,47 +154,6 @@ fn unless_denied(
     };
 }
 
-/// What a look at the path named on the command line finds.
-/// Only a folder that is there opens itself,
-/// and only a file that is there opens the folder it is in.
-/// A path that is denied,
-/// not there or not answering is waited for under its own name,
-/// and nothing above it is read:
-/// a drive that is gone or denied must not open the folder that lists all drives.
-/// A missing file cannot be told from a missing drive,
-/// so it is waited for too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lookAtNamedPath(path: string): Looked
-/// ```
-fn look_at_named_path(path: &std::path::Path) -> Looked {
-    // What:     `match std::fs::metadata(path)` asks what the path is, following links; `Ok` carries the answer and
-    //           `Err` the failure.
-    // Why:      `Path::is_dir` answers `false` to every failure, which would pass for "it is a file".
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { stats = statSync(path); } catch (error) { return isDenial(error) ? 'denied' : 'away'; }
-    // ```
-    let found: std::fs::Metadata = match std::fs::metadata(path) {
-        Ok(metadata) => metadata,
-        Err(error) => {
-            tracing::debug!(?error, path = %path.display(), "the named path does not answer");
-            if error.kind() == std::io::ErrorKind::PermissionDenied {
-                return Looked::Denied;
-            }
-            return Looked::Away;
-        }
-    };
-    // A pipe or a device is neither a folder of music nor a track.
-    if !found.is_dir() && !found.is_file() {
-        return Looked::Away;
-    }
-    let (root, select) = crate::cli::open_target(path, found.is_dir());
-    return unless_denied(root, select);
-}
-
 /// The waiting methods of the controller.
 impl Controller {
     /// Open the saved folder at its saved place when it is there,
@@ -242,23 +161,21 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// restoreWhenThere(root: string, selected: string | undefined, position: number): void
+    /// restoreWhenThere(root: string, position: number): void
     /// ```
     pub(crate) fn restore_when_there(
         &mut self,
         root: PathBuf,
-        selected: Option<PathBuf>,
         position: f64,
     ) {
-        // What:     `is_some()` asks whether a track is saved.
+        // What:     `position > 0.0` asks whether a saved place might exist.
         // Why:      Only a folder with a saved place is taken as away when it is empty.
         // In TS you'd write (pseudocode):
         // ```ts
-        // const holdsAPlace = selected !== undefined || position > 0;
+        // const holdsAPlace = position > 0;
         // ```
-        let holds_a_place: bool = selected.is_some() || position > 0.0;
+        let holds_a_place: bool = position > 0.0;
         let name: String = crate::controller_measures::display_name_of(&root);
-        let whole_path: Option<PathBuf> = track_in_folder(&root, selected);
         // What:     `if let Some(app) = ...` runs the block when the player's folder is known.
         // Why:      A record in the player's own folder says which drive the folder was on; reading it asks no drive.
         // In TS you'd write (pseudocode):
@@ -271,7 +188,6 @@ impl Controller {
         }
         let then = OnceThere::Restore {
             saved_root: Some(root.clone()),
-            selected: whole_path,
             position,
         };
         match record {
@@ -280,7 +196,9 @@ impl Controller {
                 self.wait_for_a_folder(name, then, move || return search.look());
             }
             // A session without a record opens by its path, and the open writes the record.
-            None => self.wait_for_a_folder(name, then, move || return look_at_saved_folder(&root, holds_a_place)),
+            None => self.wait_for_a_folder(name, then, move || {
+                return look_at_saved_folder(&root, holds_a_place);
+            }),
         }
     }
 
@@ -301,7 +219,6 @@ impl Controller {
             "Music".to_string(),
             OnceThere::Restore {
                 saved_root: None,
-                selected: None,
                 position: 0.0,
             },
             move || match find() {
@@ -312,19 +229,45 @@ impl Controller {
         );
     }
 
-    /// Open the folder or file the command line named.
+    /// Open the folders and songs named from outside (the command line),
+    /// under the first one's name while they are asked about.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// openPath(path: string, play: boolean): void
+    /// openNamed(paths: string[], startPlaying: boolean, autoPlay: boolean): void
     /// ```
-    pub(crate) fn open_path(
+    pub(crate) fn open_named(
         &mut self,
-        path: PathBuf,
-        play: bool,
+        paths: Vec<PathBuf>,
+        start_playing: bool,
+        auto_play: bool,
     ) {
-        let name: String = crate::controller_measures::display_name_of(&path);
-        self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_named_path(&path));
+        // `first()` is the first path or nothing; a command that names nothing opens nothing.
+        let Some(first) = paths.first() else {
+            return;
+        };
+        let name: String = crate::controller_measures::display_name_of(first);
+        let then = OnceThere::Visit {
+            start_playing,
+            auto_play,
+        };
+        // Tests may lend the mount points, asking and wait; otherwise this computer's are used.
+        #[cfg(test)]
+        let how: Option<crate::named_paths::HowToLook> = self.named_paths_how.clone();
+        self.wait_for_a_folder(name, then, move || {
+            #[cfg(test)]
+            {
+                if let Some(lent) = how.as_ref() {
+                    return crate::named_paths::look_with(
+                        &paths,
+                        &lent.mount_points,
+                        &lent.ask,
+                        lent.wait,
+                    );
+                }
+            }
+            return crate::named_paths::look_at_named_paths(&paths);
+        });
     }
 
     /// Waits for a folder that was opened and turned out to be denied:
@@ -344,7 +287,13 @@ impl Controller {
             // `.clone()` copies the name, which the wait keeps too.
             name: name.clone(),
         });
-        self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_saved_folder(&root, false));
+        self.wait_for_a_folder(
+            name,
+            OnceThere::Open {
+                play,
+            },
+            move || return look_at_saved_folder(&root, false),
+        );
     }
 
     /// Wait for the folder that went away,
@@ -372,7 +321,7 @@ impl Controller {
                 self.wait_for_a_folder(name, OnceThere::Rejoin, move || return search.look());
             }
             None => self.wait_for_a_folder(name, OnceThere::Rejoin, move || {
-                return look_at_saved_folder(&root, holds_a_place)
+                return look_at_saved_folder(&root, holds_a_place);
             }),
         }
     }
@@ -426,7 +375,9 @@ impl Controller {
         let name: String = wait.name.clone();
         // `matches!` asks whether the value fits the pattern.
         // A folder that went away has been told already, and the list stays.
-        if matches!(wait.then, OnceThere::Rejoin) && !matches!(heard, Heard::Answered(Looked::Found { .. })) {
+        if matches!(wait.then, OnceThere::Rejoin)
+            && !matches!(heard, Heard::Answered(Looked::Found { .. }))
+        {
             return true;
         }
         match heard {
@@ -448,7 +399,30 @@ impl Controller {
                 self.folder_wait = None;
                 self.emit_source_root();
             }
-            Heard::Answered(Looked::Found { root, select }) => {
+            Heard::Answered(Looked::OpenedSongs {
+                songs,
+                select,
+            }) => {
+                // `take()` moves the wait out and leaves `None`.
+                let Some(finished) = self.folder_wait.take() else {
+                    return false;
+                };
+                match finished.then {
+                    OnceThere::Visit {
+                        start_playing,
+                        auto_play,
+                    } => {
+                        self.visit_the_opened_songs(songs, select, start_playing, auto_play);
+                    }
+                    _ => tracing::warn!(
+                        "songs named from outside came for an opening that was not a visit"
+                    ),
+                }
+            }
+            Heard::Answered(Looked::Found {
+                root,
+                select,
+            }) => {
                 // `take()` moves the wait out and leaves `None`.
                 let Some(finished) = self.folder_wait.take() else {
                     return false;
@@ -456,19 +430,26 @@ impl Controller {
                 match finished.then {
                     OnceThere::Restore {
                         saved_root,
-                        mut selected,
                         position,
                     } => {
                         if let Some(before) = saved_root
                             && before != root
                         {
-                            selected = self.follow_the_folder(&before, &root, selected);
+                            let _ = self.follow_the_folder(&before, &root, None);
                         }
                         let mode: PlaybackMode = self.queue.playback_mode();
-                        self.start_restore(root, selected, position, self.volume, mode);
+                        self.start_restore(root, None, position, mode);
                     }
                     OnceThere::Rejoin => self.rejoin_or_follow(root),
-                    OnceThere::Open { play } => {
+                    OnceThere::Visit {
+                        start_playing,
+                        auto_play,
+                    } => {
+                        self.visit_the_folder(root, select, start_playing, auto_play);
+                    }
+                    OnceThere::Open {
+                        play,
+                    } => {
                         if !self.start_open_root_with_cache(&root, select.clone(), play) {
                             self.open_root_plain(root, select, play);
                         }
@@ -476,29 +457,28 @@ impl Controller {
                 }
             }
         }
-        return true
+        return true;
     }
 
-    /// Take the saved volume and mode at once,
-    /// so they are shown and saved as they are while the folder is away.
+    /// Take the saved mode at once,
+    /// so it is shown and saved as it is while the folder is away.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// takeSavedSettings(volume: number, mode: PlaybackMode): void
+    /// takeSavedMode(mode: PlaybackMode): void
     /// ```
-    pub(crate) fn take_saved_settings(
+    pub(crate) fn take_saved_mode(
         &mut self,
-        volume: f32,
         mode: PlaybackMode,
     ) {
-        self.volume = volume;
         self.queue.set_playback_mode(mode);
-        self.emit(Update::Volume(volume));
         self.emit(Update::PlaybackMode(mode));
     }
 
     /// Put back into a session about to be saved what the player does not know better.
-    /// With no folder open the saved folder,
+    /// With no folder open,
+    /// and during a visit,
+    /// the saved folder,
     /// track and position all stay.
     /// With the saved folder open and no track yet,
     /// the position stays,
@@ -513,17 +493,22 @@ impl Controller {
         stored: Session,
         mut next: Session,
     ) -> Session {
-        let no_folder: bool = self.source_root.is_none();
+        // During a visit the folder shown is not the chosen one, so for the session no folder is open.
+        let no_folder: bool =
+            self.source_root.is_none() || self.music_folder_start.away_from_the_chosen_folder;
+        if self.music_folder_start.away_from_the_chosen_folder {
+            next.selected_sealed.clone_from(&stored.selected_sealed);
+        }
         let no_track_in_the_saved_folder: bool =
             self.queue.current_path().is_none() && stored.source_root == self.source_root;
         if no_folder {
-            // A readable name the file still holds leaves it here too, with its hash kept in its place.
-            next.last_place = crate::session::place_by_hash_of(&stored);
+            next.last_place = stored.last_place.clone();
             next.source_root = stored.source_root;
         }
         if no_folder || no_track_in_the_saved_folder {
             next.position_secs = stored.position_secs;
             next.position_written_at_nanos = stored.position_written_at_nanos;
+            next.visited_since_the_place = stored.visited_since_the_place;
         } else if self.queue.current_path().is_none() {
             // Another folder than the stored one, and no track of it: the stored name, position and time belong to
             // the folder that was left. Kept, they would pass for a newer place than the one this folder records.
@@ -531,7 +516,7 @@ impl Controller {
             next.position_secs = 0.0;
             next.position_written_at_nanos = None;
         }
-        return next
+        return next;
     }
 }
 

@@ -24,18 +24,10 @@
 //! where the system shows none,
 //! the row mark is the only sign.
 
-/// Imports the path type that names an unplayable file.
-use std::path::PathBuf;
-/// Imports the receiving end of the channel through which the worker takes its inputs.
-use std::sync::mpsc::Receiver;
-/// Imports the shared ownership type that lets every clone of the notifier reach one worker.
-use std::sync::Arc;
-/// Imports the notifier's own thread.
-use monochromatic_desktop_notification::notifier_thread::NotifierThread;
-/// Imports the line to the notification server.
-use monochromatic_desktop_notification::Poster;
 /// Imports the reason a notification could not be had.
 use monochromatic_desktop_notification::NotificationError;
+/// Imports the line to the notification server.
+use monochromatic_desktop_notification::Poster;
 /// Imports the notification that the crate posts and the words for how it is shown.
 use monochromatic_desktop_notification::notice::{
     AfterPress,
@@ -44,6 +36,14 @@ use monochromatic_desktop_notification::notice::{
     Sound,
     Urgency,
 };
+/// Imports the notifier's own thread.
+use monochromatic_desktop_notification::notifier_thread::NotifierThread;
+/// Imports the path type that names an unplayable file.
+use std::path::PathBuf;
+/// Imports the shared ownership type that lets every clone of the notifier reach one worker.
+use std::sync::Arc;
+/// Imports the receiving end of the channel through which the worker takes its inputs.
+use std::sync::mpsc::Receiver;
 /// Imports the D-Bus session connection that the notification travels over.
 #[cfg(target_os = "linux")]
 use zbus::Connection;
@@ -82,7 +82,9 @@ impl UnplayableConfig {
         return UnplayableConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
+            connect: Box::new(
+                monochromatic_desktop_notification::linux::dbus_step_bound::connect_session,
+            ),
         };
     }
 }
@@ -95,8 +97,9 @@ impl UnplayableConfig {
 enum Input {
     /// Tell the user about these files.
     Report(
-        /// The files that could not be played.
-        Vec<PathBuf>,
+        /// The files that could not be played,
+        /// shared with the update the engine sent.
+        std::sync::Arc<Vec<PathBuf>>,
     ),
     /// Successful measurements clear saved as well as in-memory failures.
     Recovered(
@@ -162,12 +165,23 @@ impl UnplayableNotifier {
     /// they become one notification unless all were told.
     /// Why:
     /// this is called on the engine thread for every report,
-    /// so it only copies the paths and posts a message.
+    /// so it copies the paths and posts a message.
     pub fn report(
         &self,
         paths: &[PathBuf],
     ) {
-        self.thread.send(Input::Report(paths.to_vec()));
+        // A copy on the engine's thread is work that grows with the list; a test counts it.
+        crate::walked::note(paths.len());
+        self.report_shared(std::sync::Arc::new(paths.to_vec()));
+    }
+
+    /// Take a list the update already shares,
+    /// adding no copy on the engine's thread.
+    fn report_shared(
+        &self,
+        paths: std::sync::Arc<Vec<PathBuf>>,
+    ) {
+        self.thread.send(Input::Report(paths));
     }
 
     /// What:
@@ -192,7 +206,9 @@ impl UnplayableNotifier {
         update: &crate::command::Update,
     ) {
         match update {
-            crate::command::Update::Unplayable(paths) => self.report(paths),
+            crate::command::Update::Unplayable(paths) => {
+                self.report_shared(std::sync::Arc::clone(paths))
+            }
             crate::command::Update::Measures(measures) => self.measured(measures),
             // `_` is every other kind, which says nothing about a file that cannot be played.
             _ => {}
@@ -201,7 +217,10 @@ impl UnplayableNotifier {
 
     /// A real peak proves that a track decoded.
     /// A duration alone is available even for a broken file.
-    pub fn measured(&self, measures: &[(PathBuf, crate::track_measure::TrackMeasure)]) {
+    pub fn measured(
+        &self,
+        measures: &[(PathBuf, crate::track_measure::TrackMeasure)],
+    ) {
         let mut recovered = Vec::new();
         for (path, measure) in measures {
             if measure.peak_dbtp.is_some() {
@@ -244,7 +263,7 @@ impl Worker {
         self.ledger = Ledger::restore();
         loop {
             match receiver.recv() {
-                Ok(Input::Report(paths)) => self.handle(&paths),
+                Ok(Input::Report(paths)) => self.handle(paths.as_slice()),
                 Ok(Input::Recovered(paths)) => self.ledger.recovered(&paths),
                 Ok(Input::Stop) | Err(_) => break,
             }

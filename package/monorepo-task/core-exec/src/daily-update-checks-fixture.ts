@@ -1,15 +1,12 @@
 /**
- Test fixture for the daily update's package checks: a repository in memory, scripted package checks that answer
- differently before and after the update, and a recording stand-in for `gh`.
+ Test fixture for the daily update: a repository in memory, a recording stand-in for `gh` that answers GitHub's push
+ runs and issues, and no way to run a package's check.
 
  Nothing here touches the network, git, the desktop or the real `gh`.
 
  @module
  */
 
-import type {
-  ScriptedPass,
-} from './daily-update-checks-fixture-script.ts';
 import type {
   Fixture as FixtureShape,
   FixtureCommit as FixtureCommitShape,
@@ -23,7 +20,7 @@ import {
   FIXTURE_REPOSITORY,
 } from './daily-update-checks-fixture-constants.ts';
 import {
-  packageCheckEffects,
+  githubEffects,
   snapshotOfTracked,
   updateEffects,
 } from './daily-update-checks-fixture-effects.ts';
@@ -34,9 +31,8 @@ export {
   FIXTURE_REPOSITORY,
   FIXTURE_WALL_NOW,
 } from './daily-update-checks-fixture-constants.ts';
-export type { ScriptedCheck, } from './daily-update-checks-fixture-script.ts';
-export type { ScriptedCheckRun, } from './daily-update-checks-fixture-script.ts';
-export type { ScriptedPass, } from './daily-update-checks-fixture-script.ts';
+export { NOT_SCRIPTED_ANSWER, } from './daily-update-checks-fixture-types.ts';
+export type { FixtureRun, } from './daily-update-checks-fixture-types.ts';
 
 /**
  A commit made by the fixture, with the paths it holds; defined in `daily-update-checks-fixture-types.ts`.
@@ -64,11 +60,6 @@ export type FixtureOptions = FixtureOptionsShape;
 export type Fixture = FixtureShape;
 
 /**
- A pass that succeeds.
- */
-export const PASSES: ScriptedPass = { exitCode: 0, };
-
-/**
  Builds the empty world: tracked files, the global lock and the first commit.
 
  @param options - the fixture options
@@ -77,7 +68,7 @@ export const PASSES: ScriptedPass = { exitCode: 0, };
 
  @example
  ```ts
- const world = emptyWorld({ tracked: {}, checks: {}, },);
+ const world = emptyWorld({ tracked: {}, },);
  ```
  */
 export function emptyWorld(options: FixtureOptions,): FixtureWorld {
@@ -95,11 +86,14 @@ export function emptyWorld(options: FixtureOptions,): FixtureWorld {
       },),),
     commits: [],
     notifications: [],
-    checksRun: [],
     ghCalls: [],
+    apiCalls: [],
     pending: options.pending ?? [],
-    maximumInFlight: 0,
+    checkState: options.checkState ?? { kind: 'missing', },
     history: new Map(),
+    head: options.earlierCommits
+      ?.at(-1,)
+      ?? 'c0',
   };
   world.files
     .set(
@@ -111,27 +105,36 @@ export function emptyWorld(options: FixtureOptions,): FixtureWorld {
     FIXTURE_GLOBAL_PLAN,
     '{"tools":{}}',
     );
-  world.history
-    .set(
+  /**
+   The commits that are in history before the run, oldest first.
+   */
+  const earlier = [
     'c0',
-    snapshotOfTracked({
-      world,
-      trackedPaths: Object.keys(options.tracked,),
-    },),
-    );
+    ...options.earlierCommits ?? [],
+  ];
+  for (const commit of earlier) {
+    world.history
+      .set(
+      commit,
+      snapshotOfTracked({
+        world,
+        trackedPaths: Object.keys(options.tracked,),
+      },),
+      );
+  }
   return world;
 }
 
 /**
  Builds the world and both effect sets over it.
 
- @param options - tracked files, scripted checks, edits and `gh` answers
+ @param options - tracked files, edits, push runs and `gh` answers
 
- @returns the effects of the update, the effects of the checks, and the world they act on
+ @returns the effects of the update, those of the report, and the world they act on
 
  @example
  ```ts
- const { effects, checkEffects, world, } = fixture({ tracked: {}, checks: {}, },);
+ const { effects, checkEffects, world, } = fixture({ tracked: {}, },);
  ```
  */
 export function fixture(options: FixtureOptions,): Fixture {
@@ -139,23 +142,14 @@ export function fixture(options: FixtureOptions,): Fixture {
    The world the effects act on.
    */
   const world = emptyWorld(options,);
-  /**
-   Whether any update command has run, which is what separates the passes, and the commit the repository is at.
-   */
-  const state = {
-    updated: false,
-    head: 'c0',
-  };
   return {
     effects: updateEffects({
       options,
       world,
-      state,
     },),
-    checkEffects: packageCheckEffects({
+    checkEffects: githubEffects({
       options,
       world,
-      state,
     },),
     world,
   };

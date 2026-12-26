@@ -47,6 +47,9 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 };
 /// The wait for the commit service's own hold on the index.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::waiting_for_the_services_hold::wait_for_service_hold_here;
+/// The removal of a lock nothing holds,
+/// before the command waits for it or Git refuses it.
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_dead_lock_before_a_command_begins::remove_a_dead_lock_in_the_way;
 /// The wait for any program's hold on the index lock,
 /// before a merge that native Git runs.
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_here;
@@ -272,6 +275,9 @@ pub(crate) fn run_coordinated_forward(
     // The commit service holds the index while it lands a commit, which ends by itself: the command waits for it, naming
     //  it, before Git starts. A lock that is not the service's is a foreign program's and keeps the behavior of native Git.
     wait_for_service_hold_here(location.real_index_path.as_path(), name.as_str());
+    // What: An empty lock that nothing holds is removed here, on the proof a landing commit asks.
+    // Why:  A merge would save itself behind it and Git would refuse every other writer, until somebody committed.
+    remove_a_dead_lock_in_the_way(location.real_index_path.as_path(), &mut std::io::stderr());
     // A merge that native Git would refuse only because the index holds staged changes is completed in isolation.
     if forward.command.word() == b"merge" && !isolate {
         // Native Git never waits for the index lock; the fast-forward it is handed waits for the holder first.

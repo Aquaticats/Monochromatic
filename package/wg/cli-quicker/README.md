@@ -185,12 +185,17 @@ for source trace and verification.
 `MTU`,
 `Table`,
 and lifecycle hooks.
-It forwards WireGuard-native interface and peer lines to `wg addconf` through a private temporary file.
-This keeps existing expanded `AllowedIPs` lines usable without Bash's superlinear trimming path.
-The temporary file lives under `node_modules/.monochromatic/wg-quicker` when the working directory is inside a project,
-and otherwise under `$XDG_CACHE_HOME/monochromatic-dev/wg-quicker`,
-falling back to `~/.cache/monochromatic-dev/wg-quicker` when `XDG_CACHE_HOME` is unset,
-empty or not an absolute path.
+It forwards WireGuard-native interface and peer lines to `wg addconf` through a real anonymous pipe on standard input,
+the shell pipeline `cat | wg addconf <interface> /dev/stdin`,
+and stops with the name of the program when `cat` or `wg` is missing.
+This keeps existing expanded `AllowedIPs` lines usable without Bash's superlinear trimming path,
+and keeps the private key off every disk path and every command line.
+A Node child pipe is a socket pair,
+which `wg` cannot open as a path;
+the shell pipeline creates a real pipe owned by root,
+which Ubuntu's AppArmor profile for `wg` lets `wg` open without granting `dac_read_search`.
+That profile allows `wg` to read only `/etc/wireguard/{,**}` by path;
+see [Ubuntu's `wg` AppArmor profile refusing the config pipe](../../../doc/troubleshooting/ubuntu-wg-apparmor-profile-denies-a-pipe.md).
 
 ## Automatic routing
 
@@ -1327,8 +1332,8 @@ A program that cannot be started fails its step with a `CommandSpawnError` that 
 for example a host without `wg`:
 
 ```text
-Command could not be started: wg addconf /tmp/wg-quicker-XXXX/addconf.conf
-spawn wg ENOENT
+Command could not be started: wg addconf wg0 /dev/stdin
+sh: 1: wg: not found
 wg is WireGuard's userspace tool, which wg-quicker runs to configure and inspect the interface; install wireguard-tools and run the command again.
 ```
 
@@ -1522,6 +1527,10 @@ and a test fails if one appears in either wg package.
    `release-assets.githubusercontent.com`,
    `index.crates.io` and `static.crates.io`.
    A test scans those sources and fails when a host appears there that the list lacks.
+   `s3.amazonaws.com` is on the list for one AWS tool,
+   and anybody's storage is read under that name,
+   so whatever else loads files from there leaves the tunnel too
+   ([why it is on the list](../../../doc/decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md)).
 4. The model provider hosts of Pi:
    Traffic to the hosts in `src/provider-hosts.data.ts` bypasses the tunnel for every program,
    browsers included,

@@ -65,6 +65,53 @@ is for tests that start a server:
 keeps reading afterwards,
 and fails with everything printed when the server ends first.
 
+## A web page's first answer against an empty page
+
+`@monochromatic-dev/test-harness-core/ts/time-against-control-of-a-built-page.ts`
+is the Node-only helper every web page's speed test uses in a Playwright `*.browser.test.ts` run by the browser job.
+`expectBuiltPageWithinTimesOfAnEmptyOne` launches one headless Chromium with `browserType.launchServer`,
+loads the page from its built `file://` URL or from the package's own loopback `http://` server until it has drawn,
+calls `answerFirstUse` to fill the first input and wait until the right answer is shown,
+and times the turn in Chromium's `Performance.getMetrics` `TaskDuration`,
+the page main thread's processor time the browser reports.
+It takes turns with an empty HTML page in the same browser,
+compares them through `expectWithinTimesOfControl`,
+and fails when the page takes more than `mostTimes` times the empty page.
+For a built page the empty page is a local `file://` page in a temporary folder;
+for a served page it is served by a loopback HTTP server the helper starts on a free port and closes when the scope ends,
+so the control pays for the same way of loading.
+A page that reads a fixed remote address names it in `servedFolders`,
+a list of `urlPrefix`,
+`folder` and `contentType` entries,
+so its requests under those prefixes are answered from disk with no request on the network.
+A served request whose path would leave its folder is answered with a forbidden status and one whose file is missing
+with a not-found status.
+A file page may request its built folder and a served page its own loopback origin,
+beside the inline `data:` and `blob:` URLs a self-contained page carries:
+everything else is blocked and fails the test with its URL.
+A served page's URL must name a loopback host,
+and the helper's own empty page server listens only on loopback.
+
+A test file that uses it needs no browser fixture and skips the other browser projects itself,
+because `Performance.getMetrics` comes from Chromium's CDP.
+Its own test passes `chromium` from `@playwright/test`,
+the built page's file URL or served page's loopback URL,
+and `answerFirstUse`,
+which waits for the page's own right answer and asserts it.
+The module path contains `time-against-control`,
+the shared helper module part the package test kinds check recognizes as a speed test.
+A page's test sets `mostTimes` to one and a half times the highest ratio of five measurements of unchanged code,
+with the spread and the machine recorded beside the constant.
+
+`@monochromatic-dev/test-harness-core/ts/done-search-page-speed-support.ts`
+is the one fixture the two Done packages' search page speed tests read.
+It starts the package's own server on a free loopback port with a throwaway home and a disposable SQLite database,
+seeds made-up tasks through the create endpoint,
+and types the first search query until the made-up task's card is shown,
+then reports the answer it saw.
+It lives here because both Done packages resolve this package's `/ts/*` source subpath,
+while neither package's TypeScript project includes the other package's folder.
+
 ## Scratch root and temporary directories
 
 `@monochromatic-dev/test-harness-core/scratch-root` is the Node-only subpath
@@ -96,6 +143,47 @@ while the shipped helper may place a tool's scratch under the nearest project
 `node_modules/.monochromatic`.
 The shipped helper cannot depend on the test harness,
 and this published harness cannot depend on the private scratch-parent package.
+
+## Files Git lists
+
+`listFilesWithGit` of `@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts`
+(built as `./list-files-with-git`) answers which files a repository holds,
+so that a test does not walk folders to find them:
+a walk below `package/` lists every source folder there,
+every build output it is not told to leave out,
+and every installed dependency when it is told nothing.
+
+```ts
+// consumer.unit.test.ts
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+
+const buildFiles = await listFilesWithGit({
+  repositoryRoot: '/repo',
+  filesAskedFor: 'tracked',
+  pathspecs: [':(glob)package/**/BUILD',],
+},);
+```
+
+Each call says which files it asks for,
+since that changes what a test sees:
+
+- `'tracked'`:
+  what Git holds.
+  A file written and not yet added is not there.
+  Git reads its index and lists no folder.
+- `'tracked-and-new'`:
+  also new files that no ignore rule covers,
+  for what must count before it is added,
+  such as a test file that has to run.
+  Git lists every folder it does not ignore under the fixed beginning of the pathspecs,
+  which below `package/` is thousands of folders.
+
+Neither holds an ignored file,
+a file deleted from the working folder,
+or one a sparse checkout left out.
+Where every file sought is at one depth,
+such as `package/*/*/package.json`,
+a glob of that depth lists fewer folders than asking Git for new files.
 
 ## Process state overrides
 
@@ -163,14 +251,24 @@ for a comparison with a control run.
 `readingEachFileOnce` is the bound of a job that reads each file it needs once,
 whole,
 taken from the files on the drive after the run.
+`allowedToStartAScript` is what starting a script by its first line takes of the script on the system at hand,
+from a control that does nothing:
+the `env` of Ubuntu 26.04 opens a script before the program it names does.
 A test that cannot import this package,
 as the test of a Rust crate cannot,
 runs `src/count-disk-work-for-a-test-in-another-language.ts` with Node from its source,
 which counts and judges by the same code.
+A program that stands in front of another also starts that one and looks at more than its inputs:
+`--starts <file name>` allows one program of that name to be started,
+and requires it,
+and `--allow <json>` allows more of a named kind of work for a path or for a folder and all below it.
 
 The bound comes from the input the test gave the program
 (a file read once costs one open and no more bytes than it holds),
 never from a number typed in.
+What a program in front of another does beyond that,
+its test states one thing at a time,
+each with its reason.
 
 It needs Linux and `strace`,
 and fails when it cannot count:

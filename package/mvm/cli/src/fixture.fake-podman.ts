@@ -54,6 +54,14 @@ type FakeState = {
    Machine-traces removal script of each build, in build order.
    */
   builtTraces?: string[];
+  /**
+   Recipe script of each build, in build order.
+   */
+  builtRecipes?: string[];
+  /**
+   Compiler command lines each build's recipe asked for, in build order.
+   */
+  compilerInvocations?: number[];
 };
 
 //endregion Shapes
@@ -357,6 +365,74 @@ async function buildOf({
   state.builtTraces = [
     ...(state.builtTraces ?? []),
     traces,
+  ];
+  /**
+   Recipe script standing in the build folder.
+   */
+  const recipe = await readFile(
+    join(
+      args.at(-1) ?? '',
+      'mvm-dev-tools-recipe.sh',
+    ),
+    'utf8',
+  );
+  state.builtRecipes = [
+    ...(state.builtRecipes ?? []),
+    recipe,
+  ];
+  /**
+   Words that name a compiler or build tool when a line asks for one.
+   */
+  const compilerWords = [
+    'make',
+    'gcc',
+    'cc',
+    'clang',
+    'rustc',
+    'cargo',
+    'cmake',
+    'ninja',
+  ];
+  /**
+   Recipe lines that invoke a compiler or build tool.
+   */
+  const compilerLines = recipe.split('\n',)
+    .filter(function compiles(line,) {
+      /**
+       Line without its leading indentation.
+       */
+      const trimmed = line.trim();
+      // A line that compares the installed packages with what the image says it holds names compilers and starts none.
+      if (trimmed.startsWith('for package ',)
+        || trimmed.startsWith('if ! { dev_tools_has ',)
+        || trimmed.startsWith('printf ',)
+        || trimmed.startsWith('echo ',))
+        return false;
+      /**
+       Line with parentheses as spaces so a word boundary is a plain space.
+       */
+      const withoutOpen = line.replaceAll(
+        '(',
+        ' ',
+      );
+      /**
+       Line with closing parentheses as spaces too.
+       */
+      const withoutClose = withoutOpen.replaceAll(
+        ')',
+        ' ',
+      );
+      /**
+       Line with spaces on both ends for plain word boundary checks.
+       */
+      const padded = ` ${withoutClose} `;
+      return compilerWords.some(function namesWord(word,) {
+        return padded.includes(` ${word} `,);
+      },) || line.includes('./configure',);
+    },);
+  state.compilerInvocations = [
+    ...(state.compilerInvocations ?? []),
+    compilerLines.length,
   ];
   if ((state.refusedBuildsOf ?? []).some(function refuses(name,) {
     return reference.startsWith(`${name}:`,);

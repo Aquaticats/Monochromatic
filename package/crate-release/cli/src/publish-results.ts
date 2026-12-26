@@ -26,7 +26,7 @@ import {
 
  @param sha - lower-case commit hash or prefix of it
 
- @returns true when the entry has a numeric `databaseId` and a `headSha` that starts with `sha`
+ @returns true when the entry has a numeric `databaseId` and a `head_sha` that starts with `sha`
 
  @example
  ```ts
@@ -41,16 +41,16 @@ function isRunOfCommit({
   readonly sha: string;
 }): boolean {
   return isRecord(run)
-    && ((typeof run.headSha) === 'string')
-    && ((typeof run.databaseId) === 'number')
-    && (run.headSha as string).toLowerCase()
+    && ((typeof run.head_sha) === 'string')
+    && ((typeof run.id) === 'number')
+    && (run.head_sha as string).toLowerCase()
       .startsWith(sha);
 }
 
 /**
  Pick the workflow run that was built from a commit.
 
- @param listing - JSON text printed by `gh run list --json databaseId,headSha`, newest run first
+ @param listing - JSON text of `repos/<repository>/actions/workflows/<workflow>/runs`, newest run first
 
  @param sha - lower-case commit hash or prefix of it
 
@@ -59,7 +59,7 @@ function isRunOfCommit({
 
  @example
  ```ts
- selectRunId({ listing: '[{"databaseId":7,"headSha":"abc"}]', sha: 'abc' });
+ selectRunId({ listing: '{"workflow_runs":[{"id":7,"head_sha":"abc"}]}', sha: 'abc' });
  ```
  */
 export function selectRunId({
@@ -75,19 +75,25 @@ export function selectRunId({
   const runs = parseJson(listing);
   if (!runs.found)
     return runs;
-  if (!Array.isArray(runs.value))
-    return missingValue('The run listing is not a list.');
+  if ((!isRecord(runs.value)) || (!Array.isArray(runs.value
+    .workflow_runs)))
+    return missingValue('The answer holds no list of runs.');
+  /**
+   Every listed run, read or not.
+   */
+  const listed = runs.value
+    .workflow_runs as readonly unknown[];
   /**
    The first run of the commit, when the listing holds one.
    */
-  const run: unknown = (runs.value as readonly unknown[]).find(function isWanted(entry) {
+  const run: unknown = listed.find(function isWanted(entry) {
     return isRunOfCommit({
       run: entry,
       sha
     });
   });
   return isRecord(run)
-    ? foundValue(String(run.databaseId))
+    ? foundValue(String(run.id))
     : missingValue(`No listed run was built from ${sha}.`);
 }
 
@@ -431,7 +437,7 @@ function problemsOfRun({
 
  @param release - asset names the release holds, or a miss that carries the `gh` error when the release could not be read
 
- @param shipsReleaseArchives - false for a library crate, which has no GitHub release to check archives in
+ @param shipsReleaseArchives - false for a crate whose registry entry names no GitHub release
 
  @returns the lines to print and whether everything is in place
 
@@ -520,7 +526,7 @@ export function formatPublishResult({
       cratesIoLine,
       shipsReleaseArchives
         ? `release ${tag} assets: ${assetText}`
-        : `release ${tag}: none, a library crate has no GitHub release`,
+        : `release ${tag}: none, the registry names no GitHub release for the crate`,
       problems.length === 0 ? `PUBLISHED ${tag}` : `PUBLISH CHECK FAILED: ${problems.join('; ')}`,
     ],
     ok: problems.length === 0,

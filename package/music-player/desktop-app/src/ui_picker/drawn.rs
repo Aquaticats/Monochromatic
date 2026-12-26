@@ -74,7 +74,7 @@ fn lines(
     line_width: f32,
     heading_height: f32,
 ) -> (Arc<PickerData>, Arc<Flow>) {
-        let mut drawn = drawn_cell().borrow_mut();
+    let mut drawn = drawn_cell().borrow_mut();
     if let Some(held) = &drawn.flow
         && held.line_width == line_width
         && held.heading_height == heading_height
@@ -93,7 +93,7 @@ pub(crate) fn hold(
     data: Arc<PickerData>,
     flow: Option<Arc<Flow>>,
 ) -> (Arc<PickerData>, Option<Arc<Flow>>) {
-        let mut drawn = drawn_cell().borrow_mut();
+    let mut drawn = drawn_cell().borrow_mut();
     let old_data = std::mem::replace(&mut drawn.data, data);
     let old_flow = std::mem::replace(&mut drawn.flow, flow);
     return (old_data, old_flow);
@@ -102,7 +102,7 @@ pub(crate) fn hold(
 /// The width and heading height the pane last asked at,
 /// for breaking the next list's lines ahead.
 pub(crate) fn last_asked() -> Option<(f32, f32)> {
-        let drawn = drawn_cell().borrow();
+    let drawn = drawn_cell().borrow();
     let flow: &Arc<Flow> = drawn.flow.as_ref()?;
     return Some((flow.line_width, flow.heading_height));
 }
@@ -125,7 +125,11 @@ fn built_rows(
     scroll: f32,
     view: f32,
 ) -> std::ops::Range<usize> {
-    return flow.rows_between(scroll - NAME_HEIGHT, scroll + view + NAME_HEIGHT, data.rows.len());
+    return flow.rows_between(
+        scroll - NAME_HEIGHT,
+        scroll + view + NAME_HEIGHT,
+        data.rows.len(),
+    );
 }
 
 /// How many rows the pane builds.
@@ -150,7 +154,8 @@ fn built(
     _generation: i32,
 ) -> FolderName {
     let (data, flow) = lines(line_width, heading_height);
-    let row: usize = built_rows(&data, &flow, scroll, view).start + usize::try_from(slot).unwrap_or(0);
+    let row: usize =
+        built_rows(&data, &flow, scroll, view).start + usize::try_from(slot).unwrap_or(0);
     let Some(name) = data.rows.get(row) else {
         return FolderName::default();
     };
@@ -163,7 +168,7 @@ fn built(
         y: place.y,
         width: place.width,
         height: place.height,
-                place: place_of(&data, row),
+        place: place_of(&data, row),
     };
 }
 
@@ -197,7 +202,7 @@ fn name_top(
     _generation: i32,
 ) -> f32 {
     let (data, flow) = lines(line_width, heading_height);
-        let Some(row) = row_of_name(&data, &name) else {
+    let Some(row) = row_of_name(&data, &name) else {
         return -1.0;
     };
     return flow.place(rows_of(&data), row).y;
@@ -222,7 +227,7 @@ fn heading_top(
 /// How many folder names the list has,
 /// which a screen reader is told beside each name's place.
 fn name_count(_generation: i32) -> i32 {
-        return i32::try_from(drawn_cell().borrow().data.name_count()).unwrap_or(i32::MAX);
+    return i32::try_from(drawn_cell().borrow().data.name_count()).unwrap_or(i32::MAX);
 }
 
 /// Installs the callbacks on the window's `PickerLayout` once,

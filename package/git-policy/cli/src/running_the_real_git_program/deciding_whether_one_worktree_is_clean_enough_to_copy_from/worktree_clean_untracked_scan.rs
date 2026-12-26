@@ -43,15 +43,13 @@ use std::path::Path;
 ///  The words of the run that lists the untracked files no ignore rule covers.
 /// Why:
 ///   Both faces of the scan start the same child,
-/// so the words of a failure and the answer are the same for both,
-///  and the route's preflight reads the same names to decline a source whose
-/// copy its clean cannot empty (`add_source_the_restore_cannot_prove.rs`).
+/// so the words of a failure and the answer are the same for both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const UNTRACKED_LISTING_WORDS = ['ls-files', '--others', '--exclude-standard', '--directory', '--no-empty-directory', '-z']
 /// ```
-pub(crate) const UNTRACKED_LISTING_WORDS: &[&str] = &[
+const UNTRACKED_LISTING_WORDS: &[&str] = &[
     "ls-files",
     "--others",
     "--exclude-standard",

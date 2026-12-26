@@ -311,7 +311,7 @@ async function callsOf({
 
 await describe({
   name: 'Google Cloud IAP router and NAT pair',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'makes the pair in a region lacking one with the standing pair\'s settings, and a later run finds it',
@@ -546,7 +546,12 @@ await describe({
             ],
             project: 'blue-example-project',
             routers: [standingRouter(),],
-            sshExitCode: 125,
+            sshContainsReplies: [{
+              contains: 'mvm-run-commit-setup-phase',
+              exit_code: 125,
+              stderr: '',
+              stdout: '',
+            },],
             zones: [
               { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
             ],

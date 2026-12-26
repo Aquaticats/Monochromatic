@@ -17,6 +17,17 @@ use crate::command::Update;
 
 /// Imports the controller whose command handling this module extends.
 use crate::controller::Controller;
+/// Import the saved session record.
+/// What:
+///     `Session` holds the running player's saved Auto-play on select setting and playback mode.
+/// Why:
+///     The engine reads them on its own thread for songs a later start handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Session } from './session.ts';
+/// ```
+use crate::session::Session;
 
 /// What:
 ///      `impl Controller { ... }`.
@@ -104,6 +115,8 @@ impl Controller {
                 // A chosen folder is saved at once (controller_chosen_folder.rs).
                 // The old folder gets its place before the session names the new one.
                 self.leave_the_folder();
+                // A folder chosen in the window ends a visit: it is the chosen one from here on.
+                self.music_folder_start.away_from_the_chosen_folder = false;
                 self.keep_a_chosen_folder(&root);
                 if !self.start_open_root_with_cache(&root, select.clone(), play) {
                     self.open_root_plain(root, select, play);
@@ -129,7 +142,17 @@ impl Controller {
             // case "play": this.setPlaying(true); break;
             // ```
             Command::Play => {
-                self.start_playing();
+                // What:     A paused deck starts; a press on a playing deck changes no playback state.
+                // Why:      An activation while already playing leaves the music on its track and asks for a lost output.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!this.playing) this.startPlaying();
+                // this.answerPlayWithoutSoundOutput();
+                // ```
+                if !self.audio.is_playing() {
+                    self.start_playing();
+                }
                 self.answer_play_without_sound_output();
             }
             // What:     `Command::Pause => self.set_playing(false)`. Explicit pause.
@@ -236,31 +259,6 @@ impl Controller {
             // case "seek": this.seek(command.secs); break;
             // ```
             Command::Seek(secs) => self.seek(secs),
-            // What:     `Command::SetVolume(v) => { ... }`. Update the gain and mirror it.
-            // Why:      Volume slider.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "setVolume": { this.volume = command.volume; this.emit({ kind: "volume", v: command.volume }); break; }
-            // ```
-            Command::SetVolume(v) => {
-                // What:     `self.volume = v;`. Store the new gain.
-                // Why:      Applied to subsequently decoded samples.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.volume = v;
-                // ```
-                self.volume = v;
-                // What:     `self.emit(Update::Volume(v));`. Mirror to the UI.
-                // Why:      Keep the slider in sync.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "volume", v });
-                // ```
-                self.emit(Update::Volume(v));
-            }
             // What:     `Command::SetPlaybackMode(mode) => { ... }`. Set the playback mode.
             // Why:      The four-state mode control: Repeat, InOrder, ShufflePage and ShuffleAll.
             //
@@ -286,22 +284,21 @@ impl Controller {
             Command::SetVisibleTracks(indices) => {
                 self.lookup_visible_tracks(&indices);
             }
-            // What:     `Command::Restore { root, selected, position, volume, playback_mode }`.
+            // What:     `Command::Restore { root, selected, position, playback_mode }`.
             //           Reinstate a saved session, loading the selected track PAUSED at the saved
             //           position, with the walk and keystore running on worker threads.
             // Why:      Resume where the user left off without waiting for a whole large walk.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case "restore": { const { root, selected, position, volume, playbackMode } = command; this.startRestore(root, selected, position, volume, playbackMode); break; }
+            // case "restore": { const { root, selected, position, playbackMode } = command; this.startRestore(root, selected, position, playbackMode); break; }
             // ```
             Command::Restore {
                 root,
                 selected,
                 position,
-                volume,
                 playback_mode,
-            } => self.start_restore(root, selected, position, volume, playback_mode),
+            } => self.start_restore(root, selected, position, playback_mode),
             // What:     `Command::Rescan => self.rescan_everything()`. Walk the Source Root again and refresh every track.
             // Why:      The watcher sends it after lost events and after a registration; see `controller_refresh.rs`.
             //
@@ -331,36 +328,53 @@ impl Controller {
             // Why:      The settings apply at once; the folder is restored when the looking thread finds it.
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.takeSavedSettings(volume, mode); this.restoreWhenThere(root, selected, position);
+            // this.takeSavedMode(mode); this.restoreWhenThere(root, position);
             // ```
             Command::RestoreWhenThere {
                 root,
-                selected,
                 position,
-                volume,
                 playback_mode,
             } => {
-                self.take_saved_settings(volume, playback_mode);
-                self.restore_when_there(root, selected, position);
+                self.take_saved_mode(playback_mode);
+                self.restore_when_there(root, position);
             }
             // The same for a player that never had a folder.
             Command::RestoreDefault {
                 find,
-                volume,
                 playback_mode,
             } => {
-                self.take_saved_settings(volume, playback_mode);
+                self.take_saved_mode(playback_mode);
                 self.restore_default_folder(find);
             }
             // The command line's path is told apart on the looking thread.
-            Command::OpenPath {
-                path,
-                play,
-                volume,
+            Command::OpenNamed {
+                paths,
+                start_playing,
+                auto_play,
                 playback_mode,
             } => {
-                self.take_saved_settings(volume, playback_mode);
-                self.open_path(path, play);
+                self.take_saved_mode(playback_mode);
+                self.open_named(paths, start_playing, auto_play);
+            }
+            // What:     `Command::OpenNamedWithSavedSettings { paths, start_playing }` reads the session on the engine thread.
+            // Why:      On macOS the open callback that sends this runs on the window's thread;
+            //           reading the session file there would put file I/O on it.
+            //           The later start's `--start-playing` reaches the visit.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case "openNamedWithSavedSettings": {
+            //   const session = Session.load();
+            //   this.takeSavedMode(session.playbackMode);
+            //   this.openNamed(paths, startPlaying, session.autoPlayOnSelect);
+            // }
+            // ```
+            Command::OpenNamedWithSavedSettings {
+                paths,
+                start_playing,
+            } => {
+                let session: Session = Session::load();
+                self.take_saved_mode(session.playback_mode);
+                self.open_named(paths, start_playing, session.auto_play_on_select);
             }
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}

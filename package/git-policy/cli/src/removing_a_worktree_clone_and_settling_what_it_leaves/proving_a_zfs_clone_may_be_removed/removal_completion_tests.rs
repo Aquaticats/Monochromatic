@@ -1867,7 +1867,7 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
     let refuse = || {
         checked.set(true);
         assert!(matches!(
-            super::take_the_removals_claim(at.common_dir, at.slot),
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim(at.common_dir, at.slot),
             Err(RemovalStop::TheSlotIsClaimed { .. })
         ));
         return Err(String::from("an ignored file appeared"));
@@ -1875,7 +1875,7 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
     let stop = super::complete_after_check(&input, &refuse).expect_err("the edit keeps the clone");
     assert!(checked.get());
     assert_eq!(stop.message(), "an ignored file appeared");
-    let _next = super::take_the_removals_claim(at.common_dir, at.slot)
+    let _next = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim(at.common_dir, at.slot)
         .expect("the next command can own the slot after a refusal");
     assert!(fixture.registration.is_dir());
     assert!(device.sent.borrow().is_empty() && head.sent.borrow().is_empty());

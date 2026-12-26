@@ -17,6 +17,7 @@ import {
   type GcloudFamilyQuotaPass,
 } from './family-quota-pass.ts';
 import {
+  gcloudFailureText,
   isQuotaExceededRefusal,
   isUnknownPlaceOrTypeRefusal,
   isZoneCapacityRefusal,
@@ -28,8 +29,7 @@ import type {
   GcloudRunCommitCandidate,
   GcloudRunCommitOptionAnswer,
 } from './run-commit-machine-option-types.ts';
-import type {
-  GcloudLog, } from './machine-presence.ts';
+import type { GcloudLog, } from './machine-presence.ts';
 import {
   gcloudQuotaAcceptedLine,
   type GcloudQuotaWaitState,
@@ -43,10 +43,11 @@ import {
   runCommitInstanceArgs,
 } from './run-commit-machine-args.ts';
 import {
-  runCommitDiskLabels,
   runCommitMachineLabels,
 } from './run-commit-disk-owner.ts';
-import { createCandidateDisk, } from './run-commit-machine-disk.ts';
+import { requireTheMachineOfAnUnansweredCreate, } from './run-commit-machine-create-without-an-answer.ts';
+import { prepareGcloudRunCommitDisk, } from './run-commit-machine-option-disk.ts';
+import type { GcloudDisk, } from './types.ts';
 import {
   classifyCreateFailure,
   removeFailedAttempt,
@@ -61,6 +62,7 @@ import {
 import {
   NO_RUN_COMMIT_TEMPLATE_DISK,
 } from './run-commit-templates.ts';
+import { newWriteRequestId, } from './gcloud-https-write-requests.ts';
 import {
   runGcloud,
 } from './runner.ts';
@@ -81,6 +83,8 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @param familyQuota - pass state whose refusals decide the next option asked
 
+ @param listedDisks - every disk the zones held when this run started
+
  @param option - priced option this call tries
 
  @param quotaWait - quota wait state
@@ -99,7 +103,7 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @example
  ```ts
- const answer = await tryGcloudRunCommitOption({ abort, candidate, dropCandidate, familyQuota, option, quotaWait, request, rl, setup, state });
+ const answer = await tryGcloudRunCommitOption({ abort, candidate, dropCandidate, familyQuota, listedDisks, option, quotaWait, request, rl, setup, state });
  ```
  */
 export async function tryGcloudRunCommitOption({
@@ -107,6 +111,7 @@ export async function tryGcloudRunCommitOption({
   candidate,
   dropCandidate,
   familyQuota,
+  listedDisks,
   option,
   quotaWait,
   request,
@@ -118,6 +123,7 @@ export async function tryGcloudRunCommitOption({
   readonly candidate: GcloudRunCommitCandidate;
   readonly dropCandidate: () => Promise<void>;
   readonly familyQuota: GcloudFamilyQuotaPass;
+  readonly listedDisks: readonly GcloudDisk[];
   readonly option: GcloudCreateOption;
   readonly quotaWait: GcloudQuotaWaitState;
   readonly request: RunCommitCreateRequest;
@@ -139,52 +145,21 @@ export async function tryGcloudRunCommitOption({
   const diskName = usesKept ? setup.keptDisk
     .name : setup.templateDiskName;
   if (!usesKept) {
-    if (candidate.created && (candidate.zone
-      !== option.attempt
-        .zone)) {
-      await dropCandidate();
-    }
-    if (!candidate.created) {
-      candidate.asked = true;
-      /**
-       What had no room for the disk, or that it was made.
-       */
-      const disk = await createCandidateDisk({
-        attempt: option.attempt,
-        labels: runCommitDiskLabels({
-          hostMark: setup.hostMark,
-          runName: request.templateName,
-        },),
-        project: setup.project,
-        templateDiskName: setup.templateDiskName,
-      },);
-      if (disk !== 'made') {
-        /**
-         Zone or region the disk found no room in.
-         */
-        const place = (disk === 'no-room-in-region')
-          ? option.attempt
-            .region
-          : option.attempt
-            .zone;
-        state.refusals
-          .push(`${place}: no room for the boot disk`,);
-        rl.info(`${place} has no room for the boot disk; trying the next ${(disk === 'no-room-in-region')
-          ? 'region'
-          : 'zone'}`,);
-        return (state.interrupted === undefined)
-          ? {
-            kind: 'next-option',
-            noDiskRoomIn: place,
-          }
-          : { kind: 'interrupted', };
-      }
-      candidate.created = true;
-      candidate.zone = option.attempt
-        .zone;
-      if (state.interrupted !== undefined)
-        return { kind: 'interrupted', };
-    }
+    /**
+     Whether the disk stands, or what this option came to without one.
+     */
+    const disk = await prepareGcloudRunCommitDisk({
+      candidate,
+      dropCandidate,
+      listedDisks,
+      option,
+      request,
+      rl,
+      setup,
+      state,
+    },);
+    if (disk !== 'ready')
+      return disk;
   }
   /**
    Create line naming this option.
@@ -197,6 +172,34 @@ export async function tryGcloudRunCommitOption({
     model: option.model,
   },);
   rl.info(line,);
+  /**
+   Words of this option's create command, the same for each time it is asked.
+   */
+  const createArgs = [
+    'compute',
+    'instances',
+    'create',
+    setup.fullName,
+    ...runCommitInstanceArgs({
+      attempt: option.attempt,
+      deleteAfter: gcloudOneCommandDeleteAfter(),
+      diskName,
+      labels: runCommitMachineLabels({
+        hostMark: setup.hostMark,
+        name: request.name,
+        runName: request.templateName,
+      },),
+      model: option.model,
+      projectArgs: setup.project
+        .projectArgs,
+      publicKey: setup.publicKey,
+      route: setup.route,
+    },),
+  ];
+  /**
+   Request id of this create wish, kept for every retry of it.
+   */
+  const requestId = newWriteRequestId();
   for (;;) {
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
@@ -205,32 +208,27 @@ export async function tryGcloudRunCommitOption({
      */
     // oxlint-disable-next-line no-await-in-loop -- one create option at a time, so a quota refusal retries the same request
     const answer = await runGcloud({
-      args: [
-        'compute',
-        'instances',
-        'create',
-        setup.fullName,
-        ...runCommitInstanceArgs({
-          attempt: option.attempt,
-          deleteAfter: gcloudOneCommandDeleteAfter(),
-          diskName,
-          labels: runCommitMachineLabels({
-            hostMark: setup.hostMark,
-            name: request.name,
-            runName: request.templateName,
-          },),
-          model: option.model,
-          projectArgs: setup.project
-            .projectArgs,
-          publicKey: setup.publicKey,
-          route: setup.route,
-        },),
-      ],
+      args: createArgs,
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+      requestId,
       signal: abort.signal,
     },);
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
+    if (answer.timedOut || (answer.status === undefined)) {
+      // oxlint-disable-next-line no-await-in-loop -- one question after the one create that ended without an answer
+      await requireTheMachineOfAnUnansweredCreate({
+        answer,
+        name: request.name,
+        removeDisk: dropCandidate,
+        rl,
+        setup,
+      },);
+      return {
+        kind: 'made',
+        line,
+      };
+    }
     if ((!answer.timedOut) && (answer.status === 0)) {
       /**
        What reading the create answer found.

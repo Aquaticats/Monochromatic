@@ -489,20 +489,20 @@ fn shuffle_page_uses_displayed_page_and_keeps_current() {
 #[test]
 fn peek_next_natural_on_an_empty_queue_is_none() {
     let mut q = Queue::with_rng_seed(1);
-    assert_eq!(q.peek_next_natural(), None);
+    assert_eq!(q.peek_next(true), None);
 }
 
 #[test]
 fn peek_next_natural_in_order_names_the_next_track_without_moving() {
     let mut q = Queue::with_rng_seed(1);
     q.set_tracks(paths(3));
-    assert_eq!(q.peek_next_natural(), Some(1));
+    assert_eq!(q.peek_next(true), Some(1));
     assert_eq!(q.current_index(), Some(0));
     assert_eq!(q.advance(true), Some(1));
-    assert_eq!(q.peek_next_natural(), Some(2));
+    assert_eq!(q.peek_next(true), Some(2));
     assert_eq!(q.advance(true), Some(2));
     // In order stops at the end of the folder (D2), so nothing is named after the last track, exactly as `advance` does.
-    assert_eq!(q.peek_next_natural(), None);
+    assert_eq!(q.peek_next(true), None);
     assert_eq!(q.current_index(), Some(2));
     assert_eq!(q.advance(true), None);
     assert_eq!(
@@ -517,7 +517,7 @@ fn peek_next_natural_repeat_names_the_same_track() {
     let mut q = Queue::with_rng_seed(1);
     q.set_tracks(paths(3));
     q.set_playback_mode(PlaybackMode::Repeat);
-    assert_eq!(q.peek_next_natural(), Some(0));
+    assert_eq!(q.peek_next(true), Some(0));
     assert_eq!(q.advance(true), Some(0));
 }
 
@@ -529,14 +529,14 @@ fn peek_next_natural_in_shuffle_commits_the_pick_that_advance_then_takes() {
         q.set_playback_mode(mode);
         for _ in 0..12 {
             let before = q.current_index();
-            let peeked = q.peek_next_natural();
+            let peeked = q.peek_next(true);
             assert_eq!(
                 q.current_index(),
                 before,
                 "peeking must not move the cursor"
             );
             // Peeking again without advancing names the same track: the pick is committed once.
-            assert_eq!(q.peek_next_natural(), peeked);
+            assert_eq!(q.peek_next(true), peeked);
             assert_eq!(q.advance(true), peeked);
         }
     }
@@ -550,7 +550,7 @@ fn peek_next_natural_follows_the_history_after_prev() {
     let first = q.advance(false);
     let second = q.advance(false);
     assert_eq!(q.prev(), first);
-    assert_eq!(q.peek_next_natural(), second);
+    assert_eq!(q.peek_next(true), second);
     assert_eq!(q.advance(true), second);
 }
 
@@ -585,7 +585,7 @@ fn in_order_stops_after_a_single_track_folder() {
     let mut q = Queue::with_rng_seed(1);
     q.set_tracks(track_paths(&["A/1.flac", "B/1.flac"]));
     assert_eq!(q.advance(true), None);
-    assert_eq!(q.peek_next_natural(), None);
+    assert_eq!(q.peek_next(true), None);
 }
 
 // What:     Repeat, shuffle the folder and shuffle all never stop at a natural end.
@@ -604,7 +604,7 @@ fn only_in_order_stops_at_a_natural_end() {
             assert!(q.advance(true).is_some(), "{mode:?} must keep going");
         }
         assert!(
-            q.peek_next_natural().is_some(),
+            q.peek_next(true).is_some(),
             "{mode:?} always names a next track"
         );
     }
@@ -660,13 +660,23 @@ fn display_root_keeps_the_single_folder_and_separates_loose_files() {
 #[test]
 fn a_list_prepared_without_names_reads_as_one_prepared_with_them() {
     let root: PathBuf = PathBuf::from("/library");
-    let tracks: Vec<PathBuf> = vec![root.join("A/one.flac"), root.join("B/two.flac"), root.join("loose.flac")];
+    let tracks: Vec<PathBuf> = vec![
+        root.join("A/one.flac"),
+        root.join("B/two.flac"),
+        root.join("loose.flac"),
+    ];
     let mut named: Queue = Queue::new();
     named.set_display_root(Some(root.clone()));
-    named.install(crate::prepared_track_list::PreparedList::prepare(tracks.clone(), Some(&root)));
+    named.install(crate::prepared_track_list::PreparedList::prepare(
+        tracks.clone(),
+        Some(&root),
+    ));
     let mut unnamed: Queue = Queue::new();
     unnamed.set_display_root(Some(root.clone()));
-    unnamed.install(crate::prepared_track_list::PreparedList::prepare_unnamed(tracks, Some(&root)));
+    unnamed.install(crate::prepared_track_list::PreparedList::prepare_unnamed(
+        tracks,
+        Some(&root),
+    ));
     assert_eq!(*named.names(), ["A/one.flac", "B/two.flac", "loose.flac"]);
     assert_eq!(*named.names(), *unnamed.names());
     assert_eq!(*named.names().pages(), *unnamed.names().pages());
@@ -675,19 +685,69 @@ fn a_list_prepared_without_names_reads_as_one_prepared_with_them() {
 #[test]
 fn a_page_identity_means_the_same_tracks_to_the_window_and_the_queue() {
     let root: PathBuf = PathBuf::from("/lib/Music");
-    let tracks: Vec<PathBuf> = ["1.mp3", "Alpha/x.mp3", "Alpha/deep/y.mp3", "apple.mp3", "beta/z.mp3", "Zed.mp3"]
-        .iter()
-        .map(|name| return root.join(name))
-        .collect();
+    let tracks: Vec<PathBuf> = [
+        "1.mp3",
+        "Alpha/x.mp3",
+        "Alpha/deep/y.mp3",
+        "apple.mp3",
+        "beta/z.mp3",
+        "Zed.mp3",
+    ]
+    .iter()
+    .map(|name| return root.join(name))
+    .collect();
     let mut q: Queue = Queue::new();
     q.set_display_root(Some(root.clone()));
     q.set_tracks(tracks.clone());
     let names: Vec<String> = crate::relpath::relative_display_paths_in(&tracks, Some(&root));
     let shown = crate::page_index::PageIndex::build(&names);
-    assert!(shown.pages().count() > 1, "the fixture has pages to tell apart");
+    assert!(
+        shown.pages().count() > 1,
+        "the fixture has pages to tell apart"
+    );
     for page in shown.pages() {
         q.set_page(&page.identity);
-        let wanted: Vec<usize> = page.indices().iter().map(|index| return *index as usize).collect();
+        let wanted: Vec<usize> = page
+            .indices()
+            .iter()
+            .map(|index| return *index as usize)
+            .collect();
         assert_eq!(q.page_scope.to_vec(), wanted, "page {}", page.identity);
     }
+}
+
+/// Where a natural end brings nothing new,
+/// the track that a press on Next reaches is the one worth reading ahead.
+#[test]
+fn worth_reading_ahead_is_what_can_start_next_and_never_the_playing_track() {
+    let mut q = Queue::with_rng_seed(1);
+    assert_eq!(q.peek_worth_reading_ahead(), None, "an empty queue");
+    q.set_tracks(paths(3));
+    assert_eq!(
+        q.peek_worth_reading_ahead(),
+        Some(1),
+        "in order: the next one"
+    );
+    q.set_playback_mode(PlaybackMode::Repeat);
+    assert_eq!(q.peek_next(true), Some(0), "a natural end repeats");
+    assert_eq!(
+        q.peek_worth_reading_ahead(),
+        Some(1),
+        "Next leaves the repeated track"
+    );
+    assert_eq!(
+        q.current_index(),
+        Some(0),
+        "peeking must not move the cursor"
+    );
+    assert_eq!(q.advance(false), Some(1));
+    q.set_playback_mode(PlaybackMode::InOrder);
+    assert_eq!(q.advance(true), Some(2));
+    assert_eq!(q.peek_next(true), None, "in order ends here");
+    assert_eq!(
+        q.peek_worth_reading_ahead(),
+        Some(0),
+        "Next starts the folder over"
+    );
+    assert_eq!(q.advance(false), Some(0));
 }

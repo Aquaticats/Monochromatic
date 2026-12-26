@@ -1,11 +1,11 @@
 //! Tests for the worker's seek and output-reconfiguration failure paths.
 
-use super::*;
 use super::test_output::{
     FakeSpeaker,
     TRACK_RATE,
     wav_track,
 };
+use super::*;
 use crate::decode::{
     AudioSpec,
     Source,
@@ -49,8 +49,9 @@ fn a_rejected_seek_keeps_the_published_position_and_track_flags() {
             duration_secs: 10.0,
         },
     }));
-    state.pending = vec![0.5, -0.5];
-    state.pending_pos = 1;
+    let _ring_home = state.producer.new_ring(1);
+    let push = state.producer.push_chunk(vec![0.5, -0.5]);
+    assert!(push.ring_is_full);
     let control = Arc::new(Control::new());
     control.start_frame.store(123, Ordering::Release);
     control.frames_played.store(7, Ordering::Release);
@@ -63,8 +64,8 @@ fn a_rejected_seek_keeps_the_published_position_and_track_flags() {
     assert_eq!(control.frames_played.load(Ordering::Acquire), 7);
     assert!(control.decode_done.load(Ordering::Acquire));
     assert!(control.ended.load(Ordering::Acquire));
-    assert_eq!(state.pending, vec![0.5, -0.5]);
-    assert_eq!(state.pending_pos, 1);
+    assert_eq!(state.producer.pending_len(), 2);
+    assert_eq!(state.producer.pending_pos(), 1);
 }
 
 // A failed output start must leave no ring producer or stream behind.
@@ -78,7 +79,7 @@ fn a_failed_output_start_leaves_no_ring_producer_behind() {
     let result = reconfigure_output(&mut state, &control, 48000, 2);
 
     assert!(result.is_err());
-    assert!(state.prod.is_none());
+    assert!(!state.producer.has_producer());
     assert!(state.stream.is_none());
 }
 
@@ -175,10 +176,15 @@ fn a_change_of_track_drops_the_samples_of_the_old_one() {
     let (mut state, speaker, control) = idle_worker();
 
     control.playing.store(true, Ordering::Release);
-    handle_load(&mut state, &control, wav_track(&vec![HALF; TRACK_RATE as usize * 3]), 1.0);
+    handle_load(
+        &mut state,
+        &control,
+        wav_track(&vec![HALF; TRACK_RATE as usize * 3]),
+        1.0,
+    );
     fill(&mut state, &control);
     // The ring is full and part of a chunk waits for room, or there would be nothing to drop.
-    assert!(state.pending_pos < state.pending.len());
+    assert!(state.producer.has_pending());
     control.playing.store(true, Ordering::Release);
     handle_load(&mut state, &control, wav_track(&[OTHER; 8]), 1.0);
     fill(&mut state, &control);
@@ -199,13 +205,16 @@ fn a_seek_plays_from_the_new_place_and_publishes_it() {
     control.playing.store(true, Ordering::Release);
     handle_load(&mut state, &control, wav_track(&samples), 1.0);
     fill(&mut state, &control);
-    assert!(state.pending_pos < state.pending.len());
+    assert!(state.producer.has_pending());
     assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
     control.ended.store(true, Ordering::Release);
     handle_seek(&mut state, &control, 2.5);
     fill(&mut state, &control);
 
-    assert_eq!(control.start_frame.load(Ordering::Acquire), u64::from(TRACK_RATE) * 5 / 2);
+    assert_eq!(
+        control.start_frame.load(Ordering::Acquire),
+        u64::from(TRACK_RATE) * 5 / 2
+    );
     assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
     assert!(!control.ended.load(Ordering::Acquire));
     assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
@@ -269,7 +278,10 @@ struct GoneFile {
 }
 
 impl std::io::Read for GoneFile {
-    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+    fn read(
+        &mut self,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
         // Error number 9 is the system's "bad file descriptor", which a read of the stand-in gets.
         if self.gone.load(Ordering::Acquire) {
             if self.cut {
@@ -282,7 +294,10 @@ impl std::io::Read for GoneFile {
 }
 
 impl std::io::Seek for GoneFile {
-    fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+    fn seek(
+        &mut self,
+        to: std::io::SeekFrom,
+    ) -> std::io::Result<u64> {
         return std::io::Seek::seek(&mut self.file, to);
     }
 }
@@ -299,7 +314,11 @@ impl symphonia::core::io::MediaSource for GoneFile {
 
 /// Pulls the output until the track is over or stops being played,
 /// at most for the whole track.
-fn drain(state: &mut WorkerState<FakeSpeaker>, speaker: &FakeSpeaker, control: &Control) {
+fn drain(
+    state: &mut WorkerState<FakeSpeaker>,
+    speaker: &FakeSpeaker,
+    control: &Control,
+) {
     for _ in 0..TRACK_RATE * 4 {
         if control.ended.load(Ordering::Acquire) || !control.playing.load(Ordering::Acquire) {
             return;
@@ -325,19 +344,32 @@ fn a_read_that_fails_pauses_instead_of_ending_the_track() {
     fill(&mut state, &control);
     drain(&mut state, &speaker, &control);
 
-    assert!(!control.ended.load(Ordering::Acquire), "a failed read is not the end of the track");
-    assert!(!control.playing.load(Ordering::Acquire), "the player is paused at the last sound heard");
+    assert!(
+        !control.ended.load(Ordering::Acquire),
+        "a failed read is not the end of the track"
+    );
+    assert!(
+        !control.playing.load(Ordering::Acquire),
+        "the player is paused at the last sound heard"
+    );
     // What Kotlin reads as "stopped for a failed read": the failure stands and its one pause has been taken.
-    assert!(control.read_failed.load(Ordering::Acquire) && !control.pause_for_failed_read.load(Ordering::Acquire));
+    assert!(
+        control.read_failed.load(Ordering::Acquire)
+            && !control.pause_for_failed_read.load(Ordering::Acquire)
+    );
 
     // The file answers again: what a play does (a seek to the second reached, then play) reads on from there.
-    let heard = control.frames_played.load(Ordering::Acquire) + control.start_frame.load(Ordering::Acquire);
+    let heard =
+        control.frames_played.load(Ordering::Acquire) + control.start_frame.load(Ordering::Acquire);
     gone.store(false, Ordering::Release);
     handle_seek(&mut state, &control, heard as f64 / f64::from(TRACK_RATE));
     control.playing.store(true, Ordering::Release);
     fill(&mut state, &control);
 
-    assert!(block(&speaker).iter().any(|sample| return *sample != 0.0), "the sound goes on");
+    assert!(
+        block(&speaker).iter().any(|sample| return *sample != 0.0),
+        "the sound goes on"
+    );
     assert!(!control.read_failed.load(Ordering::Acquire));
 }
 
@@ -347,7 +379,11 @@ fn a_read_that_fails_does_not_end_a_compressed_track_either() {
     for name in ["seek.flac", "seek.alac.m4a"] {
         let (mut state, speaker, control) = idle_worker();
         let gone = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../desktop-app/fixture")).join(name);
+        let path = std::path::Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../desktop-app/fixture"
+        ))
+        .join(name);
         let file = GoneFile {
             file: std::fs::File::open(path).expect("the committed track opens"),
             gone: gone.clone(),
@@ -360,8 +396,14 @@ fn a_read_that_fails_does_not_end_a_compressed_track_either() {
         fill(&mut state, &control);
         drain(&mut state, &speaker, &control);
 
-        assert!(!control.ended.load(Ordering::Acquire), "{name} ended on a failed read");
-        assert!(!control.playing.load(Ordering::Acquire), "{name} is not paused");
+        assert!(
+            !control.ended.load(Ordering::Acquire),
+            "{name} ended on a failed read"
+        );
+        assert!(
+            !control.playing.load(Ordering::Acquire),
+            "{name} is not paused"
+        );
     }
 }
 

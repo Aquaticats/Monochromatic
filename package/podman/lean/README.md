@@ -505,3 +505,35 @@ on a kernel without it Podman makes a pause process all the same,
 measured on 6.8 in the troubleshooting page.
 In a container on Linux 7.3 with Podman 6.2.1 it made `ns_handles` and no `pause.pid` or pause process.
 This package does not set it.
+
+## What the first timer passes did
+
+- `podman-lean` `0.1.0-alpha.2` was installed on 2026-12-24 at 20:04,
+  its user timer was enabled at 20:05,
+  and its first pass ran at 21:00.
+  That pass removed the two containers and two images its dry run had named.
+- The first pass left 280 of 816 images and 2 of 114 pause processes,
+  and Podman's images take 88.5 GB instead of 137.4.
+- The `fuse-overlayfs` processes that share a namespace with some pause processes
+  are `profile-sync-daemon` holding the owner's browser profiles in memory:
+  they are in use and nothing ends them.
+- Four containers that ended days or weeks ago stood at 7.4 GB;
+  stopped containers now go seven days after they ended
+  ([the owner's answer](../../../doc/decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md)).
+
+## Speed test
+
+`tests/how_fast_a_cleanup_pass_is.rs` starts the built program for one `--dry-run` pass
+against `/usr/bin/true`,
+on a fixture repository,
+home and state folder of its own,
+with a stand-in `podman` first on its search path that answers an empty store.
+A pass is a command a person waits for,
+so the ratio of processor time is compared in turns.
+The bound is 48.58 times `true`,
+one and a half times the highest of five measured ratios (31.409 to 32.383) on 2026-12-25
+on a rented Google Cloud machine (4 vCPUs,
+c3-standard-4,
+16 GiB,
+Intel Xeon Platinum 8481C CPU @ 2.70 GHz);
+the control against itself ranged 1.006 to 1.041 and is allowed 1.25.

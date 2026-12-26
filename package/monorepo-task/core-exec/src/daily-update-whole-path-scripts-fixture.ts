@@ -240,8 +240,9 @@ if (drifted.length > 0) {
  */
 export const FAKE_PANTS: string = `#!/usr/bin/env node
 const { spawnSync } = require('node:child_process');
-const { readFileSync } = require('node:fs');
+const { appendFileSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
+appendFileSync(process.env.FIXTURE_PANTS_LOG, JSON.stringify(process.argv.slice(2)) + '\\n');
 const fixture = JSON.parse(readFileSync(join(process.cwd(), 'pants-fixture.json'), 'utf8'));
 const args = process.argv.slice(2).filter((word) => word !== '--no-pantsd');
 const goal = args[0];
@@ -284,7 +285,7 @@ process.stderr.write('pants: unsupported fixture goal ' + String(goal) + '\\n');
 /**
  The stand-in environment launcher: runs the program after `exec --` with the fixture's own environment.
  */
-export const FAKE_LAUNCHER: string = `const { spawnSync } = require('node:child_process');
+export const FAKE_LAUNCHER: string = `import { spawnSync } from 'node:child_process';
 const args = process.argv.slice(2);
 if (args[0] !== 'exec' || args[1] !== '--' || args.length < 3) {
   process.stderr.write('launcher: usage: launcher exec -- <program> [arguments...]\\n');
@@ -404,6 +405,16 @@ export const PANTS_FIXTURE: string = `${
 }\n`;
 
 /**
- The stand-in direct Node fetch entry the update runs with the changed package directories.
+ The programs of this package that steps of the update run by their path in the repository, each with what stands in for
+ it: the fixture repository holds no crate to fetch for and no Gradle build.
  */
-export const FETCH_RUST_DEPENDENCIES_STAND_IN: string = 'process.exit(0);\n';
+export const CORE_EXEC_STAND_INS: readonly Readonly<Record<'path' | 'content', string>>[] = [
+  {
+    path: 'package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts',
+    content: 'process.exit(0);\n',
+  },
+  {
+    path: 'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',
+    content: 'console.log(\'No Gradle build declares other libraries than its checksum file was written from.\');\n',
+  },
+];

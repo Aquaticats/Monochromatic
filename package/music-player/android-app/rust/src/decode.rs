@@ -290,7 +290,6 @@ use seeking::{
     reopen_after_the_end,
 };
 
-
 /// What:
 ///      `use crate::opus::OpusSource;` imports the Opus-specific decoder source defined
 ///           in our sibling `opus.rs` module.
@@ -810,6 +809,19 @@ pub fn open_borrowed_fd(fd: RawFd) -> Result<Box<dyn Source>, PlayerError> {
     // ```
     let file = File::from(owned);
 
+    // What:     `opened_from_held(&file)` answers a media source over the engine's held file
+    //           when it holds this same unchanged open file.
+    // Why:      The estimate and the measuring take the bytes the engine already has instead of
+    //           reading the drive again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = openedFromHeld(file); if (held !== undefined) return openMediaSource(held, new Hint());
+    // ```
+    if let Some(source) = opened_from_held(&file) {
+        return open_media_source(source, Hint::new());
+    }
+
     // What:     `open_media_source(Box::new(file), Hint::new())`. `Box::new(file)` heap-allocates
     //           the `File` and ERASES its type to the `dyn MediaSource` trait object the tail
     //           wants. `Hint::new()` is an EMPTY hint (no extension to give). No trailing `;`,
@@ -822,7 +834,58 @@ pub fn open_borrowed_fd(fd: RawFd) -> Result<Box<dyn Source>, PlayerError> {
     // ```ts
     // return openMediaSource(file, new Hint());
     // ```
+    // What:     `if let Some(turns)` runs the block only when there is a value.
+    // Why:      a measuring thread of either job reads in turns, behind what is heard.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (turns) return openMediaSource(new TakingTurns(file, turns), new Hint());
+    // ```
+    if let Some(turns) = crate::measuring_reads_take_turns::turns_of_this_thread() {
+        let taking = crate::measuring_reads_take_turns::TakingTurns::new(file, turns);
+        return open_media_source(Box::new(taking), Hint::new());
+    }
     return open_media_source(Box::new(file), Hint::new());
+}
+
+/// A media source over the engine's held file of `file`,
+/// when the engine holds that same unchanged file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openedFromHeld(file: File): MediaSource | undefined {
+///   const held = joinedForFile(file); if (held === undefined) return undefined;
+///   return readerSource(held, metadataLength(file));
+/// }
+/// ```
+fn opened_from_held(file: &File) -> Option<Box<dyn MediaSource>> {
+    // What:     `crate::read_ahead_held_file::joined_for_file(file)?` finds the held file and
+    //           leaves with `None` from this helper when there is none.
+    // Why:      A file the engine does not hold is read from its descriptor as before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = joinedForFile(file); if (held === undefined) return undefined;
+    // ```
+    let held = crate::read_ahead_held_file::joined_for_file(file)?;
+    // What:     `file.metadata().ok().map(...)` reads the file's length and wraps it as
+    //           `Option<u64>`, or `None` when metadata cannot be read.
+    // Why:      The held source answers the decoder's byte-length question with the same length.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const length = tryMetadata(file)?.len;
+    // ```
+    let length = file.metadata().ok().map(|found| return found.len());
+    // What:     `Some(Box::new(crate::read_ahead::reader_source(&held, length)))` builds a held
+    //           source with its own reader, boxes it as a media source, and wraps it as some.
+    // Why:      Its reads take the held bytes without moving the playing decoder's place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return boxed(readerSource(held, length));
+    // ```
+    return Some(Box::new(crate::read_ahead::reader_source(&held, length)));
 }
 
 /// The same for a track that is being measured:
@@ -838,6 +901,18 @@ pub fn open_borrowed_fd_for_measuring(fd: RawFd) -> Result<Box<dyn Source>, Play
     let borrowed = unsafe { BorrowedFd::borrow_raw(fd) };
     // `?` hands a failed copy to the caller.
     let file = File::from(borrowed.try_clone_to_owned()?);
+    // What:     `if let Some(source) = opened_from_held(&file)` takes the engine's held bytes when
+    //           the engine holds this same unchanged file.
+    // Why:      Measuring a song that plays now reads the bytes the engine already has, not the
+    //           drive again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = openedFromHeld(file); if (held !== undefined) return openMediaSource(held, new Hint());
+    // ```
+    if let Some(source) = opened_from_held(&file) {
+        return open_media_source(source, Hint::new());
+    }
     return open_media_source(crate::read_ahead::for_measuring(file), Hint::new());
 }
 
@@ -1647,7 +1722,9 @@ impl Source for SymphoniaSource {
         // if (!this.format) throw new PlayerError("no reader");
         // ```
         let Some(format) = self.format.as_mut() else {
-            return Err(PlayerError::Unsupported("seek: the file is not open".to_string()));
+            return Err(PlayerError::Unsupported(
+                "seek: the file is not open".to_string(),
+            ));
         };
         // What:     `seek_format(format.as_mut(), ...)` lends the demuxer to the shared helper,
         //           and `Some(...)` stores "a place to reach".

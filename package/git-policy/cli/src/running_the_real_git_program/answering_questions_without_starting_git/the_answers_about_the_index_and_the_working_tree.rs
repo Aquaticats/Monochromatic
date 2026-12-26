@@ -2,6 +2,7 @@
 //!  The answers about the index and the working tree:
 //! `ls-files --stage`,
 //!  `ls-files --unmerged`,
+//! the listing of the tracked `Cargo.toml` files,
 //! `diff-index --cached`
 //!  and `diff --cached --name-only`.
 //! Why:
@@ -43,11 +44,24 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::tree
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::tree_against_index_difference::changes_with_cache;
 use std::rc::Rc;
 
-/// `ls-files --stage -z` and `ls-files --unmerged -z`.
+/// `ls-files --stage -z`,
+/// `ls-files --unmerged -z`
+/// and the listing of the tracked `Cargo.toml` files.
 pub(crate) fn list_files(
     context: &Context,
     parsed: &Parsed<'_>,
 ) -> Option<Answer> {
+    // What: `parsed.specs` is the list of pathspecs, each as bytes; `== [b"*Cargo.toml"]` asks that it is this one alone.
+    // Why:  a package repair is given the folders of the tracked manifests, and this one wildcard pathspec is what it
+    //       asks with; every other wildcard is left to Git.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (parsed.specs.length === 1 && parsed.specs[0] === '*Cargo.toml') return manifestListing(context, parsed);
+    // ```
+    if parsed.specs.as_slice() == [MANIFEST_PATHSPEC] {
+        return manifest_listing(context, parsed);
+    }
     let unmerged: bool = parsed.flags.contains(&"--unmerged");
     let required: [&str; 2] = [if unmerged { "--unmerged" } else { "--stage" }, "-z"];
     if !flags_are(&parsed.flags, &required, &["--full-name"])
@@ -74,6 +88,77 @@ pub(crate) fn list_files(
         stdout.extend_from_slice(entry.path.as_slice());
         stdout.push(0);
     }
+    return Some(Answer {
+        stdout,
+        stderr: Vec::new(),
+        code: 0,
+    });
+}
+
+/// What:
+///  The pathspec of the manifest listing,
+///  as bytes.
+///  `&[u8]` borrows a byte string (not `&str`,
+/// because pathspecs are compared as bytes here).
+/// Why:
+///  `the_git_facts_a_package_repair_is_given.rs` writes the same pathspec,
+///  and its control fails when the listing starts Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MANIFEST_PATHSPEC = '*Cargo.toml';
+/// ```
+const MANIFEST_PATHSPEC: &[u8] = b"*Cargo.toml";
+
+/// What:
+///  `ls-files -z --full-name -- *Cargo.toml`:
+///  every entry of the index whose path the pathspec matches,
+///  each ended by a NUL byte.
+///  `Option<Answer>` is an answer or nothing.
+/// Why:
+///  The names stand in the index,
+///  so no Git process is needed to list them.
+///  Git's `*` crosses `/` in a pathspec without magic,
+///  so the pattern matches every path that ends in `Cargo.toml`;
+///  Git also compares a pathspec letter for letter with the start of a path,
+///  so a folder whose name is `*Cargo.toml` itself lists what it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function manifestListing(context, parsed): Answer | undefined;
+/// ```
+fn manifest_listing(
+    context: &Context,
+    parsed: &Parsed<'_>,
+) -> Option<Answer> {
+    if !flags_are(&parsed.flags, &["-z", "--full-name"], &[])
+        || !parsed.operands.is_empty()
+        || !context.layout.prefix.is_empty()
+    {
+        return None;
+    }
+    let mut stdout: Vec<u8> = Vec::new();
+    // What: `context.index()?` reads and parses the index file, and returns nothing at once when this reader cannot.
+    // Why:  an index of a shape the reader does not know is Git's to list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = context.index(); if (entries === undefined) return undefined;
+    // ```
+    for entry in context.index()? {
+        if !(entry.path.ends_with(b"Cargo.toml") || entry.path.starts_with(b"*Cargo.toml/")) {
+            continue;
+        }
+        stdout.extend_from_slice(entry.path.as_slice());
+        stdout.push(0);
+    }
+    // What: `Some(...)` wraps the answer as the present value of an `Option`.
+    // Why:  Git says nothing on standard error here and exits 0, also when no path matches.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { stdout, stderr: Buffer.alloc(0), code: 0 };
+    // ```
     return Some(Answer {
         stdout,
         stderr: Vec::new(),

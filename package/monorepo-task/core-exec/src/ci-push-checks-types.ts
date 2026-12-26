@@ -157,6 +157,11 @@ export type PushCheck = {
    */
   readonly alwaysRun: boolean;
   /**
+   Whether the check runs only at night, and in a manual run that names it, never for a push or a request. Its record is
+   written and read by the daily runs, which run it for what changed since its last pass instead of everything.
+   */
+  readonly nightly?: boolean;
+  /**
    The Pants task the heavy job runs for this check, or no task for a check whose job runs its own steps.
    */
   readonly task?: string;
@@ -270,6 +275,22 @@ with the same quiet "no" it answers a commit on another line, so the two are tol
 export type Ancestry = 'ancestor' | 'elsewhere' | 'missing';
 
 /**
+ Reads one file's text at one commit, or an empty string when the commit holds no such file.
+ */
+export type CommitTextReader = (request: {
+  readonly commit: string;
+  readonly path: string;
+},) => Promise<string>;
+
+/**
+ Reads many files' texts at one commit in one answer, leaving out the files that commit does not hold.
+ */
+export type CommitTextsReader = (request: {
+  readonly commit: string;
+  readonly paths: readonly string[];
+},) => Promise<ReadonlyMap<string, string>>;
+
+/**
  What a range between two commits holds.
  */
 export type ChangedPaths = {
@@ -316,7 +337,7 @@ export type CheckDecision = {
    */
   readonly fail: boolean;
   /**
-   The state token the quick job's carry record step writes for this check on a push to main, or an empty string when
+   The state token the plan job's carry record step writes for this check on a push to main, or an empty string when
    it writes none.
 
    A pass observed at this head carries `passed=<head>`; a check that runs, or one another system defers, carries its

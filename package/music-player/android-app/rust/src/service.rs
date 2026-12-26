@@ -12,19 +12,16 @@
 //! when unsaved bytes cross the threshold,
 //! on explicit `Flush`,
 //! and on shutdown).
-//! On open,
-//! legacy plain `decisions.db*` and `track-durations*.tsv*` files are deleted
-//! ("delete and re-measure").
 
 /// Import the double-ended queue that holds pending reads and mutations.
 use std::collections::VecDeque;
-/// Import the bounded reply channel sender used by queued requests.
-use std::sync::mpsc::SyncSender;
 /// Import synchronization primitives shared between the handle and actor thread.
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+/// Import the bounded reply channel sender used by queued requests.
+use std::sync::mpsc::SyncSender;
 /// Import the shared ownership,
 /// condition variable and mutex used between the handle and actor thread.
 use std::sync::{
@@ -44,10 +41,10 @@ use truepeak_core::{
     track_gain_key,
 };
 
-/// Import the Android view payload the actor stores for lock recovery.
-use crate::service_views::ViewPayload;
 /// Import the quiet keystore call outcome carried back by worker answers.
 use crate::service_keystore::KeystoreCallOutcome;
+/// Import the Android view payload the actor stores for lock recovery.
+use crate::service_views::ViewPayload;
 
 /// Handle methods that queue requests for the actor.
 #[path = "service_handle.rs"]

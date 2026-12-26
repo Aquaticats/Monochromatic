@@ -90,6 +90,16 @@ object NativeBridge {
     /** Asks the owner to write what waits. */
     external fun nativeMusicFolderFlush(handle: Long)
 
+    // What:     `external fun` names a function written in Rust.
+    // Why:      every file the calling thread opens to measure is then read in turns, behind the playing song.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeGiveWayOnThisThread(): void;
+    // ```
+    /** Has every file the calling thread opens to measure read in turns, behind the playing song. */
+    external fun nativeGiveWayOnThisThread()
+
     /** Measures an open file without touching any cache. */
     // What:     `external fun` names a function written in Rust; `DoubleArray?` may be null.
     // Why:      measures an open file without touching any cache: gain, kind, peak, seconds, then the content
@@ -325,6 +335,19 @@ object NativeBridge {
      * Seals selected-track bytes under the working generation's secret, or null if unavailable.
      */
     external fun nativeSealSelected(handle: Long, plaintext: ByteArray): ByteArray?
+
+    // What:     `nativeAwaitUnlocked` blocks the calling worker until the cache unlocks or its key store settles.
+    // Why:      a held list of a folder that does not hold its own facts file is sealed on a worker thread after the
+    //           folder's write failed, which may race the cache's own keystore answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeAwaitUnlocked(handle: bigint): boolean;
+    // ```
+    /**
+     * Waits on this worker thread until the cache unlocks or its keystore settles, and returns whether it unlocked.
+     */
+    external fun nativeAwaitUnlocked(handle: Long): Boolean
 
     // What:     `external fun nativeOpenSelectedState(handle: Long, sealed: ByteArray, waitForUnlock: Boolean):
     //           ByteArray?` opens sealed selected-track bytes and answers one tagged byte array instead of a nullable
@@ -725,24 +748,63 @@ object NativeBridge {
      */
     external fun nativeEngineCreate(): Long
 
-    // What:     `external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean, startingGain: Float): Int`
-    //           is a JNI native function. `handle: Long` is the opaque engine handle; `fd: Int` is the
-    //           track's file descriptor; `play: Boolean` says whether to start playing; `startingGain: Float`
-    //           (32-bit float, sibling `Double`) is the gain the new track begins at. Returns an `Int` status
-    //           code (`0` = success).
+    // What:     `external fun nativeEngineLoad(handle: Long, fd: Int, token: Long, play: Boolean,
+    //           startingGain: Float): Int` is a JNI native function. `handle: Long` is the opaque engine
+    //           handle; `fd: Int` is the track's file descriptor; `token: Long` is the number the caller
+    //           knows the track by, so bytes held ahead for that token become the playing ones; `play: Boolean`
+    //           says whether to start playing; `startingGain: Float` (32-bit float, sibling `Double`) is the
+    //           gain the new track begins at. Returns an `Int` status code (`0` = success).
     // Why:      Load the track at `fd` into the engine `handle` at its starting gain, optionally starting
     //           playback; the native side dups `fd` synchronously so the JVM can close its copy after. The gain
     //           travels with the load so the worker stores it between closing the old output and starting the new.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // declare function nativeEngineLoad(handle: bigint, fd: number, play: boolean, startingGain: number): number;
+    // declare function nativeEngineLoad(
+    //   handle: bigint, fd: number, token: bigint, play: boolean, startingGain: number): number;
     // ```
     /**
      * Defines native engine load behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
      */
-    external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean, startingGain: Float): Int
+    external fun nativeEngineLoad(handle: Long, fd: Int, token: Long, play: Boolean, startingGain: Float): Int
+
+    /**
+     * Takes the file of the next track once the playing file is whole; a negative descriptor lets any next track go.
+     *
+     * @return 0 when the next track is held, 1 when it was refused for want of room, -1 for a bad descriptor,
+     * -2 when it could not be duplicated, -3 for no engine
+     */
+    external fun nativeEngineHoldNext(handle: Long, token: Long, fd: Int): Int
+
+    /** Whether every byte of the playing track is in memory. */
+    external fun nativeEnginePlayingIsWhole(handle: Long): Boolean
+
+    /**
+     * Lets an unfinished next track go; a whole next track holds no file and stays.
+     *
+     * @return whether a whole next track remains held
+     */
+    external fun nativeEngineLetGoOfNextIfUnfinished(handle: Long): Boolean
+
+    /** Whether all of the next track held under [token] is in memory. */
+    external fun nativeEngineNextIsWhole(handle: Long, token: Long): Boolean
+
+    /**
+     * Plays the next track from the whole bytes held for [token].
+     *
+     * @return 0 for success, -1 when no whole held track waits for that token, -2 when it cannot start,
+     * -3 for no engine, -4 when the worker is gone
+     */
+    external fun nativeEngineLoadNext(handle: Long, token: Long, play: Boolean, startingGain: Float): Int
+
+    /**
+     * Plays the track that plays now again from the bytes already held for it.
+     *
+     * @return 0 for success, -1 when its bytes are not there to play again, -3 for no engine,
+     * -4 when the worker is gone
+     */
+    external fun nativeEngineLoadAgain(handle: Long, play: Boolean, startingGain: Float): Int
 
     // What:     `external fun nativeEnginePlay(handle: Long)` is a JNI native function taking the
     //           opaque `handle` and returning nothing (no return type = `Unit`/void).

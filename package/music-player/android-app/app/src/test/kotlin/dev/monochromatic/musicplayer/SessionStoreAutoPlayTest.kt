@@ -14,8 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Pins how the Auto-play on select setting is stored (D129, D133): on by default, on when an older preference file has
- * no such key, kept across a round trip, and never touched by the session save or the older keys.
+ * Pins how the Auto-play on select setting is stored (D129, D133): on by default, kept across a round trip, and never
+ * touched by the session save.
  */
 @RunWith(RobolectricTestRunner::class)
 class SessionStoreAutoPlayTest {
@@ -42,22 +42,19 @@ class SessionStoreAutoPlayTest {
         assertEquals("reading never writes the key", null, rawValue())
     }
 
-    /** A file written before the setting existed reads on and still loads its own values. */
+    /** A file without the setting reads on and still loads its session values. */
     @Test
-    fun anOlderFileWithoutTheKeyReadsOnAndStillLoads() {
+    fun aFileWithoutTheSettingReadsOnAndStillLoadsItsSession() {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putString("selected", "content://invented/alpha/3")
             .putLong("position_bits", 12.5.toRawBits())
-            .putFloat("volume", 0.5f)
             .putString("playback_mode", "shuffle_all")
             .putString("template_TRACK_ROWS", "\$mi(title)\$")
             .commit()
         assertTrue(SessionStore.loadAutoPlayOnSelect(context))
-        /** The session restored from the older file. */
+        /** The session read from the file. */
         val session: Session = SessionStore.load(context)
-        assertEquals("content://invented/alpha/3", session.selected)
+        assertEquals(null, session.selected)
         assertEquals(12.5, session.positionSecs, 0.0)
-        assertEquals(0.5f, session.volume, 0.0f)
         assertEquals(PlaybackMode.SHUFFLE_ALL, session.playbackMode)
         assertEquals(null, rawValue())
     }
@@ -102,14 +99,13 @@ class SessionStoreAutoPlayTest {
         SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
         try {
             SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
-            SessionStore.save(context, Session(selected = "content://invented/alpha/2", volume = 0.25f))
+            SessionStore.save(context, Session(selected = "content://invented/alpha/2"))
             SessionStore.awaitPendingSaves()
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
             assertEquals("\$mi(title)\$", SessionStore.loadTemplate(context, TemplateKind.TRACK_ROWS))
             /** The session after the setting was saved. */
             val session: Session = SessionStore.load(context)
             assertEquals("content://invented/alpha/2", session.selected)
-            assertEquals(0.25f, session.volume, 0.0f)
         } finally {
             SessionStore.sealBytes = prevSeal
             SessionStore.openBytes = prevOpen

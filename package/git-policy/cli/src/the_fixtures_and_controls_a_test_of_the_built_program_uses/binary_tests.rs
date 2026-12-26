@@ -411,6 +411,12 @@ mod worktree_place;
 #[path = "binary_forced_push_tests.rs"]
 mod forced_push;
 
+/// A fetch or pull that would cut the history every linked worktree shares:
+///  each spelling is refused with its opt-out,
+///  and where nothing is shared it passes.
+#[path = "binary_shallow_fetch_tests.rs"]
+mod shallow_fetch;
+
 /// The command a Git alias really runs,
 ///  compared with the command real Git runs for the same configuration.
 #[path = "binary_alias_expansion_tests.rs"]
@@ -527,6 +533,12 @@ mod merge_saved_behind_index_lock_records;
 #[path = "binary_merge_isolation_tests.rs"]
 mod merge_isolation;
 
+/// A merge saved behind a held `index.lock` whose target moves before the lock is free:
+/// made again on the moved target,
+/// or named in the worktree of the merged branch.
+#[path = "binary_merge_saved_then_target_moved_tests.rs"]
+mod merge_saved_then_target_moved;
+
 #[path = "binary_merge_at_once_endings_tests.rs"]
 mod merge_at_once_endings;
 
@@ -627,6 +639,12 @@ mod pull_isolation;
 /// A merge that waits for a held `index.lock` and lands on a branch that moved underneath it.
 #[path = "binary_merge_never_fails_tests.rs"]
 mod merge_never_fails;
+
+/// An `index.lock` that stands before a command begins:
+/// removed when nothing holds it,
+/// left alone otherwise.
+#[path = "binary_dead_index_lock_tests.rs"]
+mod dead_index_lock;
 
 /// The lines a merge prints about a path it kept whole,
 /// and the commands in them,
@@ -861,6 +879,17 @@ mod worktree_checkout_workers;
 #[path = "binary_worktree_removal_held_commit_tests.rs"]
 mod worktree_removal_held_commit;
 
+/// A leftover registration whose folder cannot be told:
+/// it keeps only the worktree it may stand in.
+#[path = "binary_unreadable_registration_tests.rs"]
+mod unreadable_registration;
+
+/// A rules file this release refuses,
+/// in a worktree whose base branch holds it repaired:
+/// the refusal names the merge and the merge goes through.
+#[path = "binary_an_old_rules_file_is_repaired_by_a_merge_tests.rs"]
+mod an_old_rules_file_is_repaired_by_a_merge;
+
 /// A merge between a branch and the branch it was made from:
 /// which of the two worktrees the sweep may remove.
 #[path = "binary_worktree_landed_base_branch_tests.rs"]
@@ -944,6 +973,13 @@ mod hooks_off;
 /// a monitor program or an editor.
 #[path = "binary_hooks_off_escape_tests.rs"]
 mod hooks_off_escape;
+
+/// A Git command typed in the folder of a `git worktree add` that is still at work,
+/// or in the folder a failed add left,
+/// is refused before Git starts.
+#[cfg(target_os = "linux")]
+#[path = "binary_unfinished_add_folder_tests.rs"]
+mod unfinished_add_folder;
 
 /// The notices of a commit that waits:
 /// what it waits for,
@@ -1042,6 +1078,11 @@ mod lfs_hang;
 /// compared with native Git.
 #[path = "binary_service_commit_tests.rs"]
 mod service_commit;
+
+/// The built program beside an unfinished ZFS add that cannot be finished:
+/// a command elsewhere reads nothing of it and the service tries once.
+#[path = "binary_unfinished_add_beside_other_worktrees_tests.rs"]
+mod unfinished_add_beside_other_worktrees;
 
 /// What the built program refuses where the ref store stands at a path of its own.
 #[path = "binary_moved_ref_store_tests.rs"]
@@ -1494,12 +1535,21 @@ mod mount_git_worktree_clone_datasets;
 #[path = "binary_zfs_adoption_guest_tests.rs"]
 mod zfs_adoption_guest;
 
+/// Adds over a main checkout where a tracked path is not what the index records.
+#[path = "binary_zfs_add_changed_kind_guest_tests.rs"]
+mod zfs_add_changed_kind_guest;
 /// Plan step 10's add route in the throwaway guest:
 /// the whole add,
 /// a kill at each phase and its resume,
 /// and the pool's full answer at the clone.
 #[path = "binary_zfs_add_guest_tests.rs"]
 mod zfs_add_guest;
+/// What an add writes and reads over a checkout that holds many large files,
+/// measured in the same throwaway guest.
+/// It stands beside the add's arms rather than inside them,
+/// because the guest recipe requires every test of those arms to be named in its own lists.
+#[path = "binary_zfs_add_large_files_guest_tests.rs"]
+mod zfs_add_large_files_guest;
 #[path = "binary_zfs_landed_untouched_ignored_file_guest_tests.rs"]
 mod zfs_landed_untouched_ignored_file_guest;
 #[path = "binary_zfs_sweep_guest_tests.rs"]

@@ -13,8 +13,10 @@ import {
   type DevToolsRecipe,
   machineTracesRemovalScript,
 } from '../../dev-tools-recipe.ts';
+import { SSH_CONNECTION_FAILED_EXIT_STATUS, } from '../ssh-connection-failed-status.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { streamGcloudCommand, } from './run-commit-stream.ts';
+import { streamGcloudCommandDirectly, } from './stream-gcloud-command-directly.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
 import type { GcloudTarget, } from './target.ts';
 
@@ -86,12 +88,6 @@ export const CACHYOS_MACHINE_CLEARING_SCRIPT: string = [
 ].join('\n',);
 
 /**
- Status `ssh` ends with when its connection is lost, which the shutdown does when
- it closes the connection before the command's own status has crossed it.
- */
-const SSH_CONNECTION_LOST_EXIT_STATUS = 255;
-
-/**
  What a shell adds to a signal's number to report a command that signal ended.
  */
 const SHELL_SIGNAL_EXIT_BASE = 128;
@@ -113,7 +109,8 @@ const ENDED_BY_SIGTERM_EXIT_STATUS: number = SHELL_SIGNAL_EXIT_BASE + SIGTERM;
  */
 const HALTING_EXIT_STATUSES: ReadonlySet<number> = new Set([
   0,
-  SSH_CONNECTION_LOST_EXIT_STATUS,
+  // The shutdown closes the connection before the command's own status has crossed it.
+  SSH_CONNECTION_FAILED_EXIT_STATUS,
   ENDED_BY_SIGTERM_EXIT_STATUS,
 ],);
 
@@ -227,7 +224,7 @@ export async function clearBakeMachine({
   /**
    Exit status the guest command ended with.
    */
-  const exitCode = await streamGcloudCommand({
+  const exitCode = await streamGcloudCommandDirectly({
     name,
     ...((signal === undefined) ? {} : { signal, }),
     target,

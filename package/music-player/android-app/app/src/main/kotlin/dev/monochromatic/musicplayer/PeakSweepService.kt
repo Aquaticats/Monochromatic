@@ -20,6 +20,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
@@ -79,6 +80,16 @@ class PeakSweepService : Service() {
 
     /** Dispatcher the sweep coroutine launches on; tests hold it to observe a start race without running the sweep. */
     internal var sweepDispatcher: CoroutineDispatcher = Dispatchers.Default
+
+    /** Reads the chosen folder's media index mark; tests supply a mark Robolectric does not hold. */
+    internal var markOf: suspend (Context, Uri) -> MediaStoreMark? = { appContext, root ->
+        withContext(Dispatchers.IO) { FolderIndexSource.mediaStoreMarkOf(appContext, root) }
+    }
+
+    /** Registers the library views with the peak cache; tests replace the native call it makes. */
+    internal var registerViews: suspend (Context, List<Track>) -> Unit = { appContext, tracks ->
+        TruePeakGain.registerViews(appContext, tracks)
+    }
 
     /** Publisher of the run in progress, or null before the first start command; touched on the main thread. */
     private var publisher: AnalysisNotificationPublisher? = null
@@ -226,106 +237,52 @@ class PeakSweepService : Service() {
     /** Loads the library and measures every uncached track across the parallel decode pool. */
     private suspend fun runSweep(newPublisher: AnalysisNotificationPublisher): Boolean =
         try {
-            sweepLibrary(newPublisher)
+            // The charging job may hold the turn; it gives way at its next song (`SweepTurn.kt`).
+            SweepTurn.shared.forService { sweepLibrary(newPublisher) }
         } finally {
             HeldTrackFacts.release(this)
         }
 
-    /** The body of [runSweep], which lets the list it holds go afterwards. */
+    /**
+     * The body of [runSweep]. It prepares the list to measure from the app's held rows, or walks only when the app
+     * holds none, then measures the planned songs; the list it holds is let go afterwards.
+     */
     private suspend fun sweepLibrary(newPublisher: AnalysisNotificationPublisher): Boolean {
         AnalysisControl.pauseGate.resume()
         SweepProgress.reset()
-        /** Chosen folder tree URI when a folder grant is held, or null for the device-wide library. */
-        val chosenRoot: android.net.Uri? = LibraryRoot.heldRoot(applicationContext)
-        /** Text of the chosen folder used as the stored look's key. */
-        val chosenKey: String? = chosenRoot?.toString()
+        /** What this pass has ready before any song is measured: the list, the ledger and the plan. */
+        val prepared: PreparedSweep = prepareSweep(
+            context = applicationContext,
+            holder = this,
+            retryFailed = retryFailed,
+            markOf = markOf,
+            registerViews = registerViews,
+        ) ?: return false
+        retryFailed = false
+        /** Chosen folder tree URI text used as the stored look's key, or null without a chosen folder. */
+        val chosenKey: String? = prepared.chosenKey
         /** Media index mark read before the listing, kept for the completed look record. */
-        val chosenMark: MediaStoreMark? = if (chosenRoot == null) {
-            null
-        } else {
-            withContext(Dispatchers.IO) {
-                FolderIndexSource.mediaStoreMarkOf(applicationContext, chosenRoot)
-            }
-        }
-        /** Result of the production folder walk or device-library listing, with whether every folder was listed. */
-        val loaded = LibrarySource.load(applicationContext)
-        // Nothing is measured until the folder's file answered the look the walk made, so another device's
-        // levels are taken over instead of measured again.
-        /** Where the chosen folder's levels belong, or null without a chosen folder. */
-        val place: MusicFolderPlace? = chosenKey?.let { folder ->
-            MusicFolderMeasuring.answerFor(applicationContext, folder)
-        }
-        if (place == MusicFolderPlace.GONE) {
-            return false
-        }
-        // Levels measured as a card left are written before anything is planned as unmeasured.
-        chosenKey?.let { folder ->
-            withContext(Dispatchers.IO) { MusicFolderMeasuring.settle(applicationContext, folder) }
-        }
+        val chosenMark: MediaStoreMark? = prepared.chosenMark
         /** Whether the folder's file is the place for levels. */
-        val inFile: Boolean = place == MusicFolderPlace.FILE
-        /** The production track enumeration, the exact list the background worker also walks. */
-        val library = loaded.tracks
+        val inFile: Boolean = prepared.inFile
+        /** The library this pass measures: the app's held rows, or the one walk its service made alone. */
+        val library: List<Track> = prepared.library
         /** The listing's rows, which hold the size and time of each song. */
-        val rows: PackedTracks? = library.packedRows()
-        // Held while the sweep lasts, for the measuring that asks by address.
-        HeldTrackFacts.hold(this, rows)
+        val rows: PackedTracks? = prepared.rows
         /** Every listed address, in the list's order. */
-        val listed: List<String> = library.map { track -> track.uri }
-        if (loaded.complete) {
-            TruePeakGain.registerViews(applicationContext, library)
-        } else {
-            Log.w(TAG, "the folder walk was not whole; the cache views keep what they had")
-        }
+        val listed: List<String> = prepared.listed
         /** Read of the stored sweep ledger, which is locked when the cache stayed locked. */
-        val ledgerRead: SweepLedgerRead = readSweepLedger(applicationContext)
-        // What:     `val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run { Log.i(...); return false }` stops a
-        //           sweep whose ledger could not open because the cache stayed locked.
-        // Why:      a locked cache cannot read or save the ledger, and overwriting it would forget earlier analysis.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const ledger = ledgerRead.ledgerOrNull(); if (ledger === null) { log("...locked..."); return false; }
-        // ```
+        val ledgerRead: SweepLedgerRead = prepared.ledgerRead
         /** Tracks the analysis ran for earlier, or failed on, as the cache holds them. */
-        val stored: SweepLedger = ledgerRead.ledgerOrNull() ?: if (inFile) {
-            // The folder's file needs no key, so a locked cache stops nothing there.
-            SweepLedger.EMPTY
-        } else {
-            Log.i(TAG, "PeakSweepService keeps the stored ledger because the cache stayed locked")
-            return false
-        }
+        val stored: SweepLedger = prepared.stored
         /** The same, without failures for files whose folder's file holds their level by now. */
-        val ledger: SweepLedger = if (inFile) {
-            stored.record(
-                done = signedSongs(listed, rows) { uri ->
-                    MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(uri)
-                },
-                failures = emptyList(),
-                noteSwept = false,
-            ).ledger
-        } else {
-            stored
-        }
+        val ledger: SweepLedger = prepared.ledger
         /** What to analyze: new and changed files, and the earlier failures when this start retries them. */
-        val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).planOver(
-            uris = listed,
-            list = rows,
-            retryFailed = retryFailed.also { retryFailed = false },
-            unreached = UnreachedTracks::has,
-            measured = { uri -> MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(uri) },
-        )
-        // What:     `AtPlaces(library, ...)` reads the planned songs out of the list by their places.
-        // Why:      A first measuring plans every song; a list, a map or a set of them is an object for each.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const tracks = atPlaces(library, plan.todo.places);
-        // ```
+        val plan: SweepPlan = prepared.plan
         /** The planned tracks in plan order. */
-        val tracks: List<Track> = AtPlaces(library, (plan.todo as AtPlaces<String>).places)
+        val tracks: List<Track> = prepared.tracks
         /** Finds the place of a planned address. */
-        val places = PlaceOfAddress(listed, rows)
+        val places: PlaceOfAddress = prepared.places
         if (tracks.isEmpty()) {
             // Nothing is known as failed any more, so a notice that says so has become wrong.
             if (ledgerRead.ledgerOrNull() != null && ledger.failedCount != stored.failedCount) {
@@ -334,14 +291,14 @@ class PeakSweepService : Service() {
             if (ledgerRead.ledgerOrNull() != null && ledger.failedCount == 0) {
                 AnalysisFailures.withdraw(applicationContext)
             }
-            if (loaded.complete) TruePeakGain.viewLookupsDone(library)
+            if (prepared.complete) TruePeakGain.viewLookupsDone(library)
             if (chosenKey != null && chosenMark != null) {
                 writeSweepLook(
                     applicationContext,
                     chosenKey,
                     chosenMark,
                     trackCount = library.size,
-                    complete = loaded.complete,
+                    complete = prepared.complete,
                 )
             }
             Log.i(TAG, "PeakSweepService found no new tracks to index library=${library.size}")
@@ -399,10 +356,14 @@ class PeakSweepService : Service() {
                 },
                 onFlush = { MusicFolderProcessOwner.of(applicationContext).flush() },
                 onProgress = { done, total ->
-                    SweepProgress.report(done = done, total = total)
                     newPublisher.report(done = done, total = total)
                 },
+                onProgressItem = { done, total, track ->
+                    SweepProgress.report(done = done, total = total, song = track.uri)
+                },
                 pauseGate = AnalysisControl.pauseGate,
+                // The first worker is the one thread there always was; the rest work while D173 allows several.
+                seatOpen = { worker -> worker == 0 || severalMayMeasure(applicationContext) },
             )
         } catch (cancellation: CancellationException) {
             SweepProgress.reset()
@@ -411,7 +372,7 @@ class PeakSweepService : Service() {
         SweepProgress.report(done = tally.total, total = tally.total)
         newPublisher.report(done = tally.total, total = tally.total)
         newPublisher.complete()
-        if (loaded.complete) TruePeakGain.viewLookupsDone(library)
+        if (prepared.complete) TruePeakGain.viewLookupsDone(library)
         Log.i(TAG, "PeakSweepService indexed ${tally.processed} of ${tally.total} tracks")
         /** The songs measured or cached, each made when read. */
         val done: List<Pair<String, Long>> = marks.done()
@@ -436,7 +397,7 @@ class PeakSweepService : Service() {
                 chosenKey,
                 chosenMark,
                 trackCount = library.size,
-                complete = loaded.complete,
+                complete = prepared.complete,
             )
         }
         /** Files that were read and could not be decoded, for the first time. */
@@ -666,7 +627,9 @@ class PeakSweepService : Service() {
             if (folder != null && place == MusicFolderPlace.ASKING) {
                 // What stands in the folder is not known yet, so whether there is work is asked again then.
                 MusicFolderProcessOwner.followRememberedFolder(context)
-                MusicFolderProcessOwner.of(context).known.atFirstAnswer(folder) { startIfNeeded(context, uris) }
+                MusicFolderProcessOwner.of(context).known.atFirstAnswer(folder, AtFirstAnswer.START_MEASURING) {
+                    startIfNeeded(context, uris)
+                }
                 return
             }
             /** Whether the folder's file is the place for levels. */
@@ -692,13 +655,18 @@ class PeakSweepService : Service() {
             }
             /** Whether the deferred retry still has to try earlier failures again. */
             val deferredFailureRetry: Boolean = synchronized(deferredRetryLock) { deferredRetryFailed }
+            /** The packed list behind the addresses, when there is one. */
+            val packedRows: PackedTracks? = (uris as? PackedUris)?.packed
+            /** What is known of the folder's tracks. */
+            val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
             /** What a sweep would analyze now. */
             val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).planOver(
                 uris = uris,
-                list = (uris as? PackedUris)?.packed,
+                list = packedRows,
                 retryFailed = processStart.getAndSet(false) || deferredFailureRetry,
                 unreached = UnreachedTracks::has,
-                measured = { uri -> MusicFolderProcessOwner.of(context).known.measuredWhole(uri) },
+                measured = { uri -> known.measuredWhole(uri) },
+                measuredAt = packedRows?.let { list -> { at -> known.measuredWhole(list, at) } },
             )
             if (!shouldStartAnalysis(sourceReadable = sourceReadable, plan = plan)) {
                 Log.i(TAG, "PeakSweepService not started readable=$sourceReadable work=${plan.todo.size}")

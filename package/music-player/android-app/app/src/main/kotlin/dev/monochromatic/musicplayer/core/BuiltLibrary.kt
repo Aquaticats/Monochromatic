@@ -57,17 +57,20 @@ class BuiltLibrary(
 /**
  * Derives the URIs, raw and relative paths, pages and page lookup of [tracks], which are in load order.
  *
+ * With [keepFolders], no folder is left out of the shown paths, also not one that all of them lie in.
  * When [locate] is given, the build also finds its position in the library, which would cost the main thread a scan.
  */
-fun buildLibrary(tracks: List<Track>, locate: String? = null): BuiltLibrary {
+fun buildLibrary(tracks: List<Track>, locate: String? = null, keepFolders: Boolean = false): BuiltLibrary {
     /** The packed list behind [tracks], when they are a view of one; its lists then make no track and hold none. */
     val packed: PackedTracks? = (tracks as? PackedBacked)?.packed
     /** Raw display path of each track. */
     val rawPaths: List<String> = if (packed == null) tracks.map { track -> track.displayPath } else PackedPaths(packed)
     /** URI of each track. */
     val uris: List<String> = if (packed == null) tracks.map { track -> track.uri } else PackedUris(packed)
+    // Made here, on the worker that builds the library, so that the main thread finds a song without reading every row.
+    packed?.byAddress
     /** Segments of the library root that the paths are relative to, from the source of the first track. */
-    val root: List<String>? = uris.firstOrNull()?.let { uri -> displayRootOf(uri) }
+    val root: List<String>? = if (keepFolders) emptyList() else uris.firstOrNull()?.let { uri -> displayRootOf(uri) }
     /** Relative display path of each track, cut at the library root; cut again at each ask over a packed list. */
     val displayPaths: List<String> =
         if (packed == null) relativeDisplayPaths(rawPaths, root) else relativeDisplayPathsWhenAsked(rawPaths, root)

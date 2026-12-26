@@ -20,6 +20,7 @@
 import type {
   GcloudPriceListRead,
 } from '../price-lists/gcloud-price-list.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import {
   floorsInEffect,
   type SizeRequest,
@@ -38,6 +39,10 @@ import {
   namedTypeAttempts,
 } from './create-attempt-builders.ts';
 import { gcloudMachineTypes, } from './kept-machine-types.ts';
+import {
+  attemptsThatMeetTheNeeds,
+  machineTypesThatMeetTheNeeds,
+} from './machine-types-with-nested-virtualization.ts';
 import type { GcloudProject, } from './runner.ts';
 import type { GcloudMachineType, } from './types.ts';
 
@@ -183,15 +188,39 @@ export function gcloudOptionsOfAttempts({
       /**
        Hourly rate of this model from the attempt's price row, when present.
        */
-      const priceUsdPerHour = (candidateModel === 'SPOT')
+      const machineUsdPerHour = (candidateModel === 'SPOT')
         ? attempt.priceRow
           ?.spotUsdPerHour
         : attempt.priceRow
           ?.standardUsdPerHour;
+      /**
+       Hourly rate of the attempt's graphics card for this model, when one is
+       attached and the price list carries its rate.
+       */
+      const graphicsCardUsdPerHour = attempt.graphicsCard === undefined
+        ? undefined
+        : ((candidateModel === 'SPOT')
+          ? attempt.graphicsCard
+            .spotUsdPerHour
+          : attempt.graphicsCard
+            .standardUsdPerHour);
+      /**
+       Hourly rate of the whole offer: machine plus any card, absent when either
+       part is unpriced.
+       */
+      const priceUsdPerHour = ((machineUsdPerHour === undefined)
+        || ((attempt.graphicsCard !== undefined) && (graphicsCardUsdPerHour === undefined)))
+        ? undefined
+        : machineUsdPerHour + (attempt.graphicsCard === undefined
+          ? 0
+          : (graphicsCardUsdPerHour ?? 0)
+            * attempt.graphicsCard
+              .count);
       entries.push({
         option: {
           attempt,
           model: candidateModel,
+          ...((graphicsCardUsdPerHour === undefined) ? {} : { graphicsCardUsdPerHour, }),
           ...((priceUsdPerHour === undefined) ? {} : { priceUsdPerHour, }),
         },
         order: entries.length,
@@ -304,6 +333,9 @@ export function orderGcloudOptionsByStandingNatPairs({
 
  @param named - machine type the caller named, or `''` to choose by floors
 
+ @param needs - needs the job declared; one for `kvm` leaves out every machine
+ type whose guest has no `/dev/kvm` and asks for nested virtualization
+
  @param overrideOptions - how a caller names a type outright, for the refusal
 
  @param prices - Google Cloud price list answer read at the choice
@@ -321,7 +353,8 @@ export function orderGcloudOptionsByStandingNatPairs({
 
  @returns the ordered plan
 
- @throws Error when a named type is offered in no selected zone
+ @throws Error when a named type is offered in no selected zone, or no type
+ that fits meets the needs
 
  @example
  ```ts
@@ -332,6 +365,7 @@ export async function chooseGcloudCreatePlan({
   architecture,
   model,
   named,
+  needs = [],
   overrideOptions,
   prices,
   project,
@@ -346,17 +380,23 @@ export async function chooseGcloudCreatePlan({
   readonly project: GcloudProject;
   readonly request: SizeRequest;
   readonly model?: GcloudProvisioningModel;
+  readonly needs?: readonly VirtualMachineNeed[];
   readonly types?: readonly GcloudMachineType[];
   readonly zones: readonly string[];
 },): Promise<GcloudCreatePlan> {
   /**
-   Machine types offered in the selected zones, or the caller's stand-in list.
+   Machine types offered in the selected zones, or the caller's stand-in list,
+   without those that cannot meet a declared need.
    */
-  const offered = types ?? (await gcloudMachineTypes({
-    wanted: (named === '') ? [] : [{ name: named, },],
-    project,
-    zones,
-  },));
+  const offered = machineTypesThatMeetTheNeeds({
+    named,
+    needs,
+    types: types ?? (await gcloudMachineTypes({
+      wanted: (named === '') ? [] : [{ name: named, },],
+      project,
+      zones,
+    },)),
+  },);
   /**
    Types grouped by the zone offering them.
    */
@@ -383,7 +423,11 @@ export async function chooseGcloudCreatePlan({
       },
       named: true,
       options: gcloudOptionsOfAttempts({
-        attempts,
+        attempts: attemptsThatMeetTheNeeds({
+          attempts,
+          needs,
+          prices,
+        },),
         ...((model === undefined) ? {} : { model, }),
       },),
     };
@@ -400,12 +444,16 @@ export async function chooseGcloudCreatePlan({
     floors,
     named: false,
     options: gcloudOptionsOfAttempts({
-      attempts: floorAttempts({
-        ...(architecture === undefined ? {} : { architecture, }),
-        floors,
-        grouped,
+      attempts: attemptsThatMeetTheNeeds({
+        attempts: floorAttempts({
+          ...(architecture === undefined ? {} : { architecture, }),
+          floors,
+          grouped,
+          prices,
+          zones,
+        },),
+        needs,
         prices,
-        zones,
       },),
       ...((model === undefined) ? {} : { model, }),
     },),

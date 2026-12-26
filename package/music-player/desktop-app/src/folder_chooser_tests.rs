@@ -262,6 +262,97 @@ fn a_failure_without_a_reported_line_still_reads_whole() {
     );
 }
 
+/// A folder of a test's own on the build folder or on the test volume,
+/// removed at its end.
+struct ChosenFolder {
+    root: PathBuf,
+}
+
+impl ChosenFolder {
+    fn new(
+        base: &std::path::Path,
+        tag: &str,
+    ) -> ChosenFolder {
+        let nanos: u128 = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| return elapsed.as_nanos());
+        let root: PathBuf = base.join(format!("mp-chosen-{}-{nanos}-{tag}", std::process::id()));
+        std::fs::create_dir_all(&root).expect("the test folder is made");
+        return ChosenFolder {
+            root,
+        };
+    }
+}
+
+impl Drop for ChosenFolder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+fn chosen_bases() -> Vec<PathBuf> {
+    let mut bases: Vec<PathBuf> = vec![crate::test_scratch::scratch_root()];
+    if let Some(volume) = std::env::var_os("MONOCHROMATIC_DISK_STORED_NAMES_VOLUME") {
+        bases.push(PathBuf::from(volume));
+    }
+    return bases;
+}
+
+fn one_stored_name(folder: &std::path::Path) -> std::ffi::OsString {
+    let mut names: Vec<std::ffi::OsString> = Vec::new();
+    for entry in std::fs::read_dir(folder).expect("the folder lists") {
+        names.push(entry.expect("the entry reads").file_name());
+    }
+    assert_eq!(names.len(), 1, "the folder holds one entry: {names:?}");
+    return names.remove(0);
+}
+
+#[test]
+fn a_chosen_folder_named_with_two_letters_opens_as_the_disk_stores_it() {
+    for base in chosen_bases() {
+        let tree = ChosenFolder::new(&base, "stored-folder");
+        std::fs::create_dir_all(tree.root.join("M\u{fc}sik")).expect("the folder is made");
+        let stored_name = one_stored_name(&tree.root);
+        let stored: PathBuf = tree.root.join(stored_name);
+        let asked: PathBuf = tree.root.join("Mu\u{308}sik");
+        if std::fs::symlink_metadata(&asked).is_err() {
+            eprintln!("the volume does not find another normalization; skipped");
+            continue;
+        }
+        assert_eq!(
+            advice(ChooserOutcome::Chosen {
+                folder: asked
+            }),
+            ChooserAdvice::Open {
+                folder: stored
+            }
+        );
+    }
+}
+
+#[test]
+fn a_chosen_folder_named_in_another_case_opens_as_the_disk_stores_it() {
+    for base in chosen_bases() {
+        let tree = ChosenFolder::new(&base, "stored-folder-case");
+        std::fs::create_dir_all(tree.root.join("Music")).expect("the folder is made");
+        let stored_name = one_stored_name(&tree.root);
+        let stored: PathBuf = tree.root.join(stored_name);
+        let asked: PathBuf = tree.root.join("MUSIC");
+        if std::fs::symlink_metadata(&asked).is_err() {
+            eprintln!("the volume distinguishes letter case; skipped");
+            continue;
+        }
+        assert_eq!(
+            advice(ChooserOutcome::Chosen {
+                folder: asked
+            }),
+            ChooserAdvice::Open {
+                folder: stored
+            }
+        );
+    }
+}
+
 #[test]
 fn every_outcome_has_its_own_advice() {
     assert_eq!(
@@ -298,8 +389,14 @@ fn a_long_line_from_the_chooser_is_cut_and_both_ways_forward_stay() {
         cause: "zenity exited with status 1".to_string(),
         standard_error: line.clone(),
     });
-    assert!(message.contains("It said: start") && message.contains("end."), "got {message:?}");
-    assert!(message.contains('\u{2026}') && !message.contains(&line), "got {message:?}");
+    assert!(
+        message.contains("It said: start") && message.contains("end."),
+        "got {message:?}"
+    );
+    assert!(
+        message.contains('\u{2026}') && !message.contains(&line),
+        "got {message:?}"
+    );
     assert!(
         message.ends_with(crate::dialog_backend::NO_DIALOG_REMEDY),
         "got {message:?}"

@@ -28,6 +28,8 @@ crate-type = ["cdylib"]
 paired-text = { path = "../../paired-text", version = "=0.1.0" }
 # When a lost sound output is opened again and the ring read end that outlives it, shared with the desktop player.
 sound-output-recovery = { path = "../../sound-output-recovery", version = "=0.1.0" }
+# The ring's write end with its carryover and push, shared with the desktop player (src/engine_worker_state.rs).
+monochromatic-sound-engine = { path = "../../../sound-engine/core-rust", version = "=0.1.0" }
 # Pure-Rust JNI bindings (no C).
 jni = { workspace = true }
 tracing = { workspace = true }
@@ -47,7 +49,7 @@ search-core = { path = "../../search-core", features = ["uniffi"], version = "=0
 # calls and cached class lookup. Must stay the same UniFFI release as the build-time generator.
 uniffi-bindgen-kotlin-jni-runtime = { workspace = true }
 
-# Shared true-peak core: the Catmull-Rom meter and whole-buffer helper (src/truepeak.rs),
+# Shared true-peak core: the true-peak meter and its whole-buffer helper (src/truepeak.rs),
 # plus, behind the `service` feature, the persistent encrypted peak cache, the
 # policy resolvers (`resolve_decision`, `resolve_full_scan`), and the decision types that
 # src/service.rs (the native true-peak service handle) drives. A path dependency (not a
@@ -129,7 +131,7 @@ libc = ">=0.2.192"
 ndk = ">=0.9"
 opus = ">=0.4"
 paranoid-android = ">=0.2.2"
-ringbuf = ">=0.6.0"
+ringbuf = ">=0.6.1"
 symphonia = ">=0.6.1"
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"

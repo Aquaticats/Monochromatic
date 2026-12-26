@@ -10,13 +10,16 @@ import {
   defaultCurlMaxTimeSeconds,
   defaultFollowAttempts,
   defaultPollIntervalSeconds,
+  secondsPerMinute,
   defaultRunListLimit,
   defaultTagTemplate,
   defaultUserAgent,
   defaultWorkflow,
+  sourcePackageAssetTemplate,
 } from './constants.ts';
 import { parseCrateRegistry } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
+import { olderVersionsRuleOf } from './older-versions-on-crates-io.ts';
 import { parseWaitArguments } from './wait-options.ts';
 
 /**
@@ -73,6 +76,12 @@ function expectRefusal({
   expect((caught as Error).message).toContain(mention);
 }
 
+/**
+ How long the wait looks for a run and follows one, as it did with shorter looks.
+ */
+const minutesToFindARun = 15;
+const minutesToFollowARun = 40;
+
 await describe({
   name: '',
   children: [
@@ -97,11 +106,21 @@ await describe({
               userAgent: defaultUserAgent,
               maxTimeSeconds: defaultCurlMaxTimeSeconds,
               shipsReleaseArchives: true,
+              olderVersions: olderVersionsRuleOf({ crateName: 'monochromatic-git-policy-cli' }),
             });
           },
         }),
         it({
-          name: 'leaves release archives out for a registry entry whose check names no binary, and keeps them for one it does not list',
+          name: 'looks once a minute unless told otherwise, and follows a run no longer than before',
+          fn: async () => {
+            const options = parse([...requiredOptions, sha, '0.4.10']);
+            expect(options.pollIntervalSeconds).toBe(secondsPerMinute);
+            expect(options.attempts * options.pollIntervalSeconds).toBe(minutesToFindARun * secondsPerMinute);
+            expect(options.followAttempts * options.pollIntervalSeconds).toBe(minutesToFollowARun * secondsPerMinute);
+          },
+        }),
+        it({
+          name: 'leaves the release assets out for a registry entry that names no GitHub release, and keeps them for one it does not list',
           fn: async () => {
             const registry = parseCrateRegistry(JSON.stringify({
               'monochromatic-file-enforcer': {
@@ -112,6 +131,7 @@ await describe({
                 crateDir: 'package/forbidden-strings/cli',
                 scope: 'forbidden-strings/cli',
                 checkBins: ['forbidden-strings'],
+                githubRelease: { sourcePackage: true, builds: { 'x86_64-unknown-linux-gnu': 'ubuntu-24.04' } },
               },
             }));
             expect(parseWaitArguments({
@@ -124,6 +144,11 @@ await describe({
               root: '/repo',
               registry: () => registry,
             }).shipsReleaseArchives).toBe(true);
+            expect(parseWaitArguments({
+              argv: ['--crate-name', 'forbidden-strings', sha, '0.6.1'],
+              root: '/repo',
+              registry: () => registry,
+            }).assetTemplates).toEqual([...defaultAssetTemplates, sourcePackageAssetTemplate]);
             expect(parseWaitArguments({
               argv: ['--crate-name', 'unlisted-crate', sha, '1.0.0'],
               root: '/repo',
@@ -185,6 +210,7 @@ await describe({
               userAgent: 'my-check',
               maxTimeSeconds: 9,
               shipsReleaseArchives: true,
+              olderVersions: olderVersionsRuleOf({ crateName: 'monochromatic-git-policy-cli' }),
             });
           },
         }),

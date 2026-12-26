@@ -21,11 +21,6 @@ use std::path::{
 /// Imports the shared ownership type that the refresh tests use to share a cache.
 #[cfg(test)]
 use std::sync::Arc;
-/// Imports the receiver and non-blocking error of the one-shot cache answer channel.
-use std::sync::mpsc::{
-    Receiver,
-    TryRecvError,
-};
 
 /// Imports the cached decision that a measure is derived from.
 use truepeak_core::Decision;
@@ -34,15 +29,21 @@ use truepeak_core::Decision;
 use crate::command::Update;
 /// Imports the controller whose measure handling this module extends.
 use crate::controller::Controller;
-/// Imports the sweep report whose measures the controller forwards.
-use crate::sweep_report::SweepReport;
-/// Imports the conversion from a cached decision to a track measure.
-use crate::track_measure::measure_from_decision;
 /// Re-export the visible-row lookup request types from their sibling lookup module.
 pub(crate) use crate::controller_visible_track_lookup::{
     PendingVisibleLookup,
     VisibleTrackLookupRequest,
 };
+/// Imports the sweep report whose measures the controller forwards.
+use crate::sweep_report::SweepReport;
+/// Imports the conversion from a cached decision to a track measure.
+use crate::track_measure::measure_from_decision;
+
+/// Declares the table-hit start decision module in the sibling file.
+#[path = "controller_start_decision.rs"]
+mod start_decision;
+/// Re-export the pending table-hit decision type from its module.
+pub(crate) use self::start_decision::PendingStartDecision;
 
 /// What:
 ///      `fn display_name_of(root: &Path) -> String`.
@@ -63,152 +64,11 @@ pub(crate) fn display_name_of(root: &Path) -> String {
     };
 }
 
-/// What:
-///     `PendingStartDecision` pairs a table-hit start's cached decision request with its answer channel and generation.
-/// Why:
-///     The controller polls the answer without waiting so the deck line still shows the cached peak for a track
-///     whose page was never opened.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PendingStartDecision = { path: string; generation: number; answer: Receiver<Decision | null> };
-/// ```
-pub(crate) struct PendingStartDecision {
-    /// The track whose cached decision was requested.
-    pub(crate) path: PathBuf,
-    /// The peak generation that was current when the request was sent.
-    pub(crate) generation: u64,
-    /// The receiver of the actor's one-shot decision answer.
-    pub(crate) answer: Receiver<Option<Decision>>,
-}
-
 /// Methods of `Controller` for per-track measures:
 /// forwarding sweep reports,
 /// publishing new measurements,
 /// and reporting unplayable files.
 impl Controller {
-    /// What:
-    ///     `pub(crate) fn request_start_decision(&mut self, path, generation)` asks the cache actor for one
-    ///     table-hit start's cached decision without waiting.
-    /// Why:
-    ///     The gain table holds only the gain,
-    ///     so the deck line needs the cached peak requested by message;
-    ///     a busy actor must never delay a start.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// requestStartDecision(path: string, generation: number): void {
-    ///   const answer = this.peaks.requestDecisionWithWake(path, Worker.current);
-    ///   this.pendingStartDecision = answer ? { path, generation, answer } : null;
-    /// }
-    /// ```
-    pub(crate) fn request_start_decision(
-        &mut self,
-        path: &Path,
-        generation: u64,
-    ) {
-        // What:     Queue one path decision lookup and keep its receiver while it waits for the actor.
-        // Why:      The controller loop polls the answer later; a closed actor leaves no pending request.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const answer = this.peaks.requestDecisionWithWake(path, Worker.current);
-        // this.pendingStartDecision = answer ? { path, generation, answer } : null;
-        // ```
-        match self
-            .peaks
-            .request_decision_with_wake(path, std::thread::current())
-        {
-            Some(answer) => {
-                self.pending_start_decision = Some(PendingStartDecision {
-                    path: path.to_path_buf(),
-                    generation,
-                    answer,
-                });
-            }
-            None => {
-                self.pending_start_decision = None;
-                tracing::debug!("start decision lookup skipped because the cache actor is closed");
-            }
-        }
-    }
-
-    /// What:
-    ///     `pub(crate) fn poll_start_decision(&mut self) -> bool` takes a landed table-hit decision and publishes
-    ///     its measure for the deck line and row.
-    /// Why:
-    ///     The engine loop calls this without blocking so the peak arrives by message after a fast start.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// pollStartDecision(): boolean {
-    ///   const pending = this.pendingStartDecision; if (!pending) return false;
-    ///   const result = pending.answer.tryRead();
-    ///   if (result.empty) return false;
-    ///   this.pendingStartDecision = null;
-    ///   if (!result.closed && pending.generation === this.peakGeneration && result.value)
-    ///     this.publishDecisionMeasure(pending.path, result.value);
-    ///   return true;
-    /// }
-    /// ```
-    pub(crate) fn poll_start_decision(&mut self) -> bool {
-        // What:     Borrow the pending request and read its answer without blocking.
-        // Why:      The audio loop must keep running while the cache actor is busy.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const pending = this.pendingStartDecision; if (!pending) return false;
-        // const answer = pending.answer.tryRead();
-        // ```
-        let Some(pending) = self.pending_start_decision.as_ref() else {
-            return false;
-        };
-        let answer_decision = match pending.answer.try_recv() {
-            Ok(decision) => decision,
-            Err(TryRecvError::Empty) => return false,
-            Err(TryRecvError::Disconnected) => {
-                // What:     Forget a closed answer channel.
-                // Why:      A closed cache leaves the deck and rows as they are.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.pendingStartDecision = null; return true;
-                // ```
-                self.pending_start_decision = None;
-                tracing::debug!("start decision answer channel closed");
-                return true;
-            }
-        };
-        // What:     Take the finished request out of the pending slot.
-        // Why:      Its answer is ready, so no later poll should apply it again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const finished = this.pendingStartDecision; this.pendingStartDecision = null;
-        // ```
-        let Some(finished) = self.pending_start_decision.take() else {
-            return false;
-        };
-        // What:     Publish the cached decision only when it still belongs to the current track.
-        // Why:      A stale answer from a previous start must not overwrite the current deck line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (finished.generation === this.peakGeneration && decision) this.publishDecisionMeasure(finished.path, decision);
-        // ```
-        if finished.generation == self.peak_generation
-            && let Some(decision) = answer_decision
-        {
-            self.publish_decision_measure(&finished.path, &decision);
-        } else if answer_decision.is_none() {
-            tracing::debug!(
-                path = %finished.path.display(),
-                "start decision lookup found no cached decision"
-            );
-        }
-        return true;
-    }
-
     /// A skip detaches the gain,
     /// but the background worker is already measuring and caching the file.
     pub(crate) fn retire_pending_peak(&mut self) {
@@ -240,14 +100,15 @@ impl Controller {
             };
             // The measuring thread already dropped the version of a file that changed under it.
             // A failure recorded for another version stays: this result says nothing about that one.
-            let failed_as_another_version: bool = match crate::mutex_poison_recovery::lock_recovering_from_poison(
-                &self.reported_unplayable,
-            )
-            .get(&result.path)
-            {
-                Some(failed) => *failed != result.fingerprint,
-                None => false,
-            };
+            let failed_as_another_version: bool =
+                match crate::mutex_poison_recovery::lock_recovering_from_poison(
+                    &self.reported_unplayable,
+                )
+                .get(&result.path)
+                {
+                    Some(failed) => *failed != result.fingerprint,
+                    None => false,
+                };
             if result.fingerprint.is_some()
                 && self.queue.position_of_path(&result.path).is_some()
                 && !failed_as_another_version
@@ -272,7 +133,13 @@ impl Controller {
     /// emitSourceRoot(): void { this.emit({ kind: "sourceRoot", name: this.sourceRoot ? displayNameOf(this.sourceRoot) : null }); }
     /// ```
     pub(crate) fn emit_source_root(&self) {
-        let name = self.source_root.as_deref().map(display_name_of);
+        let name: Option<String> = match self.source_root.as_deref() {
+            Some(root) => Some(display_name_of(root)),
+            None if self.source_is_opened_songs => {
+                Some(crate::prepared_track_list::OPENED_SONGS_PAGE_LABEL.to_string())
+            }
+            None => None,
+        };
         self.emit(Update::SourceRoot(name));
     }
 
@@ -314,7 +181,8 @@ impl Controller {
                     );
                     return;
                 }
-                let mut ours: Vec<(PathBuf, crate::track_measure::TrackMeasure)> = Vec::with_capacity(measures.len());
+                let mut ours: Vec<(PathBuf, crate::track_measure::TrackMeasure)> =
+                    Vec::with_capacity(measures.len());
                 for (path, measure) in measures {
                     if self.is_of_the_open_folder(&path) {
                         ours.push((path, measure));
@@ -403,7 +271,8 @@ impl Controller {
                 if self.music_folder_start.folder_gone {
                     let reported = std::sync::Arc::clone(&self.reported_unplayable);
                     let _detached = std::thread::spawn(move || {
-                        let mut recorded = crate::mutex_poison_recovery::lock_recovering_from_poison(&reported);
+                        let mut recorded =
+                            crate::mutex_poison_recovery::lock_recovering_from_poison(&reported);
                         for file in &files {
                             recorded.remove(file);
                         }
@@ -444,7 +313,10 @@ impl Controller {
     /// Keep row marks independent from the desktop notification history.
     /// A changed file may fail again before any successful measurement.
     /// Read metadata outside the lock and emit after releasing it.
-    pub(crate) fn report_unplayable_once(&self, files: Vec<PathBuf>) {
+    pub(crate) fn report_unplayable_once(
+        &self,
+        files: Vec<PathBuf>,
+    ) {
         let mut versions = Vec::with_capacity(files.len());
         for file in files {
             let version = crate::peakcache::fingerprint(&file);
@@ -461,7 +333,10 @@ impl Controller {
     /// ```ts
     /// reportUnplayableVersions(versions: [string, number | undefined][]): void
     /// ```
-    pub(crate) fn report_unplayable_versions(&self, versions: Vec<(PathBuf, Option<u64>)>) {
+    pub(crate) fn report_unplayable_versions(
+        &self,
+        versions: Vec<(PathBuf, Option<u64>)>,
+    ) {
         // `&self.reported_unplayable` lends the map to the function that records the versions.
         let fresh: Vec<PathBuf> = not_reported_before(&self.reported_unplayable, versions);
         if fresh.is_empty() {

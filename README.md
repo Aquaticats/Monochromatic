@@ -262,7 +262,7 @@ which systemd resolves in its fixed search path:
 ```ini
 [Service]
 WorkingDirectory=/path/to/Monochromatic
-ExecStart=node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
+ExecStart=node /path/to/Monochromatic/package/environment/launcher/bundle/node/bin.mjs exec -- pants --version
 ```
 
 [The launcher README](package/environment/launcher/README.md) explains each form.
@@ -302,7 +302,7 @@ run one program with the checkout's computed `PATH` and variables through the en
 Load them into the current shell before the bare `pants` commands below with
 `eval "$(./node_modules/.bin/launcher shell --shell bash)"`
 (or `./node_modules/.bin/launcher shell --shell fish | source` in fish).
-A systemd user unit sets `WorkingDirectory` to the checkout and starts its own Node on the launcher source,
+A systemd user unit sets `WorkingDirectory` to the checkout and starts its own Node on the launcher bundle,
 as shown in the [launcher README](package/environment/launcher/README.md).
 Never invoke raw tools (`tsrs`,
 `tsdown`,

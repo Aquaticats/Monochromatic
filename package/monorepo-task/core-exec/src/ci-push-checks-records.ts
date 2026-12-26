@@ -19,6 +19,7 @@ import {
   countLeftOut,
   finishedRunsOf,
   type ReadNote,
+  type RecordingEvent,
 } from './ci-push-checks-records-run-list.ts';
 import {
   NOTHING_FOUND,
@@ -127,7 +128,7 @@ export const READ_ATTEMPTS = 3;
  How many requests of the run list and the jobs reads one plan was sized for: it reads jobs for one run fewer.
 
  A run counts against this only when it can hold a record, which is one that lists a record step or whose jobs could not
- be read. Every push run that finishes writes every known pass into its quick job, so the newest one normally answers for
+ be read. Every push run that finishes writes every known pass into its plan job, so the newest one normally answers for
  all of them; the cap stops a check that has never passed from having the whole page of runs read for it.
  */
 export const RUNS_READ_LIMIT = 20;
@@ -178,6 +179,9 @@ export type RecordTable = {
  @param deepenHistoryTo - deepens the checkout's history to the moment it is given, and answers the line the run's log
  carries for it
 
+ @param event - the event whose runs wrote the records read: a push for every check, the daily run for the checks that
+ run at night
+
  @returns each check's state, with one line saying how much was read
 
  @example
@@ -196,6 +200,7 @@ export async function readRecordsOf({
   deepenHistoryTo,
   runsLimit = RUNS_READ_LIMIT,
   attempts = READ_ATTEMPTS,
+  event = 'push',
 }: {
   readonly runner: ProgramRunner;
   readonly repository: string;
@@ -207,13 +212,14 @@ export async function readRecordsOf({
   readonly deepenHistoryTo?: (moment: Date,) => Promise<string>;
   readonly runsLimit?: number;
   readonly attempts?: number;
+  readonly event?: RecordingEvent;
 },): Promise<RecordTable> {
   /**
    What is known so far, by check id, from a record step that passed at the run's own head.
    */
   const stateOf = new Map<string, RecordState>();
   /**
-   Passes a quick-job carry step names from an earlier commit, used only for a check no run in the window passed at
+   Passes a plan-job carry step names from an earlier commit, used only for a check no run in the window passed at
    its own head.
    */
   const carriedOf = new Map<string, {
@@ -249,6 +255,7 @@ export async function readRecordsOf({
     workflowFile,
     attempts,
     note,
+    event,
   },);
   /**
    The most runs that can hold a record whose jobs this read may ask for.
@@ -459,6 +466,7 @@ export async function readRecordsOf({
       since: reading.reached
         .value,
       note,
+      event,
     },);
   }
   return tableOf({

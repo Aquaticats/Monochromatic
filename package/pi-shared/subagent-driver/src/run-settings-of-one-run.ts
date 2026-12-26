@@ -155,14 +155,15 @@ export const RUN_DEFAULTS: RunDefaults = {
    */
   review: {
     /**
-     The provider every review of a change runs on: the router, which asks DeepSeek's members in turn.
+     The provider a review started through this driver runs on: the router, which asks DeepSeek's members in turn.
 
-     The owner, 2026-12-23: "Sonnet -> writer. DeepSeek -> reviewer." (`doc/decision/sonnet-writes-and-deepseek-reviews.md`).
+     Reviews run on Claude Sonnet, outside this driver, since the owner's words of 2026-12-25: "Swap back now"
+     (`doc/decision/deepseek-writes-and-sonnet-reviews.md`).
      */
     provider: VIRTUAL_SELECTION_PROVIDER,
 
     /**
-     The model every review of a change runs on: the router's reviewer, whose members the shared model record names.
+     The model a review started through this driver runs on: the router's reviewer, whose members the shared model record names.
      */
     model: VIRTUAL_REVIEWER_ID,
 
@@ -398,6 +399,8 @@ export const SHARED_START_OPTION_SPECS: OptionSpecs = {
   model: { type: 'string', },
   'turn-cap': { type: 'string', },
   'idle-seconds': { type: 'string', },
+  'last-stretch-seconds': { type: 'string', },
+  'report-reserve-seconds': { type: 'string', },
   'runs-folder': { type: 'string', },
   'checkout-folder': { type: 'string', },
   'wait-for-the-git-wrapper': { type: 'boolean', },
@@ -480,6 +483,8 @@ export type OptionWordValues = {
   readonly model?: string;
   readonly turnCap?: number;
   readonly idleSeconds?: number;
+  readonly lastStretchSeconds?: number;
+  readonly reportReserveSeconds?: number;
   readonly runsFolder?: string;
   readonly checkoutFolder?: string;
   readonly scratchFolder?: string;

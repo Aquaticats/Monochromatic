@@ -27,12 +27,40 @@ The build pipeline runs as a sequence of Pants targets (`pants --no-pantsd expor
 4. **Compression** (`build:compress`):
     compresses `dist/` with zstd
 
+`build` runs these steps,
+with the library bundle after the client bundle,
+in a folder of its own beside `dist/`
+(`src/build/build-the-site.ts`),
+then renames each file into `dist/`,
+pages last,
+and removes what it did not make.
+`dist/` is never emptied:
+a file both the last build and this one make is there at every instant,
+a build that fails leaves the last site as it was,
+and two builds of one checkout can run at once.
+A step run by itself writes into `dist/`.
+
 ## Commands
 
 The committed [`BUILD`](BUILD) file defines this package's tasks.
 Run one with `pants --no-pantsd export-codegen <target>`.
 `build.postprocess` and `build.search` expect a prior `pants --no-pantsd export-codegen //package/ssg/aquati.cat:build.site`;
 `build` runs the full pipeline.
+
+## Speed tests
+
+`src/build/how-fast-the-site-build-answers-an-empty-site.unit.test.ts`
+runs `src/build.ts` in a disposable empty repository with the favicon targets present
+and bounds its processor time against an empty Node program writing the same lines.
+`src/build/time-to-turn-made-up-articles-into-pages-grows-with-their-content.unit.test.ts`
+checks that each doubling stays within three times the base time
+for page writes over many articles,
+tag grouping over many articles,
+loading a folder of made-up article files,
+rendering one long article,
+highlighting one long code block,
+and writing a feed of many entries.
+Made-up article files live in a disposable fixture under the package's `.cache`.
 
 ## What a publish tests before it releases
 

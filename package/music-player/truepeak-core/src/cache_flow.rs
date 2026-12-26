@@ -33,7 +33,9 @@
 //! - `lookup.rs`:
 //!   page clustering and the page lookup.
 //! - `records.rs`:
-//!   record queueing and lock rebuilds.
+//!   record queueing.
+//! - `rebuilding_locks.rs`:
+//!   rebuilding the lock stores of one unit.
 
 /// Import budget splitting helpers.
 use crate::cache_budget;
@@ -75,25 +77,27 @@ use std::path::{
     PathBuf,
 };
 
-/// Unit keys and folder grouping.
-mod units;
 /// One lock folder for each unit.
 mod unit_folders;
+/// Unit keys and folder grouping.
+mod units;
 /// The places a test stops a renewal at.
 #[cfg(test)]
 pub(crate) use self::unit_folders::StopAfter;
-/// Time-lock and fallback unlock steps.
-mod unlock_steps;
+/// Memory cap changes for an open generation.
+mod cap;
+/// Page clustering and the page lookup.
+mod lookup;
+/// Rebuilding the lock stores of one unit.
+mod rebuilding_locks;
+/// Record queueing.
+mod records;
 /// Store accessors and secret installation.
 mod secret_and_stores;
 /// Measurement lookup and `Stat` queueing.
 mod stats;
-/// Page clustering and the page lookup.
-mod lookup;
-/// Record queueing and lock rebuilds.
-mod records;
-/// Memory cap changes for an open generation.
-mod cap;
+/// Time-lock and fallback unlock steps.
+mod unlock_steps;
 
 /// Re-export the unit key and grouping helpers.
 pub use self::units::{
@@ -341,5 +345,4 @@ impl Cache {
             read_size: DEFAULT_READ_SIZE,
         });
     }
-
 }

@@ -72,7 +72,11 @@ struct Switch {
 /// [Hooks,
 /// Switch]
 fn drive_of(pace: Drive) -> (Arc<DesktopTestHooks>, Switch) {
-    let switch = Switch { quitting: Arc::default(), ended: Arc::default(), gate: Arc::default() };
+    let switch = Switch {
+        quitting: Arc::default(),
+        ended: Arc::default(),
+        gate: Arc::default(),
+    };
     let ended = Arc::clone(&switch.ended);
     let quitting = Arc::clone(&switch.quitting);
     let gate = Arc::clone(&switch.gate);
@@ -110,7 +114,10 @@ fn drive_of(pace: Drive) -> (Arc<DesktopTestHooks>, Switch) {
 
 /// A level for the song at `path`,
 /// as a measuring thread hands it to the controller.
-fn measure(controller: &mut Controller, path: PathBuf) {
+fn measure(
+    controller: &mut Controller,
+    path: PathBuf,
+) {
     let about = std::fs::metadata(&path).expect("the song");
     let stamp = crate::sweep_report::FileStamp {
         size: about.len(),
@@ -122,7 +129,12 @@ fn measure(controller: &mut Controller, path: PathBuf) {
         measured_peak: 0.8,
         duration_secs: 1.0,
     };
-    controller.music_folder_start.measured.lock().expect("measured").push((path, stamp, level));
+    controller
+        .music_folder_start
+        .measured
+        .lock()
+        .expect("measured")
+        .push((path, stamp, level));
 }
 
 /// What a quit does with the controller,
@@ -130,15 +142,26 @@ fn measure(controller: &mut Controller, path: PathBuf) {
 fn quit(mut controller: Controller) {
     controller.save_session();
     controller.close();
-    assert!(crate::session::Session::finish_saves(PROMPT), "the saving thread is done");
+    assert!(
+        crate::session::Session::finish_saves(PROMPT),
+        "the saving thread is done"
+    );
 }
 
 /// Start again over the same folders,
 /// on a drive that answers,
 /// and wait until `found` holds.
-fn start_again(tree: &TempTree, what: &str, found: impl Fn(&Controller) -> bool) -> Controller {
+fn start_again(
+    tree: &TempTree,
+    what: &str,
+    found: impl Fn(&Controller) -> bool,
+) -> Controller {
     let (mut again, _updates) = controller_of(tree);
-    again.handle_command(Command::OpenRoot { root: tree.path("music"), select: None, play: false });
+    again.handle_command(Command::OpenRoot {
+        root: tree.path("music"),
+        select: None,
+        play: false,
+    });
     let deadline = Instant::now() + PROMPT;
     while !found(&again) {
         assert!(Instant::now() < deadline, "{what}");
@@ -193,7 +216,8 @@ fn start_again_watched(
 /// async function workerEnded(worker: WeakRef<DesktopTestHooks>): Promise<void>
 /// ```
 fn worker_ended(worker: &Weak<DesktopTestHooks>) {
-    let deadline = Instant::now() + PROMPT;
+    // Its last write is forced to a real disk, so only a hang ends the wait.
+    let deadline = Instant::now() + HANG_LIMIT;
     while worker.strong_count() > 0 {
         assert!(Instant::now() < deadline, "the folder's worker did not end");
         std::thread::sleep(Duration::from_millis(1));
@@ -203,7 +227,10 @@ fn worker_ended(worker: &Weak<DesktopTestHooks>) {
 /// A rig whose folder has its cache,
 /// its facts and every level,
 /// over a drive of the pace.
-fn measured_rig(tag: &str, pace: Drive) -> (Rig, Switch) {
+fn measured_rig(
+    tag: &str,
+    pace: Drive,
+) -> (Rig, Switch) {
     let mut rig = Rig::new(&format!("{tag}-{pace:?}"));
     let (drive, switch) = drive_of(pace);
     rig.controller.music_folder_test_hooks = Some(drive);
@@ -211,7 +238,9 @@ fn measured_rig(tag: &str, pace: Drive) -> (Rig, Switch) {
     rig.rows_show();
     let root: PathBuf = rig.root();
     rig.poll_until("the songs were not measured", |seen| {
-        return SONGS.iter().all(|song| return seen.controller.known_gain(&root.join(song)).is_some());
+        return SONGS
+            .iter()
+            .all(|song| return seen.controller.known_gain(&root.join(song)).is_some());
     });
     rig.worker_done();
     return (rig, switch);
@@ -221,12 +250,71 @@ fn measured_rig(tag: &str, pace: Drive) -> (Rig, Switch) {
 fn a_quit_on_a_drive_that_answers_at_once_leaves_every_level_in_the_folder() {
     let (mut rig, switch) = measured_rig("quit-level", Drive::Fast);
     let song: PathBuf = rig.root().join(SONGS[2]);
+    // The controller and the folder's worker hold the hooks; what is left after the quit is the worker.
+    let worker: Weak<DesktopTestHooks> = Arc::downgrade(
+        rig.controller
+            .music_folder_test_hooks
+            .as_ref()
+            .expect("the drive's hooks"),
+    );
     switch.quitting.store(true, Ordering::Release);
     measure(&mut rig.controller, song.clone());
-    let Rig { tree, controller, .. } = rig;
+    let Rig {
+        tree,
+        controller,
+        ..
+    } = rig;
     quit(controller);
-    let again = start_again(&tree, "the level did not come back", |seen| return seen.known_gain(&song) == Some(LEVEL));
+    // The drive answers at once, but the disk under the test may take long to force a write,
+    // and the quit leaves a write running after half a second.
+    worker_ended(&worker);
+    let again = start_again(&tree, "the level did not come back", |seen| {
+        return seen.known_gain(&song) == Some(LEVEL);
+    });
     quit(again);
+}
+
+/// What:
+///     A quit keeps every level already measured and the place in the session.
+/// Why:
+///     the quit only stops new measuring reads;
+///     what was measured and where the person was stay as they were.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rig = measuredRig('quit-keeps', Fast);
+/// const levels = songs.map((song) => rig.controller.knownGain(song));
+/// rig.controller.selectIndex(1);
+/// quit(rig.controller);
+/// const again = startAgain(rig.tree, (seen) => seen.currentPath() === song1);
+/// expect(songs.map((song) => again.knownGain(song))).toEqual(levels);
+/// ```
+#[test]
+fn a_quit_keeps_the_levels_measured_until_then_and_the_place() {
+    let (mut rig, switch) = measured_rig("quit-keeps", Drive::Fast);
+    let root: PathBuf = rig.root();
+    let levels: Vec<Option<f32>> = SONGS
+        .iter()
+        .map(|song| return rig.controller.known_gain(&root.join(song)))
+        .collect();
+    let selected: PathBuf = root.join(SONGS[1]);
+    switch.quitting.store(true, Ordering::Release);
+    rig.controller.handle_command(Command::SelectIndex(1));
+    let Rig {
+        tree,
+        controller,
+        ..
+    } = rig;
+    quit(controller);
+    let again = start_again(&tree, "the levels or the place did not come back", |seen| {
+        return seen.queue.current_path() == Some(&selected)
+            && SONGS
+                .iter()
+                .enumerate()
+                .all(|(index, song)| return seen.known_gain(&root.join(song)) == levels[index]);
+    });
+    quit(again);
+    switch.gate.release();
 }
 
 #[test]
@@ -240,14 +328,30 @@ fn a_level_a_slow_or_silent_drive_did_not_get_is_measured_again_by_the_next_star
         std::fs::copy("fixture/tone.flac", &added).expect("copied");
         switch.quitting.store(true, Ordering::Release);
         measure(&mut rig.controller, added.clone());
-        let Rig { tree, controller, .. } = rig;
+        let Rig {
+            tree,
+            controller,
+            ..
+        } = rig;
         quit(controller);
         switch.ended.store(true, Ordering::Release);
-        let again = start_again(&tree, &format!("{pace:?}: the song was not measured again"), |seen| {
-            return seen.known_gain(&added).is_some();
-        });
-        assert_eq!(again.known_gain(&added), written, "{pace:?}: its own level, measured anew");
-        assert_eq!(again.known_gain(&first), written, "{pace:?}: what the folder had stays");
+        let again = start_again(
+            &tree,
+            &format!("{pace:?}: the song was not measured again"),
+            |seen| {
+                return seen.known_gain(&added).is_some();
+            },
+        );
+        assert_eq!(
+            again.known_gain(&added),
+            written,
+            "{pace:?}: its own level, measured anew"
+        );
+        assert_eq!(
+            again.known_gain(&first),
+            written,
+            "{pace:?}: what the folder had stays"
+        );
         quit(again);
         switch.gate.release();
     }
@@ -260,10 +364,12 @@ fn the_place_and_the_settings_at_a_quit_are_found_by_the_next_start() {
         let song: PathBuf = rig.root().join(SONGS[1]);
         switch.quitting.store(true, Ordering::Release);
         rig.controller.handle_command(Command::SelectIndex(1));
-        rig.controller.handle_command(Command::SetVolume(LEVEL));
-        let Rig { tree, controller, .. } = rig;
+        let Rig {
+            tree,
+            controller,
+            ..
+        } = rig;
         quit(controller);
-        assert!((crate::session::Session::load().volume - LEVEL).abs() < f32::EPSILON, "{pace:?}: the session");
         let what: String = format!("{pace:?}: the place did not come back");
         let (again, worker) = start_again_watched(&tree, hooks(|_question| {}), &what, |seen| {
             return seen.queue.current_path() == Some(&song);
@@ -273,9 +379,13 @@ fn the_place_and_the_settings_at_a_quit_are_found_by_the_next_start() {
         worker_ended(&worker);
         // That start and its end put the place into the folder too, so it needs this computer's record no more.
         let _removed = std::fs::remove_file(crate::session::disposable_session_path());
-        let from_the_folder = start_again(&tree, &format!("{pace:?}: the folder did not get the place"), |seen| {
-            return seen.queue.current_path() == Some(&song);
-        });
+        let from_the_folder = start_again(
+            &tree,
+            &format!("{pace:?}: the folder did not get the place"),
+            |seen| {
+                return seen.queue.current_path() == Some(&song);
+            },
+        );
         quit(from_the_folder);
         switch.gate.release();
     }
@@ -298,13 +408,23 @@ fn a_new_folder_left_before_its_cache_keeps_the_place_and_gets_its_mark_at_the_n
         rig.controller.handle_command(Command::SelectIndex(1));
         let song: PathBuf = rig.root().join(SONGS[1]);
         let hidden: PathBuf = rig.hidden();
-        let Rig { tree, controller, .. } = rig;
+        let Rig {
+            tree,
+            controller,
+            ..
+        } = rig;
         quit(controller);
-        let again = start_again(&tree, &format!("{pace:?}: the place did not come back"), |seen| {
-            return seen.queue.current_path() == Some(&song)
-                && hidden.join(crate::drive_of_the_folder::MARK_FILE_NAME).is_file()
-                && cache_files(&hidden, "facts") > 0;
-        });
+        let again = start_again(
+            &tree,
+            &format!("{pace:?}: the place did not come back"),
+            |seen| {
+                return seen.queue.current_path() == Some(&song)
+                    && hidden
+                        .join(crate::drive_of_the_folder::MARK_FILE_NAME)
+                        .is_file()
+                    && cache_files(&hidden, "facts") > 0;
+            },
+        );
         quit(again);
         gate.release();
         switch.gate.release();
@@ -333,7 +453,12 @@ fn a_close_does_not_wait_for_the_worker_to_free_what_it_held() {
     rig.worker_done();
     // The worker now holds the only use of the hooks, and frees them when it ends.
     rig.controller.music_folder_test_hooks = None;
-    let library = rig.controller.music_folder_start.library.take().expect("the folder is open");
+    let library = rig
+        .controller
+        .music_folder_start
+        .library
+        .take()
+        .expect("the folder is open");
     let began = Instant::now();
     library.close_within(PROMPT);
     let took: Duration = began.elapsed();
@@ -343,22 +468,40 @@ fn a_close_does_not_wait_for_the_worker_to_free_what_it_held() {
 #[test]
 fn a_second_start_while_the_first_still_ends_works_and_undoes_nothing() {
     let (mut rig, switch) = measured_rig("quit-second-start", Drive::Never);
-    let songs: Vec<PathBuf> = SONGS.iter().map(|song| return rig.root().join(song)).collect();
+    let songs: Vec<PathBuf> = SONGS
+        .iter()
+        .map(|song| return rig.root().join(song))
+        .collect();
     switch.quitting.store(true, Ordering::Release);
     rig.controller.handle_command(Command::SelectIndex(1));
-    let Rig { tree, controller, .. } = rig;
+    let Rig {
+        tree,
+        controller,
+        ..
+    } = rig;
     quit(controller);
     // The first copy's worker is still held: the second one opens the folder beside it and keeps another place.
-    let mut second = start_again(&tree, "the second start did not find the first one's place", |seen| {
-        return seen.queue.current_path() == Some(&songs[1]);
-    });
+    let mut second = start_again(
+        &tree,
+        "the second start did not find the first one's place",
+        |seen| {
+            return seen.queue.current_path() == Some(&songs[1]);
+        },
+    );
     second.handle_command(Command::SelectIndex(0));
     quit(second);
     // The first copy's worker is let go and writes what it held, which is older.
     switch.gate.release();
-    let third = start_again(&tree, "the second one's place or a level was undone", |seen| {
-        return seen.queue.current_path() == Some(&songs[0]) && songs.iter().all(|song| return seen.known_gain(song).is_some());
-    });
+    let third = start_again(
+        &tree,
+        "the second one's place or a level was undone",
+        |seen| {
+            return seen.queue.current_path() == Some(&songs[0])
+                && songs
+                    .iter()
+                    .all(|song| return seen.known_gain(song).is_some());
+        },
+    );
     quit(third);
 }
 
@@ -458,7 +601,6 @@ fn store_a_sealed_place(root: PathBuf) -> crate::session::Session {
         selected_sealed: Some("00ff".to_string()),
         position_secs: 41.0,
         position_written_at_nanos: Some(5),
-        volume: LEVEL,
         ..crate::session::Session::default()
     };
     stored.save().expect("the session is written");
@@ -474,9 +616,8 @@ fn store_a_sealed_place(root: PathBuf) -> crate::session::Session {
 fn restore_of(session: &crate::session::Session) -> Command {
     return Command::Restore {
         root: session.source_root.clone().expect("a saved folder"),
-        selected: session.selected.clone(),
+        selected: None,
         position: session.position_secs,
-        volume: session.volume,
         playback_mode: session.playback_mode,
     };
 }
@@ -496,13 +637,11 @@ fn a_quit_before_the_saved_folder_is_read_keeps_the_stored_place() {
         kept.position_written_at_nanos,
         stored.position_written_at_nanos
     );
-    assert_eq!(kept.volume, stored.volume);
 }
 
 #[test]
-fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
+fn a_quit_before_a_named_folder_is_read_keeps_the_chosen_folder_and_its_place() {
     let (mut rig, _switch) = measured_rig("quit-before-chosen", Drive::Fast);
-    let song: PathBuf = rig.root().join(SONGS[2]);
     rig.play_and_keep(2);
     rig.worker_done();
     let first: Weak<DesktopTestHooks> = Arc::downgrade(
@@ -529,11 +668,11 @@ fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
         written_at_nanos: u64::MAX / 2,
     });
     stored.save().expect("the session is written");
-    // A folder chosen in the window is written into the session as it is chosen. A named one is not.
-    let named = Command::OpenPath {
-        path: tree.path("music"),
-        play: false,
-        volume: LEVEL,
+    // A folder chosen in the window is written into the session as it is chosen. A named one is a visit (D171).
+    let named = Command::OpenNamed {
+        paths: vec![tree.path("music")],
+        start_playing: false,
+        auto_play: false,
         playback_mode: crate::command::PlaybackMode::InOrder,
     };
     let (gate, worker) = start_and_quit_before_the_folder_is_read(&tree, named);
@@ -541,19 +680,14 @@ fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
     worker_ended(&worker);
     let next = crate::session::Session::load();
     assert_eq!(
-        next.source_root,
-        Some(tree.path("music")),
-        "the named folder is the saved one"
+        next.source_root, stored.source_root,
+        "the chosen folder stays the saved one"
     );
-    let (mut again, _updates) = controller_of(&tree);
-    again.handle_command(restore_of(&next));
-    let deadline = Instant::now() + PROMPT;
-    while again.queue.current_path() != Some(&song) {
-        assert!(
-            Instant::now() < deadline,
-            "the place this folder records did not come back"
-        );
-        turn(&mut again);
-    }
-    quit(again);
+    assert_eq!(next.selected_sealed, stored.selected_sealed);
+    assert_eq!(next.position_secs, stored.position_secs);
+    assert_eq!(
+        next.position_written_at_nanos,
+        stored.position_written_at_nanos
+    );
+    assert_eq!(next.last_place, stored.last_place);
 }

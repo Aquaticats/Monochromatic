@@ -963,7 +963,7 @@ JSON one.
 
 Decision:
 all six constraints hold,
-so the draft in "Draft issue" is fileable once a human completes "Before filing".
+so the text in "Text to post" may be posted when the owner says yes.
 Filing is the poster's decision.
 Posting puts a real person's account in front of trust and blocklist systems that can close or lock reports from unvouched accounts;
 a maintainer can denounce the poster,
@@ -1098,7 +1098,7 @@ strict-json "{ /* b */ \"a\": 1 }"           ERR(Comments are not allowed on lin
 strict-json "// only a comment"              ERR(Comments are not allowed on line 1 column 1)
 ```
 
-The reproducer in "Draft issue" also ran as written against unpatched 0.33.2
+The reproducer of the text to post also ran as written against unpatched 0.33.2
 (as a third binary of the "Harness" crate) and failed only at the second assert:
 
 ```text
@@ -1111,80 +1111,64 @@ Not run:
 (the image has no `rustfmt` or `clippy` component),
 and the benchmark job.
 
-### Before filing
+### Text to post
 
-A human must personally:
+**Posted on 2026-12-25** as [dprint/jsonc-parser#95](https://github.com/dprint/jsonc-parser/issues/95),
+word for word.
+The maintainer merged a fix within the hour
+([dprint/jsonc-parser#96](https://github.com/dprint/jsonc-parser/pull/96)).
+It is not in a release yet;
+0.34.2 is still the newest.
 
-- rerun the reproduction in "Draft issue" against the latest `jsonc-parser` release;
-- open `src/parse_to_ast.rs` on current `main` and confirm the `AsTokens` arm still skips `handle_comment`;
-- apply the patch,
-   run `cargo fmt --check` and the four `cargo test` commands from `.github/workflows/ci.yml`;
-- remove any clause of the draft's footer describing a check they did not do.
+Checked on 2026-12-25:
 
-### Draft issue
+- The fault exists in 0.34.2,
+  the newest release,
+  and on `main` at `e0cff57`.
+- The project has no contributing guide,
+  no issue form and no rule about AI;
+  its recent issues are short and come with a program that shows the fault.
+- [The patch](jsonc-parser-json5-defaults.patch) applies to that `main`;
+  its two tests fail without the change and all tests of the project pass with it.
+- The searches of that day found no report of this and no pull request.
+- [The reproduction](https://github.com/Aquaticat/jsonc-parser-cst-ignores-allow-comments-reproduction) fails in two runs at the step "Expected" and nowhere else.
+- A DeepSeek model,
+  another vendor than the writer's,
+  looked for rules the text breaks;
+  what it found was weighed and worked in.
+
+Posting puts the owner's account in front of strangers,
+and a maintainer can hold a report they find careless against it;
+whether to post is the owner's decision.
 
 ~~~md
-Title: `allow_comments: false` is ignored by `CstRootNode::parse` and `parse_to_ast` with `CommentCollectionStrategy::AsTokens`
-Labels: bug
+Title: `allow_comments: false` is ignored by `CstRootNode::parse`
 
-## Reproducer
-
-jsonc-parser 0.33.2 with the `cst` feature.
+With `allow_comments: false`, `CstRootNode::parse` still accepts comments. `parse_to_value` rejects them with the same options.
 
 ```rust
 use jsonc_parser::cst::CstRootNode;
-use jsonc_parser::{parse_to_value, ParseOptions};
+use jsonc_parser::{ParseOptions, parse_to_value};
 
 fn main() {
     let options = ParseOptions { allow_comments: false, ..Default::default() };
 
-    // Rejects correctly.
     assert!(parse_to_value("[1] // 1", &options).is_err());
 
-    // Does not. This assert fails.
+    // This assert fails.
     assert!(CstRootNode::parse("[1] // 1", &options).is_err());
 }
 ```
 
-`parse_to_value`, `parse_to_serde_value`, and `parse_to_ast` with `CommentCollectionStrategy::Off` or `Separate`
-return a "Comments are not allowed" error. `parse_to_ast` with `AsTokens` and `CstRootNode::parse` return `Ok`, for
-line and block comments alike, so the "Parse Strictly as JSON" options in the crate docs still accept comments
-through the CST.
+I ran this with `jsonc-parser` 0.34.2 and the `cst` feature, and with `main` at e0cff57.
 
-## Cause
+`CstRootNode::parse` [collects comments as tokens](https://github.com/dprint/jsonc-parser/blob/e0cff57abc/src/cst/mod.rs#L1150). [`scan_handling_comments`](https://github.com/dprint/jsonc-parser/blob/e0cff57abc/src/parse_to_ast.rs#L190-L192) captures such a token right away, and only the other comments reach [`handle_comment`](https://github.com/dprint/jsonc-parser/blob/e0cff57abc/src/parse_to_ast.rs#L220-L223), which checks the option. `parse_to_ast` with `CommentCollectionStrategy::AsTokens` takes the same path.
 
-`Context::scan_handling_comments` (`src/parse_to_ast.rs:181-183`) captures comment tokens when
-`collect_comments_as_tokens` is set and loops, before the arms that call `handle_comment`, which is the only place
-this parser checks `allow_comments` (`:211-214`). `CstRootNode::parse` always uses `AsTokens`
-(`src/cst/mod.rs:1150`). `JsoncParser::scan` checks the option on every comment (`src/parser.rs:70-78`), so the
-value and serde paths are fine. `assert_has_strict_error` uses `CollectOptions::default()`, so no strict test
-covers `AsTokens`.
+Returning `ParseErrorKind::CommentsNotAllowed` before the token is captured, when `allow_comments` is false, fixes both. With that change the existing tests pass, and so do two new ones for this case. #84 was the same kind of fault.
 
-## Suggested fix
+Workflow that shows it: https://github.com/Aquaticat/jsonc-parser-cst-ignores-allow-comments-reproduction/actions/runs/51876150172
 
-```diff
---- a/src/parse_to_ast.rs
-+++ b/src/parse_to_ast.rs
-@@ -179,6 +179,9 @@ impl<'a> Context<'a> {
-       let token = self.scanner.scan()?;
-       match token {
-         Some(token @ Token::CommentLine(_) | token @ Token::CommentBlock(_)) if self.collect_comments_as_tokens => {
-+          if !self.allow_comments {
-+            return Err(self.create_error(ParseErrorKind::CommentsNotAllowed));
-+          }
-           self.capture_token(token);
-         }
-         Some(Token::CommentLine(text)) => {
-```
-
-With `strict_should_error_comments_collected_as_tokens` in `src/parse_to_ast.rs` and `comments_when_not_allowed`
-in `src/cst/mod.rs` (modeled on `missing_comma_between_array_elements`), both tests fail before this change and pass
-after it, and the four `cargo test` commands from `ci.yml` pass. Same class as #84. I can open this as a pull request.
-
----
-
-Written by an agent (Claude Code, claude-opus-5).
-A human reran the reproduction, checked the cited source lines, and ran the patched test suite before filing.
+Written by an agent (Claude Code, claude-opus-5-6).
 ~~~
 
 [jsonc-18]: https://github.com/dprint/jsonc-parser/issues/18

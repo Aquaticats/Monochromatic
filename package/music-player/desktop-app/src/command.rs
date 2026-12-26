@@ -119,7 +119,6 @@ pub enum PlaybackMode {
 ///   | { kind: "next" } | { kind: "prev" }
 ///   | { kind: "selectIndex"; index: number }
 ///   | { kind: "seek"; secs: number }
-///   | { kind: "setVolume"; volume: number }
 ///   | { kind: "setPlaybackMode"; mode: PlaybackMode }
 ///   | { kind: "setPageScope"; indices: number[] }
 ///   | { kind: "setVisibleTracks"; indices: number[] }
@@ -308,35 +307,6 @@ pub enum Command {
         f64,
     ),
     /// What:
-    ///      `SetVolume(f32)` is a gain in 0.0..=1.0 as an `f32`.
-    ///  Sibling:
-    ///  `f64`.
-    /// Why:
-    ///       `f32` matches PipeWire's f32 samples and Slint's `float`,
-    ///  and a 0..1 gain gains nothing from `f64` precision.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: "setVolume"; volume: number }
-    /// ```
-    SetVolume(
-        /// What:
-        ///      Unnamed field `.0` of the `SetVolume` variant:
-        ///  a gain in 0.0..=1.0 as an `f32` (32-bit float).
-        ///  Sibling the reader might expect:
-        ///  `f64` (64-bit double).
-        /// Why:
-        ///       `f32` (not `f64`) because a 0..1 gain gains nothing from double
-        ///           precision and `f32` matches PipeWire's f32 samples and Slint's `float`,
-        ///  so no conversion happens at either edge.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// // the `volume: number` payload of { kind: "setVolume" }
-        /// ```
-        f32,
-    ),
-    /// What:
     ///      `SetPlaybackMode(PlaybackMode)` a tuple variant carrying the chosen mode.
     /// Why:
     ///       Set the playback mode:
@@ -411,7 +381,7 @@ pub enum Command {
     ///  the Source Root to scan,
     ///  the optional Selected Track to re-select,
     ///  the position,
-    ///  and the volume and playback mode settings.
+    ///  and the playback mode setting.
     ///  The engine scans the root,
     ///  re-selects the track if the scan still contains it,
     ///           and loads it PAUSED at the saved position.
@@ -422,7 +392,7 @@ pub enum Command {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// { kind: "restore"; root: string; selected: string | null; position: number;
-    ///   volume: number; playbackMode: PlaybackMode }
+    ///   playbackMode: PlaybackMode }
     /// ```
     Restore {
         /// What:
@@ -437,7 +407,7 @@ pub enum Command {
         /// ```
         root: PathBuf,
         /// What:
-        ///      `selected: Option<PathBuf>` the saved Selected Track's path,
+        ///      `selected: Option<PathBuf>` an optional track path to restore,
         ///  or `None`.
         ///           `Option<T>` is `Some(value)` or `None` (Rust's no-`null` "maybe").
         /// Why:
@@ -459,17 +429,6 @@ pub enum Command {
         /// position: number;
         /// ```
         position: f64,
-        /// What:
-        ///      `volume: f32` saved gain (32-bit float;
-        ///  sibling `f64`).
-        /// Why:
-        ///       Restore the last volume.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// volume: number;
-        /// ```
-        volume: f32,
         /// Single saved completion and transport behavior.
         playback_mode: PlaybackMode,
     },
@@ -517,17 +476,13 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "restoreWhenThere"; root: string; selected?: string; position: number; volume: number; playbackMode: PlaybackMode }
+    /// { kind: "restoreWhenThere"; root: string; position: number; playbackMode: PlaybackMode }
     /// ```
     RestoreWhenThere {
         /// The saved folder.
         root: std::path::PathBuf,
-        /// Saved selected track.
-        selected: Option<std::path::PathBuf>,
         /// Saved position in seconds.
         position: f64,
-        /// Saved volume.
-        volume: f32,
         /// Saved playback mode.
         playback_mode: PlaybackMode,
     },
@@ -541,18 +496,17 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "restoreDefault"; find: () => string | undefined; volume: number; playbackMode: PlaybackMode }
+    /// { kind: "restoreDefault"; find: () => string | undefined; playbackMode: PlaybackMode }
     /// ```
     RestoreDefault {
         /// Gives the system's music folder.
         find: fn() -> Option<std::path::PathBuf>,
-        /// Saved volume.
-        volume: f32,
         /// Saved playback mode.
         playback_mode: PlaybackMode,
     },
     /// What:
-    ///      `OpenPath { ... }` the folder or file the command line named.
+    ///      `OpenNamed { ... }` the folders and songs named from outside,
+    ///      on the command line.
     /// Why:
     ///       Telling a folder from a file asks the drive.
     ///  The saved settings come with it,
@@ -561,17 +515,37 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "openPath"; path: string; play: boolean; volume: number; playbackMode: PlaybackMode }
+    /// { kind: "openNamed"; paths: string[]; startPlaying: boolean; autoPlay: boolean; playbackMode: PlaybackMode }
     /// ```
-    OpenPath {
-        /// What was named.
-        path: std::path::PathBuf,
-        /// Whether to start playing.
-        play: bool,
-        /// Saved volume.
-        volume: f32,
+    OpenNamed {
+        /// What was named,
+        /// in the order it was named.
+        paths: Vec<std::path::PathBuf>,
+        /// Whether `--start-playing` was given,
+        /// which plays in any case.
+        start_playing: bool,
+        /// The `Auto-play on select` setting,
+        /// which decides whether the selected song plays.
+        auto_play: bool,
         /// Saved playback mode.
         playback_mode: PlaybackMode,
+    },
+    /// What:
+    ///      `OpenNamedWithSavedSettings { ... }` the songs a later start handed to the running player.
+    /// Why:
+    ///       On macOS the open arrives on the window's thread,
+    ///  so the engine reads the running player's saved settings itself instead of the callback reading the session file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openNamedWithSavedSettings"; paths: string[]; startPlaying: boolean }
+    /// ```
+    OpenNamedWithSavedSettings {
+        /// What was named,
+        /// in the order it was named.
+        paths: Vec<std::path::PathBuf>,
+        /// Whether the later start asked to play the opened folder at once.
+        start_playing: bool,
     },
     /// What:
     ///      `Quit` a fieldless variant.
@@ -638,7 +612,6 @@ pub enum Command {
 ///   | { kind: "nowPlaying"; index: number | null; name: string; duration: number }
 ///   | { kind: "position"; secs: number }
 ///   | { kind: "playing"; on: boolean }
-///   | { kind: "volume"; volume: number }
 ///   | { kind: "playbackMode"; mode: PlaybackMode };
 /// ```
 pub enum Update {
@@ -900,37 +873,6 @@ pub enum Update {
         /// ```
         bool,
     ),
-    /// What:
-    ///      `Volume(f32)` is a gain in 0.0..=1.0 as an `f32` (32-bit float).
-    ///           Sibling:
-    ///  `f64` (double).
-    /// Why:
-    ///       `f32` not `f64` because a 0..1 gain needs no double precision and it
-    ///           matches BOTH PipeWire's f32 PCM samples and Slint's `float` (also f32),
-    ///  so no conversion happens at either edge.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: "volume"; volume: number }
-    /// ```
-    Volume(
-        /// What:
-        ///      Unnamed field `.0` of the `Volume` variant:
-        ///  a gain in 0.0..=1.0
-        ///           as an `f32` (32-bit float).
-        ///  Sibling the reader might expect:
-        ///           `f64` (64-bit double).
-        /// Why:
-        ///       `f32` (not `f64`) because a 0..1 gain needs no double precision
-        ///           and it matches BOTH PipeWire's f32 PCM samples and Slint's `float` (also f32),
-        ///  so no conversion happens at either edge.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// // the `volume: number` payload of { kind: "volume" }
-        /// ```
-        f32,
-    ),
     /// Mirrors the single selected completion and transport behavior to the UI.
     PlaybackMode(
         /// Current four-state mode.
@@ -1083,12 +1025,14 @@ pub enum Update {
         name: String,
     },
     /// What:
-    ///      `Unplayable(Vec<PathBuf>)` lists files that were skipped because they could not be opened for playback.
+    ///      `Unplayable(Arc<Vec<PathBuf>>)` lists files that were skipped because they could not be opened for playback.
     /// Why:
     ///       A track that cannot be decoded used to be skipped silently (the polish review finding PB1,
     /// D83).
     /// The window marks its row,
     /// and on Linux the desktop gets a notification that names the file (D122).
+    /// The list is shared,
+    ///      so the notification thread copies no path on the engine's thread.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1096,8 +1040,9 @@ pub enum Update {
     /// ```
     Unplayable(
         /// The files that failed to open,
-        /// in the order they were tried.
-        Vec<PathBuf>,
+        /// in the order they were tried,
+        /// shared by the window and the desktop notification.
+        std::sync::Arc<Vec<PathBuf>>,
     ),
     /// What:
     ///      `AudioUnavailable { reason }` says the engine could not open any audio output,
@@ -1278,6 +1223,35 @@ pub enum Update {
     /// { kind: "anotherFolderOpened" }
     /// ```
     AnotherFolderOpened,
+    /// Whether the source is now a list of opened songs in place of a folder (D171).
+    /// Why:
+    /// the window names the folder in the header and in the media controls,
+    /// and tells apart two songs of one name by their folders only in such a list;
+    /// a move to the trash there asks the engine to refresh the list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openedSongs"; opened: boolean }
+    /// ```
+    OpenedSongs(
+        /// `true` while the source is a list of opened songs.
+        bool,
+    ),
+    /// Whether one folder holding an opened song may be written,
+    /// as the drive's own thread answered.
+    /// Why:
+    /// the track menu offers the trash entry from this answer without asking the drive on the window thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openedFolderWritable"; folder: string; writable: boolean }
+    /// ```
+    OpenedFolderWritable {
+        /// The folder whose songs the answer names.
+        folder: PathBuf,
+        /// Whether the system lets the player write into that folder.
+        writable: bool,
+    },
     /// The Settings line for a folder that cannot be written,
     /// or absent when it can.
     /// Why:

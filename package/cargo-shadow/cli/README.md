@@ -127,12 +127,28 @@ one of the nine files this crate carries byte for byte with the other two shadow
 ## What the shadow does before cargo
 
 For a command that resolves dependencies it runs the install step for the Cargo workspace that holds the working directory
-(`-C <dir>` and `--manifest-path` move that place),
-and then runs the real cargo with the arguments as typed.
-The step edits no argument of its own accord;
-the one place the shadow adds an option to your command is the `--locked` described below for an operational failure.
+(`-C <dir>`,
+`--manifest-path` and `cargo install --path <dir>` move that place),
+and then runs the real cargo.
+When the step wrote the lockfile it reads again,
+the command is started with `--locked` added where the caller gave neither `--locked` nor `--frozen`,
+and the operational failure below adds the same option.
+`cargo add` and `cargo remove` restore the lockfile they changed before the install step writes it under the policy,
+and `cargo install --path` is judged while an install from a registry passes through.
+A refused policy check puts the lockfile and each manifest back to what they held before the command only when that file still holds exactly what cargo left there;
+an edit made meanwhile is left alone and named,
+with what to do next.
+A write failure is not absence and never deletes a file,
+a manifest is never deleted,
+and files are put back through the crate's atomic replace that keeps the old file's permissions.
+When the check could not be made at all (no network or a timeout),
+the manifest keeps the dependency cargo added and only the lockfile is put back,
+with a line saying the check could not be made:
+no work is lost,
+the lockfile stays as before,
+and the next cargo command that resolves dependencies checks it under the policy before anything is built.
 Outside a repository with a `rust-catalog.toml`,
-and in a workspace without a `Cargo.lock`,
+and in a package whose directory or `Cargo.lock` git ignores,
 it does nothing.
 
 A stale lockfile is repaired offline before cargo builds and runs the program:
@@ -1519,14 +1535,14 @@ so the repair for a check's refusal is chosen by what the check found;
 on the spawn path that value rides inside the error the start hands back,
 and the print reads it there instead of printing the check's sentence as the kernel's,
 which named the path twice
-(`src/shim.rs`,
+(`src/shim_running_the_program.rs`,
 `run_program`).
 
 ## Limits
 
-- A workspace that has no lockfile is passed through,
-  and cargo creates one with its own resolver;
-  `cargo generate-lockfile` through the shadow creates it under the policy instead.
+- A workspace with no lockfile is written under the policy before the command runs,
+  unless git ignores the lockfile (a library that keeps none) or the workspace is outside the catalog repository;
+  a command that cannot resolve an allowed release offline is refused and leaves no lockfile behind.
 - Linux only,
   by the owner's word ("Ignore Win and mac until I say so."):
   the crate does not compile elsewhere,
@@ -5283,18 +5299,23 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   through the `cargo-shadow-suite` check of `.github/workflows/push-checks.yml`,
   as the package task `//package/cargo-shadow/cli:test:push-check` in the heavy Linux job.
   The workflow gives the job a lingering user manager with `sudo loginctl enable-linger "$USER"`,
+  then writes `/etc/systemd/system/user@.service.d/10-delegate.conf` with `Delegate=pids memory cpu io`,
+  reloads the system manager and restarts the running user manager so the drop-in takes effect,
   publishes its `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` to later steps,
-  and `test.push-check` forwards both variables.
-  With that manager the 172 tests that need a delegated control group run on the hosted runner;
-  164 of them pass,
-  and the other 8 fail with a `cargo-shadow tests: not run [<name>]: <reason>` line,
-  which the task reads to leave them out of its totals and count them skipped for the stated reason:
-  seven controls cannot move a process into the scope's `cgroup.procs`
-  (the six controls in `control_group_stop::leftover_tests` and
-  `round_sixteen_tests::a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_the_boundary_test_sees`,
-  each naming `this host refuses writing a member's process number into the scope's cgroup.procs (Permission denied (os error 13))`),
-  and `inherited_limits::inherited_limits_tests::a_real_scope_carries_the_limits_of_its_route`
-  says the runner's cgroup subtree does not enable the io controller and quotes what the scope's `io.weight` reads.
+  and runs the suite through `ci-push-checks-cargo-shadow-suite.ts`.
+  That program asks once whether a transient user service can start,
+  starts the suite as one of that manager in `app.slice`
+  (`systemd-run --user --unit=... --slice=app.slice --wait --pipe --collect --quiet`),
+  so the suite and the scopes it makes through `systemd-run --user --scope` share the account-owned `app.slice` as their
+  nearest common parent and a member can be written into a scope's `cgroup.procs`.
+  It says in one line whether the suite runs as a transient service of the user manager or directly and why,
+  passes the suite's output,
+  exit status and six named environment variables through,
+  kills the service when the step is cancelled or times out,
+  and runs the suite directly where no transient service can start.
+  With that manager and service all 172 tests that need a delegated control group run and pass on the hosted runner;
+  where a machine cannot write or reload the drop-in its step says so in words and the test still names its reason,
+  and where a transient service cannot start the suite runs directly.
   The remaining 30 skipped tests are marked `#[ignore]`;
   none of them is run on any host.
   The tests that need the delegated control group are the ones that call `delegated_route`,
@@ -5360,8 +5381,10 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   the tests that need a directory outside every catalog repository also use `/dev/shm` or `/var/tmp`
   when the runner gives no `XDG_RUNTIME_DIR`;
   they still run instead of skipping.
-  The check runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step:
-  that task and `test` both run `bin/test-suite.ts`,
+  The check runs `node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts` as its own step:
+  that program starts `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` in the transient
+  service,
+  and that task and `test` both run `bin/test-suite.ts`,
   and `test:push-check` reports status 0 after printing every left-out test and its reason,
   while a test that ran and failed still ends 100 and the task's own error still ends 1.
 

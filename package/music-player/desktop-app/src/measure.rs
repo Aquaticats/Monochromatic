@@ -104,6 +104,10 @@ use crate::sweep_report::{
     SweepSink,
 };
 
+/// How many files are read at once (`src/measure/how_many_readers.rs`).
+pub(crate) mod how_many_readers;
+/// Whose turn it is to read (`src/measure/reading_turns.rs`).
+mod reading_turns;
 /// What:
 /// `mod thread_idle_priority;` the per-platform request that a sweep thread run at the
 /// machine's idle tier (`src/measure/thread_idle_priority.rs`).
@@ -114,19 +118,15 @@ use crate::sweep_report::{
 mod thread_idle_priority;
 /// Which files the sweeps have taken (`src/measure/tracks_taken_by_sweeps.rs`).
 pub(crate) mod tracks_taken_by_sweeps;
-/// How many files are read at once (`src/measure/how_many_readers.rs`).
-pub(crate) mod how_many_readers;
-/// Whose turn it is to read (`src/measure/reading_turns.rs`).
-mod reading_turns;
 /// How long a silent question still counts,
 /// shared with the walk's questions.
 pub(crate) use reading_turns::STALLED_AFTER;
 /// Reads that wait their turn (`src/measure/paced_reads.rs`).
 pub(crate) mod paced_reads;
-/// What the sweeps of one controller share (`src/measure/shared_by_sweeps.rs`).
-pub(crate) mod shared_by_sweeps;
 /// Page-first peek reporting helpers (`src/measure/page_peek.rs`).
 mod page_peek;
+/// What the sweeps of one controller share (`src/measure/shared_by_sweeps.rs`).
+pub(crate) mod shared_by_sweeps;
 
 /// Imports the idle-tier request that the coordinator and every worker make before decoding.
 use self::thread_idle_priority::lower_current_thread_to_idle;
@@ -140,17 +140,33 @@ use self::thread_idle_priority::lower_current_thread_to_idle;
 /// ```ts
 /// import { Claim } from './measure/tracks_taken_by_sweeps';
 /// ```
+/// Waiting for one sweep's workers to end (`src/measure/waiting_for_the_workers_to_end.rs`).
+mod waiting_for_the_workers_to_end;
+/// Import the event that counts one ended worker and the wait for them.
+/// What:
+///     `Finished` sends once when dropped;
+///     `wait_for_workers` watches those events and the stalled readers.
+/// Why:
+///     the coordinator keeps them out of its own file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Finished, waitForWorkers } from "./measure/waiting_for_the_workers_to_end";
+/// ```
+use self::waiting_for_the_workers_to_end::{
+    Finished,
+    wait_for_workers,
+};
 /// Measuring one taken track (`src/measure/one_track.rs`).
 mod one_track;
 /// Import the step a worker does for one track.
 use self::one_track::measure_one;
+/// Import what the sweeps share.
+use self::shared_by_sweeps::SharedBySweeps;
 /// Import the answers of the table of taken files,
 /// which the tests use.
 #[cfg(test)]
 use self::tracks_taken_by_sweeps::Claim;
-/// Import what the sweeps share.
-use self::shared_by_sweeps::SharedBySweeps;
-
 
 /// What:
 ///      `const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);`.
@@ -164,6 +180,21 @@ use self::shared_by_sweeps::SharedBySweeps;
 /// ```
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
+/// Sending one progress report for a sweep.
+#[path = "measure/report_progress.rs"]
+mod progress_report;
+/// Import the progress report helper.
+use progress_report::report_progress;
+
+/// The number of decode workers a sweep spawns.
+#[path = "measure/worker_count.rs"]
+mod worker_count;
+/// Import the worker count and core count.
+use worker_count::{
+    cores,
+    worker_count,
+};
+
 /// Starting a sweep on its thread.
 mod spawn_sweep;
 /// Import the two ways a sweep is started.
@@ -172,7 +203,10 @@ mod spawn_sweep;
 /// ```ts
 /// import { spawnQueueMeasurement, spawnQueueMeasurementOf } from './measure/spawn_sweep';
 /// ```
-pub(crate) use spawn_sweep::{spawn_queue_measurement, spawn_queue_measurement_of};
+pub(crate) use spawn_sweep::{
+    spawn_queue_measurement,
+    spawn_queue_measurement_of,
+};
 
 /// What:
 ///      `struct SweepShared { tracks, cursor, visited, cache, known, sink, generation }`.
@@ -223,6 +257,9 @@ struct SweepShared {
     on_measured: Option<crate::sweep_report::MeasureNotify>,
     /// Whether levels belong in the private cache because the music folder cannot be written.
     private_levels: Arc<AtomicBool>,
+    /// Whether the page peek found the cache not open,
+    /// so a worker asks the cache again before measuring.
+    cache_unavailable: bool,
 }
 
 /// What:
@@ -260,6 +297,7 @@ fn run_sweep(job: SweepJob) {
     // ```
     let use_private: bool = job.private_levels.load(Ordering::Acquire);
     let mut known: HashSet<PathBuf> = HashSet::new();
+    let mut cache_unavailable: bool = false;
     page_peek::note_known_levels(&job, &mut known);
     // A refresh sweep (D113) leaves the rows as they are; only what it newly measures or fails is reported.
     if !job.quiet {
@@ -271,7 +309,7 @@ fn run_sweep(job: SweepJob) {
         // reportPeekedPages(job, known);
         // ```
         if use_private {
-            page_peek::report_peeked_pages(&job, &mut known);
+            cache_unavailable = !page_peek::report_peeked_pages(&job, &mut known);
         } else {
             page_peek::report_known_facts(&job, &job.tracks, &mut known);
         }
@@ -312,7 +350,15 @@ fn run_sweep(job: SweepJob) {
     // if (job.quiet && total > 0) known = job.cache.knownPaths(measureTracks);
     // ```
     if job.quiet && total > 0 && use_private {
-        known.extend(job.cache.known_paths(&measure_tracks));
+        let lookup = job.cache.lookup_page_with_fit(&measure_tracks);
+        cache_unavailable = !lookup.available;
+        for (index, path) in measure_tracks.iter().enumerate() {
+            if let Some(Some(decision)) = lookup.decisions.get(index)
+                && decision.kind != truepeak_core::DecisionKind::ProbeEstimate
+            {
+                known.insert(path.clone());
+            }
+        }
     }
     // What:     `let shared = Arc::new(SweepShared { ... })`. Build the shared state around the known set.
     // Why:      One set serves every worker; the cursor and visit counter start at zero.
@@ -337,6 +383,7 @@ fn run_sweep(job: SweepJob) {
         quiet: job.quiet,
         on_measured: job.on_measured,
         private_levels: Arc::clone(&job.private_levels),
+        cache_unavailable,
     });
     // What:     `report_progress(&shared, 0)` when there is work. Show the bar as the analysis starts.
     // Why:      D26: the scan bar appears when analysis starts and leaves when it finishes.
@@ -402,74 +449,6 @@ fn run_sweep(job: SweepJob) {
 }
 
 /// What:
-///      `fn report_progress(shared: &SweepShared, done: usize)`.
-///  Sends one progress report for the sweep's generation.
-/// Why:
-///       The window shows `done` of `total` while the sweep runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const reportProgress = (shared: SweepShared, done: number) => shared.sink({ kind: "progress", done, total: shared.tracks.length });
-/// ```
-fn report_progress(
-    shared: &SweepShared,
-    done: usize,
-) {
-    (shared.sink)(SweepReport::Progress {
-        generation: shared.generation,
-        done,
-        total: shared.tracks.len(),
-    });
-}
-
-/// Cores the operating system reports,
-/// or one when it cannot say.
-fn cores() -> usize {
-    return match thread::available_parallelism() {
-        Ok(count) => count.get(),
-        Err(_error) => 1,
-    };
-}
-
-/// What:
-///      `fn worker_count(track_count: usize) -> usize`.
-///  The number of decode workers to spawn:
-///  one per logical core,
-///  clamped to the track count,
-///  `0` for none.
-/// Why:
-///       Saturate the CPU without spawning idle threads for a short queue.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function workerCount(trackCount: number): number {
-///   if (trackCount === 0) return 0;
-///   return Math.min(navigator.hardwareConcurrency ?? 1, trackCount);
-/// }
-/// ```
-fn worker_count(track_count: usize) -> usize {
-    // What:     `if track_count == 0 { return 0; }`. Nothing to sweep.
-    // Why:      Spawn no threads for an empty queue.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (trackCount === 0) return 0;
-    // ```
-    if track_count == 0 {
-        return 0;
-    }
-    let cores: usize = cores();
-    // What:     `cores.min(track_count)`. Never more workers than tracks. Tail -> return.
-    // Why:      Extra threads beyond the work would just exit immediately.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Math.min(cores, trackCount);
-    // ```
-    return cores.min(track_count);
-}
-
-/// What:
 ///      `fn run_worker(shared: Arc<SweepShared>)`.
 ///  One worker:
 /// drop to idle priority,
@@ -509,6 +488,20 @@ fn run_worker(shared: Arc<SweepShared>) {
             tracing::debug!(generation = shared.generation, "a newer sweep took over");
             break;
         }
+        // What: leave before claiming another track once a quit was asked for.
+        // Why: the next song's fingerprint and first read must not start after the quit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (shared.gate.isQuitting()) break;
+        // ```
+        if shared.gate.is_quitting() {
+            tracing::info!(
+                generation = shared.generation,
+                "warming worker stops: the player is quitting"
+            );
+            break;
+        }
         if shared.gate.admit() == Admission::Stop {
             tracing::info!(
                 generation = shared.generation,
@@ -534,6 +527,17 @@ fn run_worker(shared: Arc<SweepShared>) {
             paced_reads::leave();
             break;
         }
+        // What: check the quit again after taking the turn, before claiming an index.
+        // Why: the wait for a turn can pass while the quit is asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (shared.gate.isQuitting()) { leave(); break; }
+        // ```
+        if shared.gate.is_quitting() {
+            paced_reads::leave();
+            break;
+        }
         // What:     claim the next index; stop when the cursor is past the end.
         // Why:      `fetch_add` hands each track to exactly one worker.
         //
@@ -550,12 +554,22 @@ fn run_worker(shared: Arc<SweepShared>) {
         // A file known already asks nothing of the drive.
         if already_exact(&shared, path) {
             tracing::debug!(path = %path.display(), "skip: already exact");
+        } else if let Some(decision) = cached_after_opening(&shared, path) {
+            (shared.sink)(SweepReport::Measures {
+                generation: shared.generation,
+                measures: vec![(
+                    path.to_path_buf(),
+                    crate::track_measure::measure_from_decision(&decision),
+                )],
+            });
         } else {
             // A track dropped for an eject is measured again once the gate lets the worker go on.
             while !measure_one(path, &shared, &turn) {
                 paced_reads::leave();
                 drop(turn);
-                if shared.gate.admit() == Admission::Stop || shared.sweeps.taken.taken_over(shared.generation) {
+                if shared.gate.admit() == Admission::Stop
+                    || shared.sweeps.taken.taken_over(shared.generation)
+                {
                     return;
                 }
                 turn = paced_reads::read_in_turn(shared.sweeps.turns.take(shared.number));
@@ -573,72 +587,12 @@ fn run_worker(shared: Arc<SweepShared>) {
         let done = shared.visited.fetch_add(1, Ordering::Relaxed) + 1;
         // A worker let go by a silent drive after the sweep ended goes on through the list without the bar:
         // the end was said, and a lower count would bring the bar back.
-        if !shared.quiet && !shared.ended.load(Ordering::Acquire) && last_report.elapsed() >= PROGRESS_INTERVAL {
+        if !shared.quiet
+            && !shared.ended.load(Ordering::Acquire)
+            && last_report.elapsed() >= PROGRESS_INTERVAL
+        {
             report_progress(&shared, done);
             last_report = Instant::now();
-        }
-    }
-}
-
-/// What:
-///      `struct Finished(Sender<()>)` is a record with one unnamed field that sends one message when dropped.
-/// Why:
-///      A worker that ends by panic is counted like any other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// try { runWorker(); } finally { finished.send(); }
-/// ```
-/// Sends one message when a worker ends,
-/// however it ends.
-struct Finished(
-    /// Where the message goes.
-    std::sync::mpsc::Sender<()>,
-);
-
-/// Sends the message.
-impl Drop for Finished {
-    /// Sends the message.
-    fn drop(&mut self) {
-        // What:     `.ok()` turns a failed send into nothing.
-        // Why:      The coordinator stops listening once only stalled workers are left.
-        self.0.send(()).ok();
-    }
-}
-
-/// Waits until every worker ended,
-/// or all that have not are stuck on a file that does not answer.
-/// Tracks may be left then:
-/// nobody is free to take them,
-/// and a sweep that waited would hold up every later refresh.
-/// The stuck workers stay,
-/// and each goes on through the list once its file answers,
-/// unless a newer sweep took over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitForWorkers(shared: SweepShared, finished: Channel, threads: number): void
-/// ```
-fn wait_for_workers(
-    shared: &SweepShared,
-    finished: &std::sync::mpsc::Receiver<()>,
-    threads: usize,
-) {
-    let mut ended: usize = 0;
-    while ended < threads {
-        // What:     `recv_timeout` waits for one message, at most this long; `is_ok` says one came.
-        // Why:      A stall sends nothing, so the coordinator also looks by itself.
-        if finished.recv_timeout(Duration::from_millis(20)).is_ok() {
-            ended += 1;
-            continue;
-        }
-        if shared.sweeps.turns.stalled(shared.number) >= threads - ended {
-            tracing::warn!(
-                generation = shared.generation,
-                files = threads - ended,
-                "some files do not answer; the sweep ends without them"
-            );
-            return;
         }
     }
 }
@@ -662,6 +616,37 @@ fn already_exact(
 }
 
 /// What:
+///      `fn cached_after_opening(shared, path) -> Option<Decision>` asks the cache again for one track
+///      whose page lookup found the cache not open yet.
+/// Why:
+///       a lookup while the keystore answer is on its way answers without measures,
+///      and measuring may go on;
+///       a worker asks once more before it measures,
+///      so a store that opened promptly is asked first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cachedAfterOpening(shared: SweepShared, path: string): Decision | null {
+///   if (!shared.cacheUnavailable) return null;
+///   const decision = shared.cache.getPath(path);
+///   return decision && decision.kind !== "probeEstimate" ? decision : null;
+/// }
+/// ```
+fn cached_after_opening(
+    shared: &SweepShared,
+    path: &Path,
+) -> Option<truepeak_core::Decision> {
+    if !shared.cache_unavailable {
+        return None;
+    }
+    let decision = shared.cache.get_path(path)?;
+    if decision.kind == truepeak_core::DecisionKind::ProbeEstimate {
+        return None;
+    }
+    return Some(decision);
+}
+
+/// What:
 ///      `fn report_unreadable(shared: &SweepShared)`.
 ///  Sends the files this sweep could not decode,
 /// in one report,
@@ -676,8 +661,7 @@ fn already_exact(
 /// function reportUnreadable(shared: SweepShared): void { if (shared.failed.length) shared.sink({ kind: "unreadable", files: shared.failed }); }
 /// ```
 fn report_unreadable(shared: &SweepShared) {
-    let mut failed =
-        crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
+    let mut failed = crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
     if failed.is_empty() {
         return;
     }
@@ -687,6 +671,16 @@ fn report_unreadable(shared: &SweepShared) {
         generation = shared.generation,
         "the sweep could not decode some files"
     );
+    // What: stop before fingerprinting the files once a quit was asked for.
+    // Why: each fingerprint is a metadata read of the drive, which must not start after the quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (SweepGate.shared().isQuitting()) return;
+    // ```
+    if crate::sweep_gate::SweepGate::shared().is_quitting() {
+        return;
+    }
     // Read here, on the sweep's thread: the controller's thread must not wait for the drive.
     let mut versions: Vec<Option<u64>> = Vec::with_capacity(files.len());
     for file in &files {

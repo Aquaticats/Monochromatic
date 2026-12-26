@@ -97,6 +97,7 @@ type Call = {
   readonly operands: (destination: string,) => readonly string[];
   readonly deadlineMs: number;
   readonly forwardStdin: boolean;
+  readonly input?: string;
 };
 
 /**
@@ -132,6 +133,7 @@ async function send({
       deadlineMs: call.deadlineMs,
       folder: call.folder,
       forwardStdin: call.forwardStdin,
+      ...(call.input === undefined ? {} : { input: call.input, }),
     },);
   }
   /**
@@ -141,6 +143,7 @@ async function send({
     args,
     deadlineMs: call.deadlineMs,
     forwardStdin: call.forwardStdin,
+    ...(call.input === undefined ? {} : { input: call.input, }),
     program: call.program,
   },);
   return {
@@ -221,8 +224,10 @@ function unopened({
     text: opened.stderr,
   },)
     .trim();
-  // The connection has been waited for as long as `gcloud` would be.
-  if (isIapNotReadyFailure(said.toLowerCase(),)) {
+  // The connection has been waited for as long as `gcloud` would be. The words are matched in the stream itself:
+  // `said` leaves the middle of a long one out.
+  if (isIapNotReadyFailure(opened.stderr
+    .toLowerCase(),)) {
     return {
       answer: opened,
       kind: 'answer',
@@ -257,6 +262,8 @@ function unopened({
 
  @param forwardStdin - whether it reads this process's own standard input
 
+ @param input - text handed to its standard input, when any
+
  @returns the call's answer, or that the caller goes through `gcloud` because no
  connection can be kept
 
@@ -277,12 +284,14 @@ export async function runOnGcloudMachine({
   operands,
   deadlineMs,
   forwardStdin,
+  input,
 }: {
   readonly name: string;
   readonly program: 'scp' | 'ssh';
   readonly operands: (destination: string,) => readonly string[];
   readonly deadlineMs: number;
   readonly forwardStdin: boolean;
+  readonly input?: string;
 },): Promise<GcloudCallOutcome> {
   /**
    Folder of the sockets, when one can be used.
@@ -301,6 +310,7 @@ export async function runOnGcloudMachine({
     deadlineMs,
     folder,
     forwardStdin,
+    ...(input === undefined ? {} : { input, }),
     operands,
     program,
   };
@@ -349,7 +359,7 @@ export async function runOnGcloudMachine({
   /**
    How `ssh` connects to it by itself.
    */
-  const way = directWay({
+  const way = await directWay({
     name,
     target,
   },);
@@ -371,7 +381,6 @@ export async function runOnGcloudMachine({
     const opened = await openKeptConnection({
       folder,
       name,
-      project,
       socket,
       way,
     },);
@@ -383,6 +392,25 @@ export async function runOnGcloudMachine({
       },);
     }
     if (await standsAt(socket,)) {
+      /**
+       Fallback line the tunnel process wrote when it let gcloud make the
+       tunnel, shown to the caller.
+       */
+      const fallbackLine = opened.stderr
+        .split('\n',)
+        .find(function namesFallback(line,) {
+          return line.includes('mvm\'s own IAP tunnel could not connect',);
+        },);
+      if (fallbackLine !== undefined) {
+        tagged({
+          tag: runOnGcloudMachine.name,
+          l,
+        },)
+          .warn(maskGcloudText({
+            project,
+            text: fallbackLine.trim(),
+          },),);
+      }
       /**
        What the call over the new connection answered.
        */

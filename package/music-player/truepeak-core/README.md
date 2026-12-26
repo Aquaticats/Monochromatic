@@ -90,18 +90,41 @@ so its early entries describe earlier stages.
 True peak (also called inter-sample peak) is the highest level the analog waveform
 reaches after a converter reconstructs it between the stored samples.
 It can sit above the largest stored sample.
-The meter estimates it by oversampling each channel about four times with a Catmull-Rom cubic at one quarter,
-one half,
-and three quarters between samples,
-and tracks the largest magnitude.
+The meter works out three points between every two samples from the forty samples around them
+([`meter_filter.rs`](src/meter_filter.rs) says how and why these numbers),
+and tracks the largest magnitude of samples and points.
+It is the same at every sample rate.
 The same meter drives both full scans and window probes,
 which is what makes their peaks comparable.
-It is an estimate:
-for a 997 Hz tone clipped to a square it gives +1.14 dBTP where ffmpeg's `ebur128` reads +3.0,
-so such a track is turned down by about 1.9 dB too little
-(measured on invented tones on 2026-12-23;
-no music was found where it matters,
-and none was searched).
+
+How exact it is,
+measured on 2026-12-25:
+
+- On every fifth song of a real library (884 songs),
+  beside the true peak `ffmpeg`'s `ebur128` reports with one digit after the point:
+  half of them differ by 0.03 dB or less,
+  99 of 100 by 0.37 dB or less.
+  The meter never read more than 0.1 dB lower,
+  and at most 1.03 dB higher,
+  which is the safe side.
+  After turning down to `-1 dBTP` none of them goes over full level.
+  The meter before this one,
+  which drew a curve through four samples,
+  read up to 3.83 dB too low,
+  and 71 of these songs went over.
+- On invented signals (tones,
+  clipped tones,
+  noise) beside a filter of 129 samples at 32 points:
+  at most 0.23 dB off.
+  [A test](src/meter_reference_tests.rs) keeps it there.
+
+One minute of stereo at 44.1 kHz takes 0.02 s of one processor core on an x86_64 computer,
+as long as the meter before,
+and 0.05 s on a rented ARM machine,
+1.26 times as long as the meter before.
+How the loops are written decides that ([`meter_filter.rs`](src/meter_filter.rs) says why):
+measure on both kinds of processors after changing them.
+[A test](src/meter_filter_tests.rs) fails when it takes more than half the time of the plain way to write the filter.
 
 The gain math turns a measured peak into one constant per-track gain that brings the
 track down to a `-1 dBTP` ceiling and never amplifies,
@@ -127,7 +150,7 @@ so playback cannot overflow the converter.
    sample frame by sample frame,
    with every channel of a frame sharing the gain,
    a new track starting at once instead of moving,
-   and a separate user volume applied without the rate limit.
+   and a separate output gain applied without the rate limit.
    It advances only by the frames it is given,
    uses one precomputed factor per target and sample rate with no allocation,
    lock or logging in the audio callback,
@@ -313,7 +336,7 @@ The module `src/appended_records.rs` and its submodules read and write one file 
 for two kinds of file,
 facts about the tracks and the listening state,
 through an already-open `File` alone.
-No app uses it yet.
+Both apps use it through `MusicFolderLibrary`.
 
 A file starts with the eight magic bytes `MONOAPND` and a little-endian `u32` format version,
 currently `1`.
@@ -401,7 +424,7 @@ the app reads its own facts file,
 its folder listing,
 and another device's facts file,
 and hands them to `LibraryFacts`.
-No app uses it yet.
+Both apps use it through `MusicFolderLibrary`.
 
 `LibraryFacts::new` takes the current build's `CacheIdentity` from the app's build-time identity,
 then `apply_own_record` or `from_own_records` loads the device's own records in order.

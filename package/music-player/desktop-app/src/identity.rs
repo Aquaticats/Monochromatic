@@ -144,9 +144,7 @@ pub fn flatpak_id() -> Option<&'static str> {
     // ```ts
     // return (slot ??= process.env.FLATPAK_ID);
     // ```
-    return FLATPAK_ID
-        .get_or_init(read_flatpak_id)
-        .as_deref();
+    return FLATPAK_ID.get_or_init(read_flatpak_id).as_deref();
 }
 
 /// What:
@@ -196,17 +194,32 @@ pub fn icon_name() -> &'static str {
 pub const MACOS_BUNDLE_IDENTIFIER: &str = "dev.monochromatic.musicplayer";
 
 /// What:
-///     `pub const APP_NAME: &str` is the name a person reads,
-///     a borrowed text built into the program.
+///     `pub use crate::app_name::APP_NAME;` offers the name a person reads under `identity`.
+///     The defining file is `src/app_name.rs`,
+///     so `build.rs` can read the same text for the Windows version resource.
 /// Why:
-///     Notifications show it,
-///     and Windows stores it with the player's registration.
+///     Notifications,
+///     media controls and Windows' registration all show this name,
+///     and the version resource must not say `music-player` where Windows shows a name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const APP_NAME = "Music Player";
+/// export { APP_NAME } from "./app_name";
 /// ```
-pub const APP_NAME: &str = "Music Player";
+pub use crate::app_name::APP_NAME;
+
+/// What:
+///     `pub const WINDOWS_SETUP_MUTEX: &str` is the Windows mutex name the running player holds
+///     and the setup and uninstaller check with `AppMutex`.
+/// Why:
+///     Setup and removal ask the person to close a running player instead of leaving files behind.
+///     A test in `identity_tests.rs` keeps the installer script's `AppMutex` equal to this value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const WINDOWS_SETUP_MUTEX = "Monochromatic.MusicPlayer.Running";
+/// ```
+pub const WINDOWS_SETUP_MUTEX: &str = "Monochromatic.MusicPlayer.Running";
 
 /// What:
 ///     `pub const WINDOWS_APP_USER_MODEL_ID: &str` is the id Windows knows the app's windows and notifications by,

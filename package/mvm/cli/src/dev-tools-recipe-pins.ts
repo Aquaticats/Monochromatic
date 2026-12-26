@@ -14,12 +14,22 @@ import {
   readToolchainPins,
   type DownloadedRelease,
 } from './backend/run-commit/toolchain-pins.ts';
+import {
+  cargoShadowReleaseInLock,
+  type CargoShadowRelease,
+} from './dev-tools-recipe-cargo-shadow.ts';
 
 export {
   DEV_TOOLS_GUEST_SCRIPT_PATH,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_ROOT,
 } from './dev-tools-recipe-paths.ts';
+export {
+  DEV_TOOLS_CACHYOS_PACKAGES,
+  DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
+  DEV_TOOLS_PACKAGES,
+  DEV_TOOLS_VIRTUALIZATION_PACKAGES,
+} from './dev-tools-recipe-packages.ts';
 
 //region Releases
 
@@ -124,120 +134,6 @@ export const RUSTUP_INIT_SHA256 = 'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df81
  */
 export const NEXTEST_TARBALL_SHA256 = '4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31';
 
-/**
- Ubuntu packages the recipe installs: the union of the rented machine's
- `RENTED_MACHINE_PACKAGES`, the ZFS guest's `UBUNTU_GUEST_PACKAGES`, the C
- compiler packages `run-commit` needs, and `ca-certificates`, `curl` and
- `uidmap` for the downloads, TLS and rootless Podman. The apt `git-lfs` package
- stays out because the recipe installs its pinned release and that package's
- post-install `git config --system` fails inside a rootless Podman build.
- */
-export const DEV_TOOLS_PACKAGES: readonly string[] = [
-  'acl',
-  'autoconf',
-  'automake',
-  'bash',
-  'bc',
-  'bison',
-  'btrfs-progs',
-  'build-essential',
-  'ca-certificates',
-  'curl',
-  'dash',
-  'dwarves',
-  'fish',
-  'flex',
-  'g++',
-  'gawk',
-  'gcc',
-  'git',
-  'git-man',
-  'kmod',
-  'ksh',
-  'libaio-dev',
-  'libattr1-dev',
-  'libblkid-dev',
-  'libc6-dev',
-  'libcurl4-openssl-dev',
-  'libelf-dev',
-  'libexpat1-dev',
-  'libssl-dev',
-  'libtirpc-dev',
-  'libtool',
-  'libudev-dev',
-  'libzstd-dev',
-  'lsof',
-  'make',
-  'man-db',
-  'openssh-client',
-  'openssh-server',
-  'pkg-config',
-  'python3',
-  'python3-packaging',
-  'strace',
-  'uidmap',
-  'uuid-dev',
-  'xz-utils',
-  'zlib1g-dev',
-  'zsh',
-];
-
-/**
- The packages the recipe installs on CachyOS, named as pacman names them.
- `build-essential` is `base-devel`, `g++` is part of `gcc`, `libc6-dev` is
- part of `glibc`, `git-man` is part of `git`, `libcurl4-openssl-dev` is part
- of `curl`, `libelf-dev` is `libelf`, `openssh-server` is part of `openssh`,
- `libblkid-dev` and `uuid-dev` are `util-linux-libs`, `dwarves` is
- `pahole`, `pkg-config` is `pkgconf`, `python3` is `python`, `uidmap` is
- `shadow`, `xz-utils` is `xz`, and `zlib` stays out because CachyOS ships
- `zlib-ng-compat` in its place
- (doc/troubleshooting/cachyos-image-package-and-tool-differences.md).
- */
-export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
-  'acl',
-  'autoconf',
-  'automake',
-  'attr',
-  'base-devel',
-  'bash',
-  'bc',
-  'bison',
-  'btrfs-progs',
-  'ca-certificates',
-  'curl',
-  'dash',
-  'expat',
-  'fish',
-  'flex',
-  'gawk',
-  'gcc',
-  'git',
-  'glibc',
-  'kmod',
-  'ksh',
-  'libaio',
-  'libelf',
-  'libtool',
-  'libtirpc',
-  'lsof',
-  'make',
-  'man-db',
-  'openssh',
-  'openssl',
-  'pahole',
-  'pkgconf',
-  'python',
-  'python-packaging',
-  'shadow',
-  'strace',
-  'systemd-libs',
-  'util-linux-libs',
-  'xz',
-  'zlib-ng-compat',
-  'zsh',
-  'zstd',
-];
-
 //endregion Releases
 
 //region Shapes
@@ -269,6 +165,7 @@ export type DevToolsRecipePins = {
   readonly pants: DownloadedRelease;
   readonly linter: DownloadedRelease;
   readonly nextest: DevToolsRelease;
+  readonly cargoShadow: CargoShadowRelease;
   readonly podman: DevToolsRelease;
   readonly rustupInit: DevToolsRelease;
   readonly git: DevToolsRelease;
@@ -316,7 +213,15 @@ export async function devToolsPinsOf({
     root,
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
+  /**
+   The locked prebuilt `cargo-shadow` release.
+   */
+  const cargoShadow = await cargoShadowReleaseInLock({
+    root,
+    ...((lockText === undefined) ? {} : { lockText, }),
+  },);
   return {
+    cargoShadow,
     git: {
       release: GIT_RELEASE,
       sha256: GIT_TARBALL_SHA256,

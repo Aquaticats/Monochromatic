@@ -30,6 +30,7 @@ import {
   ovhDestroyAll,
   ovhExec,
   ovhList,
+  ovhRun,
   SERVER_TYPE_FLAG,
   walkCreateRegions,
   type OvhRegionStep,
@@ -382,6 +383,66 @@ await describe({
         const [probe,] = await sshCalls({ dir: env.dir, },);
         expect(probe?.at(-2,),).toBe('ubuntu@192.0.2.10',);
         expect(probe?.at(-1,),).toBe('true',);
+      },
+    },),
+    it({
+      name: 'a create whose job needs KVM opens /dev/kvm to the login account once SSH answers, and one without the need runs nothing more',
+      fn: async () => {
+        await using env = await installEnv();
+        {
+          using _standIn = installStandIn(
+            routed(createRoutes(),),
+          );
+          await ovhCreate({ name: 'dev', },);
+        }
+        /**
+         Every line the first create ran on its machine.
+         */
+        const linesWithoutTheNeed = (await sshCalls({ dir: env.dir, },))
+          .map(function lineOf(call,) {
+            return call.at(-1,);
+          },);
+        expect(linesWithoutTheNeed,).toEqual(['true',],);
+        using _standIn = installStandIn(
+          routed(createRoutes(),),
+        );
+        await ovhCreate({ name: 'dev', needs: ['kvm',], },);
+        /**
+         The command after the second create's own readiness probe.
+         */
+        const opening = (await sshCalls({ dir: env.dir, },))
+          .at(-1,);
+        expect(opening?.at(-2,),).toBe('ubuntu@192.0.2.10',);
+        expect(opening?.at(-1,),).toContain('test -e /dev/kvm',);
+        expect(opening?.at(-1,),).toContain('test -w /dev/kvm',);
+      },
+    },),
+    it({
+      name: 'a run whose job needs KVM deletes an instance without the device, runs no command on it and says so',
+      fn: async () => {
+        await using env = await installEnv();
+        using _noKvm = withEnv({ name: 'MVM_FAKE_OVH_SSH_NO_KVM', value: 'true', },);
+        using standIn = installStandIn(
+          routed(createRoutes(),),
+        );
+        const error = await errorFrom({ run: () => ovhRun({ needs: ['kvm',], words: ['echo ran',], },) },);
+        expect(caughtValueText(error,),).toContain('no /dev/kvm',);
+        expect(caughtValueText(error,),).toContain('nothing is left billed',);
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'DELETE',
+            path: cloudPath('/instance/instance-1',),
+          },).length,
+        ).toBe(1,);
+        /**
+         Whether the job's own command reached the machine.
+         */
+        const ranTheJob = (await sshCalls({ dir: env.dir, },))
+          .some(function isTheJob(call,) {
+            return (call.at(-1,) ?? '').includes('echo ran',);
+          },);
+        expect(ranTheJob,).toBe(false,);
       },
     },),
     it({
@@ -885,7 +946,7 @@ await describe({
       },
     },),
     it({
-      name: 'a create that writes one number alone is left to that floor, not the other',
+      name: 'a create that writes processors alone asks for 2 GiB of memory for each named processor',
       fn: async ctx => {
         await using _env = await installEnv();
         using standIn = installStandIn(routed({
@@ -928,9 +989,9 @@ await describe({
         if (created === undefined) {
           throw new Error('expected one create call',);
         }
-        // One number is the caller's own ask: the memory floor the default sets
-        // for a caller who wrote neither does not apply, so the smallest size
-        // with one vCPU is taken.
+        // Processors alone ask for the memory that fits them: 2 GiB for each
+        // named vCPU, so one vCPU asks for 2 GiB and the smallest size that
+        // meets both floors is taken.
         expect((created.body as { readonly flavorId: string; }).flavorId,).toBe('d2-2',);
         /**
          Every line the create printed, as one text.
@@ -941,7 +1002,7 @@ await describe({
               .join(' ',);
           },)
           .join('\n',);
-        expect(printed,).toContain('size at least 1 vCPUs fits d2-2',);
+        expect(printed,).toContain('size at least 1 vCPUs and at least 2 GiB of memory fits d2-2',);
         expect(printed,).not.toContain('the default\'s floors',);
       },
     },),

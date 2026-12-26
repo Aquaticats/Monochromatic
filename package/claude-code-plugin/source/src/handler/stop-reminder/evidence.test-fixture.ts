@@ -31,6 +31,11 @@ const VALUES = {
     'remaining',
     'unclear',
   ],
+  user_need: [
+    'answer',
+    'own_steps',
+    'nothing',
+  ],
 } as const;
 
 /**
@@ -41,6 +46,7 @@ export type Selections = {
   readonly job_state?: (typeof VALUES.job_state)[number];
   readonly status_source?: (typeof VALUES.status_source)[number];
   readonly surrounding_report?: (typeof VALUES.surrounding_report)[number];
+  readonly user_need?: (typeof VALUES.user_need)[number];
 };
 
 /**

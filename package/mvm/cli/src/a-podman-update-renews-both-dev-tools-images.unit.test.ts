@@ -32,8 +32,10 @@ import {
   PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME,
   PODMAN_DEV_TOOLS_IMAGE_NAME,
 } from '../dist/final/node/index.mjs';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { CLI_PATH, } from './fixture.cli-harness.ts';
 import { it, } from './fixture.test-limits.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 //region Disposable world
 
@@ -124,6 +126,7 @@ async function dailyPodmanUpdate({
    Disposable folder for this run.
    */
   const home = await mkdtemp(join(scratchRoot(), 'mvm-podman-update-',),);
+  await installCompiledProgramBuilder({ home, },);
   /**
    Stand-in state folder.
    */
@@ -161,28 +164,31 @@ async function dailyPodmanUpdate({
       /**
        Finished command.
        */
-      const done = await spawn(
-        process.execPath,
-        [
-          CLI_PATH,
-          '--backend',
-          'podman',
-          'update',
-          '--only-what-changed',
-        ],
-        {
-          env: {
-            HOME: home,
-            XDG_CACHE_HOME: join(home, 'cache',),
-            MVM_DEV_TOOLS_LOCK_ROOT: lockRoot,
-            MVM_FAKE_PODMAN_DIR: state,
-            MVM_PODMAN_COMMAND: JSON.stringify([
-              process.execPath,
-              join(import.meta.dirname, 'fixture.fake-podman.ts',),
-            ],),
+      const done = await finishedInTime({
+        running: spawn(
+          process.execPath,
+          [
+            CLI_PATH,
+            '--backend',
+            'podman',
+            'update',
+            '--only-what-changed',
+          ],
+          {
+            env: {
+              HOME: home,
+              XDG_CACHE_HOME: join(home, 'cache',),
+              MVM_DEV_TOOLS_COMPILED_BUILDER: process.env.MVM_DEV_TOOLS_COMPILED_BUILDER ?? '',
+              MVM_DEV_TOOLS_LOCK_ROOT: lockRoot,
+              MVM_FAKE_PODMAN_DIR: state,
+              MVM_PODMAN_COMMAND: JSON.stringify([
+                process.execPath,
+                join(import.meta.dirname, 'fixture.fake-podman.ts',),
+              ],),
+            },
           },
-        },
-      );
+        ),
+      },);
       return {
         output: done.output,
         status: 0,

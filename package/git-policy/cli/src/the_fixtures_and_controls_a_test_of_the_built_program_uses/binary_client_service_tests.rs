@@ -694,7 +694,8 @@ fn a_foreign_index_lock_is_not_called_the_commit_service() {
     let fixture: Fixture = fixture("client-foreign-lock");
     let repo: PathBuf = edited_repository(&fixture);
     std::fs::write(repo.join("b.txt"), b"blocked\n").expect("b.txt");
-    std::fs::write(repo.join(".git/index.lock"), b"").expect("a foreign lock");
+    // Content in the lock keeps it: an empty one that nothing holds is removed (`binary_dead_index_lock_tests.rs`).
+    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a foreign lock");
     let mut adding: Command = wrapped_commit(&fixture, &repo, &["add", "b.txt"]);
     adding.env("CLI_GIT_WAIT_NOTICE_SECONDS", "1");
     let added: Output =

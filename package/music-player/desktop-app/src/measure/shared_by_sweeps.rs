@@ -35,12 +35,21 @@ pub(crate) struct Unmeasured {
 pub(crate) trait Drive: Send + Sync {
     /// Fingerprint and stamp,
     /// or nothing when the file cannot be looked at.
-    fn stamp(&self, path: &Path) -> Option<(u64, FileStamp)>;
+    fn stamp(
+        &self,
+        path: &Path,
+    ) -> Option<(u64, FileStamp)>;
     /// Reads the whole file and measures it.
-    fn measure(&self, path: &Path) -> Result<Decision, Unmeasured>;
+    fn measure(
+        &self,
+        path: &Path,
+    ) -> Result<Decision, Unmeasured>;
     /// Length from the header,
     /// for a file that could not be measured.
-    fn duration_secs(&self, path: &Path) -> Option<f64>;
+    fn duration_secs(
+        &self,
+        path: &Path,
+    ) -> Option<f64>;
 }
 
 /// The real file system.
@@ -50,12 +59,18 @@ struct FileSystem;
 impl Drive for FileSystem {
     /// Size,
     /// time and fingerprint from the file system.
-    fn stamp(&self, path: &Path) -> Option<(u64, FileStamp)> {
+    fn stamp(
+        &self,
+        path: &Path,
+    ) -> Option<(u64, FileStamp)> {
         return crate::peakcache::fingerprint_with_stamp(path);
     }
 
     /// The whole-file scan.
-    fn measure(&self, path: &Path) -> Result<Decision, Unmeasured> {
+    fn measure(
+        &self,
+        path: &Path,
+    ) -> Result<Decision, Unmeasured> {
         // What:     `match` on success or failure, turning the error into its text and whether the system refused.
         // Why:      The text is for the log; a refusal is not reported. The measuring's error keeps no kind, so the
         //           file is asked once more here, on the thread that tried to read it.
@@ -69,7 +84,10 @@ impl Drive for FileSystem {
     }
 
     /// The header probe.
-    fn duration_secs(&self, path: &Path) -> Option<f64> {
+    fn duration_secs(
+        &self,
+        path: &Path,
+    ) -> Option<f64> {
         return crate::duration_probe::probe_duration_secs(path);
     }
 }
@@ -93,10 +111,11 @@ impl SharedBySweeps {
         heard: Arc<HeardFirst>,
         most_readers: usize,
         stalled_after: std::time::Duration,
+        now: Arc<dyn Fn() -> std::time::Instant + Send + Sync>,
     ) -> SharedBySweeps {
         return SharedBySweeps {
             taken: TracksTaken::default(),
-            turns: Arc::new(ReadingTurns::new(most_readers, heard, stalled_after)),
+            turns: Arc::new(ReadingTurns::new(most_readers, heard, stalled_after, now)),
             drive,
         };
     }
@@ -113,6 +132,7 @@ impl Default for SharedBySweeps {
             HeardFirst::shared(),
             super::cores(),
             STALLED_AFTER,
+            Arc::new(std::time::Instant::now),
         );
     }
 }

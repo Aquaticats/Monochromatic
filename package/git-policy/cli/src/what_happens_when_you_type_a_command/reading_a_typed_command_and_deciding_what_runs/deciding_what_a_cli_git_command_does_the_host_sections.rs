@@ -18,6 +18,12 @@
 /// The checkout a report is asked about,
 ///  which a control hands in as a value of its own.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::failed_work_lines;
+/// The box the route section's counted lines are written into.
+use std::cell::RefCell;
+/// A borrowed path,
+/// which the repository's common directory is.
+use std::path::Path;
 
 /// What:
 ///  The doctor's filesystem section read from the running system:
@@ -69,11 +75,38 @@ pub fn host_section_with(
 ) -> String {
     // What: the report, or nothing where the route cannot serve an add on this checkout.
     // Why: a person on another file system would otherwise read four lines about every managed ZFS add.
-    let said: String = match the_route_applies {
+    let mut said: String = match the_route_applies {
         true => report(),
         false => String::new(),
     };
+    // What:     `if let ... && ...` runs the block only for a short report whose group drop says
+    //           nothing needs doing; `clear` empties the text.
+    // Why:      every add prints the same skip on its own line as it runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (viewpoint.counted && said.includes(NOTHING)) { counted.push(...); said = ''; }
+    // ```
+    if let Some(list) = viewpoint.counted
+        && said.contains("nothing needs doing, because every managed ZFS add")
+    {
+        list.borrow_mut().push(String::from(
+            "doctor: the group drop every managed add skips on this host",
+        ));
+        said.clear();
+    }
     return format!("{}{}", filesystem_section_with_link_line(viewpoint), said);
+}
+
+/// Whether a filesystem section is one of the three that only describe the file system,
+/// judged by the words of its first line.
+#[cfg(target_os = "linux")]
+fn states_the_filesystem_only(section: &str) -> bool {
+    let first: &str = section.lines().next().unwrap_or("");
+    // `ends_with` and `contains` compare text, as their TS namesakes do.
+    return first.ends_with(" is on a ZFS dataset.")
+        || first.ends_with(" is on overlayfs.")
+        || first.contains(" is on a filesystem other than btrfs, overlayfs or ZFS.");
 }
 
 /// The doctor's filesystem section followed by its line about the repository's link to the 860 drive (plan item W15),
@@ -81,12 +114,21 @@ pub fn host_section_with(
 ///  Nothing is read about a file system when Git named no checkout.
 #[cfg(target_os = "linux")]
 pub fn filesystem_section_with_link_line(viewpoint: &CheckoutViewpoint<'_>) -> String {
-    let facts: String = match viewpoint.checkout {
+    let mut facts: String = match viewpoint.checkout {
         Some(checkout) => {
             crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::checkout_section(checkout, viewpoint.layout)
         }
         None => String::new(),
     };
+    // A section that only names the file system asks nothing of a person; a btrfs section may carry
+    // commands to run and stays.
+    if let Some(list) = viewpoint.counted
+        && states_the_filesystem_only(facts.as_str())
+    {
+        list.borrow_mut()
+            .push(String::from("doctor: filesystem of the checkout"));
+        facts.clear();
+    }
     return format!(
         "{}{}",
         facts,
@@ -116,7 +158,29 @@ pub fn host_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
 /// }
 /// ```
 pub fn host_owed_index_records_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
-    return crate::the_background_commit_helper::landing_commits::owed_index_record_report::owed_index_record_lines(viewpoint.git_dir);
+    return format!(
+        "{}{}",
+        crate::the_background_commit_helper::landing_commits::owed_index_record_report::owed_index_record_lines(viewpoint.git_dir),
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::waiting_saved_merge_lines(viewpoint.git_dir)
+    );
+}
+
+/// What:
+///  The doctor's lines about failed work records:
+///  one line for each kind with how many failed lately and the most frequent reason.
+/// Why:
+///   The work queue's `failed` folder is written by the service and read by no drain;
+///   a person asking what is failing reads one line per kind rather than every record.
+///   The report changes nothing of those records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostFailedWorkSection(viewpoint: CheckoutViewpoint): string {
+///   return failedWorkLines(viewpoint.gitDir, new Date());
+/// }
+/// ```
+pub(crate) fn host_failed_work_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return failed_work_lines(viewpoint.git_dir, std::time::SystemTime::now());
 }
 
 /// What:
@@ -224,5 +288,124 @@ pub(crate) fn host_worktree_place_section(viewpoint: &CheckoutViewpoint<'_>) -> 
 /// Other platforms register no worktree the wrapper reads.
 #[cfg(not(unix))]
 pub(crate) fn host_worktree_place_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
+///  The doctor's ZFS route section read from the running system:
+///  one gather of this machine's route facts,
+///  one line per check,
+///  the words a check this machine refused to prove answered with,
+///  and the report of the two known staging forms the store's decision leaves to `doctor` to remove.
+/// Why:
+///  The checks and their gather were built ahead of the report that prints them,
+///  so this is the one call that makes `doctor` their caller,
+///  and the only change it makes to the machine is the store's two staging forms.
+///  It lives beside the report rather than in the invocation that passes it,
+///  because the route's folder and that one are already inside one loop a tolerated allow-list entry records,
+///  and a tolerated loop may only lose uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSection(viewpoint: CheckoutViewpoint): string; // one gather, one line per check
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+    // What: whether this checkout is where the ZFS clone route can serve an add.
+    // Why: a host that stands elsewhere would read a section about a route its checkout is not on.
+    let the_route_applies: bool =
+        crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
+    // What:     the section reads the repository's common directory this run already holds.
+    // Why:      The claims live in the repository rather than under the cache, so the gather is handed the one directory Git reported.
+    let section = RouteSectionFor {
+        common_dir: viewpoint.common_dir,
+        counted: viewpoint.counted,
+    };
+    return host_route_section_with(&section, the_route_applies);
+}
+
+/// What:
+///  The same section with the gather and that route verdict given.
+/// Why:
+///  The executable passes the gather this machine answers and the verdict this checkout answers,
+///  and a control passes its own text and verdict,
+///  so the control that the section is left out where the route cannot apply reads no device on the host it runs on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSectionWith(section: () => string, theRouteApplies: boolean): string;
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn host_route_section_with(
+    section: &dyn TheRouteSection,
+    the_route_applies: bool,
+) -> String {
+    // What: the gathered section, or nothing where the route cannot serve an add on this checkout.
+    // Why: a person on another file system would otherwise read forty-odd lines about a route nothing there uses.
+    return match the_route_applies {
+        true => section.section(),
+        false => String::new(),
+    };
+}
+
+/// What:
+///  The route section text one gather answers.
+/// Why:
+///  `host_route_section_with` asks a named callable so a closure carrying the common directory is not needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheRouteSection { section(): string }
+/// ```
+pub(crate) trait TheRouteSection {
+    /// Return the gathered route section text.
+    fn section(&self) -> String;
+}
+
+impl<Section> TheRouteSection for Section
+where
+    Section: Fn() -> String,
+{
+    fn section(&self) -> String {
+        return self();
+    }
+}
+
+/// What:
+///  The route section gathered for one common directory.
+/// Why:
+///  The executable holds the directory in a named type rather than a capturing closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RouteSectionFor { constructor(commonDir) {} section() { return theMachinesRouteSection(this.commonDir); } }
+/// ```
+struct RouteSectionFor<'common> {
+    common_dir: &'common Path,
+    /// Where a short report counts what needs nobody.
+    counted: Option<&'common RefCell<Vec<String>>>,
+}
+
+impl TheRouteSection for RouteSectionFor<'_> {
+    fn section(&self) -> String {
+        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(
+            self.common_dir,
+            self.counted,
+        );
+    }
+}
+
+/// What:
+///  A host with no ZFS route prints no section for it.
+/// Why:
+///  Every path and check of the route is that machine's own,
+///  and the modules that read them are compiled only there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRouteSection(_viewpoint: CheckoutViewpoint): string { return ''; }
+/// ```
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn host_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
     return String::new();
 }

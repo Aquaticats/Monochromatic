@@ -30,9 +30,8 @@ fn main() {
     // Compute the stable identity over the canonicalized measuring sources.
     let id = measuring_code::measuring_code_id(&root);
     // Cargo sets OUT_DIR to the build-script output folder.
-    let out_dir = PathBuf::from(
-        std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR for build scripts"),
-    );
+    let out_dir =
+        PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR for build scripts"));
     // Generate a plain constant the library includes at compile time.
     let generated = format!("pub const MEASURING_CODE_ID: u64 = {id}u64;\n");
     fs::write(out_dir.join("measuring_code_id.rs"), generated)

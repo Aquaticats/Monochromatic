@@ -1,7 +1,5 @@
 //! Desktop session persistence.
-//!  Current JSON stores one `playback_mode`;
-//!  former `shuffle` and `repeat_track` fields exist only in the private read model used during migration.
-//! The former `page_control_style` key is ignored on read and no longer written.
+//!  Current JSON stores one `playback_mode`.
 //! The record shapes and their defaults live in the sibling file `session_record.rs`,
 //! and the atomic replacement of the file in `session_file_replacement.rs`,
 //! so that each file stays within the line budget;
@@ -99,7 +97,7 @@ pub(crate) use file_replacement::replace_file;
 /// What:
 ///      `use record::StoredSession;` brings the permissive read shape into this file.
 /// Why:
-///       Reading a stored file and migrating it both start from that shape.
+///       Reading a stored file starts from that shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,43 +122,11 @@ pub(crate) fn hash_of_a_track(below: &[u8]) -> String {
     // ```ts
     // return number.toString(16).padStart(16, '0');
     // ```
-    return format!("{:016x}", u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(below)))
+    return format!(
+        "{:016x}",
+        u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(below))
+    );
 }
-
-/// The session's place by hash.
-/// For an older session that names its track readably and holds no hash,
-/// the hash is made from the name,
-/// so that the name can leave the file without the track being lost.
-/// `None` when the session holds neither,
-/// or a name that is no relative path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const placeByHashOf = (session) => session.lastPlace ?? (session.selected && hashed(session.selected));
-/// ```
-pub(crate) fn place_by_hash_of(session: &Session) -> Option<PlaceByHash> {
-    if let Some(last) = session.last_place.as_ref() {
-        return Some(last.clone());
-    }
-    // `?` leaves with `None` without a name, and for a path that does not lie below the folder.
-    let name: &std::path::Path = session.selected.as_deref()?;
-    let below: Vec<u8> = crate::music_folder_library_service::path_below_root(std::path::Path::new(""), name)?;
-    return Some(PlaceByHash {
-        track: hash_of_a_track(&below),
-        position_secs: session.position_secs,
-        // A time of zero would count as older than the folder's own empty record.
-        written_at_nanos: session.position_written_at_nanos.unwrap_or(1),
-    });
-}
-
-/// The change of a rewrite that only brings a file to today's shape:
-/// none.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const keepAsRead = () => {};
-/// ```
-fn keep_as_read(_session: &mut Session, _nothing: ()) {}
 
 /// Set both template texts in the record.
 ///
@@ -168,7 +134,10 @@ fn keep_as_read(_session: &mut Session, _nothing: ()) {}
 /// ```ts
 /// function setTemplates(session: Session, [trackRows, playing]: [string?, string?]): void
 /// ```
-fn set_templates(session: &mut Session, (track_rows, playing): (Option<String>, Option<String>)) {
+fn set_templates(
+    session: &mut Session,
+    (track_rows, playing): (Option<String>, Option<String>),
+) {
     session.track_rows_template = track_rows;
     session.playing_template = playing;
 }
@@ -179,7 +148,10 @@ fn set_templates(session: &mut Session, (track_rows, playing): (Option<String>, 
 /// ```ts
 /// function setAutoPlayOnSelect(session: Session, enabled: boolean): void
 /// ```
-fn set_auto_play_on_select(session: &mut Session, enabled: bool) {
+fn set_auto_play_on_select(
+    session: &mut Session,
+    enabled: bool,
+) {
     session.auto_play_on_select = enabled;
 }
 
@@ -189,7 +161,10 @@ fn set_auto_play_on_select(session: &mut Session, enabled: bool) {
 /// ```ts
 /// function setTextSizes(session: Session, sizes: TextSizes): void
 /// ```
-fn set_text_sizes(session: &mut Session, sizes: TextSizes) {
+fn set_text_sizes(
+    session: &mut Session,
+    sizes: TextSizes,
+) {
     session.text_sizes = sizes;
 }
 
@@ -199,21 +174,17 @@ fn set_text_sizes(session: &mut Session, sizes: TextSizes) {
 /// ```ts
 /// function setMemoryLimit(session: Session, chosen?: number): void
 /// ```
-fn set_memory_limit(session: &mut Session, chosen: Option<usize>) {
+fn set_memory_limit(
+    session: &mut Session,
+    chosen: Option<usize>,
+) {
     session.memory_limit_mb = chosen;
 }
 
-/// Loads,
-///  migrates,
-///  and saves sessions.
+/// Loads and saves sessions.
 impl Session {
-    /// Converts permissive input into current state and reports whether to rewrite.
-    fn from_stored(
-        stored: StoredSession,
-        has_current_mode: bool,
-    ) -> (Session, bool) {
-        let should_rewrite =
-            !has_current_mode || stored.shuffle.is_some() || stored.repeat_track.is_some();
+    /// Converts permissive input into current state.
+    fn from_stored(stored: StoredSession) -> Session {
         let current_mode = stored.playback_mode.as_deref();
         let playback_mode = if current_mode == Some("repeat") {
             PlaybackMode::Repeat
@@ -221,39 +192,27 @@ impl Session {
             PlaybackMode::ShufflePage
         } else if current_mode == Some("shuffle_all") {
             PlaybackMode::ShuffleAll
-        } else if has_current_mode {
-            PlaybackMode::InOrder
-        } else if stored.repeat_track == Some(true) {
-            PlaybackMode::Repeat
-        } else if stored.shuffle.as_deref() == Some("WithinPage") {
-            PlaybackMode::ShufflePage
-        } else if stored.shuffle.as_deref() == Some("All") {
-            PlaybackMode::ShuffleAll
         } else {
             PlaybackMode::InOrder
         };
-        return (
-            Session {
-                last_place: stored.last_place,
-                source_root: stored.source_root,
-                selected: stored.selected,
-                selected_sealed: stored.selected_sealed,
-                position_secs: stored.position_secs,
-                position_written_at_nanos: stored.position_written_at_nanos,
-                volume: stored.volume,
-                playback_mode,
-                track_rows_template: stored.track_rows_template,
-                playing_template: stored.playing_template,
-                auto_play_on_select: stored.auto_play_on_select,
-                invert_theme: stored.invert_theme,
-                text_sizes: Session::text_sizes_from(&stored.text_sizes),
-                memory_limit_mb: crate::memory_limit::stored_or_automatic(
-                    stored.memory_limit.as_ref(),
-                    crate::memory_limit::largest_megabytes(),
-                ),
-            },
-            should_rewrite,
-        );
+        return Session {
+            last_place: stored.last_place,
+            source_root: stored.source_root,
+            selected_sealed: stored.selected_sealed,
+            visited_since_the_place: stored.visited_since_the_place,
+            position_secs: stored.position_secs,
+            position_written_at_nanos: stored.position_written_at_nanos,
+            playback_mode,
+            track_rows_template: stored.track_rows_template,
+            playing_template: stored.playing_template,
+            auto_play_on_select: stored.auto_play_on_select,
+            invert_theme: stored.invert_theme,
+            text_sizes: Session::text_sizes_from(&stored.text_sizes),
+            memory_limit_mb: crate::memory_limit::stored_or_automatic(
+                stored.memory_limit.as_ref(),
+                crate::memory_limit::largest_megabytes(),
+            ),
+        };
     }
 
     /// What:
@@ -270,11 +229,9 @@ impl Session {
         return sizes;
     }
 
-    /// Parses permissive input while preserving whether the current key was present.
-    fn parse_stored(text: &str) -> Result<(StoredSession, bool), serde_json::Error> {
+    /// Parses permissive input.
+    fn parse_stored(text: &str) -> Result<StoredSession, serde_json::Error> {
         let value: serde_json::Value = serde_json::from_str(text)?;
-        let has_current_mode =
-            matches!(value.as_object(), Some(object) if object.contains_key("playback_mode"));
         let mut text_sizes: [Option<serde_json::Value>; 4] = Default::default();
         for (position, element) in TextElement::ALL.iter().enumerate() {
             text_sizes[position] = match value.as_object() {
@@ -296,14 +253,14 @@ impl Session {
         let mut stored: StoredSession = serde_json::from_value(value)?;
         stored.text_sizes = text_sizes;
         stored.memory_limit = memory_limit;
-        return Ok((stored, has_current_mode));
+        return Ok(stored);
     }
 
-    /// Parses current or former JSON without exposing migration fields.
+    /// Parses session JSON into the current record.
     #[cfg(test)]
     fn from_json(text: &str) -> Result<Session, serde_json::Error> {
-        let (stored, has_current_mode) = Session::parse_stored(text)?;
-        return Ok(Session::from_stored(stored, has_current_mode).0);
+        let stored = Session::parse_stored(text)?;
+        return Ok(Session::from_stored(stored));
     }
 
     /// Reads the session file,
@@ -339,17 +296,6 @@ impl Session {
                 return Session::default();
             }
         };
-        // A file of an earlier build is rewritten at once, unless a writer is at work, which rewrites it itself.
-        // `try_lock` takes the turn only if it is free, so reading never waits for a save.
-        if stored.former_shape
-            && let Ok(guard) = update::SESSION_LOCK.try_lock()
-        {
-            // The turn is given back at once: `update_at` takes it again and reads the file anew.
-            drop(guard);
-            if let Err(error) = Session::update_at(path, (), keep_as_read) {
-                tracing::warn!(?error, "failed to rewrite migrated playback session");
-            }
-        }
         return stored.session;
     }
 
@@ -374,7 +320,8 @@ impl Session {
         track_rows: Option<&str>,
         playing: Option<&str>,
     ) -> std::io::Result<()> {
-        let texts: (Option<String>, Option<String>) = (track_rows.map(str::to_string), playing.map(str::to_string));
+        let texts: (Option<String>, Option<String>) =
+            (track_rows.map(str::to_string), playing.map(str::to_string));
         Session::update_later("the template texts", texts, set_templates);
         return Ok(());
     }
@@ -399,7 +346,11 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_auto_play_on_select(enabled: bool) -> std::io::Result<()> {
-        Session::update_later("the Auto-play on select setting", enabled, set_auto_play_on_select);
+        Session::update_later(
+            "the Auto-play on select setting",
+            enabled,
+            set_auto_play_on_select,
+        );
         return Ok(());
     }
 

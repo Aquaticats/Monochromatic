@@ -6,9 +6,12 @@
  */
 
 import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
+import { isRecord, } from '../plain-record.ts';
 import { podmanDevToolsImageNameOf, } from './dev-tools-image.ts';
-import { runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 
@@ -151,7 +154,7 @@ export async function listPodmanDevToolsImages(
   if (answer.status !== 0) {
     throw new Error(
       `podman images failed with status ${String(answer.status ?? 'none',)}: ${
-        `${answer.stderr}${answer.stdout}`.trim()
+        podmanOutputExcerpt(answer,)
       }`,
     );
   }

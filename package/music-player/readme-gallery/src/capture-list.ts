@@ -236,10 +236,11 @@ export function renderCaptureList(
         + ` (${android.summary
           .host
           ?? 'unknown'}), headful on the host GPU, from a private copy-on-write copy of the`
-        + ' owned Pixel 9 Pro Fold AVD and a 360 dp phone AVD made from the installed system image.',
+        + ' owned Pixel 9 Pro Fold AVD and phone AVDs made from the installed system image, the 360 dp Nexus 5'
+        + ' phone and the Pixel 8 phone in landscape.',
       'Every Android image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.android`,'
         + ' which pushes the invented library into the emulator, rescans MediaStore, drives the app over adb, crops'
-        + ' the status bar, the display cutout and the navigation bar away, and strips each capture.',
+        + ' the status bar and the navigation bar away, and strips each capture.',
       '',
       '## The Android setups',
       '',
@@ -334,7 +335,7 @@ export function renderCaptureList(
         `- Crop: \`${image.crop}\`, ${
           CARD_VIEWS.has(image.view,)
             ? 'the rectangle the platform draws the app\'s media card in'
-            : 'which removes the status bar, the display cutout and the navigation bar'
+            : 'which removes the status bar and the navigation bar'
         }`,
         `- README width: ${
           readmeWidthSentence({

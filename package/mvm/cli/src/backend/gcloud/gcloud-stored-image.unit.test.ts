@@ -22,9 +22,10 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, resolve as resolvePath, } from 'node:path';
+import { join, } from 'node:path';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import {
   describe,
   expect,
@@ -54,6 +55,7 @@ import {
   storedImageLabels,
   STORED_IMAGE_LIFETIME_MS,
   waitForBakeMachineHalt,
+  withVirtualizationTools,
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
@@ -81,6 +83,7 @@ import {
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
+import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 //region Fixtures
 
@@ -211,13 +214,10 @@ const STAND_IN_PUBLIC_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey 
 const DIGEST = '0123456789abcdef0123456789abcdef';
 
 /**
- Repository root holding the lock file the dev-tools recipe reads, from this
- package folder.
+ Repository root holding the lock file the dev-tools recipe reads, found from
+ wherever the test runner started the file.
  */
-const REPOSITORY_ROOT = resolvePath(
-  process.cwd(),
-  '../../..',
-);
+const REPOSITORY_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
  Machine types the stand-in worlds offer, a small E2 type first that the bake
@@ -434,8 +434,10 @@ function runCliInBackground({
   readonly env: Readonly<Record<string, string>>;
   readonly sandbox: Sandbox;
 },): {
-  readonly exited: Promise<void>;
+  readonly exited: Promise<number>;
+  readonly hasExited: () => boolean;
   readonly kill: (signal: NodeJS.Signals,) => boolean;
+  readonly said: () => string;
 } {
   /**
    Child process running the built mvm command.
@@ -458,20 +460,38 @@ function runCliInBackground({
         },
         home: sandbox.home,
       },),
-      stdio: 'ignore',
     },
   );
+  // Ends the child should it never close.
+  endAtTheLastResort({ child, },);
+  /**
+   Output the child wrote so far.
+   */
+  const output: Buffer[] = [];
+  child.stdout?.on('data', (chunk: Buffer,) => {
+    output.push(chunk,);
+  },);
+  child.stderr?.on('data', (chunk: Buffer,) => {
+    output.push(chunk,);
+  },);
+  /**
+   When the child closed.
+   */
+  const closed = once(child, 'close',);
+  const exited = (async function waitForClose(): Promise<number> {
+    const result: readonly unknown[] = await closed;
+    return ((typeof result[0]) === 'number') ? result[0] : 1;
+  })();
   return {
-    exited: new Promise<void>(function whenExited(resolve,) {
-      child.once(
-        'exit',
-        function onExit(): void {
-          resolve();
-        },
-      );
-    },),
+    exited,
+    hasExited(): boolean {
+      return (child.exitCode !== null) || (child.signalCode !== null);
+    },
     kill(signal: NodeJS.Signals,): boolean {
       return child.kill(signal,);
+    },
+    said(): string {
+      return Buffer.concat(output,).toString('utf8',);
     },
   };
 }
@@ -1578,7 +1598,9 @@ await describe({
           },
           sandbox,
         },);
-        expect(result.exitCode,).toBe(0,);
+        if (result.exitCode !== 0) {
+          throw new Error(`the bake command ended ${String(result.exitCode,)}: ${result.stdout}${result.stderr}`,);
+        }
         /**
          World after the bake.
          */
@@ -1842,14 +1864,30 @@ await describe({
          When this wait gives up unless the console was read first.
          */
         const deadline = Date.now() + WAIT_LAST_RESORT_MS;
+        /**
+         Whether a serial console read was recorded before the wait ended.
+         */
+        let sawConsoleRead = false;
         while (Date.now() < deadline) {
           // oxlint-disable-next-line no-await-in-loop -- short poll until the wait for the halt begins
-          if ((await gcloudCalls({ state, },)).some(isConsoleReadCall,))
+          if ((await gcloudCalls({ state, },)).some(isConsoleReadCall,)) {
+            sawConsoleRead = true;
+            break;
+          }
+          if (child.hasExited())
             break;
           // oxlint-disable-next-line no-await-in-loop -- short poll interval between listing reads
           await wait(POLL_MS,);
         }
-        expect((await gcloudCalls({ state, },)).some(isConsoleReadCall,),).toBe(true,);
+        if (!sawConsoleRead) {
+          if (child.hasExited()) {
+            const status = await child.exited;
+            throw new Error(`the bake ended with status ${String(status,)} before reading its serial console; it said: ${child.said()}`,);
+          }
+          child.kill('SIGINT',);
+          await child.exited;
+          throw new Error(`no serial console read was recorded within ${String(WAIT_LAST_RESORT_MS,)} ms; the bake said: ${child.said()}`,);
+        }
         child.kill('SIGINT',);
         await child.exited;
         /**
@@ -2090,10 +2128,20 @@ await describe({
             sawClearing = true;
             break;
           }
+          if (child.hasExited())
+            break;
           // oxlint-disable-next-line no-await-in-loop -- short poll interval between listing reads
           await wait(POLL_MS,);
         }
-        expect(sawClearing,).toBe(true,);
+        if (!sawClearing) {
+          if (child.hasExited()) {
+            const status = await child.exited;
+            throw new Error(`the bake ended with status ${String(status,)} before running the clearing script; it said: ${child.said()}`,);
+          }
+          child.kill('SIGINT',);
+          await child.exited;
+          throw new Error(`the clearing script did not start within ${String(WAIT_LAST_RESORT_MS,)} ms; the bake said: ${child.said()}`,);
+        }
         child.kill('SIGINT',);
         await child.exited;
         /**
@@ -2164,7 +2212,10 @@ await describe({
             zone: 'northamerica-northeast1-a',
           },);
           expect(outcome,).toMatchObject({
-            digest: (await devToolsRecipeOf({ root: expected, },)).digest,
+            digest: withVirtualizationTools({
+              recipe: await devToolsRecipeOf({ root: expected, },),
+              system: 'ubuntu',
+            },).digest,
             state: 'baked',
           },);
         },

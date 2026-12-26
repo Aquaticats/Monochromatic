@@ -6,43 +6,43 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import {
-  lockImpactOfRange,
-  movesAToolThatRunsTests,
-} from './ci-push-checks-package-tests-lock-changes.ts';
-import {
-  INPUTS_READ_BY_CONTENT,
-  PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
-  PNPM_LOCK_PATH,
-  TOOL_LOCK_PATH,
-} from './ci-push-checks-package-tests-shared-inputs.ts';
-import { anyPathMatches, } from './ci-push-checks-paths.ts';
-import type {
-  PackageTestTarget,
-  TestablePackages,
-} from './ci-push-checks-package-tests-targets.ts';
+import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
 } from './ci-push-checks-per-package-decision.ts';
 import {
-  changedFoldersOf,
-  isAmongSharedPaths,
   orderedFoldersOf,
-  withDependentsOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
-import {
-  WHOLE_TREE_START,
-  type ChangedPaths,
-  type RecordState,
+import { selectTestedPackages, } from './ci-push-checks-package-tests-selection-of-a-range.ts';
+import type {
+  ChangedPaths,
+  CommitTextReader,
+  CommitTextsReader,
+  RecordState,
 } from './ci-push-checks-types.ts';
 import {
-  pathsForSharedInputsOf,
   rootBuildOfRange,
-  type RootBuildImpact,
   type RootBuildImpactReader,
 } from './ci-push-checks-what-a-root-build-change-reaches.ts';
+
+import {
+  keptRedPackagesOf,
+} from './ci-push-checks-package-tests-readers.ts';
+
+export {
+  keptRedPackagesOf,
+  readersOf,
+} from './ci-push-checks-package-tests-readers.ts';
+
+export { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
+
+export { selectTestedPackages, } from './ci-push-checks-package-tests-selection-of-a-range.ts';
+export type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-types.ts';
 
 //region Constants
 
@@ -57,314 +57,6 @@ export const PACKAGE_TESTS_CHECK_ID = 'package-tests';
 export const PACKAGE_TESTS_MARKER = 'ci-push-checks-package-tests-v2';
 
 //endregion Constants
-
-//region Reading the lock files of a range
-
-/**
- Reads one file's text at one commit, or an empty string when the commit holds no such file.
- */
-export type CommitTextReader = (request: {
-  readonly commit: string;
-  readonly path: string;
-},) => Promise<string>;
-
-//endregion Reading the lock files of a range
-
-//region Selecting the packages one range tests
-
-/**
- The dependency graph with the edges the packages' own declarations add: a package that runs another package's task reads
- it, and so does one whose `tsconfig.json` names a file of it.
-
- @param graph - the manifests' own graph
-
- @param tested - the packages the check runs
-
- @returns the graph with both kinds of edges
-
- @example
- ```ts
- graphWithTaskEdges({ graph, tested });
- ```
- */
-export function graphWithTaskEdges({
-  graph,
-  tested,
-}: {
-  readonly graph: DependencyGraph;
-  readonly tested: ReadonlyMap<string, PackageTestTarget>;
-},): DependencyGraph {
-  /**
-   Each folder's declarations, the test targets' included.
-   */
-  const declares = new Map(graph.declares,);
-  for (const target of tested.values()) {
-    /**
-     The packages this one reads that its manifest need not declare.
-     */
-    const added = [
-      ...target.taskDependencyFolders,
-      ...target.tsconfigFolders,
-    ];
-    if (added.length === 0) continue;
-    declares.set(
-      target.folder,
-      orderedFoldersOf([
-        ...(declares.get(target.folder,) ?? []),
-        ...added,
-      ],),
-    );
-  }
-  return {
-    folderOfName: graph.folderOfName,
-    declares,
-  };
-}
-
-/**
- The red packages a selection must keep: one that no longer declares a unit test target stays red until its tests run
- again, so a lost target cannot turn a red package green. A package that another check now runs, that an exemption names,
- or that the tree no longer holds is let go.
-
- @param redPackages - packages the last record said were red
-
- @param testable - what can be tested
-
- @param graph - the dependency graph, whose folders hold a manifest
-
- @returns the red packages to keep selected
-
- @example
- ```ts
- keptRedPackagesOf({ redPackages: ['package/a/core'], testable, graph });
- ```
- */
-export function keptRedPackagesOf({
-  redPackages,
-  testable,
-  graph,
-}: {
-  readonly redPackages: readonly string[];
-  readonly testable: Pick<TestablePackages, 'present' | 'leftOut'>;
-  readonly graph: DependencyGraph;
-},): readonly string[] {
-  /**
-   The folders the commit still holds a package in.
-   */
-  const present = new Set([
-    ...testable.present,
-    ...graph.folderOfName
-      .values(),
-  ],);
-  return redPackages.filter(function isKept(folder: string,): boolean {
-    return present.has(folder,) && (!testable.leftOut
-      .has(folder,));
-  },);
-}
-
-/**
- The packages whose tests declare they read one of the changed paths.
-
- @param paths - the changed paths
-
- @param tested - the test targets
-
- @returns those packages
-
- @example
- ```ts
- readersOf({ paths: ['.github/workflows/push-checks.yml'], tested });
- ```
- */
-export function readersOf({
-  paths,
-  tested,
-}: {
-  readonly paths: readonly string[];
-  readonly tested: ReadonlyMap<string, PackageTestTarget>;
-},): readonly string[] {
-  return [...tested.values(),]
-    .filter(function readsAChange(target: PackageTestTarget,): boolean {
-      return paths.some(function isRead(path: string,): boolean {
-        return anyPathMatches({
-          path,
-          patterns: target.outsideReads,
-        },);
-      },);
-    },)
-    .map(function folderOfTarget(target: PackageTestTarget,): string {
-      return target.folder;
-    },);
-}
-
-/**
- Whether one input the root `BUILD` declares for every test selects every package, rather than being read by its content.
-
- @param input - one declared input
-
- @returns whether the check does not read it by content
-
- @example
- ```ts
- isNotReadByContent('pants.toml'); // true
- ```
- */
-function isNotReadByContent(input: string,): boolean {
-  return !INPUTS_READ_BY_CONTENT.has(input,);
-}
-
-/**
- The packages one range tests: the changed ones, those whose resolved dependencies changed, every package that depends on
- one of those, every package whose test declares it reads a changed path, and the red ones.
-
- @param changed - the check's range, or `start: whole-tree` for every package
-
- @param redPackages - packages the last record said were red
-
- @param graph - the dependency graph of the commit under test
-
- @param testable - what can be tested
-
- @param headCommit - the commit under test
-
- @param textAt - reads one file at one commit
-
- @param sharedInputPatterns - the paths that select every package, beside the files the root `BUILD` gives every test
-
- @param rootBuild - what the range's change of the root `BUILD` reaches, or nothing when it was not read by content, which
-   leaves that file a shared input
-
- @returns all packages, or the selected package folders ordered
-
- @example
- ```ts
- await selectTestedPackages({ changed, redPackages: [], graph, testable, headCommit, textAt });
- ```
- */
-export async function selectTestedPackages({
-  changed,
-  redPackages,
-  graph,
-  testable,
-  headCommit,
-  textAt,
-  rootBuild,
-  sharedInputPatterns = PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
-}: {
-  readonly changed: ChangedPaths;
-  readonly redPackages: readonly string[];
-  readonly graph: DependencyGraph;
-  readonly testable: TestablePackages;
-  readonly headCommit: string;
-  readonly textAt: CommitTextReader;
-  readonly rootBuild?: RootBuildImpact;
-  readonly sharedInputPatterns?: readonly string[];
-},): Promise<PackageSelection> {
-  /**
-   The changed paths, in the order the range listed them.
-   */
-  const paths = [...changed.paths,];
-  /**
-   The inputs that select every package's tests.
-   */
-  const shared = [
-    ...sharedInputPatterns,
-    ...testable.sharedInputs
-      .filter(isNotReadByContent,),
-    ...testable.jobFiles,
-  ];
-  if ((changed.start === WHOLE_TREE_START)
-    || pathsForSharedInputsOf({
-      paths,
-      rootBuildWasRead: rootBuild !== undefined,
-    },)
-      .some(function isShared(path: string,): boolean {
-        return isAmongSharedPaths({
-          path,
-          patterns: shared,
-        },);
-      },)) {
-    return {
-      all: true,
-      packages: [],
-    };
-  }
-  if (rootBuild?.all === true) {
-    return {
-      all: true,
-      packages: [],
-      reason: `${rootBuild.reason}, so it tests every package`,
-    };
-  }
-  if (paths.includes(TOOL_LOCK_PATH,) && (await movesAToolThatRunsTests({
-    start: changed.start,
-    headCommit,
-    textAt,
-  },))) {
-    return {
-      all: true,
-      packages: [],
-      reason: 'the tool lock changed a tool that runs the tests, so it tests every package',
-    };
-  }
-  /**
-   What the range's change of the workspace's lock reaches, when it changed the lock.
-   */
-  const impact = paths.includes(PNPM_LOCK_PATH,)
-    ? await lockImpactOfRange({
-      start: changed.start,
-      headCommit,
-      textAt,
-    },)
-    : {
-      all: false,
-      folders: [],
-    } as const;
-  if (impact.all) {
-    return {
-      all: true,
-      packages: [],
-      reason: `${impact.reason}, so it tests every package`,
-    };
-  }
-  /**
-   Every folder a change reaches through the dependency graph, the testable ones among them or not.
-   */
-  const reached = withDependentsOf({
-    folders: [
-      ...changedFoldersOf(paths,),
-      ...impact.folders,
-      ...(rootBuild?.reached ?? []),
-    ],
-    graph: graphWithTaskEdges({
-      graph,
-      tested: testable.tested,
-    },),
-  },);
-  return {
-    all: false,
-    packages: orderedFoldersOf([
-      ...[
-        ...reached,
-        ...readersOf({
-          paths,
-          tested: testable.tested,
-        },),
-        ...(rootBuild?.listed ?? []),
-      ].filter(function isTested(folder: string,): boolean {
-        return testable.tested
-          .has(folder,);
-      },),
-      ...keptRedPackagesOf({
-        redPackages,
-        testable,
-        graph,
-      },),
-    ],),
-  };
-}
-
-//endregion Selecting the packages one range tests
 
 //region The plan's decision for this check
 
@@ -389,6 +81,8 @@ export async function selectTestedPackages({
 
  @param textAt - reads one file at one commit
 
+ @param textsAt - reads many files at one commit at once, or nothing to read a manifest one file at a time
+
  @param rootImpactFrom - reads what the root `BUILD`'s change reaches from one commit, or nothing to keep that file a
    shared input
 
@@ -408,6 +102,7 @@ export async function decidePackageTestsCheck({
   testable,
   headCommit,
   textAt,
+  textsAt,
   rootImpactFrom,
 }: {
   readonly record: RecordState;
@@ -418,6 +113,7 @@ export async function decidePackageTestsCheck({
   readonly testable: TestablePackages;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly textsAt?: CommitTextsReader;
   readonly rootImpactFrom?: RootBuildImpactReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
@@ -447,6 +143,12 @@ export async function decidePackageTestsCheck({
         readonly changed: ChangedPaths;
         readonly redPackages: readonly string[];
       },): Promise<PackageSelection> {
+        /**
+         The file import graph of the commit, when the plan supplies one.
+         */
+        const importGraph = testable.importGraphAt === undefined
+          ? undefined
+          : await testable.importGraphAt(headCommit,);
         return await selectTestedPackages({
           changed,
           redPackages,
@@ -454,6 +156,8 @@ export async function decidePackageTestsCheck({
           testable,
           headCommit,
           textAt,
+          ...(textsAt === undefined ? {} : { textsAt, }),
+          ...(importGraph === undefined ? {} : { importGraph, }),
           ...(await rootBuildOfRange({
             changed,
             ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),

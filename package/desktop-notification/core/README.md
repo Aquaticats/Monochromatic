@@ -57,8 +57,62 @@ and a failing call that is neither awaited nor caught ends a Node program,
 as any rejected promise does.
 
 Buttons,
-replacing,
-withdrawing and progress are left out.
+replacing and progress are left out.
+
+### From a shell script or a system unit
+
+```sh
+# /usr/bin/node, for a unit whose PATH holds no other
+node package/desktop-notification/core/src/bin/post-notification.ts \
+  --app-name='Disk watcher' --title='The disk reports errors' --body='Back it up now.'
+```
+
+`--help` lists the options,
+those of a channel among them.
+It posts as the account that runs it,
+so root names the person first (`runuser -u <name> --`)
+and gives the person's `HOME`,
+`XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS`.
+[`package/config/mount-860`](../../config/mount-860/README.md) does it.
+It ends with 0 once the desktop has the notification,
+with 1 when it could not be shown,
+and with 2 for words it cannot work with.
+Urgency,
+sound and staying up are left at their defaults.
+
+### Taking a notification away again
+
+A notification about something that ends,
+such as a question that was answered,
+is posted with `postWithdrawableNotification`.
+It takes the same options and gives what withdraws it:
+
+```ts
+// any workspace package
+import { postWithdrawableNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
+
+await using waiting = await postWithdrawableNotification({
+  appName: 'Disk watcher',
+  title: 'Waiting for the disk',
+  stays: true,
+},);
+await disk.ready();
+// The notification goes when the block ends, or with `await waiting.withdraw()`.
+```
+
+- Withdraw each one:
+  the library keeps it,
+  with a connection to the bus,
+  until then.
+- Withdrawing a second time gives the outcome of the first,
+  and one the person closed already is no failure.
+- A withdrawal that fails throws a `DesktopNotificationError`,
+  whose message says "was not withdrawn".
+- Only the process that posted can withdraw.
+  One that ends first leaves the notification to the desktop.
+
+A library file built before withdrawing existed still posts for `postNotification`,
+and answers `postWithdrawableNotification` with `bad-request`.
 
 ## Failures
 
@@ -180,6 +234,9 @@ The shape is that of [`package/fs-id/core`](../../fs-id/core/README.md) with the
 - A caller can name the library file.
 - The tests run Rust programs and a library that panics on purpose,
   which `bin/build-test-programs.ts` builds before the first test.
+  With `--recording-service` it builds only the recording service,
+  in the debug profile without debug info,
+  for a test that needs no other program.
 
 ## Checks
 
@@ -199,5 +256,5 @@ Unapproved and non-final;
 the owner has not reviewed it.
 
 Built and tested on Linux x86-64 only.
-Nothing was compiled for macOS or Windows,
-and nothing was shown on a real desktop.
+Nothing was compiled for macOS or Windows.
+On 2026-12-25 the owner saw a notification appear on Plasma 6.8.4 and go when the program withdrew it.

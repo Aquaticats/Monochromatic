@@ -22,6 +22,7 @@ import {
   join,
 } from 'node:path';
 import { promisify, } from 'node:util';
+import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import {
   describe,
   expect,
@@ -317,6 +318,8 @@ async function driverStandardError({
           '/usr/bin',
         ].join(delimiter,),
         HOME: repository.home,
+        // A driver posts a notification about a call it holds open too long: this one has no bus to post it on.
+        DBUS_SESSION_BUS_ADDRESS: NO_BUS,
         STAND_IN_PI_SCENARIO: EDITS_A_PATH_SCENARIO,
         STAND_IN_PI_EDIT_TOOL: toolName,
         STAND_IN_PI_EDIT_PATH: path,

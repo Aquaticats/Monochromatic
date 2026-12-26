@@ -82,7 +82,7 @@ function sku({
   readonly conversionFactor: number;
   readonly description: string;
   readonly family?: string;
-  readonly group: 'CPU' | 'RAM';
+  readonly group: 'CPU' | 'N1Standard' | 'RAM';
   readonly regions: readonly string[];
   readonly usageUnit: string;
   readonly usageType: string;
@@ -172,6 +172,63 @@ const N4_MONTREAL_SKUS = [
 ];
 
 /**
+ The four rows Google's catalog held for N1 in its American regions on 2026-12-25, and one of a product that is
+ not rented by the hour here.
+ */
+const N1_AMERICAS_SKUS = [
+  sku({
+    amountNanos: 16_940_000,
+    baseUnit: 's',
+    conversionFactor: 3_600,
+    description: 'Spot Preemptible N1 Predefined Instance Core running in Americas',
+    group: 'N1Standard',
+    regions: ['us-central1', 'us-east1', 'us-west1',],
+    usageUnit: 'h',
+    usageType: 'Preemptible',
+  },),
+  sku({
+    amountNanos: 2_269_000,
+    baseUnit: 'By.s',
+    conversionFactor: 3_865_470_566_400,
+    description: 'Spot Preemptible N1 Predefined Instance Ram running in Americas',
+    group: 'N1Standard',
+    regions: ['us-central1', 'us-east1', 'us-west1',],
+    usageUnit: 'GiBy.h',
+    usageType: 'Preemptible',
+  },),
+  sku({
+    amountNanos: 31_611_000,
+    baseUnit: 's',
+    conversionFactor: 3_600,
+    description: 'N1 Predefined Instance Core running in Americas',
+    group: 'N1Standard',
+    regions: ['us-central1', 'us-east1', 'us-west1',],
+    usageUnit: 'h',
+    usageType: 'OnDemand',
+  },),
+  sku({
+    amountNanos: 4_237_000,
+    baseUnit: 'By.s',
+    conversionFactor: 3_865_470_566_400,
+    description: 'N1 Predefined Instance Ram running in Americas',
+    group: 'N1Standard',
+    regions: ['us-central1', 'us-east1', 'us-west1',],
+    usageUnit: 'GiBy.h',
+    usageType: 'OnDemand',
+  },),
+  sku({
+    amountNanos: 45_203_730,
+    baseUnit: 's',
+    conversionFactor: 3_600,
+    description: 'DWS Defined Duration N1 Predefined Core running in Santiago',
+    group: 'N1Standard',
+    regions: ['southamerica-west1',],
+    usageUnit: 'h',
+    usageType: 'OnDemand',
+  },),
+];
+
+/**
  Runs one buyer operation and answers what it threw, or empty text.
 
  @param run - operation to run
@@ -217,6 +274,41 @@ await describe({
         expect(isBeamTierRatesMap({ spot: rates.spot, },),).toBe(false,);
         expect(await thrownBy(() => parseBeamPricingMarkdown('| spot | $0.0063 | nope | $0.036 | x |',),),).toContain('no numeric per-hour prices',);
         expect(await thrownBy(() => parseBeamPricingMarkdown('| spot | $0.0063 | $0.00135 | $0.036 | x |',),),).toContain('holds no shared tier row',);
+      },
+    },),
+    it({
+      name: 'gives N1, the only family with a card and nested virtualization, its price under the names Google uses for it',
+      fn: async () => {
+        /**
+         Rates of N1 in every region its rows name.
+         */
+        const entries = gcloudPriceEntriesFromSkus(N1_AMERICAS_SKUS,);
+        /**
+         Price list answer built around those entries.
+         */
+        const prices: GcloudPriceListRead = {
+          entries,
+          readOn: FIXTURE_PRICE_READ_ON,
+          status: 'current',
+        };
+        for (const [usage, usd,] of [['Preemptible', (4 * 0.01694) + (15 * 0.002269),], ['OnDemand', (4 * 0.031611) + (15 * 0.004237),],] as const) {
+          expect(gcloudMachineHourUsd({
+            machineType: 'n1-standard-4',
+            memoryGiB: 15,
+            prices,
+            region: 'us-east1',
+            usage,
+            vcpus: 4,
+          },),).toBeCloseTo(usd,);
+        }
+        expect(typeof gcloudMachineHourUsd({
+          machineType: 'n1-standard-4',
+          memoryGiB: 15,
+          prices,
+          region: 'southamerica-west1',
+          usage: 'OnDemand',
+          vcpus: 4,
+        },),).not.toBe('number',);
       },
     },),
     it({
@@ -325,6 +417,9 @@ await describe({
         expect(unavailable.status,).toBe('unavailable',);
         expect(unavailable.entries,).toBeUndefined();
         expect(unavailable.reason,).toContain('catalog refused',);
+        expect(unavailable.reason,).toContain('none kept yet',);
+        expect(unavailable.reason,).not.toContain('ENOENT',);
+        expect(unavailable.reason,).not.toContain(dir.path,);
       },
     },),
     it({

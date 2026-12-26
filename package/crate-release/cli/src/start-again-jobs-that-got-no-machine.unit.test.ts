@@ -9,6 +9,7 @@ import {
   recordedJobWithoutMachineAnnotations,
   recordedRunJobWithoutMachine,
 } from './fixture/recorded-run-answers.ts';
+import { runRequestsFrom } from './fixture/github-stand-in.ts';
 import { followRunOutcome } from './follow-run.ts';
 import { describeDuration } from './publish-results.ts';
 import type {
@@ -179,6 +180,9 @@ async function follow({
   const printed: string[] = [];
   const viewQueue = [...views];
   const annotationQueue = [...annotations];
+  const aboutRun = runRequestsFrom(function viewOf() {
+    return next(viewQueue);
+  });
   /**
    Take the next answer of a queue, keeping the last one.
    */
@@ -193,9 +197,9 @@ async function follow({
     },
     run: async function run(call) {
       calls.push(call);
-      if (call.args[0] === 'api')
-        return next(annotationQueue);
-      return call.args[1] === 'rerun' ? rerun : next(viewQueue);
+      if (call.args.includes('--method=POST'))
+        return rerun;
+      return aboutRun(call) ?? next(annotationQueue);
     },
     sleep: async function sleep(milliseconds) {
       sleeps.push(milliseconds);
@@ -213,7 +217,7 @@ async function follow({
     sleeps,
     printed,
     reruns: calls.filter(function isRerun(call) {
-      return call.args[1] === 'rerun';
+      return call.args.includes('--method=POST');
     }),
   };
 }
@@ -268,7 +272,7 @@ await describe({
             expect(result.reruns
               .map(function argumentsOf(call) {
                 return call.args;
-              })).toEqual([['run', 'rerun', runId, '--failed']]);
+              })).toEqual([['api', '--method=POST', `repos/{owner}/{repo}/actions/runs/${runId}/rerun-failed-jobs`]]);
             expect(result.calls).toContainEqual({
               program: 'gh',
               args: ['api', `repos/{owner}/{repo}/check-runs/${String(jobId)}/annotations`],
@@ -396,7 +400,7 @@ await describe({
               ],
               repo: 'o/r'
             });
-            expect(result.reruns[0]?.args).toContain('--repo=o/r');
+            expect(result.reruns[0]?.args).toContain(`repos/o/r/actions/runs/${runId}/rerun-failed-jobs`);
             expect(result.printed.join('\n')).toContain(`${rerunLine} --repo=o/r`);
             expect(result.calls.some(function asksRepository(call) {
               return call.args[1] === `repos/o/r/check-runs/${String(jobId)}/annotations`;
@@ -526,7 +530,8 @@ await describe({
               views: [view()],
               startAgain: false
             });
-            expect(result.calls).toHaveLength(1);
+            // The run and its jobs.
+            expect(result.calls).toHaveLength(2);
             expect(result.printed).toEqual([]);
           },
         }),
@@ -539,6 +544,9 @@ await describe({
           name: 'starts no job again, since only the release wait does',
           fn: async () => {
             const calls: ProgramCall[] = [];
+            const aboutRun = runRequestsFrom(function viewOf() {
+              return view();
+            });
             await waitForPublish({
               options: {
                 ...options,
@@ -553,20 +561,22 @@ await describe({
                 userAgent: 'agent',
                 maxTimeSeconds: 30,
                 shipsReleaseArchives: false,
+                olderVersions: { yanked: false, reason: 'the fixture keeps them' },
               },
               run: async function run(call) {
                 calls.push(call);
-                if (call.args[1] === 'list')
-                  return json([{ databaseId: 42, headSha: 'abcdef0' }]);
-                if (call.args[1] === 'view')
-                  return view();
+                const about = aboutRun(call);
+                if (about !== undefined)
+                  return about;
+                if (call.args[1]?.includes('/runs?') === true)
+                  return json({ workflow_runs: [{ id: 42, head_sha: 'abcdef0' }] });
                 return recordedAnnotations;
               },
               sleep: async function sleep() {},
               print: function print() {},
             });
             expect(calls.some(function isRerun(call) {
-              return call.args[1] === 'rerun';
+              return call.args.includes('--method=POST');
             })).toBe(false);
           },
         }),

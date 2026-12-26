@@ -5,8 +5,6 @@
 //! refresh,
 //! and page-lookup request methods live in `peakcache_handle_listing_and_lookup.rs`,
 //! and asynchronous visible-row lookups and the test actor hold live in `peakcache_handle_visible_lookup.rs`.
-/// Import `HashSet` returned by `known_paths`.
-use std::collections::HashSet;
 /// Import path types for track lookups and test directories.
 use std::path::{
     Path,
@@ -45,11 +43,15 @@ use forgotten_levels::ForgottenLevels;
 use truepeak_core::Decision;
 /// Import the lock-free gain-table reader this handle carries.
 use truepeak_core::GainsOfTracksReader;
+/// Import the quiet keystore answer type that the test constructors carry.
+#[cfg(test)]
+use truepeak_core::KeystoreAnswer;
 /// Import the key derivation the controller's thread uses for a table read.
 use truepeak_core::track_gain_key_from_bytes;
-/// Import the quiet keystore answer type that the test constructors carry.
-#[cfg(test)] use truepeak_core::KeystoreAnswer;
 
+/// Import the retry clock the test constructors use.
+#[cfg(test)]
+use super::service::keystore_retry::RetryClock;
 /// Import the sibling actor module.
 use super::service::{
     self,
@@ -59,8 +61,6 @@ use super::service::{
     Write,
     WriteSender,
 };
-/// Import the retry clock the test constructors use.
-#[cfg(test)] use super::service::keystore_retry::RetryClock;
 
 /// Shareable handle holding only channel senders to the peak-cache actor thread.
 #[derive(Clone)]
@@ -73,7 +73,6 @@ pub(crate) struct CacheHandle {
     gains: GainsOfTracksReader,
 
     /// Levels forgotten whose dropping the cache's thread has not reported yet.
-
     forgotten: ForgottenLevels,
     /// Clock a retry test moves from another thread.
     #[cfg(test)]
@@ -90,16 +89,11 @@ impl CacheHandle {
     ///     and tests keep using `open` with a sink that drops them.
     ///
     pub(crate) fn open_with_events(
-        events: crate::peakcache_events::KeystoreNoticeSink,
+        events: crate::peakcache_events::KeystoreNoticeSink
     ) -> CacheHandle {
         let memory_limit_mb = crate::session::Session::load_memory_limit();
-        let (read_tx, write_tx, gains) = service::spawn_with_events(
-            super::cache_root(),
-            true,
-            None,
-            events,
-            memory_limit_mb,
-        );
+        let (read_tx, write_tx, gains) =
+            service::spawn_with_events(super::cache_root(), None, events, memory_limit_mb);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -126,7 +120,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn(Some(path), false, Some([0xA5_u8; 32]), None);
+        let (read_tx, write_tx, gains) = service::spawn(Some(path), Some([0xA5_u8; 32]), None);
         // What:     Build the handle over the spawned actor's senders.
         // Why:      the handle needs both senders before it can ask the worker for the test secret.
         //
@@ -174,7 +168,8 @@ impl CacheHandle {
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn_with_events(Some(path), false, Some(answer), events, None);
+        let (read_tx, write_tx, gains) =
+            service::spawn_with_events(Some(path), Some(answer), events, None);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -189,7 +184,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn(None, false, None, None);
+        let (read_tx, write_tx, gains) = service::spawn(None, None, None);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -282,7 +277,9 @@ impl CacheHandle {
         if self.forgotten.is_pending(path) {
             return None;
         }
-        return self.gains.gain(track_gain_key_from_bytes(path.as_os_str().as_encoded_bytes()));
+        return self.gains.gain(track_gain_key_from_bytes(
+            path.as_os_str().as_encoded_bytes(),
+        ));
     }
 
     /// What:
@@ -437,21 +434,6 @@ impl CacheHandle {
         }) {
             let _ = reply_rx.recv();
         }
-    }
-
-    /// Return the subset of `paths` that already carry an exact cached decision.
-    pub(crate) fn known_paths(
-        &self,
-        paths: &[PathBuf],
-    ) -> HashSet<PathBuf> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::KnownPaths {
-            paths: paths.to_vec(),
-            reply: reply_tx,
-        }) {
-            return HashSet::new();
-        }
-        return reply_rx.recv().unwrap_or_default();
     }
 
     /// Queue a whole-unit lock rebuild after a folder scan or sweep finishes.

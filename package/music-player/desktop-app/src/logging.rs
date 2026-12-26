@@ -189,8 +189,95 @@ pub fn init_with_ansi(ansi: bool) {
 ///       One builder for both entry points,
 /// so they differ only in the color setting.
 fn install(ansi: Option<bool>) {
+    // What:     `file` is the log file path the environment names, if any.
+    // Why:      A process that Windows starts without inherited standard handles can still leave its log there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = logFileFromEnvironment(process.env.MUSIC_PLAYER_LOG_FILE);
+    // ```
+    if let Some(path) =
+        log_file_from_environment(std::env::var(LOG_FILE_ENVIRONMENT).ok().as_deref())
+    {
+        // What:     Opens the named file for appending.
+        // Why:      The trial and a bug report read the lines after the process ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const opened = openFileForAppend(path);
+        // ```
+        if let Ok(file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+        {
+            // What:     Installs the subscriber over the shared file.
+            // Why:      Every log line goes to the named file instead of stderr.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // installWith(new Mutex(file), ansi); return;
+            // ```
+            let _installed: bool = install_with(std::sync::Mutex::new(file), ansi);
+            return;
+        }
+    }
     // The answer is ignored: a second init (tests, a library that installed its own) leaves the first in place.
     let _installed: bool = install_with(std::io::stderr, ansi);
+}
+
+/// What:
+///     `LOG_FILE_ENVIRONMENT` names the environment variable that selects a log file path.
+/// Why:
+///     A process started by COM has no inherited standard handles;
+///     this opt-in keeps its log readable in the trial and a bug report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOG_FILE_ENVIRONMENT = 'MUSIC_PLAYER_LOG_FILE';
+/// ```
+const LOG_FILE_ENVIRONMENT: &str = "MUSIC_PLAYER_LOG_FILE";
+
+/// What:
+///     `log_file_from_environment` reads the log file path from an environment value.
+///     `value` is the variable's text or nothing when unset.
+/// Why:
+///     An unset,
+///     blank or whitespace-only variable leaves logging on stderr.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function logFileFromEnvironment(value?: string): string | undefined {
+///   const text = value?.trim(); return text ? text : undefined;
+/// }
+/// ```
+pub(crate) fn log_file_from_environment(value: Option<&str>) -> Option<std::path::PathBuf> {
+    // What:     `text` is the trimmed environment text or none when absent.
+    // Why:      Only a non-blank path selects a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = value?.trim();
+    // ```
+    let text: &str = value?.trim();
+    if text.is_empty() {
+        // What:     Returns none for a blank value.
+        // Why:      Logging stays on stderr as before.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
+    // What:     Returns the named path.
+    // Why:      The subscriber opens this file for appending.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return text;
+    // ```
+    return Some(std::path::PathBuf::from(text));
 }
 
 /// What:

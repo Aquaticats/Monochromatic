@@ -32,6 +32,8 @@ use std::sync::mpsc::SyncSender;
 /// Import the monotonic clock used for save deadlines.
 use std::time::Instant;
 
+/// Import the shared callback the actor uses to report keystore notice events.
+use crate::peakcache_events::KeystoreNoticeSink;
 /// Import the content,
 /// decoder,
 /// and cache types shared with `truepeak-core`.
@@ -39,15 +41,27 @@ use truepeak_core::{
     ContentFormat,
     Decision,
     FileReadAt,
+    GainsOfTracksHeldInMemory,
     KeystoreAnswer,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
-    GainsOfTracksHeldInMemory,
     content_id,
 };
-/// Import the shared callback the actor uses to report keystore notice events.
-use crate::peakcache_events::KeystoreNoticeSink;
 
+/// Import the queued write record held while a quiet keystore ask is out.
+use super::Upsert;
+/// Import the wake sender worker answers return through.
+use super::WakeSender;
+/// Import the gain-table decision ranking owned by this actor state.
+use super::actor_gain_ranking::GainRanking;
+/// Import the gain-table fill state owned by this actor state.
+use super::actor_gains::GainFillState;
+/// Import the relock snapshot,
+/// job and slice type owned by this actor state.
+use super::actor_relock::{
+    RelockJob,
+    RelockedRow,
+};
 /// Import the shared quiet keystore source,
 /// retry schedule and clock types.
 use super::keystore_retry::{
@@ -55,24 +69,10 @@ use super::keystore_retry::{
     KeystoreSource,
     RetryClock,
 };
-/// Import the wake sender worker answers return through.
-use super::WakeSender;
-/// Import the queued write record held while a quiet keystore ask is out.
-use super::Upsert;
 /// Import the page catalog owned by this actor state.
 use super::page_catalog::PageCatalog;
 /// Import the wide-page read-ahead state owned by this actor state.
 use super::read_ahead::ReadAheadState;
-/// Import the gain-table fill state owned by this actor state.
-use super::actor_gains::GainFillState;
-/// Import the gain-table decision ranking owned by this actor state.
-use super::actor_gain_ranking::GainRanking;
-/// Import the relock snapshot,
-/// job and slice type owned by this actor state.
-use super::actor_relock::{
-    RelockJob,
-    RelockedRow,
-};
 
 /// What:
 ///     `PendingInitialAsk` holds one running first quiet keystore call and the listing replies waiting on it.
@@ -227,7 +227,7 @@ pub(super) struct ActorState {
     /// Number of single-path `get_path` lookups served,
     /// for read-path tests.
     #[cfg(test)]
-    path_lookups: u64,
+    pub(super) path_lookups: u64,
     /// Number of visible-page lookups served,
     /// for the request-coalescing test.
     #[cfg(test)]
@@ -547,7 +547,9 @@ impl ActorState {
 
     /// Mark the working generation open;
     /// every path that opens the store shares this assignment.
-    pub(super) fn mark_opened(&mut self) { self.unlocked = true; }
+    pub(super) fn mark_opened(&mut self) {
+        self.unlocked = true;
+    }
 
     /// Flush unsaved records to disk and clear dirty timestamps and overlay.
     pub(super) fn flush(&mut self) {
@@ -578,49 +580,6 @@ impl ActorState {
         self.first_dirty = None;
         self.last_dirty = None;
     }
-
-
-    /// What:
-    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one track's cached decision.
-    /// Why:
-    ///     The playing and staged tracks keep one lookup each;
-    ///     the lookup uses the track's page clusters so it finds
-    ///     the record written for that page and prefetches that page.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// getPath(path: string): Decision | null { return this.lookupPage([path]).decisions[0]; }
-    /// ```
-    /// What:
-    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one cached decision.
-    /// Why:
-    ///     playback reads one track's decision.
-    pub(super) fn get_path(
-        &mut self,
-        path: &Path,
-    ) -> Option<Decision> {
-        // What:     Count one single-path lookup for the page-read test.
-        // Why:      The page peek path must never call this entry point.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.pathLookups += 1;
-        // ```
-        #[cfg(test)]
-        {
-            self.path_lookups += 1;
-        }
-        // What:     Look up the one path and return its decision. Tail expression.
-        // Why:      One call keeps the single-track lookup shape while reusing the page-cluster path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.lookupPage([path]).decisions[0];
-        // ```
-        let mut result = self.lookup_page(std::slice::from_ref(&path.to_path_buf()), false);
-        return result.decisions.first_mut().and_then(Option::take);
-    }
-
 
     /// Seal a selected track path using the working generation's secret.
     pub(super) fn seal_selected(
@@ -681,4 +640,6 @@ impl ActorState {
 /// ```ts
 /// import "./actor_lookup_ask_tests";
 /// ```
-#[cfg(test)] #[path = "actor_lookup_ask_tests.rs"] mod lookup_ask_tests;
+#[cfg(test)]
+#[path = "actor_lookup_ask_tests.rs"]
+mod lookup_ask_tests;

@@ -24,6 +24,17 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::io::ErrorKind;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
+    WorkItem,
+    work_directory,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    FAILED,
+    state_directory,
+};
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_failed_work_section;
 
 /// Names of the paths in a list,
 /// for compact comparison.
@@ -1575,6 +1586,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         empty_inventory: false,
         sweep_progress: Vec::new(),
         clone_listing: Vec::new(),
+        needing_nobody: Default::default(),
     };
     // What:     `the_route_section` is the text `doctor` prints for that value.
     // Why:      The control compares the whole standard error with the two sections' own text.
@@ -1603,9 +1615,11 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         filesystem: &filesystem_section,
         route: &route_section,
         owed_index_records: &no_owed_index_records_section,
+        failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
     };
-    let finished: Finished = doctor_action_with_sections(&context, repo.as_path(), None, sections);
+    let finished: Finished =
+        doctor_action_with_sections(&context, repo.as_path(), None, sections, None);
     let (code, stdout, stderr) = exit_parts(finished);
     assert_eq!((code, stdout.as_str()), (0, ""));
     assert!(stderr.contains(filesystem_text.as_str()), "{stderr}");
@@ -1649,7 +1663,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
 #[cfg(target_os = "linux")]
 #[test]
 fn the_route_section_is_printed_only_where_the_route_can_serve_the_checkout() {
-    use super::host_route_section_with;
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_route_section_with;
     let section: String =
         String::from("git monochromatic-git-policy-cli doctor: zfs route: one line\n");
     assert_eq!(
@@ -1699,6 +1713,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
             new: String::from("the commit the landing published"),
             paths: vec![b"one.txt".to_vec()],
             derived: false,
+        corrections: Vec::new(),
         };
     let written: PathBuf =
         crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
@@ -1718,6 +1733,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
             filesystem: &no_filesystem_section,
             route: &no_route_section,
             owed_index_records: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_owed_index_records_section,
+            failed_work: &no_failed_work_section,
             worktree_place: &no_worktree_place_section,
         };
     let (code, stdout, stderr) = exit_parts(doctor_action_with_sections(
@@ -1725,6 +1741,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
         repo.as_path(),
         None,
         sections,
+        None,
     ));
     assert_eq!((code, stdout.as_str()), (0, ""), "{stderr}");
     assert!(
@@ -1746,5 +1763,110 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
         before,
         "the report changes nothing of the record"
     );
+    remove(root.as_path());
+}
+
+/// A short report counts how much is saved and keeps a problem with a saved copy.
+#[test]
+fn a_short_report_counts_the_saved_copies_and_keeps_their_problems() {
+    let stated: String = format!(
+        "git monochromatic-git-policy-cli doctor: discarded copies: /a holds 1 bytes in 1 copies from 1{}x.\n",
+        crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_report::SAVED_COPIES_STATED
+    );
+    let problem: &str =
+        "git monochromatic-git-policy-cli doctor: discarded copies: /a/b could not be read\n";
+    let report: String = format!("{stated}{problem}");
+    assert_eq!(super::count_the_saved_copies(report.clone(), None), report);
+    let counted: std::cell::RefCell<Vec<String>> = std::cell::RefCell::new(Vec::new());
+    assert_eq!(
+        super::count_the_saved_copies(report, Some(&counted)),
+        problem
+    );
+    assert_eq!(
+        counted.into_inner(),
+        ["doctor: discarded copies: folders holding saves: 1"]
+    );
+}
+
+/// What:
+///  The doctor report prints one line for each kind of failed work record with its recent count and most frequent reason,
+///  and does not list the records one by one.
+/// Why:
+///  A person asking what failed lately needs the count and the reason that repeated,
+///  and a page of every record would grow with the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFailed(repo, relink1, 'first reason'); writeFailed(repo, relink2, 'first reason'); writeFailed(repo, relink3, 'other');
+/// const {code, stderr} = await doctorWithFailedSection(repo); expect(stderr).toContain('failed work records: relink: 3 failed lately, most often because: first reason');
+/// ```
+#[test]
+fn the_report_summarizes_failed_work_records_one_line_per_kind() {
+    let root: PathBuf = fixture("doctor-failed-work");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repo.join(".git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let folder: PathBuf = state_directory(work.as_path(), FAILED);
+    std::fs::create_dir_all(folder.as_path()).expect("the failed folder");
+    let worktree: PathBuf = root.join("a-standing-worktree");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
+    let mut ids: Vec<String> = Vec::new();
+    for (oid, reason) in [
+        (
+            "1111111111111111111111111111111111111111",
+            "the first reason",
+        ),
+        (
+            "2222222222222222222222222222222222222222",
+            "the first reason",
+        ),
+        ("3333333333333333333333333333333333333333", "another reason"),
+    ] {
+        let item: WorkItem = WorkItem {
+            kind: WorkKind::Relink,
+            repository: worktree.clone(),
+            git_dir: git_dir.clone(),
+            branch_ref: String::from("refs/monochromatic/relink"),
+            oid: String::from(oid),
+            parent: String::from("{}"),
+            created: now_iso(),
+            tries: 0,
+            transport: false,
+        };
+        let id: String = item.id();
+        std::fs::write(
+            folder.join(id.as_str()).as_path(),
+            item.encode_failed(reason, now_iso().as_str()),
+        )
+        .expect("the failed record");
+        ids.push(id);
+    }
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+        filesystem: &no_filesystem_section,
+        route: &no_route_section,
+        owed_index_records: &no_owed_index_records_section,
+        failed_work: &host_failed_work_section,
+        worktree_place: &no_worktree_place_section,
+    };
+    let (code, stdout, stderr) = exit_parts(doctor_action_with_sections(
+        &git_context(),
+        repo.as_path(),
+        None,
+        sections,
+        None,
+    ));
+    assert_eq!((code, stdout.as_str()), (0, ""), "{stderr}");
+    assert!(
+        stderr.contains(
+            "git monochromatic-git-policy-cli doctor: failed work records: relink: 3 failed lately, most often because: the first reason"
+        ),
+        "{stderr}"
+    );
+    for id in &ids {
+        assert!(
+            !stderr.contains(id.as_str()),
+            "the records are not listed: {stderr}"
+        );
+    }
     remove(root.as_path());
 }

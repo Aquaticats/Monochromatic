@@ -124,8 +124,7 @@ a single watched Source Root and broad codec coverage.
    A new track,
    a staged next track and a reload start at their own gain at once;
    a gain that arrives during a track moves the playing level by at most 1 dB per second of played sound,
-   up or down,
-   and the user's volume stays immediate.
+   up or down.
    Normalization is attenuate-only:
    tracks already below the ceiling are left untouched,
    and a quiet track is never boosted (which would risk a sudden loud level).
@@ -134,6 +133,7 @@ a single watched Source Root and broad codec coverage.
    the rule is to measure and cache on disk and cache in memory aggressively,
    and only evict what doesn't fit.
    A library also holds the device's own music-folder cache in its hidden `.monochromatic-music-player` folder:
+   the files are readable beside the music,
    opening or restoring a library shows that file's saved list and levels at once,
    then makes one walk to edit the list in place,
    send the look to the worker,
@@ -216,8 +216,8 @@ a single watched Source Root and broad codec coverage.
    A write that works takes the folder out of that record,
    and the opening after it sleeps again.
    Only the first opening of a read-only folder waits for a failed write before its levels and saved track come.
-   A folder opened for the first time shows its rows in batches while it is walked.
-   When the store is first needed the cache deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
+   A folder opened for the first time shows the rows it has found while it is walked;
+   see [A folder being read for the first time](#a-folder-being-read-for-the-first-time).
    During a folder listing each finished folder's time locks are tried.
    At the end of the listing the keystore answer and then Opus locks are tried when none opened.
    A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
@@ -268,8 +268,7 @@ a single watched Source Root and broad codec coverage.
    On a table miss it starts at once at the safe -1 dBTP ceiling gain while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
-   already-buffered samples drain at their own level,
-   and pausing or changing the volume stays immediate.
+   already-buffered samples drain at their own level.
    A seek discards the buffered audio and continues the level from the last frame heard,
    still moving at no more than 1 dB per second.
    The staged next track takes its gain from the table when it is staged and is not moved by the current track's
@@ -361,6 +360,10 @@ the folder at the saved path is left alone only when something says it is anothe
 - A refused folder gets nothing written into it,
   and is not read again until something is plugged in or out.
 
+On a distant SMB share,
+two folders asked at once can gain nothing because the kernel's SMB client holds a small request until the one before is answered ([why and the `tcpnodelay` mount option](../../../doc/troubleshooting/linux-smb-client-holds-back-small-requests-until-the-one-before-is-answered.md));
+the player cannot set a mount's options.
+
 When the saved path does not fit,
 the folder is searched for,
 and only there a match has to be shown:
@@ -388,11 +391,224 @@ a folder reached through a bind mount of a subfolder is not found under another 
 a Flatpak portal folder is not searched for under `/run/flatpak/doc`.
 
 A folder or file named on the command line is waited for the same way,
-under its own name.
+under the first name given.
 Only a file that is there opens the folder it is in:
 a path that is missing,
 denied or silent never does,
 so that a drive that is gone does not open the folder that lists every drive.
+
+## A folder being read for the first time
+
+While a folder is read for the first time without a saved list,
+the window lists the songs found so far as soon as the walk reports them,
+and again each time their number has doubled,
+or when the walk waits for a folder so rows are not kept back.
+The folder a person is looking at stays on the screen when more rows arrive.
+A row pressed during the walk plays at once;
+while no track is loaded the transport stays off.
+The first rows of an imitated distant share appeared after 2.7,
+2.8 and 6.5 seconds;
+the cause of the last time is not known.
+
+## Songs and folders opened from outside
+
+A file manager hands the songs you open to the player on its command line,
+and `music-player` takes any number of songs and folders there.
+
+- One folder opens as it is.
+- One song opens the folder it is in,
+  with the song selected.
+- Several open the deepest folder that holds them all,
+  with the first song selected.
+- The named song is loaded at once and plays or waits paused as chosen below,
+  while the folder's list is still being read.
+  When the list arrives the same song stays current,
+  the sound does not stop and the position does not jump,
+  and the row is marked on the page where the song is.
+  A song that vanished or cannot be decoded is answered as a pressed row is.
+- While the list is not there yet,
+  Next,
+  Previous and the end of the song wait for it,
+  as they do for a row pressed while the walk still runs.
+- Whether the selected song plays follows "Auto-play on select" in Settings,
+  as when you pick a song in the list.
+  `--start-playing` plays it in any case.
+- It is a visit.
+  The folder you chose with "Open folder",
+  and where you stopped in it,
+  are there at the next start without songs.
+  Choosing a folder with "Open folder" during a visit makes that one yours.
+  Your settings are saved as always,
+  and the folder you visit keeps its own record of where you were.
+- Songs of the folder that is already yours are not a visit:
+  your place moves to them.
+- Songs on different drives have no folder in common.
+  They open as one list named "Opened songs" on one page,
+  with the file names as shown paths,
+  and Next,
+  "In order" and "Shuffle the folder" walk all of them.
+  The list keeps no walk,
+  watcher,
+  library file or place in the songs' folders.
+- A path below `$XDG_RUNTIME_DIR/doc/`,
+  which a Flatpak's document portal lends,
+  makes the whole opening that same list named "Opened songs",
+  even beside a folder or a song below `~/Music`,
+  because the portal's own mount is not a folder anyone chose (Written by Claude).
+  A lent song's track menu offers Play,
+  Start shuffle from here,
+  File details and Copy filename only:
+  no trash and no "Show in file manager",
+  because nothing may be written beside it and its folder cannot be shown.
+- The header,
+  the deck's folder line and the system media controls name the list "Opened songs".
+- A rescan and a change told by the drive ask each remembered song once whether it is there,
+  off the window's thread and on one thread for each drive,
+  grouped like the named paths so a silent drive holds up no other.
+  A drive still answering is not asked again until its thread ends,
+  and a refresh asked for meanwhile runs once when that drive ends.
+  A song is gone only when the folder it lay in still answers as a folder,
+  so a pulled-out drive keeps its songs and the playing song goes on;
+  a folder deleted with its songs keeps its rows until they are played.
+  One without an answer stays,
+  and a song put back comes back at its place in the list.
+- "Move to trash" with Undo is offered for a song of the list only where its folder may be written:
+  the drive's own thread asks each folder when the list arrives and at each refresh,
+  and the menu reads that answer without touching the disk,
+  offering the entry until an answer says no.
+  A move that fails still says why,
+  and in an ordinary folder nothing changes.
+  A move or its Undo asks the list to refresh.
+- Two songs shown under one name are told apart by their folder in the supporting line,
+  counted once when the list arrives,
+  only for those names,
+  and no folder is invented where the path has none.
+- A path that is not there and a file that is no song are passed over when something else opens.
+  When the answered songs make a list,
+  a song whose drive has not answered after a second and a half
+  stays in the list at its named place,
+  and the first song that answered is selected and sounds meanwhile.
+  A path that is not a song is passed over.
+- On Linux every start goes to the player already running on the session bus
+  ([`opened-files`](../../opened-files/core-rust/README.md),
+  Written by Claude;
+  D175):
+  with songs or a folder it sends them through `org.freedesktop.Application.Open`,
+  and without songs it sends `Activate`,
+  then ends successfully before it opens a window,
+  a cache or a sound output.
+  A folder named on the command line is handed over like a song and opens as that folder,
+  as a first start does.
+  The running player takes the files as a visit with its own Auto-play on select setting and playback mode,
+  and plays at once when the later start passed `--start-playing`;
+  a later start with `--start-playing` and no songs sends that wish in `Activate`'s platform data,
+  and the running player goes on playing what stands in its deck when paused,
+  and does nothing when it already plays;
+  it gives the bus name up as the first step of its quit.
+  `--licenses` prints the notices and exits before asking the session bus.
+  A holder that refuses the call or does not answer within the bound leaves the later start its own program,
+  so a hung player locks nobody out.
+  For songs the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
+  on a second `wayland-client` connection over winit's display),
+  and on X11 with winit's `focus_window` after unminimizing;
+  for `Activate` it does the same with the token the call carried.
+  A token that is absent,
+  empty or only whitespace is not sent;
+  after one second without a focus event the window calls `request_user_attention` so a person sees something happen,
+  and a focus event cancels that wait.
+  Both desktop entries set `DBusActivatable=true` and ship a D-Bus service file:
+  the native entry `monochromatic.music-player.desktop` with `share/dbus-1/services/monochromatic.music-player.service`,
+  and the Flatpak entry `dev.monochromatic.musicplayer.desktop` with its service file installed at `/app/share/dbus-1/services/`.
+  A file manager activating the entry therefore sends `Open` or `Activate` directly,
+  with no command-line length limit.
+  The native archive's service file carries `/usr/bin/music-player` as its full path;
+  `INSTALL.txt` writes the user's `~/.local/bin/music-player` path in its place.
+  The player was tried on GNOME 46 under Ubuntu 24.04 on a rented machine:
+  opening a song in Files brought the player forward and played it,
+  also from minimized and with several songs;
+  a later start from a terminal without a token showed the "one" is ready notice,
+  and the shell's own activate of that notice brought the player forward;
+  with the player already in front no notice appeared (Written by Claude,
+  2026-12-25,
+  not approved);
+  X11 was not shown (no window manager activation in the plain Xvfb attempt).
+  `src/wayland_activation.rs` stays in this crate beside `src/ui_window_focus.rs`:
+  it wraps winit's window and one standing-window request,
+  and no other package consumes it.
+- On macOS Finder does not start a second program:
+  it sends `application:openURLs:` to the running app's delegate.
+  `macos/Info.plist` declares the player's audio document types and folders
+  with `LSHandlerRank` `Alternate` (Written by Claude),
+  so Finder's Open With and a drop on the Dock icon offer the running player;
+  `src/playback_tests.rs` keeps the plist's types equal to `AUDIO_EXTENSIONS`.
+  The plist refers only to types macOS itself declares:
+  macOS already maps `.flac` to `org.xiph.flac` and `.ogg`,
+  `.oga` and `.opus` to
+  `org.xiph.ogg-audio`,
+  so no imported type is declared.
+  After Slint makes its event loop and before the app runs,
+  `songs_from_a_later_start::listen_for_files_opened_in_finder` (Written by Claude)
+  adds the method to winit's delegate class through
+  [`opened-files`](../../opened-files/core-rust/README.md);
+  the method hands the file addresses' path bytes to the same delivery state as on Linux,
+  so a song,
+  a folder,
+  spaces,
+  non-ASCII letters and non-UTF-8 names arrive as paths.
+  If winit's class or the delegate is not there under that name,
+  the player starts as today and logs one line.
+  A trial on a GitHub `macos-15` runner (macOS 15.8.3,
+  2026-12-25,
+  Written by Claude)
+  built and ad-hoc signed the bundle,
+  installed it in `/Applications` and registered it with `lsregister`.
+  `open -a` while closed and while running,
+  three songs at once,
+  a folder,
+  one song from each of two folders,
+  a name with spaces,
+  an umlaut and CJK letters,
+  and `open <song>` without `-a` after the runner set the default WAV handler
+  all reached the player through `application:openURLs:`;
+  `lsregister -dump` listed the claimed audio and folder UTIs and their `Alternate` rank.
+  Two pictures from that trial are beside the plan:
+  [a song opened while closed](../design/mac-opens-songs-one-song.png) and
+  [one song from each of two folders](../design/mac-opens-songs-common-folder.png);
+  both show only the player and the invented names.
+  The runner had no sound device:
+  the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
+  and the window shows `No sound output` while the chosen song is still selected and
+  `now playing emitted` names it.
+  A song with `ü` in its name was chosen and then let go again:
+  macOS hands the letter over in two parts,
+  the disk stores it as one,
+  and the player compares names byte by byte.
+  Not yet shown on the Mac:
+  Finder itself with a signed and notarized bundle,
+  a drop on the Dock icon,
+  and the privacy question for a song in Downloads,
+  Desktop or Documents;
+  the steps are in the plan's list under "macOS".
+- On Windows every start goes to the player already running through a local named pipe named for the application,
+  the Windows session and the person's SID,
+  with a DACL that allows only that person
+  ([`opened-files`](../../opened-files/core-rust/README.md),
+  Written by Claude;
+  D171,
+  D175):
+  a later start gives the pipe's owner process the foreground right (`AllowSetForegroundWindow`),
+  sends its paths as exact UTF-16 code units and `--start-playing` or sends nothing,
+  waits for the one-byte answer within the crate's bound and ends,
+  and a hung owner leaves the start its own player.
+  A later start with `--start-playing` and no songs asks the running player to go on playing its paused deck,
+  and the running player does nothing when it already plays.
+  The owner gathers one burst of later starts and its own paths into one sorted list,
+  with a 100 ms quiet window after the last arrival and a 2 s longest window,
+  so Explorer starting one process for each selected song opens one list instead of one visit after another.
+  The running window is restored when minimized,
+  brought forward with `SetForegroundWindow`,
+  or flashed in the taskbar when Windows refuses.
+  No setup and no registry entry are needed for this hand-over.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
@@ -443,6 +659,27 @@ These words are proposed and not decided.
 
 ## Flatpak
 
+A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`
+and started with `flatpak run dev.monochromatic.musicplayer`.
+The runtime comes from Flathub.
+A single file brings no updates:
+install the file of a newer release over it.
+The installation gives the player the Music folder permission from the start,
+and the manifest lets it ask the system about drives so an eject lets go of them.
+
+**Written by Claude.**
+A remote repository is planned but **not yet available**:
+no Worker,
+bucket or workflow secret exists yet.
+The two description files
+[`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
+[`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
+hold the placeholder signing key the release step replaces before upload;
+[the runbook](../../../doc/runbook/music-player-flatpak-repository.md)
+creates the bucket,
+Worker,
+secrets and key.
+
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
 into the unsigned repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
@@ -492,6 +729,27 @@ the player copies into that same trash itself
 ([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)),
 also from another drive:
 such a track takes room on the home drive until the trash is emptied.
+
+A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine
+with `Xvfb` and `SLINT_BACKEND=software`
+([the record](../../../doc/audit/music-player-desktop-second-start-inside-the-flatpak-2026-12-26.md)).
+A second start with no song or one song goes to the running player in 18 to 105 ms;
+two starts at the same moment or while the first is still starting leave one player;
+a start right after `SIGKILL` takes over;
+and MPRIS play,
+pause and next work inside the sandbox.
+One `Open` with up to 200 songs from the desktop entry Exec line works:
+20 songs in 86 ms and 200 songs in 225 ms,
+with the first named song playing.
+`gio open` with many files sends one single-URI `Open` per file;
+rapid calls stalled one holder because a read-ahead thread waited for the document portal's FUSE filesystem to answer the first piece of a lent song
+([the portal trial](../../../doc/troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md)).
+The player ends that wait separately;
+a standalone reader did not hang the portal in 200 rounds each outside and inside the sandbox.
+**Written by Claude**:
+the session says `gio open` with many files stays as it is,
+since that is how that command works.
+The native player beside the Flatpak one was not measured.
 
 ## Alpine Linux
 
@@ -831,7 +1089,6 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    save and restore of the last session under the platform config directory
   (the Source Root,
    the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
-   with legacy plaintext `selected` still read,
    the position,
    the playback mode,
   the two template texts,
@@ -849,8 +1106,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   the launch restore rebuilds the queue).
    The record shapes and their defaults are in `session_record.rs`,
    the atomic replacement of the file is in `session_file_replacement.rs`,
-   and `session.rs` reads,
-   migrates and saves through them.
+   and `session.rs` reads and saves through them.
 - `src/waiting_for_a_folder.rs` and `src/controller_waiting_for_the_folder.rs`:
   a start asks nothing of the music's drive on the window's thread.
   A thread of its own looks for the saved folder,
@@ -878,8 +1134,11 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `is_lost`);
    `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
   that the controller owns and fills.
-  The controller holds either one as a `SoundOutput` (`src/sound_output.rs`)
-  and opens it again after a loss (`src/controller_lost_output.rs`).
+  The controller holds either one as a `SoundOutput` from the sound engine crate,
+  which is `package/sound-engine/core-rust/src/output.rs`,
+  and opens it again after a loss through `OutputKeeper`
+  (`package/sound-engine/core-rust/src/output_keeper.rs`);
+  `src/controller_lost_output.rs` builds the ring and maps its notices to window messages.
   Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
    controller,
@@ -887,10 +1146,12 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `src/playback.rs`:
    device-free playback helpers,
    kept apart so they are unit-testable:
-   the per-sample gain-and-clamp stage,
-   frame-to-seconds conversion,
-   recursive folder expansion,
+   recursive folder expansion
    and the audio-file test.
+   The per-sample gain-and-clamp stage,
+   frame-to-seconds conversion
+   and the audible playback clock live in `package/sound-engine/core-rust`
+   (`monochromatic_sound_engine`).
   Folder scans enqueue only files whose extension is in the audio allowlist (flac,
    wav/wave,
    mp3,
@@ -907,7 +1168,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and other dotfiles) never enter the queue.
 - `src/truepeak.rs`:
    the desktop adapter over the shared `truepeak-core` crate,
-   which owns the Catmull-Rom oversampling meter,
+   which owns the true-peak meter,
    the measurement policy,
    the attenuate-only normalization gain and the encrypted peak-cache store.
    This file hands the desktop decoder to its two resolvers:
@@ -919,8 +1180,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the encrypted peak cache.
    `peakcache.rs` holds the `config_dir/peak-cache` folder,
    the build-time decoder-stack cache identity from `Cargo.lock`,
-   the in-memory file-version token used by reload and sweep checks,
-   and the deletion of legacy plain cache files.
+   the in-memory file-version token used by reload and sweep checks.
    The actor in `peakcache_service.rs` and its modules owns `truepeak_core::PrivacyCacheLibrary`,
    the page catalog,
    read-ahead,
@@ -1283,6 +1543,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   extension or the prefix its folder's files share,
   D86) while audio plays,
    and reverts to "Music Player" when paused.
+  While a list of opened songs is shown,
+  the window's folder title,
+  the deck's folder line and the media controls name it "Opened songs".
   The custom controls take their colours from the `Theme` roles in `ui/theme.slint` rather than hardcoded values,
    so they follow the OS accent colour
   and the light/dark theme (see "Theme colours").
@@ -1306,6 +1569,57 @@ and pins GNU ld for the GNU target.
 Why,
 and what was measured:
 `doc/decision/music-player-windows-linkers.md`.
+
+### Installing with the setup file
+
+Download `music-player-<version>-windows-x64-setup.exe`,
+or `music-player-<version>-windows-arm64-setup.exe` on an arm64 PC,
+from the release assets and run it once.
+It installs for the current account only and asks no rights question;
+Windows warns that it does not know the publisher,
+so choose **More info** and **Run anyway**.
+No program starts with Windows.
+Afterwards Music Player is in the Start menu,
+under **Open with** and in **Default apps**,
+and Windows' media panel names it.
+The setup file is built from `windows/music-player.iss` with Inno Setup;
+its name,
+version,
+audio file types and the mutex the running player holds are checked against the program by tests.
+The build uses the Inno Setup 6 that GitHub's Windows images carry (6.7.1 on `windows-2025` and `windows-11-arm`
+on 2026-12-25) and pins no Inno Setup version.
+Inno Setup's latest releases on 2026-12-25 were 6.7.4 and 7.1.1;
+its license permits use including commercial projects and requests a commercial license from commercial users.
+Its x64 compiler runs on arm64 Windows 11 through emulation and its scripts can build arm64 installers,
+but one setup file carries one architecture's program:
+the x64,
+x64 GNU and arm64 jobs each build their own setup from the same script.
+
+It stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
+an uninstaller beside it,
+a Start menu shortcut,
+and registry entries under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
+`HKCU\Software\Classes\.<audio type>\OpenWithProgids`,
+`HKCU\Software\Monochromatic\MusicPlayer` and `HKCU\Software\RegisteredApplications`.
+Windows' own records of the person's chosen default are not removed by the uninstaller.
+The plain program in the release stays available and writes none of this.
+
+Removing Music Player under Windows' **Installed apps** removes the program,
+the shortcut and those registry entries.
+The person's settings and cache stay:
+`%APPDATA%\monochromatic\musicplayer\config` and `%LOCALAPPDATA%\monochromatic\musicplayer\cache`.
+The uninstaller says so when it finishes,
+and its confirmation names what stays.
+
+While the player runs,
+the setup and the uninstaller ask to close it first instead of leaving files behind;
+the running player holds the named mutex `Monochromatic.MusicPlayer.Running` and the script checks it with `AppMutex`.
+A newer setup installed over an older one keeps the settings and the person's chosen defaults.
+An older setup installed over a newer one replaces the program with the older version and also keeps the settings
+and chosen defaults.
+The setup is not signed with a developer identity,
+so SmartScreen warns about it as it does about the plain program;
+the signing decision is in [`doc/decision/desktop-app-code-signing.md`](../../../doc/decision/desktop-app-code-signing.md).
 
 ### MSVC build (`x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`)
 
@@ -1369,9 +1683,21 @@ and `:test:windows-gnu` cross-compiles the tests and runs them under Wine.
 Both run in a container capped at 6 GiB of memory and 4 CPUs.
 This proves the GNU toolchain and most of the code;
 it is not a Windows run.
-The cross build has no icon (the icon is embedded by a build script that runs only on a Windows host),
-and six tests fail or hang under Wine that pass on the Windows runners;
-`doc/troubleshooting/music-player-windows-build-and-test.md` lists them with what was and was not found.
+The cross build has no icon (the icon is embedded by a build script that runs only on a Windows host).
+The image sets `LANG=C.UTF-8`,
+because Wine converts Windows' 16-bit file names to Unix bytes through the locale,
+and without a UTF-8 locale a folder or track name with Japanese or Cyrillic characters fails with file not found.
+Six tests return early only under Wine,
+asked by whether ntdll exports `wine_get_version`:
+five because Wine keeps a deleted file's name visible while a handle to it is open (the named-path removal,
+the self-pointing junction,
+the late answer about a removed playing track,
+and the million-track add and delete),
+and the hidden window of the Windows motion setting because Wine creates no window without an X11 display.
+The image installs `noto-fonts`,
+`noto-fonts-cjk` and `inter-font` and runs `fc-cache --force`,
+because Slint's software renderer finds no fallback font without them under Wine.
+`doc/troubleshooting/music-player-windows-build-and-test.md` records the Wine answers and the probes behind them.
 `nextest.windows-gnu.toml` ends a hung test after five minutes.
 To start the program under Wine,
 use a virtual desktop (`wine explorer /desktop=mp,1280x800 music-player.exe`):
@@ -1485,7 +1811,8 @@ through [`package/media-controls/core-rust`](../../media-controls/core-rust/READ
 and `src/media_controls_feed.rs`.
 The folder line of the controls is the folder around the song;
 for a song directly in the opened folder it is the opened folder's name,
-where the deck shows the letter of the page.
+where the deck shows the letter of the page;
+for a song of a list of opened songs it is "Opened songs".
 On Windows the controls start at the first publication that finds the window's handle
 (`src/media_controls_start.rs`),
 and Windows calls the player "Unknown app":
@@ -1689,16 +2016,8 @@ so selecting never navigates and nothing moves:
 the selected row is a filled pill in the secondary container role with a bold title (two channels),
 the title's box is sized by a hidden bold copy,
 and the new content fades in over 150 ms.
-Slint 1.19 makes every animation honour the system's reduced-motion setting,
-and only the Windows backend reports that setting:
-`i-slint-backend-winit` 1.19.1 `windows_settings.rs` reads `SPI_GETCLIENTAREAANIMATION`
-(the "Animation effects" switch under Settings,
-Accessibility,
-Visual effects) and `i-slint-compiler` 1.19.1 `llr/lower_expression.rs` `honor_reduced_motion`
-takes it out of every animation's `enabled`.
-No XDG setting exists for it on Linux and no macOS backend reads one,
-so the fade is always that short on those two platforms,
-and it is instant on Windows when animations are switched off there.
+It is a small animation,
+so it stays when the system asks for less motion (see "Less motion").
 While Settings is open the player layouts are hidden,
 so nothing of the player shows through the fade.
 The first row is selected when Settings opens.
@@ -1998,9 +2317,19 @@ macOS and Windows alike (D152),
 and opens a page as Text size does:
 beside the list in a wide window,
 filling the window with Back in a narrow one.
-The page is empty until it gets entries for what a system can refuse the player,
-on macOS too,
-where the folders it can deny come with a later task.
+On Linux the page holds its title alone.
+On macOS and Windows it holds one row,
+**Notifications**,
+saying what notifications are for,
+what goes without them and whether they are allowed now,
+**Allowed** or **Not allowed**,
+or **Not known yet** on Windows before a first toast.
+A press on macOS asks the person while the system still shows its question,
+and otherwise opens the system's notification settings;
+on Windows it opens Windows' notification settings.
+The row is read again at startup,
+when the window comes to the front and when the page opens,
+and while the system's question waits the window says what notifications are for (D170).
 In a narrow window Back takes the keyboard when the page opens,
 and Back or Escape return to the list with the row focused;
 in a wide window the keyboard stays on the list,
@@ -2131,9 +2460,10 @@ A tap resolves its row in the list last shown,
 not in a new search.
 A query that matches nothing says the library is still being scanned until the scan completes (D69).
 On an ordinary open,
-browse rows wait for the whole walk,
-because pages need every name.
-A restore lists the saved track's page first.
+browse rows appear as the walk reports them,
+first as soon as it reports any and again each time the number found has doubled,
+or when the walk waits for a folder;
+a restore lists the saved track's page first.
 
 The walk uses the file type of each directory entry and calls `is_file` only for symlinks.
 For each audio file it also reads size and times (`folder_listing.rs`),
@@ -2168,7 +2498,13 @@ builds the two tracks it previews and no others.
 Two things on the window's thread still grow with the list:
 a new queue makes one name per track and builds the page index,
 and a new list frees the one it replaces.
-The folder picker grows with the number of folders at each projection.
+The folder picker builds only the names in view.
+A list of 256 folders or fewer is made ready when the picker opens;
+a larger list is laid out on a thread of its own,
+half a second after a new list arrives,
+also while the picker is closed.
+Whoever opens the picker sooner sees its pane empty until that is done;
+with two panes the old names stay until the new ones are ready.
 The sweep reports measures in chunks that are written in place;
 a projection is requested only when a chunk touches the selected page,
 and at most four times a second.
@@ -2541,11 +2877,37 @@ which stay in view,
 so a press there closes it too;
 a deck taller than that scrolls inside,
 following the keyboard down to the selected mode.
-With reduced motion the deck appears and goes at once:
-Windows drops animations in Slint itself,
-on Linux the player reads and follows the settings portal (`src/system_motion.rs`),
-and on macOS nothing is read yet.
+When the system asks for less motion the deck appears and goes at once (see "Less motion").
 The motion's parts and times are in `ui/deck_as_a_button.slint`.
+
+## Less motion
+
+When the system asks for less motion,
+the round button and its deck change places at once,
+and the small animations stay:
+changes of color,
+check marks,
+short fades,
+a switch that slides over (D172).
+The player follows the setting at the start and at every change while it runs:
+
+- Linux:
+  `reduced-motion` of the desktop's settings portal
+  ([`src/system_motion_from_the_linux_portal.rs`](src/system_motion_from_the_linux_portal.rs)).
+  Without the portal or the key the deck travels.
+- macOS:
+  "Reduce motion",
+  read from `NSWorkspace` and read again at its notification of changed display options
+  ([`src/system_motion_from_the_mac_workspace.rs`](src/system_motion_from_the_mac_workspace.rs)).
+- Windows:
+  "Animation effects" switched off,
+  read with `SystemParametersInfoW` and read again at `WM_SETTINGCHANGE`
+  ([`src/system_motion_from_the_windows_setting.rs`](src/system_motion_from_the_windows_setting.rs)).
+
+Slint 1.19.1 would on its own drop every animation on Windows while "Animation effects" is off,
+the small ones too.
+The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
+so lists also glide after a flick on Windows as they do on Linux and macOS.
 
 ## How the heading fits
 
@@ -2645,14 +3007,20 @@ A paused player stays paused.
   the device it was opened on is looked for;
   when the system no longer lists it,
   the player pauses.
-  Not yet tried on either system ("To try on Windows and macOS").
+  Tried on macOS with devices that were made and taken away on a runner
+  ([the record](../../../doc/audit/music-player-desktop-a-sound-output-that-vanishes-on-a-mac-runner-2026-12-25.md)):
+  it pauses,
+  stays paused,
+  goes on when the default moves or `coreaudiod` restarts,
+  and Play goes on at the same place.
+  Not yet tried on Windows ("Still to try on Windows and macOS").
 
 A program that plays into a filter of its own,
 such as EasyEffects,
 stays linked to the filter when headphones behind it are pulled out,
 so the player is not told.
 
-#### To try on Windows and macOS
+#### Still to try on Windows and macOS
 
 On each,
 with a track playing and again while paused:
@@ -2948,7 +3316,7 @@ or a successful recovery,
 allows a new warning.
 The player stores keyed hashes in `unplayable-notices.json` next to `session.json`,
 keyed with the OS-keystore peak-cache secret when one is available.
-Without that secret deduplication stays in memory and any legacy unkeyed file is removed.
+Without that secret deduplication stays in memory.
 The entries contain no names or tags.
 If the file's metadata is unavailable or the record cannot be written,
 the memory lasts only until exit.
@@ -3239,7 +3607,6 @@ as with the record of folders that refused writes.
 
 On exit the engine saves the Source Root path,
 the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
-with legacy plaintext `selected` still read,
 the playback position and `position_written_at_nanos`,
 which pairs that position with the library and track it belongs to and lets a start take whichever of the session and the music folder's listening state is newer for the same track,
 with a clock set back still ordering the later write after the earlier one;
@@ -3249,15 +3616,9 @@ on Linux,
 `~/Library/Application Support/dev.monochromatic.musicplayer` on macOS,
 the roaming AppData config directory on Windows,
 all resolved by the `directories` crate).
-The file also carries a `volume` field,
-always `1.0` as written,
-because no in-app control sets it (D43);
-a hand-edited value is still restored and multiplies the output gain.
 It deliberately does not save the queue or a current index:
 the queue is re-derived from the Source Root,
-so only the root and the chosen track need persisting,
-and an older session file written by a previous version (carrying a queue and index) degrades gracefully,
-its unknown fields ignored and its missing ones defaulted.
+so only the root and the chosen track need persisting.
 The file also carries the four text sizes of the Text size setting and the memory limit of the Memory for track levels
 setting as `memory_limit_mb` (see those sections).
 Because `run` executes on the host,
@@ -3272,18 +3633,22 @@ the saved Source Root is walked while the keystore and the finished folders' tim
 When the music folder holds this device's listening state,
 its track and its newer position are used and the start does not wait for the keystore;
 without it the session file counts as before,
-sealed or plain,
+sealed or by its hash,
 and a folder that cannot be written keeps the place there until a write succeeds.
 The cache opens from the keystore or a lock,
 the sealed saved track is resolved,
 and it loads paused at its saved position while the rest of the folder fills in.
 Without an opened cache the walk still rebuilds the queue,
-and a legacy plain selected path is restored after it.
+and the saved place by hash is restored after it.
 The walk rebuilds the queue from what is on disk now,
 so files added,
 removed,
 or renamed since the last run self-correct without a stale entry surviving.
 A command-line path takes precedence over a saved session.
+A session file that names the saved track only in plain text,
+as versions before 0.1.21 wrote it,
+loads its folder,
+position and other settings with no selected track.
 
 Every change of `session.json` reads the file,
 sets its own part and replaces the file with no other writer of the same player in between,
@@ -3336,8 +3701,9 @@ and the `xdg-user-dir` fallback is compiled out entirely (it is gated `#[cfg(uni
 ## Why a folder cannot be written
 
 `src/folder_write_failure.rs` gives the situation and the design's text after a real write to a folder failed.
-Nothing calls it yet;
-showing the notice is a later task.
+The folder's library calls it after a write fails;
+`FolderWriteNotifier` posts the notice as a system notification (D147)
+and Settings shows the same line while the folder cannot be written.
 It writes nothing itself and never calls `access`,
 because the design says only a real write decides whether a folder can be written.
 

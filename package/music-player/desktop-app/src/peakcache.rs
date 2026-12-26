@@ -1,6 +1,5 @@
-//! Desktop peak-cache identity,
-//! path metadata helpers,
-//! and legacy file cleanup.
+//! Desktop peak-cache identity
+//! and path metadata helpers.
 //!
 //! Replaces the plain SQLite `decisions.db` cache with `truepeak_core::PrivacyCacheLibrary`
 //! stored under `config_dir/peak-cache/`.
@@ -57,10 +56,14 @@ pub(crate) use service::PageLookup;
 /// Convert a `SystemTime` into signed nanoseconds relative to the Unix epoch.
 pub(crate) fn system_time_ns(time: SystemTime) -> i128 {
     match time.duration_since(UNIX_EPOCH) {
-        Ok(duration) => return i128::from(duration.as_secs()) * 1_000_000_000 + i128::from(duration.subsec_nanos()),
+        Ok(duration) => {
+            return i128::from(duration.as_secs()) * 1_000_000_000
+                + i128::from(duration.subsec_nanos());
+        }
         Err(error) => {
             let before = error.duration();
-            return -(i128::from(before.as_secs()) * 1_000_000_000 + i128::from(before.subsec_nanos()));
+            return -(i128::from(before.as_secs()) * 1_000_000_000
+                + i128::from(before.subsec_nanos()));
         }
     }
 }
@@ -242,33 +245,6 @@ pub(crate) fn cache_identity() -> CacheIdentity {
 fn cache_root() -> Option<PathBuf> {
     let dir = crate::identity::config_dir()?;
     return Some(dir.join("peak-cache"));
-}
-
-/// Delete legacy unencrypted SQLite cache databases and sidecars (`decisions.db*`,
-/// `peaks.db*`).
-/// Implements the owner's "delete and re-measure" cutover choice.
-pub(crate) fn cleanup_legacy_plain_caches(config_dir: &Path) {
-    let names = [
-        "decisions.db",
-        "decisions.db-wal",
-        "decisions.db-shm",
-        "peaks.db",
-        "peaks.db-wal",
-        "peaks.db-shm",
-    ];
-    for name in names {
-        let candidate = config_dir.join(name);
-        if candidate.exists() {
-            match std::fs::remove_file(&candidate) {
-                Ok(()) => {
-                    tracing::info!(path = %candidate.display(), "deleted legacy plain peak cache file");
-                }
-                Err(error) => {
-                    tracing::warn!(path = %candidate.display(), %error, "could not delete legacy plain peak cache file");
-                }
-            }
-        }
-    }
 }
 
 /// Unit tests for `peakcache`.

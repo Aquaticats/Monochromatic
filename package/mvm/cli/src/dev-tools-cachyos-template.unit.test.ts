@@ -37,6 +37,7 @@ import {
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { waitForStandInCalls, } from './fixture.wait-for-systemd-run-calls.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
@@ -63,6 +64,7 @@ const OLD_DIGEST = 'a'.repeat(32,);
 const home = await mkdtemp(join(scratchRoot(), 'mvm-dev-tools-cachyos-template-',),);
 process.env.HOME = home;
 process.env.XDG_CACHE_HOME = join(home, 'cache',);
+await installCompiledProgramBuilder({ home, },);
 
 const {
   templateSession,
@@ -90,6 +92,7 @@ const {
   removeOldFixedImageTemplates,
   resolveRegistryImage,
   startDevToolsTemplateBake,
+  withVirtualizationTools,
 } = mvm;
 
 /**
@@ -411,8 +414,11 @@ await describe({
         /**
          CachyOS recipe the lock names.
          */
-        const recipe = await devToolsRecipeOf({
-          root: lockRoot,
+        const recipe = withVirtualizationTools({
+          recipe: await devToolsRecipeOf({
+            root: lockRoot,
+            system: 'cachyos',
+          },),
           system: 'cachyos',
         },);
         /**

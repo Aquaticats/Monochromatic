@@ -465,71 +465,120 @@ The patch does not give the crate arbitrary-precision numbers.
 It removes the panics and the silent wraparound by widening to floating point,
 which is still lossy above 2^53 and therefore a smaller change than the specification asks for.
 
-### Draft issue
+### Texts to post
+
+The old draft held two unrelated faults.
+The maintainer files one issue for each fault,
+so it was split.
+
+Checked on 2026-12-25:
+
+- All faults exist in `hcl-rs` 0.20.2,
+  the newest release,
+  and on `main` at `36c6e81`.
+  Terraform 1.17.3 was asked the same expressions.
+- The issue form of the account `martinohmann` applies:
+  "Description of the bug",
+  "Steps To Reproduce",
+  "Additional Information",
+  and a title that begins with `[bug]: `.
+  `CONTRIBUTING.md` has no rule about AI.
+- The prototype in "Prototype fix and verification" was made for an older `main` and was not carried over;
+  the texts only name the place and the kind of change.
+- The searches of that day found no report of either fault and no pull request.
+- [The reproduction](https://github.com/Aquaticat/hcl-rs-remainder-by-zero-panics-reproduction) fails in two runs at the step "Expected" and nowhere else.
+- A DeepSeek model,
+  another vendor than the writer's,
+  looked for rules the text breaks;
+  what it found was weighed and worked in.
+
+Posting puts the owner's account in front of strangers,
+and a maintainer can hold a report they find careless against it;
+whether to post is the owner's decision.
+
+The second text has a reproduction of its own,
+[for the order of the keys](https://github.com/Aquaticat/hcl-rs-for-over-object-is-not-sorted-reproduction).
+
+#### Numbers
+
+**Posted on 2026-12-25** as [martinohmann/hcl-rs#602](https://github.com/martinohmann/hcl-rs/issues/602),
+word for word.
 
 ~~~md
-Title: [bug]: `% 0` panics, integer overflow wraps, and `for` over an object is not sorted
-
-Labels: bug
+Title: [bug]: evaluating `5 % 0` panics, and large integers wrap around
 
 ### Description of the bug
 
-Three evaluation results differ from the HashiCorp implementation, and one of them aborts the
-process.
+Evaluating `5 % 0` panics, in release builds too, so a template can stop the program that evaluates it. Integer results above `u64::MAX` wrap around without an error in release builds and panic in debug builds.
+
+Terraform 1.17.3 returns `5` for `5 % 0`, and `18446744073709551616` for `18446744073709551615 + 1` and for `4611686018427387904 * 4`.
+
+### Steps To Reproduce
+
+`cargo run --release` with `hcl-rs` 0.20.2:
 
 ```rust
 use hcl::eval::{Context, Evaluate};
 
-fn eval(src: &str) -> String {
-    let body = hcl::parse(src).unwrap();
-    let attr = body.attributes().next().unwrap();
-    format!("{:?}", attr.expr().evaluate(&Context::new()))
-}
-
 fn main() {
-    println!("{}", eval("x = [for k, v in {b = 1, a = 2} : k]")); // ["b", "a"], expected ["a", "b"]
-    println!("{}", eval("x = 18446744073709551615 + 1"));         // 0, expected 18446744073709551616
-    println!("{}", eval("x = 4611686018427387904 * 4"));          // 0
-    println!("{}", eval("x = 10000000000000000000.5 * 2"));       // 18446744073709551614
-    println!("{}", eval("x = 1 / 0"));                            // 1.797693134862316e308
-    println!("{}", eval("x = 5 % 0"));                            // panics
+    for source in ["18446744073709551615 + 1", "4611686018427387904 * 4", "5 % 0"] {
+        let body = hcl::parse(&format!("x = {source}")).unwrap();
+        let expr = body.attributes().next().unwrap().expr().clone();
+        println!("{source} = {:?}", expr.evaluate(&Context::new()));
+    }
 }
 ```
 
-`x = 5 % 0` panics with `attempt to calculate the remainder with a divisor of zero` in release
-builds too, because Rust checks integer division by zero unconditionally. With debug assertions,
-`1 / 0` panics on `assertion failed: value.is_finite()` and the overflow cases panic with
-`attempt to add with overflow` and `attempt to multiply with overflow`.
+```text
+18446744073709551615 + 1 = Ok(Number(Number(0)))
+4611686018427387904 * 4 = Ok(Number(Number(0)))
 
-The reference implementation returns `5` for `5 % 0`, positive infinity for `1 / 0`,
-`18446744073709551616` for both overflow cases, `20000000000000000001` for the float case, and
-`["a", "b"]` for the `for` expression.
+thread 'main' panicked at [...]/hcl-primitives-0.2.0/src/number.rs:244:53:
+attempt to calculate the remainder with a divisor of zero
+```
 
-### Root cause
+### Additional Information
 
-- `impl Evaluate for BinaryOp` (crates/hcl-rs/src/eval/impls.rs) applies Rust's `+`, `*`, `/`
-  and `%` to `Number` directly. `Rem` for two integers is `a % b`, which panics for `b == 0`;
-  `Add` and `Mul` use unchecked operators, so they wrap in release and panic in debug.
-- `N::from_finite_f64` (crates/hcl-primitives/src/number.rs) casts an integral float back with
-  `as i64`, which saturates for values outside the `i64` range.
-- `evaluate_collection` (crates/hcl-rs/src/eval/expr.rs) iterates `Value::Object`, an
-  `IndexMap`, in insertion order. `hclsyntax/spec.md` says object and map elements are visited
-  "in the order defined by a lexicographic sort of the attribute names or keys", and the same
-  function feeds the template `for` directive.
+`main` at 36c6e81 gives the same results. Rust's operators are applied to the integers as they are: [`Rem`](https://github.com/martinohmann/hcl-rs/blob/36c6e81850/crates/hcl-primitives/src/number.rs#L242-L248), [`Add`](https://github.com/martinohmann/hcl-rs/blob/36c6e81850/crates/hcl-primitives/src/number.rs#L191-L197) and [`Mul`](https://github.com/martinohmann/hcl-rs/blob/36c6e81850/crates/hcl-primitives/src/number.rs#L222-L228). `checked_add`, `checked_mul` and a check for a zero divisor there would avoid both.
 
-### Suggested fix
+Workflow that shows it: https://github.com/Aquaticat/hcl-rs-remainder-by-zero-panics-reproduction/actions/runs/51876157048
 
-Checked arithmetic with a floating-point fallback in `Add`, `Sub` and `Mul`; a range check before
-the `as i64` cast in `from_finite_f64`; an error for a zero right-hand side of `/` and `%` in
-`BinaryOp::evaluate`; and a sort by key in `evaluate_collection`. A patch in that shape passes
-`cargo test --workspace`, including the specsuite runner, and five new regression tests fail
-without it.
+Written by an agent (Claude Code, claude-opus-5-6).
+~~~
 
-Changing arithmetic results and iteration order is user-visible, so this is filed as an issue
-first rather than as a pull request, per CONTRIBUTING.md. Happy to send the patch if the direction
-is acceptable; a full arbitrary-precision number type would be a larger change and is not what
-this patch attempts.
+#### Order of the keys
 
-This report was prepared with AI assistance; the reproduction, the source trace, the patch, and
-the test runs above were executed and checked before filing.
+**Posted on 2026-12-25** as [martinohmann/hcl-rs#603](https://github.com/martinohmann/hcl-rs/issues/603),
+word for word.
+
+~~~md
+Title: [bug]: `for` over an object does not visit the keys in sorted order
+
+### Description of the bug
+
+A `for` expression over an object visits the elements in the order in which they are written. The [HCL specification](https://github.com/hashicorp/hcl/blob/94e232b58b/hclsyntax/spec.md?plain=1#L466-L468) asks for the order of the sorted keys, and Terraform 1.17.3 does that.
+
+### Steps To Reproduce
+
+With `hcl-rs` 0.20.2:
+
+```rust
+use hcl::eval::{Context, Evaluate};
+
+fn main() {
+    let body = hcl::parse("x = [for k, v in {b = 1, a = 2} : k]").unwrap();
+    let expr = body.attributes().next().unwrap().expr().clone();
+    println!("{:?}", expr.evaluate(&Context::new()));
+}
+```
+
+This prints `Ok(Array([String("b"), String("a")]))`. Terraform returns `["a", "b"]`.
+
+### Additional Information
+
+`main` at 36c6e81 gives the same result. [`evaluate_collection`](https://github.com/martinohmann/hcl-rs/blob/36c6e81850/crates/hcl-rs/src/eval/expr.rs#L162-L165) passes the object's entries on in insertion order. Sorting them by key there would fix it.
+
+Workflow that shows it: https://github.com/Aquaticat/hcl-rs-for-over-object-is-not-sorted-reproduction/actions/runs/51876161033
+
+Written by an agent (Claude Code, claude-opus-5-6).
 ~~~

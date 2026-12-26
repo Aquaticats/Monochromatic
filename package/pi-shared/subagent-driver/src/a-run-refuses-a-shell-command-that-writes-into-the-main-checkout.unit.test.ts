@@ -23,6 +23,7 @@ import {
   join,
 } from 'node:path';
 import { promisify, } from 'node:util';
+import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import {
   describe,
   expect,
@@ -293,6 +294,8 @@ async function driverStandardError({
           '/usr/bin',
         ].join(delimiter,),
         HOME: repository.home,
+        // A driver posts a notification about a call it holds open too long: this one has no bus to post it on.
+        DBUS_SESSION_BUS_ADDRESS: NO_BUS,
         STAND_IN_PI_SCENARIO: RUNS_A_SHELL_COMMAND_SCENARIO,
         STAND_IN_PI_BASH_COMMAND: command,
         // The process table is not this machine's: a run reads the folder a test names, which holds nothing.

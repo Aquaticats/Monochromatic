@@ -96,6 +96,8 @@ use git_policy_cli_container_tests::guest_execution_step_commands::{
     run_quiet_step_command,
     run_required_step_command,
 };
+/// Import the wall clock the last-line reader stamps a missing-machine answer with.
+use git_policy_cli_container_tests::remote_branch_options::system_now_milliseconds;
 
 /// What:
 ///  The script-level backend words and the chosen guest facts.
@@ -361,6 +363,7 @@ impl Step22LogReaders {
                 // const answer = await runGateCommand({ program: 'mvm', args: [...], deadlineMilliseconds: HOST_COMMAND_TIMEOUT_MS });
                 // return answer.stdout;
                 // ```
+                let mut now = system_now_milliseconds;
                 return last_line_from_the_guest(
                     chosen,
                     file,
@@ -373,16 +376,9 @@ impl Step22LogReaders {
                         // ```ts
                         // return await runner.runHost(request);
                         // ```
-                        let outcome = runner.run_host(request)?;
-                        // Project to the older status-and-stdout answer.
-                        // Why: The shared last-line helper reads that record.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // return { status: outcome.status, stdout: outcome.stdout };
-                        // ```
-                        return Ok(outcome.as_host_answer());
+                        return runner.run_host(request);
                     },
+                    &mut now,
                 );
             }
         };
@@ -763,9 +759,9 @@ fn script_words_of(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (backend.kind !== 'local-beam-gcloud') return backend;
+    // if (backend.kind !== 'auto') return backend;
     // ```
-    if backend.kind == GuestBackendKind::LocalBeamGcloud {
+    if backend.kind == GuestBackendKind::AsksEachPlaceInTurn {
         // Read the concrete provider from the machine's record.
         // Why: Libvirt answers the run name while cloud providers answer `mvm-<name>`.
         //

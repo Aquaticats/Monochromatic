@@ -5,10 +5,14 @@
  @module
  */
 
+import { checksumOrder, } from './checksum-order.ts';
 import {
   archiveExtensionOfTargetMarker,
   gzipArchiveExtension,
   releaseTagSeparator,
+  sourcePackageExtension,
+  sourcePackageRunner,
+  sourcePackageTarget,
   zipArchiveExtension,
 } from './constants.ts';
 import type {
@@ -59,21 +63,25 @@ export type PublishLeg = {
 };
 
 /**
- One binary archive: one crate on one target.
+ One archive of a release: the binaries of one crate for one target, or the crate's source package.
  */
 export type BuildLeg = {
   readonly crate: string;
   readonly version: string;
   readonly directory: string;
   /**
+   Whether the archive is the crate's source package, for which nothing is compiled and no binary is run.
+   */
+  readonly sourcePackage: boolean;
+  /**
    Every binary the archive holds, the entry's `checkBins` in their order. The first names the release's title and is
-   the one the Git wrapper's own smoke check runs.
+   the one the Git wrapper's own smoke check runs. A source package holds none.
    */
   readonly bins: readonly string[];
   readonly target: string;
   readonly runner: string;
   /**
-   Folder the archive holds, `<crate>-<version>-<target>`.
+   Folder the archive holds, `<crate>-<version>-<target>`, or `<crate>-<version>` in a source package.
    */
   readonly stage: string;
   /**
@@ -104,6 +112,11 @@ export type ReleaseLeg = {
    */
   readonly archives: readonly string[];
   readonly checksumsFile: string;
+  /**
+   Whether this version goes to crates.io, where a run of a release branch makes the release only from the source
+   crates.io holds.
+   */
+  readonly toCratesIo: boolean;
   /**
    Whether the crate's publish job has to have passed in this run.
    */
@@ -249,15 +262,72 @@ export function publishLegOf({
 }
 
 /**
- The builds of one crate's release, one per target.
+ The build of a crate's source package, none for a release that holds only binaries.
 
  @param publishing - the crate, its entry and its state
 
  @param release - the crate's release settings
 
- @returns the build legs in the order the entry lists the targets
+ @returns the build leg, alone in a list, or no leg
 
- @throws CrateReleaseError when the entry names no binary to build
+ @example
+ ```ts
+ sourcePackageLegsOf({ publishing: { crate, entry, state }, release });
+ ```
+ */
+function sourcePackageLegsOf({
+  publishing,
+  release,
+}: {
+  readonly publishing: PublishingCrate;
+  readonly release: GithubReleaseSettings;
+}): readonly BuildLeg[] {
+  if (!release.sourcePackage)
+    return [];
+  /**
+   The crate, its entry and its state.
+   */
+  const {
+    crate,
+    entry,
+    state: { version },
+  } = publishing;
+  /**
+   Folder the package holds, as cargo names it.
+   */
+  const stage = `${crate}-${version}`;
+  return [{
+    crate,
+    version,
+    directory: entry.crateDirectory,
+    sourcePackage: true,
+    bins: [],
+    target: sourcePackageTarget,
+    runner: sourcePackageRunner,
+    stage,
+    archive: `${stage}${sourcePackageExtension}`,
+    // Nothing is compiled, so nothing the crate links against is needed.
+    systemPackages: [],
+    lockedBuild: release.lockedBuild,
+    muslCompiler: false,
+    checksStaticMusl: false,
+    checksNoVisualCppRuntime: false,
+    smoke: release.smoke,
+    licenses: release.licenses,
+    readmeOptional: release.readmeOptional,
+  }];
+}
+
+/**
+ The builds of one crate's release, one per target and one for its source package.
+
+ @param publishing - the crate, its entry and its state
+
+ @param release - the crate's release settings
+
+ @returns the build legs in the order the entry lists the targets, the source package last
+
+ @throws CrateReleaseError when the entry names a target and no binary to build
 
  @example
  ```ts
@@ -283,15 +353,20 @@ export function buildLegsOf({
    The binaries every archive holds.
    */
   const bins = entry.checkBins;
-  if (bins.length === 0)
+  if ((bins.length === 0) && (release.builds
+    .length
+    > 0))
     throw new CrateReleaseError(
-      `The crate ${JSON.stringify(crate)} has a "githubRelease" and no "checkBins" naming the binaries its archives hold.`,
+      `The crate ${JSON.stringify(crate)} has "builds" in its "githubRelease" and no "checkBins" naming the binaries its archives hold.`,
     );
   /**
    The version every archive is named with.
    */
   const { version } = state;
-  return release.builds
+  /**
+   The archives of the binaries.
+   */
+  const binaryLegs = release.builds
     .map(function buildLeg({
       target,
       runner,
@@ -308,6 +383,7 @@ export function buildLegsOf({
         crate,
         version,
         directory: entry.crateDirectory,
+        sourcePackage: false,
         bins,
         target,
         runner,
@@ -324,48 +400,18 @@ export function buildLegsOf({
         readmeOptional: release.readmeOptional,
       };
     });
-}
-
-/**
- The archives of a release in the order its checksums file lists them: by name, or the `.tar.gz` ones by name and then the
- `.zip` ones by name. Both are the orders the shell globs of the replaced steps gave.
-
- @param archives - archive names
-
- @param checksumsByName - whether one name order covers both kinds
-
- @returns the names in order
-
- @example
- ```ts
- checksumOrder({ archives: ['b.zip', 'a.tar.gz'], checksumsByName: true });
- ```
- */
-export function checksumOrder({
-  archives,
-  checksumsByName,
-}: {
-  readonly archives: readonly string[];
-  readonly checksumsByName: boolean;
-}): readonly string[] {
-  /**
-   Every name in code point order, which is the order of a glob in the runner's `C.UTF-8` locale.
-   */
-  const byName = archives.toSorted();
-  if (checksumsByName)
-    return byName;
   return [
-    ...byName.filter(function isGzip(name) {
-      return !name.endsWith(zipArchiveExtension);
-    }),
-    ...byName.filter(function isZip(name) {
-      return name.endsWith(zipArchiveExtension);
+    ...binaryLegs,
+    ...sourcePackageLegsOf({
+      publishing,
+      release,
     }),
   ];
 }
 
 /**
- The release notes: the subject, whether the version is on crates.io, the platforms and how to verify an archive.
+ The release notes: the subject, whether the version is on crates.io, the platforms, how to take a source package and how
+ to verify an archive.
 
  @param publishing - the crate, its entry and its state
 
@@ -414,7 +460,13 @@ function releaseNotes({
    The platform sentence and the space that follows it, or nothing.
    */
   const platforms = release.platforms === '' ? '' : `${release.platforms} `;
-  return `${subject}. ${registryNote}. ${platforms}Verify an archive with sha256sum --check against the checksums file or with gh attestation verify.`;
+  /**
+   How a project outside this repository takes the source package, and the space that follows, or nothing.
+   */
+  const sourceNote = release.sourcePackage
+    ? `${crate}-${version}${sourcePackageExtension} is the source package: unpack it with tar --extract --gzip --file and name its folder as a path dependency. `
+    : '';
+  return `${subject}. ${registryNote}. ${platforms}${sourceNote}Verify an archive with sha256sum --check against the checksums file or with gh attestation verify.`;
 }
 
 /**
@@ -474,6 +526,8 @@ export function releaseLegOf({
       checksumsByName: release.checksumsByName,
     }),
     checksumsFile: `${crate}-${version}-sha256sums.txt`,
+    toCratesIo: publishing.state
+      .goesToCratesIo,
     requiresPublishPass: release.waitsForPublish,
     speedCheck: release.speedCheck,
     notTestedBecause: publishing.entry

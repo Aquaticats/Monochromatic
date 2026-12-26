@@ -120,6 +120,7 @@ import {
   it,
   HANG_LIMIT_MS,
 } from '../../fixture.test-limits.ts';
+import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
 
 //region Helpers
 
@@ -958,7 +959,7 @@ await describe({
             labels: { mvm: 'true', },
             name: 'mvm-dev',
             status: 'READY',
-            type: 'hyperdisk-balanced',
+            type: 'https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a/diskTypes/hyperdisk-balanced',
             users: ['https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a/instances/mvm-dev',],
             zone: 'https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a',
           },
@@ -2299,7 +2300,7 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'machine-types') && (call[2] === 'list');
         },);
         expect(typeCall,).toContain('--zones=northamerica-northeast1-a,northamerica-northeast1-b,northamerica-northeast1-c,us-central1-a,us-central1-b',);
-        expect(typeCall,).toContain('--format=json',);
+        expect(typeCall,).toContain('--format=json(name,zone,guestCpus,memoryMb,architecture)',);
       },
     },),
     it({
@@ -2624,22 +2625,24 @@ await describe({
          The direct call, in a child whose cache folder is the sandbox's: a call
          in this process would keep the stand-in's types in the account's own.
          */
-        const { stdout, } = await spawn(
-          process.execPath,
-          [join(import.meta.dirname, 'fixture.gcloud-direct-sizes.ts',),],
-          {
-            env: {
-              ...checkedSandboxEnvironment({
-                env: {
-                  ...gcloudEnv({ state, }),
-                  [GCLOUD_PROJECT_ENV]: STAND_IN_PROJECT,
-                },
-                home: sandbox.home,
-              },),
-              PATH: sandbox.bin,
+        const { stdout, } = await finishedInTime({
+          running: spawn(
+            process.execPath,
+            [join(import.meta.dirname, 'fixture.gcloud-direct-sizes.ts',),],
+            {
+              env: {
+                ...checkedSandboxEnvironment({
+                  env: {
+                    ...gcloudEnv({ state, }),
+                    [GCLOUD_PROJECT_ENV]: STAND_IN_PROJECT,
+                  },
+                  home: sandbox.home,
+                },),
+                PATH: sandbox.bin,
+              },
             },
-          },
-        );
+          ),
+        },);
         /**
          Listing answer from the direct call.
          */
@@ -2694,7 +2697,7 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('<beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman>',);
+        expect(result.stdout,).toContain('<auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|ovh|podman>',);
       },
     },),
     it({

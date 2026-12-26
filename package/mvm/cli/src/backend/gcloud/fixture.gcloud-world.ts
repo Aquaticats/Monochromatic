@@ -41,6 +41,10 @@ export type WorldInstance = {
   readonly image?: string;
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
+  readonly accelerators?: readonly {
+    readonly acceleratorType: string;
+    readonly acceleratorCount?: number;
+  }[];
 };
 
 /**
@@ -63,6 +67,8 @@ export type WorldDisk = {
   readonly status?: string;
   readonly type?: string;
   readonly labels?: Readonly<Record<string, string>>;
+  readonly creationTimestamp?: string;
+  readonly lastDetachTimestamp?: string;
 };
 
 /**
@@ -121,6 +127,12 @@ export type WorldFamilyQuotaRefusal = {
 };
 
 /**
+ How one listing's text arrives: whole in small pieces over a while, or half of
+ it and then the end of the command by a signal, by exit status 0, or never.
+ */
+export type WorldListArrival = 'cut' | 'hangs' | 'killed' | 'pieces';
+
+/**
  The scenario and records a case writes for the stand-in.
  */
 export type GcloudWorld = {
@@ -156,8 +168,28 @@ export type GcloudWorld = {
   readonly configGetProjectAwaits?: string;
   readonly machineTypesAwaits?: string;
   readonly listFails?: string;
+  /**
+   How many of the next `compute instances list` calls hang until their deadline ends them, then answers.
+   */
+  readonly instanceListHangsTimes?: number;
+  /**
+   Whether every `compute instances list` call hangs until its deadline ends it.
+   */
+  readonly instanceListNeverAnswers?: boolean;
+  /**
+   Whether answering a readiness probe removes the machine from the world, as a machine reclaimed right after it booted.
+   */
+  readonly machineVanishesAfterReadinessProbe?: boolean;
   readonly disksFails?: string;
   readonly machineTypesFails?: string;
+  /**
+   How the list of each next `compute machine-types list` arrives, one word used up by each call, then whole.
+   */
+  readonly machineTypesArrivals?: readonly WorldListArrival[];
+  /**
+   Characters of a `description` each listed machine type carries, so a list can have the size of a real one.
+   */
+  readonly machineTypeDescriptionCharacters?: number;
   readonly deleteFails?: string;
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
@@ -165,11 +197,30 @@ export type GcloudWorld = {
   readonly diskCreateFails?: string;
   readonly diskCapacityZones?: readonly string[];
   readonly diskQuotaRegions?: readonly string[];
+  /**
+   How many disk creates each region refuses for its full disk quota before it
+   accepts one; a region absent here never refuses.
+   */
+  readonly diskQuotaRefusalsLeft?: Readonly<Record<string, number>>;
+  /**
+   Per-region disk quota usage and limit the stand-in answers for
+   `gcloud compute regions describe`, in gibibytes, keyed by quota metric.
+   */
+  readonly regionDiskQuotas?: Readonly<Record<string, Readonly<Record<string, {
+    readonly usage: number;
+    readonly limit: number
+  }>>>>;
   readonly diskUpdateFails?: string;
   readonly holdAfter?: string;
   readonly holdBefore?: string;
   readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
+  readonly acceleratorTypes?: readonly string[];
+  readonly graphicsCardQuotas?: readonly {
+    readonly acceleratorType: string;
+    readonly limit: number;
+    readonly region: string;
+  }[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
@@ -189,17 +240,38 @@ export type GcloudWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  readonly sshContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  readonly diskListsBeforeGone?: number;
   readonly maxSessions?: number;
   readonly sshBindFails?: boolean;
   readonly closeAfterTrue?: boolean;
   readonly tunnelRefusals?: number;
+  /**
+   Characters a refused tunnel writes on standard error before its sentence, and as many after it.
+   */
+  readonly tunnelRefusalNoiseCharacters?: number;
   readonly tunnelDelayMs?: number;
   readonly tunnelOutlivesMachine?: boolean;
   readonly controlHeld?: boolean;
   readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
+  /**
+   Characters a transient failure writes on standard error before its sentence, and as many after it.
+   */
+  readonly sshTransientNoiseCharacters?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
+  /**
+   Folder of a pretend guest (`./fixture.gcloud-guest-files.ts`), whose command
+   lines and copies are then really carried out.
+   */
+  readonly guestFolder?: string;
+  readonly guestVanishesWithTheCommand?: boolean;
 };
 
 /**
@@ -337,13 +409,21 @@ export async function readGcloudWorld({ state, }: { readonly state: string; },):
  */
 export async function gcloudCalls({ state, }: { readonly state: string; },): Promise<readonly (readonly string[])[]> {
   try {
-    return (await readFile(
+    /**
+     The log as it stands, whose last line a stand-in may still be writing.
+     */
+    const written = await readFile(
       join(
         state,
         'calls.jsonl',
       ),
       'utf8',
-    )).split('\n',)
+    );
+    return written.slice(
+      0,
+      written.lastIndexOf('\n',) + 1,
+    )
+      .split('\n',)
       .filter(function notEmpty(line,) {
         return line !== '';
       },)

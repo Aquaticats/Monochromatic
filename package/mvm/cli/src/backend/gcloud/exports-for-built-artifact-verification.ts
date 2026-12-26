@@ -35,6 +35,7 @@ export {
   gcloudProjectOverride,
   gcloudZonesOverride,
   LIST_TIMEOUT_MS,
+  MACHINE_TYPES_LIST_TIMEOUT_MS,
   NO_PRICE_ROW,
   parseGcloudZoneList,
   SETTLED_GONE_READS as GCLOUD_SETTLED_GONE_READS,
@@ -71,6 +72,28 @@ export {
   type GcloudAnswer,
   type GcloudProject,
 } from './runner.ts';
+export {
+  GCLOUD_TOKEN_MIN_VALID_MS,
+  gcloudConfigurationFolder,
+  readGcloudCachedAccessToken,
+  readGcloudCoreConfiguration,
+} from './gcloud-configuration.ts';
+export {
+  GCLOUD_COMPUTE_API_URL_ENV,
+  TOO_MANY_REQUESTS_STATUS,
+  UNAUTHORIZED_STATUS,
+} from './gcloud-https-requests.ts';
+export { GCLOUD_LOCAL_TEST_TOKEN, } from './gcloud-access-token.ts';
+export {
+  isLocalComputeApiUrl,
+  parseLabelFilter,
+  parseMachineTypeFilter,
+  readArgumentFallback,
+} from './gcloud-https-read-flags.ts';
+export {
+  isGcloudHttpsRead,
+  readGcloudOverHttps,
+} from './gcloud-https-reads.ts';
 /**
  Google Cloud failure words and classifiers, exposed for built-artifact
  verification.
@@ -99,24 +122,7 @@ export {
   regionOfZone,
   zoneNameOf,
 } from './record-fields.ts';
-/**
- Google Cloud record reading, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  diskOfRecord,
-  disksFromListAnswer,
-  machineOfRecord as gcloudMachineOfRecord,
-  machineTypeOfRecord,
-  machineTypesFromListAnswer,
-  parseGcloudJson,
-  zoneOfRecord,
-  zonesFromListAnswer,
-} from './records.ts';
-export {
-  machinesFromListAnswer as gcloudMachinesFromListAnswer,
-} from './instance-list-records.ts';
+export * from './exports-of-answer-reading-for-built-artifact-verification.ts';
 /**
  Google Cloud record shapes, exposed for built-artifact verification.
 
@@ -144,13 +150,15 @@ export {
  @internal
  */
 export {
-  destroyNotConfirmedMessage as gcloudDestroyNotConfirmedMessage,
   listGcloudDisks,
   listGcloudMachines,
   listGcloudMachineTypes,
-  waitUntilGcloudGone,
   type GcloudLog,
 } from './machine-presence.ts';
+export {
+  destroyNotConfirmedMessage as gcloudDestroyNotConfirmedMessage,
+  waitUntilGcloudGone,
+} from './wait-until-a-gcloud-machine-is-gone.ts';
 /**
  Google Cloud sizes and listing, exposed for built-artifact verification.
 
@@ -183,69 +191,7 @@ export { gcloudRemoveNetwork, } from './remove-network.ts';
 export {
   RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
 } from '../run-commit/command-not-started.ts';
-/**
- Google Cloud host key, host-key policy and connection arguments, exposed for
- built-artifact verification.
-
- @internal
- */
-export {
-  ensureGcloudKeypair,
-  GCLOUD_DATA_DIR,
-  GCLOUD_DATA_DIR_ENV,
-  GCLOUD_OPENSSH_REMEDY,
-  gcloudDataDir,
-  gcloudKnownHostsPath,
-  gcloudPrivateKeyPath,
-  gcloudPublicKeyPath,
-  readGcloudPublicKey,
-} from './ssh-key.ts';
-export {
-  gcloudOpenSshOptionTokens,
-  gcloudRouteArgs,
-  gcloudScpBaseArgs,
-  gcloudScpFlagArgs,
-  gcloudSshBaseArgs,
-  gcloudSshFlagArgs,
-} from './ssh-arguments.ts';
-/**
- Google Cloud create, clone, exec, transfer, run and update operations, exposed
- for built-artifact verification.
-
- @internal
- */
-export { gcloudCreate, } from './create.ts';
-export {
-  gcloudCreateArgs,
-  gcloudImageArgs,
-  gcloudLabelsOf,
-  gcloudMachineTypeArgs,
-  gcloudMetadataArg,
-  gcloudNetworkArgs,
-  gcloudProvisioningArgs,
-  roundPrefixOf,
-} from './create-arguments.ts';
-export {
-  chooseGcloudCreatePlan,
-  GCLOUD_CUSTOM_MACHINE_PREMIUM,
-  GCLOUD_CUSTOM_VM_TYPE,
-  GCLOUD_MEBIBYTES_PER_GIBIBYTE,
-  GCLOUD_NAT_PAIR_HOURLY_USD,
-  gcloudOptionsOfAttempts,
-  MODELS_TO_TRY,
-  orderGcloudOptionsByStandingNatPairs,
-  type GcloudCreateAttempt,
-  type GcloudCreateOption,
-  type GcloudCreatePlan,
-  type GcloudCustomType,
-  type GcloudProvisioningModel,
-} from './create-size.ts';
-export {
-  forgetGcloudMachineTypes,
-  KEPT_MACHINE_TYPES_MAX_AGE_MS,
-  keptMachineTypesDir,
-} from './kept-machine-types-file.ts';
-export * from './kept-machine-types.ts';
+export * from './exports-for-gcloud-operations-built-artifact-verification.ts';
 /**
  Ending the kept SSH connections to one machine, exposed for built-artifact
  verification.
@@ -330,6 +276,10 @@ export {
   GCLOUD_EXEC_TIMEOUT_MS,
 } from './ssh.ts';
 export {
+  pullFileFromGcloudMachine,
+  pushFileToGcloudMachine,
+} from './gcloud-guest-file-transfer.ts';
+export {
   gcloudPull,
   gcloudPush,
 } from './scp.ts';
@@ -340,6 +290,7 @@ export {
   GCLOUD_SSH_READY_POLL_ENV,
   GCLOUD_SSH_READY_POLL_MS,
   gcloudSshReadyPollMs,
+  waitForGcloudRunCommitSsh,
 } from './run-commit-ssh-ready.ts';
 export {
   isIapNotReadyFailure,
@@ -350,6 +301,7 @@ export {
   gcloudGuestCommandWords,
   RUN_COMMIT_DISK_WEIGHT,
 } from './run-commit-disk-weight.ts';
+export { GcloudRunCommitFailureError, } from './run-commit-failure.ts';
 export {
   createGcloudRunCommitPort,
   gcloudRunCommitAttempt,
@@ -357,22 +309,13 @@ export {
 } from './run-commit-port.ts';
 export {
   templateDiskNameOf,
-  RUN_COMMIT_TEMPLATE_LABEL,
   listGcloudRunCommitTemplates,
 } from './run-commit-templates.ts';
 export {
-  GcloudRunCommitFailureError,
-  kindOfGcloudRunCommitFailure,
-  type GcloudRunCommitFailureKind,
-} from './run-commit-failure.ts';
-export { gcloudClone, } from './clone.ts';
-export {
-  assertCreateSucceeded,
-  cloneAttempt,
-  deleteSnapshotQuietly,
-  isCapacityAnswer,
-  maskedCreateWords,
-  snapshotLabels,
-  snapshotNameOf,
-} from './clone-parts.ts';
-export { gcloudUpdate, } from './update.ts';
+  RUN_COMMIT_HOST_LABEL,
+  RUN_COMMIT_RUN_LABEL,
+  RUN_COMMIT_TEMPLATE_LABEL,
+} from './run-commit-disk-owner.ts';
+export { isDiskOfALivingRun, } from './run-commit-disk-of-a-living-run.ts';
+export * from './exports-for-run-commit-built-artifact-verification.ts';
+export * from './exports-for-the-detached-stream-for-built-artifact-verification.ts';

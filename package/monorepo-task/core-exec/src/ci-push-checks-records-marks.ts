@@ -4,7 +4,11 @@
  @module
  */
 
-import { mergePackageRecordStates, } from './ci-push-checks-per-package-record-state.ts';
+import {
+  decodePackageRecordState,
+  mergePackageRecordStates,
+  PACKAGE_RECORD_STATE_PREFIX,
+} from './ci-push-checks-per-package-record-state.ts';
 import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
 import {
   shardOfText,
@@ -28,7 +32,7 @@ export const RECORD_STEP_PREFIX = 'record ';
 /**
  The state one successful record step declares beyond its check id and marker.
 
- `state` is the per-package Oxlint state token; `passed` and `passedAt` are what a quick-job carry step writes to name
+ `state` is the per-package Oxlint state token; `passed` and `passedAt` are what a plan-job carry step writes to name
  the earlier commit whose pass it carries forward, and the moment of the run that observed that pass.
  */
 export type RecordMark = {
@@ -48,6 +52,11 @@ export type RecordMark = {
    The matrix shard a record step carries after its marker.
    */
   readonly part?: PackageShard;
+  /**
+   The package folders a manual run's record step names as the ones it looked at. A manual run tests what it was asked
+   and carries nothing over, so its record says nothing of any other package.
+   */
+  readonly looked?: readonly string[];
 };
 
 /**
@@ -123,7 +132,8 @@ function marksOfTokens(tokens: readonly string[],): Absence<RecordMark> {
     state?: string;
     passed?: string;
     passedAt?: number;
-    part?: PackageShard
+    part?: PackageShard;
+    looked?: readonly string[]
   } = {};
   /**
    Every token name already seen, so a duplicate is refused instead of one silently winning.
@@ -175,6 +185,15 @@ function marksOfTokens(tokens: readonly string[],): Absence<RecordMark> {
       const part = shardOfText({ text: value, },);
       if (!part.present) return NOTHING_FOUND;
       marks.part = part.value;
+      continue;
+    }
+    if (key === 'looked') {
+      /**
+       The folders the token lists, spelled like a red list so that the count tells a cut name from a whole one.
+       */
+      const looked = decodePackageRecordState(present(`${PACKAGE_RECORD_STATE_PREFIX}${value}`,),);
+      if (!looked.present) return NOTHING_FOUND;
+      marks.looked = looked.value;
       continue;
     }
     return NOTHING_FOUND;
@@ -320,6 +339,7 @@ export function recordEntriesInJobsOf({
           ...(declared.passed === undefined ? {} : { passed: declared.passed, }),
           ...(declared.passedAt === undefined ? {} : { passedAt: declared.passedAt, }),
           ...(declared.part === undefined ? {} : { part: declared.part, }),
+          ...(declared.looked === undefined ? {} : { looked: declared.looked, }),
         };
         /**
          The shard this record step names, when it names one.
@@ -356,7 +376,7 @@ export function recordEntriesInJobsOf({
          */
         const earlier = recorded.get(check.id,);
         // A check that actually passed at this run's head (a step without a carried pass, or one naming this head)
-        // beats the quick job's carry of an older pass; within one run the actual pass is the newest evidence.
+        // beats the plan job's carry of an older pass; within one run the actual pass is the newest evidence.
         if ((earlier !== undefined) && (earlier.passed === undefined)
           && (mark.passed !== undefined)) continue;
         recorded.set(
@@ -397,13 +417,20 @@ export function recordEntriesInJobsOf({
     }
     if (!complete) continue;
     /**
+     Every folder a shard of a manual run looked at.
+     */
+    const looked = [...stepsByIndex.values(),].flatMap(function lookedByShard(shardMark: RecordMark,): readonly string[] {
+      return shardMark.looked ?? [];
+    },);
+    /**
      The combined record mark for this complete sharded check.
      */
     const mark: RecordMark = {
       state: (STATE_MERGE_OF_CHECK.get(id,) ?? mergePackageRecordStates)({ states, },),
+      ...(looked.length === 0 ? {} : { looked, }),
     };
     /**
-     What an earlier whole record, such as the quick job's carried pass, declared for this check.
+     What an earlier whole record, such as the plan job's carried pass, declared for this check.
      */
     const earlier = recorded.get(id,);
     if ((earlier !== undefined) && (earlier.passed === undefined)) continue;

@@ -83,7 +83,7 @@ fn cli_reports_backend_and_step_refusals_and_environment_fallback() {
     assert_eq!(missing_outcome.status, 1);
     assert_eq!(
         missing_outcome.stderr,
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n"
     );
     assert_no_logs(missing_case.path());
     // What: `unknown_case` runs an unknown step with a valid backend.
@@ -205,7 +205,7 @@ fn cli_refuses_unknown_step_without_a_backend_with_the_missing_backend_message()
     assert_eq!(outcome.stdout, "", "missing backend stdout");
     assert_eq!(
         outcome.stderr,
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
     assert_no_logs(scratch.path());

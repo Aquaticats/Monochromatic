@@ -2,10 +2,10 @@
  The guest script a Beam run executes: check out one pushed commit, prepare
  the toolchain and run the caller's command line in that checkout.
 
- The tree keeps its ignored files between runs in the worktree's Beam
- template, so a later run reuses its dependency and build folders; tracked
- changes and untracked non-ignored files are reset so every run starts from
- exactly the pushed commit.
+ The tree keeps between runs, in the worktree's kept template, only the
+ dependency and build folders whose own tool checks them, so a later run is
+ fast; tracked changes, untracked files and every other ignored file are reset,
+ so every run starts from exactly the pushed commit.
 
  @module
  */
@@ -14,7 +14,12 @@ import { dirname, } from 'node:path';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import {
+  RUN_METRICS_CHECKOUT_ENV,
+  RUN_METRICS_MARK_ENV,
+} from '../run-report/guest-metrics.ts';
 import type { CommitSource, } from './commit-source.ts';
+import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
 
 //region Constants
 
@@ -58,7 +63,9 @@ function posixQuotedWord(word: string,): string {
  @param words - caller's command words
  
  @param repositoryDir - folder inside the machine holding the checkout
- 
+
+ @param home - home folder the script gives Git, `/root` when omitted
+
  @returns the script, one line per step
 
  @example
@@ -71,11 +78,13 @@ export function runCommitScriptOf({
   source,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
+  home = '/root',
 }: {
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
   readonly words: readonly string[];
   readonly repositoryDir?: string;
+  readonly home?: string;
 },): string {
   if (words.length === 0)
     throw new Error('run-commit needs a command line after --',);
@@ -117,6 +126,7 @@ export function runCommitScriptOf({
     '  exit 75',
     'fi',
     `export GIT_ASKPASS=${posixQuotedWord('',)}`,
+    `export HOME=${posixQuotedWord(home,)}`,
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_CONFIG_GLOBAL=/dev/null',
     'export GIT_CONFIG_NOSYSTEM=1',
@@ -137,13 +147,30 @@ export function runCommitScriptOf({
     'fi',
     `git -C ${dir} reset --hard --quiet ${commit}`,
     `git -C ${dir} clean --force -d --quiet`,
+    removeIgnoredFilesNoToolChecksLineOf({
+      dir,
+      git: 'git',
+    },),
     `if test "$(git -C ${dir} rev-parse HEAD)" != ${commit}; then`,
     `  rm --recursive --force ${dir}`,
     '  exit 1',
     'fi',
     `cd ${dir}`,
+    `if [ -n "\${MVM_RUN_METRICS_CHECKOUT:-}" ]; then`,
+    '  mvm_metrics_checkout_up=0.00',
+    '  read -r mvm_metrics_checkout_up mvm_metrics_checkout_rest 2>/dev/null < /proc/uptime || true',
+    String.raw`  printf '%s\n' "$mvm_metrics_checkout_up" 2>/dev/null > "$MVM_RUN_METRICS_CHECKOUT" || true`,
+    'fi',
     ...preparation,
+    `if [ -n "\${MVM_RUN_METRICS_MARK:-}" ]; then`,
+    '  mvm_metrics_mark_up=0.00',
+    '  read -r mvm_metrics_mark_up mvm_metrics_mark_rest 2>/dev/null < /proc/uptime || true',
+    String.raw`  printf '%s\n' "$mvm_metrics_mark_up" 2>/dev/null > "$MVM_RUN_METRICS_MARK" || true`,
+    'fi',
+    `unset ${RUN_METRICS_MARK_ENV} ${RUN_METRICS_CHECKOUT_ENV}`,
     'command_started=1',
+    // The steps before this one end at their first failure; the caller's own line goes on as in any shell.
+    'set +eu',
     commandLine,
     '',
   ].join('\n',);

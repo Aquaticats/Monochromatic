@@ -81,6 +81,30 @@ and everything inside the guest,
 because UTM's `exec` and `file` work only with its QEMU engine.
 UTM needs somebody signed in at the Mac.
 
+## When `auto` may pick them, the firewall, and what makes the machines on the Mac
+
+Asked in the question tool at about 19:39 the same day,
+with the options of [the design](../planning/mvm-on-the-windows-computer-and-the-mac.md#what-the-owner-decides).
+
+- **When `auto` may pick these computers:**
+  "Special jobs plus overflow (Recommended)".
+  They take what nobody else offers (macOS,
+  a Windows screen,
+  Arm),
+  and the rest only when the owner's main computer and every cloud are full.
+- **What `winapp` may do at the firewall of the Windows computer:**
+  "Allow whatever needs.
+  You can ssh x13-win and run wfwc,
+  I believe?"
+  So a session may run `wfwc` there over SSH and allow what `winapp` needs.
+- **What makes the machines on the Mac:**
+  "UTM plus ours,
+  and I just clicked allows."
+  UTM does all it can and a program of our own does the rest,
+  against the recommendation,
+  which was our own program because UTM had stood still behind a permission dialog in the trial.
+  The owner has now answered that dialog.
+
 ## Which machines the Mac offers
 
 The question,

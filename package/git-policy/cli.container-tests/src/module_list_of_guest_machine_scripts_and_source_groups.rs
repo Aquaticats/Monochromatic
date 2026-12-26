@@ -425,6 +425,11 @@ pub mod guest_script_single_command;
 #[path = "guest_script_detached_log_files.rs"]
 pub mod guest_script_detached_log_files;
 
+/// Recognizing `mvm`'s missing-machine answer,
+/// asking a second time and writing the one sentence a wait ends with.
+#[path = "guest_script_machine_gone.rs"]
+pub mod guest_script_machine_gone;
+
 /// Writing,
 /// pushing and starting a detached guest script.
 #[path = "guest_script_detached_start.rs"]

@@ -5,6 +5,13 @@ use std::path::PathBuf;
 /// Import shared ownership for the actor queues.
 use std::sync::Arc;
 
+/// Import the shared quiet keystore source and retry clock types.
+use super::keystore_retry::{
+    KeystoreSource,
+    RetryClock,
+};
+/// Import the shared callback the actor uses to report keystore notice events.
+use crate::peakcache_events::KeystoreNoticeSink;
 /// Import the cache identity,
 /// library,
 /// and budget types shared with `truepeak-core`.
@@ -12,13 +19,6 @@ use truepeak_core::{
     CacheIdentity,
     GainsOfTracksHeldInMemory,
     PrivacyCacheLibrary,
-};
-/// Import the shared callback the actor uses to report keystore notice events.
-use crate::peakcache_events::KeystoreNoticeSink;
-/// Import the shared quiet keystore source and retry clock types.
-use super::keystore_retry::{
-    KeystoreSource,
-    RetryClock,
 };
 
 /// Import the actor state from the sibling module.
@@ -68,7 +68,6 @@ pub(super) fn open_library(
 /// Actor loop serving reads strictly ahead of writes and flushing automatically.
 pub(super) fn run(
     root: Option<PathBuf>,
-    cleanup_legacy: bool,
     keystore_source: KeystoreSource,
     keystore_is_test: bool,
     retry_clock: RetryClock,
@@ -79,18 +78,6 @@ pub(super) fn run(
     transient: usize,
 ) {
     let identity = crate::peakcache::cache_identity();
-    // What:     `if a && let Some(x) = ...` runs the block when the flag is set and a folder is known; `as_deref` lends
-    //           the path, `and_then` goes on to its parent folder, `Path::parent` handed over by its name.
-    // Why:      What an earlier version kept unencrypted goes at every start, also while the cache sleeps: the store
-    //           itself is then never opened.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (cleanupLegacy && root !== undefined) cleanupLegacyPlainCaches(dirname(root));
-    // ```
-    if cleanup_legacy && let Some(parent) = root.as_deref().and_then(std::path::Path::parent) {
-        crate::peakcache::cleanup_legacy_plain_caches(parent);
-    }
     // What:     Keep what opening the store takes, to be taken once. `Some` is the present form of `Option`,
     //           TypeScript's `T | undefined`.
     // Why:      A cache that sleeps opens no store: the first work that needs it does.
@@ -128,9 +115,14 @@ pub(super) fn run(
             actor.relock_wants_work(),
         );
         // `take` empties the `Option` and hands out what was in it, so the store is opened once.
-        if work.needs_the_store() && let Some(store_root) = unopened.take() {
+        if work.needs_the_store()
+            && let Some(store_root) = unopened.take()
+        {
             actor.library = open_library(store_root, identity, actor.memory_cap, transient_now);
-            tracing::info!(degraded = actor.library.is_none(), "encrypted peak cache store opened");
+            tracing::info!(
+                degraded = actor.library.is_none(),
+                "encrypted peak cache store opened"
+            );
         }
         match work {
             NextWork::Read(request) => match request {
@@ -143,12 +135,6 @@ pub(super) fn run(
                     if let Some(thread) = wake {
                         thread.unpark();
                     }
-                }
-                Read::KnownPaths {
-                    paths,
-                    reply,
-                } => {
-                    let _ = reply.send(actor.known_paths(&paths));
                 }
                 Read::BeginListing => actor.begin_listing(),
                 Read::TryFolderLocks {
@@ -340,7 +326,10 @@ pub(super) fn run(
             }
             NextWork::RelockUnit(paths) => actor.start_relock_unit(paths),
             NextWork::RelockSlice => actor.run_relock_slice(),
-            NextWork::WriteBarrier { save, reply } => actor.answer_barrier(save, reply),
+            NextWork::WriteBarrier {
+                save,
+                reply,
+            } => actor.answer_barrier(save, reply),
             NextWork::SaveTick => actor.flush(),
             NextWork::RetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {

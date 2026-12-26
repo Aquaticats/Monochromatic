@@ -326,7 +326,7 @@ fn check_guest_removal_force_binary_refuses_no_backend() {
     );
     assert_eq!(
         stderr_text(&output),
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n"
     );
 }
 

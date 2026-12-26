@@ -22,6 +22,10 @@ import {
   GCLOUD_CACHYOS_GUEST_ACCOUNT,
   labelListNamesCachyos,
 } from './cachyos-guest.ts';
+import {
+  OPEN_KVM_RULE,
+  OPEN_KVM_RULE_PATH,
+} from '../kvm-device-open-to-every-account.ts';
 import { customNeedsExtensions, } from './create-size-line.ts';
 import type {
   GcloudCreateAttempt,
@@ -47,6 +51,12 @@ const ROUND_LABEL_KEY = 'mvm-round';
  and the hyphen, the first three characters of a round-shaped name.
  */
 const ROUND_PREFIX_LENGTH = 3;
+
+/**
+ Fewest random hexadecimal digits after `-e` that name a machine, so a word
+ ending in `-e` and a short piece of text is not taken for a random suffix.
+ */
+const ROUND_LABEL_MIN_RANDOM_HEX_DIGITS = 3;
 
 //endregion Constants
 
@@ -97,8 +107,52 @@ export function roundPrefixOf(name: string,): string {
 }
 
 /**
+ Label value naming the round or the work words a machine name carries: the old
+ two-letter prefix and hyphen for a round-shaped name, else the words before a
+ trailing `-e<hex>` suffix.
+
+ @param name - VM name without the mvm- prefix
+
+ @returns the label value, or empty text when the name holds neither
+
+ @example
+ ```ts
+ roundLabelOf('qd-03'); // 'qd-'
+ roundLabelOf('memory-rented-e0123'); // 'memory-rented'
+ ```
+ */
+export function roundLabelOf(name: string,): string {
+  /**
+   Old round-shaped prefix, when the name begins two letters and a hyphen.
+   */
+  const prefix = roundPrefixOf(name,);
+  if (prefix !== '')
+    return prefix;
+  /**
+   Where the trailing random suffix `-e<hex>` starts, or -1 when none does.
+   */
+  const suffixAt = name.lastIndexOf('-e',);
+  if (suffixAt <= 0)
+    return '';
+  /**
+   Characters after the suffix marker.
+   */
+  const digits = name.slice(suffixAt + 2,);
+  if (digits.length < ROUND_LABEL_MIN_RANDOM_HEX_DIGITS)
+    return '';
+  for (const character of digits) {
+    if (!'0123456789abcdef'.includes(character,))
+      return '';
+  }
+  return name.slice(
+    0,
+    suffixAt,
+  );
+}
+
+/**
  The `--labels` value one machine carries: `mvm=true` and, when the name has the
- round shape, `mvm-round=<first three characters>`.
+ round shape or descriptive words, `mvm-round=<the round prefix or words>`.
 
  @param name - VM name without the mvm- prefix
 
@@ -107,15 +161,16 @@ export function roundPrefixOf(name: string,): string {
  @example
  ```ts
  gcloudLabelsOf('qd-03'); // 'mvm=true,mvm-round=qd-'
+ gcloudLabelsOf('memory-rented-e0123'); // 'mvm=true,mvm-round=memory-rented'
  gcloudLabelsOf('dev'); // 'mvm=true'
  ```
  */
 export function gcloudLabelsOf(name: string,): string {
   /**
-   Round prefix the name carries, or empty text.
+   Label value naming the round or the work words, or empty text.
    */
-  const prefix = roundPrefixOf(name,);
-  return (prefix === '') ? MVM_LABELS : `${MVM_LABELS},${ROUND_LABEL_KEY}=${prefix}`;
+  const label = roundLabelOf(name,);
+  return (label === '') ? MVM_LABELS : `${MVM_LABELS},${ROUND_LABEL_KEY}=${label}`;
 }
 
 //endregion Labels
@@ -159,23 +214,34 @@ const METADATA_ENTRY_SEPARATOR = '|||';
 
  @param guestName - the name the guest calls itself, as every other provider's guest does
 
- @returns the cloud-init text
+ @returns the lines of the cloud-init text
 
  @example
  ```ts
  guestNameSetup('mvm-dev-01');
  ```
  */
-function guestNameSetup(guestName: string,): string {
+function guestNameSetup(guestName: string,): readonly string[] {
   return [
     '#cloud-config',
     'preserve_hostname: false',
     'prefer_fqdn_over_hostname: false',
     'create_hostname_file: true',
     `hostname: ${guestName}`,
-    '',
-  ].join('\n',);
+  ];
 }
+
+/**
+ The setup lines that let the account mvm logs in as open `/dev/kvm`, before the
+ first login.
+ */
+const OPEN_KVM_SETUP: readonly string[] = [
+  'bootcmd:',
+  '  - |',
+  `    echo '${OPEN_KVM_RULE}' > ${OPEN_KVM_RULE_PATH}`,
+  '    udevadm control --reload',
+  '    udevadm trigger --name-match=kvm || true',
+];
 
 /**
  The metadata flag carrying the host's public key for the fixed guest account, and the guest's own name where the
@@ -186,6 +252,8 @@ function guestNameSetup(guestName: string,): string {
  @param guestName - the name the guest is to call itself, or omitted for the one the network hands it
 
  @param account - account the key is for, the image's default user
+
+ @param openKvm - whether the guest's login account is to open `/dev/kvm`; only a guest that is named gets a setup
 
  @returns the `--metadata=` argument
 
@@ -200,10 +268,12 @@ function guestNameSetup(guestName: string,): string {
 export function gcloudMetadataArg({
   account = GCLOUD_GUEST_ACCOUNT,
   guestName,
+  openKvm = false,
   publicKey,
 }: {
   readonly account?: string;
   readonly guestName?: string;
+  readonly openKvm?: boolean;
   readonly publicKey: string;
 },): string {
   if (!metadataKeyIsSafe(publicKey,)) {
@@ -220,7 +290,13 @@ export function gcloudMetadataArg({
   return `--metadata=^${METADATA_ENTRY_SEPARATOR}^${
     [
       key,
-      `user-data=${guestNameSetup(guestName,)}`,
+      `user-data=${
+        [
+          ...guestNameSetup(guestName,),
+          ...(openKvm ? OPEN_KVM_SETUP : []),
+          '',
+        ].join('\n',)
+      }`,
     ].join(METADATA_ENTRY_SEPARATOR,)
   }`;
 }
@@ -299,7 +375,7 @@ export function gcloudNetworkArgs(route: GcloudNetworkRoute,): readonly string[]
 /**
  The machine-type flags one create passes: `--machine-type` for a predefined or
  named type, or the custom dimensions plus `--custom-extensions` when the ratio
- needs it.
+ needs it, and `--enable-nested-virtualization` for a job that needs KVM.
 
  @param attempt - the attempt being made
 
@@ -311,8 +387,27 @@ export function gcloudNetworkArgs(route: GcloudNetworkRoute,): readonly string[]
  ```
  */
 export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly string[] {
-  if (attempt.custom === undefined)
-    return [`--machine-type=${attempt.machineType}`,];
+  /**
+   Asks for a guest that can start virtual machines of its own. Google Cloud
+   takes this flag for a machine type without the feature too and makes a machine
+   without `/dev/kvm`, so the plan holds only types that have it.
+   */
+  const nested = (attempt.nestedVirtualization === true) ? ['--enable-nested-virtualization',] : [];
+  /**
+   The graphics card the machine attaches, when the job needs one.
+   */
+  const accelerator = (attempt.graphicsCard === undefined)
+    ? []
+    : [`--accelerator=type=${attempt.graphicsCard
+      .type},count=${String(attempt.graphicsCard
+        .count,)}`,];
+  if (attempt.custom === undefined) {
+    return [
+      `--machine-type=${attempt.machineType}`,
+      ...accelerator,
+      ...nested,
+    ];
+  }
   /**
    Custom dimensions the create asks for.
    */
@@ -322,6 +417,8 @@ export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly s
     `--custom-memory=${String(custom.memoryGiB,)}GB`,
     `--custom-vm-type=${custom.vmType}`,
     ...((customNeedsExtensions(custom,)) ? ['--custom-extensions',] : []),
+    ...accelerator,
+    ...nested,
   ];
 }
 
@@ -376,6 +473,35 @@ export function gcloudBoundedProvisioningArgs({
     '--instance-termination-action=DELETE',
     `--max-run-duration=${deleteAfter}`,
   ];
+}
+
+/**
+ The host-maintenance flag a compatible machine needs: a machine with a graphics
+ card cannot live-migrate, so Google Cloud's default `MIGRATE` is refused and
+ standard machines must say `TERMINATE` (Google's host-maintenance-policy guide,
+ read 2026-12-25; spot machines already default to and only allow `TERMINATE`).
+
+ @param attempt - attempt whose machine may carry a graphics card
+
+ @param model - provisioning model being asked for
+
+ @returns the maintenance policy flag, or none when the default fits
+
+ @example
+ ```ts
+ gcloudMaintenanceArgs({ attempt, model: 'STANDARD' }); // ['--maintenance-policy=TERMINATE'] for a card
+ ```
+ */
+export function gcloudMaintenanceArgs({
+  attempt,
+  model,
+}: {
+  readonly attempt: GcloudCreateAttempt;
+  readonly model: GcloudProvisioningModel;
+},): readonly string[] {
+  if ((attempt.graphicsCard === undefined) || (model !== 'STANDARD'))
+    return [];
+  return ['--maintenance-policy=TERMINATE',];
 }
 
 /**
@@ -458,6 +584,7 @@ export function gcloudCreateArgs({
     gcloudMetadataArg({
       ...(labelListNamesCachyos(labels,) ? { account: GCLOUD_CACHYOS_GUEST_ACCOUNT, } : {}),
       guestName: fullName,
+      openKvm: attempt.nestedVirtualization === true,
       publicKey,
     },),
     ...((deleteAfter === undefined)
@@ -466,6 +593,10 @@ export function gcloudCreateArgs({
         deleteAfter,
         model,
       },)),
+    ...gcloudMaintenanceArgs({
+      attempt,
+      model,
+    },),
     `--zone=${attempt.zone}`,
     ...projectArgs,
   ];

@@ -6,11 +6,22 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
+import type { LockImpact, } from './ci-push-checks-per-package-lock-impact.ts';
 import {
   OXLINT_ALL_PACKAGES,
   OXLINT_PACKAGES_CHECK_ID,
-  OXLINT_SHARED_READ_PATTERNS,
+  OXLINT_SHARED_INPUT_PATTERNS,
 } from './ci-push-checks-oxlint-record-state.ts';
+import {
+  oxlintLockImpactOfRange,
+  oxlintToolLockChanged,
+  PNPM_LOCK_PATH,
+  TOOL_LOCK_PATH,
+} from './ci-push-checks-oxlint-shared-inputs.ts';
 import {
   jobFilesOfRange,
   sharedPatternsWithJobFiles,
@@ -32,6 +43,11 @@ import {
   type ChangedPaths,
   type RecordState,
 } from './ci-push-checks-types.ts';
+import {
+  pathsForWorkflowJobOf,
+  workflowJobChangeOfRange,
+} from './ci-push-checks-what-a-workflow-change-reaches.ts';
+import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
 import {
   pathsForSharedInputsOf,
   rootBuildOfRange,
@@ -108,6 +124,18 @@ function keptRedPackagesOf({
  @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
    a shared input
 
+ @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read,
+   which leaves that file a shared input
+
+ @param lockImpact - what the range's change of the workspace lock reaches, or nothing when it was not read, which
+   selects every package
+
+ @param toolLockChanged - whether the tool lock changed a tool that runs the lint, or nothing when it was not read, which
+   selects every package
+
+ @param versionOnlyManifestPaths - the changed `package.json` paths whose two texts differ only in `version`, or nothing
+   when they were not read by content, which keeps every changed manifest a change
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -122,6 +150,10 @@ export function selectOxlintPackages({
   lintable,
   rootBuild,
   jobFiles,
+  workflowJobChanged,
+  lockImpact,
+  toolLockChanged,
+  versionOnlyManifestPaths,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -129,22 +161,34 @@ export function selectOxlintPackages({
   readonly lintable?: LintableFolders;
   readonly rootBuild?: RootBuildImpact;
   readonly jobFiles?: readonly string[];
+  readonly workflowJobChanged?: boolean;
+  readonly lockImpact?: LockImpact;
+  readonly toolLockChanged?: boolean;
+  readonly versionOnlyManifestPaths?: ReadonlySet<string>;
 },): OxlintSelection {
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths the Oxlint check can have changed, in the order the range listed them, leaving out a manifest whose
+   only change is its version when the range read it by content.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isNotVersionOnly(path: string,): boolean {
+    return !(versionOnlyManifestPaths
+      ?.has(path,)
+      ?? false);
+  },);
   /**
    The inputs that select every package.
    */
   const shared = sharedPatternsWithJobFiles({
-    patterns: OXLINT_SHARED_READ_PATTERNS,
+    patterns: OXLINT_SHARED_INPUT_PATTERNS,
     ...(jobFiles === undefined ? {} : { jobFiles, }),
   },);
   if ((changed.start === WHOLE_TREE_START)
-    || pathsForSharedInputsOf({
-      paths,
-      rootBuildWasRead: rootBuild !== undefined,
+    || pathsForWorkflowJobOf({
+      paths: pathsForSharedInputsOf({
+        paths,
+        rootBuildWasRead: rootBuild !== undefined,
+      },),
+      ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
     },)
       .some(function isShared(path: string,): boolean {
         return isAmongSharedPaths({
@@ -163,12 +207,40 @@ export function selectOxlintPackages({
     reason: `${rootBuild.reason}, so it lints every package`,
   };
   /**
-   The changed packages, those whose lint reaches a changed target of the root, and every package that depends on one of
-   them.
+   What the range's change of the workspace lock reaches, selecting every package when the lock cannot be read or its
+   root dependencies changed.
+   */
+  const lock = paths.includes(PNPM_LOCK_PATH,)
+    ? lockImpact ?? {
+      all: true,
+      reason: 'the workspace lock changed, so it lints every package',
+    }
+    : {
+      all: false,
+      folders: [],
+    } as const;
+  if (lock.all) return {
+    all: true,
+    packages: [],
+    reason: `${lock.reason}, so it lints every package`,
+  };
+  /**
+   Whether the tool lock changed a tool that runs the lint, selecting every package when the lock cannot be read.
+   */
+  const toolsChanged = paths.includes(TOOL_LOCK_PATH,) ? toolLockChanged ?? true : false;
+  if (toolsChanged) return {
+    all: true,
+    packages: [],
+    reason: 'the tool lock changed a tool that runs the lint, so it lints every package',
+  };
+  /**
+   The changed packages, those whose lint reaches a changed target of the root, the packages whose resolved dependencies
+   changed, and every package that depends on one of them.
    */
   const reached = withDependentsOf({
     folders: [
       ...changedFoldersOf(paths,),
+      ...lock.folders,
       ...(rootBuild?.reached ?? []),
     ],
     graph,
@@ -261,6 +333,10 @@ function everyLintedPackage({
 
  @param jobFilesFrom - reads the files the job runs, or nothing to keep all of the task folder a shared input
 
+ @param headCommit - the commit under test, for reading the lock files' and manifests' changes
+
+ @param textAt - reads one file at one commit, for reading the lock files' and manifests' changes
+
  @returns the check's decision, with its package list when it runs
 
  @example
@@ -277,6 +353,9 @@ export async function decideOxlintCheck({
   lintable,
   rootImpactFrom,
   jobFilesFrom,
+  headCommit,
+  textAt,
+  textsAt,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -286,6 +365,9 @@ export async function decideOxlintCheck({
   readonly lintable?: LintableFolders;
   readonly rootImpactFrom?: RootBuildImpactReader;
   readonly jobFilesFrom?: JobFilesReader;
+  readonly headCommit?: string;
+  readonly textAt?: CommitTextReader;
+  readonly textsAt?: CommitTextsReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -308,6 +390,48 @@ export async function decideOxlintCheck({
         readonly changed: ChangedPaths;
         readonly redPackages: readonly string[];
       },): Promise<OxlintSelection> {
+        /**
+         What the workspace lock's change reaches, read only when the range has both ends.
+         */
+        const lockImpact = (headCommit === undefined) || (textAt === undefined)
+          ? undefined
+          : await oxlintLockImpactOfRange({
+            changed,
+            headCommit,
+            textAt,
+          },);
+        /**
+         Whether the tool lock changed a tool that runs the lint, read only when the range has both ends.
+         */
+        const toolLockChanged = (headCommit === undefined) || (textAt === undefined)
+          ? undefined
+          : await oxlintToolLockChanged({
+            changed,
+            headCommit,
+            textAt,
+          },);
+        /**
+         The workflow's part, read only when the range has both ends.
+         */
+        const workflowJob = ((headCommit === undefined) || (textAt === undefined))
+          ? {}
+          : await workflowJobChangeOfRange({
+            changed,
+            checkId: OXLINT_PACKAGES_CHECK_ID,
+            headCommit,
+            textAt,
+          },);
+        /**
+         The changed manifests whose two texts differ only in `version`, read only when the range has both ends.
+         */
+        const versionOnlyManifestPaths = (headCommit === undefined) || (textAt === undefined)
+          ? undefined
+          : await versionOnlyPackageManifestPathsOfRange({
+            changed,
+            headCommit,
+            textAt,
+            ...(textsAt === undefined ? {} : { textsAt, }),
+          },);
         return selectOxlintPackages({
           changed,
           graph,
@@ -321,6 +445,10 @@ export async function decideOxlintCheck({
             changed,
             ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
           },)),
+          ...workflowJob,
+          ...(lockImpact === undefined ? {} : { lockImpact, }),
+          ...(toolLockChanged === undefined ? {} : { toolLockChanged, }),
+          ...(versionOnlyManifestPaths === undefined ? {} : { versionOnlyManifestPaths, }),
         },);
       },
     },

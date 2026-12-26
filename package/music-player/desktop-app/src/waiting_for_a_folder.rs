@@ -102,6 +102,16 @@ pub enum Looked {
         /// when a file was asked for.
         select: Option<PathBuf>,
     },
+    /// Songs named from outside that share no folder because they lie on different drives:
+    /// the list itself is the source in place of a folder (D171).
+    OpenedSongs {
+        /// The songs in the order they were named,
+        /// including songs of drives that had not answered yet.
+        songs: Vec<PathBuf>,
+        /// The first named song that answered,
+        /// which is the one selected.
+        select: Option<PathBuf>,
+    },
     /// The folder is not there now.
     Away,
     /// The folder is there and the system does not let the player read it.
@@ -188,10 +198,26 @@ impl Waiting {
         // ```
         thread::spawn(move || {
             loop {
-                let found: Looked = look();
+                // What:     `stored_names(&root)` gives a found folder the names its disk stores before it leaves
+                //           this looking thread.
+                // Why:      A saved folder or a system music folder may be spelled in another normalization or case,
+                //           and the player recognizes the folder a visit names only by the stored names.
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // found = found.kind === 'found' ? { ...found, root: storedNames(found.root) } : found;
+                // ```
+                let found: Looked = match look() {
+                    Looked::Found {
+                        root,
+                        select,
+                    } => Looked::Found {
+                        root: monochromatic_disk_stored_names::stored_names(&root),
+                        select,
+                    },
+                    other => other,
+                };
                 // `matches!(x, A | B)` is true when the value is one of the cases.
-                let is_away: bool =
-                    matches!(found, Looked::Away | Looked::Denied | Looked::TwoFit);
+                let is_away: bool = matches!(found, Looked::Away | Looked::Denied | Looked::TwoFit);
                 // A closed receiver means the wait was dropped while this look was out.
                 if answers_out.send(found).is_err() {
                     return;
@@ -220,7 +246,7 @@ impl Waiting {
             told: None,
             look_again_after,
             moment,
-        }
+        };
     }
 
     /// Give what changed since the last call,
@@ -260,7 +286,7 @@ impl Waiting {
             return None;
         }
         self.told = Some(heard.clone());
-        return Some(heard)
+        return Some(heard);
     }
 }
 
@@ -307,7 +333,7 @@ pub fn look_at_saved_folder(
     return Looked::Found {
         root: root.to_path_buf(),
         select: None,
-    }
+    };
 }
 
 /// Whether the folder lists and holds no entry at all.
@@ -327,7 +353,7 @@ fn is_empty_folder(folder: &Path) -> bool {
         Ok(mut entries) => return entries.next().is_none(),
         Err(error) => {
             tracing::debug!(?error, folder = %folder.display(), "the saved folder could not be listed");
-            return false
+            return false;
         }
     }
 }

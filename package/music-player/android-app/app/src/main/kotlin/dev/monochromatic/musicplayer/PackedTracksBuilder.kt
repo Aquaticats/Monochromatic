@@ -9,6 +9,15 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `Uri` is Android's parsed address type.
+// Why:      a row beyond the stem limit falls back to the whole address encoded once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the built-in URL
+// ```
+import android.net.Uri
+
 // What:     `BitSet` is a growable set of small whole numbers, one bit each.
 // Why:      it names the rows to take from another list.
 //
@@ -183,7 +192,17 @@ internal class PackedTracksBuilder {
     fun rowsAdded(): PackedRows = PackedRows(
         blocks = blocks.toTypedArray(),
         text = text.text(),
-        folders = folders.copyOf(folderNumbers.size),
+        // What:     `folders` is shared as the array it stands in, and `knownFolders` freezes how many entries the
+        //           answer reads; a filled slot is never written again, so an answer keeps reading what it was made
+        //           over while the builder adds folders past the frozen count.
+        // Why:      a batch then costs its own rows, not a copy of the growing folder table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folders: folders, knownFolders: folderNumbers.size,
+        // ```
+        folders = folders,
+        knownFolders = folderNumbers.size,
         stems = stems.toTypedArray(),
         units = units.toTypedArray(),
         count = count,
@@ -202,8 +221,26 @@ internal class PackedTracksBuilder {
             blocks[blocks.size - 1] = blocks.last().copy()
         }
         text.continueFrom(rows.text)
-        folders = rows.folders.copyOf(maxOf(rows.folders.size * 2, FIRST_FOLDERS))
-        for (number in rows.folders.indices) {
+        // What:     an `IntArray` is a fixed-length array of 32-bit whole numbers, unlike its sibling
+        //           `Array<Int>`, which makes one object for each number; this holds the grown folder table with room.
+        // Why:      `rows.folders` may carry spare room after the folders its rows know, and only those are copied
+        //           and numbered here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folders = new Int32Array(Math.max(rows.knownFolders * 2, FIRST_FOLDERS));
+        // rows.folders.copyInto(folders, 0, 0, rows.knownFolders);
+        // ```
+        folders = IntArray(maxOf(rows.knownFolders * 2, FIRST_FOLDERS))
+        rows.folders.copyInto(folders, 0, 0, rows.knownFolders)
+        // What:     `0 until rows.knownFolders` counts the folders the rows know, not the spare slots after them.
+        // Why:      a spare slot holds 0, which is the first folder's number, and must not be entered into the map.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let number = 0; number < rows.knownFolders; number += 1) folderNumbers.set(rows.folder(number), number);
+        // ```
+        for (number in 0 until rows.knownFolders) {
             folderNumbers[rows.folder(number)] = number
         }
         for (stem in rows.stems) {
@@ -239,6 +276,72 @@ internal class PackedTracksBuilder {
         }
     }
 
+    /**
+     * Appends one row read from a kept list, from the folder address base, its stored document id and display path.
+     *
+     * Why:      the file holds the id and path already, so building the whole address and taking it apart again
+     *           for the packed columns would only cost time and heap.
+     */
+    fun addStored(base: String, documentId: String, displayPath: String) {
+        /** The row's element in its block. */
+        val row: Int = count % ROWS_PER_BLOCK
+        if (row == 0) {
+            blocks.add(PackedRowBlock())
+        }
+        /** The block the row goes into. */
+        val block: PackedRowBlock = blocks.last()
+        /** Where the last part of the path begins. */
+        val cut: Int = displayPath.lastIndexOf('/') + 1
+        block.folder[row] = folderOf(displayPath, cut)
+        block.name[row] = text.addText(displayPath, cut, displayPath.length)
+        /** What stands before the display path in the id, when the id ends in it. */
+        val idPrefix: String? = if (documentId.endsWith(displayPath)) {
+            documentId.substring(0, documentId.length - displayPath.length)
+                .takeIf { it.isEmpty() || it.endsWith(':') || it.endsWith('/') }
+        } else {
+            null
+        }
+        /** The id as a fixed beginning and a plain number, when it has that form. */
+        val numbered: NumberedId? = if (idPrefix == null) numberedIdIn(documentId) else null
+        /** How the address will be made. */
+        val wanted: Byte = if (idPrefix != null) {
+            ADDRESS_FROM_PATH
+        } else if (numbered != null) {
+            ADDRESS_FROM_NUMBER
+        } else {
+            ADDRESS_FROM_DOCUMENT_ID
+        }
+        /** What the stem holds of the id: what stands before the path or the number. */
+        val beginning: String = idPrefix ?: numbered?.idPrefix ?: ""
+        /** What the address begins with, when it is not held whole. */
+        val beginnings = AddressStem(base, beginning)
+        /** The stem's number, or -1 when every number is taken. */
+        val stem: Int = stemNumber(beginnings)
+        /** How the address is made. */
+        val form: Byte = if (stem < 0) ADDRESS_HELD_WHOLE else wanted
+        block.stem[row] = maxOf(stem, 0).toByte()
+        block.form[row] = form
+        if (form == ADDRESS_HELD_WHOLE) {
+            block.address[row] = text.add(packText(base + Uri.encode(documentId)))
+        } else if (form == ADDRESS_FROM_DOCUMENT_ID) {
+            block.address[row] = text.add(packText(documentId))
+        } else if (form == ADDRESS_FROM_NUMBER) {
+            block.address[row] = numbered!!.number
+        }
+        if (form == ADDRESS_FROM_PATH) {
+            folderAddressNumber = -1
+            fromPath = beginnings
+            fromPathNumber = stem
+        } else if (form == ADDRESS_FROM_NUMBER) {
+            fromNumber = beginnings
+            fromNumberNumber = stem
+        }
+        block.unit[row] = unitNumber("").toByte()
+        block.sizeBytes[row] = 0L
+        block.modifiedMs[row] = 0L
+        count += 1
+    }
+
     /** Writes what is known about the song at [place] into its row. */
     fun setKnown(place: Int, known: KnownTrack) {
         blocks[place / ROWS_PER_BLOCK].setKnown(place % ROWS_PER_BLOCK, known)
@@ -254,20 +357,22 @@ internal class PackedTracksBuilder {
         blocks[place / ROWS_PER_BLOCK].setFacts(place % ROWS_PER_BLOCK, sizeBytes, modifiedMs)
     }
 
-    /** The list of every row added so far. */
-    fun snapshot(): PackedTracks {
-        // What:     `toTypedArray()` and `copyOf(n)` copy the lists of blocks and folders, not the rows.
-        // Why:      the list given out never sees them grow.
+    /** The list of every row added so far; [comparisons] counts rows a lookup compares, when a test asked for it. */
+    fun snapshot(comparisons: RowCompareCounter? = null): PackedTracks {
+        // What:     `toTypedArray()` copies the lists of blocks, stems and units, not the rows.
+        // Why:      the list given out never sees those lists grow; the folder table is shared with its frozen count,
+        //           because a filled slot is never written again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const rows = new PackedRows([...blocks], text.text(), folders.slice(), [...stems], [...units]);
+        // const rows = new PackedRows([...blocks], text.text(), folders, folderNumbers.size, [...stems], [...units]);
         // ```
         /** The columns as they stand now. */
         val rows = PackedRows(
             blocks = blocks.toTypedArray(),
             text = text.text(),
-            folders = folders.copyOf(folderNumbers.size),
+            folders = folders,
+            knownFolders = folderNumbers.size,
             stems = stems.toTypedArray(),
             units = units.toTypedArray(),
             count = count,
@@ -275,7 +380,7 @@ internal class PackedTracksBuilder {
         if (order.size != count) {
             order = orderWith(rows, order, count)
         }
-        return PackedTracks(rows, order)
+        return PackedTracks(rows, order, comparisons)
     }
 
     /** The number of the folder [displayPath] has up to `cut`; the last row's is not looked up again. */

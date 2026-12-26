@@ -36,14 +36,16 @@ import {
   readGcloudPriceList,
   type GcloudPriceListRead,
 } from '../price-lists/gcloud-price-list.ts';
+import { meetsFloors, } from '../offer-order.ts';
+import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
   bootDiskTypeForMachineType,
   GCLOUD_MACHINE_TYPE_ENV,
-  gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
 } from './config.ts';
 import { keptMachineTypesDir, } from './kept-machine-types-file.ts';
 import { gcloudMachineTypes, } from './kept-machine-types.ts';
+import { machineTypesThatMeetTheNeeds, } from './machine-types-with-nested-virtualization.ts';
 import {
   gcloudPriceListClause,
   gcloudPriceListInfoOf,
@@ -53,7 +55,6 @@ import { resolveGcloudZones, } from './zones.ts';
 import {
   byPinnedPrice,
   candidateOf,
-  meetsFloors,
   namedCandidate,
   NO_CANDIDATE,
   typesByZone,
@@ -121,7 +122,16 @@ function sizesRow({
     : `${String(candidate.priceRow
       .spotUsdPerHour,)} USD per hour spot at the rate read on ${candidate.priceRow
         .readOn} from the ${listClause}${staleClause}, excluding tax`;
-  return `${(taken) ? '* ' : NOT_TAKEN_MARK}${candidate.machineType} in ${candidate.region} (${size}, ${diskType} boot disk): ${price}${(taken) ? TAKEN_MARK : ''}`;
+  /**
+   Clause naming the attached card and its spot rate, empty when no card is
+   needed.
+   */
+  const cardClause = (candidate.graphicsCardType === undefined)
+    ? ''
+    : (candidate.graphicsCardSpotUsdPerHour === undefined)
+      ? ` plus ${String(candidate.graphicsCardCount ?? 0,)} ${candidate.graphicsCardType} graphics card whose spot price was not read`
+      : ` plus ${String(candidate.graphicsCardCount ?? 0,)} ${candidate.graphicsCardType} graphics card at ${String(candidate.graphicsCardSpotUsdPerHour,)} USD per hour spot${(candidate.totalSpotUsdPerHour === undefined) ? '' : `, ${String(candidate.totalSpotUsdPerHour,)} USD per hour for machine and card together`}`;
+  return `${(taken) ? '* ' : NOT_TAKEN_MARK}${candidate.machineType} in ${candidate.region} (${size}, ${diskType} boot disk): ${price}${cardClause}${(taken) ? TAKEN_MARK : ''}`;
 }
 
 /**
@@ -145,6 +155,8 @@ function keptTypesLine(readAt: string,): string {
 
  @param memoryGiB - least memory requested, in gibibytes, or omitted
 
+ @param needs - needs the job declares; `kvm` leaves out the types without `/dev/kvm`
+
  @param overrideFlag - option the calling command parses to name a machine type,
  or omitted when it parses none
 
@@ -167,6 +179,7 @@ export async function gcloudSizes({
   image,
   location,
   memoryGiB,
+  needs = [],
   overrideFlag,
   serverType,
   vcpus,
@@ -215,16 +228,25 @@ export async function gcloudSizes({
    */
   const keptLines: string[] = [];
   /**
-   Every machine type offered in those zones, or the named one alone.
+   Every machine type offered in those zones that meets the needs, or the named one alone.
    */
-  const types = await gcloudMachineTypes({
-    onKept: function sayRead(readAt,) {
-      keptLines.push(keptTypesLine(readAt,),);
-    },
-    project,
-    wanted: (named === '') ? [] : [{ name: named, },],
-    zones,
+  const types = machineTypesThatMeetTheNeeds({
+    named,
+    needs,
+    types: await gcloudMachineTypes({
+      onKept: function sayRead(readAt,) {
+        keptLines.push(keptTypesLine(readAt,),);
+      },
+      project,
+      wanted: (named === '') ? [] : [{ name: named, },],
+      zones,
+    },),
   },);
+  /**
+   Whether the job needs a graphics card, so each candidate names the card it
+   attaches and is priced with it.
+   */
+  const graphicsCard = needs.includes('graphics-card',);
   /**
    Machine types grouped by the zone that offered them.
    */
@@ -234,6 +256,7 @@ export async function gcloudSizes({
      The named machine type in the first selected zone offering it, or absent.
      */
     const candidate = namedCandidate({
+      graphicsCard,
       grouped,
       named,
       prices,
@@ -275,7 +298,7 @@ export async function gcloudSizes({
   /**
    Architecture the selected image requires.
    */
-  const architecture = gcloudImageArchitectureOf(image,);
+  const architecture = imageArchitectureOf(image,);
   for (const zone of zones) {
     for (const type of grouped.get(zone,) ?? []) {
       if (((type.architecture ?? 'X86_64').toUpperCase() !== architecture)
@@ -293,6 +316,7 @@ export async function gcloudSizes({
         continue;
       seen.add(key,);
       candidates.push(candidateOf({
+        graphicsCard,
         prices,
         type,
       },),);

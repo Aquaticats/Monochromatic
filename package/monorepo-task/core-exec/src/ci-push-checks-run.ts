@@ -24,37 +24,28 @@ import {
   mergeBaseOf,
 } from './ci-push-checks-git.ts';
 import {
-  ancestryOf,
-  deepenHistoryTo,
-  type HistoryDeepening,
-} from './ci-push-checks-history.ts';
-import {
   cargoFoldersOf,
   manifestsOf,
 } from './ci-push-checks-manifest-reads.ts';
 import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
+import { recordsOfRun, } from './ci-push-checks-run-records.ts';
 import { manifestGraphOf, } from './ci-push-checks-manifests.ts';
 import {
-  outputLinesOf,
   planOf,
   runKindOf,
 } from './ci-push-checks-plan.ts';
+import { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 import { comparisonOf, } from './ci-push-checks-comparison.ts';
 import {
-  readRecordsOf,
   RUNS_READ_LIMIT,
 } from './ci-push-checks-records.ts';
-import {
-  NOTHING_FOUND,
-  present,
-  type Absence,
-  type Ancestry,
-  type ChangedPaths,
-  type ProgramRun,
-  type ProgramRunner,
-  type PushCheck,
-  type RecordState,
-  type WorkflowEventName,
+import type {
+  ChangedPaths,
+  ProgramRun,
+  ProgramRunner,
+  PushCheck,
+  RecordState,
+  WorkflowEventName,
 } from './ci-push-checks-types.ts';
 import { runProgram as runProgramOf, } from './ci-push-checks-program-run.ts';
 
@@ -244,34 +235,6 @@ export function runsLimitOf(): number {
 //region The plan
 
 /**
- What a run that reads no records answers for every check, after whatever it read the checkout's history for.
-
- @param history - the line the deepening left, or an empty string when this run deepened nothing
-
- @returns no record for any check, and one line saying so
-
- @example
- ```ts
- recordsReadNowhere({ history: '' });
- ```
- */
-function recordsReadNowhere({
-  history,
-}: {
-  readonly history: string;
-},): {
-  readonly stateOf: ReadonlyMap<string, RecordState>;
-  readonly detail: string
-} {
-  return {
-    stateOf: new Map<string, RecordState>(),
-    detail: history === ''
-      ? 'this run reads no record'
-      : `this run reads no record; ${history}`,
-  };
-}
-
-/**
  The record steps the workflow must spell, one line each, printed by `--print-record-steps`.
 
  @returns one `id<TAB>step name` line per check
@@ -452,45 +415,18 @@ export async function decideRun({
     eventPath: environmentOf('GITHUB_EVENT_PATH',),
   },);
   /**
-   What the deepening the store asks for left.
-
-   One field on one object rather than a `let` of its own: the store takes both callbacks and settles the deepening before
-   it asks what any run's head is to this head, and this field is the one place those answers read.
-   */
-  const history: { deepening: Absence<HistoryDeepening>; } = { deepening: NOTHING_FOUND, };
-  /**
    What the record store answered for each check, when this run reads it at all.
    */
-  const records = kind === 'push-main'
-    ? await readRecordsOf({
-      runner,
-      repository,
-      workflowFile: workflowFileOf(),
-      headCommit: head,
-      ownRunId,
-      checks: CHECK_CATALOGUE,
-      ancestryOf: async function descentOf(candidate: string,): Promise<Ancestry> {
-        return await ancestryOf({
-          runner,
-          head,
-          candidate,
-          deepening: history.deepening,
-        },);
-      },
-      deepenHistoryTo: async function deepen(moment: Date,): Promise<string> {
-        /**
-         What this deepening left, which every ancestry answer below reads.
-         */
-        const deepened = await deepenHistoryTo({
-          runner,
-          moment,
-        },);
-        history.deepening = present(deepened,);
-        return deepened.detail;
-      },
-      runsLimit: runsLimitOf(),
-    },)
-    : recordsReadNowhere({ history: compared.detail, },);
+  const records = await recordsOfRun({
+    kind,
+    runner,
+    repository,
+    workflowFile: workflowFileOf,
+    headCommit: head,
+    ownRunId,
+    runsLimit: runsLimitOf,
+    compared: compared.detail,
+  },);
   /**
    What one check's record is, which a run that reads no records answers as absent for every check.
 

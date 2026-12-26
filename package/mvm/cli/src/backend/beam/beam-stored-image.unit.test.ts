@@ -25,7 +25,7 @@ import {
   beamDevToolsTemplateDescriptionOf,
   beamDevToolsTemplateNameOf,
   isBeamDevToolsTemplateName,
-  createLocalBeamGcloudBackend,
+  createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   STORED_IMAGE_LIFETIME_MS,
   storedImageOfBeamTemplateRecord,
@@ -894,7 +894,7 @@ await describe({
         /**
          Virtual provider assembled over the real Beam backend and stand-ins.
          */
-        const backend = createLocalBeamGcloudBackend({
+        const backend = createAsksEachPlaceInTurnBackend({
           containerToolchain: async function containerAnswer() {
             return containerToolchain;
           },
@@ -917,6 +917,7 @@ await describe({
             return probe;
           },
           providers: {
+            aws: dummyBackend(),
             beam: beamBackend,
             'beam-container': dummyBackend(),
             gcloud: dummyBackend(),

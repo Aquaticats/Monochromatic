@@ -206,8 +206,11 @@ pub(crate) fn copy_the_index(
     place: &Place,
     to: &Path,
 ) -> Result<(), String> {
-    told(
-        std::fs::copy(place.git_dir.join("index"), to),
+    let _copied = told(
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
+            place.git_dir.join("index").as_path(),
+            to,
+        ),
         "the index could not be copied",
     )?;
     // A split index names a shared file that only its own Git directory holds.

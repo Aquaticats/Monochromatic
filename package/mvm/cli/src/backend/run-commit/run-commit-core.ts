@@ -13,47 +13,43 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import { isRecordProviderName, } from '../provider-records.ts';
+import { ownedRunRecordPort, } from '../run-owned-machines.ts';
+import { runCommitCommandWasLost, } from './command-was-lost.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
-import { acquireRunCommitLock, } from './run-commit-lock.ts';
+import {
+  runChosenPortCommand,
+  saveRunCommitTemplateAfterCommand,
+} from './run-commit-guest-phases.ts';
+import { startRunCommitLocks, } from './run-commit-locks.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
-  type RunCommitArguments,
+  setupScriptForPortOf,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
-import { bringBackRunCommitResults, } from './run-commit-results.ts';
+import {
+  exitStatusWithWhatCameBack,
+  readWhatTheCommandLeft,
+} from './read-what-the-command-left.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
 } from './port.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import type { CreatedMachine, } from '../types.ts';
+import {
+  runCommitGuestScript,
+} from '../run-report/guest-metrics.ts';
+import { reportRunCommit, } from './run-commit-report.ts';
+import type { RunJob, } from '../run-report/job.ts';
+import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
+import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
-
-//region Shapes
-
-/**
- Inputs that produce the ordered provider attempts for one preflight.
- */
-export type RunCommitAttemptsInput = {
-  /**
-   Records one offer that cannot run the job, with why it was passed over.
-   */
-  readonly notePassover: (reason: string,) => void;
-  readonly plan: {
-    readonly machineName: string;
-    readonly templateName: string;
-    readonly root: string;
-  };
-  readonly args: RunCommitArguments;
-};
-
-//endregion Shapes
 
 //region Core
 
@@ -84,17 +80,10 @@ export async function runCommitWithPorts({
   args,
   attemptsFor,
   logName = 'runCommit',
+  recordedSize,
   root = process.cwd(),
   validateName,
-}: {
-  readonly args: RunCommitArguments;
-  readonly attemptsFor: (
-    input: RunCommitAttemptsInput,
-  ) => readonly RunCommitAttempt[] | Promise<readonly RunCommitAttempt[]>;
-  readonly logName?: string;
-  readonly root?: string;
-  readonly validateName: (name: string,) => void;
-},): Promise<RunCommitOutcome> {
+}: WhatARunCommitCallIsGiven,): Promise<RunCommitOutcome> {
   // The command's own standard output belongs to the command; mvm's progress goes to standard error.
   process.env
     .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
@@ -105,19 +94,36 @@ export async function runCommitWithPorts({
     tag: logName,
     l,
   },);
+  if ((typeof validateName) !== 'function') throw new TypeError('run-commit needs a name validator',);
   /**
    Local preflight, names, result targets and guest script.
    */
   const plan = await prepareRunCommitPlan({
     args,
     root,
-    validateName,
   },);
   /**
-   Lock held for this worktree's template, so two callers do not update one template at once.
+   Lock holder moved to the chosen place's template name and released when this run ends.
    */
-  await using _machineLock = await acquireRunCommitLock({
-    name: plan.templateName,
+  await using lockHolder = await startRunCommitLocks(plan,);
+  /**
+   Job identity the run's record belongs to and arguments every attempt reads:
+   the recorded choice's numbers when the caller named neither and this provider
+   rents a virtual machine, else the caller's own.
+   */
+  const {
+    args: effectiveArgs,
+    job,
+  } = await runCommitJobAndArgs({
+    args,
+    commit: plan.source
+      .commit,
+    cwd: root,
+    knownRemoteUrl: plan.source
+      .remoteUrl,
+    ...((recordedSize === undefined) ? {} : { recordedSize, }),
+    temporaryNames: [plan.machineName,],
+    words: args.words,
   },);
   /**
    Offers passed over before any create, with why each could not run the job.
@@ -127,14 +133,18 @@ export async function runCommitWithPorts({
    Provider attempts in the order they are tried.
    */
   const attempts = await attemptsFor({
-    args,
+    args: effectiveArgs,
+    lockHolder,
     notePassover: function notePassover(reason: string,): void {
       passovers.push(reason,);
     },
     plan: {
+      digest: plan.digest,
+      ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
+      ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
       machineName: plan.machineName,
       root: plan.root,
-      templateName: plan.templateName,
+      words: plan.words,
     },
   },);
   if (attempts.length === 0) {
@@ -146,35 +156,78 @@ export async function runCommitWithPorts({
     );
   }
   /**
+   Start of the host's machine-create measurement.
+   */
+  const createStartedAt = performance.now();
+  /**
+   Attempts whose ports record the machine a run makes for itself before making
+   it, unless the port already writes that record.
+   */
+  const recordedAttempts = attempts.map(function withRunOwnedRecord(attempt,) {
+    /**
+     Port of one attempt, which may already write its own run-owned record.
+     */
+    const { port, } = attempt;
+    if ((port.recordsOwnMachine === true) || (port.removesLeftMachinesItself === true)
+      || (!isRecordProviderName(attempt.provider,))) {
+      return attempt;
+    }
+    return {
+      ...attempt,
+      port: ownedRunRecordPort({
+        port: attempt.port,
+        provider: attempt.provider,
+      },),
+    };
+  },);
+  /**
    The provider attempt that took the machine, with what the core learned.
    */
   const chosen = await chooseAttempt({
-    attempts,
-    machineName: plan.machineName,
+    attempts: recordedAttempts,
+    digest: plan.digest,
+    ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
+    ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
+    lockHolder,
     passovers,
     rl,
-    templateName: plan.templateName,
+    words: plan.words,
   },);
   /**
-   Folder of the worktree the run started in, kept for the answer's records.
+   Chosen provider port.
    */
-  const fullName = chosen.attempt
-    .port
-    .fullNameOf(plan.machineName,);
-  if (chosen.attempt
-    .answerLine
-    !== undefined)
-    rl.info(chosen.attempt
-      .answerLine,);
-  rl.info(`mvm: ran ${fullName} on the ${chosen.attempt
-    .provider} provider`,);
+  const { port, } = chosen.attempt;
+  /**
+   Full name the chosen provider knows the machine by.
+   */
+  const fullName = port.fullNameOf(chosen.machineName,);
+  /**
+   Line naming the offer the answer prints, and provider that ran the machine.
+   */
+  const {
+    answerLine,
+    provider,
+  } = chosen.attempt;
+  if (answerLine !== undefined) rl.info(answerLine,);
+  rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
   return await runOnChosenPort({
     chosen,
-    machineName: plan.machineName,
+    ...(job === undefined ? {} : { job, }),
+    commandScript: plan.commandScript,
+    machineCreateMilliseconds: performance.now() - createStartedAt,
+    machineName: chosen.machineName,
+    quietReport: args.quietReport === true,
     results: plan.results,
     rl,
-    script: plan.script,
-    templateName: plan.templateName,
+    script: (args.quietReport === true)
+      ? plan.script
+      : runCommitGuestScript({ script: plan.script, },),
+    setupScript: setupScriptForPortOf({
+      plan,
+      port,
+    },),
+    templateName: chosen.templateName,
+    worktree: plan.words,
   },);
 }
 
@@ -205,18 +258,28 @@ export async function runCommitWithPorts({
  */
 async function runOnChosenPort({
   chosen,
+  commandScript,
+  job,
+  machineCreateMilliseconds,
   machineName,
+  quietReport,
   results,
   rl,
   script,
+  setupScript,
   templateName,
+  worktree,
 }: {
   readonly chosen: {
     readonly attempt: RunCommitAttempt;
     readonly created: CreatedMachine;
     readonly templatePresent: boolean;
   };
+  readonly commandScript: string;
+  readonly job?: RunJob;
+  readonly machineCreateMilliseconds: number;
   readonly machineName: string;
+  readonly quietReport: boolean;
   readonly results: readonly {
     readonly guestPath: string;
     readonly hostPath: string;
@@ -226,7 +289,9 @@ async function runOnChosenPort({
     readonly error: (message: string,) => void
   };
   readonly script: string;
+  readonly setupScript: string;
   readonly templateName: string;
+  readonly worktree: string;
 },): Promise<RunCommitOutcome> {
   /**
    Chosen provider port.
@@ -320,61 +385,68 @@ async function runOnChosenPort({
   /**
    The command's own exit code.
    */
-  const commandExitCode = await port.streamCommand({
-    name: machineName,
-    signal: abort.signal,
-    words: [
-      'sh',
-      '-c',
-      script,
-    ],
-  },);
-  /**
-   Result files that could not be copied out of the machine.
-   */
-  const failures = await bringBackRunCommitResults({
+  const commandExitCode = await runChosenPortCommand({
+    commandScript,
+    interrupted,
     machineName,
-    pullFile: port.pullFile,
-    targets: results,
+    port,
+    quietReport,
+    rl,
+    script,
+    setupScript,
+    signal: abort.signal,
+    templateName,
+    templatePresent: chosen.templatePresent,
+    templateState,
+    worktree,
   },);
-  for (const failure of failures) {
-    rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
-  }
   /**
-   Saves this run's prepared root as the worktree's template, replacing the one
-   it booted from; a failure leaves the command's own status and output alone.
-   A run whose guest ended before its command started keeps no template.
+   Whether the command did not finish cleanly because its machine or its
+   connection was lost, so nothing is left to pull or save.
    */
-  if ((!interrupted.flag)
-    && (commandExitCode !== RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS)) {
-    try {
-      /**
-       Whether this provider removes the old template before saving the new one.
-       */
-      const removesOldFirst = (port.templateIsTheMachineDisk !== true)
-        && (port.templateIsReplacedAtomically !== true)
-        && chosen.templatePresent;
-      if (removesOldFirst)
-        await port.removeTemplate({ templateName, },);
-      await port.createTemplate({
-        machineName,
-        signal: abort.signal,
-        templateName,
-        templatePresent: chosen.templatePresent,
-      },);
-      templateState.saved = true;
-    }
-    catch (error: unknown) {
-      rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
-    }
+  const commandWasLost = runCommitCommandWasLost(commandExitCode,);
+  /**
+   What the finished command left on its machine, read while that still stands.
+   */
+  const left = await readWhatTheCommandLeft({
+    commandWasLost,
+    interrupted: interrupted.flag,
+    machineName,
+    port,
+    quietReport,
+    results,
+  },);
+  if ((!interrupted.flag) && (!commandWasLost)) {
+    await saveRunCommitTemplateAfterCommand({
+      commandExitCode,
+      machineName,
+      port,
+      rl,
+      signal: abort.signal,
+      templateName,
+      templatePresent: chosen.templatePresent,
+      templateState,
+      worktree,
+    },);
   }
   /**
    The command's status, or 1 when it succeeded but a named file did not come back.
    */
-  const exitCode = ((failures.length > 0) && (commandExitCode === 0))
-    ? 1
-    : commandExitCode;
+  const exitCode = exitStatusWithWhatCameBack({
+    commandExitCode,
+    failures: left.failures,
+    rl,
+  },);
   await teardownOnce();
+  await reportRunCommit({
+    created: chosen.created,
+    ...(job === undefined ? {} : { job, }),
+    machineCreateMilliseconds,
+    ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
+    provider: chosen.attempt
+      .provider,
+    status: exitCode,
+  },);
   return {
     exitCode,
     machineGone: teardown.failure === undefined,

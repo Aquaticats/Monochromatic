@@ -106,6 +106,14 @@ import dev.monochromatic.musicplayer.core.PageEntry
 // import { Queue } from "./core/Queue";
 // ```
 import dev.monochromatic.musicplayer.core.Queue
+// What:     `import ...core.QueuePartPlace` brings in the class that says which part of the queue is handed out.
+// Why:      The media session is given a part of a long queue only (decision D169).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { QueuePartPlace } from './core/QueuePart';
+// ```
+import dev.monochromatic.musicplayer.core.QueuePartPlace
 
 // What:     `import dev.monochromatic.musicplayer.core.Session` imports the pure
 //           "where the user left off" model (selected track + settings + position).
@@ -363,6 +371,16 @@ class PlayerController(private val engine: AudioEngine) {
      */
     private var isLoading: Boolean = true
 
+    // What:     `Boolean` is true or false.
+    // Why:      a list installed while the load still streams is a part of the list still arriving, not the whole list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get loadingList(): boolean { return this.isLoading; }
+    // ```
+    /** Whether the library load is still streaming, so an installed list is only a part of it. */
+    internal val loadingList: Boolean get() = isLoading
+
     // What:     `private var libraryUnavailable: Boolean = false` records that the last read failed.
     // Why:      The message without tracks must not call a failed device-library query a device with no audio.
     /** True when the last device-library read failed, so an empty library is not proof of no music. */
@@ -534,6 +552,9 @@ class PlayerController(private val engine: AudioEngine) {
     /** Timeline rows of the playback snapshot, kept between snapshots so a track change does not rebuild the queue. */
     private val snapshotItems: SnapshotItemCache = SnapshotItemCache()
 
+    /** Which part of a long queue the last snapshot held. */
+    private val queuePart: QueuePartPlace = QueuePartPlace()
+
     /** Called with the URI of each track that is loaded, so the service can read its tags off the main thread. */
     var onTrackLoaded: ((String) -> Unit)? = null
 
@@ -612,6 +633,8 @@ class PlayerController(private val engine: AudioEngine) {
      * ```
      */
     fun volumeLeaving(folder: String) {
+        // The next track's file is let go before any file of the volume is closed.
+        engine.volumeLeaving(folder)
         /** The track the engine holds; `?: return` leaves when there is none. */
         val uri: String = loadedUri ?: return
         // A track on its way from the leaving volume says nothing about the one that plays from elsewhere.
@@ -1120,21 +1143,34 @@ class PlayerController(private val engine: AudioEngine) {
         // ```
         /** Name the loaded track goes by now, or null when none is loaded or nothing names it. */
         val loadedName: String? = loadedUri?.let { uri -> trackAt(indexOfUri(uri))?.displayPath } ?: detachedDisplayPath
+        /** Whether this install ends a load whose kept list was still arriving. */
+        val loading: Boolean = isLoading
+        // Before the list, so the owner knows this is the whole list and not a part still arriving.
+        isLoading = false
         installParts(built)
         // What:     `pendingSavedSelection = null` drops a saved track that waited for an earlier folder's walk.
-        // Why:      opening another library clears the selection, and no later walk restores the old folder's track.
+        // Why:      opening another library clears the selection, and no later walk restores the old folder's track;
+        //           a place that arrived while the kept list was still arriving waits for this list.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.pendingSavedSelection = null;
+        // if (!loading) this.pendingSavedSelection = null;
         // ```
-        pendingSavedSelection = null
+        if (!loading) {
+            pendingSavedSelection = null
+        }
         queue.clearSelection()
         if (feedSearch) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
         }
         keepLoadedTrack(loadedName)
-        isLoading = false
+        /** Whether playback or a chosen row already names a track after this swap. */
+        val newerChoiceExists: Boolean = loadedUri != null || currentUri() != null
+        if (newerChoiceExists) {
+            pendingSavedSelection = null
+        } else {
+            restorePendingSavedSelection()
+        }
         refresh(followCurrent = true)
     }
 
@@ -1285,7 +1321,6 @@ class PlayerController(private val engine: AudioEngine) {
     //     selected: this.currentUri(),
     //     selectedDisplay: this.currentDisplayPath(),
     //     positionSecs: this.engine.positionSec(),
-    //     volume: this.uiState.volume,
     //     playbackMode: this.queue.playbackMode(),
     //   });
     // }
@@ -1316,7 +1351,6 @@ class PlayerController(private val engine: AudioEngine) {
         selectedGain = currentSelectedGain(),
         // A track waiting for its volume keeps the place it had, whatever the engine answers meanwhile.
         positionSecs = positionSec(),
-        volume = uiState.volume,
         playbackMode = queue.playbackMode(),
     )
 
@@ -1356,20 +1390,16 @@ class PlayerController(private val engine: AudioEngine) {
     // What:     `fun applySettings(session: Session) { ... }` declares a public method taking a
     //           saved session, block body, `Unit` return.
     // Why:      The settings-only half of the old `restoreLibrary`, applied EARLY (before the
-    //           streaming load starts) so shuffle, repeat, and volume are correct from the first
-    //           frame and serve as the baseline the user can override mid-load. This is safe to
-    //           apply before any tracks exist and before the terminal track load because: volume
-    //           is a persistent gain on the engine that a later `engine.load` does not reset, and
-    //           shuffle is a stored mode field the queue re-reads on every `setTracks`/`playIndex`,
-    //           so setting the mode on an empty queue still yields the correct scope once tracks
-    //           arrive.
+    //           streaming load starts) so the playback mode is correct from the first frame and
+    //           serves as the baseline the user can override mid-load. This is safe to apply before
+    //           any tracks exist and before the terminal track load because shuffle is a stored mode
+    //           field the queue re-reads on every `setTracks`/`playIndex`, so setting the mode on an
+    //           empty queue still yields the correct scope once tracks arrive.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // applySettings(session) {
     //   this.queue.setPlaybackMode(session.playbackMode);
-    //   this.engine.setVolume(session.volume);
-    //   this.uiState = { ...this.uiState, volume: session.volume };
     // }
     // ```
     /**
@@ -1379,25 +1409,6 @@ class PlayerController(private val engine: AudioEngine) {
     fun applySettings(session: Session) {
         // Restore one mode before tracks arrive; later scope rebuilds read this value.
         queue.setPlaybackMode(session.playbackMode)
-        // What:     `engine.setVolume(session.volume)` applies the saved gain to the engine.
-        // Why:      Restore the user's volume from the first frame; this persistent gain survives
-        //           the terminal `engine.load`, so applying it early is safe.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.engine.setVolume(session.volume);
-        // ```
-        engine.setVolume(session.volume)
-        // What:     `uiState = uiState.copy(volume = session.volume)` reassigns `uiState` to a copy
-        //           with the saved volume (via the data-class `copy` + the Compose delegate).
-        // Why:      Make the slider match the engine immediately; `beginLoad`'s following `refresh`
-        //           carries this volume into the loading snapshot.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.uiState = { ...this.uiState, volume: session.volume };
-        // ```
-        uiState = uiState.copy(volume = session.volume)
     }
 
     // What:     `private fun restoreSelectedTrack(built: BuiltLibrary, session: Session, feedSearch: Boolean)`
@@ -1418,12 +1429,13 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Adopts [built] as the library and puts the session's saved track back without playing it. */
     private fun restoreSelectedTrack(built: BuiltLibrary, session: Session, feedSearch: Boolean) {
+        // Before the list, so the owner knows this is the whole list and not a part still arriving.
+        isLoading = false
         installParts(built)
         if (feedSearch) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
         }
         forgetLoadedTrack()
-        isLoading = false
         /** Load-order index of the saved track in the full library, or -1. */
         val savedIndex: Int = session.selected?.let { uris.indexOf(it) } ?: -1
         if (savedIndex >= 0) {
@@ -1445,17 +1457,19 @@ class PlayerController(private val engine: AudioEngine) {
             if (session.positionSecs > 0.0) {
                 engine.seekTo(session.positionSecs)
             }
-        } else {
-            // What:     `pendingSavedSelection = if (session.selected != null) session else null` remembers a saved
-            //           track the loaded library does not list, and clears the wait when the session selected none.
+        } else if (session.selected != null) {
+            // What:     `pendingSavedSelection = session` remembers a saved track the loaded library does not list.
             // Why:      the media index can lack a track the folder walk still finds, so the saved selection must wait
             //           for that walk instead of being forgotten.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.pendingSavedSelection = session.selected === null ? null : session;
+            // this.pendingSavedSelection = session;
             // ```
-            pendingSavedSelection = if (session.selected != null) session else null
+            pendingSavedSelection = session
+            queue.clearSelection()
+        } else if (!restorePendingSavedSelection()) {
+            // A place that arrived before the kept list restores now when this list holds its track.
             queue.clearSelection()
         }
         refresh(followCurrent = true)
@@ -1629,6 +1643,7 @@ class PlayerController(private val engine: AudioEngine) {
         tracks: List<Track>,
         followCurrent: Boolean = true,
         since: LibraryAsItWas = libraryNow(),
+        keepFolders: Boolean = false,
     ) {
         /** The list to install, brought up to the library of [from]. */
         var wanted: List<Track> = tracks
@@ -1667,7 +1682,7 @@ class PlayerController(private val engine: AudioEngine) {
                 if (sameLibrary(listed, now.uris, now.paths) && (newer == null || packed?.takeFactsOf(newer) == true)) {
                     null
                 } else {
-                    buildLibrary(listed, playingUri)
+                    buildLibrary(listed, playingUri, keepFolders)
                 }
             }
             if (built == null) {
@@ -2206,6 +2221,63 @@ class PlayerController(private val engine: AudioEngine) {
         }
     }
 
+    /**
+     * What:     The visit that is showing, or null when the list is the person's own. `by mutableStateOf` makes
+     *           the screen redraw when it changes.
+     * Why:      While songs from outside are listed, the header names their folder and nothing about the place
+     *           is saved.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * visit: OutsideVisit | null
+     * ```
+     */
+    internal var visit: OutsideVisit? by mutableStateOf(null)
+
+    /**
+     * What:     The folder whose list is shown, as `listsFolder` was told it.
+     * Why:      An opening reads a folder only when it is not the one shown.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * listedFolder(): string | null
+     * ```
+     */
+    fun listedFolder(): String? = folderShown
+
+    /**
+     * What:     Selects the first song opened from outside, and plays it where "Auto-play on select" is on. The
+     *           song that is loaded already goes on: it is neither paused nor started over.
+     * Why:      A song handed over is treated as one clicked in the list, except that opening the current song
+     *           again never pauses it.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function selectOpened(uri: string, autoPlayOnSelect: boolean): void
+     * ```
+     */
+    fun selectOpened(uri: String, autoPlayOnSelect: Boolean) {
+        /** The row of the song. */
+        val index: Int = indexOfUri(uri)
+        if (index < 0) {
+            return
+        }
+        if (uri != loadedUri || openingUri != null) {
+            if (autoPlayOnSelect) {
+                playIndex(index)
+            } else {
+                selectIndex(index)
+            }
+            return
+        }
+        noteRequest(startsPlayback = autoPlayOnSelect)
+        queue.playIndex(index)
+        if (autoPlayOnSelect && !isPlaying) {
+            playLoadedTrack()
+        }
+        refresh(followCurrent = true)
+    }
+
     // What:     `fun seekToScopeIndex(scopeIndex: Int, positionSec: Double = 0.0) { ... }`
     //           declares a public method with two params, the second having a DEFAULT VALUE
     //           (`= 0.0`): callers may omit `positionSec` and it defaults to `0.0` (a 64-bit
@@ -2660,39 +2732,6 @@ class PlayerController(private val engine: AudioEngine) {
         onStateChanged?.invoke()
     }
 
-    // What:     `fun setVolume(volume: Float) { ... }` declares a public method taking a
-    //           `Float` gain (32-bit; sibling `Double` is 64-bit, but the audio API works in
-    //           32-bit floats), block body, `Unit`.
-    // Why:      Set the output gain.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // setVolume(volume: number): void { ... }
-    // ```
-    /**
-     * Defines set volume behavior for this music-player component; the TypeScript-oriented notes above explain
-     * its call shape and effects.
-     */
-    fun setVolume(volume: Float) {
-        // What:     `engine.setVolume(volume)` applies the gain to the engine.
-        // Why:      Change the actual output level.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.engine.setVolume(volume);
-        // ```
-        engine.setVolume(volume)
-        // What:     `uiState = uiState.copy(volume = volume)` reassigns `uiState` to a copy
-        //           with the new `volume` (via the data-class `copy` + the Compose delegate).
-        // Why:      Reflect the new volume in the UI snapshot without rebuilding everything.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.uiState = { ...this.uiState, volume };
-        // ```
-        uiState = uiState.copy(volume = volume)
-    }
-
     // What:     `fun positionSec(): Double` declares a public method
     //           returning a `Double`, as an EXPRESSION body that returns the engine's
     //           current position.
@@ -2919,31 +2958,63 @@ class PlayerController(private val engine: AudioEngine) {
 
         /** Position of that track in the playback order, -1 when the order of the viewed page lacks it. */
         val heldPosition: Int = held?.let { index -> order.indexOf(index) } ?: -1
+        /** Whether the shown song stands alone: the resumed one, or one the viewed page's order lacks. */
+        val alone: Boolean = detached != null || (held != null && heldPosition < 0)
+        // What:     `val part: IntRange = if (alone) 0..0 else ...` uses `if` as a value (TS's `cond ? a : b`).
+        //           `0..0` is the range holding only 0, and `?: 0` is "0 when the left side is null".
+        // Why:      Decision D169: the session holds rows for a part of the queue around the shown song. A song that
+        //           stands alone has no queue around it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const part = alone ? { first: 0, last: 0 }
+        //   : this.queuePart.place(held !== null ? heldPosition : this.queue.cursorPosition() ?? 0, order.length);
+        // ```
+        /** Positions of the playback order that get rows. */
+        val part: IntRange = if (alone) {
+            0..0
+        } else {
+            /** Position of the shown song: the one still shown while another opens, else the queue's cursor. */
+            val shown: Int = if (held != null) heldPosition else queue.cursorPosition() ?: 0
+            queuePart.place(current = shown, size = order.size)
+        }
         // What:     `snapshotItems.itemsFor(...)` returns the timeline rows from a cache that rebuilds only what
         //           changed.
         // Why:      Building a row per queue position on every media session refresh made a track change cost time
         //           proportional to the queue size; the order, display and URI lists are replaced when they change,
-        //           so identical instances mean identical rows, and an artist tag patches only its own rows.
-        //           The `if (detached != null) listOf(detached) else ...` expression is Kotlin's `if` used as a value
-        //           (TS's `cond ? a : b`), because one row is cheaper than asking the cache to rebuild nothing.
+        //           so identical instances and an unmoved part mean identical rows, and an artist tag patches only
+        //           its own rows. The `if (detached != null) listOf(detached) else ...` expression is Kotlin's
+        //           `if` used as a value, because one row is cheaper than asking the cache to rebuild nothing.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const items = detached !== null
         //   ? [detached]
-        //   : this.snapshotItems.itemsFor({ order, display, uris: this.uris, artists: this.trackArtists });
+        //   : this.snapshotItems.itemsFor({ order, display, uris: this.uris, artists: this.trackArtists, part });
         // ```
-        /** Timeline rows: the one resumed track, or the library's playback order shared with the previous snapshot. */
+        /** The visit showing as the snapshot is built, or null for the person's own library. */
+        val showingVisit: OutsideVisit? = visit
+        /** Folder line beside the artist: the virtual folder's name while one shows, else null. */
+        val folderLine: String? = if (showingVisit != null && showingVisit.folder == null) OPENED_SONGS_NAME else null
+        /** Timeline rows: the one shown song, or the part of the library's playback order. */
         val items: List<SnapshotItem> = if (detached != null) {
             listOf(detached)
         } else if (held != null && heldPosition < 0) {
-            snapshotItems.itemsFor(order = listOf(held), display = display, uris = uris, artists = trackArtists)
+            snapshotItems.itemsFor(
+                order = listOf(held),
+                display = display,
+                uris = uris,
+                artists = trackArtists,
+                folderLine = folderLine,
+            )
         } else {
             snapshotItems.itemsFor(
                 order = order,
                 display = display,
                 uris = uris,
                 artists = trackArtists,
+                part = part,
+                folderLine = folderLine,
             )
         }
         // What:     `return PlaybackSnapshot( ... )` constructs and returns the snapshot with
@@ -2963,7 +3034,6 @@ class PlayerController(private val engine: AudioEngine) {
         //   items,
         //   currentIndex: this.queue.cursorPosition(),
         //   playWhenReady: this.engine.playWhenReady(),
-        //   volume: this.uiState.volume,
         //   durationMs: Math.trunc(this.durationSec() * MILLIS_PER_SEC),
         //   positionMs: Math.trunc(this.positionSec() * MILLIS_PER_SEC),
         // };
@@ -2987,9 +3057,9 @@ class PlayerController(private val engine: AudioEngine) {
             // currentIndex: detached !== null ? 0 : this.queue.cursorPosition(),
             // ```
             currentIndex = when {
-                detached != null -> 0
-                held != null -> heldPosition.coerceAtLeast(0)
-                else -> queue.cursorPosition()
+                alone -> 0
+                held != null -> heldPosition - part.first
+                else -> queue.cursorPosition()?.minus(part.first)
             },
             // What:     `playWhenReady = engine.playWhenReady()` passes the engine's play
             //           intent (a `Boolean`) by name.
@@ -3000,14 +3070,6 @@ class PlayerController(private val engine: AudioEngine) {
             // playWhenReady: this.engine.playWhenReady(),
             // ```
             playWhenReady = engine.playWhenReady(),
-            // What:     `volume = uiState.volume` passes the current gain by name.
-            // Why:      Informational volume for external surfaces.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // volume: this.uiState.volume,
-            // ```
-            volume = uiState.volume,
             // What:     `durationMs = (durationSec() * MILLIS_PER_SEC).toLong()` converts the
             //           duration seconds to a `Long` milliseconds (multiply by 1000.0, then
             //           `.toLong()` truncates).
@@ -3027,6 +3089,15 @@ class PlayerController(private val engine: AudioEngine) {
             // positionMs: Math.trunc(this.positionSec() * MILLIS_PER_SEC),
             // ```
             positionMs = (positionSec() * MILLIS_PER_SEC).toLong(),
+            // What:     `partStart = part.first` passes the queue position of the first row by name; `first` is the
+            //           lower end of the range.
+            // Why:      A place a controller names is a place in the rows, and this turns it into one in the queue.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // partStart: part.first,
+            // ```
+            partStart = part.first,
         )
     }
 
@@ -3595,6 +3666,15 @@ class PlayerController(private val engine: AudioEngine) {
     // ```ts
     // private refresh(followCurrent: boolean = false): void { ... }
     // ```
+    /** Tells the engine which track follows the playing one, or that none does. */
+    private fun prepareNextAhead() {
+        /** Load-order index of the track that can start next, or null when none can. */
+        val nextIndex: Int? = queue.peekWorthReadingAhead()
+        /** Address of that track, or null when none can. */
+        val nextUri: String? = nextIndex?.let { index -> uris.getOrNull(index) }
+        engine.prepareNext(if (loadedUri == null) null else nextUri)
+    }
+
     /**
      * Defines refresh behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
@@ -3683,7 +3763,6 @@ class PlayerController(private val engine: AudioEngine) {
         //   currentIndex: current,
         //   playing: this.isPlaying,
         //   playbackMode: this.queue.playbackMode(),
-        //   volume: this.uiState.volume,
         //   queueSize: this.queue.len(),
         //   loading: this.isLoading,
         // };
@@ -3764,15 +3843,6 @@ class PlayerController(private val engine: AudioEngine) {
             playing = isPlaying,
             // Mirror the one queue mode into the single-select control.
             playbackMode = queue.playbackMode(),
-            // What:     `volume = uiState.volume` carries the current volume forward by name
-            //           (reading the OLD snapshot's volume).
-            // Why:      Preserve the gain across the rebuild.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // volume: this.uiState.volume,
-            // ```
-            volume = uiState.volume,
             // What:     `measures = uiState.measures` carries the read track measures forward by name.
             // Why:      A rebuild of the snapshot must not drop the peaks and durations already read.
             //
@@ -3799,6 +3869,7 @@ class PlayerController(private val engine: AudioEngine) {
             loading = isLoading,
             libraryUnavailable = libraryUnavailable,
         )
+        prepareNextAhead()
         // What:     `onStateChanged?.invoke()` SAFE-CALLs `.invoke()` on the nullable
         //           function field `onStateChanged`: if a callback is attached, call it (a
         //           function value is invoked with `.invoke()` or `()`); if null, do nothing.

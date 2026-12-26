@@ -221,7 +221,7 @@ fn a_command_send_to_a_panicked_worker_logs_and_tells_the_window_playback_stoppe
     let (release_callback_tx, release_callback_rx) = mpsc::channel::<()>();
     let mut engine = Engine::spawn_with_cache_and_audio(
         move |update| {
-            if matches!(update, Update::Volume(_)) {
+            if matches!(update, Update::PlaybackMode(_)) {
                 let _ = callback_entered_tx.send(());
                 let _ = release_callback_rx.recv_timeout(Duration::from_secs(5));
                 panic!("the update callback exploded in the test");
@@ -229,9 +229,15 @@ fn a_command_send_to_a_panicked_worker_logs_and_tells_the_window_playback_stoppe
             let _ = updates_tx.send(update);
         },
         CacheHandle::open_degraded(),
-        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
     );
-    engine.send(Command::SetVolume(0.25));
+    engine.send(Command::SetPlaybackMode(
+        crate::command::PlaybackMode::Repeat,
+    ));
     callback_entered_rx
         .recv_timeout(Duration::from_secs(5))
         .expect("the worker reaches the update callback");
@@ -251,8 +257,9 @@ fn a_command_send_to_a_panicked_worker_logs_and_tells_the_window_playback_stoppe
         records.contains("engine worker thread is gone"),
         "the dropped command is logged; got {records:?}"
     );
-    let stopped = std::iter::from_fn(|| return updates_rx.recv_timeout(Duration::from_secs(1)).ok())
-        .any(|update| return matches!(update, Update::Playing(false)));
+    let stopped =
+        std::iter::from_fn(|| return updates_rx.recv_timeout(Duration::from_secs(1)).ok())
+            .any(|update| return matches!(update, Update::Playing(false)));
     assert!(stopped, "the window receives Playing(false)");
 }
 
@@ -264,16 +271,22 @@ fn dropping_an_engine_whose_worker_panicked_logs_the_panic() {
     let (release_callback_tx, release_callback_rx) = mpsc::channel::<()>();
     let engine = Engine::spawn_with_cache_and_audio(
         move |update| {
-            if matches!(update, Update::Volume(_)) {
+            if matches!(update, Update::PlaybackMode(_)) {
                 let _ = callback_entered_tx.send(());
                 let _ = release_callback_rx.recv_timeout(Duration::from_secs(5));
                 panic!("the update callback exploded in the test");
             }
         },
         CacheHandle::open_degraded(),
-        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+        |_worker| {
+            return Err(crate::error::PlayerError::Audio(
+                "no device in this test".to_string(),
+            ));
+        },
     );
-    engine.send(Command::SetVolume(0.25));
+    engine.send(Command::SetPlaybackMode(
+        crate::command::PlaybackMode::Repeat,
+    ));
     callback_entered_rx
         .recv_timeout(Duration::from_secs(5))
         .expect("the worker reaches the update callback");

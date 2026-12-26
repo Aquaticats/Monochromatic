@@ -61,7 +61,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::record_at;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::PERSON_LOCK_WORDS;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::PERSON_LOCK_OPTIONS;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -591,8 +591,8 @@ fn a_lock_word_from_a_declined_source_leaves_the_add_to_the_ladder() {
     git(nested.as_path(), &["init", "--quiet"]);
     std::fs::write(nested.join("inside.txt"), b"inside\n").expect("the repository's own file");
     let context: GitContext = git_context();
-    for word in PERSON_LOCK_WORDS {
-        let given = std::str::from_utf8(word).expect("every lock word is ASCII");
+    for name in PERSON_LOCK_OPTIONS {
+        let given: &str = &format!("--{name}");
         let arguments: Vec<OsString> = [
             String::from("worktree"),
             String::from("add"),
@@ -655,8 +655,8 @@ fn a_lock_word_from_a_declined_source_leaves_the_add_to_the_ladder() {
 #[test]
 fn a_lock_word_from_a_served_source_keeps_the_routes_own_sentence() {
     super::require_the_managed_lock(&[OsString::from("--detach")]).expect("a normal managed add");
-    for word in PERSON_LOCK_WORDS {
-        let given = std::str::from_utf8(word).expect("the option is ASCII");
+    for name in PERSON_LOCK_OPTIONS {
+        let given: &str = &format!("--{name}");
         let refusal = super::require_the_managed_lock(&[OsString::from(given)])
             .expect_err("the wrapper must own a managed lock");
         assert!(refusal.message.contains("takes the managed lock itself"));
@@ -699,6 +699,60 @@ fn an_owed_clone_of_the_same_slot_leaves_a_new_clone_dataset_name() {
     let usual: String =
         the_clone_dataset_for_a_new_add(&route, String::from("tank/clones/other"), nonce);
     assert_eq!(usual, "tank/clones/other");
+    remove(root.as_path());
+}
+
+/// What:
+///  A new worktree at the slot takes a unique dataset name while the copy an add set aside there stands.
+/// Why:
+///  The set-aside clone keeps the slot's usual dataset name until the commit service or a person removes it.
+#[test]
+fn a_set_aside_clone_of_the_same_slot_leaves_a_new_clone_dataset_name() {
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::{
+        given_up_folder,
+        given_up_key,
+    };
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+    let root: PathBuf = fixture("route-set-aside-slot-dataset");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the checkout's path");
+    let route: RouteFacts = RouteFacts {
+        source_root: repo.clone(),
+        common_dir: repo.join(".git"),
+        git_dir: repo.join(".git"),
+        destination: repo.join(".claude").join("worktrees").join("topic"),
+        slot: String::from("topic"),
+        checkout_dataset: String::from("tank/checkouts/checkout"),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    let nonce: &str = "0123456789abcdef0123456789abcdef";
+    assert_eq!(
+        the_clone_dataset_for_a_new_add(&route, route.clone_dataset(), nonce),
+        "tank/clones/topic",
+        "the usual name while nothing stands there"
+    );
+    let mut record = record_naming(
+        Phase::Settling,
+        route.destination.as_path(),
+        route.common_dir.join("worktrees").join("topic").as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
+    );
+    record.clone_dataset = route.clone_dataset();
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
+    let folder: PathBuf = given_up_folder(route.common_dir.as_path()).join(key.as_str());
+    std::fs::create_dir_all(folder.as_path()).expect("the copy's record folder");
+    let held: std::fs::File = std::fs::File::open(folder.as_path()).expect("the folder opens");
+    write_binding(&held, key.as_str(), &record).expect("the binding writes");
+    assert_eq!(
+        the_clone_dataset_for_a_new_add(&route, route.clone_dataset(), nonce),
+        "tank/clones/topic-0123456789ab"
+    );
     remove(root.as_path());
 }
 

@@ -35,8 +35,6 @@ use std::path::{
 /// import { Update } from "./command";
 /// ```
 use crate::command::Update;
-/// Import the shared keystore notice event type the folder open reports.
-use truepeak_core::KeystoreNoticeEvent;
 /// What:
 ///      `use crate::controller::Controller` brings the state struct these methods are added to.
 /// Why:
@@ -60,6 +58,8 @@ use crate::controller::Controller;
 /// import { Source } from "./decode";
 /// ```
 use crate::decode::Source;
+/// Import the shared keystore notice event type the folder open reports.
+use truepeak_core::KeystoreNoticeEvent;
 /// What:
 ///      `impl Controller` with the five methods that install a Source Root,
 ///  walk it into the queue and hand a decoder to the output.
@@ -127,6 +127,13 @@ impl Controller {
                 // The walks that follow tell it each folder, so it reads none itself.
                 self.known_folders = Some(watcher.watch_as_read(&root));
             }
+        } else {
+            // No folder is open: stop watching the one before, its presence included.
+            if let Some(watcher) = self.watcher.as_mut() {
+                watcher.unwatch();
+                self.known_folders = None;
+            }
+            self.folder_presence = None;
         }
     }
 
@@ -169,10 +176,12 @@ impl Controller {
         });
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.to_path_buf());
+        self.the_source_is_a_folder_now();
         // A newly opened folder starts with no file reported as unplayable, so its rows are marked again.
         {
-            let mut reported =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+            let mut reported = crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.reported_unplayable,
+            );
             reported.clear();
         }
         // What:     `self.rewatch_source_root();`. Point the file watcher at the new root so
@@ -449,7 +458,8 @@ impl Controller {
         // ```ts
         // this.staged = null;
         // ```
-        self.staged = None;
+        self.audio.clear_staged();
+        self.staged_path = None;
 
         // What:     `self.loaded_file = Some((path, fingerprint))`. Remember which file the decoder was opened on.
         // Why:      A rescan compares it with the file on disk, so a paused track whose file was replaced is loaded again (D113).
@@ -495,7 +505,7 @@ impl Controller {
         // ```ts
         // this.spec = spec;
         // ```
-        self.spec = Some(spec);
+        self.audio.set_spec(spec);
         // What:     `self.clock.restart(0);`. Count from an empty ring that starts at track
         //           frame 0; this also clears the throttle baseline and any end-of-track drain.
         // Why:      New track starts at 0, and its ring is new (`reconfigure` above dropped the old one).
@@ -512,8 +522,7 @@ impl Controller {
         // ```ts
         // this.pending = []; this.pendingPos = 0;
         // ```
-        self.pending.clear();
-        self.pending_pos = 0;
+        self.audio.clear_pending();
 
         // What:     No wait here. Decoding starts at once with the fallback gain that
         //           `prepare_peak_for_path` set; the engine loop swaps in the exact gain

@@ -5,7 +5,8 @@
 //! What:
 //!  `impl Queue` methods that move the cursor:
 //!  `advance` after a track ended or a manual Next,
-//!  `peek_next_natural` to see what a natural end would play,
+//!  `peek_next` to see what a natural end or a manual Next would play,
+//!  `peek_worth_reading_ahead` to name the one track to have in memory,
 //!  `prev` for Previous,
 //!  and `first_in_scope` and `rewind_scope` for the start of the current scope.
 //! Why:
@@ -16,7 +17,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! class Queue { advance(natural) {} peekNextNatural() {} firstInScope() {} rewindScope() {} prev() {} }
+//! class Queue { advance(natural) {} peekNext(natural) {} peekWorthReadingAhead() {} firstInScope() {} rewindScope() {} prev() {} }
 //! ```
 
 /// Imports everything the queue module declares,
@@ -32,7 +33,7 @@ use super::*;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Queue { /* advance, peek_next_natural, first_in_scope, rewind_scope, prev */ }
+/// class Queue { /* advance, peek_next, peek_worth_reading_ahead, first_in_scope, rewind_scope, prev */ }
 /// ```
 impl Queue {
     /// What:
@@ -233,30 +234,33 @@ impl Queue {
     }
 
     /// What:
-    ///      `pub fn peek_next_natural(&mut self) -> Option<usize>`.
-    ///  The load-order index that `advance(true)` will return next,
+    ///      `pub fn peek_next(&mut self, natural: bool) -> Option<usize>`.
+    ///  The load-order index that `advance` with the same `natural` will return next,
     /// without moving the cursor.
     ///  In the shuffle modes,
     /// when the history has no forward entry,
     /// the random pick is appended to the history now (the cursor stays),
-    /// so the later `advance(true)` steps onto exactly this pick.
+    /// so the later `advance` steps onto exactly this pick.
     /// Why:
     ///       The player opens the next track a moment before the current one ends so the two play without a gap,
     ///  but the queue must keep pointing at the track that is still audible until then.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// peekNextNatural(): number | null {
+    /// peekNext(natural: boolean): number | null {
     ///   if (this.pos === null) return null;
-    ///   if (this.repeatTrack) return this.order[this.pos];
+    ///   if (natural && this.repeatTrack) return this.order[this.pos];
     ///   if (this.shuffle) { if (this.pos + 1 >= this.order.length) this.order.push(this.pickNextShuffle(this.order[this.pos])); return this.order[this.pos + 1]; }
     ///   if (this.sequentialStart > 0 && this.pos < this.sequentialStart) return this.order[this.sequentialStart];
     ///   return this.order[this.pos + 1 < this.order.length ? this.pos + 1 : this.sequentialStart];
     /// }
     /// ```
-    pub fn peek_next_natural(&mut self) -> Option<usize> {
+    pub fn peek_next(
+        &mut self,
+        natural: bool,
+    ) -> Option<usize> {
         let pos = self.pos?;
-        if self.mode == PlaybackMode::Repeat {
+        if natural && self.mode == PlaybackMode::Repeat {
             return Some(self.order.at(pos));
         }
         if self.mode == PlaybackMode::ShufflePage || self.mode == PlaybackMode::ShuffleAll {
@@ -274,10 +278,34 @@ impl Queue {
             return Some(self.order.at(pos + 1));
         }
         // In order stops at the end of the scope, so no track is staged behind the last one; `advance(true)` agrees.
-        if self.mode == PlaybackMode::InOrder {
+        if natural && self.mode == PlaybackMode::InOrder {
             return None;
         }
         return Some(self.order.at(self.sequential_start));
+    }
+
+    /// What:
+    ///      `pub fn peek_worth_reading_ahead(&mut self) -> Option<usize>` is the track that a natural end plays,
+    /// and where that is the playing track again or none,
+    /// the one that a press on Next reaches.
+    /// Why:
+    ///       One track is held in memory beside the playing one.
+    ///  On repeat the playing one is there already,
+    /// so only Next can ask the drive for something.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// peekWorthReadingAhead(): number | null {
+    ///   const natural = this.peekNext(true);
+    ///   return natural !== null && natural !== this.currentIndex() ? natural : this.peekNext(false);
+    /// }
+    /// ```
+    pub fn peek_worth_reading_ahead(&mut self) -> Option<usize> {
+        let natural = self.peek_next(true);
+        if natural.is_some() && natural != self.current_index() {
+            return natural;
+        }
+        return self.peek_next(false);
     }
 
     /// What:

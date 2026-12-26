@@ -115,7 +115,7 @@ export const registryFileName = 'releasable-crates.json';
 export const releaseWorkflow = 'crate-release.yml';
 
 /**
- Name GitHub reports for the release workflow, which `gh run view --json workflowName` prints and a wait compares with
+ Name GitHub reports for the release workflow, which its runs carry as their name and a wait compares with
  the run it was given.
  */
 export const releaseWorkflowName = 'crate-release';
@@ -129,9 +129,95 @@ export const releaseWorkflowInputs = {
   to: 'to',
   note: 'note',
   dryRun: 'dry-run',
+  commit: 'commit',
 } as const;
 
 //endregion Release hosts, registry and dispatch
+
+//region Release branches
+
+/**
+ What every branch a release makes starts with. A release puts its version bump on a branch of this namespace that starts
+ at the commit being released, and publishes from that branch; the default branch gets the bump by a merge afterwards.
+ */
+export const releaseBranchNamespace = 'release/';
+
+/**
+ What follows the namespace in the name of a dry run's branch, which nothing ever publishes from for real.
+ */
+export const rehearsalBranchMarker = 'dry-run-';
+
+/**
+ What follows the namespace in the name of the throwaway branch a dry run merges its bump into, in place of the default
+ branch.
+ */
+export const rehearsalTargetMarker = 'dry-run-target-';
+
+/**
+ What follows the namespace in the name of the reference the release job makes at the named commit and removes again, to
+ learn before the publish whether GitHub would refuse it the release tag.
+ */
+export const tagCheckMarker = 'tag-check-';
+
+/**
+ What the full name of a branch reference starts with, as `GITHUB_REF` writes it.
+ */
+export const branchRefPrefix = 'refs/heads/';
+
+/**
+ Repository-relative path of the file that says which generation of the release steps a commit carries.
+
+ A release runs the publish workflow, its actions and its programs as the released commit holds them, so a commit older
+ than a gate of the release would be published without that gate. The generation is raised when such a gate is added,
+ and a release refuses a commit whose file holds less than the file of the branch the release was dispatched on.
+ */
+export const releaseGenerationFile = 'package/crate-release/cli/release-machinery-generation.json';
+
+/**
+ Most times the merge of a release is made before the run gives up: the default branch moves every few minutes, and a
+ merge made on a head it has left is made again. The push command's sends of one release commit had the same bound
+ while it wrote to the default branch.
+ */
+export const releaseMergeAttempts = 6;
+
+/**
+ Words of GitHub's refusal to move a branch to a commit that does not descend from where the branch is.
+ */
+export const notFastForwardAnswer = 'Update is not a fast forward';
+
+/**
+ Words of GitHub's answer to the deletion of a reference that does not exist, which it gives with HTTP 422 where a read
+ of the same reference answers HTTP 404.
+ */
+export const refMissingOnDeleteAnswer = 'Reference does not exist';
+
+/**
+ Status `gh run list` reports for a run that has ended; every other status is a run that may still act.
+ */
+export const runStatusCompleted = 'completed';
+
+/**
+ Runs of one release branch looked at for one that has not ended. A version branch gets one publish run, and one more for
+ each attempt started by hand, so this many covers far more attempts than a version sees.
+ */
+export const unfinishedRunLimit = 20;
+
+/**
+ The job of `cargo-publish.yml` that has to have passed before anything is merged: it decides what the run does.
+ */
+export const requiredJobName = 'detect';
+
+/**
+ The jobs of `cargo-publish.yml` that publish a crate; a run in which none of them passed published nothing.
+ */
+export const publishJobNames: readonly string[] = [
+  'publish-crate',
+  'publish-crate-stage-2',
+  'publish-crate-stage-3',
+  'publish-crate-alpha',
+];
+
+//endregion Release branches
 
 //region Origin containment before a dispatch
 
@@ -156,14 +242,7 @@ export const symbolicHeadPrefix = 'ref: refs/heads/';
 
 //endregion Origin containment before a dispatch
 
-//region Push of the release commit
-
-/**
- Most times the push command sends the release commit before it gives up, the first send included. A send is refused
- when the branch moved since the checkout; each refusal that proves the movement harmless is followed by one more send on
- the new head, and a branch that keeps moving past this limit ends the push with a refusal.
- */
-export const defaultPushAttempts = 6;
+//region The release commit and what GitHub answers about commits
 
 /**
  Words of GitHub's refusal of a commit whose expected head is no longer the head of the branch.
@@ -171,31 +250,30 @@ export const defaultPushAttempts = 6;
 export const staleHeadMessage = 'Expected branch to point to';
 
 /**
- Most changed files the compare endpoint lists for one comparison, whatever the comparison holds: a list this long may
- have been cut, and then it cannot show that a path is unchanged.
- */
-export const compareFileLimit = 300;
-
-/**
  Name of the release job's output that carries the created commit's full object name to the publish job.
  */
 export const releaseCommitOutput = 'release_commit';
 
 /**
+ Name of the release job's output that carries the release branch's name to the push and publish steps.
+ */
+export const releaseBranchOutput = 'release_branch';
+
+/**
+ Placeholder pair that `gh api` replaces with the owner and name of the repository of its working directory.
+ */
+export const workingDirectoryRepository = '{owner}/{repo}';
+
+/**
  How a comparison of two commits stands, as the compare endpoint names it; only a head that is ahead of the base, or the
- base itself, is a branch that moved forward.
+ base itself, holds the base.
  */
 export const comparisonStatuses = {
   ahead: 'ahead',
   identical: 'identical',
 } as const;
 
-/**
- Most changed files a log line lists by name; the rest of a longer list is counted.
- */
-export const loggedPathLimit = 20;
-
-//endregion Push of the release commit
+//endregion The release commit and what GitHub answers about commits
 
 //region Jobs GitHub had no machine for
 
@@ -217,14 +295,16 @@ export const defaultWorkflow = 'cargo-publish.yml';
 
 /**
  Runs of the workflow looked for before the wait gives up.
- With the default interval, forty-five attempts wait fifteen minutes, which covers the runner queue and the checkout.
+ With the default interval, fifteen attempts wait fifteen minutes, which covers the runner queue and the checkout.
  */
-export const defaultAttempts = 45;
+export const defaultAttempts = 15;
 
 /**
- Seconds between two looks for the run, and between two looks at a run that is still going.
+ Seconds between two looks for the run, and between two looks at a run that is still going. A minute, because the hour's
+ GitHub requests are shared by everything under the account: on 2026-12-25 they were used up and every program that
+ needs GitHub stood still.
  */
-export const defaultPollIntervalSeconds = 20;
+export const defaultPollIntervalSeconds = 60;
 
 /**
  Looks used to follow one run to its own end before the wait gives up.
@@ -236,7 +316,7 @@ export const defaultPollIntervalSeconds = 20;
  two and still bounded, so a run whose answer never says it ended ends the wait with a line naming what was still going.
  Raise it with `--follow-attempts` for a crate whose archive build is slower.
  */
-export const defaultFollowAttempts = 120;
+export const defaultFollowAttempts = 40;
 
 /**
  Most recent workflow runs listed on each look; a commit's run is among the latest when it was just pushed.
@@ -278,6 +358,11 @@ export const defaultAssetTemplates: readonly string[] = [
 ];
 
 /**
+ Asset a GitHub release that holds the crate's source package is expected to hold.
+ */
+export const sourcePackageAssetTemplate: string = `${crateNamePlaceholder}-${versionPlaceholder}.crate`;
+
+/**
  Base of the crates.io API address of one crate.
  */
 export const cratesIoApiBase = 'https://crates.io/api/v1/crates';
@@ -287,6 +372,12 @@ export const cratesIoApiBase = 'https://crates.io/api/v1/crates';
  the cheapest way to learn whether a version can still be published.
  */
 export const cratesIoIndexBase = 'https://index.crates.io';
+
+/**
+ What curl's message says when the index holds no file for a crate, which is how it answers about a crate that never went
+ to crates.io.
+ */
+export const indexMissingAnswer = 'error: 404';
 
 /**
  Fewest hexadecimal characters accepted as a commit hash, the length Git itself abbreviates to.
@@ -299,6 +390,61 @@ export const minimumShaLength = 7;
 export const maximumShaLength = 40;
 
 //endregion Publish check defaults
+
+//region Yanking the older versions of a released crate
+
+/**
+ Name cargo knows crates.io by.
+ */
+export const cratesIoRegistryName = 'crates-io';
+
+/**
+ Looks at the crates.io index for the released version before the yank gives up. The index may be kept ten minutes by the
+ cache in front of it (`cache-control: public,max-age=600`, read 2026-12-25), which this many looks cover at the default
+ poll interval.
+ */
+export const indexLooks = 11;
+
+/**
+ What `cargo yank` prints when crates.io refuses a yank because the account made too many: the first for the answer of
+ crates.io itself, the second for the empty one of the cache in front of it. Both are the texts of cargo's
+ `crates/crates-io/lib.rs`, read 2026-12-25.
+ */
+export const yankLimitMarkers: readonly string[] = [
+  '(status 429 ',
+  'got 429',
+];
+
+/**
+ Words of that answer that stand before the time from which crates.io takes a yank again
+ (`src/util/errors/json.rs` of `rust-lang/crates.io`, read 2026-12-25).
+ */
+export const yankLimitTimeStart = 'Please try again after ';
+
+/**
+ Words of that answer that stand after the time.
+ */
+export const yankLimitTimeEnd = ' and see ';
+
+/**
+ Seconds after which crates.io gives an account back one yank once it used up its burst of a hundred
+ (`LimitedAction::YankUnyank` in `src/rate_limiter.rs` of `rust-lang/crates.io`, read 2026-12-25).
+ */
+export const secondsPerYank = 60;
+
+/**
+ Seconds waited past the time crates.io names, whose clock is not this computer's.
+ */
+export const yankWaitMarginSeconds = 5;
+
+/**
+ Most seconds the yanks of one release wait for crates.io altogether. The largest number of versions one crate had left
+ to yank was 40 (`monochromatic-git-policy-cli`, read on 2026-11-04), which takes 40 minutes at one a minute; the two
+ hours the yanks of that day were given cover it with the burst used up by other work.
+ */
+export const yankWaitLimitSeconds = 7_200;
+
+//endregion Yanking the older versions of a released crate
 
 //region Publish workflow detection
 
@@ -328,6 +474,11 @@ export const planOutputFields = {
 export const dryRunVariable = 'DRY_RUN';
 
 /**
+ Environment variable that names the release commit the release workflow pushed, empty for every other event.
+ */
+export const releaseCommitVariable = 'RELEASE_COMMIT';
+
+/**
  Environment variable GitHub sets to the repository as `owner/name`, which the release tag lookup asks about.
  */
 export const repositoryVariable = 'GITHUB_REPOSITORY';
@@ -337,6 +488,17 @@ export const repositoryVariable = 'GITHUB_REPOSITORY';
  failed.
  */
 export const notFoundAnswer = 'HTTP 404';
+
+/**
+ Words of GitHub's refusal to create a reference that exists, captured in
+ `fixture/gh-answers-about-release-branches.json`.
+ */
+export const refAlreadyExistsAnswer = 'Reference already exists';
+
+/**
+ Words of GitHub's refusal to let a token do what its role does not include.
+ */
+export const refusedByRoleAnswer = 'Resource not accessible by integration';
 
 /**
  Outputs of the detect job that report a crate whose state or release tag could not be computed, and which crates those
@@ -389,6 +551,11 @@ export const cratesThatStayIdleForAnIndexedVersion: ReadonlySet<string> = new Se
  Message the detect program logs for a version the crates.io index already lists, which says why nothing publishes.
  */
 export const alreadyOnCratesIoNotice = 'is already on crates.io; nothing to publish.';
+
+/**
+ Message the detect program logs for a pushed version whose release is complete, which says why nothing publishes.
+ */
+export const releasedAlreadyNotice = 'is released already, so this push publishes nothing of it.';
 
 /**
  Message the detect program logs for a crate whose state it could not compute.
@@ -499,7 +666,7 @@ export const unitNameCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrs
 /**
  Characters of a branch name this package accepts: letters, digits and the separators of a path.
  */
-export const branchNameCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-/';
+export const branchNameCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-/+';
 
 /**
  Characters of a workflow file name.
@@ -588,6 +755,22 @@ export const gzipArchiveExtension = '.tar.gz';
  Extension of an archive for Windows.
  */
 export const zipArchiveExtension = '.zip';
+
+/**
+ Extension of a crate's source package, the archive `cargo package` makes: a gzipped tar file with one folder in it,
+ `<crate>-<version>`.
+ */
+export const sourcePackageExtension = '.crate';
+
+/**
+ What stands for the target of a source package in the matrix of the build job, whose jobs and artifacts are named by it.
+ */
+export const sourcePackageTarget = 'source';
+
+/**
+ Runner that packs a source package. The package is the same from every machine, so the default one makes it.
+ */
+export const sourcePackageRunner = 'ubuntu-latest';
 
 /**
  What joins a crate name and a version into the name of its release tag, `<crate>-v<version>`.

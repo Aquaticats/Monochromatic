@@ -20,6 +20,14 @@ package dev.monochromatic.musicplayer
 // // Built in: encodeURIComponent(id)
 // ```
 import android.net.Uri
+// What:     `DocumentsContract` takes the document id out of an address held whole.
+// Why:      every stored address but a held whole one already says its id in parts.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: an Android API
+// ```
+import android.provider.DocumentsContract
 // What:     the function that cuts a time in milliseconds down to its whole second.
 // Why:      a time the media index gave is compared with one a walk gave.
 //
@@ -312,7 +320,7 @@ internal class PackedPathSpan {
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * class PackedRows { constructor(blocks, text, folders, stems, units) {} }
+ * class PackedRows { constructor(blocks, text, folders, knownFolders, stems, units, count) {} }
  * ```
  */
 internal class PackedRows(
@@ -320,8 +328,20 @@ internal class PackedRows(
     val blocks: Array<PackedRowBlock>,
     /** Folder paths, names and held addresses. */
     val text: PackedText,
-    /** Handle of each folder's path, by folder number; no longer than the folders there are. */
+    /** Handle of each folder's path, by folder number; it may have spare room after the [knownFolders] folders. */
     val folders: IntArray,
+    /**
+     * What:     `knownFolders: Int` counts the folders these rows know; `Int` is a 32-bit whole number, unlike its
+     *           siblings `Long`, `Short` and `Byte`.
+     * Why:      the folder table is shared with the builder that goes on adding folders, so it holds spare room
+     *           and a list must count and sort only the folders its own rows know.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * knownFolders: number;
+     * ```
+     */
+    val knownFolders: Int,
     /** Address stems, by number. */
     val stems: Array<AddressStem>,
     /** Storage units, by number. */
@@ -357,6 +377,69 @@ internal class PackedRows(
         span.nameLength = leafLength(block, row, name)
     }
 
+    /** Whether [left] here has the same folder and leaf bytes as [right] of [other]. */
+    fun pathEquals(other: PackedRows, left: Int, right: Int): Boolean {
+        /** The block holding the left row. */
+        val leftBlock: PackedRowBlock = block(left)
+        /** The left row's element in its block. */
+        val leftRow: Int = left % ROWS_PER_BLOCK
+        /** The block holding the right row. */
+        val rightBlock: PackedRowBlock = other.block(right)
+        /** The right row's element in its block. */
+        val rightRow: Int = right % ROWS_PER_BLOCK
+        /** The left folder's text handle. */
+        val leftFolder: Int = folders[leftBlock.folder[leftRow]]
+        /** The right folder's text handle. */
+        val rightFolder: Int = other.folders[rightBlock.folder[rightRow]]
+        if (!sameStretch(
+                text.block(leftFolder), text.start(leftFolder), text.length(leftFolder),
+                other.text.block(rightFolder), other.text.start(rightFolder), other.text.length(rightFolder),
+            )
+        ) {
+            return false
+        }
+        /** The left name's text handle. */
+        val leftName: Int = leftBlock.name[leftRow]
+        /** The right name's text handle. */
+        val rightName: Int = rightBlock.name[rightRow]
+        return sameStretch(
+            text.block(leftName), text.start(leftName), leafLength(leftBlock, leftRow, leftName),
+            other.text.block(rightName), other.text.start(rightName), other.leafLength(rightBlock, rightRow, rightName),
+        )
+    }
+
+    /** Whether [left] here has the same address as [right] of [other], without making either address. */
+    fun addressEquals(other: PackedRows, left: Int, right: Int): Boolean {
+        /** How the left address is made. */
+        val leftForm: Byte = addressForm(left)
+        /** How the right address is made. */
+        val rightForm: Byte = other.addressForm(right)
+        if (leftForm == rightForm) {
+            return when (leftForm) {
+                ADDRESS_FROM_PATH -> stem(left) == other.stem(right) && pathEquals(other, left, right)
+                ADDRESS_FROM_NUMBER -> stem(left) == other.stem(right) &&
+                    addressValue(left) == other.addressValue(right)
+                ADDRESS_FROM_DOCUMENT_ID -> stem(left) == other.stem(right) && heldEquals(other, left, right)
+                ADDRESS_HELD_WHOLE -> heldEquals(other, left, right)
+                else -> false
+            }
+        }
+        // Two forms of address may still name one address; the rare mixed case is compared as text.
+        return uri(left) == other.uri(right)
+    }
+
+    /** Whether the text held in the address column of [left] equals the one of [right] of [other]. */
+    private fun heldEquals(other: PackedRows, left: Int, right: Int): Boolean {
+        /** The left text handle. */
+        val leftHandle: Int = addressValue(left)
+        /** The right text handle. */
+        val rightHandle: Int = other.addressValue(right)
+        return sameStretch(
+            text.block(leftHandle), text.start(leftHandle), text.length(leftHandle),
+            other.text.block(rightHandle), other.text.start(rightHandle), other.text.length(rightHandle),
+        )
+    }
+
     /** The path of the folder with [number], ending in its slash unless it is the root. */
     fun folder(number: Int): String = held(folders[number])
 
@@ -378,7 +461,7 @@ internal class PackedRows(
     fun folderNumber(place: Int): Int = block(place).folder[place % ROWS_PER_BLOCK]
 
     /** How many folders the rows have; their numbers count from 0. */
-    fun folderCount(): Int = folders.size
+    fun folderCount(): Int = knownFolders
 
     /** Orders two folders' paths, as bytes read as 0 to 255: negative, zero or positive. */
     fun compareFolders(left: Int, right: Int): Int {
@@ -454,6 +537,22 @@ internal class PackedRows(
         return firstLength - secondLength
     }
 
+    /** Whether two stretches of bytes have the same length and every byte equal. */
+    private fun sameStretch(
+        first: ByteArray, firstStart: Int, firstLength: Int,
+        second: ByteArray, secondStart: Int, secondLength: Int,
+    ): Boolean {
+        if (firstLength != secondLength) {
+            return false
+        }
+        for (at in 0 until firstLength) {
+            if (first[firstStart + at] != second[secondStart + at]) {
+                return false
+            }
+        }
+        return true
+    }
+
     /** The display path of [place]: its folder, which ends in a slash unless empty, then its last part. */
     fun path(place: Int): String {
         /** The block holding the row. */
@@ -511,6 +610,27 @@ internal class PackedRows(
         /** Where the own name begins: after the slash when there is one. */
         val from: Int = if (leaf == text.length(name)) start else start + leaf + 1
         return unpackText(text.block(name), from, start + text.length(name))
+    }
+
+    /** The provider's document id of [place], which the kept list stores in place of the whole address. */
+    fun documentId(place: Int): String {
+        /** The block holding the row. */
+        val block: PackedRowBlock = block(place)
+        /** The row in the block. */
+        val row: Int = place % ROWS_PER_BLOCK
+        // What:     `when` is TS's `switch` that gives a value.
+        // Why:      the id follows from the stored parts for every form but one held as a whole address.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (form) { case FROM_PATH: return stem.idPrefix + path; ... }
+        // ```
+        return when (addressForm(place)) {
+            ADDRESS_FROM_PATH -> stem(place).idPrefix + path(place)
+            ADDRESS_FROM_NUMBER -> stem(place).idPrefix + block.address[row]
+            ADDRESS_FROM_DOCUMENT_ID -> held(block.address[row])
+            else -> DocumentsContract.getDocumentId(Uri.parse(held(block.address[row])))
+        }
     }
 
     /** The address of [place], equal to the one it was added with. */

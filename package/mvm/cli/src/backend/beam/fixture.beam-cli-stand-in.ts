@@ -120,6 +120,19 @@ type StandInContainer = {
 };
 
 /**
+ What one ask for a container sandbox held, as mvm's handler reads it.
+ */
+type StandInContainerAsk = {
+  readonly cpu: number;
+  readonly image_id: string;
+  readonly memory_mib: number;
+  readonly name: string;
+  readonly start_seconds: number;
+  readonly tier: string;
+  readonly ttl_seconds: number;
+};
+
+/**
  What one `beam image build` was given.
  */
 type StandInImageBuild = {
@@ -161,9 +174,18 @@ type StandInWorld = {
    */
   readonly containerExecHeld?: boolean;
   /**
-   Text `beam container create` writes on standard error before exiting 1.
+   What Beam refuses every ask for a container sandbox with.
    */
   readonly containerCreateFails?: string;
+  /**
+   Capacity tiers without room for a container sandbox: the ask is taken, and the
+   sandbox never starts.
+   */
+  readonly containerTiersWithoutRoom?: readonly string[];
+  /**
+   What each ask for a container sandbox held, oldest first.
+   */
+  readonly containerAsks?: readonly StandInContainerAsk[];
   /**
    Words of a failed `beam image build`; absent for a build that succeeds.
    */
@@ -214,6 +236,10 @@ type StandInWorld = {
   readonly newHangs?: boolean;
   readonly rmFails?: boolean;
   readonly rmLeaves?: boolean;
+  /**
+   Whether `vm rm` waits until the case releases the stand-ins before it removes anything.
+   */
+  readonly rmHeld?: boolean;
   readonly execReply?: {
     readonly exit_code: number;
     readonly stdout: string;
@@ -223,7 +249,34 @@ type StandInWorld = {
    Guest command body (`sh -c` script) the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;
+  /**
+   Replies keyed by text contained in the guest command body, each with its own
+   exit status and streams, so setup and the caller's command can differ.
+   */
+  readonly execContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  /**
+   Text any `beam vm exec` writes on standard error before exiting 1, for a
+   CLI failure such as Beam refusing an answer larger than its gRPC message.
+   */
+  readonly execRefusal?: string;
   readonly execHeld?: boolean;
+  /**
+   Piece of a pulled file that comes back empty with status 0, and how many
+   reads of it do.
+   */
+  readonly pieceThatComesEmpty?: {
+    readonly piece: number;
+    readonly times: number;
+  };
+  /**
+   Length `stat` answers for every file, as read before the file grew.
+   */
+  readonly sizeReadBeforeTheFileGrew?: number;
   /**
    Text `beam vm template create` writes on standard error before exiting 1.
    */
@@ -467,6 +520,33 @@ async function gzipBuffer(input: Buffer,): Promise<Buffer> {
 
 
 /**
+ How often one piece of a guest file was asked for, the running call included.
+
+ @param blockWord - index of the piece as the command named it
+
+ @param guestPath - file the pieces belong to
+
+ @returns number of recorded calls for that piece
+ */
+async function pieceReadsSoFar({
+  blockWord,
+  guestPath,
+}: {
+  readonly blockWord: string;
+  readonly guestPath: string;
+},): Promise<number> {
+  return (await readFile(
+    callsPath,
+    'utf8',
+  ))
+    .split('\n',)
+    .filter(function asksForThePiece(line,) {
+      return line.endsWith(`${JSON.stringify(guestPath,)},${JSON.stringify(blockWord,)}]}`,);
+    },)
+    .length;
+}
+
+/**
  Records one invocation.
 
  @param args - arguments after the script path
@@ -695,6 +775,10 @@ function newWordsOf(args: readonly string[],): NewWords {
       }
       if (word === '--template') {
         template = args[index + 1] ?? '';
+        index += 2;
+        continue;
+      }
+      if (word === '--metadata') {
         index += 2;
         continue;
       }
@@ -996,6 +1080,8 @@ async function vmRemove({
       .write('Removing VM...\n✓ VM removed\n',);
     return;
   }
+  if (world.rmHeld === true)
+    await heldUntilReleased(stateDirectory,);
   /**
    Machines left after this remove.
    */
@@ -1069,6 +1155,30 @@ function execWordsOf(args: readonly string[],): {
 }
 
 /**
+ Whether a scenario scripted this setup phase's answer.
+
+ @param command - guest command words
+
+ @param world - scenario's world
+
+ @returns whether one scripted reply answers this setup phase
+ */
+function setupReplyScripted({
+  command,
+  world,
+}: {
+  readonly command: readonly string[];
+  readonly world: StandInWorld;
+},): boolean {
+  if (world.execContainsReplies === undefined)
+    return false;
+  return world.execContainsReplies
+    .some(function matchesSetup(entry,) {
+      return (command[2] ?? '').includes(entry.contains,);
+    },);
+}
+
+/**
  Runs the stand-in's `vm exec`.
 
  @param args - words after `vm exec`
@@ -1093,6 +1203,12 @@ async function vmExec({
    The world as it stood.
    */
   const world = await readWorld();
+  if (world.execRefusal !== undefined) {
+    process.stderr
+      .write(world.execRefusal,);
+    process.exitCode = 1;
+    return;
+  }
   /**
    The machine this command targets, when the world holds one under that name.
    */
@@ -1122,6 +1238,54 @@ async function vmExec({
    Whatever this command wrote on standard input.
    */
   const input = await readStdin();
+  if (world.execContainsReplies !== undefined) {
+    /**
+     Reply matching this command body, when one is scripted.
+     */
+    const entry = world.execContainsReplies
+      .find(function matches(reply,) {
+        return (command[2] ?? '').includes(reply.contains,);
+      },);
+    if (entry !== undefined) {
+      if (!asJson) {
+        process.stdout
+          .write(entry.stdout,);
+        process.stderr
+          .write(entry.stderr,);
+      }
+      process.exitCode = entry.exit_code;
+      if (asJson) {
+        answerJson({
+          status: entry.exit_code,
+          value: {
+            exit_code: entry.exit_code,
+            stderr: entry.stderr,
+            stdout: entry.stdout,
+          },
+        },);
+      }
+      return;
+    }
+  }
+  /**
+   Whether a scenario scripted this setup phase's answer.
+   */
+  const setupReplyAlreadyScripted = setupReplyScripted({
+    command,
+    world,
+  },);
+  if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',)) && (!setupReplyAlreadyScripted)) {
+    if (asJson)
+      answerJson({
+        status: 0,
+        value: {
+          exit_code: 0,
+          stderr: '',
+          stdout: '',
+        },
+      },);
+    return;
+  }
   if ((world.execFailsOn !== undefined) && (command[2] === world.execFailsOn)) {
     answerJson({
       status: 1,
@@ -1306,14 +1470,14 @@ async function vmExec({
       value: {
         exit_code: 0,
         stderr: '',
-        stdout: `${String(saved.length,)}\n`,
+        stdout: `${String(world.sizeReadBeforeTheFileGrew ?? saved.length,)}\n`,
       },
     },);
     return;
   }
   if ((command[0] === 'sh')
     && (command[1] === '-c')
-    && (command[2] === `dd if="$1" bs=${String(GUEST_PULL_CHUNK_BYTES,)} skip="$2" count=1 2>/dev/null | gzip -c | base64`)
+    && (command[2] === `dd if="$1" bs=${String(GUEST_PULL_CHUNK_BYTES,)} skip="$2" count=1 iflag=fullblock status=none | gzip -c | base64`)
     && (command[3] === 'sh')
     && ((typeof command[4]) === 'string')
     && ((typeof command[5]) === 'string')) {
@@ -1365,6 +1529,25 @@ async function vmExec({
       start,
       end,
     );
+    /**
+     Piece the case lets come back empty, as when `dd` failed inside its pipeline.
+     */
+    const emptyPiece = world.pieceThatComesEmpty;
+    if ((emptyPiece !== undefined) && (emptyPiece.piece === block)
+      && ((await pieceReadsSoFar({
+        blockWord,
+        guestPath,
+      },)) <= emptyPiece.times)) {
+      answerJson({
+        value: {
+          exit_code: 0,
+          stderr: `dd: error reading '${guestPath}': Input/output error\n`,
+          stdout: `${(await gzipBuffer(Buffer.alloc(0,),))
+            .toString('base64',)}\n`,
+        },
+      },);
+      return;
+    }
     answerJson({
       value: {
         exit_code: 0,
@@ -1449,85 +1632,6 @@ async function vmFork(args: readonly string[],): Promise<void> {
     },
   },);
   answerJson({ value: forked, },);
-}
-
-/**
- The container identifier and name flags one `container create` invocation carries.
- */
-type ContainerCreateWords = {
-  readonly name: string;
-};
-
-/**
- Reads the name flag of `container create`.
-
- @param args - words after `container create`
-
- @returns the parsed words
- */
-function containerCreateWordsOf(args: readonly string[],): ContainerCreateWords {
-  /**
-   Name flag value, empty when omitted.
-   */
-  const name = (function nameFromCreateArgs(): string {
-    /**
-     Name flag value, empty when omitted.
-     */
-    let found = '';
-    for (let index = 0; index < args.length; index += 1) {
-      if (args[index] === '--name') {
-        found = args[index + 1] ?? '';
-        index += 1;
-      }
-    }
-    return found;
-  })();
-  return { name, };
-}
-
-/**
- Runs the stand-in's `container create`.
-
- @param args - words after `container create`
- */
-async function containerCreate(args: readonly string[],): Promise<void> {
-  /**
-   Parsed flags.
-   */
-  const words = containerCreateWordsOf(args,);
-  /**
-   The world as it stood.
-   */
-  const world = await readWorld();
-  if (world.containerCreateFails !== undefined) {
-    process.stderr
-      .write(world.containerCreateFails,);
-    process.exitCode = 1;
-    return;
-  }
-  /**
-   Identifier of the sandbox this create makes.
-   */
-  const containerId = `container-${words.name}`;
-  /**
-   The record added to the world.
-   */
-  const container: StandInContainer = {
-    container_id: containerId,
-    name: words.name,
-    status: 'RUNNING',
-  };
-  await writeWorld({
-    ...world,
-    containers: {
-      ...world.containers,
-      [containerId]: container,
-    },
-  },);
-  answerJson({ value: {
-    container_id: containerId,
-    status: 'submitted',
-  }, },);
 }
 
 /**
@@ -1743,6 +1847,92 @@ async function imageBuildSource(args: readonly string[],): Promise<{
 }
 
 /**
+ File name of the handler mvm asks for a container sandbox through.
+ */
+const CONTAINER_HANDLER = 'mvm_beam_container.py';
+
+/**
+ Whether a parsed ask file holds the fields mvm's handler reads.
+
+ @param value - parsed JSON
+
+ @returns whether it is an ask for a container sandbox
+
+ @example
+ ```ts
+ isContainerAsk(JSON.parse(text));
+ ```
+ */
+function isContainerAsk(value: unknown,): value is StandInContainerAsk {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && ('name' in value)
+    && ('tier' in value)
+    && ('image_id' in value)
+    && ('ttl_seconds' in value);
+}
+
+/**
+ Stands in for the handler that makes a container sandbox when `image build`
+ imports it. The stand-in runs no Python: it reads the ask file the handler reads
+ and writes the answer file the handler writes, as real asks of 2026-12-25 did.
+ */
+async function containerThroughTheHandler(): Promise<void> {
+  /**
+   What the handler was asked to make.
+   */
+  const ask: unknown = JSON.parse(await readFile(
+    resolve('ask.json',),
+    'utf8',
+  ),);
+  if (!isContainerAsk(ask,))
+    throw new Error('the ask file holds no ask for a container sandbox',);
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  /**
+   Identifier of the sandbox this ask makes.
+   */
+  const containerId = `container-${ask.name}`;
+  /**
+   What the ask is refused with, or undefined.
+   */
+  const refusal = world.containerCreateFails
+    ?? ((world.containerTiersWithoutRoom ?? []).includes(ask.tier,)
+      ? 'no_spare_capacity: the container did not start in time'
+      : undefined);
+  await writeWorld({
+    ...world,
+    containerAsks: [
+      ...world.containerAsks ?? [],
+      ask,
+    ],
+    ...((refusal === undefined)
+      ? {
+        containers: {
+          ...world.containers,
+          [containerId]: {
+            container_id: containerId,
+            name: ask.name,
+            status: 'RUNNING',
+          },
+        },
+      }
+      : {}),
+  },);
+  await writeFile(
+    resolve('answer.json',),
+    JSON.stringify((refusal === undefined) ? { container_id: containerId, } : { error: refusal, },),
+  );
+  answerJson({ value: {
+    error: '',
+    image_id: 'image-standin-default',
+    success: true,
+  }, },);
+}
+
+/**
  Runs the stand-in's `image build`. The answer's fields are those the installed
  `beam-client` 0.2.245 prints at `beta9/cli/image.py:43-46`, and a failure's
  title is `image.py:42`; the values are the stand-in's own unless said
@@ -1752,6 +1942,10 @@ async function imageBuildSource(args: readonly string[],): Promise<{
  @param args - words after `image build`
  */
 async function imageBuild(args: readonly string[],): Promise<void> {
+  if ((args[0] ?? '').startsWith(`${CONTAINER_HANDLER}:`,)) {
+    await containerThroughTheHandler();
+    return;
+  }
   /**
    What the command was asked to build.
    */
@@ -1858,10 +2052,7 @@ if ((containerAt !== (-1)) && ((at === (-1)) || (containerAt < at))) {
    The world the case wrote.
    */
   const world = await readWorld();
-  if (subcommand === 'create') {
-    await containerCreate(rest,);
-  }
-  else if (subcommand === 'exec') {
+  if (subcommand === 'exec') {
     await containerExec(rest,);
   }
   else if (subcommand === 'list') {

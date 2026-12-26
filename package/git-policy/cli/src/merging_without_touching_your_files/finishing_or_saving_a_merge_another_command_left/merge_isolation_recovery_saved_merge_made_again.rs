@@ -1,22 +1,13 @@
 //! What:
-//!  The merge a wrapper saved beside another merge that was open,
-//!  made again on the head that merge concluded at:
+//!  A parked merge made again on the head the branch now names:
 //!  the merge worked out apart from the checkout,
 //!  the commit of that second merge,
 //!  and the install of its paths once nothing of the person's stands in the way.
 //! Why:
-//!  The owner decided on 2026-12-04 what becomes of such a save,
-//!  once the open merge is concluded,
-//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "After the open merge is concluded,
-//!  the next git command merges the typed branch again"):
-//!  the next git command works out,
-//!  apart from the checkout,
-//!  whether the branch that was typed merges cleanly into the branch as it now stands,
-//!  and lands that merge when it does,
-//!  leaving the first saved commit unreferenced.
-//!  Every ending it cannot reach is the one the tool already has:
-//!  the saved commit stays on its side ref and is named there.
+//!  A parked merge lands once the typed branch merges cleanly
+//!  (`doc/decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md`).
+//!  A merge saved for a later command whose target moved is made again before recovery,
+//!  with the checks of a first merge (`saved_merges_made_again_on_a_moved_target.rs`).
 //!  This is a file of its own so the decision that meets a moved branch stays inside the code-line limit.
 //!
 //! In TS you'd write (pseudocode):
@@ -47,7 +38,6 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::{
     saved_merge_waits_for_the_index_lock,
     the_parked_merge_landed,
-    the_saved_merge_made_again,
 };
 /// Where recovery runs Git.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
@@ -123,16 +113,12 @@ struct SavedCommit {
 }
 
 /// What:
-///  Make the merge a record saved beside an open merge again on the head the branch now names,
+///  Make a parked merge again on the head the branch now names,
 ///  and say what that came to,
 ///  or nothing when this record is not one that can be done for
 ///  and the ending the tool already has stands.
 /// Why:
-///   The owner's answer of 2026-12-04 gives this state its own ending,
-///  and every state it does not cover keeps the ending a saved merge whose branch moved already has:
-///  the record goes,
-///  the side ref keeps the commit,
-///  and the line names that ref.
+///   Every state it does not cover keeps the record parked.
 ///  The merge is computed from objects alone,
 ///  and its paths are judged before any byte of the checkout changes,
 ///  so a conflict,
@@ -150,7 +136,6 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     intent: &MergeIntent,
     head: &str,
     out: &mut W,
-    parked: bool,
 ) -> Result<Option<MergeRecoveryAction>, MergeRefusal> {
     // What: `let Some(typed) = ... else` binds the value inside an `Option` and leaves the whole function with
     //       `no_ending` when there is none; it is TS's `if (!record.typedRef) return undefined;` with the value bound.
@@ -175,7 +160,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         return no_ending(Ok(None));
     }
     // What: the commit the typed ref names now, or nothing when it names none any more.
-    // Why:  the owner's answer merges whatever that name points at by then, so the name is resolved again here.
+    // Why:  a parked merge lands what that name points at by then, so the name is resolved again here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -203,21 +188,6 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     if already_in_the_branch {
         return no_ending(Ok(None));
     }
-    // What: whether the branch could be fast-forwarded to the typed branch.
-    // Why:  a fast-forward is not the merge commit that was saved, and a saved commit exists because one was asked for.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (await isAncestor(place, root, head, tip)) return noEnding(undefined);
-    // ```
-    let could_fast_forward: bool = match is_ancestor_awaiting(place, root, head, tip.as_str()).await
-    {
-        Ok(found) => found,
-        Err(_unread) => return no_ending(Ok(None)),
-    };
-    if could_fast_forward && !parked {
-        return no_ending(Ok(None));
-    }
     // What: the saved merge's own commit, read for its message and its signature.
     // Why:  an unreadable commit is no merge this command can make again.
     //
@@ -240,14 +210,13 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         return no_ending(Ok(None));
     }
     // What: the tree a merge of the typed branch into the branch makes, or nothing when it would conflict.
-    // Why:  this is the question the owner's answer asks before anything is written, and it is asked of objects alone.
+    // Why:  this question is answered before anything is written, and it is asked of objects alone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const tree = await theMergeTree(place, root, head, tip); if (tree === undefined) return noEnding(undefined);
     // ```
-    let Some(tree) =
-        the_merge_tree_made_again_awaiting(place, root, head, tip.as_str(), parked).await
+    let Some(tree) = the_merge_tree_made_again_awaiting(place, root, head, tip.as_str()).await
     else {
         return no_ending(Ok(None));
     };
@@ -265,6 +234,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
         ..intent.clone()
     };
@@ -354,6 +324,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
         ..intent.clone()
     };
@@ -423,23 +394,13 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```
     let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
     let target_ref: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
-    let line: String = if parked {
-        the_parked_merge_landed(
-            side_ref,
-            typed,
-            target_ref,
-            intent.new_oid.as_str(),
-            remerged.as_str(),
-        )
-    } else {
-        the_saved_merge_made_again(
-            side_ref,
-            typed,
-            target_ref,
-            intent.new_oid.as_str(),
-            remerged.as_str(),
-        )
-    };
+    let line: String = the_parked_merge_landed(
+        side_ref,
+        typed,
+        target_ref,
+        intent.new_oid.as_str(),
+        remerged.as_str(),
+    );
     let _noted = out.write_all(line.as_bytes());
     for sentence in &warnings {
         let _warned = writeln!(out, "monochromatic-git-policy-cli: warning: {sentence}");

@@ -90,6 +90,24 @@ interface AudioEngine {
      */
     fun load(uri: String, play: Boolean, savedSessionGain: Float? = null)
 
+    /**
+     * Tells the engine which track follows the playing one, so its file is read into memory once the
+     * playing file is whole; null when nothing follows. The default ignores it.
+     *
+     * @param uri address of the track that can come next, or null when none does
+     */
+    fun prepareNext(uri: String?) {
+    }
+
+    /**
+     * The volume at [folder] is leaving:
+     * the engine lets an unfinished next track of it go and opens none there until it is back.
+     *
+     * @param folder mount folder of the volume that leaves
+     */
+    fun volumeLeaving(folder: String) {
+    }
+
     // What:     `fun knownGain(uri: String): Float? = null` declares a read-only method returning the gain the engine
     //           knows for [uri], or null when it knows none.
     // Why:      The saved session stores the selected track's known gain; an engine that knows none (the default, and
@@ -176,8 +194,9 @@ interface AudioEngine {
     //           engine both use 32-bit floating-point gain values at the output boundary; matching that
     //           type avoids a narrowing conversion at the boundary. It is not `Int` because the gain is a
     //           fraction in `0.0..1.0`.
-    // Why:      We need this so the caller can set the output loudness as a linear gain between `0.0`
-    //           (silent) and `1.0` (full), e.g. to honor a volume slider or duck during a notification.
+    // Why:      We need this so the engine can be set to a linear gain between `0.0` (silent) and
+    //           `1.0` (full); the duck rule lowers it while another app speaks, and on-device tests
+    //           silence it.
     // Gotcha:   The value is a LINEAR gain in `0.0..1.0`, not decibels and not a 0..100 percentage.
     //           Passing `100` here would be wildly out of range, not "100%".
     //
@@ -187,8 +206,7 @@ interface AudioEngine {
     // setVolume(volume: number): void;
     // ```
     /**
-     * Defines set volume behavior for this music-player component; the TypeScript-oriented notes above explain
-     * its call shape and effects.
+     * Sets the engine's linear output gain, in `0.0..1.0`; the duck rule is its production caller.
      */
     fun setVolume(volume: Float)
 
@@ -510,4 +528,6 @@ internal class PendingLoad(
     val tableGain: Float? = null,
     /** Gain resolved while the file opened, or null while no answer has arrived. */
     var gainWhileOpening: Float? = null,
+    /** Token the load's track is known by, so bytes held ahead for it become the playing ones. */
+    val token: Long = 0L,
 )

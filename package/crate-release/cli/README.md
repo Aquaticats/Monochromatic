@@ -23,9 +23,12 @@ that holds the invented crate `example-tool` and a local bare `origin` remote,
 with an invented registry file beside the bundled package in the invented home's `node_modules`.
 A labelled stand-in `gh` answers the workflow,
 run,
+branch,
 manifest and release requests,
-and a labelled stand-in `curl` answers the crates.io request,
-both with sample data;
+a labelled stand-in `curl` answers the crates.io requests,
+with "no such version" until the publish run was read,
+and a labelled stand-in `cargo` answers the yank,
+all with sample data;
 a line that starts with `gh (stand-in):` is the `gh` stand-in saying it answered.
 Before the first prompt,
 each scenario's shell start-up commits the sample crate and pushes it to the bare remote;
@@ -40,26 +43,28 @@ and follow it with `crate-release-await` until it is published:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-still-light.svg">
-<img src="asset/readme/release-from-preview-to-published-animated-light.svg" width="1024" height="464" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives and PUBLISHED example-tool-v0.2.1.">
+<img src="asset/readme/release-from-preview-to-published-animated-light.svg" width="1024" height="464" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
 </picture>
 </a>
 
-Each dispatch command prints every `git` and `gh` call before running it,
+Each dispatch command prints the `git` calls and the call that starts the workflow,
+names the commit it releases and each branch it makes at that commit,
 and its closing line names the address of the run it started,
 which is what `crate-release-await` takes as `<run>`.
-The dry run passes the workflow's `dry-run` input,
-so that run bumps,
-checks and dry-runs the publish and commits locally,
-pushing nothing and starting no publish;
+The dry run passes the workflow's `dry-run` input
+and makes the two trial branches,
+so that run publishes nothing and changes nothing on `main`;
 the second dispatch starts the real release,
-whose workflow pushes the bump and starts the publish run.
+whose workflow puts the bump on `release/example-tool-0.2.1` and starts the publish run on it.
 `crate-release-await` follows that publish run to its end and prints what the release produced:
 the commit the publish run was built from,
 the time crates.io created the version,
 the assets of the release tag `example-tool-v0.2.1`,
+the yank of the older version ("Older versions are yanked"),
 and `PUBLISHED example-tool-v0.2.1` when every check passed.
 It exits 0 only when both runs concluded with success,
-crates.io holds the version and the release holds the expected archives.
+crates.io holds the version,
+the release holds the expected archives and the older version is yanked.
 The run outcomes,
 the crates.io time and the archive names on screen are the stand-ins' sample answers.
 
@@ -67,7 +72,7 @@ Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 While the local default branch holds a commit that `origin` lacks,
-the dispatch refuses before it calls `gh`:
+a dispatch without `--commit` refuses before it calls `gh`:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/refuse-unpushed-commits.cast">
 <picture>
@@ -117,87 +122,122 @@ so a release never publishes old source under the new version.
 
 ## How a release runs
 
-1.  The person runs the crate's `release` Pants target with `<from> <to> <note>`.
+A release publishes one commit:
+the one the dispatch names,
+or the head of origin's default branch at the moment of the dispatch.
+What `main` holds afterwards changes nothing about it,
+so nobody holds back a commit or a merge while a release runs.
+
+1.  The person,
+    or a program that tested a commit,
+    runs the crate's `release` Pants target with `[--commit <sha>] <from> <to> <note>`.
     It runs the dispatch command,
-    which starts `.github/workflows/crate-release.yml` with `gh workflow run` and prints the run URL.
-2.  The `release` job of the workflow checks out `main`,
-    installs Node,
-    pnpm and the Rust toolchain from the repository's tool setup,
-    and runs the release command with `--host runner`.
-    The job fails at once,
+    which checks what can be checked from this machine,
+    makes the branch `release/<crate>-<to>` at the commit with the person's own GitHub token,
+    starts `.github/workflows/crate-release.yml` with the commit,
+    and prints the run URL
+    ("Dispatch command").
+2.  The `release` job first runs `bin/prepare-release.ts` from the ref the workflow was dispatched on:
+    the commit is on that branch,
+    it carries the release steps of that branch's generation,
+    the version is not released already,
+    GitHub lets the job make a reference at the commit where the crate gets a release tag
+    ([why](../../../doc/troubleshooting/github-refuses-a-job-token-a-branch-at-an-older-commit-with-other-workflow-files.md)),
+    and the release branch starts at the commit.
+    Then it checks out the commit,
+    and runs the release command with `--host runner`,
+    which fails,
     naming the manifest,
     when the crate does not hold `<from>`.
-3.  The job appends the bump to `main` with the push command,
-    through the GraphQL API,
+3.  The push command puts the bump on the release branch through the GraphQL API,
     so GitHub signs the commit:
     `main` requires signed commits,
+    which it gets this one from by a merge,
     and a runner has no signing key.
-    `main` moves every few minutes and a release takes long,
-    so the commit is usually refused once for a moved `main`.
-    The push command then compares the new head with the checkout over every path the release depends on,
-    and sends the same commit again on the new head when none changed
-    (see "Push command").
-4.  The `publish` job dispatches `.github/workflows/cargo-publish.yml` on `main` for the crate with its `dry-run` input off,
-    and passes the object name of the release commit the push created as the `release-commit` input.
+    Only this release writes to the branch,
+    so a refusal for a moved branch means something else wrote there,
+    and nothing is sent again.
+4.  The `publish` job dispatches `.github/workflows/cargo-publish.yml` on the release branch
+    with the object name of the bump as `release-commit`.
     A push made with the repository's `GITHUB_TOKEN` starts no workflow
     ([GitHub documents][token-trigger-rule] that events triggered by the `GITHUB_TOKEN` create no workflow run,
     except `workflow_dispatch` and `repository_dispatch`),
-    so the dispatch is what starts the publish,
-    and the push of the bump runs no other workflow either.
-    `cargo-publish.yml` publishes the crate named by a dispatch whatever changed,
-    reading the version from the commit the dispatch runs on,
-    which is `main` after the bump.
-    Its `detect` job first compares that commit with the `release-commit` input over every path the release depends on:
-    the files the release commit changed,
-    the crate and lock directories,
-    the path dependency closure `cargo metadata` reports,
-    and each workspace root's manifest and lockfile.
-    When none changed,
-    a commit that landed on `main` in between is harmless and the publish runs on;
-    when one changed,
-    the job fails and no publish,
-    build or release job runs,
-    so what becomes the published crate is what the release checked.
-    A dispatch without the `release-commit` input skips the comparison,
-    which is how a publish is started again by hand after a failed run.
-5.  The person runs the crate's `release:wait` task with the run URL and the version.
+    so the dispatch is what starts the publish.
+    crates.io does not look at the branch:
+    its trusted publishing compares the repository,
+    its owner's ID,
+    the workflow's file name and the environment
+    (`src/controllers/trustpub/tokens/exchange/mod.rs` of `rust-lang/crates.io`,
+    read 2026-12-24).
+5.  The `detect` job of that run refuses it unless it is the named commit plus the bump and nothing else:
+    `release-commit` is the run's commit,
+    the branch is the one of the crate and the version the commit holds,
+    the commit has one parent,
+    that parent is on `main`,
+    the commit changes only the files a bump writes,
+    and the branch still points to it.
+    No job builds or publishes when it refuses.
+6.  When every job passed,
+    and the version is on crates.io where it goes there and tagged where the crate has a GitHub release,
+    the `merge-release` job merges the bump into `main` and deletes the release branch
+    ("The merge into the default branch").
+    A version that goes to neither,
+    such as an alpha of a library whose entry names no GitHub release,
+    gets no publish job:
+    the bump on `main` is its release,
+    and the job merges it once the run's other jobs passed.
+7.  The person runs the crate's `release:wait` task with the run URL and the version.
     It follows the release run to its end,
-    finds the publish run that it started
-    (the earliest run built from a commit that holds the released version),
+    finds the publish run on the release branch,
     follows that one to its end too,
     and checks crates.io and the GitHub release.
     For a version that never goes to crates.io (see "Labels and crates.io") it leaves crates.io out and says so.
-    For a library crate,
-    which publishes no GitHub release,
+    For a crate whose registry entry names no GitHub release
     it leaves the release assets out too and says so;
     such a release passes on the publish run and the crates.io line,
     or on the publish run alone when the version never goes to crates.io.
 
 A crate release's tag names the commit the `cargo-publish.yml` run was dispatched on,
 `github.sha`,
-not necessarily the release commit the push created.
+which is the bump on the release branch.
 Every job of that run checks out that commit without another `ref`,
 so the archives it builds,
 the `.crate` it publishes when the version goes to crates.io,
 and their provenance attestations all come from that commit,
 and following the tag reaches exactly the source they were built from.
-When `main` moved harmlessly between the bump and the dispatch,
-the tag names the later commit;
-`cargo-publish.yml` refuses the run when a path the release depends on differs between the release commit and that one.
+An attestation also records the run's reference,
+`refs/heads/release/<crate>-<version>`.
+No consumer in this repository asks for `refs/heads/main`:
+`gh attestation verify --repo <owner/name>`,
+which the READMEs and the runbooks give,
+compares the signer's repository and owner,
+and compares the reference only when `--source-ref` is passed
+(`pkg/cmd/attestation/verify/policy.go` of `cli/cli` 2.108.0,
+read 2026-12-24).
+Measured on 2026-12-25 on an archive of `monochromatic-git-policy-cli` 0.6.1-alpha.143,
+which run [51730315635][alpha-143-run] published from a release branch:
+that command passed,
+and with `--source-ref refs/heads/main` it refused the archive.
+The bump stays reachable after the branch is gone,
+through the merge on `main` and through the tag.
 
 A release therefore runs two workflows,
 and both matter to whoever waits for it:
 
 - `.github/workflows/crate-release.yml`,
   the run `release` dispatches.
-  Its `release` job bumps the version,
+  Its `release` job checks the commit,
+  bumps the version,
   checks the crate,
-  dry-runs the publish and pushes the bump to `main`;
+  dry-runs the publish and puts the bump on the release branch;
   its `publish` job dispatches the second workflow and does no publishing itself.
 - `.github/workflows/cargo-publish.yml`,
   the run the `publish` job dispatches.
   It publishes the crate to crates.io,
-  builds the archives and creates the GitHub release,
+  builds the archives
+  (of a program's binaries,
+  or a library's source package)
+  and creates the GitHub release,
   so the archives a released version ships come from this run,
   never from the release run.
   Its one `detect` job decides every crate of the registry and lists the jobs of the run,
@@ -242,34 +282,137 @@ in both workflows,
 because it is never published to crates.io
 ("What an alpha release leaves out").
 
-A release that fails before the push leaves `main` as it was.
-A push that finds a path the release depends on changed on `main` pushes nothing,
-names the paths,
-and fails the run:
-dispatch the release again.
-A release that fails after the push,
-or a publish that fails,
-leaves the bump on `main`.
-When the publish run never uploaded the crate,
-start it again with `gh workflow run cargo-publish.yml --ref main -f crate=<crate> -f dry-run=false`.
-Once the upload succeeded,
-re-run the failed jobs of that publish run with `gh run rerun <run id> --failed` instead:
-the `forbidden-strings` block of `cargo-publish.yml` has no skip for a version that is already on crates.io,
-so a fresh dispatch for it fails at `cargo publish`,
-unlike the blocks of the other crates.
-The release command refuses to bump a crate that already holds `<to>`
-when it runs with `--host runner`,
-so dispatching the release again cannot repeat it.
+### The merge into the default branch
 
-Add `--dry-run` to the dispatch to run everything except the push and the publish.
-A dry run is the way to prove a new runner setup before a real release,
-and it is followed with `gh run watch <run URL>`,
-because no publish run follows it.
-A dry run waits in a concurrency group named for its crate,
-so dry runs of different crates run at once.
-A real release waits in the one `crate-release` group,
-so two never bump `main` together.
+The `merge-release` job of the publish run merges the bump into `main` in its checkout with `git merge-tree`,
+and makes the result on GitHub through the git data API:
+`POST git/trees` with the changed files,
+`POST git/commits` with the head of `main` and the bump as parents,
+and `PATCH git/refs/heads/main` without force.
+GitHub signs the commit it makes with the token of the job,
+which `main`'s required signatures ask for,
+and a change made with that token starts no workflow.
+When `main` moved between the read and the update,
+the job makes the merge again on the new head,
+a bounded number of times.
+GitHub's own merge of a branch (`POST /repos/{owner}/{repo}/merges`) is not used,
+because it refuses the job's token a branch that starts at a much older commit
+([record](../../../doc/troubleshooting/github-refuses-a-job-token-a-branch-at-an-older-commit-with-other-workflow-files.md)).
+
+The job merges nothing when a job of the run failed or was cancelled,
+or when the version is not out,
+or when the release tag points at another commit than the bump the run published,
+and keeps the release branch.
+The bump can conflict with what `main` gained since the named commit,
+and only in version lines and lock files,
+for example when two releases edited adjacent pins of one manifest.
+A dependent that `main` gained meanwhile conflicts with nothing and still pins the version the release left,
+which Cargo cannot resolve beside the new one.
+So the job reads every manifest of the merged tree,
+fixtures aside,
+and refuses the merge while one requires another exact version of the crate through a path.
+Either way the version is published,
+`main` does not hold its bump,
+and the job fails naming the manifests and the commands:
+
+1.  `git fetch origin`,
+    then on `main` `git merge origin/release/<crate>-<version>`;
+2.  in each conflicted file keep the newer version,
+    set each requirement the job named to `=<version>`,
+    then run `cargo update --workspace` beside each `Cargo.lock` that names the crate;
+3.  commit,
+    push,
+    and delete the release branch.
+
+A dependency written under another name (`package = "<crate>"`) is not read,
+as the release command does not move such a pin either.
+
+While `main` does not hold the bump:
+
+- the next release of the crate runs as always,
+  because it names its own commit;
+  its dispatch and its release job warn of the unmerged branch;
+- a second release of the same version is refused,
+  because crates.io lists it or its tag exists;
+- a push that carries the merge publishes nothing of the version,
+  because it is released already.
+
+A push that carries the merge while the version is not released,
+a branch merged by hand before its publish ended,
+fails that crate:
+the release branch still holds the version,
+and publishing `main`'s tree under it would publish source nobody named.
+A version that goes neither to crates.io nor to a GitHub release is published nowhere,
+so a push that carries it is not held to that.
+
+### When a release fails
+
+- Before the bump is on the release branch,
+  nothing changed but the branch at the named commit.
+  The next release of the version makes it anew.
+- The release job refuses a commit at which GitHub would refuse its token the release tag,
+  which happens for a commit whose files under `.github/workflows` are much older than those of `main`.
+  Nothing is published;
+  name a newer commit.
+- A publish run that failed leaves `main` as it was.
+  Run its failed jobs again with `gh run rerun <run id> --failed`,
+  or start a new run of it with
+  `gh workflow run cargo-publish.yml --ref release/<crate>-<version> -f crate=<crate> -f dry-run=false -f release-commit=<bump>`,
+  where `<bump>` is the commit the release run logged as `PUSHED <commit>`.
+  Either way the run publishes only its own commit,
+  under the checks of the next item.
+- One version is never published from two commits.
+  Right before an upload to crates.io and before a GitHub release is made,
+  a run from a release branch refuses unless the branch still points at its commit,
+  so a rerun of an old run,
+  after the version was dispatched again,
+  uploads and releases nothing.
+  A run that finds its version on crates.io already passes over it only when the published `.crate` records its own commit
+  in `.cargo_vcs_info.json`;
+  otherwise it fails,
+  and the version is taken:
+  release a new one.
+- A failure that needs other source:
+  fix it on `main` and release the same version again from the new commit.
+  The dispatch makes the release branch anew,
+  and says which commit it held.
+  It refuses when the version is on crates.io or tagged,
+  and while a publish run on the branch has not ended.
+
+### Dry runs
+
+`--dry-run` does everything a release does except publish,
+tag and change `main`,
+and leaves nothing behind when it passes.
+The bump goes to `release/dry-run-<crate>-<to>`,
+which nothing publishes from,
+and the publish run on it is a rehearsal:
+it tests,
+packages and builds every target of the crate,
+uploads and attests nothing,
+merges the bump into a throwaway branch `release/dry-run-target-<crate>-<to>`,
+and deletes both branches.
+A rehearsal that fails keeps the trial branch for its failed jobs to be run again;
+the next dry run of the version makes it anew.
+`--ref <branch>` starts the workflows of that branch,
+to prove changed release steps before they are merged.
+
+Releases of different crates run at once,
+real and rehearsed.
+Two releases of one crate wait for each other,
+because they would move the same branch.
 Both keep every waiting dispatch in the queue instead of letting an arriving one replace a pending run.
+Dispatching one version twice does not publish it twice,
+but the later dispatch moves the release branch while no publish run on it is unfinished,
+also while the first release run is still under way:
+the first run then stops at its push,
+or its publish run refuses itself,
+and the later release goes on.
+
+A release publish saves no build cache:
+the publish action saves one only on `main`
+([cache rules](../../../doc/decision/ci-caching.md)),
+so release runs restore what a push-triggered publish saved.
 
 ### A crate's tests come before its upload and release
 
@@ -485,22 +628,17 @@ A release of an alpha runs
   The crate's own `Cargo.lock` is still refreshed there,
   with `cargo update --workspace` in the crate directory,
   because the bump moves the crate's own version in it
-  and two `--locked` cargo calls refuse a lockfile the bump left stale:
-  the push command's `cargo metadata --locked`,
-  which fails with "cannot update the lock file ... because --locked was passed",
-  and `cargo-publish.yml`'s `cargo build --release --locked`;
+  and `cargo-publish.yml`'s `cargo build --release --locked` refuses a lockfile the bump left stale,
+  with "cannot update the lock file ... because --locked was passed";
   a release that checks the crate gets that refresh for free,
   because `cargo check` rewrites the lockfile.
   What an alpha gets instead of the check depends on the crate:
   a crate that ships a binary is compiled by `cargo-publish.yml` on both Linux targets from the same commit,
-  so its compile evidence follows the push,
-  while a library crate,
-  which has no binary job and no GitHub release,
-  is not compiled again at all before its bump reaches `main`,
-  and the next release's check is its first compile
-  (nine of the seventeen registered crates publish GitHub release archives;
-  the other eight are libraries).
-  A crate that does not compile therefore leaves its bump on `main` with no release,
+  so its compile evidence comes in the publish run,
+  while a library is not compiled again at all before its bump reaches `main`,
+  also when its source package goes to a GitHub release,
+  and the next release's check is its first compile.
+  A crate with a binary that does not compile therefore fails its publish run and its bump is not merged,
   and the fix lands in the next alpha,
   which is what "fixes in alpha.11" asks for.
 - no `cargo publish --dry-run`,
@@ -548,15 +686,18 @@ pants --no-pantsd run //package/forbidden-strings/cli:release.wait -- <run URL o
 The git-policy wrapper has the same two tasks under the names `native:release` and `native:release:wait`.
 `pants --no-pantsd run //package/crate-release/cli:release -- --crate <name> ...` does the same for any crate in the registry.
 
-Release crates one after the other when one depends on the other,
-directly or through a lockfile one of them refreshes.
-Each release commits its version bump to `main`,
-and that commit changes a path the other release watches,
-so the run that pushes second stops with `PUSH REFUSED`
-and names the paths (section "A branch that moves during the release").
-Start the next release when the release run of the one before has ended;
-the bump of a crate also raises the pins of the crates in this repository that depend on it.
-Crates that share no path can be released side by side.
+`--commit <sha>` names the commit to release,
+such as one a gate tested:
+
+```bash
+# releases that commit, whatever main holds by now
+pants --no-pantsd run //package/forbidden-strings/cli:release -- --commit <sha> 0.6.0 0.6.1 "what changed"
+```
+
+A crate that is to build on the new version of another waits for that release's merge:
+the bump raises the pins of the crates in this repository that depend on it,
+so the commit released has to hold it.
+Releases that share no crate need not wait for one another.
 
 ## The registry
 
@@ -598,8 +739,11 @@ The publish workflow reads these fields,
 all optional:
 
 - `githubRelease`:
-  the GitHub release with binary archives.
-  A library has none.
+  the GitHub release,
+  with the archives of a program's binaries (`builds`),
+  with the crate's source package (`sourcePackage`),
+  or with both.
+  A crate without the field has no GitHub release.
 - `systemPackages`:
   the Debian packages that compiling the crate needs on a Linux runner.
 - `publishCache`:
@@ -612,13 +756,65 @@ all optional:
 - `heldWhenADependencyStateFails`:
   whether the crate is neither published nor released in a run that could not compute the state of a crate it builds on.
 
-`githubRelease.builds` is required inside `githubRelease` and maps each Rust target to the runner that builds it,
+The wait commands read `keepsOlderVersions`,
+optional:
+whether the crate's older versions stay on offer on crates.io once a newer one is out
+("Older versions are yanked").
+
+`githubRelease.builds` is required inside `githubRelease` unless `sourcePackage` is true,
+and maps each Rust target to the runner that builds it,
 in the order the matrix lists them.
 The other fields of `githubRelease` default to what a new tool wants;
 `src/crate-publish-settings.ts` documents each.
 
 Only `crateDir` and `scope` are required.
 Unknown fields are refused.
+
+### A library's GitHub release
+
+`"githubRelease": { "sourcePackage": true }` gives a library a tag and a release page for each version,
+alphas included,
+so that a project outside this repository can name one
+(the owner on 2026-12-25,
+["Teach the pipeline"](../../../doc/decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md#libraries-get-github-releases-too)).
+The release holds `<crate>-<version>.crate`,
+which is what `cargo package` makes of the crate,
+and the checksums file.
+The package's provenance is attested like that of every archive.
+
+A project takes it by unpacking it and naming the folder:
+
+```bash
+# in the project that wants the library
+gh release download <crate>-v<version> --repo Aquaticats/Monochromatic --pattern '*.crate'
+mkdir --parents vendor
+tar --extract --gzip --file <crate>-<version>.crate --directory vendor
+```
+
+```toml
+# Cargo.toml of that project
+[dependencies]
+<crate> = { path = "vendor/<crate>-<version>" }
+```
+
+Naming the tag as a git dependency works too,
+but cargo then downloads this whole repository,
+which is about a gigabyte.
+
+- The package holds no `Cargo.lock`,
+  and cargo does not compile it when it packs it.
+  To write a lock file cargo looks up every dependency on crates.io,
+  and an alpha of another library here is not there
+  (tried on 2026-12-25 with `monochromatic-file-enforcer`:
+  "no matching package named `monochromatic-desktop-notification` found").
+  So it is not byte for byte the `.crate` that crates.io holds of a version that goes there too.
+- A library that builds on another library of this repository asks for it by version in its package.
+  A project that takes such a one names the other's folder as well,
+  under `[patch.crates-io]` of its `Cargo.toml`.
+- `monochromatic-desktop-notification` has such a release.
+  Every other library gets one with the same line in its entry.
+  Until it has one,
+  its folder can be packed by hand with `cargo package --no-verify --exclude-lockfile`.
 
 Every crate this repository publishes is registered:
 the libraries `monochromatic-jsonc-edit`,
@@ -627,6 +823,9 @@ the libraries `monochromatic-jsonc-edit`,
 `monochromatic-xml-edit`,
 `monochromatic-catalog-specifier`,
 `monochromatic-file-enforcer`,
+`monochromatic-desktop-notification`
+(never on crates.io,
+so alphas only),
 `forbidden-regex` and `monochromatic-zfs-request-to-openzfs-kernel-device`
 (an alpha so far,
 so it reaches no registry),
@@ -641,13 +840,13 @@ so its archives are on GitHub and no registry has it),
 `monochromatic-file-enforcer-cli`,
 `monochromatic-cargo-shadow`,
 `monochromatic-git-policy-cli` and `monochromatic-chromapm`.
-A library has no GitHub release,
-so the waits check no release assets for a library:
-`checkBins` is empty for it and non-empty for every crate whose entry has a `githubRelease`,
+`checkBins` is empty for a library and non-empty for every crate whose release has `builds`,
 which a unit test in `release-workflow.unit.test.ts` holds.
-The report says `release <tag>: none, a library crate has no GitHub release`,
-and the result rests on the publish run and the crates.io line;
-an alpha library release passes when its publish run succeeded.
+The waits expect the source package of a library whose entry names a GitHub release.
+For a crate whose entry names none they check no release assets:
+the report says `release <tag>: none, the registry names no GitHub release for the crate`,
+and the result rests on the publish run and the crates.io line,
+so an alpha of such a library passes when its publish run succeeded.
 The release job installs the Wayland build libraries only when the crate is `monochromatic-nested-wayland-session`,
 which links them.
 A pin and a lock directory are found by scanning every tracked `Cargo.toml` and `Cargo.lock` for the crate
@@ -665,7 +864,9 @@ copy the `monochromatic-cargo-shadow` entry and change `crateDir`,
 `scope`,
 `checkBins` (every binary its `Cargo.toml` declares) and `githubRelease.platforms` (a sentence of the release notes).
 For a library,
-copy the `monochromatic-xml-edit` entry.
+copy the `monochromatic-xml-edit` entry,
+and add `"githubRelease": { "sourcePackage": true }` when its versions shall have a release page
+("A library's GitHub release").
 
 Then run `node package/crate-release/cli/bin/write-workflow-crate-lists.ts`.
 It writes the crate into the choices and push paths of `cargo-publish.yml` and the choices of `crate-release.yml`,
@@ -824,7 +1025,7 @@ for the same list with defaults.
 ## Dispatch command
 
 ```bash
-node bin/dispatch-release.ts --crate <name> [--dry-run] [--repo <owner/name>] <from> <to> <note>
+node bin/dispatch-release.ts --crate <name> [--commit <sha>] [--dry-run [--ref <branch>]] [--repo <owner/name>] <from> <to> <note>
 ```
 
 The command refuses what the workflow would refuse,
@@ -832,11 +1033,49 @@ before it spends a run:
 a crate that is not in the registry,
 versions that are not release versions or are equal,
 and a note that cannot be a commit subject for the crate's scope.
-Then it checks that origin holds the local commits (see "Unpushed commits"),
-and only then runs `gh workflow run crate-release.yml` with the inputs as `--raw-field` arguments,
+Then it fetches origin's default branch and settles the commit to release:
+
+- `--commit <sha>`,
+  7 to 40 hexadecimal digits,
+  names it;
+  the local default branch is not read,
+  so what it holds and origin lacks does not matter;
+- without it,
+  the head of origin's default branch,
+  fixed there and then as a commit,
+  and refused while the local default branch holds commits origin lacks
+  ("Unpushed commits").
+
+It refuses,
+before anything is written,
+a commit that the default branch does not hold,
+a commit older than the release steps of that branch
+([`release-machinery-generation.json`](release-machinery-generation.json)),
+a version that is on crates.io or has its release tag already,
+and a release that goes to crates.io on top of a dependency that does not,
+reading the manifests as the commit holds them.
+The publish workflow,
+its actions and its programs run as the released commit holds them,
+so a commit from before a gate of the release would be published without it:
+the generation is raised when such a gate is added,
+and when the release job calls a program of the released commit differently,
+because the job's steps come from the dispatched branch and the programs from the commit,
+and a commit that holds an earlier one is refused.
+
+Then it runs the crate's gate when it has one,
+makes the branch `release/<crate>-<to>` at the commit
+(for a dry run,
+the two trial branches),
+and runs `gh workflow run crate-release.yml` with the inputs as `--raw-field` arguments,
 shows what `gh` printed,
 and ends with `RELEASE STARTED <run URL>`.
-The branch is the default branch of the repository.
+The branch is made here,
+with the token of the person who dispatches,
+because GitHub refuses the token of a workflow job a new branch at some older commits
+whose files under `.github/workflows` differ from those of the default branch
+([record](../../../doc/troubleshooting/github-refuses-a-job-token-a-branch-at-an-older-commit-with-other-workflow-files.md)).
+A branch a broken release left is deleted and made anew,
+after the version was found unreleased and no publish run on it was found unfinished.
 When `gh` prints no run address,
 the closing line says so and shows `gh run list --workflow=crate-release.yml --limit=1`.
 
@@ -847,17 +1086,24 @@ which is the last thing between the person and a run nothing can take back:
 the command runs after every refusal that costs nothing,
 from the crate's own directory,
 with what this machine has and a GitHub runner does not.
+The gate tests this checkout,
+so the checkout has to hold exactly the commit released:
+`HEAD` at it and no tracked file changed,
+before the gate and after it.
+Anything else is refused,
+naming `git switch --detach <commit>`.
 The dispatch prints `Waiting for <the command>` and hands the gate its own streams,
 so everything the gate prints stays visible for as long as it takes;
 when the gate exits nonzero the dispatch refuses,
 shows the line that names the gate and its status,
-and never calls `gh`.
+and starts nothing.
 A `--dry-run` skips the gate and prints that it did,
 because a dry run runs nothing the gate's evidence would cover.
 An alpha release skips it in a real run too,
 and prints `no dispatch gate: ...` saying so,
 so a dry run of an alpha claims no missing evidence it would have had
 ("What an alpha release leaves out").
+An alpha therefore asks nothing of the checkout.
 Only `monochromatic-git-policy-cli` names one:
 `run_release_host_controls` of `package/git-policy/cli.container-tests`,
 the btrfs controls that cannot run in the container gate
@@ -865,24 +1111,19 @@ the btrfs controls that cannot run in the container gate
 
 ### Unpushed commits
 
-The workflow builds the default branch of the repository on GitHub,
-not this checkout.
-Auto-push can lag or stop,
-and a release of a crate version cannot be taken back from crates.io,
-so a dispatch made while the local default branch holds commits origin does not have
-would publish old source under the new version.
-Before it calls `gh`,
-the command therefore
+A dispatch without `--commit` releases what the person sees as the default branch,
+so a local default branch with commits origin lacks would publish old source under the new version.
+Before anything else,
+such a dispatch
 
 1.  asks origin for its default branch with `git ls-remote --symref origin HEAD`,
-    which names the branch `gh workflow run` builds when it gets no branch,
     so no branch name is written into the tool;
 2.  fetches that branch into `refs/remotes/origin/<branch>` with `git fetch`;
 3.  runs `git merge-base --is-ancestor refs/heads/<branch> refs/remotes/origin/<branch>`:
     status zero means origin holds the local branch.
 
 It refuses,
-exits with status 1 and never calls `gh` when
+exits with status 1 and starts nothing when
 
 - origin lacks commits.
   The message gives how many local commits origin lacks,
@@ -891,6 +1132,7 @@ exits with status 1 and never calls `gh` when
   wait for auto-push,
   or run `git push origin <branch>`;
   then run the same release command again.
+  Naming a commit origin holds with `--commit` releases it without the local ones.
 - a step gave no answer (offline,
   no credentials,
   no `origin`,
@@ -900,25 +1142,8 @@ exits with status 1 and never calls `gh` when
   Fix the cause and run the same release command again.
 
 Each `git` call is printed as a `$` line first.
-A `--dry-run` is refused the same way:
-it builds origin's branch too,
-so a dry run on old source would prove nothing about the release.
-
-The check covers the whole default branch,
-not only the directory of the crate (`crateDir`).
-A check of the crate directory would pass while a shared input the release reads was unpushed:
-a `Cargo.lock` of a `lockDirs` entry,
-a pinned manifest,
-the `Cargo.lock` of a workspace,
-or `.github/workflows/crate-release.yml` and `cargo-publish.yml` themselves.
-Listing those inputs would need the same registry data and the same rules as the push command's path comparison,
-and would fail open when the list is out of date,
-while "origin holds every local commit" has no list to keep.
-The price is that an unrelated unpushed commit blocks a release until it is pushed,
-which auto-push does within moments in normal use.
-
-The check compares with the remote named `origin`.
-A dispatch with `--repo` for a repository other than `origin` still compares with `origin`.
+With `--commit` only the first two steps run:
+the named commit is released whatever the local branch holds.
 
 ## Await command
 
@@ -929,7 +1154,7 @@ node bin/await-release.ts --crate <name> [options] <run URL or id> <version>
 The command
 
 1.  checks that the given run belongs to `crate-release.yml` before following anything,
-    reading the workflow name with `gh run view --json=createdAt,status,conclusion,jobs,workflowName`:
+    reading the workflow's name from GitHub's answer about the run:
     a run of another workflow ends at once with `REFUSED`,
     the workflow it belongs to,
     and a line saying `release.wait` takes the run the release command printed after `RELEASE STARTED`,
@@ -949,18 +1174,10 @@ The command
 2.  reads when the release run was created,
     from the same answer,
     and finds the publish run:
-    the earliest manually started run of `cargo-publish.yml` created at or after it
+    the earliest manually started run of `cargo-publish.yml` on `release/<crate>-<version>` created at or after it
     and built from a commit whose `Cargo.toml` of the crate holds `<version>`,
     read with `gh api` at each candidate commit,
     oldest first.
-    A publish run that someone else dispatched in the same window on a commit before the bump
-    holds the previous version,
-    so it is never taken for this release's run.
-    Before the bump lands no commit holds `<version>`,
-    and the release dispatches the publish on `main` after it,
-    so the commit is the bump or a later one.
-    The run listing does not say which crate a run publishes,
-    so a dispatch for another crate made on `main` after the bump and before the release's own dispatch cannot be told apart.
     When no run matches,
     the last result lists every run seen and why it was passed over;
 3.  follows the `cargo-publish.yml` run to its own end the same way,
@@ -1009,6 +1226,10 @@ because the looks are used up,
 says what it did and prints the line to go on by hand.
 The wait command (`release.wait.commit`) does not start jobs again.
 
+4.  yanks the crate's older versions on crates.io,
+    for a version that went there
+    ("Older versions are yanked").
+
 It exits 0 only when every part succeeded,
 and its last line names the release it found,
 for example `PUBLISHED monochromatic-git-policy-cli-v0.6.1-alpha.9`.
@@ -1027,13 +1248,13 @@ Its publish check options (`--workflow`,
 ## Push command
 
 ```bash
-node bin/push-release.ts --crate <name> --repo <owner/name> --branch <branch> --scratch-dir <dir> [--max-attempts <count>]
+node bin/push-release.ts --repo <owner/name> --branch <release branch> --scratch-dir <dir> [--commit-output <file>]
 ```
 
 The release workflow runs this after the release command.
 It reads the head commit of the checkout:
 its parent,
-which must be the only parent and is the base the release verified,
+which must be the only parent and is the commit named for the release,
 its subject,
 and the files it changes.
 It writes a `createCommitOnBranch` GraphQL request that adds exactly those files,
@@ -1041,80 +1262,21 @@ with their whole contents,
 on top of that parent,
 and sends it with `gh api graphql --input`.
 GitHub signs a commit made through that mutation,
-which a branch that requires signed commits accepts.
+which `main` asks for when it receives it by the merge.
 The environment must hold `GH_TOKEN`.
+A branch outside `release/` is refused,
+so the command cannot write to `main`.
 
-### A branch that moves during the release
+GitHub refuses the commit when the branch is no longer at that parent.
+Only the release writes to its branch,
+so the command sends nothing again:
+it says that the branch moved,
+pushes nothing and fails the run.
+What `main` holds is never read.
 
-GitHub refuses the commit when the branch is no longer at the head the request expects,
-and `main` moves every few minutes while a release takes about half an hour.
-A plain refusal would make a re-dispatch lose the same race,
-so the command settles it instead of giving up.
-
-Before it sends anything,
-it records every path the release depends on:
-
-- the files the release commit changes;
-- the directory of the crate and the directories whose lockfile the release refreshed (`lockDirs` in the registry);
-- every path dependency in the dependency closure of the crate and of each lock directory,
-  read with `cargo metadata --locked` at the checkout,
-  which is the tree the check and the dry run built;
-- the manifest and the lockfile of each workspace root.
-
-A package from a registry or a git source is not watched,
-and neither is a path package outside the repository.
-A path package at the repository root is refused,
-because its directory is every file.
-
-A stale head can be reported as `Expected branch to point to`
-or as [a refusal naming both commit IDs](../../../doc/troubleshooting/github-rejects-a-signed-release-push-with-both-commit-ids.md).
-For `is at <actual> but expected <expected>`,
-both IDs must be full and distinct,
-and the expected ID must match the one this send used.
-Neither ID replaces a fresh read of the branch.
-After recognizing either refusal,
-the command
-
-1.  reads the new head of the branch with `gh api repos/<repo>/git/ref/heads/<branch>`;
-2.  compares the checkout base with the new head through the compare endpoint,
-    `repos/<repo>/compare/<base>...<head>`,
-    and keeps the changed paths that are one of the watched files,
-    or are or lie below one of the watched directories.
-    The test is exact:
-    `package/ab` is not below `package/a`,
-    and a renamed file counts by its old and its new path;
-3.  sends the same commit again,
-    expecting the new head,
-    when no watched path changed,
-    and starts again from step 1 if the branch moved once more,
-    comparing from the checkout base each time;
-4.  pushes nothing,
-    names the changed paths and fails the run when one did change.
-    It does the same when the new head cannot be read,
-    when the comparison fails or the branch is not ahead of the checkout,
-    and when the branch moved before every allowed send (`--max-attempts`,
-    default six,
-    the first send included).
-
-The compare endpoint lists at most three hundred files for a whole comparison.
-A list that long may have been cut and cannot show a path unchanged,
-and on this repository a half-hour window has reached it.
-The command then decides by object names instead:
-one GraphQL query reads the object name of each watched path at the base and at the new head,
-and equal names prove a path unchanged whatever else changed on the branch,
-because the name of a tree covers everything below it.
-
-Every step is printed:
-the base,
-the watched paths,
-each new head,
-the comparison,
-and the decision.
 On success the command appends `release_commit=<created commit>` to the file `--commit-output` names,
 which the release workflow passes as `$GITHUB_OUTPUT`,
-so its `publish` job hands the commit that was pushed to `cargo-publish.yml`.
-Files that a build script or `include_str!` reads from outside the crate and path dependency directories are not seen,
-because `cargo metadata` does not list them.
+so its `publish` job hands the bump to `cargo-publish.yml`.
 
 ## Wait command
 
@@ -1125,8 +1287,8 @@ pants --no-pantsd run //package/crate-release/cli:release.wait.commit -- --crate
 The command waits for the publish workflow run of commit `<sha>` (a prefix of at least seven hexadecimal digits),
 follows the run to its own end,
 then checks crates.io for `<version>` (unless the version never goes there) and the GitHub release for the expected assets.
-A crate that the registry lists with no check binary is a library,
-so it checks no release assets and exits 0 on the run and crates.io alone;
+For a crate whose registry entry names no GitHub release,
+it checks no release assets and exits 0 on the run and crates.io alone;
 an unlisted crate keeps the asset check.
 It is for a publish that something other than the release workflow started,
 such as a push to `main`.
@@ -1140,10 +1302,13 @@ PUBLISHED monochromatic-git-policy-cli-v0.4.3
 ```
 
 and exits 0 only when the run ended with success,
-crates.io has the version and the release holds every expected asset,
+crates.io has the version,
+the release holds every expected asset
+and no older version is left to yank
+("Older versions are yanked"),
 or,
-for a library crate,
-on the run and crates.io alone.
+for a crate without a GitHub release,
+without the assets.
 A run that has not ended is reported as such and looked at again:
 
 ```text
@@ -1180,23 +1345,112 @@ and the last answer it got.
 The runs are listed as JSON and filtered in code;
 the hash is never placed in a `gh --jq` program.
 
+### Older versions are yanked
+
+Both wait commands do it,
+as their last step:
+once the publish run passed,
+crates.io has the version and the release holds its files,
+every older version of the crate that crates.io still offers is yanked,
+one after another,
+the oldest first.
+Then comes the `PUBLISHED` line.
+
+```text
+crates.io 0.2.2: 2026-12-17T21:39:16.000000Z
+release monochromatic-jsonc-edit-v0.2.2: none, the registry names no GitHub release for the crate
+yanked monochromatic-jsonc-edit 0.2.0
+yanked monochromatic-jsonc-edit 0.2.1
+PUBLISHED monochromatic-jsonc-edit-v0.2.2
+```
+
+- **It needs a cargo login that may yank**
+  (`cargo login`,
+  with a token of the yank scope).
+  The publish workflow cannot do this step:
+  crates.io takes no yank from the token of trusted publishing.
+  So a release nobody waits for with one of these commands leaves the older versions on offer;
+  running the command later yanks them.
+- **Older** means a lower version number.
+  A mend of an old line yanks nothing newer than itself.
+- **A release candidate** leaves the newest stable version on offer and yanks everything else that is older;
+  the next stable release yanks that one too.
+  `cargo install <crate>` takes no candidate by itself,
+  so without a stable version it would find nothing.
+- **Nothing is yanked** when a check of the publish failed,
+  for a version that does not go to crates.io,
+  for a crate the registry does not list,
+  and for one whose entry says `keepsOlderVersions`,
+  which are `forbidden-strings` and `forbidden-regex`.
+  Nor before the crates.io index offers the new version:
+  the cache in front of the index may be ten minutes old,
+  so the command asks again at the poll interval.
+- **What a yank does:**
+  the version stays on crates.io and a lock file that names it keeps working.
+  A new project no longer gets it,
+  nor does `cargo install` without `--locked`.
+  `cargo yank --undo --version <version> <crate>` takes it back.
+- **A crate that pins the yanked version** can be taken only with a lock file until it is released again itself.
+  Our crates pin each other,
+  and both sides are kept up to date:
+  release each crate the command names next.
+
+  ```text
+  monochromatic-file-enforcer 0.1.2 still asks for monochromatic-jsonc-edit =0.1.3, which is yanked now, so cargo takes it only with a lock file that names that version. Release monochromatic-file-enforcer next, so that it asks for monochromatic-jsonc-edit 0.2.2
+  ```
+
+- **crates.io limits yanks** to a burst of a hundred for each account and then one a minute.
+  The command waits as long as the refusal says,
+  at most two hours in one run.
+- **When cargo cannot yank,**
+  the command says what cargo said and which versions are still on offer,
+  prints `YANK FAILED` instead of `PUBLISHED` and exits 1.
+  The release itself is out;
+  running the command again yanks the rest.
+
+### Asking GitHub
+
+Both commands ask GitHub's REST API with `gh api`:
+the runs of a workflow,
+the run,
+the jobs of its latest attempt,
+and the release.
+An account gets a fixed number of requests an hour,
+shared by everything under it,
+and on 2026-12-25 they were used up and every program that needs GitHub stood still.
+So:
+
+- they look once a minute by default;
+- each read after the first carries the `ETag` of the last answer in `If-None-Match`,
+  and GitHub does not count an answer `304 Not Modified` against the hour
+  ([GitHub documents conditional requests][conditional-requests]);
+- a request refused because a rate limit is reached
+  (status 403 or 429 with `x-ratelimit-remaining: 0`,
+  or with a `retry-after` header)
+  is waited out until the time the refusal's own headers name,
+  and made again.
+  This takes no look from the wait's bounds and is no failure of the release.
+  `gh api rate_limit` is not asked:
+  on 2026-12-25 it showed a number unlike the one in the refusals.
+
 ### Wait options
 
 - `--crate-name` is required.
 - `--workflow <file>` (default `cargo-publish.yml`) and `--repo <owner/name>` (default:
   read by `gh` from the working directory,
   which is the repository root).
-- `--attempts <count>` (default 45),
-  `--poll-interval <seconds>` (default 20) and `--run-limit <count>` (default 10) bound the wait and each listing;
+- `--attempts <count>` (default 15),
+  `--poll-interval <seconds>` (default 60) and `--run-limit <count>` (default 10) bound the wait and each listing;
   the defaults wait at most 15 minutes for a run to appear.
-- `--follow-attempts <count>` (default 120) and the same poll interval bound how long one run is followed to its end,
+- `--follow-attempts <count>` (default 40) and the same poll interval bound how long one run is followed to its end,
   so the defaults follow one run for 40 minutes.
   Raise it for a crate whose archive build is slower than the two releases measured on 2026-11-11,
   which took 4 minutes 38 seconds and 7 minutes 28 seconds.
 - `--tag-template <text>` (default `{crate}-v{version}`) and `--asset-template <text>`,
   repeatable (default the `x86_64`
   and `aarch64` Linux tarballs,
-  `{crate}-{version}-<target>.tar.gz`).
+  `{crate}-{version}-<target>.tar.gz`,
+  and for a release that holds the source package `{crate}-{version}.crate`).
   Templates must hold `{version}`.
   Giving any `--asset-template` replaces the default list;
   to require the checksums file as well,
@@ -1210,7 +1464,9 @@ the hash is never placed in a `gh --jq` program.
 - `bin/` holds the executables:
   `release.ts`,
   `dispatch-release.ts`,
+  `prepare-release.ts`,
   `push-release.ts`,
+  `merge-release.ts`,
   `await-release.ts`,
   `wait-publish.ts`,
   `detect-publish-state.ts` and `write-workflow-crate-lists.ts`.
@@ -1238,24 +1494,29 @@ the hash is never placed in a `gh --jq` program.
   the commit message (`commit-message.ts`),
   the commit request of the push command (`commit-request.ts`),
   the program arguments (`release-steps.ts`,
-  `service-arguments.ts`),
+  `service-arguments.ts`,
+  `contents-arguments.ts`),
   the result parsing and formatting
   (`publish-results.ts`,
   `run-results.ts`),
   and the option parsers (`release-options.ts`,
   `dispatch-options.ts`,
+  `prepare-options.ts`,
   `push-options.ts`,
   `await-options.ts`,
   `wait-options.ts`).
+- The release of a named commit:
+  `release-guard.ts` asks whether a commit and a version can be released,
+  `release-branches-prepare.ts` makes the branches,
+  `release-branch-names.ts` names them,
+  `release-refs.ts` holds the calls about branches,
+  tags and commits,
+  `release-run-guard.ts` with `release-run-guard-step.ts` refuses a publish run that is not the named commit plus the bump,
+  and `release-merge.ts` with `release-job-results.ts` and `release-merge-commit.ts` merges the bump.
 - `crates-io-version-label.ts` gives a version its label and says whether it goes to crates.io,
   `crates-io-dependency-check.ts` refuses a crates.io release whose dependencies do not,
   `detect-publish-state.ts` decides the state of every crate of the registry for the workflow's one `detect` job,
-  and before it,
-  for a dispatch that carries a release commit,
-  `publish-commit-guard.ts` compares that commit with the commit the run checks out over every path the release
-  depends on and refuses the run when one changed,
-  `publish-commit-guard-step.ts` reads the workflow environment for that check and supplies the program runner and
-  file writer,
+  with the rules of a push in `detect-publish-push.ts`,
   and `crates-io-label-gate-workflow.unit.test.ts` checks that one job,
   that every crates.io step of the publish action is gated on the crate's own decision,
   and the names it declares against the names the workflow reads
@@ -1264,15 +1525,20 @@ the hash is never placed in a `gh --jq` program.
   beta,
   rc and plain versions.
 - `origin-containment.ts` builds the `git` calls of the origin check,
-  parses origin's default branch and writes the refusals.
+  parses origin's default branch and writes the refusals;
+  `origin-branch-fetch.ts` fetches a branch for a named commit.
 - `release-run.ts`,
-  `dispatch-run.ts`,
+  `dispatch-run.ts` with `dispatch-gate.ts`,
   `push-run.ts`,
-  `await-run.ts` and `wait-run.ts` orchestrate through injected readers,
+  `await-run.ts`,
+  `wait-run.ts` and `yank-older-versions.ts` (which reads the index through `older-versions-on-crates-io.ts`) orchestrate through injected readers,
   writers,
   program runners and sleepers,
   so tests drive them without touching a file,
   a network or a real program.
+  `stand-in-runner.ts` answers program calls from a test's table,
+  with `gh` answers captured on throwaway branches
+  (`fixture/gh-answers-about-release-branches.json`).
   `cli.unit.test.ts` starts the real executables with stand-in `cargo`,
   `git`,
   `gh`,
@@ -1323,4 +1589,6 @@ pass the repository environment names to the release tasks.
   So the job reads the task file with the repository's parser rather than matching text.
 
 
+[alpha-143-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/51730315635
 [token-trigger-rule]: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#:~:text=events%20triggered%20by%20the%20GITHUB_TOKEN%20will%20not%20create%20a%20new%20workflow%20run
+[conditional-requests]: https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests

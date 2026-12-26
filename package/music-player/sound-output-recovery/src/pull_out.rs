@@ -343,7 +343,13 @@ impl OutputWatch {
             Some(old) => old.since_plugged,
             None => None,
         };
-        self.routes.insert(key, Route { plugged, since_plugged });
+        self.routes.insert(
+            key,
+            Route {
+                plugged,
+                since_plugged,
+            },
+        );
         // Something was just plugged into the same device: the route that emptied was left, not pulled.
         if since_plugged == Some(now)
             && let Some(doubt) = self.doubt.as_ref()
@@ -354,7 +360,8 @@ impl OutputWatch {
             return;
         }
         // The route that was in use has just emptied.
-        let emptied = plugged == Plugged::No && matches!(before, Some(old) if old.plugged != Plugged::No);
+        let emptied =
+            plugged == Plugged::No && matches!(before, Some(old) if old.plugged != Plugged::No);
         // What:     `let Some(x) = .. else { return; };` leaves at once when there is no value.
         // Why:      With no sink that played, there is nothing to lose.
         //

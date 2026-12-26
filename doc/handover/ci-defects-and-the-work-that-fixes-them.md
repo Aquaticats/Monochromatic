@@ -43,57 +43,151 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T03:38-05:00.
+as of 2026-12-26T01:33-05:00.
+Runs on GitHub and landings go through user units,
+`ci-gate-<name>` and `ci-landing-queue-<number>`,
+which outlive the session that started them;
+their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder of the session.
 
-With a writer:
+Being worked on:
 
-- `feat/monorepo-task-core-exec-code-for-other-systems-is-linted`:
-  Clippy over code that only Windows or macOS compiles.
-- `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
-  the releases of the IDE and the music player.
-  When no run on `main` proves the commit,
-  the release starts the push checks for it itself,
-  because of 120 player commits a run on `main` would have proven 13.
-- `perf/monorepo-task-core-exec-the-heavy-linux-job-ends-with-the-others`:
-  that job took 61 minutes in run 51739747663,
-  42 of them one step,
-  while every other job was done after 30.
-- `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
-  101 and 111 job minutes in the last two finished runs on `main`,
-  a quarter of each.
-- `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
-  those two entries,
-  and the last shell steps over the limit.
-- the third bundle,
-  on `fix/ci-every-workflow-follows-the-repository-rules`:
-  a checksum of every library the Gradle builds load,
-  the test of the library site switch in CI,
-  and counts of the disk work of the programs in front of every command.
-- `fix/multi-tests-that-fail-now-and-then-on-github`:
-  every test that was red and green at the same content in the last 14 days.
-- `perf/multi-programs-ask-git-for-the-files-of-the-repository`:
-  programs that walk every folder to find our files.
-- `fix/multi-no-build-empties-its-folder-before-it-writes`:
-  the last three builds that do,
-  and a chunk that gets one of two names from the same sources.
-- `feat/monorepo-task-core-exec-a-changed-lint-rule-is-checked-on-every-file`.
-- `test/multi-how-fast-a-window-shows-its-first-picture`.
-- `refactor/async-prompt-cli-comparing-two-programs-in-turns-is-a-crate-of-its-own`,
-  if a second user of it exists.
-- `perf/monorepo-task-pants-build-a-build-step-finds-its-packages-without-reading-the-whole-store`:
-  each step that uses `sandbox_setup` reads every entry a package has in pnpm's store,
-  6,039 for one package,
-  because entries of removed working folders stay.
-- `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
-  a crate release takes the tested commit and not whatever `main` holds,
-  so nothing on `main` waits for a release and no release is refused because `main` moved
-  ([why](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)).
-- `feat/monorepo-task-core-exec-every-test-task-is-run-or-says-why-not`:
-  the check for test tasks that no workflow runs,
-  and the first group of them.
-- `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
-  the container tests of the list of tasks that no workflow runs.
+- **The closure rule,
+  Oxlint and the TypeScript tests have narrow lists of what they read** since 2026-12-25T21:41-05:00.
+  For the range of run 51848198654 they choose 4 of 75 crates,
+  116 of 227 packages for Oxlint and 121 of 233 for the tests,
+  where each chose everything.
+  Run 51897793452 is the first of `main` they made smaller:
+  9 crates,
+  3 packages for Oxlint and 7 for the tests.
+  It took 37 minutes all the same,
+  because one leg of the Rust tests took 33.5 (the next item).
+- **The lists of measured times go stale**,
+  and nothing renews them.
+  The one of the Rust tests gave the music player 84 seconds where it takes 830,
+  from a run in which it was red and stopped early,
+  so the longest crate shared its leg with two more and that leg took 33.5 minutes.
+  It holds the times of 2026-12-25 since 2026-12-26T00:45-05:00.
+  A writer lets the daily update renew all of them.
+- `perf/push-checks-the-parts-of-a-divided-package-take-about-the-same-time`:
+  since 2026-12-26T00:25-05:00 the test files of a large package are divided over machines,
+  every file in exactly one part,
+  and the package is red when one part is.
+  `mvm/cli` took 15 to 20 minutes in one go
+  and takes 1.5 to 5 minutes in four parts (run 51901013856).
+  The reckoning counts files with a known time in another unit than those without one,
+  so the parts are uneven.
+  A writer mends that.
+- **A changed program that runs the tests is tried on a sample**,
+  as the owner chose on 2026-12-26
+  ([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).
+  With a writer.
+- `perf/push-checks-the-test-compositor-is-built-once-for-each-version-of-its-source`:
+  every machine with window tests builds the nested compositor,
+  2 to 3.5 minutes each and four times in run 51897793452.
+  With a writer.
+- `perf/browser-selector-desktop-app-the-window-test-builds-in-half-the-time`:
+  its window test compiled 6 minutes 46 seconds for 57 seconds of tests,
+  in the job that ended last.
+  With a writer.
+- `fix/monorepo-task-core-exec-the-update-reports-a-package-only-while-it-is-red`:
+  the daily update opened four issues on 2026-12-26 for packages mended the evening before.
+  Those and seven older ones are closed,
+  each with the run that passes the package.
+  With a writer.
+- `feat/push-checks-the-plan-names-the-file-that-chose-every-package`:
+  a run that goes over every package says which files made it do so,
+  where finding that out took a comparison by hand each time.
+  With a writer.
 
+Since 2026-12-26T01:30-05:00 a push tests what it reaches:
+the TypeScript tests follow the files a package really imports
+(before,
+one new helper file in `test-harness/core` ran those of 248 of 265 packages),
+a `package.json` with only a new version chooses nothing,
+a step that only reads out a job's results does not count like the programs that judge a package,
+a list with one entry for each package chooses the packages of its changed entries,
+and a list of measured times chooses none.
+Fourteen recorded pushes of `main` choose 5,
+32,
+54,
+79 and 221 packages of about 230 with it,
+and all of them nine times:
+in five of these only because a program the test job loads changed,
+and in four because the rest of the push reaches nearly every package by itself.
+
+Since 2026-12-26T00:19-05:00 the daily update takes the plugin bundles GitHub built for its commit,
+builds none on the owner's computer,
+and leaves a plugin with newer or uncommitted changes alone.
+The update of that night is its first real run.
+`task-take-plugin-bundles` takes them by hand,
+from Pants too since 00:07.
+
+Since 2026-12-25T23:46-05:00 a change of `push-checks.yml` counts for a check only when it touches the check's own job
+or a setting at the top that reaches every job.
+Since 2026-12-25T23:12-05:00 a `package.json` that changed only its version chooses no package for Oxlint.
+Alone that narrows little:
+in nine of ten recorded ranges that chose more than a few packages something else chose them too.
+
+Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
+in 125 packages,
+and a guard names the next one that does not.
+Run 51833298502 tested all of them with it:
+only `mvm/cli` is red,
+for causes it had before.
+The package tests check built each of them twice after that,
+until 2026-12-25T15:02-05:00.
+Since then runs started by hand on one branch work at the same time as well,
+where the second waited and a third cancelled it.
+Of 123 packages 95 got faster with it,
+the median by 14%,
+while their sum grew from 32.7 to 34.5 minutes (runs 51833298502 and 51836043664):
+the packages were divided over the machines in another way,
+and two costly builds that several packages need,
+the test compositor (about 140 s) and a native library (about 45 s),
+were made on two machines instead of one.
+Nothing keeps packages that share such a build together yet.
+In `main`'s first whole run with it (51843381525) the TypeScript tests took 102.4 machine-minutes,
+against 97.8 in the one before (51828763379),
+so it shows no gain there.
+That run took 49.6 minutes from its first job to its last,
+against 34.5:
+a shared library had changed,
+which selected nearly every Rust crate
+(148.6 machine-minutes of Rust tests and Clippy against 34.7),
+and jobs waited up to 23 minutes for one of the 20 machines,
+which the runs of our branches use as well.
+
+Since 2026-12-25T15:04-05:00 the fuzz and smoke runs of every `.fuzz` package have a job:
+each night runs the tasks that read something changed and those that were red
+([how](../../package/monorepo-task/core-exec/README.md)).
+Before,
+no job ran them but for two short ones.
+In the first whole run (51808412880) no property and no campaign failed.
+The night leaves out two,
+each with its reason beside it:
+the endless campaign over `deepmerge-ts`,
+in whose place it runs one that ends after ten rounds
+(175 seconds in run 51843612031),
+and the Git wrapper's smoke run,
+whose instrumented build needs more memory than a hosted machine has
+(with its session).
+No night has run yet.
+
+Since 2026-12-25T14:28-05:00 the limit of a check ends a task with everything it started
+(before,
+it killed Pants alone and the task ran on),
+and all 1,745 tests of `cargo-shadow/cli` run in CI.
+A container that a stopped task started still runs until its job ends.
+
+A crate release publishes the commit it names,
+whatever `main` does meanwhile,
+since 2026-12-25T06:21-05:00
+([how, and the rescue](../decision/releases-run-in-ci.md)).
+The first real one,
+an alpha of `before-enter`,
+went through whole.
+An alpha goes to GitHub alone,
+so an upload to crates.io from a release branch has not been seen yet.
 
 Both this computer and GitHub are full
 (load 96 on 30 threads and all 20 machines running with 12 jobs waiting,
@@ -119,17 +213,93 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **Two of tonight's landings turned `main` red** (run 51706823465):
-  the container ledger did not list the package tests' image pull
-  and formatting put two Rust files over their line limit.
-  All three are mended;
-  no finished run has shown it yet.
-  Since then every landing runs the repository lint over its files,
-  the container ledger,
-  and every test that reaches a changed file.
+- **What was red on `main`**,
+  by its run 51897793452 (commit of 2026-12-25T23:38-05:00),
+  is mended since:
+  - the committed bundles of four plugins,
+    left behind when `type-guard-core` dropped its library;
+    brought up to date at 00:07;
+  - `ide/app`,
+    two findings of style from the landing of its speed test;
+    mended at 00:23.
+
+  From 23:48 to 00:19 a test of `core-exec` was red:
+  the Android player had begun to use `sound-engine/core-rust`,
+  which the list of what its release is built from did not name.
+  No run of `main` has judged a commit with all of these mended yet.
+- **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
+  (25 in run 51895578045 with 269 machine-minutes,
+  30 in 51872324308),
+  where the one before those took 52 (51858781061),
+  the others of that day 35 to 50,
+  and those of the night before 60 to 80.
+  Run 51872324308 is the first with the plan as a job of its own:
+  21 of its 25 jobs started within a minute and all within seven,
+  where jobs of the run before waited up to 18.
+  How long a run waits also hangs on what else runs:
+  all sessions share the account's 20 machines.
+  What that run spent,
+  309 machine-minutes in all:
+  - the TypeScript tests,
+    107 in six jobs,
+    the longest 21 minutes,
+    of which `mvm/cli` takes about 15 by itself;
+  - the closure rule,
+    59,
+    and Oxlint,
+    32,
+    both over every package,
+    which the narrow lists end;
+  - the Android checks,
+    28 in one job,
+    the last to end;
+    on `main` since 2026-12-25T19:47-05:00 they are two of 14 and 17.
+  Pushes that arrive meanwhile wait,
+  and only the newest of them gets a run:
+  193 of the newest 200 runs were replaced that way without starting.
+  Since 2026-12-25T13:35-05:00 the suite of `core-exec` no longer waits for one file
+  (144 s became 16,
+  107 became 45),
+  and its job fetches no history,
+  which took 76 to 110 s and which no test read any more.
+  Smaller checkouts were measured and dropped
+  ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
+- **A lock file can be written without anyone asking for the age or the publisher of a crate**,
+  on this computer:
+  an agent's shell finds `/usr/bin/cargo` before our shadow of it,
+  and `cargo metadata --offline` writes a missing or stale lock file
+  with the newest version the local index holds:
+  so three lock files took crates that were hours old on 2026-12-25.
+  The lock check on GitHub finds them,
+  but only after the push.
+  With the session of the Git wrapper:
+  the shadow comes first,
+  and judges every command that changes a lock file.
+- **The account's hourly limit of GitHub calls was used up from about 04:40 to 04:49** on 2026-12-25,
+  mostly by one script that read 3,300 logs.
+  One program asks for all sessions since.
 - **Four of 38 finished push runs passed** in that window (360 more were replaced while waiting,
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
+
+- **A push run took 65 minutes because of one job of 61.**
+  On `main` since 2026-12-25T05:55-05:00 that job is three.
+  The first run of `main` with it (51775608627) had its work done after 46 minutes,
+  up to 23 of them waiting for machines other runs held;
+  the seven runs before it took 48 to 80.
+  Its longest job is now Clippy with 30 minutes.
+  The closure check took a quarter of its machine time,
+  because it compiled the rule's own library again for every crate;
+  since 2026-12-25T10:27-05:00 it takes half,
+  54 job minutes for 104 and 113.
+
+- **The package store of this computer holds 92,402 entries of checkouts that are gone**,
+  of 100,778
+  ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
+  No build step reads them since 2026-12-25T06:59-05:00.
+  They are not removed yet:
+  each new worktree writes its own again,
+  so the growth ends first.
 
 ## Packages that CI does not test
 
@@ -170,18 +340,24 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   151 MB of it a second Gradle distribution for the Kotlin linter's build.
   Without that,
   an entry of its own is 576 MB and fits the rule.
-  To build,
-  after the Kotlin linter's push checks have landed.
+  Not built:
+  it would save about 27 seconds of a run of about 20 minutes,
+  by the audit's estimate.
   Issue 1024.
-- **Code compiled for Windows only is never linted.**
-  `lint.clippy` of `package/windows-firewall/command-app` checks the host target;
-  the same holds for `service-app` and `windows-access-rust`.
-  Reported by the session that develops them.
-  The Windows job of the push checks runs their tests and no Clippy.
-  In work.
-- **Twelve tasks are named by hand** in `ci-push-checks-catalogue.data.ts`,
-  which is why coverage did not grow with the repository.
-  In work.
+- **Code that only macOS or Windows compiles is not linted in every crate.**
+  The three firewall programs have a Clippy target for Windows and always had;
+  every other crate had none,
+  and macOS code was never read.
+  On `main` since 2026-12-25T05:08-05:00 the Rust lint reads it for each crate whose dependencies allow it from Linux.
+  The rest are named with their reason in `unit_test_exempt_packages.json`
+  (`rust-windows-clippy`,
+  `rust-macos-clippy`);
+  `file-manager/app`,
+  `chromapm`,
+  `monochromatic-lint` and the music player on macOS need a runner of that system.
+- **Twelve tasks are named by hand** in `ci-push-checks-catalogue.data.ts`.
+  A test task that no job runs is red since 2026-12-25T07:22-05:00 unless an entry gives the reason,
+  so coverage grows with the repository now.
 
 ## Packages without the right kinds of tests
 
@@ -191,33 +367,47 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **Packages without a unit test,
-  and commands no test starts.**
-  The plugins' shipped bundles,
-  three Rust commands,
-  five Node commands and the structured-clone shim are tested on `main`.
-  The terminal,
-  the file managers and the browser selector are started in the nested compositor.
-  `package-test-kinds.ts` in the push checks now fails a package that lacks a test its kind needs.
-  The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap".
-  Two are left,
-  both commands of `package/pi-shared/subagent-driver`.
-  In work.
-- **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
-  [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
-  28 have nothing to time,
-  89 are libraries whose time is their caller's,
-  and 132 need one.
-  In this order:
-  hooks and programs that run at every prompt,
-  key or agent call;
-  a count of files opened and programs started for the wrappers in front of every command;
-  a Rust crate that holds the way `async-prompt` compares two programs in turns;
-  functions over large input,
-  with `expectLinearTimeGrowth`,
-  which nothing uses yet;
-  the first picture of a window.
-  Open.
+- **Four packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T23:24-05:00,
+  all in the work of other sessions:
+  `chromapm/cli`,
+  `git-policy/cli`,
+  and `music-player/design` and `music-player/search-core`.
+  On 2026-12-24 there were 249.
+  Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
+  the test is still to be written,
+  another package's test covers it (58),
+  or nothing in it takes time (39).
+  Which package needs which test is in [the audit](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md).
+  The entries "covered by" come from what imports what,
+  and nobody has followed each through a run.
+  Written one package at a time.
+- **`no-arrow-function` reads a file again for arrow functions inside each other.**
+  Three rules like it are mended since 2026-12-25;
+  this one is known and held by its test.
+- **Nested phrases of `i18n-compose/core` take the square of their depth**,
+  because the joined text is copied whole at each level to read its last character.
+  Its test of 2026-12-25 measures a depth no page reaches
+  and holds the known behavior,
+  so it says when that changes.
+- **Three commands load modules at each start that they do not use**
+  (15 to 23 times an empty Node program,
+  by their tests of 2026-12-25).
+  `music-player/desktop-e2e` and `music-player/readme-gallery` load those of every subcommand,
+  which is with the music player's session;
+  `terminal-recording/windows-desktop-video` loads every backend of `mvm`,
+  which ends when `mvm` loads only the one a command uses.
+- **Two commands start slowly for a known reason**,
+  found by the start-time tests of 2026-12-25:
+  `dependency-catalog/cli-cube` bundles its page's program with Rolldown on every run
+  (17 to 24 times the processor time of an empty Node program),
+  which belongs in its build;
+  and `llm/token-count` loads the whole Anthropic library
+  (10 to 12 times),
+  which every count needs,
+  so loading it later would only make `--help` faster.
+  Neither is being changed:
+  each costs under a second of a command a person starts now and then.
 - **Four packages that read text have no growth or fuzz test**:
   `css/cli`,
   `done/variant-postcss`,
@@ -245,8 +435,9 @@ so each gap is confirmed before a test is written.
   [the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
   All other Rust is read every night in two parts since 2026-12-24T22:06-05:00
   (until then none was).
-  In that trial 5,873 files were read without an error and 15 with one.
-  The nightly run has not shown it yet.
+  The first night (run 51772185611,
+  2026-12-25T05:41-05:00) read 6,065 files without an error and 15 with one;
+  the longer part took 58.5 of its 90 minutes.
 
 ## Workflows that break the repository's own rules
 
@@ -254,14 +445,6 @@ so each gap is confirmed before a test is written.
   None is left,
   and `every-job-of-a-workflow-has-a-time-limit.unit.test.ts` keeps it so.
   A run on `main` has not shown the test yet.
-- **`pnpr-publish.yml` still has shell steps over two lines**
-  ([the limit](../planning/workflow-shell-line-limit.md)).
-  It is the only workflow left with any,
-  and no workflow holds an inline Node script any more
-  (counted over every `run:` on 2026-12-25).
-  Four steps are left,
-  the longest 63 lines.
-  In work.
 
 ## Releases that no test ran against
 
@@ -279,12 +462,27 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `git-policy-cli` 0.6.1-alpha.143,
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
-- **The music player cannot be released today**:
-  one test of the app fails on macOS
-  (run 51723983874,
-  `folders_read_ahead_tests.rs`),
-  and every other platform passed in that dry run.
-  With the session that owns the app.
+- **The two product releases publish only after the push checks passed their suites**
+  ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+  Still open:
+  nobody runs the IDE's tests that need a graphics card or the `gui` feature,
+  or its `bin/` tests,
+  the player's `test.e2e`,
+  `test.release` and Android device tests,
+  or any test on ARM64 Linux with glibc,
+  though both releases ship ARM64 Linux files.
+  When no run has tested the commit,
+  the release has it tested.
+  Dry runs of both showed it,
+  one proven and one refused;
+  no real release has passed the gate yet.
+- **No single dry run of the music player has passed on every platform at one commit.**
+  The test that failed on macOS is mended:
+  a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);
+  the other platforms passed the day before,
+  at an earlier commit (run 51723983874).
+  A release proves it,
+  and the owner wants no rehearsal of everything as a routine.
 - **The private registry takes a package once the push checks passed its tests**,
   on `main` since 2026-12-25T01:28-05:00.
   The first one (run 51748270337) sent out 105 versions
@@ -293,19 +491,15 @@ Found by a review on 2026-12-24 and confirmed at the source.
   65 of them were the push checks,
   which tested nearly every package,
   and 12 a wait for a machine.
-- **The music player's Linux and Android files ship without their suites**;
-  Windows,
-  macOS and Alpine run theirs.
-  Open.
-- **The IDE release runs none of the IDE's suites.**
-  [The decision](../decision/ide-releases.md) records why;
-  which of them could run is open.
-- **`npm-publish.yml` offers two packages**,
-  so any other public package can only be published around it.
-  In work.
+  On 2026-12-25 at 12:22 it held `mvm/cli` back for its red tests,
+  and with it a package that depends on it,
+  and named the reason and the commit (run 51820875334).
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
+  chromapm cannot record one yet:
+  its list of platforms has Linux and macOS only
+  (`package/chromapm/cli/src/toolchain/update_resolve.rs`).
   Open.
 
 ## Tests that pass without testing
@@ -330,29 +524,66 @@ and names each one it left out.
 ## Tools that say yes without looking
 
 - **The push lint reads only changed files**,
-  so a rule that starts to apply to an unchanged file shows up in the daily run alone.
-  In work.
+  so a rule that starts to apply to an unchanged file showed up in the daily run alone.
+  On `main` since 2026-12-25T05:08-05:00 a push that changes a rule lints the whole tree;
+  no run there has shown it yet.
 
 ## Left over
 
-- **The root's own aggregate tasks can still read a folder while it is built**
-  (`//:test.unit`,
-  `//:lint` and their steps).
-  The other 838 such tasks are mended on `main` since 2026-12-25T00:50-05:00,
-  and a test in `package/monorepo-task/pants-build` keeps new ones out.
-  In work,
-  at its cause:
-  the browser builds empty their folder before they write it.
+- **Most packages that `npm-publish.yml` offers cannot publish yet.**
+  It offers every public package,
+  and `npm-publish-offers-every-public-package.unit.test.ts` keeps the list so.
+  The [decision record](../decision/npm-publishing.md) names it as the trusted publisher
+  of `logger/core` and `fs-path/core` only;
+  each other one first needs [a first publish by hand](../runbook/publish-npm-package-first-time.md).
+  The install check of its workflow failed for 19 packages on 2026-12-25:
+  16 need a package of this repository that npm does not hold at that version,
+  and `config/dprint`,
+  `ownership-marker/foreign-borrowed` and `pnpm-override/stub-throwing` fail it as they are built.
+  Open.
 
-- **Many tests and checks run in no workflow**
-  ([the list of 2026-12-24](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).
-  Examples are the script tests of `forbidden-strings/cli`,
-  the Node tests of `ide/app`,
-  every `test.container` task,
-  the `verify.extension` tasks of the Pi plugins
-  and the end-to-end files of `dom/core`.
-  First comes a check that every such task is run by CI or named with the reason why not,
-  with the ones that need only Node;
-  then containers,
-  then fuzzing,
-  benchmarks and mutation runs by schedule.
+- **Two commands of `package/pi-shared/subagent-driver` answer bad input badly**,
+  found by their new tests on 2026-12-25.
+  `check-a-start-after-a-merge-to-the-drivers-source` ends with a `NotAnOrdinaryFileError` stack
+  and no "no round started" lines when the driver dies before it writes anything
+  (`what-a-run-folder-without-a-turn-holds.ts` reads the `bin/` folder as a file).
+  `hold-the-write-and-sync-probe` ends with an uncaught stack and status 1 on a bad command line
+  (its status 2 is never reached),
+  refuses `--help`,
+  and its `--print-the-start-line` does not quote a word that holds a space.
+  Open.
+
+- **The root's own aggregate tasks can read a file that a build beside them removes**
+  (`//:test.unit`,
+  `//:lint` and their steps),
+  when an older build is still there and the name of a chunk changed.
+  No build empties its folder any more since 2026-12-25T05:18-05:00,
+  and a fresh checkout as in CI does not meet this.
+  Open.
+
+- **215 of 664 test tasks run in no workflow**,
+  each with its reason in `ci-push-checks-test-tasks-no-job-runs.data.ts`
+  (2026-12-25;
+  [what they were a day before](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).
+  Most need arguments,
+  a rented machine,
+  a person's hardware or hours:
+  the long fuzz runs,
+  the benchmarks and the mutation campaigns have no schedule yet.
+  Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`);
+  `git-policy-cli-fuzz` only type-checks its package.
+- **Three programs outside `core-exec` still download once**,
+  so a lost connection ends them:
+  `crate-release/cli`,
+  `test-container/core` and one program of `terminal/app`.
+  Every download of `core-exec` tries again since 2026-12-25T10:00-05:00.
+  In work.
+- **Every start of a built command reads its own sources again**,
+  to notice that it is stale:
+  23 files before `terminal-exec` opens a terminal,
+  counted on 2026-12-25.
+  And a command built from many modules opens each:
+  56 of one library for one `backup-path`.
+  `launcher` starts from one bundled file since 2026-12-25T08:49-05:00;
+  if that holds,
+  the other small commands can follow it.

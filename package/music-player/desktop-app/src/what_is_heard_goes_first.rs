@@ -96,12 +96,21 @@ impl HeardFirst {
 
     /// True while any guard is alive.
     pub fn is_raised(&self) -> bool {
-        return self.raised.lock().unwrap_or_else(PoisonError::into_inner).holders > 0;
+        return self
+            .raised
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .holders
+            > 0;
     }
 
     /// How often the sign was raised.
     pub fn times_raised(&self) -> u64 {
-        return self.raised.lock().unwrap_or_else(PoisonError::into_inner).times;
+        return self
+            .raised
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .times;
     }
 
     /// Make every waiter look again,
@@ -128,8 +137,20 @@ impl HeardFirst {
         // while (raised.holders > 0) await lowered;
         // ```
         // An eject ends the wait: a waiting reader may hold a file open on the drive, and its next read is refused.
-        while raised.holders > 0 && !crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
-            raised = self.lowered.wait(raised).unwrap_or_else(PoisonError::into_inner);
+        // A quit ends it too: the waiting reader then checks the quit before it asks the drive for anything.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (raised.holders > 0 && !SweepGate.shared().isDriveLeaving() && !SweepGate.shared().isQuitting()) await lowered;
+        // ```
+        while raised.holders > 0
+            && !crate::sweep_gate::SweepGate::shared().is_drive_leaving()
+            && !crate::sweep_gate::SweepGate::shared().is_quitting()
+        {
+            raised = self
+                .lowered
+                .wait(raised)
+                .unwrap_or_else(PoisonError::into_inner);
         }
     }
 }
@@ -139,7 +160,11 @@ impl HeardFirst {
 impl Drop for Heard {
     /// Lowers the sign when no guard is left.
     fn drop(&mut self) {
-        let mut raised = self.sign.raised.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut raised = self
+            .sign
+            .raised
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         raised.holders -= 1;
         if raised.holders == 0 {
             self.sign.lowered.notify_all();

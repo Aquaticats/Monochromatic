@@ -107,40 +107,17 @@ a Btrfs corruption counted) and to stay silent on the live one.
 
 ## Start it again after a reboot
 
-Each unit runs one shell text.
-The two texts are quoted here as the service manager printed them for the running units
-(`systemctl --user show <unit> --property=ExecStart`) on 2026-11-29.
-Save each to a file of its own and start it as the account,
-from any folder;
-neither needs `systemctl --user daemon-reload`.
+Nothing has to be started by hand:
+`hardware-error-watch.service` is the repository's watcher,
+and it starts by itself with the account's user manager.
 
-```sh
-# doc/runbook/hardware-error-watch-on-this-machine.md: start one of the two units from its saved text
-mkdir --parents "$HOME/.local/state/hardware-error-watch"
-systemd-run --user --unit=<the unit's name without .service> --collect --expand-environment=no \
-  --property=Restart=always --property=MemoryMax=256M --property=CPUQuota=20% \
-  --setenv=PATH="$PATH" --setenv=HOME="$HOME" /usr/bin/bash -c "$(cat <the file that holds its text>)"
-```
-
-The text of `hardware-error-watch`,
-the journal follower:
-
-```sh
-# doc/runbook/hardware-error-watch-on-this-machine.md: the journal follower's text, one line
-journalctl --system --follow --lines=0 --output=short-iso | grep --line-buffered --ignore-case --extended-regexp "mce: |machine check|hardware error|edac|segfault at|general protection fault|traps: |invalid opcode|illegal instruction|internal compiler error|BUG: |oops|kernel panic|soft lockup|hard lockup|rcu.*stall|watchdog: |dumped core|class=(checksum|data|io)|csum failed|btrfs (error|critical)|zfs has detected" | grep --line-buffered --invert-match --extended-regexp " sudo\[[0-9]+\]: | systemd\[[0-9]+\]: hardware-error-watch" | while IFS= read -r line; do printf "%s\n" "$line" >> $HOME/.local/state/hardware-error-watch/matches.log; notify-send --urgency=critical --app-name="Hardware error watch" "Possible CPU or memory error" "${line:0:400}"; done
-```
-
-The text of `hardware-error-watch-counters`,
-the counter poll:
-
-```sh
-# doc/runbook/hardware-error-watch-on-this-machine.md: the counter poll's text, one line
-log=$HOME/.local/state/hardware-error-watch/matches.log; clean="THR:0 DFR:0 MCE:0 | all pools are healthy | "; previous=""; while :; do counters=$(awk '$1 ~ /^(MCE|THR|DFR):$/ { s=0; for (i=2;i<=NF;i++) if ($i ~ /^[0-9]+$/) s+=$i; printf "%s%s ", $1, s }' /proc/interrupts); pool=$(zpool status -x 2>&1 | head --lines=1); btrfs=$(cat /sys/fs/btrfs/*/devinfo/*/error_stats 2>/dev/null | awk '$2 != 0' | tr "\n" " "); state="$counters| $pool | $btrfs"; if [ -z "$previous" ]; then if [ "$state" != "$clean" ]; then line="$(date --iso-8601=seconds) counter poll: not clean at its start: [$state]"; printf "%s\n" "$line" >> "$log"; notify-send --urgency=critical --app-name="Hardware error watch" "Hardware counters not clean" "${line:0:400}"; fi; elif [ "$state" != "$previous" ]; then line="$(date --iso-8601=seconds) counter poll: changed from [$previous] to [$state]"; printf "%s\n" "$line" >> "$log"; notify-send --urgency=critical --app-name="Hardware error watch" "Hardware counters changed" "${line:0:400}"; fi; previous="$state"; sleep 60; done
-```
-
-After a reboot,
-read `sudo dmesg` once for the follower's pattern before trusting the journal,
-because the journal misses early boot.
+The first watcher was a journal follower and a counter poll,
+each started from a shell text.
+The repository's watcher replaced the follower on 2026-11-29 and the poll on 2026-12-15.
+Do not start either again:
+both texts sent what they found through `notify-send`,
+which [is deprecated](../decision/plain-notify-send-is-deprecated-everywhere.md).
+The texts are in this file's Git history before 2026-12-25.
 
 ## The repository's watcher, installed 2026-11-29T13:04:06-05:00
 
@@ -183,6 +160,10 @@ which is root-only here:
 `HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND=sudo --non-interactive dmesg --color=never`.
 The watcher runs that once at every start,
 which covers the first seconds of a boot the journal misses.
+`sudo` asks for a key touch or a password on this machine,
+and lets exactly `dmesg --color=never` through without asking
+([sudo's rules](sudo-asks-for-a-security-key-touch-or-the-password.md)):
+change the command here and the rule in `/etc/sudoers.d/` together.
 The drive and pool commands are not given:
 the watcher records their whole output as a finding at every start,
 which no rule reads.

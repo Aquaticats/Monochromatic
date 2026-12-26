@@ -13,6 +13,18 @@ export {
   recordStepNameOf,
   SHARED_INPUT_PATTERNS,
 } from './ci-push-checks-catalogue.ts';
+export {
+  GIT_WRAPPER_JOB,
+  HEAVY_LINUX_JOB,
+  HEAVY_LINUX_JOBS,
+  SCANNER_AND_LINTER_JOB,
+} from './ci-push-checks-catalogue.data.ts';
+export {
+  HEAVY_LINUX_CHECK_MILLISECONDS,
+  HEAVY_LINUX_SETUP_MILLISECONDS,
+} from './ci-push-checks-heavy-linux-times.data.ts';
+export { CLOSURE_SHARD_TARGET_MILLISECONDS, } from './ci-push-checks-closure-shards.ts';
+export { RUST_LINT_SHARD_TARGET_MILLISECONDS, } from './ci-push-checks-rust-lint-shards.ts';
 export { SelectionError, } from './ci-push-checks-error.ts';
 export { carryTokenOf, } from './ci-push-checks-carry.ts';
 export {
@@ -59,6 +71,7 @@ export {
   buildTaskNameOf,
   hasBuildTask,
   runBuildTask,
+  runOxlintTask,
   type OxlintProgramAnswer,
   type OxlintProgramRunner,
   type OxlintTaskLookup,
@@ -78,11 +91,11 @@ export {
   type KnownRedOxlintPackage,
 } from './known-red-oxlint-packages.ts';
 export {
-  outputLinesOf,
   planOf,
   runKindOf,
   type PlanInput,
 } from './ci-push-checks-plan.ts';
+export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';
 export { RUN_LIST_PAGE_SIZE, } from './ci-push-checks-records-runs.ts';
 export { RECORDING_CONCLUSIONS, } from './ci-push-checks-records-run-list.ts';
@@ -102,6 +115,7 @@ export {
   decideOxlintCheck,
   dependentFoldersOf,
   selectOxlintPackages,
+  type LintableFolders,
   type OxlintSelection,
 } from './ci-push-checks-oxlint-package-selection.ts';
 export {
@@ -113,9 +127,20 @@ export {
   OXLINT_PACKAGES_CHECK_ID,
   OXLINT_PACKAGES_MARKER,
   OXLINT_RECORD_STATE_PREFIX,
+  OXLINT_SHARED_INPUT_PATTERNS,
   OXLINT_SHARED_READ_PATTERNS,
   type OxlintRecordStateRead,
 } from './ci-push-checks-oxlint-record-state.ts';
+export {
+  OXLINT_TOOL_LOCK_ROWS,
+  oxlintLockImpactOfRange,
+  oxlintToolLockChanged,
+} from './ci-push-checks-oxlint-shared-inputs.ts';
+export {
+  manifestsDifferOnlyInVersion,
+  versionOnlyPackageManifestPathsOfRange,
+} from './ci-push-checks-package-manifests-version-only.ts';
+export { OXLINT_MEASURED_RANGES, } from './ci-push-checks-oxlint-measured-ranges.data.ts';
 export {
   mergeOxlintRecordStates,
   OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS,
@@ -140,6 +165,7 @@ export { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
 export {
   FAST_SUBSET_MARKER,
   fastSubsetTasksOf,
+  loopTasksOfJob,
   outcomeLinesOf,
   runTasksInOrder,
   selectedTasksOf,
@@ -208,6 +234,7 @@ export {
   type DriftCommand,
 } from './ci-push-checks-drift-check-logic.ts';
 export {
+  PLAN_JOB,
   QUICK_JOB,
   reportOf,
   verdictOf,
@@ -221,6 +248,7 @@ export {
   allJobs,
   inputOf,
   jobVariableOf,
+  linterKotlinOutcomeIn,
   recordOf,
 } from './ci-push-checks-status-input.ts';
 export {
@@ -249,32 +277,10 @@ export {
   HISTORY_MARGIN_MILLISECONDS,
   type HistoryDeepening,
 } from './ci-push-checks-history.ts';
-export {
-  checkCommittedPluginBundles,
-  type PluginBundleCheckOptions,
-  type PluginBundleCheckOptionsWithRange,
-  type PluginBundleProgramAnswer,
-  type PluginBundleProgramRequest,
-  type PluginBundleProgramRunner,
-} from './ci-push-checks-plugin-bundles.ts';
-export {
-  committedPluginBundlesOf,
-  pluginBuildCommandOf,
-  pluginBuildTaskOf,
-  pluginNameOf,
-  type CommittedPluginBundle,
-} from './ci-push-checks-plugin-bundles-discovery.ts';
-export {
-  pathsOfNullSeparatedListing,
-  statusEntriesOf,
-  type GitStatusEntry,
-} from './ci-push-checks-plugin-bundles-git.ts';
-export {
-  BUILD_ROOT_INPUTS,
-  buildsAffectedByChangedPaths,
-  trackedManifestsOf,
-} from './ci-push-checks-plugin-bundles-range.ts';
 export * from './ci-push-checks-workflow-rules-testing.ts';
+export * from './ci-push-checks-container-tests-testing.ts';
+export * from './ci-push-checks-fuzz-testing.ts';
+export * from './ci-push-checks-plugin-bundles-testing.ts';
 export {
   type Absence,
   type Ancestry,

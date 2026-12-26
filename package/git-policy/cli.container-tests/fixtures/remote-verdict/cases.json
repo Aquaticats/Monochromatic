@@ -41,7 +41,10 @@
         "gateSnapshotArchive": "gate-subject.tar.gz",
         "checkEndMark": "CHECKS-END:",
         "rentedGateCheckTasks": [
-          "//package/git-policy/cli:test.unit",
+          "//package/git-policy/cli:format.rust.check",
+          "//package/git-policy/cli.container-tests:test",
+          "//package/git-policy/cli.e2e:test",
+          "//package/git-policy/cli.mutation:test",
           "//package/git-policy/cli:lint.types"
         ],
         "checkTaskPackagePrefix": "//package/git-policy/cli:",
@@ -169,12 +172,16 @@
       "sourceTest": "prints a check that answered zero as a pass",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: test.unit 0\n1796091005 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091005 CHECKS-END: format.rust.check 0\n1796091005 CHECKS-END: cli.container-tests.test 0\n1796091005 CHECKS-END: cli.e2e.test 0\n1796091005 CHECKS-END: cli.mutation.test 0\n1796091005 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 0",
+          "check format.rust.check: exit 0",
+          "check cli.container-tests.test: exit 0",
+          "check cli.e2e.test: exit 0",
+          "check cli.mutation.test: exit 0",
           "check lint.types: exit 0"
         ],
         "everyCheckPassed": true
@@ -186,12 +193,16 @@
       "sourceTest": "names a check that answered a status other than zero",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: test.unit 1\n1796091005 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091005 CHECKS-END: format.rust.check 1\n1796091005 CHECKS-END: cli.container-tests.test 1\n1796091005 CHECKS-END: cli.e2e.test 1\n1796091005 CHECKS-END: cli.mutation.test 1\n1796091005 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 1, so this gate is not green",
+          "check format.rust.check: exit 1, so this gate is not green",
+          "check cli.container-tests.test: exit 1, so this gate is not green",
+          "check cli.e2e.test: exit 1, so this gate is not green",
+          "check cli.mutation.test: exit 1, so this gate is not green",
           "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
@@ -203,12 +214,16 @@
       "sourceTest": "names a check the deadline stopped",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: test.unit 124\n1796091005 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091005 CHECKS-END: format.rust.check 124\n1796091005 CHECKS-END: cli.container-tests.test 124\n1796091005 CHECKS-END: cli.e2e.test 124\n1796091005 CHECKS-END: cli.mutation.test 124\n1796091005 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
+          "check format.rust.check: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
+          "check cli.container-tests.test: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
+          "check cli.e2e.test: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
+          "check cli.mutation.test: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
           "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
@@ -220,12 +235,16 @@
       "sourceTest": "prints a fractional deadline as JavaScript String formats it",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: test.unit 124\n1796091005 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091005 CHECKS-END: format.rust.check 124\n1796091005 CHECKS-END: cli.container-tests.test 124\n1796091005 CHECKS-END: cli.e2e.test 124\n1796091005 CHECKS-END: cli.mutation.test 124\n1796091005 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 12.5
       },
       "expected": {
         "lines": [
           "check test.unit: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
+          "check format.rust.check: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
+          "check cli.container-tests.test: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
+          "check cli.e2e.test: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
+          "check cli.mutation.test: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
           "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
@@ -243,6 +262,10 @@
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check format.rust.check: left no answer in the checks' log, so this gate is not green",
+          "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
           "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
@@ -260,6 +283,10 @@
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check format.rust.check: left no answer in the checks' log, so this gate is not green",
+          "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -271,12 +298,16 @@
       "sourceTest": "names a check whose status word is not digits",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END: test.unit abc\n",
+        "checksText": "1796091000 CHECKS-END: format.rust.check abc\n1796091000 CHECKS-END: cli.container-tests.test abc\n1796091000 CHECKS-END: cli.e2e.test abc\n1796091000 CHECKS-END: cli.mutation.test abc\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: the checks' log names no status for it (\"abc\"), so this gate is not green",
+          "check format.rust.check: the checks' log names no status for it (\"abc\"), so this gate is not green",
+          "check cli.container-tests.test: the checks' log names no status for it (\"abc\"), so this gate is not green",
+          "check cli.e2e.test: the checks' log names no status for it (\"abc\"), so this gate is not green",
+          "check cli.mutation.test: the checks' log names no status for it (\"abc\"), so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -288,12 +319,16 @@
       "sourceTest": "names a check whose status word is empty after split on one space",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END:   test.unit   1 \n",
+        "checksText": "1796091000 CHECKS-END:   format.rust.check   1 \n1796091000 CHECKS-END:   cli.container-tests.test   1 \n1796091000 CHECKS-END:   cli.e2e.test   1 \n1796091000 CHECKS-END:   cli.mutation.test   1 \n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: the checks' log names no status for it (\"\"), so this gate is not green",
+          "check format.rust.check: the checks' log names no status for it (\"\"), so this gate is not green",
+          "check cli.container-tests.test: the checks' log names no status for it (\"\"), so this gate is not green",
+          "check cli.e2e.test: the checks' log names no status for it (\"\"), so this gate is not green",
+          "check cli.mutation.test: the checks' log names no status for it (\"\"), so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -305,12 +340,16 @@
       "sourceTest": "treats a mark with only a name as leaving no answer",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END: test.unit\n",
+        "checksText": "1796091000 CHECKS-END: format.rust.check\n1796091000 CHECKS-END: cli.container-tests.test\n1796091000 CHECKS-END: cli.e2e.test\n1796091000 CHECKS-END: cli.mutation.test\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check format.rust.check: left no answer in the checks' log, so this gate is not green",
+          "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -328,6 +367,10 @@
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check format.rust.check: left no answer in the checks' log, so this gate is not green",
+          "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -339,12 +382,16 @@
       "sourceTest": "keeps the last mark of a repeated check",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END: test.unit 1\n1796091001 CHECKS-END: test.unit 0\n",
+        "checksText": "1796091000 CHECKS-END: format.rust.check 1\n1796091000 CHECKS-END: cli.container-tests.test 1\n1796091000 CHECKS-END: cli.e2e.test 1\n1796091000 CHECKS-END: cli.mutation.test 1\n1796091001 CHECKS-END: format.rust.check 0\n1796091001 CHECKS-END: cli.container-tests.test 0\n1796091001 CHECKS-END: cli.e2e.test 0\n1796091001 CHECKS-END: cli.mutation.test 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 0",
+          "check format.rust.check: exit 0",
+          "check cli.container-tests.test: exit 0",
+          "check cli.e2e.test: exit 0",
+          "check cli.mutation.test: exit 0",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -356,12 +403,16 @@
       "sourceTest": "prints checks in script order whatever order marks arrived",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091006 CHECKS-END: test.unit 2\n1796091007 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091006 CHECKS-END: format.rust.check 2\n1796091006 CHECKS-END: cli.container-tests.test 2\n1796091006 CHECKS-END: cli.e2e.test 2\n1796091006 CHECKS-END: cli.mutation.test 2\n1796091007 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 2, so this gate is not green",
+          "check format.rust.check: exit 2, so this gate is not green",
+          "check cli.container-tests.test: exit 2, so this gate is not green",
+          "check cli.e2e.test: exit 2, so this gate is not green",
+          "check cli.mutation.test: exit 2, so this gate is not green",
           "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
@@ -373,12 +424,16 @@
       "sourceTest": "drops marks on lines with no epoch stamp",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "CHECKS-END: test.unit 0\nnot-a-stamp CHECKS-END: lint.types 0\n",
+        "checksText": "CHECKS-END: format.rust.check 0\nCHECKS-END: cli.container-tests.test 0\nCHECKS-END: cli.e2e.test 0\nCHECKS-END: cli.mutation.test 0\nnot-a-stamp CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check format.rust.check: left no answer in the checks' log, so this gate is not green",
+          "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -396,6 +451,10 @@
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check format.rust.check: left no answer in the checks' log, so this gate is not green",
+          "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
           "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
@@ -407,12 +466,16 @@
       "sourceTest": "keeps a leading-zero status word distinct from zero and timeout",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END: test.unit 00\n",
+        "checksText": "1796091000 CHECKS-END: format.rust.check 00\n1796091000 CHECKS-END: cli.container-tests.test 00\n1796091000 CHECKS-END: cli.e2e.test 00\n1796091000 CHECKS-END: cli.mutation.test 00\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 00, so this gate is not green",
+          "check format.rust.check: exit 00, so this gate is not green",
+          "check cli.container-tests.test: exit 00, so this gate is not green",
+          "check cli.e2e.test: exit 00, so this gate is not green",
+          "check cli.mutation.test: exit 00, so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -424,12 +487,16 @@
       "sourceTest": "keeps 0124 distinct from 124",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END: test.unit 0124\n",
+        "checksText": "1796091000 CHECKS-END: format.rust.check 0124\n1796091000 CHECKS-END: cli.container-tests.test 0124\n1796091000 CHECKS-END: cli.e2e.test 0124\n1796091000 CHECKS-END: cli.mutation.test 0124\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 0124, so this gate is not green",
+          "check format.rust.check: exit 0124, so this gate is not green",
+          "check cli.container-tests.test: exit 0124, so this gate is not green",
+          "check cli.e2e.test: exit 0124, so this gate is not green",
+          "check cli.mutation.test: exit 0124, so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -441,12 +508,16 @@
       "sourceTest": "rejects a non-ASCII digit as a status word",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END: test.unit ١٢\n",
+        "checksText": "1796091000 CHECKS-END: format.rust.check ١٢\n1796091000 CHECKS-END: cli.container-tests.test ١٢\n1796091000 CHECKS-END: cli.e2e.test ١٢\n1796091000 CHECKS-END: cli.mutation.test ١٢\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: the checks' log names no status for it (\"١٢\"), so this gate is not green",
+          "check format.rust.check: the checks' log names no status for it (\"١٢\"), so this gate is not green",
+          "check cli.container-tests.test: the checks' log names no status for it (\"١٢\"), so this gate is not green",
+          "check cli.e2e.test: the checks' log names no status for it (\"١٢\"), so this gate is not green",
+          "check cli.mutation.test: the checks' log names no status for it (\"١٢\"), so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -458,12 +529,16 @@
       "sourceTest": "trims a trailing carriage return before splitting status",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END: test.unit 0\r\n",
+        "checksText": "1796091000 CHECKS-END: format.rust.check 0\r\n1796091000 CHECKS-END: cli.container-tests.test 0\r\n1796091000 CHECKS-END: cli.e2e.test 0\r\n1796091000 CHECKS-END: cli.mutation.test 0\r\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 0",
+          "check format.rust.check: exit 0",
+          "check cli.container-tests.test: exit 0",
+          "check cli.e2e.test: exit 0",
+          "check cli.mutation.test: exit 0",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -475,12 +550,16 @@
       "sourceTest": "reads the last of two answers for one check as the answer",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END: test.unit 0\n1796091001 CHECKS-END: test.unit 2\n",
+        "checksText": "1796091000 CHECKS-END: format.rust.check 0\n1796091000 CHECKS-END: cli.container-tests.test 0\n1796091000 CHECKS-END: cli.e2e.test 0\n1796091000 CHECKS-END: cli.mutation.test 0\n1796091001 CHECKS-END: format.rust.check 2\n1796091001 CHECKS-END: cli.container-tests.test 2\n1796091001 CHECKS-END: cli.e2e.test 2\n1796091001 CHECKS-END: cli.mutation.test 2\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 2, so this gate is not green",
+          "check format.rust.check: exit 2, so this gate is not green",
+          "check cli.container-tests.test: exit 2, so this gate is not green",
+          "check cli.e2e.test: exit 2, so this gate is not green",
+          "check cli.mutation.test: exit 2, so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -498,6 +577,10 @@
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check format.rust.check: left no answer in the checks' log, so this gate is not green",
+          "check cli.container-tests.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.e2e.test: left no answer in the checks' log, so this gate is not green",
+          "check cli.mutation.test: left no answer in the checks' log, so this gate is not green",
           "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
@@ -1356,7 +1439,7 @@
       "expected": {
         "refused": true,
         "errorName": "Error",
-        "errorMessage": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "errorMessage": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     {
@@ -1377,7 +1460,7 @@
       "expected": {
         "refused": true,
         "errorName": "Error",
-        "errorMessage": "unknown backend 'kvm': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "errorMessage": "unknown backend 'kvm': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     {

@@ -81,7 +81,7 @@ remove the old template first.
 
 ## The local branch of the virtual provider
 
-`mvm --backend local-beam-gcloud run-commit` runs the shared preflight once,
+`mvm --backend auto run-commit` runs the shared preflight once,
 measures this workstation with the `LXO` probe,
 and adds this workstation's port only while the probe admits it and the local
 toolchain is usable.
@@ -91,12 +91,10 @@ the libvirt port serves only a job whose `--needs-vm` need selects a virtual
 machine.
 When the `LXO` reading is at or above its threshold the local attempt is not
 tried,
-and the chain moves to the cheapest offer of the declared kind that has a
-`run-commit` port:
-for a container job that is Beam's container sandbox,
-and for a virtual-machine job the cheapest Beam or Google Cloud
-virtual-machine offer,
-moving to the next price up when this workstation refuses for local capacity.
+and the chain moves to the cheapest offer that has a `run-commit` port:
+for a container job a virtual machine or Beam's container sandbox,
+and for a virtual-machine job a virtual machine.
+It does so too when this workstation refuses for local capacity.
 Google Cloud Run jobs are passed over with the reason that a job has no standing
 filesystem between executions and refuses file push and pull,
 and the final refusal names every passed-over offer and suggests `--needs-vm`

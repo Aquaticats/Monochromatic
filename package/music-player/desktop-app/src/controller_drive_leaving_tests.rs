@@ -29,7 +29,10 @@ const PLACE: f64 = 1.0;
 type Watches = Arc<Mutex<Vec<(PathBuf, Sender<DriveNotice>)>>>;
 
 /// A folder with tracks in it.
-fn library(tree: &TempTree, name: &str) -> PathBuf {
+fn library(
+    tree: &TempTree,
+    name: &str,
+) -> PathBuf {
     let root: PathBuf = tree.root.join(name);
     std::fs::create_dir(&root).expect("the folder is made");
     for track in ["a1.flac", "a2.flac"] {
@@ -74,7 +77,11 @@ impl Rig {
         let told = Arc::clone(&gone);
         let mut controller = Controller::new(
             Box::new(move |update| {
-                if let crate::command::Update::FolderGone { ejected, .. } = update {
+                if let crate::command::Update::FolderGone {
+                    ejected,
+                    ..
+                } = update
+                {
                     told.lock().expect("not poisoned").push(ejected);
                 }
             }),
@@ -85,12 +92,18 @@ impl Rig {
         let made = Arc::clone(&watches);
         controller.drive.start = Some(Box::new(move |path| {
             let (watch, sender) = crate::drive_watch::played(path);
-            made.lock().expect("not poisoned").push((path.to_path_buf(), sender));
+            made.lock()
+                .expect("not poisoned")
+                .push((path.to_path_buf(), sender));
             return watch;
         }));
-        controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: true });
+        controller.handle_command(Command::OpenRoot {
+            root: root.clone(),
+            select: None,
+            play: true,
+        });
         controller.tend_drive_watch();
-        assert!(controller.playing, "the folder opened and plays");
+        assert!(controller.audio.is_playing(), "the folder opened and plays");
         return Rig {
             tree,
             gone,
@@ -103,13 +116,20 @@ impl Rig {
 
     /// The playing track.
     fn track(&self) -> PathBuf {
-        return self.controller.queue.current_path().expect("a track").clone();
+        return self
+            .controller
+            .queue
+            .current_path()
+            .expect("a track")
+            .clone();
     }
 
     /// Wait until the playing track is all in memory.
     fn until_whole(&self) {
         let track: PathBuf = self.track();
-        until("the track is read whole", || return self.controller.read_ahead.holds_whole(&track));
+        until("the track is read whole", || {
+            return self.controller.read_ahead.holds_whole(&track);
+        });
     }
 
     /// Play from a drive too slow to get the track whole,
@@ -119,12 +139,21 @@ impl Rig {
         self.controller.seek(PLACE);
         let track: PathBuf = self.track();
         self.controller.read_ahead.play_from_a_slow_drive(&track);
-        until("the slow file is open", || return crate::files_on_the_drive::open_now() > 0);
+        until("the slow file is open", || {
+            return crate::files_on_the_drive::open_now() > 0;
+        });
     }
 
     /// Send a notice through the watch of number `which` and let the controller act.
-    fn tell(&mut self, which: usize, notice: DriveNotice) -> bool {
-        let sent: bool = self.watches.lock().expect("not poisoned")[which].1.send(notice).is_ok();
+    fn tell(
+        &mut self,
+        which: usize,
+        notice: DriveNotice,
+    ) -> bool {
+        let sent: bool = self.watches.lock().expect("not poisoned")[which]
+            .1
+            .send(notice)
+            .is_ok();
         self.controller.tend_drive_watch();
         return sent;
     }
@@ -150,7 +179,10 @@ fn unmount_requested() -> (DriveNotice, mpsc::Receiver<usize>) {
 }
 
 /// Wait until `done`.
-fn until(what: &str, done: impl Fn() -> bool) {
+fn until(
+    what: &str,
+    done: impl Fn() -> bool,
+) {
     let deadline = Instant::now() + PATIENCE;
     while !done() {
         assert!(Instant::now() < deadline, "it did not happen: {what}");
@@ -166,13 +198,23 @@ fn an_eject_pauses_an_unfinished_track_keeps_its_place_and_answers_with_nothing_
     let mut rig = Rig::new("eject-unfinished");
     rig.unfinished();
     let answered = rig.eject();
-    assert!(SweepGate::shared().is_drive_leaving(), "the measuring is held");
-    assert!(!rig.controller.playing, "playing paused");
+    assert!(
+        SweepGate::shared().is_drive_leaving(),
+        "the measuring is held"
+    );
+    assert!(!rig.controller.audio.is_playing(), "playing paused");
     assert!(rig.controller.source.is_none(), "the decoder is gone");
-    assert_eq!(answered.recv_timeout(ANSWER_WITHIN).expect("answered"), 0, "no file was open at the answer");
+    assert_eq!(
+        answered.recv_timeout(ANSWER_WITHIN).expect("answered"),
+        0,
+        "no file was open at the answer"
+    );
     let session = crate::session::Session::load();
     assert_eq!(session.position_secs, PLACE, "the place is written");
-    assert!(!rig.controller.can_be_read(&rig.track()), "nothing is opened from the drive");
+    assert!(
+        !rig.controller.can_be_read(&rig.track()),
+        "nothing is opened from the drive"
+    );
 }
 
 /// The answer waits for a file that is still open.
@@ -182,7 +224,10 @@ fn the_answer_waits_until_the_last_file_closes() {
     rig.until_whole();
     let held = crate::files_on_the_drive::OpenOnTheDrive::new();
     let answered = rig.eject();
-    assert!(answered.recv_timeout(QUIET).is_err(), "not answered while a file is open");
+    assert!(
+        answered.recv_timeout(QUIET).is_err(),
+        "not answered while a file is open"
+    );
     drop(held);
     assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0);
 }
@@ -193,7 +238,7 @@ fn a_whole_track_goes_on_playing() {
     let mut rig = Rig::new("eject-whole");
     rig.until_whole();
     let answered = rig.eject();
-    assert!(rig.controller.playing, "it sounds on");
+    assert!(rig.controller.audio.is_playing(), "it sounds on");
     assert!(rig.controller.source.is_some());
     assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0);
 }
@@ -207,11 +252,20 @@ fn a_called_off_eject_goes_on_as_before_and_a_second_notice_is_answered_too() {
     rig.unfinished();
     let first = rig.eject();
     let second = rig.eject();
-    assert!(first.recv_timeout(PATIENCE).is_ok() && second.recv_timeout(PATIENCE).is_ok(), "both answered");
+    assert!(
+        first.recv_timeout(PATIENCE).is_ok() && second.recv_timeout(PATIENCE).is_ok(),
+        "both answered"
+    );
     rig.tell(0, DriveNotice::RemovalCancelled);
-    assert!(!SweepGate::shared().is_drive_leaving(), "the measuring goes on");
-    assert!(rig.controller.playing, "playing again");
-    assert!((rig.controller.audible_secs() - PLACE).abs() < 0.1, "at the place");
+    assert!(
+        !SweepGate::shared().is_drive_leaving(),
+        "the measuring goes on"
+    );
+    assert!(rig.controller.audio.is_playing(), "playing again");
+    assert!(
+        (rig.controller.audible_secs() - PLACE).abs() < 0.1,
+        "at the place"
+    );
 }
 
 /// What a person had paused stays paused.
@@ -224,7 +278,7 @@ fn a_called_off_eject_leaves_a_paused_track_paused() {
     assert!(rig.controller.source.is_none(), "taken out although paused");
     rig.tell(0, DriveNotice::RemovalCancelled);
     assert!(rig.controller.source.is_some(), "loaded again");
-    assert!(!rig.controller.playing, "still paused");
+    assert!(!rig.controller.audio.is_playing(), "still paused");
 }
 
 /// A notice for a folder that was left changes nothing.
@@ -232,13 +286,17 @@ fn a_called_off_eject_leaves_a_paused_track_paused() {
 fn a_notice_about_the_folder_before_changes_nothing() {
     let mut rig = Rig::new("eject-other-volume");
     let other: PathBuf = library(&rig.tree, "other");
-    rig.controller.handle_command(Command::OpenRoot { root: other, select: None, play: true });
+    rig.controller.handle_command(Command::OpenRoot {
+        root: other,
+        select: None,
+        play: true,
+    });
     rig.controller.tend_drive_watch();
     let (notice, answered) = unmount_requested();
     assert!(!rig.tell(0, notice), "nobody listens to the old watch");
     assert!(answered.recv_timeout(QUIET).is_err());
     assert!(!SweepGate::shared().is_drive_leaving());
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
 }
 
 /// A notice that comes before the folder is listed holds the opening back from its files.
@@ -248,19 +306,37 @@ fn a_notice_while_a_folder_is_being_opened_opens_nothing_on_it() {
     let other: PathBuf = library(&rig.tree, "other");
     let inside: PathBuf = other.clone();
     rig.controller.folder_questions.answers_are_polled_in_a_test = true;
-    rig.controller.handle_command(Command::OpenRoot { root: other, select: None, play: true });
+    rig.controller.handle_command(Command::OpenRoot {
+        root: other,
+        select: None,
+        play: true,
+    });
     rig.controller.tend_drive_watch();
     let (notice, answered) = unmount_requested();
     assert!(rig.tell(1, notice));
-    assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0, "the listing of the folder stands still");
-    let loaded = rig.controller.loaded_file.as_ref().map(|(path, _key)| return path.starts_with(&inside));
+    assert_eq!(
+        answered.recv_timeout(PATIENCE).expect("answered"),
+        0,
+        "the listing of the folder stands still"
+    );
+    let loaded = rig
+        .controller
+        .loaded_file
+        .as_ref()
+        .map(|(path, _key)| return path.starts_with(&inside));
     assert_ne!(loaded, Some(true), "no track of the folder is loaded");
     // What still sounds is the track of the folder before, from memory, until the new list comes.
     assert_eq!(crate::files_on_the_drive::open_now(), 0);
     // The eject is called off, and the folder that was being opened shows.
     rig.tell(1, DriveNotice::RemovalCancelled);
     let deadline = Instant::now() + PATIENCE;
-    while !rig.controller.queue.tracks().first().is_some_and(|track| return track.starts_with(&inside)) {
+    while !rig
+        .controller
+        .queue
+        .tracks()
+        .first()
+        .is_some_and(|track| return track.starts_with(&inside))
+    {
         assert!(Instant::now() < deadline, "the folder is listed");
         rig.controller.poll_folder_answers();
         std::thread::sleep(Duration::from_millis(5));
@@ -274,8 +350,12 @@ fn a_removed_drive_is_a_gone_folder_without_a_look() {
     rig.unfinished();
     rig.tell(0, DriveNotice::Removed);
     assert!(rig.controller.music_folder_start.folder_gone);
-    assert!(!rig.controller.playing);
-    assert_eq!(*rig.gone.lock().expect("not poisoned"), [false], "a pulled drive is told as before");
+    assert!(!rig.controller.audio.is_playing());
+    assert_eq!(
+        *rig.gone.lock().expect("not poisoned"),
+        [false],
+        "a pulled drive is told as before"
+    );
 }
 
 /// A drive the person ejected is a gone folder that nobody is told about.
@@ -326,8 +406,17 @@ struct Ejected {
 
 impl crate::measure::shared_by_sweeps::Drive for Ejected {
     /// Every file has one stamp.
-    fn stamp(&self, _path: &Path) -> Option<(u64, crate::sweep_report::FileStamp)> {
-        return Some((1, crate::sweep_report::FileStamp { size: 1, time_nanos: 0 }));
+    fn stamp(
+        &self,
+        _path: &Path,
+    ) -> Option<(u64, crate::sweep_report::FileStamp)> {
+        return Some((
+            1,
+            crate::sweep_report::FileStamp {
+                size: 1,
+                time_nanos: 0,
+            },
+        ));
     }
 
     /// The first time:
@@ -338,8 +427,13 @@ impl crate::measure::shared_by_sweeps::Drive for Ejected {
         &self,
         _path: &Path,
     ) -> Result<truepeak_core::Decision, crate::measure::shared_by_sweeps::Unmeasured> {
-        let decision = crate::truepeak::resolve_full(Path::new("fixture/tone.flac")).expect("the fixture measures");
-        if self.measured.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
+        let decision = crate::truepeak::resolve_full(Path::new("fixture/tone.flac"))
+            .expect("the fixture measures");
+        if self
+            .measured
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+            == 0
+        {
             SweepGate::shared().set_drive_leaving(true);
             assert!(crate::files_on_the_drive::refuse_while_the_drive_leaves().is_err());
         }
@@ -347,7 +441,10 @@ impl crate::measure::shared_by_sweeps::Drive for Ejected {
     }
 
     /// Not asked for.
-    fn duration_secs(&self, _path: &Path) -> Option<f64> {
+    fn duration_secs(
+        &self,
+        _path: &Path,
+    ) -> Option<f64> {
         return None;
     }
 }
@@ -357,14 +454,20 @@ impl crate::measure::shared_by_sweeps::Drive for Ejected {
 /// and measures it again when the drive stays.
 #[test]
 fn the_measuring_drops_its_track_and_measures_it_when_the_drive_stays() {
-    use crate::sweep_report::{SweepJob, SweepReport};
+    use crate::sweep_report::{
+        SweepJob,
+        SweepReport,
+    };
     SweepGate::shared().set_drive_leaving(false);
     let measured: Arc<std::sync::atomic::AtomicUsize> = Arc::default();
     let sweeps = Arc::new(crate::measure::shared_by_sweeps::SharedBySweeps::new(
-        Arc::new(Ejected { measured: Arc::clone(&measured) }),
+        Arc::new(Ejected {
+            measured: Arc::clone(&measured),
+        }),
         Arc::default(),
         1,
         PATIENCE,
+        Arc::new(std::time::Instant::now),
     ));
     let reports: Arc<Mutex<usize>> = Arc::default();
     let heard = Arc::clone(&reports);
@@ -389,12 +492,24 @@ fn the_measuring_drops_its_track_and_measures_it_when_the_drive_stays() {
         private_levels: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         known_facts: Arc::default(),
     });
-    until("the first measuring", || return measured.load(std::sync::atomic::Ordering::SeqCst) == 1);
+    until("the first measuring", || {
+        return measured.load(std::sync::atomic::Ordering::SeqCst) == 1;
+    });
     std::thread::sleep(QUIET);
-    assert_eq!(*reports.lock().expect("not poisoned"), 0, "nothing is told of a cut reading");
+    assert_eq!(
+        *reports.lock().expect("not poisoned"),
+        0,
+        "nothing is told of a cut reading"
+    );
     SweepGate::shared().set_drive_leaving(false);
-    until("the track is told", || return *reports.lock().expect("not poisoned") == 1);
-    assert_eq!(measured.load(std::sync::atomic::Ordering::SeqCst), 2, "measured again");
+    until("the track is told", || {
+        return *reports.lock().expect("not poisoned") == 1;
+    });
+    assert_eq!(
+        measured.load(std::sync::atomic::Ordering::SeqCst),
+        2,
+        "measured again"
+    );
 }
 
 /// A background reading that stands back for what is heard may hold a file open:
@@ -414,7 +529,10 @@ fn an_eject_wakes_a_reading_that_waits_for_what_is_heard() {
     });
     assert!(woke.recv_timeout(QUIET).is_err(), "it stands back");
     SweepGate::shared().set_drive_leaving(true);
-    assert!(woke.recv_timeout(PATIENCE).is_ok(), "the eject lets it go on");
+    assert!(
+        woke.recv_timeout(PATIENCE).is_ok(),
+        "the eject lets it go on"
+    );
     waiting.join().expect("the thread ends");
     drop(raised);
     SweepGate::shared().set_drive_leaving(false);
@@ -423,7 +541,10 @@ fn an_eject_wakes_a_reading_that_waits_for_what_is_heard() {
 /// The saved track can be deleted while its drive is away.
 /// Its place belongs to it:
 /// no other track takes the place or starts to play.
-fn the_track_that_is_gone_takes_nothing_with_it(tag: &str, back: fn(&mut Rig)) {
+fn the_track_that_is_gone_takes_nothing_with_it(
+    tag: &str,
+    back: fn(&mut Rig),
+) {
     let mut rig = Rig::new(tag);
     rig.unfinished();
     let track: PathBuf = rig.track();
@@ -438,10 +559,22 @@ fn the_track_that_is_gone_takes_nothing_with_it(tag: &str, back: fn(&mut Rig)) {
         rig.controller.poll_folder_wait();
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert!(!rig.controller.playing, "nothing plays on its own");
-    assert!(rig.controller.source.is_none(), "no other track is loaded in its place");
+    assert!(
+        !rig.controller.audio.is_playing(),
+        "nothing plays on its own"
+    );
+    assert!(
+        rig.controller.source.is_none(),
+        "no other track is loaded in its place"
+    );
     // The row stays until the list is compared with the drive, which takes it out and selects none.
-    assert!(rig.controller.queue.current_path().is_none_or(|path| return path == &track), "no other is selected");
+    assert!(
+        rig.controller
+            .queue
+            .current_path()
+            .is_none_or(|path| return path == &track),
+        "no other is selected"
+    );
 }
 
 #[test]
@@ -473,12 +606,20 @@ struct HeldListing {
 
 /// The played drive of the reading ahead of folders.
 impl crate::folders_read_ahead::AsksFolders for HeldListing {
-    fn ask(&self, _folder: &Path, _opened: &Path) -> crate::folder_listing::FolderRead {
+    fn ask(
+        &self,
+        _folder: &Path,
+        _opened: &Path,
+    ) -> crate::folder_listing::FolderRead {
         // What: `fetch_add` counts up, safely from any thread.
         self.asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         // What: `recv` sleeps until a message comes; a dropped sender ends the wait too.
         let _ = self.released.lock().expect("not poisoned").recv();
-        return crate::folder_listing::FolderRead { folder: None, denied: Vec::new(), unanswered: Vec::new() };
+        return crate::folder_listing::FolderRead {
+            folder: None,
+            denied: Vec::new(),
+            unanswered: Vec::new(),
+        };
     }
 }
 
@@ -501,17 +642,27 @@ impl Walking {
         let (release, released) = mpsc::channel::<()>();
         let (walked_in, walked) = mpsc::channel::<()>();
         let how = crate::folders_read_ahead::HowFoldersAreAsked {
-            drive: Arc::new(HeldListing { asked: Arc::clone(&asked), released: Mutex::new(released) }),
+            drive: Arc::new(HeldListing {
+                asked: Arc::clone(&asked),
+                released: Mutex::new(released),
+            }),
             ..Default::default()
         };
         let folder: PathBuf = root.to_path_buf();
         let _detached = std::thread::spawn(move || {
             let mut ahead = crate::folders_read_ahead::FoldersReadAhead::new(how, &folder);
-            if matches!(ahead.get(&folder, None), crate::folders_read_ahead::Waited::Answered(_)) {
+            if matches!(
+                ahead.get(&folder, None),
+                crate::folders_read_ahead::Waited::Answered(_)
+            ) {
                 let _ = walked_in.send(());
             }
         });
-        return Walking { asked, release, walked };
+        return Walking {
+            asked,
+            release,
+            walked,
+        };
     }
 
     /// How many folders the drive was asked.
@@ -528,7 +679,10 @@ fn the_answer_waits_until_a_folder_being_read_ahead_is_closed() {
     let walk = Walking::start(&rig.tree.root.join("library"));
     until("the folder is being read", || return walk.asked() == 1);
     let answered = rig.eject();
-    assert!(answered.recv_timeout(QUIET).is_err(), "not answered while a folder is being read");
+    assert!(
+        answered.recv_timeout(QUIET).is_err(),
+        "not answered while a folder is being read"
+    );
     walk.release.send(()).expect("the listing waits");
     assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0);
 }
@@ -540,14 +694,22 @@ fn no_folder_of_the_leaving_drive_is_read_until_the_eject_is_called_off() {
     let _answered = rig.eject();
     let walk = Walking::start(&rig.tree.root.join("library"));
     walk.release.send(()).expect("the walk runs");
-    assert!(walk.walked.recv_timeout(QUIET).is_err(), "the walk stands still");
+    assert!(
+        walk.walked.recv_timeout(QUIET).is_err(),
+        "the walk stands still"
+    );
     assert_eq!(walk.asked(), 0, "nothing of the drive is opened");
     // The control: a folder that is not on the leaving drive is read all the same.
     let elsewhere = Walking::start(&library(&rig.tree, "elsewhere"));
     elsewhere.release.send(()).expect("the walk runs");
-    elsewhere.walked.recv_timeout(PATIENCE).expect("another folder is read");
+    elsewhere
+        .walked
+        .recv_timeout(PATIENCE)
+        .expect("another folder is read");
     rig.tell(0, DriveNotice::RemovalCancelled);
-    walk.walked.recv_timeout(PATIENCE).expect("the walk goes on");
+    walk.walked
+        .recv_timeout(PATIENCE)
+        .expect("the walk goes on");
     assert_eq!(walk.asked(), 1);
 }
 
@@ -558,9 +720,14 @@ fn a_walk_that_stood_still_ends_when_the_drive_is_removed() {
     let _answered = rig.eject();
     let walk = Walking::start(&rig.tree.root.join("library"));
     walk.release.send(()).expect("the walk runs");
-    assert!(walk.walked.recv_timeout(QUIET).is_err(), "the walk stands still");
+    assert!(
+        walk.walked.recv_timeout(QUIET).is_err(),
+        "the walk stands still"
+    );
     rig.tell(0, DriveNotice::Removed);
-    walk.walked.recv_timeout(PATIENCE).expect("the walk goes on to its end");
+    walk.walked
+        .recv_timeout(PATIENCE)
+        .expect("the walk goes on to its end");
 }
 
 /// How many FFmpeg this program has started and not yet collected,
@@ -605,11 +772,17 @@ fn playing_through_ffmpeg(tag: &str) -> Option<(Rig, PathBuf)> {
     let folder: PathBuf = rig.tree.root.join("he-aac");
     std::fs::create_dir(&folder).expect("the folder is made");
     std::fs::copy("fixture/tone.he-aac.m4a", folder.join("b.m4a")).expect("the fixture is copied");
-    rig.controller.handle_command(Command::OpenRoot { root: folder.clone(), select: None, play: true });
+    rig.controller.handle_command(Command::OpenRoot {
+        root: folder.clone(),
+        select: None,
+        play: true,
+    });
     rig.controller.tend_drive_watch();
-    assert!(rig.controller.playing, "the HE-AAC track plays");
+    assert!(rig.controller.audio.is_playing(), "the HE-AAC track plays");
     let real: PathBuf = folder.canonicalize().expect("the folder");
-    until("FFmpeg decodes the track", || return ffmpeg_children("b.m4a") > 0);
+    until("FFmpeg decodes the track", || {
+        return ffmpeg_children("b.m4a") > 0;
+    });
     return Some((rig, real));
 }
 
@@ -621,11 +794,21 @@ fn an_eject_ends_the_ffmpeg_that_decodes_the_track() {
     };
     let (notice, answered) = unmount_requested();
     assert!(rig.tell(1, notice), "the watch listens");
-    assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0, "no file was open at the answer");
-    assert_eq!(ffmpeg_children(""), 0, "every FFmpeg is ended and collected");
+    assert_eq!(
+        answered.recv_timeout(PATIENCE).expect("answered"),
+        0,
+        "no file was open at the answer"
+    );
+    assert_eq!(
+        ffmpeg_children(""),
+        0,
+        "every FFmpeg is ended and collected"
+    );
     rig.tell(1, DriveNotice::RemovalCancelled);
-    assert!(rig.controller.playing, "it plays again");
-    until("another FFmpeg decodes it", || return ffmpeg_children("b.m4a") > 0);
+    assert!(rig.controller.audio.is_playing(), "it plays again");
+    until("another FFmpeg decodes it", || {
+        return ffmpeg_children("b.m4a") > 0;
+    });
 }
 
 /// The answer goes once nothing is counted,
@@ -649,7 +832,15 @@ fn no_ffmpeg_runs_before_it_is_counted() {
     });
     held.recv().expect("the count is held");
     source.seek(0.75).expect("seeks");
-    assert_eq!(holder.join().expect("the thread ends"), 0, "none is started while it cannot be counted");
-    assert_eq!(ffmpeg_children("0.750000000"), 1, "the control: then it runs and is found");
+    assert_eq!(
+        holder.join().expect("the thread ends"),
+        0,
+        "none is started while it cannot be counted"
+    );
+    assert_eq!(
+        ffmpeg_children("0.750000000"),
+        1,
+        "the control: then it runs and is found"
+    );
     drop(rig);
 }

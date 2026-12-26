@@ -14,7 +14,7 @@
  */
 
 import { MEBIBYTES_PER_GIBIBYTE, } from '../../config.ts';
-import { maskGcloudText, } from './masking.ts';
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import {
   attachedDiskNamesOf,
   basenameOf,
@@ -37,60 +37,36 @@ import type {
 //region JSON parsing
 
 /**
- Parses the JSON the command printed, or throws the command's own error with
- the project id masked.
+ The accelerator types an instance record names, in the order listed.
 
- @param answer - what one run of the command answered
+ @param accelerators - `guestAccelerators` of the record
 
- @param project - project id to mask in the error words, or empty text
-
- @param what - operation named in the error, such as `instances list`
-
- @returns the parsed JSON value
-
- @throws Error when the answer's status is nonzero, it timed out or its standard
- output is not JSON, naming the operation and the command's masked words
-
- @example
- ```ts
- const records = parseGcloudJson({ answer, project, what: 'instances list' });
- ```
+ @returns accelerator type names, empty when none are attached
  */
-export function parseGcloudJson({
-  answer,
-  project,
-  what,
-}: {
-  readonly answer: GcloudAnswer;
-  readonly project?: string;
-  readonly what: string;
-},): unknown {
+function acceleratorTypesOf(accelerators: unknown,): readonly string[] {
+  if (!Array.isArray(accelerators,))
+    return [];
   /**
-   The command's words from both streams, masked before they reach a message.
+   Types collected from the attached accelerator records.
    */
-  const said = maskGcloudText({
-    ...(project === undefined ? {} : { project, }),
-    text: `${answer.stderr}${answer.stdout}`.trim(),
-  },);
-  if (answer.timedOut) {
-    throw new Error(
-      `the gcloud command for ${what} did not finish before its deadline${(said === '') ? '' : `; it said: ${said}`}`,
-    );
+  const types: string[] = [];
+  for (const accelerator of accelerators) {
+    if (!isRecord(accelerator,))
+      continue;
+    /**
+     Accelerator type as printed on the record, possibly a resource URL.
+     */
+    const type = accelerator.acceleratorType;
+    if ((typeof type) !== 'string')
+      continue;
+    /**
+     Type name without the resource URL around it.
+     */
+    const name = basenameOf(type,);
+    if ((name !== '') && (!types.includes(name,)))
+      types.push(name,);
   }
-  if ((answer.status !== undefined) && (answer.status !== 0)) {
-    throw new Error(
-      `the gcloud command for ${what} exited ${String(answer.status,)}${(said === '') ? '' : `: ${said}`}`,
-    );
-  }
-  try {
-    return JSON.parse(answer.stdout,);
-  }
-  catch (error) {
-    throw new Error(
-      `the gcloud command for ${what} printed no JSON${(said === '') ? '' : `; it said: ${said}`}`,
-      { cause: error, },
-    );
-  }
+  return types;
 }
 
 /**
@@ -194,6 +170,7 @@ export function machineOfRecord({
     connectionFacts: function connectionFacts(): GcloudConnectionFacts {
       return facts;
     },
+    acceleratorTypes: acceleratorTypesOf(value.guestAccelerators,),
     attachedDiskNames: attachedDiskNamesOf(value.disks,),
     fullName: name,
     labels: labelsOf(value.labels,),
@@ -327,6 +304,29 @@ export function zoneOfRecord({
 }
 
 /**
+ Reads one RFC 3339 timestamp field from a record as milliseconds since the Unix
+ epoch, or undefined when the field is absent or not a readable timestamp.
+
+ @param value - field value as parsed from the command's JSON
+
+ @returns milliseconds since the Unix epoch, or undefined
+
+ @example
+ ```ts
+ timestampMsOf('2026-12-25T00:04:41.000-08:00'); // 1798176281000
+ ```
+ */
+function timestampMsOf(value: unknown,): { readonly ms?: number } {
+  if ((typeof value) !== 'string')
+    return {};
+  /**
+   Parsed milliseconds for the text, or NaN when unreadable.
+   */
+  const parsed = Date.parse(value,);
+  return Number.isFinite(parsed,) ? { ms: parsed, } : {};
+}
+
+/**
  Reads one Compute Engine disk record into the disk facts mvm uses.
 
  @param value - one record parsed from the command's JSON
@@ -375,12 +375,22 @@ export function diskOfRecord({
   if (zoneName === '') {
     throw new Error(`the gcloud command for ${what} answered a record with an empty zone`,);
   }
+  /**
+   Time the disk was created, when its record carried a readable timestamp.
+   */
+  const { ms: createdAtMs, } = timestampMsOf(value.creationTimestamp,);
+  /**
+   Time the disk was last detached, when its record carried a readable timestamp.
+   */
+  const { ms: lastDetachedAtMs, } = timestampMsOf(value.lastDetachTimestamp,);
   return {
+    ...((createdAtMs === undefined) ? {} : { createdAtMs, }),
     labels: labelsOf(value.labels,),
+    ...((lastDetachedAtMs === undefined) ? {} : { lastDetachedAtMs, }),
     name,
     region: regionOfZone(zoneName,),
     status: ((typeof status) === 'string') ? status : '',
-    type: ((typeof type) === 'string') ? type : '',
+    type: ((typeof type) === 'string') ? basenameOf(type,) : '',
     usedBy: Array.isArray(users,)
       ? users.flatMap(function machineNameOf(user: unknown,) {
         return ((typeof user) === 'string') ? [basenameOf(user,),] : [];

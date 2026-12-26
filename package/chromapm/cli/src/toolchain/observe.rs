@@ -192,6 +192,16 @@ pub fn observe_tool(
         Route::Archive => {
             return Ok(observe_version_directory(ctx, tool));
         }
+        // What: a `deb` row leaves the version directory its package unpacked into.
+        // Why: the completion marker and the installed program are the record `list` reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'deb': return observeVersionDirectory(ctx, tool);
+        // ```
+        Route::Deb => {
+            return Ok(observe_version_directory(ctx, tool));
+        }
         // What:
         // a `rustup-components` row is what the toolchain its channel names holds,
         // and it is present only when every declared part is there.
@@ -351,6 +361,9 @@ pub fn observe_all(
         // ```ts
         // const observed = observeTool(ctx, tool);  // throws the deadline failure
         // ```
+        if tool.declaration.route == Route::Uv {
+            super::install_managers::recover_leftover_uv_backups(ctx, tool)?;
+        }
         let observed: Option<String> = observe_tool(ctx, tool)?;
         let in_sync: bool = match observed.as_deref() {
             Some(version) => satisfies_lock(tool, version),

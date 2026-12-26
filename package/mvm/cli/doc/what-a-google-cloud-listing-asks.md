@@ -105,10 +105,10 @@ A create,
 `sizes` and the listing read it through one function.
 
 - Each zone keeps the time it was read and is asked again after a day.
-- A file that is damaged,
-  or that another version of mvm wrote,
-  is read as holding nothing.
-  A checkout changing what is kept without a new version is caught only where the shape no longer reads.
+- A file that is damaged is read as holding nothing.
+  The shape of what is kept is part of the file's name,
+  so every worktree's build of mvm reads the same file whatever its package version,
+  and a build that keeps another shape keeps another file.
 - It is written under another name and renamed into place,
   so a crash or two creates at once leave a whole file,
   without a lock.
@@ -129,6 +129,26 @@ The refusal sentences `Unknown zone` and `was not found` were captured from
 `gcloud compute machine-types describe` with an invented zone and type.
 What `gcloud compute instances create` prints for them was not captured.
 
+### A list that arrives cut off
+
+The question asks for the fields mvm reads and no others
+(`--format=json(name,zone,guestCpus,memoryMb,architecture)`).
+Measured on 2026-12-25 over 130 zones,
+`gcloud` 596.0.1,
+one-minute load average 121 to 127:
+the list with every field took 50.7 s and was 22,479,386 bytes for 38,633 records.
+`gcloud`'s own printer writes 5,099,186 bytes for the five fields of those records,
+under a quarter;
+a second listing with that `--format` was not run.
+
+The question has three minutes.
+It had one,
+which ended `gcloud` in the middle of the list three times on the night of 2026-12-24 (issue 7302).
+A list that did not arrive whole is asked for once more:
+the command was ended at the deadline or by a signal,
+or its JSON stops in the middle.
+A refusal is not asked again.
+
 `sizes` and `run-commit` read and fill the kept answer as a create does.
 `sizes` ends with a line naming the oldest time a used zone was read
 and the folder to delete to have the types read anew;
@@ -146,7 +166,7 @@ and a first `sizes` of a day,
 which asks and keeps,
 was not timed after the change.
 
-## A zone that does not answer under `local-beam-gcloud`
+## A zone that does not answer under `auto`
 
 A create or a clone checks the name against the zones that answered
 and against this computer's provider records,
@@ -168,6 +188,6 @@ the Cloud Routers,
 and the machines when a folder on this host may belong to a machine that is gone.
 No folder holding a local machine's records starts that last question.
 
-Under `local-beam-gcloud` the offers read each zone's types,
+Under `auto` the offers read each zone's types,
 and hand them to the create of the chosen offer,
 which does not ask again.

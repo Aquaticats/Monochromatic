@@ -91,6 +91,7 @@ pub(crate) fn git_work_it_would_destroy(
     common_dir: &Path,
     target: &Path,
     admin: &Path,
+    remote_fetch_is_no_reason: bool,
 ) -> Option<String> {
     let taken: Vec<Taken> = match the_worktrees_it_takes(common_dir, target, admin) {
         Ok(found) => found,
@@ -100,13 +101,17 @@ pub(crate) fn git_work_it_would_destroy(
             ));
         }
     };
-    let mut reasons: Vec<String> =
-        match git_work_a_removal_would_strand(context, common_dir, taken.as_slice()) {
-            Ok(stranded) => stranded,
-            Err(reason) => vec![format!(
-                "nothing proves no commit of this worktree is named by nothing: {reason}"
-            )],
-        };
+    let mut reasons: Vec<String> = match git_work_a_removal_would_strand(
+        context,
+        common_dir,
+        taken.as_slice(),
+        remote_fetch_is_no_reason,
+    ) {
+        Ok(stranded) => stranded,
+        Err(reason) => vec![format!(
+            "nothing proves no commit of this worktree is named by nothing: {reason}"
+        )],
+    };
     match hidden_edits_beneath(context, taken.as_slice(), common_dir) {
         Ok(mut edits) => reasons.append(&mut edits),
         Err(reason) => reasons.push(format!(
@@ -214,13 +219,19 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
     // ```ts
     // const reason = aWorktreeInsideKeepsTheOuterOne(common, target) ?? gitWorkItWouldDestroy(context, common, target, admin);
     // ```
-    let reason: String = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(common, target) {
+    let reason: String = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(common, target)
+        // What:     `or_else` runs the closure only when there is no reason yet.
+        // Why:      this path hands the tree to real Git without walking it.
+        .or_else(|| {
+            return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::an_untold_worktree_below_a_tree_not_yet_walked(common, target);
+        }) {
         Some(inside) => inside,
         None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
             &context,
             common,
             target,
             registration.admin.as_path(),
+            false,
         )?,
     };
     return Some(

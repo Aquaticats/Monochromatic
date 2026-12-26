@@ -73,6 +73,15 @@ pub struct SweepGate {
     ///     An eject holds the workers apart from the person's pause,
     ///     and reading threads ask it at every read.
     drive_leaving: std::sync::atomic::AtomicBool,
+    /// What:
+    ///     `AtomicBool` that says a quit has been asked for.
+    ///     Its sibling is the `Closed` state under the lock,
+    ///     which a worker reads by admission;
+    ///     this copy lets each piece wait read the answer without taking the lock.
+    /// Why:
+    ///     every new measuring read asks whether the player is quitting,
+    ///     and that check runs beside every small read of a file.
+    quitting: std::sync::atomic::AtomicBool,
     /// Parks the sweep threads until a resume or a close.
     wake: Condvar,
 }
@@ -110,6 +119,14 @@ impl SweepGate {
             state: Mutex::new(GateState::Running),
             wake: Condvar::new(),
             drive_leaving: std::sync::atomic::AtomicBool::new(false),
+            // What: the flag starts false: no quit has been asked for yet.
+            // Why: a running player measures normally.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // quitting: false
+            // ```
+            quitting: std::sync::atomic::AtomicBool::new(false),
         };
     }
 
@@ -176,10 +193,14 @@ impl SweepGate {
     /// ```ts
     /// setDriveLeaving(leaving: boolean): void
     /// ```
-    pub fn set_drive_leaving(&self, leaving: bool) {
+    pub fn set_drive_leaving(
+        &self,
+        leaving: bool,
+    ) {
         let _state = self.lock();
         // What: `store` writes the flag; `Release` makes the write seen by a thread that reads it next.
-        self.drive_leaving.store(leaving, std::sync::atomic::Ordering::Release);
+        self.drive_leaving
+            .store(leaving, std::sync::atomic::Ordering::Release);
         self.wake.notify_all();
         if leaving {
             crate::what_is_heard_goes_first::HeardFirst::shared().wake_waiters();
@@ -188,18 +209,53 @@ impl SweepGate {
 
     /// Whether the drive is being ejected.
     pub fn is_drive_leaving(&self) -> bool {
-        return self.drive_leaving.load(std::sync::atomic::Ordering::Acquire);
+        return self
+            .drive_leaving
+            .load(std::sync::atomic::Ordering::Acquire);
     }
 
     /// What:
-    /// `close` ends the gate for good and wakes every parked worker.
+    /// `close` ends the gate for good and wakes every parked worker and waiting piece.
     /// Why:
-    /// at shutdown a paused sweep would otherwise keep its coordinator waiting on workers that never wake.
+    /// at shutdown a paused sweep would otherwise keep its coordinator waiting on workers that never wake,
+    /// and a measuring read that already passed its turn must not start the next piece.
     pub fn close(&self) {
         let mut state = self.lock();
         tracing::info!("sweep gate closed");
         *state = GateState::Closed;
+        // What: `store` writes true into the quit flag, `Release` publishing it to every reader.
+        // Why: no new measuring read may start once a quit is asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.quitting = true;
+        // ```
+        self.quitting
+            .store(true, std::sync::atomic::Ordering::Release);
         self.wake.notify_all();
+        // What: wake threads waiting for the sign of what is heard to lower.
+        // Why: a header reader already waiting is then free to see the quit and stop before its next read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // HeardFirst.shared().wakeWaiters();
+        // ```
+        crate::what_is_heard_goes_first::HeardFirst::shared().wake_waiters();
+    }
+
+    /// What:
+    /// `is_quitting` says whether a quit was asked for and the gate closed.
+    /// Why:
+    /// every new measuring read checks this before it asks the drive.
+    pub fn is_quitting(&self) -> bool {
+        // What: `load` reads the flag, `Acquire` seeing everything written before it was raised.
+        // Why: a read that sees true starts nothing more.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.quitting;
+        // ```
+        return self.quitting.load(std::sync::atomic::Ordering::Acquire);
     }
 
     /// What:
@@ -210,7 +266,9 @@ impl SweepGate {
     /// a track already claimed is not interrupted.
     pub fn admit(&self) -> Admission {
         let mut state = self.lock();
-        while *state == GateState::Paused || (*state != GateState::Closed && self.is_drive_leaving()) {
+        while *state == GateState::Paused
+            || (*state != GateState::Closed && self.is_drive_leaving())
+        {
             tracing::debug!("sweep worker parked: the gate is paused");
             state = self
                 .wake

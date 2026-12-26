@@ -8,7 +8,13 @@ files(name="sandbox_deps_manifest", sources=["sandbox-deps.json"])
 
 files(
     name="sandbox_setup",
-    sources=["package/monorepo-task/pants-build/src/sandbox-setup.ts"],
+    sources=[
+        "package/monorepo-task/pants-build/src/sandbox-setup.ts",
+        "package/monorepo-task/pants-build/src/sandbox.ts",
+        "package/monorepo-task/pants-build/src/find-the-checkout-a-sandbox-was-made-from.ts",
+        "package/monorepo-task/pants-build/src/compare-what-two-pnpm-lockfiles-hold-for-a-package.ts",
+        "package/monorepo-task/pants-build/src/the-packages-a-checkouts-own-install-uses.ts",
+    ],
 )
 
 files(
@@ -16,6 +22,7 @@ files(
     sources=[
         ".gitignore",
         "oxlint.config.ts",
+        "speed_test_entries.json",
         "unit_test_exempt_packages.json",
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",
@@ -24,6 +31,12 @@ files(
         "chromapm.lock.json",
         "chromapm.plan.jsonc",
         "pants.toml",
+        # What a `link:` override of pnpm-workspace.yaml loads out of the checkout: no lockfile entry changes with these
+        # files, so a step is cached by them only as inputs.
+        "package/pnpm-override/*/package.json",
+        "package/pnpm-override/*/*.cjs",
+        "package/pnpm-override/*/*.cts",
+        "package/pnpm-override/*/lib/**",
     ],
 )
 
@@ -555,10 +568,16 @@ files(
 )
 
 files(
+    name="workspace_sources_package_async-prompt_cli",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_before-enter_cli",
     sources=[
         "package/desktop-notification/core-rust/**",
         "package/jsonc-edit/core-rust/**",
+        "package/speed-comparison-in-turns/core-rust/**",
     ],
 )
 
@@ -575,6 +594,7 @@ files(
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
+        "package/speed-comparison-in-turns/core-rust/**",
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
@@ -821,7 +841,9 @@ files(
 files(
     name="workspace_sources_package_claude-code-plugin_guardrail",
     sources=[
+        "package/computer-load/core/**",
         "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/config-file/**",
         "package/agent-harness-shared/current-time-context/**",
         "package/agent-harness-shared/session-discovery/**",
         "package/agent-harness-shared/shell-command-analyzer/**",
@@ -841,12 +863,19 @@ files(
         "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
+        "package/hyperscript/core/**",
         "package/logger/core/**",
+        "package/mvm/cli/**",
+        "package/mvm/guest-name/**",
+        "package/named-error/core/**",
         "package/null-record/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
         "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-plugin/guardrail/**",
+        "package/pi-shared/extension-verification/**",
         "package/repository-link/check/**",
+        "package/scratch/parent/**",
         "package/shell-argument/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
@@ -995,6 +1024,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/env-local-json/core/**",
         "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
@@ -1055,6 +1085,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/env-local-json/core/**",
         "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
@@ -1072,6 +1103,46 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -1179,10 +1250,53 @@ files(
 )
 
 files(
+    name="workspace_sources_package_config_flatpak-r2-worker",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/r2-bucket-worker-support/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_config_r2-bucket-worker-support",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/r2-bucket-worker-support/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_config_lfs-r2-worker",
     sources=[
         "package/async-time/core/**",
         "package/caught-value/core/**",
+        "package/config/r2-bucket-worker-support/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
@@ -1326,6 +1440,28 @@ files(
 )
 
 files(
+    name="workspace_sources_package_config_sudo-request-notice",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/desktop-notification/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_config_tofu",
     sources=[
         "package/async-time/core/**",
@@ -1370,6 +1506,49 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_computer-load_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/computer-load/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_computer-load_core_without_built_computer-load_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/computer-load/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/computer-load/core/dist/final/node/**",
     ],
 )
 
@@ -1434,6 +1613,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_cpu-temperature_cli",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_file-manager_app",
     sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
 )
@@ -1478,8 +1662,32 @@ files(
 )
 
 files(
+    name="workspace_sources_package_gradle_write-library-checksums",
+    sources=[
+        "package/gradle/switch-library-sites/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_terminal_app",
-    sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
+    sources=[
+        "package/download-retry/core/**",
+        "package/nested-wayland-session/starting-a-program-in-a-test-rust/**",
+    ],
 )
 files(
     name="workspace_sources_package_test-container_core",
@@ -1491,6 +1699,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/download-retry/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/mutation-test/cli-cargo-mutants/**",
@@ -1515,6 +1724,7 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/download-retry/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -1871,6 +2081,27 @@ files(
         "package/const/core/**",
         "package/fs-path/core/**",
         "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_download-retry_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/download-retry/core/**",
+        "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
@@ -2254,6 +2485,7 @@ files(
     name="workspace_sources_package_forbidden-strings_cli",
     sources=[
         "package/async-time/core/**",
+        "package/cachyos-image/core/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
@@ -2270,6 +2502,7 @@ files(
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],
@@ -2279,6 +2512,7 @@ files(
     name="workspace_sources_package_forbidden-strings_cli.fuzz",
     sources=[
         "package/async-time/core/**",
+        "package/cachyos-image/core/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
@@ -2296,6 +2530,7 @@ files(
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],
@@ -2510,7 +2745,7 @@ files(
 
 files(
     name="workspace_sources_package_fy_cli-rust",
-    sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**"],
+    sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**", "package/speed-comparison-in-turns/core-rust/**"],
 )
 
 files(
@@ -2683,6 +2918,20 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/c-library/Cargo.lock",
+        "package/desktop-notification/c-library/Cargo.toml",
+        "package/desktop-notification/c-library/examples/**",
+        "package/desktop-notification/c-library/src/**",
+        "package/desktop-notification/core-rust/Cargo.lock",
+        "package/desktop-notification/core-rust/Cargo.toml",
+        "package/desktop-notification/core-rust/src/**",
+        "package/desktop-notification/core/LICENSES/**",
+        "package/desktop-notification/core/README.md",
+        "package/desktop-notification/core/bin/**",
+        "package/desktop-notification/core/package.json",
+        "package/desktop-notification/core/rolldown.node.config.ts",
+        "package/desktop-notification/core/src/**",
+        "package/desktop-notification/core/tsconfig.json",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3247,6 +3496,8 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
+        "package/download-retry/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3284,9 +3535,13 @@ files(
 files(
     name="workspace_sources_package_music-player_desktop-app",
     sources=[
+        "package/common-folder/core-rust/**",
+        "package/disk-stored-names/core-rust/**",
         "package/debounced-folder-watch/core-rust/**",
+        "package/opened-files/core-rust/**",
         "package/drive-answer/core-rust/**",
         "package/file-read-ahead/core-rust/**",
+        "package/sound-engine/core-rust/**",
         "package/music-player/paired-text/**",
         "package/music-player/search-core/**",
         "package/music-player/truepeak-core/**",
@@ -3440,6 +3695,7 @@ files(
 files(
     name="workspace_sources_package_mvm_cli",
     sources=[
+        "package/computer-load/core/**",
         "package/agent-harness-shared/text-scan/**",
         "package/async-time/core/**",
         "package/cachyos-image/core/**",
@@ -3448,6 +3704,12 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/c-library/**",
+        "package/desktop-notification/core-rust/**",
+        # The folders one by one: the whole package would take in `dist`, which a build step of these tasks writes.
+        "package/desktop-notification/core/*",
+        "package/desktop-notification/core/bin/**",
+        "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/hyperscript/core/**",
@@ -3507,6 +3769,11 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],
+)
+
+files(
+    name="workspace_sources_package_nested-wayland-session_cli",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
 )
 
 files(
@@ -3904,6 +4171,7 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3915,6 +4183,30 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_agent-settled-notification_without_built_desktop-notification_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/desktop-notification/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -4080,22 +4372,36 @@ files(
 files(
     name="workspace_sources_package_pi-plugin_guardrail",
     sources=[
+        "package/computer-load/core/**",
         "package/agent-harness-shared/config-file/**",
         "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/text-scan/**",
         "package/async-time/core/**",
+        "package/cachyos-image/core/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
+        "package/hyperscript/core/**",
         "package/logger/core/**",
+        "package/mvm/cli/**",
+        "package/mvm/guest-name/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
         "package/ownership-marker/foreign-borrowed/**",
         "package/pi-shared/extension-verification/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
@@ -4526,6 +4832,8 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/package.json",
+        "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
@@ -6109,6 +6417,7 @@ files(
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
         "package/scratch/parent/**",
+        "package/speed-comparison-in-turns/core-rust/**",
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
@@ -6197,6 +6506,7 @@ files(
     sources=[
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6245,6 +6555,7 @@ files(
         "doc/troubleshooting/codex-shell-worker-limits.md",
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6330,6 +6641,22 @@ files(
 files(
     name="external_inputs_package_forbidden-strings_cli",
     sources=[".github/**", ".github/workflows/push-checks.yml"],
+)
+
+files(
+    name="external_inputs_package_fs-id_cli",
+    sources=[
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
 )
 
 files(
@@ -6485,7 +6812,19 @@ files(
 
 files(
     name="external_inputs_package_search-shadow_cli",
-    sources=[".github/workflows/cargo-publish.yml"],
+    sources=[
+        ".github/workflows/cargo-publish.yml",
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
 )
 
 files(
@@ -6619,9 +6958,6 @@ system_binary(
 system_binary(name="mvm", binary_name="mvm", fingerprint_args=["--version"])
 system_binary(name="nice", binary_name="nice", fingerprint_args=["--version"])
 system_binary(name="node", binary_name="node", fingerprint_args=["--version"])
-system_binary(
-    name="notify-send", binary_name="notify-send", fingerprint_args=["--version"]
-)
 system_binary(name="odytty", binary_name="odytty", fingerprint_args=["--version"])
 system_binary(name="oxlint", binary_name="oxlint", fingerprint_args=["--version"])
 system_binary(name="pagefind", binary_name="pagefind", fingerprint_args=["--version"])
@@ -6939,6 +7275,7 @@ adhoc_tool(
         "//package/async-prompt/cli:build",
         "//package/before-enter/cli:build",
         "//package/browser-selector/desktop-app:build",
+        "//package/browser-selector/shared-by-client-and-server:build",
         "//package/browserslist/core-rust:build",
         "//package/cargo-shadow/cli:build",
         "//package/catalog-specifier/core-rust:build",
@@ -6958,11 +7295,13 @@ adhoc_tool(
         "//package/claude-cpu-cap/daemon:build",
         "//package/cloudflare-worker/rand:build",
         "//package/codex-plugin/bash-limit:build",
+        "//package/config/flatpak-r2-worker:build",
         "//package/config/lfs-r2-worker:build",
         "//package/config/opensnitch-ebpf-module-rebuild:build",
         "//package/config/oxlint:build",
         "//package/config/pnpr:build",
         "//package/config/rolldown:build",
+        "//package/config/sudo-request-notice:build",
         "//package/const/core:build",
         "//package/cpu-temperature/cli:build",
         "//package/css/cli:build",
@@ -6982,6 +7321,9 @@ adhoc_tool(
         "//package/done/variant-postcss:build",
         "//package/doodle-widget/app:build",
         "//package/advisor/dsh-plugin:build",
+        "//package/common-folder/core-rust:build",
+        "//package/disk-stored-names/core-rust:build",
+        "//package/opened-files/core-rust:build",
         "//package/dsh-plugin/neuralwatt:build",
         "//package/dsh-plugin/qwen-token-plan-individual:build",
         "//package/electron-infra/app-counter:build",
@@ -6994,6 +7336,7 @@ adhoc_tool(
         "//package/file-enforcer/core-rust:build",
         "//package/debounced-folder-watch/core-rust:build",
         "//package/file-read-ahead/core-rust:build",
+        "//package/sound-engine/core-rust:build",
         "//package/file-manager/app:build",
         "//package/file-manager/variant-electron:build",
         "//package/file-manager/variant-gtk-sticky:build",
@@ -7019,6 +7362,7 @@ adhoc_tool(
         "//package/git-executable/core:build",
         "//package/git-policy/cli:build",
         "//package/git-policy/cli.fuzz:build",
+        "//package/hidden-kwin-session/starting-a-program-in-a-test-rust:build",
         "//package/hyperscript/core:build",
         "//package/i18n-compose/core:build",
         "//package/ide/app:build",
@@ -7086,6 +7430,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:build",
         "//package/pi-plugin/openai-fast:build",
         "//package/pi-plugin/openference:build",
+        "//package/computer-load/core:build",
         "//package/pi-plugin/qwen-token-plan-individual:build",
         "//package/pi-plugin/rate-limit-fallback:build",
         "//package/pi-plugin/spawn:build",
@@ -7113,6 +7458,7 @@ adhoc_tool(
         "//package/search-fetch/mcp:build",
         "//package/search-fetch/pi-plugin:build",
         "//package/search-shadow/cli:build",
+        "//package/speed-comparison-in-turns/core-rust:build",
         "//package/ssg/aquati.cat:build",
         "//package/starting-and-watching-programs/core-rust:build",
         "//package/syllable-break-demo/app:build",
@@ -7208,6 +7554,7 @@ adhoc_tool(
         "//package/claude-code-plugin/stop-reminder:watch.build",
         "//package/claude-code-plugin/terminal-title:watch.build",
         "//package/cloudflare-worker/rand:watch.build",
+        "//package/config/flatpak-r2-worker:watch.build",
         "//package/config/lfs-r2-worker:watch.build",
         "//package/config/oxlint:watch.build",
         "//package/config/rolldown:watch.build",
@@ -7278,6 +7625,7 @@ adhoc_tool(
         "//package/pi-plugin/model-retirement:watch.build",
         "//package/pi-plugin/neuralwatt:watch.build",
         "//package/pi-plugin/openference:watch.build",
+        "//package/computer-load/core:watch.build",
         "//package/pi-plugin/qwen-token-plan-individual:watch.build",
         "//package/pi-plugin/rate-limit-fallback:watch.build",
         "//package/pi-plugin/spawn:watch.build",
@@ -7387,10 +7735,13 @@ adhoc_tool(
         "//package/claude-code-plugin/terminal-title:test.unit",
         "//package/claude-cpu-cap/daemon:test.unit",
         "//package/cloudflare-worker/rand:test.unit",
+        "//package/config/flatpak-r2-worker:test.unit",
+        "//package/config/r2-bucket-worker-support:test.unit",
         "//package/config/lfs-r2-worker:test.unit",
         "//package/config/opensnitch-ebpf-module-rebuild:test.unit",
         "//package/config/oxlint:test.unit",
         "//package/config/pnpr:test.unit",
+        "//package/config/sudo-request-notice:test.unit",
         "//package/container-limit/core:test.unit",
         "//package/crate-release/cli:test.unit",
         "//package/css/cli:test.unit",
@@ -7408,6 +7759,7 @@ adhoc_tool(
         "//package/done/app:test.unit",
         "//package/done/variant-postcss:test.unit",
         "//package/doodle-widget/app:test.unit",
+        "//package/download-retry/core:test.unit",
         "//package/dsh-plugin/cost-dismissal:test.unit",
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
@@ -7481,6 +7833,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:test.unit",
         "//package/pi-plugin/openai-fast:test.unit",
         "//package/pi-plugin/openference:test.unit",
+        "//package/computer-load/core:test.unit",
         "//package/pi-plugin/qwen-token-plan-individual:test.unit",
         "//package/pi-plugin/rate-limit-fallback:test.unit",
         "//package/pi-plugin/refresh-before-load:test.unit",
@@ -7637,11 +7990,15 @@ adhoc_tool(
         "//package/async-prompt/cli:test",
         "//package/before-enter/cli:test",
         "//package/browser-selector/desktop-app:test",
+        "//package/browser-selector/shared-by-client-and-server:test",
         "//package/browserslist/core-rust:test",
         "//package/cargo-shadow/cli:test",
         "//package/catalog-specifier/core-rust:test",
         "//package/chromapm/cli:test",
         "//package/codex-plugin/bash-limit:test",
+        "//package/common-folder/core-rust:test",
+        "//package/disk-stored-names/core-rust:test",
+        "//package/opened-files/core-rust:test",
         "//package/config/rolldown:test",
         "//package/config/tofu:test",
         "//package/config/typescript:test",
@@ -7658,6 +8015,7 @@ adhoc_tool(
         "//package/file-enforcer/core-rust:test",
         "//package/debounced-folder-watch/core-rust:test",
         "//package/file-read-ahead/core-rust:test",
+        "//package/sound-engine/core-rust:test",
         "//package/file-manager/app:test",
         "//package/file-manager/variant-electron:test",
         "//package/file-manager/variant-gtk-sticky:test",
@@ -7673,6 +8031,7 @@ adhoc_tool(
         "//package/fs-id/core-rust:test",
         "//package/fy/cli-rust:test",
         "//package/git-policy/cli.fuzz:test",
+        "//package/hidden-kwin-session/starting-a-program-in-a-test-rust:test",
         "//package/ide/app:_dependency_test",
         "//package/installing-a-user-unit/core-rust:test",
         "//package/intellij-plugin/islands-black:test",
@@ -7698,6 +8057,7 @@ adhoc_tool(
         "//package/pnpm-shadow/cli:test",
         "//package/podman/lean:test",
         "//package/search-shadow/cli:test",
+        "//package/speed-comparison-in-turns/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
         "//package/system-monitor/app:test",
         "//package/system-monitor/core-rust:test",
@@ -7766,10 +8126,13 @@ adhoc_tool(
         "//package/claude-code-plugin/terminal-title:test.unit",
         "//package/claude-cpu-cap/daemon:test.unit",
         "//package/cloudflare-worker/rand:test.unit",
+        "//package/config/flatpak-r2-worker:test.unit",
+        "//package/config/r2-bucket-worker-support:test.unit",
         "//package/config/lfs-r2-worker:test.unit",
         "//package/config/opensnitch-ebpf-module-rebuild:test.unit",
         "//package/config/oxlint:test.unit",
         "//package/config/pnpr:test.unit",
+        "//package/config/sudo-request-notice:test.unit",
         "//package/container-limit/core:test.unit",
         "//package/crate-release/cli:test.unit",
         "//package/css/cli:test.unit",
@@ -7787,6 +8150,7 @@ adhoc_tool(
         "//package/done/app:test.unit",
         "//package/done/variant-postcss:test.unit",
         "//package/doodle-widget/app:test.unit",
+        "//package/download-retry/core:test.unit",
         "//package/dsh-plugin/cost-dismissal:test.unit",
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
@@ -7860,6 +8224,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:test.unit",
         "//package/pi-plugin/openai-fast:test.unit",
         "//package/pi-plugin/openference:test.unit",
+        "//package/computer-load/core:test.unit",
         "//package/pi-plugin/qwen-token-plan-individual:test.unit",
         "//package/pi-plugin/rate-limit-fallback:test.unit",
         "//package/pi-plugin/refresh-before-load:test.unit",
@@ -8007,7 +8372,7 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "\n\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\nconst { homedir } = await import('node:os')\nconst { dirname, join: joinTestPath, resolve: resolveTestPath } = await import('node:path')\nconst { chmodSync, existsSync: testPathExists, mkdirSync, readFileSync } = await import('node:fs')\nconst { existsSync: allowancePathExists } = await import('node:fs')\nconst { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')\nconst findAllowanceRoot = (start) => {\n  let current = resolveAllowancePath(start)\n  while (!allowancePathExists(joinAllowancePath(current, 'pants.toml'))) {\n    const parent = resolveAllowancePath(current, '..')\n    if (parent === current) { return resolveAllowancePath(start) }\n    current = parent\n  }\n  return current\n}\nconst allowanceMonorepoRoot = findAllowanceRoot(process.cwd())\nconst allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'processor-allowance.ts')\nconst availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()\n\n// Every test file is started with the preload that fails one ending with status 0 without having run a test.\nconst refuseAFileThatRanNoTest = '--import=' + process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'test-harness', 'core', 'src', 'refuse-a-test-file-that-ran-no-test.ts')).href\nconst testFileCwd = (file) => {\n  let current = dirname(resolveTestPath(file))\n  while (true) {\n    if (testPathExists(joinTestPath(current, 'BUILD'))) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return process.cwd() }\n    current = parent\n  }\n}\nconst testRunEnv = () => {\n  const env = { ...process.env }\n  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) { return env }\n  const agentScratch = joinTestPath(homedir(), 'temp', 'agent')\n  mkdirSync(agentScratch, { recursive: true, mode: 0o700 })\n  chmodSync(agentScratch, 0o700)\n  const stamp = new Date().toISOString().replaceAll(':', '-')\n  const runLogDirectory = joinTestPath(agentScratch, 'module-test-logs', `${stamp}-${process.pid}`)\n  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700 })\n  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory\n  return env\n}\n// Optional cap on concurrent test files, for a package whose test files start many processes. A control group counts threads\n// as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can\n// start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file\n// needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.\n// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape\n// would be consumed by TOML before JavaScript sees it.\nconst plannedShare = 0.8\n// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host\n// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.\nconst ownCgroupDirectory = () => {\n  try {\n    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))\n    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`\n  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }\n}\nconst nearestPidsLimit = (directory) => {\n  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }\n  let limit = Number.NaN\n  try { limit = Number(readFileSync(`${directory}/pids.max`, 'utf8').trim()) } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/pids.max: ${String(error)}`) } }\n  if (Number.isInteger(limit) && limit > 0) { return limit }\n  return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))\n}\nconst ownPidsLimit = () => {\n  const directory = ownCgroupDirectory()\n  return directory === undefined ? undefined : nearestPidsLimit(directory)\n}\nconst fileWorkerPlan = async (fileCount) => {\n  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount))\n  const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)\n  const limit = ownPidsLimit()\n  if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }\n  const budget = Math.floor(limit * plannedShare)\n  return { workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks))), budget }\n}\nconst runTestFiles = async (files, nodeArgs) => {\n  if (files.length === 0) { throw new Error('test files failed: no test files to run') }\n  const env = testRunEnv()\n  const plan = await fileWorkerPlan(files.length)\n  const limit = plan.workers\n  if (plan.budget !== undefined) {\n    // Tells the test files how wide the run is and how many tasks it may hold, so that each can size what it starts.\n    env.MONOCHROMATIC_TEST_FILE_WORKERS = String(limit)\n    env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget)\n  }\n  const failures = []\n  const running = new Set()\n  // A killed run leaves no test file behind: the runner passes its end on to every file it started.\n  const endAll = () => { for (const proc of running) { proc.kill('SIGKILL') } }\n  process.on('exit', endAll)\n  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n    process.once(signal, () => { endAll(); process.kill(process.pid, signal) })\n  }\n  let next = 0\n  const worker = async () => {\n    while (next < files.length) {\n      const file = resolveTestPath(files[next])\n      next += 1\n      const proc = spawn('node', [refuseAFileThatRanNoTest, ...nodeArgs, file], { cwd: testFileCwd(file), stdio: 'inherit', env })\n      running.add(proc)\n      const [code] = await once(proc, 'exit')\n      running.delete(proc)\n      if (code !== 0) { failures.push(file) }\n    }\n  }\n  await Promise.all(Array.from({ length: limit }, worker))\n  if (failures.length > 0) { throw new Error(`test files failed: ${failures.join(', ')}`) }\n}\n\nconst { watch } = await import('node:fs')\nconst { glob, stat } = await import('node:fs/promises')\nconst { relative, sep } = await import('node:path')\nconst join = joinTestPath\nconst resolve = resolveTestPath\nconst args = []\nconst all = ('' ?? '').trim() === 'true'\nconst archived = ('' ?? '').trim() === 'true'\nconst root = process.cwd() ?? process.cwd()\nconst isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')\n\nlet files\nif (args.length === 0) {\n  files = []\n  for await (const file of glob('**/*.unit.test.ts', { cwd: root, exclude: (name) => name.includes('node_modules') })) {\n    if (!archived && isInactiveTest(file)) { continue }\n    if (!all && file.includes('.expensive.')) { continue }\n    files.push(file)\n  }\n  if (files.length === 0) { throw new Error('watch:test:unit found no matching *.unit.test.ts file') }\n} else {\n  files = args.map((file) => resolve(root, file))\n}\nconst includeArchived = archived || files.some((file) => isInactiveTest(file.startsWith(root) ? relative(root, file) : file))\n// One coordinator watches the active package trees recursively and reruns the selected files in a bounded pool.\nconst IGNORED_DIRECTORIES = new Set(['.cache', '.claude', '.git', '.turbo', 'coverage', 'dist', 'node_modules', 'target'])\nconst WATCH_TREES = includeArchived ? ['package', 'package-paused', 'package-deprecated'] : ['package']\nconst watchTargets = []\nfor (const tree of WATCH_TREES) {\n  const directory = join(root, tree)\n  const metadata = await stat(directory, { throwIfNoEntry: false })\n  if (metadata?.isDirectory() === true) { watchTargets.push({ directory, recursive: true }) }\n}\nfor (const file of files) {\n  const absolute = resolve(root, file)\n  const covered = watchTargets.some((target) => absolute.startsWith(`${target.directory}${sep}`))\n  if (!covered) {\n    const directory = dirname(absolute)\n    if (!watchTargets.some((target) => target.directory === directory)) { watchTargets.push({ directory, recursive: false }) }\n  }\n}\nconst isIgnoredWatchPath = (filename) => String(filename).split(sep).some((part) => IGNORED_DIRECTORIES.has(part))\nconst environment = testRunEnv()\nconst nearestMiseRoot = async (start) => {\n  let current = start\n  while (true) {\n    if ((await stat(join(current, 'BUILD'), { throwIfNoEntry: false })) !== undefined) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return root }\n    current = parent\n  }\n}\nconst running = new Set()\nconst watchers = []\nconst signalHandlers = new Map()\nlet debounceTimer\nlet pending = false\nlet pumping = false\nlet generation = 0\nlet stopping = false\nlet finish\nconst signalChild = (tracked, signal) => {\n  const pid = tracked.child.pid\n  if (pid === undefined || tracked.exited) { return }\n  if (process.platform === 'win32') { tracked.child.kill(signal); return }\n  try { process.kill(-pid, signal) } catch (error) { if (error?.code !== 'ESRCH') { tracked.child.kill(signal) } }\n}\nconst terminateChild = (tracked) => {\n  tracked.cancelled = true\n  signalChild(tracked, 'SIGTERM')\n  if (tracked.killTimer !== undefined) { return }\n  tracked.killTimer = setTimeout(() => {\n    tracked.killTimer = undefined\n    if (!tracked.exited) { signalChild(tracked, 'SIGKILL') }\n  }, 2000)\n  tracked.killTimer.unref()\n}\nconst cancelRunning = () => { for (const tracked of running) { terminateChild(tracked) } }\nconst releaseChild = (tracked) => {\n  tracked.exited = true\n  if (tracked.killTimer !== undefined) { clearTimeout(tracked.killTimer); tracked.killTimer = undefined }\n  running.delete(tracked)\n}\nconst runOne = async (file, runGeneration) => {\n  if (stopping || runGeneration !== generation) { return }\n  const absolute = resolve(root, file)\n  const cwd = await nearestMiseRoot(dirname(absolute))\n  if (stopping || runGeneration !== generation) { return }\n  const child = spawn(process.execPath, [refuseAFileThatRanNoTest, absolute], { cwd, env: environment, stdio: 'inherit', detached: process.platform !== 'win32' })\n  const tracked = { child, file, cancelled: false, exited: false, killTimer: undefined }\n  running.add(tracked)\n  try {\n    await once(child, 'close')\n    const code = child.exitCode\n    const signal = child.signalCode\n    releaseChild(tracked)\n    if (code !== 0 && !tracked.cancelled && !stopping) {\n      const reason = code === null ? `signal ${signal ?? 'unknown'}` : `exit code ${code}`\n      console.error(`watch:test:unit: ${file} failed (${reason})`)\n    }\n  } catch (error) {\n    releaseChild(tracked)\n    if (!tracked.cancelled && !stopping) { console.error(`watch:test:unit: ${file} could not start or be observed: ${String(error)}`) }\n  }\n}\nconst runSelected = async (runGeneration) => {\n  const selected = [...files]\n  const { workers } = await fileWorkerPlan(selected.length)\n  console.error(`watch:test:unit: running ${selected.length} test file(s)`)\n  let next = 0\n  const worker = async () => {\n    while (next < selected.length) {\n      if (stopping || runGeneration !== generation) { return }\n      const file = selected[next]\n      next += 1\n      await runOne(file, runGeneration)\n    }\n  }\n  await Promise.all(Array.from({ length: workers }, () => worker()))\n}\nconst pump = async () => {\n  while (pending && !stopping) {\n    pending = false\n    const runGeneration = generation\n    await runSelected(runGeneration)\n  }\n  pumping = false\n}\nconst requestRun = (cancelCurrent) => {\n  if (stopping) { return }\n  pending = true\n  if (cancelCurrent) { generation += 1; cancelRunning() }\n  if (pumping) { return }\n  pumping = true\n  void (async () => {\n    try { await pump() } catch (error) { console.error(`watch:test:unit: coordinator failed: ${String(error)}`); pumping = false }\n  })()\n}\nconst scheduleRun = () => {\n  if (stopping) { return }\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer) }\n  debounceTimer = setTimeout(() => { debounceTimer = undefined; requestRun(true) }, 100)\n}\nfor (const target of watchTargets) {\n  try {\n    const watcher = watch(target.directory, { recursive: target.recursive }, (_event, filename) => {\n      if (filename !== null && isIgnoredWatchPath(filename)) { return }\n      scheduleRun()\n    })\n    watcher.on('error', (error) => console.error(`watch:test:unit: watcher error in ${target.directory}: ${String(error)}`))\n    watchers.push(watcher)\n  } catch (error) {\n    console.error(`watch:test:unit: cannot watch ${target.directory}: ${String(error)}`)\n  }\n}\nconst shutdown = async () => {\n  if (stopping) { return }\n  stopping = true\n  generation += 1\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer); debounceTimer = undefined }\n  for (const watcher of watchers) { watcher.close() }\n  watchers.length = 0\n  for (const [signal, handler] of signalHandlers) { process.off(signal, handler) }\n  signalHandlers.clear()\n  cancelRunning()\n  if (running.size > 0) {\n    const closed = Promise.all(Array.from(running, (tracked) => tracked.exited ? Promise.resolve() : once(tracked.child, 'close').catch(() => {})))\n    const grace = new Promise((resolveGrace) => { const timer = setTimeout(resolveGrace, 2000); timer.unref() })\n    await Promise.race([closed, grace])\n  }\n  for (const tracked of running) { if (!tracked.exited) { signalChild(tracked, 'SIGKILL') } }\n  finish?.()\n}\nconst stopped = new Promise((resolveStop) => { finish = resolveStop })\nfor (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n  const handler = () => { void shutdown() }\n  process.on(signal, handler)\n  signalHandlers.set(signal, handler)\n}\nrequestRun(false)\nawait stopped",
+        "\n\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\nconst { homedir } = await import('node:os')\nconst { dirname, join: joinTestPath, resolve: resolveTestPath } = await import('node:path')\nconst { chmodSync, existsSync: testPathExists, mkdirSync, readFileSync } = await import('node:fs')\nconst { existsSync: allowancePathExists } = await import('node:fs')\nconst { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')\nconst findAllowanceRoot = (start) => {\n  let current = resolveAllowancePath(start)\n  while (!allowancePathExists(joinAllowancePath(current, 'pants.toml'))) {\n    const parent = resolveAllowancePath(current, '..')\n    if (parent === current) { return resolveAllowancePath(start) }\n    current = parent\n  }\n  return current\n}\nconst allowanceMonorepoRoot = findAllowanceRoot(process.cwd())\nconst allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'processor-allowance.ts')\nconst availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()\n\n// Every test file is started with the preload that fails one ending with status 0 without having run a test.\nconst refuseAFileThatRanNoTest = '--import=' + process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'test-harness', 'core', 'src', 'refuse-a-test-file-that-ran-no-test.ts')).href\nconst testFileCwd = (file) => {\n  let current = dirname(resolveTestPath(file))\n  while (true) {\n    if (testPathExists(joinTestPath(current, 'BUILD'))) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return process.cwd() }\n    current = parent\n  }\n}\nconst testRunEnv = () => {\n  const env = { ...process.env }\n  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) { return env }\n  const agentScratch = joinTestPath(homedir(), 'temp', 'agent')\n  mkdirSync(agentScratch, { recursive: true, mode: 0o700 })\n  chmodSync(agentScratch, 0o700)\n  const stamp = new Date().toISOString().replaceAll(':', '-')\n  const runLogDirectory = joinTestPath(agentScratch, 'module-test-logs', `${stamp}-${process.pid}`)\n  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700 })\n  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory\n  return env\n}\n// Optional cap on concurrent test files, for a package whose test files start many processes. A control group counts threads\n// as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can\n// start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file\n// needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.\n// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape\n// would be consumed by TOML before JavaScript sees it.\nconst plannedShare = 0.8\n// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host\n// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.\nconst ownCgroupDirectory = () => {\n  try {\n    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))\n    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`\n  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }\n}\nconst nearestPidsLimit = (directory) => {\n  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }\n  let limit = Number.NaN\n  try { limit = Number(readFileSync(`${directory}/pids.max`, 'utf8').trim()) } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/pids.max: ${String(error)}`) } }\n  if (Number.isInteger(limit) && limit > 0) { return limit }\n  return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))\n}\nconst ownPidsLimit = () => {\n  const directory = ownCgroupDirectory()\n  return directory === undefined ? undefined : nearestPidsLimit(directory)\n}\nconst fileWorkerPlan = async (fileCount) => {\n  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount))\n  const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)\n  const limit = ownPidsLimit()\n  if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }\n  const budget = Math.floor(limit * plannedShare)\n  return { workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks))), budget }\n}\nconst runTestFiles = async (files, nodeArgs) => {\n  if (files.length === 0) { throw new Error('test files failed: no test files to run') }\n  const env = testRunEnv()\n  const plan = await fileWorkerPlan(files.length)\n  const limit = plan.workers\n  if (plan.budget !== undefined) {\n    // Tells the test files how wide the run is and how many tasks it may hold, so that each can size what it starts.\n    env.MONOCHROMATIC_TEST_FILE_WORKERS = String(limit)\n    env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget)\n  }\n  const failures = []\n  const running = new Set()\n  // A killed run leaves no test file behind: the runner passes its end on to every file it started.\n  const endAll = () => { for (const proc of running) { proc.kill('SIGKILL') } }\n  process.on('exit', endAll)\n  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n    process.once(signal, () => { endAll(); process.kill(process.pid, signal) })\n  }\n  let next = 0\n  const worker = async () => {\n    while (next < files.length) {\n      const file = resolveTestPath(files[next])\n      next += 1\n      const proc = spawn('node', [refuseAFileThatRanNoTest, ...nodeArgs, file], { cwd: testFileCwd(file), stdio: 'inherit', env })\n      running.add(proc)\n      const [code] = await once(proc, 'exit')\n      running.delete(proc)\n      if (code !== 0) { failures.push(file) }\n    }\n  }\n  await Promise.all(Array.from({ length: limit }, worker))\n  if (failures.length > 0) { throw new Error(`test files failed: ${failures.join(', ')}`) }\n}\n\nconst { watch } = await import('node:fs')\nconst { stat } = await import('node:fs/promises')\nconst { relative, sep } = await import('node:path')\nconst join = joinTestPath\nconst resolve = resolveTestPath\nconst args = []\nconst all = ('' ?? '').trim() === 'true'\nconst archived = ('' ?? '').trim() === 'true'\nconst root = process.cwd() ?? process.cwd()\nconst isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')\n\nlet files\nif (args.length === 0) {\n  files = []\n  for (const file of await (await import('./package/test-harness/core/src/list-files-with-git.ts')).listFilesWithGit({ repositoryRoot: root, filesAskedFor: 'tracked-and-new', pathspecs: [':(glob)**/*.unit.test.ts'] })) {\n    if (!archived && isInactiveTest(file)) { continue }\n    if (!all && file.includes('.expensive.')) { continue }\n    files.push(file)\n  }\n  if (files.length === 0) { throw new Error('watch:test:unit found no matching *.unit.test.ts file') }\n} else {\n  files = args.map((file) => resolve(root, file))\n}\nconst includeArchived = archived || files.some((file) => isInactiveTest(file.startsWith(root) ? relative(root, file) : file))\n// One coordinator watches the active package trees recursively and reruns the selected files in a bounded pool.\nconst IGNORED_DIRECTORIES = new Set(['.cache', '.claude', '.git', '.turbo', 'coverage', 'dist', 'node_modules', 'target'])\nconst WATCH_TREES = includeArchived ? ['package', 'package-paused', 'package-deprecated'] : ['package']\nconst watchTargets = []\nfor (const tree of WATCH_TREES) {\n  const directory = join(root, tree)\n  const metadata = await stat(directory, { throwIfNoEntry: false })\n  if (metadata?.isDirectory() === true) { watchTargets.push({ directory, recursive: true }) }\n}\nfor (const file of files) {\n  const absolute = resolve(root, file)\n  const covered = watchTargets.some((target) => absolute.startsWith(`${target.directory}${sep}`))\n  if (!covered) {\n    const directory = dirname(absolute)\n    if (!watchTargets.some((target) => target.directory === directory)) { watchTargets.push({ directory, recursive: false }) }\n  }\n}\nconst isIgnoredWatchPath = (filename) => String(filename).split(sep).some((part) => IGNORED_DIRECTORIES.has(part))\nconst environment = testRunEnv()\nconst nearestMiseRoot = async (start) => {\n  let current = start\n  while (true) {\n    if ((await stat(join(current, 'BUILD'), { throwIfNoEntry: false })) !== undefined) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return root }\n    current = parent\n  }\n}\nconst running = new Set()\nconst watchers = []\nconst signalHandlers = new Map()\nlet debounceTimer\nlet pending = false\nlet pumping = false\nlet generation = 0\nlet stopping = false\nlet finish\nconst signalChild = (tracked, signal) => {\n  const pid = tracked.child.pid\n  if (pid === undefined || tracked.exited) { return }\n  if (process.platform === 'win32') { tracked.child.kill(signal); return }\n  try { process.kill(-pid, signal) } catch (error) { if (error?.code !== 'ESRCH') { tracked.child.kill(signal) } }\n}\nconst terminateChild = (tracked) => {\n  tracked.cancelled = true\n  signalChild(tracked, 'SIGTERM')\n  if (tracked.killTimer !== undefined) { return }\n  tracked.killTimer = setTimeout(() => {\n    tracked.killTimer = undefined\n    if (!tracked.exited) { signalChild(tracked, 'SIGKILL') }\n  }, 2000)\n  tracked.killTimer.unref()\n}\nconst cancelRunning = () => { for (const tracked of running) { terminateChild(tracked) } }\nconst releaseChild = (tracked) => {\n  tracked.exited = true\n  if (tracked.killTimer !== undefined) { clearTimeout(tracked.killTimer); tracked.killTimer = undefined }\n  running.delete(tracked)\n}\nconst runOne = async (file, runGeneration) => {\n  if (stopping || runGeneration !== generation) { return }\n  const absolute = resolve(root, file)\n  const cwd = await nearestMiseRoot(dirname(absolute))\n  if (stopping || runGeneration !== generation) { return }\n  const child = spawn(process.execPath, [refuseAFileThatRanNoTest, absolute], { cwd, env: environment, stdio: 'inherit', detached: process.platform !== 'win32' })\n  const tracked = { child, file, cancelled: false, exited: false, killTimer: undefined }\n  running.add(tracked)\n  try {\n    await once(child, 'close')\n    const code = child.exitCode\n    const signal = child.signalCode\n    releaseChild(tracked)\n    if (code !== 0 && !tracked.cancelled && !stopping) {\n      const reason = code === null ? `signal ${signal ?? 'unknown'}` : `exit code ${code}`\n      console.error(`watch:test:unit: ${file} failed (${reason})`)\n    }\n  } catch (error) {\n    releaseChild(tracked)\n    if (!tracked.cancelled && !stopping) { console.error(`watch:test:unit: ${file} could not start or be observed: ${String(error)}`) }\n  }\n}\nconst runSelected = async (runGeneration) => {\n  const selected = [...files]\n  const { workers } = await fileWorkerPlan(selected.length)\n  console.error(`watch:test:unit: running ${selected.length} test file(s)`)\n  let next = 0\n  const worker = async () => {\n    while (next < selected.length) {\n      if (stopping || runGeneration !== generation) { return }\n      const file = selected[next]\n      next += 1\n      await runOne(file, runGeneration)\n    }\n  }\n  await Promise.all(Array.from({ length: workers }, () => worker()))\n}\nconst pump = async () => {\n  while (pending && !stopping) {\n    pending = false\n    const runGeneration = generation\n    await runSelected(runGeneration)\n  }\n  pumping = false\n}\nconst requestRun = (cancelCurrent) => {\n  if (stopping) { return }\n  pending = true\n  if (cancelCurrent) { generation += 1; cancelRunning() }\n  if (pumping) { return }\n  pumping = true\n  void (async () => {\n    try { await pump() } catch (error) { console.error(`watch:test:unit: coordinator failed: ${String(error)}`); pumping = false }\n  })()\n}\nconst scheduleRun = () => {\n  if (stopping) { return }\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer) }\n  debounceTimer = setTimeout(() => { debounceTimer = undefined; requestRun(true) }, 100)\n}\nfor (const target of watchTargets) {\n  try {\n    const watcher = watch(target.directory, { recursive: target.recursive }, (_event, filename) => {\n      if (filename !== null && isIgnoredWatchPath(filename)) { return }\n      scheduleRun()\n    })\n    watcher.on('error', (error) => console.error(`watch:test:unit: watcher error in ${target.directory}: ${String(error)}`))\n    watchers.push(watcher)\n  } catch (error) {\n    console.error(`watch:test:unit: cannot watch ${target.directory}: ${String(error)}`)\n  }\n}\nconst shutdown = async () => {\n  if (stopping) { return }\n  stopping = true\n  generation += 1\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer); debounceTimer = undefined }\n  for (const watcher of watchers) { watcher.close() }\n  watchers.length = 0\n  for (const [signal, handler] of signalHandlers) { process.off(signal, handler) }\n  signalHandlers.clear()\n  cancelRunning()\n  if (running.size > 0) {\n    const closed = Promise.all(Array.from(running, (tracked) => tracked.exited ? Promise.resolve() : once(tracked.child, 'close').catch(() => {})))\n    const grace = new Promise((resolveGrace) => { const timer = setTimeout(resolveGrace, 2000); timer.unref() })\n    await Promise.race([closed, grace])\n  }\n  for (const tracked of running) { if (!tracked.exited) { signalChild(tracked, 'SIGKILL') } }\n  finish?.()\n}\nconst stopped = new Promise((resolveStop) => { finish = resolveStop })\nfor (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n  const handler = () => { void shutdown() }\n  process.on(signal, handler)\n  signalHandlers.set(signal, handler)\n}\nrequestRun(false)\nawait stopped",
     ],
     execution_dependencies=["//:gitignore"],
     log_output=True,
@@ -8060,7 +8425,7 @@ adhoc_tool(
 
 run_shell_command(
     name="buildAndTest",
-    command="exec node package/monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgIi0taW5wdXQtdHlwZT1tb2R1bGUtdHlwZXNjcmlwdCIsICItZSIsICJcbmNvbnN0IHsgZXhpc3RzU3luYywgcmVhZEZpbGVTeW5jIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6ZnMnKVxuY29uc3QgeyBzcGF3blN5bmMgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpjaGlsZF9wcm9jZXNzJylcbmNvbnN0IHsgaXNBYnNvbHV0ZSwgam9pbiwgcmVsYXRpdmUsIHJlc29sdmUgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJylcbmNvbnN0IHJvb3QgPSBwcm9jZXNzLmN3ZCgpXG5jb25zdCBhcmdzID0gSlNPTi5wYXJzZShwcm9jZXNzLmVudi51c2FnZV9hcmdzX2pzb24gPz8gJ1tdJylcbmNvbnN0IHJ1blBhbnRzID0gKHBhbnRzQXJncykgPT4ge1xuICBjb25zdCByZXN1bHQgPSBzcGF3blN5bmMoJ3BhbnRzJywgcGFudHNBcmdzLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbiAgaWYgKHJlc3VsdC5lcnJvcikgdGhyb3cgcmVzdWx0LmVycm9yXG4gIHJldHVybiByZXN1bHQuc3RhdHVzID8/IDFcbn1cbmlmIChhcmdzLmxlbmd0aCA9PT0gMCkge1xuICBjb25zdCBidWlsZFN0YXR1cyA9IHJ1blBhbnRzKFsnLS1uby1wYW50c2QnLCAnZXhwb3J0LWNvZGVnZW4nLCAnLy86YnVpbGQnXSlcbiAgaWYgKGJ1aWxkU3RhdHVzICE9PSAwKSBwcm9jZXNzLmV4aXRDb2RlID0gYnVpbGRTdGF0dXNcbiAgZWxzZSBwcm9jZXNzLmV4aXRDb2RlID0gcnVuUGFudHMoWyctLW5vLXBhbnRzZCcsICdleHBvcnQtY29kZWdlbicsICcvLzpfdGVzdF9zdGVwXzMnXSlcbn0gZWxzZSB7XG4gIGNvbnN0IHRhcmdldHMgPSBhcmdzLm1hcCgoYXJnKSA9PiB7XG4gICAgY29uc3QgYWJzb2x1dGUgPSByZXNvbHZlKHJvb3QsIGFyZy5yZXBsYWNlQWxsKCdcXFxcJywgJy8nKSlcbiAgICByZXR1cm4geyBhcmcsIGFic29sdXRlLCByZWxhdGl2ZVBhdGg6IHJlbGF0aXZlKHJvb3QsIGFic29sdXRlKS5yZXBsYWNlQWxsKCdcXFxcJywgJy8nKSB9XG4gIH0pXG4gIGNvbnN0IHBhY2thZ2VQYXRocyA9IFtdXG4gIGNvbnN0IG91dHNpZGVSb290cyA9IFtdXG4gIGZvciAoY29uc3QgdGFyZ2V0IG9mIHRhcmdldHMpIHtcbiAgICBjb25zdCBpbnNpZGVSb290ID0gdGFyZ2V0LnJlbGF0aXZlUGF0aCAhPT0gJycgJiYgdGFyZ2V0LnJlbGF0aXZlUGF0aCAhPT0gJy4uJyAmJiAhdGFyZ2V0LnJlbGF0aXZlUGF0aC5zdGFydHNXaXRoKCcuLi8nKSAmJiAhaXNBYnNvbHV0ZSh0YXJnZXQucmVsYXRpdmVQYXRoKVxuICAgIGNvbnN0IHBhcnRzID0gdGFyZ2V0LnJlbGF0aXZlUGF0aC5zcGxpdCgnLycpXG4gICAgaWYgKGluc2lkZVJvb3QgJiYgcGFydHMubGVuZ3RoID49IDMgJiYgcGFydHNbMF0gPT09ICdwYWNrYWdlJyAmJiBwYXJ0c1sxXSAhPT0gJycgJiYgcGFydHNbMl0gIT09ICcnKSB7XG4gICAgICBjb25zdCBwYWNrYWdlUGF0aCA9IHBhcnRzLnNsaWNlKDAsIDMpLmpvaW4oJy8nKVxuICAgICAgaWYgKCFwYWNrYWdlUGF0aHMuaW5jbHVkZXMocGFja2FnZVBhdGgpKSBwYWNrYWdlUGF0aHMucHVzaChwYWNrYWdlUGF0aClcbiAgICB9IGVsc2Uge1xuICAgICAgb3V0c2lkZVJvb3RzLnB1c2godGFyZ2V0LnJlbGF0aXZlUGF0aCA9PT0gJycgPyB0YXJnZXQuYXJnIDogdGFyZ2V0LnJlbGF0aXZlUGF0aClcbiAgICB9XG4gIH1cbiAgaWYgKG91dHNpZGVSb290cy5sZW5ndGggPiAwKSB7XG4gICAgdGhyb3cgbmV3IEVycm9yKGBidWlsZEFuZFRlc3Q6IHRlc3QgZmlsZSBvdXRzaWRlIGFjdGl2ZSBwYWNrYWdlLyovKiByb290czogJHtvdXRzaWRlUm9vdHMuam9pbignLCAnKX0uIFBhc3MgdGVzdCBmaWxlcyB1bmRlciBwYWNrYWdlLzxjYXRlZ29yeT4vPG5hbWU+OyBmaWxlcyBvdXRzaWRlIGFjdGl2ZSByb290cyBidWlsZCBubyBwYWNrYWdlLmApXG4gIH1cbiAgY29uc3QgZmFpbHVyZXMgPSBbXVxuICBmb3IgKGNvbnN0IHBhY2thZ2VQYXRoIG9mIHBhY2thZ2VQYXRocykge1xuICAgIGNvbnN0IGJ1aWxkRmlsZSA9IGpvaW4ocm9vdCwgcGFja2FnZVBhdGgsICdCVUlMRCcpXG4gICAgaWYgKCFleGlzdHNTeW5jKGJ1aWxkRmlsZSkgfHwgIS9uYW1lPVtcIiddYnVpbGRbXCInXS91LnRlc3QocmVhZEZpbGVTeW5jKGJ1aWxkRmlsZSwgJ3V0ZjgnKSkpIGNvbnRpbnVlXG4gICAgY29uc3QgYnVpbGRUYXNrID0gYC8vJHtwYWNrYWdlUGF0aH06YnVpbGRgXG4gICAgY29uc3QgdGV4dCA9IHJlYWRGaWxlU3luYyhidWlsZEZpbGUsICd1dGY4JylcbiAgICBjb25zdCBuYW1lSW5kZXggPSB0ZXh0LnNwbGl0KCdcXG4nKS5maW5kSW5kZXgoKGxpbmUpID0+IGxpbmUgPT09IGAgICAgbmFtZT1cImJ1aWxkXCIsYCB8fCBsaW5lID09PSBgICAgIG5hbWU9J2J1aWxkJyxgKVxuICAgIGxldCBraW5kID0gJ2FkaG9jX3Rvb2wnXG4gICAgaWYgKG5hbWVJbmRleCAhPT0gLTEpIHtcbiAgICAgIGNvbnN0IGxpbmVzID0gdGV4dC5zcGxpdCgnXFxuJylcbiAgICAgIGZvciAobGV0IGluZGV4ID0gbmFtZUluZGV4OyBpbmRleCA+PSAwOyBpbmRleCAtPSAxKSB7XG4gICAgICAgIGNvbnN0IGxpbmUgPSBsaW5lc1tpbmRleF0gPz8gJydcbiAgICAgICAgaWYgKGxpbmUuc3RhcnRzV2l0aCgncnVuX3NoZWxsX2NvbW1hbmQoJykpIHsga2luZCA9ICdydW5fc2hlbGxfY29tbWFuZCc7IGJyZWFrIH1cbiAgICAgICAgaWYgKGxpbmUuc3RhcnRzV2l0aCgnYWRob2NfdG9vbCgnKSkgeyBraW5kID0gJ2FkaG9jX3Rvb2wnOyBicmVhayB9XG4gICAgICB9XG4gICAgfVxuICAgIGNvbnN0IHN0YXR1cyA9IHJ1blBhbnRzKFsnLS1uby1wYW50c2QnLCBraW5kID09PSAncnVuX3NoZWxsX2NvbW1hbmQnID8gJ3J1bicgOiAnZXhwb3J0LWNvZGVnZW4nLCBidWlsZFRhc2tdKVxuICAgIGlmIChzdGF0dXMgIT09IDApIGZhaWx1cmVzLnB1c2gobmV3IEVycm9yKGBidWlsZCBwaGFzZSBmYWlsZWQ6ICR7YnVpbGRUYXNrfWApKVxuICB9XG4gIGNvbnN0IHRlc3RSZXN1bHQgPSBzcGF3blN5bmMocHJvY2Vzcy5leGVjUGF0aCwgWydwYWNrYWdlL21vbm9yZXBvLXRhc2svY29yZS1leGVjL3NyYy9yb290LXVuaXQtdGVzdC1kaXNjb3ZlcnkudHMnLCAuLi5hcmdzXSwgeyBzdGRpbzogJ2luaGVyaXQnIH0pXG4gIGlmICh0ZXN0UmVzdWx0LmVycm9yKSBmYWlsdXJlcy5wdXNoKHRlc3RSZXN1bHQuZXJyb3IpXG4gIGVsc2UgaWYgKCh0ZXN0UmVzdWx0LnN0YXR1cyA/PyAxKSAhPT0gMCkgZmFpbHVyZXMucHVzaChuZXcgRXJyb3IoJ3Rlc3QgcGhhc2UgZmFpbGVkJykpXG4gIGlmIChmYWlsdXJlcy5sZW5ndGggPiAwKSB0aHJvdyBuZXcgQWdncmVnYXRlRXJyb3IoZmFpbHVyZXMsICdidWlsZEFuZFRlc3QgZmFpbGVkJylcbn1cbiJd \"$@\"",
+    command="exec node package/monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwiLS1pbnB1dC10eXBlPW1vZHVsZS10eXBlc2NyaXB0IiwiLWUiLCJcbmNvbnN0IHsgZXhpc3RzU3luYywgcmVhZEZpbGVTeW5jIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6ZnMnKVxuY29uc3QgeyBzcGF3blN5bmMgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpjaGlsZF9wcm9jZXNzJylcbmNvbnN0IHsgaXNBYnNvbHV0ZSwgam9pbiwgcmVsYXRpdmUsIHJlc29sdmUgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJylcbmNvbnN0IHJvb3QgPSBwcm9jZXNzLmN3ZCgpXG5jb25zdCBhcmdzID0gSlNPTi5wYXJzZShwcm9jZXNzLmVudi51c2FnZV9hcmdzX2pzb24gPz8gJ1tdJylcbmNvbnN0IHJ1blBhbnRzID0gKHBhbnRzQXJncykgPT4ge1xuICBjb25zdCByZXN1bHQgPSBzcGF3blN5bmMoJ3BhbnRzJywgcGFudHNBcmdzLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbiAgaWYgKHJlc3VsdC5lcnJvcikgdGhyb3cgcmVzdWx0LmVycm9yXG4gIHJldHVybiByZXN1bHQuc3RhdHVzID8/IDFcbn1cbmlmIChhcmdzLmxlbmd0aCA9PT0gMCkge1xuICBwcm9jZXNzLmV4aXRDb2RlID0gcnVuUGFudHMoWyctLW5vLXBhbnRzZCcsICdleHBvcnQtY29kZWdlbicsICcvLzpidWlsZCcsICcvLzpfdGVzdF9zdGVwXzMnXSlcbn0gZWxzZSB7XG4gIGNvbnN0IHRhcmdldHMgPSBhcmdzLm1hcCgoYXJnKSA9PiB7XG4gICAgY29uc3QgYWJzb2x1dGUgPSByZXNvbHZlKHJvb3QsIGFyZy5yZXBsYWNlQWxsKCdcXFxcJywgJy8nKSlcbiAgICByZXR1cm4geyBhcmcsIGFic29sdXRlLCByZWxhdGl2ZVBhdGg6IHJlbGF0aXZlKHJvb3QsIGFic29sdXRlKS5yZXBsYWNlQWxsKCdcXFxcJywgJy8nKSB9XG4gIH0pXG4gIGNvbnN0IHBhY2thZ2VQYXRocyA9IFtdXG4gIGNvbnN0IG91dHNpZGVSb290cyA9IFtdXG4gIGZvciAoY29uc3QgdGFyZ2V0IG9mIHRhcmdldHMpIHtcbiAgICBjb25zdCBpbnNpZGVSb290ID0gdGFyZ2V0LnJlbGF0aXZlUGF0aCAhPT0gJycgJiYgdGFyZ2V0LnJlbGF0aXZlUGF0aCAhPT0gJy4uJyAmJiAhdGFyZ2V0LnJlbGF0aXZlUGF0aC5zdGFydHNXaXRoKCcuLi8nKSAmJiAhaXNBYnNvbHV0ZSh0YXJnZXQucmVsYXRpdmVQYXRoKVxuICAgIGNvbnN0IHBhcnRzID0gdGFyZ2V0LnJlbGF0aXZlUGF0aC5zcGxpdCgnLycpXG4gICAgaWYgKGluc2lkZVJvb3QgJiYgcGFydHMubGVuZ3RoID49IDMgJiYgcGFydHNbMF0gPT09ICdwYWNrYWdlJyAmJiBwYXJ0c1sxXSAhPT0gJycgJiYgcGFydHNbMl0gIT09ICcnKSB7XG4gICAgICBjb25zdCBwYWNrYWdlUGF0aCA9IHBhcnRzLnNsaWNlKDAsIDMpLmpvaW4oJy8nKVxuICAgICAgaWYgKCFwYWNrYWdlUGF0aHMuaW5jbHVkZXMocGFja2FnZVBhdGgpKSBwYWNrYWdlUGF0aHMucHVzaChwYWNrYWdlUGF0aClcbiAgICB9IGVsc2Uge1xuICAgICAgb3V0c2lkZVJvb3RzLnB1c2godGFyZ2V0LnJlbGF0aXZlUGF0aCA9PT0gJycgPyB0YXJnZXQuYXJnIDogdGFyZ2V0LnJlbGF0aXZlUGF0aClcbiAgICB9XG4gIH1cbiAgaWYgKG91dHNpZGVSb290cy5sZW5ndGggPiAwKSB7XG4gICAgdGhyb3cgbmV3IEVycm9yKGBidWlsZEFuZFRlc3Q6IHRlc3QgZmlsZSBvdXRzaWRlIGFjdGl2ZSBwYWNrYWdlLyovKiByb290czogJHtvdXRzaWRlUm9vdHMuam9pbignLCAnKX0uIFBhc3MgdGVzdCBmaWxlcyB1bmRlciBwYWNrYWdlLzxjYXRlZ29yeT4vPG5hbWU+OyBmaWxlcyBvdXRzaWRlIGFjdGl2ZSByb290cyBidWlsZCBubyBwYWNrYWdlLmApXG4gIH1cbiAgY29uc3QgZmFpbHVyZXMgPSBbXVxuICBmb3IgKGNvbnN0IHBhY2thZ2VQYXRoIG9mIHBhY2thZ2VQYXRocykge1xuICAgIGNvbnN0IGJ1aWxkRmlsZSA9IGpvaW4ocm9vdCwgcGFja2FnZVBhdGgsICdCVUlMRCcpXG4gICAgaWYgKCFleGlzdHNTeW5jKGJ1aWxkRmlsZSkgfHwgIS9uYW1lPVtcIiddYnVpbGRbXCInXS91LnRlc3QocmVhZEZpbGVTeW5jKGJ1aWxkRmlsZSwgJ3V0ZjgnKSkpIGNvbnRpbnVlXG4gICAgY29uc3QgYnVpbGRUYXNrID0gYC8vJHtwYWNrYWdlUGF0aH06YnVpbGRgXG4gICAgY29uc3QgdGV4dCA9IHJlYWRGaWxlU3luYyhidWlsZEZpbGUsICd1dGY4JylcbiAgICBjb25zdCBuYW1lSW5kZXggPSB0ZXh0LnNwbGl0KCdcXG4nKS5maW5kSW5kZXgoKGxpbmUpID0+IGxpbmUgPT09IGAgICAgbmFtZT1cImJ1aWxkXCIsYCB8fCBsaW5lID09PSBgICAgIG5hbWU9J2J1aWxkJyxgKVxuICAgIGxldCBraW5kID0gJ2FkaG9jX3Rvb2wnXG4gICAgaWYgKG5hbWVJbmRleCAhPT0gLTEpIHtcbiAgICAgIGNvbnN0IGxpbmVzID0gdGV4dC5zcGxpdCgnXFxuJylcbiAgICAgIGZvciAobGV0IGluZGV4ID0gbmFtZUluZGV4OyBpbmRleCA+PSAwOyBpbmRleCAtPSAxKSB7XG4gICAgICAgIGNvbnN0IGxpbmUgPSBsaW5lc1tpbmRleF0gPz8gJydcbiAgICAgICAgaWYgKGxpbmUuc3RhcnRzV2l0aCgncnVuX3NoZWxsX2NvbW1hbmQoJykpIHsga2luZCA9ICdydW5fc2hlbGxfY29tbWFuZCc7IGJyZWFrIH1cbiAgICAgICAgaWYgKGxpbmUuc3RhcnRzV2l0aCgnYWRob2NfdG9vbCgnKSkgeyBraW5kID0gJ2FkaG9jX3Rvb2wnOyBicmVhayB9XG4gICAgICB9XG4gICAgfVxuICAgIGNvbnN0IHN0YXR1cyA9IHJ1blBhbnRzKFsnLS1uby1wYW50c2QnLCBraW5kID09PSAncnVuX3NoZWxsX2NvbW1hbmQnID8gJ3J1bicgOiAnZXhwb3J0LWNvZGVnZW4nLCBidWlsZFRhc2tdKVxuICAgIGlmIChzdGF0dXMgIT09IDApIGZhaWx1cmVzLnB1c2gobmV3IEVycm9yKGBidWlsZCBwaGFzZSBmYWlsZWQ6ICR7YnVpbGRUYXNrfWApKVxuICB9XG4gIGNvbnN0IHRlc3RSZXN1bHQgPSBzcGF3blN5bmMocHJvY2Vzcy5leGVjUGF0aCwgWydwYWNrYWdlL21vbm9yZXBvLXRhc2svY29yZS1leGVjL3NyYy9yb290LXVuaXQtdGVzdC1kaXNjb3ZlcnkudHMnLCAuLi5hcmdzXSwgeyBzdGRpbzogJ2luaGVyaXQnIH0pXG4gIGlmICh0ZXN0UmVzdWx0LmVycm9yKSBmYWlsdXJlcy5wdXNoKHRlc3RSZXN1bHQuZXJyb3IpXG4gIGVsc2UgaWYgKCh0ZXN0UmVzdWx0LnN0YXR1cyA/PyAxKSAhPT0gMCkgZmFpbHVyZXMucHVzaChuZXcgRXJyb3IoJ3Rlc3QgcGhhc2UgZmFpbGVkJykpXG4gIGlmIChmYWlsdXJlcy5sZW5ndGggPiAwKSB0aHJvdyBuZXcgQWdncmVnYXRlRXJyb3IoZmFpbHVyZXMsICdidWlsZEFuZFRlc3QgZmFpbGVkJylcbn1cbiJd \"$@\"",
     execution_dependencies=["//:gitignore"],
     workdir=".",
 )
@@ -8087,7 +8452,7 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "\n\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\nconst { homedir } = await import('node:os')\nconst { dirname, join: joinTestPath, resolve: resolveTestPath } = await import('node:path')\nconst { chmodSync, existsSync: testPathExists, mkdirSync, readFileSync } = await import('node:fs')\nconst { existsSync: allowancePathExists } = await import('node:fs')\nconst { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')\nconst findAllowanceRoot = (start) => {\n  let current = resolveAllowancePath(start)\n  while (!allowancePathExists(joinAllowancePath(current, 'pants.toml'))) {\n    const parent = resolveAllowancePath(current, '..')\n    if (parent === current) { return resolveAllowancePath(start) }\n    current = parent\n  }\n  return current\n}\nconst allowanceMonorepoRoot = findAllowanceRoot(process.cwd())\nconst allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'processor-allowance.ts')\nconst availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()\n\n// Every test file is started with the preload that fails one ending with status 0 without having run a test.\nconst refuseAFileThatRanNoTest = '--import=' + process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'test-harness', 'core', 'src', 'refuse-a-test-file-that-ran-no-test.ts')).href\nconst testFileCwd = (file) => {\n  let current = dirname(resolveTestPath(file))\n  while (true) {\n    if (testPathExists(joinTestPath(current, 'BUILD'))) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return process.cwd() }\n    current = parent\n  }\n}\nconst testRunEnv = () => {\n  const env = { ...process.env }\n  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) { return env }\n  const agentScratch = joinTestPath(homedir(), 'temp', 'agent')\n  mkdirSync(agentScratch, { recursive: true, mode: 0o700 })\n  chmodSync(agentScratch, 0o700)\n  const stamp = new Date().toISOString().replaceAll(':', '-')\n  const runLogDirectory = joinTestPath(agentScratch, 'module-test-logs', `${stamp}-${process.pid}`)\n  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700 })\n  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory\n  return env\n}\n// Optional cap on concurrent test files, for a package whose test files start many processes. A control group counts threads\n// as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can\n// start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file\n// needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.\n// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape\n// would be consumed by TOML before JavaScript sees it.\nconst plannedShare = 0.8\n// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host\n// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.\nconst ownCgroupDirectory = () => {\n  try {\n    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))\n    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`\n  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }\n}\nconst nearestPidsLimit = (directory) => {\n  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }\n  let limit = Number.NaN\n  try { limit = Number(readFileSync(`${directory}/pids.max`, 'utf8').trim()) } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/pids.max: ${String(error)}`) } }\n  if (Number.isInteger(limit) && limit > 0) { return limit }\n  return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))\n}\nconst ownPidsLimit = () => {\n  const directory = ownCgroupDirectory()\n  return directory === undefined ? undefined : nearestPidsLimit(directory)\n}\nconst fileWorkerPlan = async (fileCount) => {\n  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount))\n  const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)\n  const limit = ownPidsLimit()\n  if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }\n  const budget = Math.floor(limit * plannedShare)\n  return { workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks))), budget }\n}\nconst runTestFiles = async (files, nodeArgs) => {\n  if (files.length === 0) { throw new Error('test files failed: no test files to run') }\n  const env = testRunEnv()\n  const plan = await fileWorkerPlan(files.length)\n  const limit = plan.workers\n  if (plan.budget !== undefined) {\n    // Tells the test files how wide the run is and how many tasks it may hold, so that each can size what it starts.\n    env.MONOCHROMATIC_TEST_FILE_WORKERS = String(limit)\n    env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget)\n  }\n  const failures = []\n  const running = new Set()\n  // A killed run leaves no test file behind: the runner passes its end on to every file it started.\n  const endAll = () => { for (const proc of running) { proc.kill('SIGKILL') } }\n  process.on('exit', endAll)\n  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n    process.once(signal, () => { endAll(); process.kill(process.pid, signal) })\n  }\n  let next = 0\n  const worker = async () => {\n    while (next < files.length) {\n      const file = resolveTestPath(files[next])\n      next += 1\n      const proc = spawn('node', [refuseAFileThatRanNoTest, ...nodeArgs, file], { cwd: testFileCwd(file), stdio: 'inherit', env })\n      running.add(proc)\n      const [code] = await once(proc, 'exit')\n      running.delete(proc)\n      if (code !== 0) { failures.push(file) }\n    }\n  }\n  await Promise.all(Array.from({ length: limit }, worker))\n  if (failures.length > 0) { throw new Error(`test files failed: ${failures.join(', ')}`) }\n}\n\nconst { watch } = await import('node:fs')\nconst { glob, stat } = await import('node:fs/promises')\nconst { relative, sep } = await import('node:path')\nconst join = joinTestPath\nconst resolve = resolveTestPath\nconst args = []\nconst all = ('' ?? '').trim() === 'true'\nconst archived = ('' ?? '').trim() === 'true'\nconst root = process.cwd() ?? process.cwd()\nconst isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')\n\nlet files\nif (args.length === 0) {\n  files = []\n  for await (const file of glob('**/*.unit.test.ts', { cwd: root, exclude: (name) => name.includes('node_modules') })) {\n    if (!archived && isInactiveTest(file)) { continue }\n    if (!all && file.includes('.expensive.')) { continue }\n    files.push(file)\n  }\n  if (files.length === 0) { throw new Error('watch:test:unit found no matching *.unit.test.ts file') }\n} else {\n  files = args.map((file) => resolve(root, file))\n}\nconst includeArchived = archived || files.some((file) => isInactiveTest(file.startsWith(root) ? relative(root, file) : file))\n// One coordinator watches the active package trees recursively and reruns the selected files in a bounded pool.\nconst IGNORED_DIRECTORIES = new Set(['.cache', '.claude', '.git', '.turbo', 'coverage', 'dist', 'node_modules', 'target'])\nconst WATCH_TREES = includeArchived ? ['package', 'package-paused', 'package-deprecated'] : ['package']\nconst watchTargets = []\nfor (const tree of WATCH_TREES) {\n  const directory = join(root, tree)\n  const metadata = await stat(directory, { throwIfNoEntry: false })\n  if (metadata?.isDirectory() === true) { watchTargets.push({ directory, recursive: true }) }\n}\nfor (const file of files) {\n  const absolute = resolve(root, file)\n  const covered = watchTargets.some((target) => absolute.startsWith(`${target.directory}${sep}`))\n  if (!covered) {\n    const directory = dirname(absolute)\n    if (!watchTargets.some((target) => target.directory === directory)) { watchTargets.push({ directory, recursive: false }) }\n  }\n}\nconst isIgnoredWatchPath = (filename) => String(filename).split(sep).some((part) => IGNORED_DIRECTORIES.has(part))\nconst environment = testRunEnv()\nconst nearestMiseRoot = async (start) => {\n  let current = start\n  while (true) {\n    if ((await stat(join(current, 'BUILD'), { throwIfNoEntry: false })) !== undefined) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return root }\n    current = parent\n  }\n}\nconst running = new Set()\nconst watchers = []\nconst signalHandlers = new Map()\nlet debounceTimer\nlet pending = false\nlet pumping = false\nlet generation = 0\nlet stopping = false\nlet finish\nconst signalChild = (tracked, signal) => {\n  const pid = tracked.child.pid\n  if (pid === undefined || tracked.exited) { return }\n  if (process.platform === 'win32') { tracked.child.kill(signal); return }\n  try { process.kill(-pid, signal) } catch (error) { if (error?.code !== 'ESRCH') { tracked.child.kill(signal) } }\n}\nconst terminateChild = (tracked) => {\n  tracked.cancelled = true\n  signalChild(tracked, 'SIGTERM')\n  if (tracked.killTimer !== undefined) { return }\n  tracked.killTimer = setTimeout(() => {\n    tracked.killTimer = undefined\n    if (!tracked.exited) { signalChild(tracked, 'SIGKILL') }\n  }, 2000)\n  tracked.killTimer.unref()\n}\nconst cancelRunning = () => { for (const tracked of running) { terminateChild(tracked) } }\nconst releaseChild = (tracked) => {\n  tracked.exited = true\n  if (tracked.killTimer !== undefined) { clearTimeout(tracked.killTimer); tracked.killTimer = undefined }\n  running.delete(tracked)\n}\nconst runOne = async (file, runGeneration) => {\n  if (stopping || runGeneration !== generation) { return }\n  const absolute = resolve(root, file)\n  const cwd = await nearestMiseRoot(dirname(absolute))\n  if (stopping || runGeneration !== generation) { return }\n  const child = spawn(process.execPath, [refuseAFileThatRanNoTest, absolute], { cwd, env: environment, stdio: 'inherit', detached: process.platform !== 'win32' })\n  const tracked = { child, file, cancelled: false, exited: false, killTimer: undefined }\n  running.add(tracked)\n  try {\n    await once(child, 'close')\n    const code = child.exitCode\n    const signal = child.signalCode\n    releaseChild(tracked)\n    if (code !== 0 && !tracked.cancelled && !stopping) {\n      const reason = code === null ? `signal ${signal ?? 'unknown'}` : `exit code ${code}`\n      console.error(`watch:test:unit: ${file} failed (${reason})`)\n    }\n  } catch (error) {\n    releaseChild(tracked)\n    if (!tracked.cancelled && !stopping) { console.error(`watch:test:unit: ${file} could not start or be observed: ${String(error)}`) }\n  }\n}\nconst runSelected = async (runGeneration) => {\n  const selected = [...files]\n  const { workers } = await fileWorkerPlan(selected.length)\n  console.error(`watch:test:unit: running ${selected.length} test file(s)`)\n  let next = 0\n  const worker = async () => {\n    while (next < selected.length) {\n      if (stopping || runGeneration !== generation) { return }\n      const file = selected[next]\n      next += 1\n      await runOne(file, runGeneration)\n    }\n  }\n  await Promise.all(Array.from({ length: workers }, () => worker()))\n}\nconst pump = async () => {\n  while (pending && !stopping) {\n    pending = false\n    const runGeneration = generation\n    await runSelected(runGeneration)\n  }\n  pumping = false\n}\nconst requestRun = (cancelCurrent) => {\n  if (stopping) { return }\n  pending = true\n  if (cancelCurrent) { generation += 1; cancelRunning() }\n  if (pumping) { return }\n  pumping = true\n  void (async () => {\n    try { await pump() } catch (error) { console.error(`watch:test:unit: coordinator failed: ${String(error)}`); pumping = false }\n  })()\n}\nconst scheduleRun = () => {\n  if (stopping) { return }\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer) }\n  debounceTimer = setTimeout(() => { debounceTimer = undefined; requestRun(true) }, 100)\n}\nfor (const target of watchTargets) {\n  try {\n    const watcher = watch(target.directory, { recursive: target.recursive }, (_event, filename) => {\n      if (filename !== null && isIgnoredWatchPath(filename)) { return }\n      scheduleRun()\n    })\n    watcher.on('error', (error) => console.error(`watch:test:unit: watcher error in ${target.directory}: ${String(error)}`))\n    watchers.push(watcher)\n  } catch (error) {\n    console.error(`watch:test:unit: cannot watch ${target.directory}: ${String(error)}`)\n  }\n}\nconst shutdown = async () => {\n  if (stopping) { return }\n  stopping = true\n  generation += 1\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer); debounceTimer = undefined }\n  for (const watcher of watchers) { watcher.close() }\n  watchers.length = 0\n  for (const [signal, handler] of signalHandlers) { process.off(signal, handler) }\n  signalHandlers.clear()\n  cancelRunning()\n  if (running.size > 0) {\n    const closed = Promise.all(Array.from(running, (tracked) => tracked.exited ? Promise.resolve() : once(tracked.child, 'close').catch(() => {})))\n    const grace = new Promise((resolveGrace) => { const timer = setTimeout(resolveGrace, 2000); timer.unref() })\n    await Promise.race([closed, grace])\n  }\n  for (const tracked of running) { if (!tracked.exited) { signalChild(tracked, 'SIGKILL') } }\n  finish?.()\n}\nconst stopped = new Promise((resolveStop) => { finish = resolveStop })\nfor (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n  const handler = () => { void shutdown() }\n  process.on(signal, handler)\n  signalHandlers.set(signal, handler)\n}\nrequestRun(false)\nawait stopped",
+        "\n\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\nconst { homedir } = await import('node:os')\nconst { dirname, join: joinTestPath, resolve: resolveTestPath } = await import('node:path')\nconst { chmodSync, existsSync: testPathExists, mkdirSync, readFileSync } = await import('node:fs')\nconst { existsSync: allowancePathExists } = await import('node:fs')\nconst { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')\nconst findAllowanceRoot = (start) => {\n  let current = resolveAllowancePath(start)\n  while (!allowancePathExists(joinAllowancePath(current, 'pants.toml'))) {\n    const parent = resolveAllowancePath(current, '..')\n    if (parent === current) { return resolveAllowancePath(start) }\n    current = parent\n  }\n  return current\n}\nconst allowanceMonorepoRoot = findAllowanceRoot(process.cwd())\nconst allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'processor-allowance.ts')\nconst availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()\n\n// Every test file is started with the preload that fails one ending with status 0 without having run a test.\nconst refuseAFileThatRanNoTest = '--import=' + process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'test-harness', 'core', 'src', 'refuse-a-test-file-that-ran-no-test.ts')).href\nconst testFileCwd = (file) => {\n  let current = dirname(resolveTestPath(file))\n  while (true) {\n    if (testPathExists(joinTestPath(current, 'BUILD'))) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return process.cwd() }\n    current = parent\n  }\n}\nconst testRunEnv = () => {\n  const env = { ...process.env }\n  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) { return env }\n  const agentScratch = joinTestPath(homedir(), 'temp', 'agent')\n  mkdirSync(agentScratch, { recursive: true, mode: 0o700 })\n  chmodSync(agentScratch, 0o700)\n  const stamp = new Date().toISOString().replaceAll(':', '-')\n  const runLogDirectory = joinTestPath(agentScratch, 'module-test-logs', `${stamp}-${process.pid}`)\n  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700 })\n  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory\n  return env\n}\n// Optional cap on concurrent test files, for a package whose test files start many processes. A control group counts threads\n// as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can\n// start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file\n// needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.\n// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape\n// would be consumed by TOML before JavaScript sees it.\nconst plannedShare = 0.8\n// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host\n// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.\nconst ownCgroupDirectory = () => {\n  try {\n    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))\n    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`\n  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }\n}\nconst nearestPidsLimit = (directory) => {\n  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }\n  let limit = Number.NaN\n  try { limit = Number(readFileSync(`${directory}/pids.max`, 'utf8').trim()) } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/pids.max: ${String(error)}`) } }\n  if (Number.isInteger(limit) && limit > 0) { return limit }\n  return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))\n}\nconst ownPidsLimit = () => {\n  const directory = ownCgroupDirectory()\n  return directory === undefined ? undefined : nearestPidsLimit(directory)\n}\nconst fileWorkerPlan = async (fileCount) => {\n  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount))\n  const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)\n  const limit = ownPidsLimit()\n  if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }\n  const budget = Math.floor(limit * plannedShare)\n  return { workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks))), budget }\n}\nconst runTestFiles = async (files, nodeArgs) => {\n  if (files.length === 0) { throw new Error('test files failed: no test files to run') }\n  const env = testRunEnv()\n  const plan = await fileWorkerPlan(files.length)\n  const limit = plan.workers\n  if (plan.budget !== undefined) {\n    // Tells the test files how wide the run is and how many tasks it may hold, so that each can size what it starts.\n    env.MONOCHROMATIC_TEST_FILE_WORKERS = String(limit)\n    env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget)\n  }\n  const failures = []\n  const running = new Set()\n  // A killed run leaves no test file behind: the runner passes its end on to every file it started.\n  const endAll = () => { for (const proc of running) { proc.kill('SIGKILL') } }\n  process.on('exit', endAll)\n  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n    process.once(signal, () => { endAll(); process.kill(process.pid, signal) })\n  }\n  let next = 0\n  const worker = async () => {\n    while (next < files.length) {\n      const file = resolveTestPath(files[next])\n      next += 1\n      const proc = spawn('node', [refuseAFileThatRanNoTest, ...nodeArgs, file], { cwd: testFileCwd(file), stdio: 'inherit', env })\n      running.add(proc)\n      const [code] = await once(proc, 'exit')\n      running.delete(proc)\n      if (code !== 0) { failures.push(file) }\n    }\n  }\n  await Promise.all(Array.from({ length: limit }, worker))\n  if (failures.length > 0) { throw new Error(`test files failed: ${failures.join(', ')}`) }\n}\n\nconst { watch } = await import('node:fs')\nconst { stat } = await import('node:fs/promises')\nconst { relative, sep } = await import('node:path')\nconst join = joinTestPath\nconst resolve = resolveTestPath\nconst args = []\nconst all = ('' ?? '').trim() === 'true'\nconst archived = ('' ?? '').trim() === 'true'\nconst root = process.cwd() ?? process.cwd()\nconst isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')\n\nlet files\nif (args.length === 0) {\n  files = []\n  for (const file of await (await import('./package/test-harness/core/src/list-files-with-git.ts')).listFilesWithGit({ repositoryRoot: root, filesAskedFor: 'tracked-and-new', pathspecs: [':(glob)**/*.unit.test.ts'] })) {\n    if (!archived && isInactiveTest(file)) { continue }\n    if (!all && file.includes('.expensive.')) { continue }\n    files.push(file)\n  }\n  if (files.length === 0) { throw new Error('watch:test:unit found no matching *.unit.test.ts file') }\n} else {\n  files = args.map((file) => resolve(root, file))\n}\nconst includeArchived = archived || files.some((file) => isInactiveTest(file.startsWith(root) ? relative(root, file) : file))\n// One coordinator watches the active package trees recursively and reruns the selected files in a bounded pool.\nconst IGNORED_DIRECTORIES = new Set(['.cache', '.claude', '.git', '.turbo', 'coverage', 'dist', 'node_modules', 'target'])\nconst WATCH_TREES = includeArchived ? ['package', 'package-paused', 'package-deprecated'] : ['package']\nconst watchTargets = []\nfor (const tree of WATCH_TREES) {\n  const directory = join(root, tree)\n  const metadata = await stat(directory, { throwIfNoEntry: false })\n  if (metadata?.isDirectory() === true) { watchTargets.push({ directory, recursive: true }) }\n}\nfor (const file of files) {\n  const absolute = resolve(root, file)\n  const covered = watchTargets.some((target) => absolute.startsWith(`${target.directory}${sep}`))\n  if (!covered) {\n    const directory = dirname(absolute)\n    if (!watchTargets.some((target) => target.directory === directory)) { watchTargets.push({ directory, recursive: false }) }\n  }\n}\nconst isIgnoredWatchPath = (filename) => String(filename).split(sep).some((part) => IGNORED_DIRECTORIES.has(part))\nconst environment = testRunEnv()\nconst nearestMiseRoot = async (start) => {\n  let current = start\n  while (true) {\n    if ((await stat(join(current, 'BUILD'), { throwIfNoEntry: false })) !== undefined) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return root }\n    current = parent\n  }\n}\nconst running = new Set()\nconst watchers = []\nconst signalHandlers = new Map()\nlet debounceTimer\nlet pending = false\nlet pumping = false\nlet generation = 0\nlet stopping = false\nlet finish\nconst signalChild = (tracked, signal) => {\n  const pid = tracked.child.pid\n  if (pid === undefined || tracked.exited) { return }\n  if (process.platform === 'win32') { tracked.child.kill(signal); return }\n  try { process.kill(-pid, signal) } catch (error) { if (error?.code !== 'ESRCH') { tracked.child.kill(signal) } }\n}\nconst terminateChild = (tracked) => {\n  tracked.cancelled = true\n  signalChild(tracked, 'SIGTERM')\n  if (tracked.killTimer !== undefined) { return }\n  tracked.killTimer = setTimeout(() => {\n    tracked.killTimer = undefined\n    if (!tracked.exited) { signalChild(tracked, 'SIGKILL') }\n  }, 2000)\n  tracked.killTimer.unref()\n}\nconst cancelRunning = () => { for (const tracked of running) { terminateChild(tracked) } }\nconst releaseChild = (tracked) => {\n  tracked.exited = true\n  if (tracked.killTimer !== undefined) { clearTimeout(tracked.killTimer); tracked.killTimer = undefined }\n  running.delete(tracked)\n}\nconst runOne = async (file, runGeneration) => {\n  if (stopping || runGeneration !== generation) { return }\n  const absolute = resolve(root, file)\n  const cwd = await nearestMiseRoot(dirname(absolute))\n  if (stopping || runGeneration !== generation) { return }\n  const child = spawn(process.execPath, [refuseAFileThatRanNoTest, absolute], { cwd, env: environment, stdio: 'inherit', detached: process.platform !== 'win32' })\n  const tracked = { child, file, cancelled: false, exited: false, killTimer: undefined }\n  running.add(tracked)\n  try {\n    await once(child, 'close')\n    const code = child.exitCode\n    const signal = child.signalCode\n    releaseChild(tracked)\n    if (code !== 0 && !tracked.cancelled && !stopping) {\n      const reason = code === null ? `signal ${signal ?? 'unknown'}` : `exit code ${code}`\n      console.error(`watch:test:unit: ${file} failed (${reason})`)\n    }\n  } catch (error) {\n    releaseChild(tracked)\n    if (!tracked.cancelled && !stopping) { console.error(`watch:test:unit: ${file} could not start or be observed: ${String(error)}`) }\n  }\n}\nconst runSelected = async (runGeneration) => {\n  const selected = [...files]\n  const { workers } = await fileWorkerPlan(selected.length)\n  console.error(`watch:test:unit: running ${selected.length} test file(s)`)\n  let next = 0\n  const worker = async () => {\n    while (next < selected.length) {\n      if (stopping || runGeneration !== generation) { return }\n      const file = selected[next]\n      next += 1\n      await runOne(file, runGeneration)\n    }\n  }\n  await Promise.all(Array.from({ length: workers }, () => worker()))\n}\nconst pump = async () => {\n  while (pending && !stopping) {\n    pending = false\n    const runGeneration = generation\n    await runSelected(runGeneration)\n  }\n  pumping = false\n}\nconst requestRun = (cancelCurrent) => {\n  if (stopping) { return }\n  pending = true\n  if (cancelCurrent) { generation += 1; cancelRunning() }\n  if (pumping) { return }\n  pumping = true\n  void (async () => {\n    try { await pump() } catch (error) { console.error(`watch:test:unit: coordinator failed: ${String(error)}`); pumping = false }\n  })()\n}\nconst scheduleRun = () => {\n  if (stopping) { return }\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer) }\n  debounceTimer = setTimeout(() => { debounceTimer = undefined; requestRun(true) }, 100)\n}\nfor (const target of watchTargets) {\n  try {\n    const watcher = watch(target.directory, { recursive: target.recursive }, (_event, filename) => {\n      if (filename !== null && isIgnoredWatchPath(filename)) { return }\n      scheduleRun()\n    })\n    watcher.on('error', (error) => console.error(`watch:test:unit: watcher error in ${target.directory}: ${String(error)}`))\n    watchers.push(watcher)\n  } catch (error) {\n    console.error(`watch:test:unit: cannot watch ${target.directory}: ${String(error)}`)\n  }\n}\nconst shutdown = async () => {\n  if (stopping) { return }\n  stopping = true\n  generation += 1\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer); debounceTimer = undefined }\n  for (const watcher of watchers) { watcher.close() }\n  watchers.length = 0\n  for (const [signal, handler] of signalHandlers) { process.off(signal, handler) }\n  signalHandlers.clear()\n  cancelRunning()\n  if (running.size > 0) {\n    const closed = Promise.all(Array.from(running, (tracked) => tracked.exited ? Promise.resolve() : once(tracked.child, 'close').catch(() => {})))\n    const grace = new Promise((resolveGrace) => { const timer = setTimeout(resolveGrace, 2000); timer.unref() })\n    await Promise.race([closed, grace])\n  }\n  for (const tracked of running) { if (!tracked.exited) { signalChild(tracked, 'SIGKILL') } }\n  finish?.()\n}\nconst stopped = new Promise((resolveStop) => { finish = resolveStop })\nfor (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n  const handler = () => { void shutdown() }\n  process.on(signal, handler)\n  signalHandlers.set(signal, handler)\n}\nrequestRun(false)\nawait stopped",
     ],
     execution_dependencies=["//:gitignore", ":_watch.buildAndTest_step_0"],
     log_output=True,
@@ -8146,6 +8511,7 @@ adhoc_tool(
         "//package/backup-path/cli:lint",
         "//package/before-enter/cli:lint",
         "//package/browser-selector/desktop-app:lint",
+        "//package/browser-selector/shared-by-client-and-server:lint",
         "//package/browserslist/core-rust:lint",
         "//package/cachyos-image/core:lint",
         "//package/cargo-shadow/cli:lint",
@@ -8168,12 +8534,18 @@ adhoc_tool(
         "//package/claude-cpu-cap/daemon:lint",
         "//package/cloudflare-worker/rand:lint",
         "//package/codex-plugin/bash-limit:lint",
+        "//package/common-folder/core-rust:lint",
+        "//package/disk-stored-names/core-rust:lint",
+        "//package/opened-files/core-rust:lint",
         "//package/config/dprint:lint",
+        "//package/config/flatpak-r2-worker:lint",
+        "//package/config/r2-bucket-worker-support:lint",
         "//package/config/lfs-r2-worker:lint",
         "//package/config/opensnitch-ebpf-module-rebuild:lint",
         "//package/config/oxlint:lint",
         "//package/config/pnpr:lint",
         "//package/config/rolldown:lint",
+        "//package/config/sudo-request-notice:lint",
         "//package/config/tofu:lint",
         "//package/config/typescript:lint",
         "//package/const/core:lint",
@@ -8202,6 +8574,7 @@ adhoc_tool(
         "//package/done/app:lint",
         "//package/done/variant-postcss:lint",
         "//package/doodle-widget/app:lint",
+        "//package/download-retry/core:lint",
         "//package/dsh-plugin/cost-dismissal:lint",
         "//package/dsh-plugin/neuralwatt:lint",
         "//package/dsh-plugin/qwen-token-plan-individual:lint",
@@ -8215,6 +8588,7 @@ adhoc_tool(
         "//package/file-enforcer/core-rust:lint",
         "//package/debounced-folder-watch/core-rust:lint",
         "//package/file-read-ahead/core-rust:lint",
+        "//package/sound-engine/core-rust:lint",
         "//package/file-manager/app:lint",
         "//package/file-manager/variant-electron:lint",
         "//package/file-manager/variant-gtk-sticky:lint",
@@ -8241,6 +8615,7 @@ adhoc_tool(
         "//package/git-policy/cli.fuzz:lint",
         "//package/git-policy/cli:lint",
         "//package/hardware-error/watch:lint",
+        "//package/hidden-kwin-session/starting-a-program-in-a-test-rust:lint",
         "//package/hyperscript/core:lint",
         "//package/i18n-compose/core:lint",
         "//package/ide/app:lint",
@@ -8313,6 +8688,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:lint",
         "//package/pi-plugin/openai-fast:lint",
         "//package/pi-plugin/openference:lint",
+        "//package/computer-load/core:lint",
         "//package/pi-plugin/qwen-token-plan-individual:lint",
         "//package/pi-plugin/rate-limit-fallback:lint",
         "//package/pi-plugin/refresh-before-load:lint",
@@ -8348,6 +8724,7 @@ adhoc_tool(
         "//package/search-fetch/pi-plugin:lint",
         "//package/search-shadow/cli:lint",
         "//package/shell-argument/core:lint",
+        "//package/speed-comparison-in-turns/core-rust:lint",
         "//package/ssg/aquati.cat:lint",
         "//package/starting-and-watching-programs/core-rust:lint",
         "//package/syllable-break-demo/app:lint",
@@ -8909,11 +9286,14 @@ adhoc_tool(
         "//package/claude-code-plugin/terminal-title:format.oxlint",
         "//package/claude-cpu-cap/daemon:format.oxlint",
         "//package/cloudflare-worker/rand:format.oxlint",
+        "//package/config/flatpak-r2-worker:format.oxlint",
+        "//package/config/r2-bucket-worker-support:format.oxlint",
         "//package/config/lfs-r2-worker:format.oxlint",
         "//package/config/opensnitch-ebpf-module-rebuild:format.oxlint",
         "//package/config/oxlint:format.oxlint",
         "//package/config/pnpr:format.oxlint",
         "//package/config/rolldown:format.oxlint",
+        "//package/config/sudo-request-notice:format.oxlint",
         "//package/config/tofu:format.oxlint",
         "//package/config/typescript:format.oxlint",
         "//package/const/core:format.oxlint",
@@ -8935,6 +9315,7 @@ adhoc_tool(
         "//package/done/app:format.oxlint",
         "//package/done/variant-postcss:format.oxlint",
         "//package/doodle-widget/app:format.oxlint",
+        "//package/download-retry/core:format.oxlint",
         "//package/dsh-plugin/cost-dismissal:format.oxlint",
         "//package/dsh-plugin/neuralwatt:format.oxlint",
         "//package/dsh-plugin/qwen-token-plan-individual:format.oxlint",
@@ -9013,6 +9394,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:format.oxlint",
         "//package/pi-plugin/openai-fast:format.oxlint",
         "//package/pi-plugin/openference:format.oxlint",
+        "//package/computer-load/core:format.oxlint",
         "//package/pi-plugin/qwen-token-plan-individual:format.oxlint",
         "//package/pi-plugin/rate-limit-fallback:format.oxlint",
         "//package/pi-plugin/refresh-before-load:format.oxlint",
@@ -10000,4 +10382,13 @@ adhoc_tool(
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,
+)
+
+# task //:music-player-flatpak-repository-trial
+# Workspace: runs the local Worker trial of the Flatpak repository on a disposable machine
+run_shell_command(
+    name="music-player-flatpak-repository-trial",
+    command="exec node doc/planning/music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.ts",
+    execution_dependencies=["//:gitignore"],
+    workdir=".",
 )

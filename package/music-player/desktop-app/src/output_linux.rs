@@ -79,19 +79,20 @@ use cpal::traits::{
 use sound_output_recovery::RingHome;
 
 /// How a stream stands.
-use crate::sound_output::Flow;
+use monochromatic_sound_engine::Flow;
 
 /// What:
-///      `use crate::audio_meter::MeterSnapshot;` imports the plain record of underrun counters.
+///      `use monochromatic_sound_engine::MeterSnapshot;` imports the plain record of underrun counters
+///      from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       `meter_snapshot` returns it,
 ///  so the forwarding signature names it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { MeterSnapshot } from "./audio_meter";
+/// import type { MeterSnapshot } from "monochromatic-sound-engine";
 /// ```
-use crate::audio_meter::MeterSnapshot;
+use monochromatic_sound_engine::MeterSnapshot;
 
 /// What:
 ///      `use crate::error::PlayerError;` imports the app's error enum.

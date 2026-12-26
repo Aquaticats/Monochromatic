@@ -10,13 +10,18 @@
  */
 
 import {
-  assertMeasurableRequest,
-  assertUsableBound,
   type MeasurementClock,
-  measurementFromRounds,
   resolveClock,
+} from './measurement-clock.ts';
+import {
+  assertGrowthOverSeriesAsync,
+} from './linear-growth-bound.ts';
+import {
+  assertMeasurableRequest,
+  baseTimingIsReadable,
+  MAX_SIZE_DOUBLINGS,
+  measurementFromRounds,
   type TimedPair,
-  TwoSizeRatioError,
   type TwoSizeMeasurement,
   WARMUP_ROUNDS,
 } from './two-size-ratio.ts';
@@ -36,7 +41,7 @@ type AsyncMeasurementRequest<Input,> = {
    */
   readonly run: (input: Input,) => Promise<unknown>;
   /**
-   Base input size; pick one whose base timing clears the clock floor.
+   Base input size to begin with; it is doubled while its base timing is too short for the clock.
    */
   readonly size?: number;
   /**
@@ -97,7 +102,7 @@ async function timeOneSettled<Input,>({
 
  @param run - Work under test; what it settles with is ignored
 
- @param size - Base input size; pick one whose base timing clears the clock floor
+ @param size - Base input size to begin with; it is doubled while its base timing is too short for the clock
 
  @param repeats - Measured rounds per size, independent of size
 
@@ -131,58 +136,85 @@ export async function measureTwoSizeRatioAsync<Input,>({
    Resolved clock and its millisecond reader.
    */
   const resolvedClock = resolveClock(clock,);
-  // Rounds run one after another on purpose: two timed at once would count each other's work.
-  /* oxlint-disable eslint/no-await-in-loop -- each round is timed alone, so the next starts only after it settles. */
-  for (let round = 0; round < WARMUP_ROUNDS; round += 1) {
+  /**
+   Times every round of one base size and of its double, after the warmup.
+
+   @param baseSize - base size of these rounds
+
+   @returns each base round with the doubled round after it
+   */
+  async function roundsAt(baseSize: number,): Promise<readonly TimedPair[]> {
+    // Rounds run one after another on purpose: two timed at once would count each other's work.
+    /* oxlint-disable eslint/no-await-in-loop -- each round is timed alone, so the next starts only after it settles. */
+    for (let round = 0; round < WARMUP_ROUNDS; round += 1) {
+      /**
+       Input of one discarded warmup round.
+       */
+      const warmupInput = await grow(baseSize * 2,);
+      await timeOneSettled({
+        run,
+        input: warmupInput,
+        nowMs: resolvedClock.nowMs,
+      },);
+    }
     /**
-     Input of one discarded warmup round.
+     Measured rounds, each base round with the doubled round after it.
      */
-    const warmupInput = await grow(size * 2,);
-    await timeOneSettled({
-      run,
-      input: warmupInput,
-      nowMs: resolvedClock.nowMs,
-    },);
+    const pairs: TimedPair[] = [];
+    for (let round = 0; round < repeats; round += 1) {
+      /**
+       Input of one base-size round.
+       */
+      const baseInput = await grow(baseSize,);
+      /**
+       Elapsed time of one base-size round.
+       */
+      const baseMs = await timeOneSettled({
+        run,
+        input: baseInput,
+        nowMs: resolvedClock.nowMs,
+      },);
+      /**
+       Input of one doubled-size round.
+       */
+      const doubledInput = await grow(baseSize * 2,);
+      /**
+       Elapsed time of one doubled-size round.
+       */
+      const doubledMs = await timeOneSettled({
+        run,
+        input: doubledInput,
+        nowMs: resolvedClock.nowMs,
+      },);
+      pairs.push({
+        baseMs,
+        doubledMs,
+      },);
+    }
+    /* oxlint-enable eslint/no-await-in-loop */
+    return pairs;
   }
   /**
-   Measured rounds, each base round with the doubled round after it.
+   Base size measured so far, and its rounds.
    */
-  const pairs: TimedPair[] = [];
-  for (let round = 0; round < repeats; round += 1) {
-    /**
-     Input of one base-size round.
-     */
-    const baseInput = await grow(size,);
-    /**
-     Elapsed time of one base-size round.
-     */
-    const baseMs = await timeOneSettled({
-      run,
-      input: baseInput,
-      nowMs: resolvedClock.nowMs,
-    },);
-    /**
-     Input of one doubled-size round.
-     */
-    const doubledInput = await grow(size * 2,);
-    /**
-     Elapsed time of one doubled-size round.
-     */
-    const doubledMs = await timeOneSettled({
-      run,
-      input: doubledInput,
-      nowMs: resolvedClock.nowMs,
-    },);
-    pairs.push({
-      baseMs,
-      doubledMs,
-    },);
+  const measured = {
+    size,
+    pairs: await roundsAt(size,),
+  };
+  for (let doublings = 0; doublings < MAX_SIZE_DOUBLINGS; doublings += 1) {
+    if (baseTimingIsReadable({
+      clock: resolvedClock.name,
+      pairs: measured.pairs,
+    },))
+      break;
+    measured.size *= 2;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the next size is only tried when this one was too quick to read
+    measured.pairs = await roundsAt(measured.size,);
   }
-  /* oxlint-enable eslint/no-await-in-loop */
   return measurementFromRounds({
     clock: resolvedClock.name,
-    size,
-    pairs,
+    size: measured.size,
+    pairs: measured.pairs,
   },);
 }
 
@@ -194,14 +226,15 @@ export async function measureTwoSizeRatioAsync<Input,>({
  Asserts that doubling the input size of async work stays within `maxRatio` of
  the base time.
 
- Read what {@link expectLinearTimeGrowth} says about what passing means and
- about the shape the caller owns, which hold here too.
+ Read what {@link expectLinearTimeGrowth} says about what passing means,
+ about the series retry and about the shape the caller owns,
+ which hold here too.
 
  @param maxRatio - Largest acceptable time ratio per doubling
 
- @returns The measurement that passed
+ @returns The measurement of the series that passed
 
- @throws {@link TwoSizeRatioError} when growth exceeds `maxRatio`
+ @throws {@link TwoSizeRatioError} when every measured series exceeds `maxRatio`
 
  @example
  ```ts
@@ -217,18 +250,12 @@ export async function expectLinearTimeGrowthAsync<Input,>({
 }: AsyncMeasurementRequest<Input> & {
   readonly maxRatio?: number;
 },): Promise<TwoSizeMeasurement> {
-  assertUsableBound(maxRatio,);
-  /**
-   Measurement of the two sizes under the bound.
-   */
-  const measurement = await measureTwoSizeRatioAsync(request,);
-  if (measurement.ratio > maxRatio) {
-    throw new TwoSizeRatioError({
-      measurement,
-      maxRatio,
-    },);
-  }
-  return measurement;
+  return await assertGrowthOverSeriesAsync({
+    maxRatio,
+    measureOneSeries: function measureOneSeries(): Promise<TwoSizeMeasurement> {
+      return measureTwoSizeRatioAsync(request,);
+    },
+  },);
 }
 
 //endregion Assertion

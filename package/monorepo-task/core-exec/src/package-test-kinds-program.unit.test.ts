@@ -7,11 +7,13 @@
 
 import { spawnSync, } from 'node:child_process';
 import {
+  chmod,
   mkdir,
   rm,
   writeFile,
 } from 'node:fs/promises';
 import {
+  delimiter,
   dirname,
   join,
 } from 'node:path';
@@ -29,6 +31,7 @@ import {
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  kotlinFactsOf,
   rustFactsOf,
   typeScriptFactsOf,
 } from '../dist/final/node/package-test-kinds-testing.mjs';
@@ -72,14 +75,20 @@ async function plantRepository({
 
  @param root - the checkout
 
+ @param programsFirst - a folder whose programs are found before any other, when one is planted
+
  @returns its status and everything it printed
  */
-function judge(root: string,): {
+function judge(
+  root: string,
+  programsFirst?: string,
+): {
   readonly status: string;
   readonly printed: string;
 } {
+  const env = fixtureGitEnvironment();
   const result = spawnSync(process.execPath, [PROGRAM, root,], {
-    env: fixtureGitEnvironment(),
+    env: programsFirst === undefined ? env : { ...env, PATH: `${programsFirst}${delimiter}${env.PATH ?? ''}`, },
     encoding: 'utf8',
   },);
   return {
@@ -95,7 +104,7 @@ const TESTED_PACKAGE: Readonly<Record<string, string>> = {
   'package/demo/thing/package.json': '{"name":"a"}',
   'package/demo/thing/BUILD': 'adhoc_tool(\n    name="test.unit",\n    runnable="//:node",\n    args=["-e", "run(\'root-unit-test-discovery\')"],\n)\n',
   'package/demo/thing/src/index.ts': 'export const one = 1;\n',
-  'package/demo/thing/src/index.unit.test.ts': 'export {};\n',
+  'package/demo/thing/src/index.unit.test.ts': 'expectLinearTimeGrowth();\n',
 };
 
 /**
@@ -165,6 +174,31 @@ await describe({
         expect(answer.status,).toBe('1',);
       },
     },),
+    it({
+      name: 'ends with status 1, names what Pants said and leaves the test tasks unjudged when Pants cannot read a BUILD file',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'package-kinds-unreadable-', },);
+        await using programs = await usingTempDirectory({ prefix: 'package-kinds-stand-in-pants-', },);
+        await plantRepository({
+          root: folder.path,
+          added: {
+            ...TESTED_PACKAGE,
+            'pants.toml': '[GLOBAL]\n',
+          },
+        },);
+        // Stands for Pants, and answers as pants 2.34.0 did for an unterminated string: status 1, nothing listed.
+        await writeFile(
+          join(programs.path, 'pants',),
+          '#!/bin/sh\necho "BuildFileSyntaxError: Error parsing BUILD file package/demo/thing/BUILD:1: unterminated string literal" >&2\nexit 1\n',
+        );
+        await chmod(join(programs.path, 'pants',), 0o755,);
+        const answer = judge(folder.path, programs.path,);
+        expect(answer.printed,).toContain('package/demo/thing/BUILD:1: unterminated string literal',);
+        expect(answer.printed,).toContain('::error::Pants cannot read the BUILD files',);
+        expect(answer.printed,).toContain('test tasks: not judged',);
+        expect(answer.status,).toBe('1',);
+      },
+    },),
     describe({
       name: 'its source readers, on large and broken input',
       concurrency: 1,
@@ -179,6 +213,11 @@ await describe({
             name: 'Rust',
             read: rustFactsOf,
             line: '#[path = "a.rs"] mod a; /* /* nested */ */ let s = r#"raw"#; let c = \'x\';\n',
+          },
+          {
+            name: 'Kotlin',
+            read: kotlinFactsOf,
+            line: '// comment /* and */ fun f() = liveHeapBytes("x") /* /* nested */ */ val r = """raw"""; val c = \'x\'\n',
           },
         ].map(function grows({ name, read, line, },) {
           return it({

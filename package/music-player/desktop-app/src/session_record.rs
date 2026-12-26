@@ -3,11 +3,10 @@
 //! What:
 //!  The shapes a session file is read and written as:
 //!  the current `Session` record,
-//!  the permissive `StoredSession` read shape that also recognizes the former `shuffle` and `repeat_track` fields,
+//!  the permissive `StoredSession` read shape,
 //!  and the first-run values each starts from.
 //! Why:
-//!  The reading,
-//!  migrating and saving code lives in the sibling file `session.rs`,
+//!  The reading and saving code lives in the sibling file `session.rs`,
 //!  so the record shapes and their defaults get a file of their own.
 //!  `Session` is re-exported as `session::Session`,
 //!  so every caller keeps the path it already names.
@@ -16,25 +15,23 @@
 //! ```ts
 //! type Session = {
 //!   sourceRoot: string | null;
-//!   selected: string | null;
+//!   selectedSealed: string | null;
 //!   positionSecs: number;
-//!   volume: number;
 //!   playbackMode: PlaybackMode;
 //!   trackRowsTemplate: string | null;
 //!   playingTemplate: string | null;
 //!   autoPlayOnSelect: boolean;
 //!   textSizes: TextSizes;
 //! };
-//! // The permissive read shape holds every field of Session as optional, plus the former
-//! // `shuffle` and `repeat_track` keys the migration still reads.
-//! type StoredSession = { playbackMode?: string; shuffle?: string; repeatTrack?: boolean };
-//! const firstRunSession = (): Session => ({ positionSecs: 0, volume: 1, /* ... */ });
+//! // The permissive read shape holds every field of Session as optional.
+//! type StoredSession = { playbackMode?: string };
+//! const firstRunSession = (): Session => ({ positionSecs: 0, /* ... */ });
 //! ```
 
-/// Owned filesystem path used for the source root and selected track.
+/// Owned filesystem path used for the source root.
 use std::path::PathBuf;
 
-/// Serde derives used by current output and the private migration input.
+/// Serde derives used by current output and the private read input.
 use serde::{
     Deserialize,
     Serialize,
@@ -76,22 +73,32 @@ pub struct Session {
     pub last_place: Option<PlaceByHash>,
     /// Opened directory whose scan produces the queue.
     pub source_root: Option<PathBuf>,
-    /// Selected track path,
-    ///  or no selection (legacy plaintext reads only;
-    ///  new saves seal into `selected_sealed`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub selected: Option<PathBuf>,
     /// Hex-encoded AES-256-GCM sealed relative path of the selected track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selected_sealed: Option<String>,
+    /// What:
+    ///     `bool` is true or false.
+    /// Why:
+    ///     A visit (D171) to a folder inside the chosen one,
+    ///     or holding it,
+    ///     may write a newer place into the music folder's record that the chosen folder reads too.
+    ///     While this is set,
+    ///     the next opening of the chosen folder takes the place saved here over that record.
+    ///     The next place saved here clears it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// visitedSinceThePlace?: boolean;
+    /// ```
+    // `std::ops::Not::not` is `!value` as a function: the key is left out of the file while it is false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub visited_since_the_place: bool,
     /// Resume position in seconds.
     pub position_secs: f64,
     /// Time the saved position and track were written in nanoseconds since the Unix epoch,
     /// when this record came from a new save.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position_written_at_nanos: Option<u64>,
-    /// Output gain from zero to one.
-    pub volume: f32,
     /// Single selected completion and transport behavior.
     pub playback_mode: PlaybackMode,
     /// Track rows template text the user edited,
@@ -127,7 +134,7 @@ pub struct Session {
     pub memory_limit_mb: Option<usize>,
 }
 
-/// Private permissive input shape that recognizes current and former fields.
+/// Private permissive input shape.
 #[derive(Debug, Deserialize)]
 #[serde(default)]
 pub(super) struct StoredSession {
@@ -135,25 +142,17 @@ pub(super) struct StoredSession {
     pub(super) last_place: Option<PlaceByHash>,
     /// Current source root.
     pub(super) source_root: Option<PathBuf>,
-    /// Current selected track (legacy plaintext).
-    pub(super) selected: Option<PathBuf>,
     /// Hex-encoded sealed selected track relative path.
     pub(super) selected_sealed: Option<String>,
+    /// Whether a visit may have written a newer place than this one into a shared record.
+    pub(super) visited_since_the_place: bool,
     /// Current resume position.
     pub(super) position_secs: f64,
     /// Time the position was written,
     /// when the record carries one.
     pub(super) position_written_at_nanos: Option<u64>,
-    /// Current output gain.
-    pub(super) volume: f32,
     /// Current wire text when it is a string.
     pub(super) playback_mode: Option<String>,
-    /// Former shuffle enum text,
-    ///  used only when `playback_mode` is absent.
-    pub(super) shuffle: Option<String>,
-    /// Former independent repeat flag,
-    ///  including whether the key was present.
-    pub(super) repeat_track: Option<bool>,
     /// Track rows template text,
     /// when the user edited it.
     pub(super) track_rows_template: Option<String>,
@@ -183,19 +182,16 @@ pub(super) struct StoredSession {
 
 /// Supplies defaults for missing fields in the permissive input shape.
 impl Default for StoredSession {
-    /// Returns missing-field defaults for current and former JSON shapes.
+    /// Returns missing-field defaults.
     fn default() -> StoredSession {
         return StoredSession {
             last_place: None,
             source_root: None,
-            selected: None,
             selected_sealed: None,
+            visited_since_the_place: false,
             position_secs: 0.0,
             position_written_at_nanos: None,
-            volume: 1.0,
             playback_mode: None,
-            shuffle: None,
-            repeat_track: None,
             track_rows_template: None,
             playing_template: None,
             auto_play_on_select: true,
@@ -213,11 +209,10 @@ impl Default for Session {
         return Session {
             last_place: None,
             source_root: None,
-            selected: None,
             selected_sealed: None,
+            visited_since_the_place: false,
             position_secs: 0.0,
             position_written_at_nanos: None,
-            volume: 1.0,
             playback_mode: PlaybackMode::InOrder,
             track_rows_template: None,
             playing_template: None,

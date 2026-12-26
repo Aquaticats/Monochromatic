@@ -26,13 +26,15 @@ import {
 const fullSha = 'abcdef0123456789abcdef0123456789abcdef01';
 
 /**
- Run listing in the shape `gh run list --json databaseId,headSha` prints.
+ Run listing in the shape GitHub answers with.
  */
-const listing = JSON.stringify([
-  { databaseId: 300, headSha: '1111111111111111111111111111111111111111' },
-  { databaseId: 200, headSha: fullSha },
-  { databaseId: 100, headSha: fullSha },
-]);
+const listing = JSON.stringify({
+  workflow_runs: [
+    { id: 300, head_sha: '1111111111111111111111111111111111111111' },
+    { id: 200, head_sha: fullSha },
+    { id: 100, head_sha: fullSha },
+  ],
+});
 
 /**
  Both tarballs the release is expected to hold.
@@ -109,10 +111,10 @@ await describe({
         it({
           name: 'finds nothing in an empty listing',
           fn: async () => {
-            expect(selectRunId({ listing: '[]', sha: 'abcdef0' }).found).toBe(false);
+            expect(selectRunId({ listing: '{"workflow_runs":[]}', sha: 'abcdef0' }).found).toBe(false);
           },
         }),
-        ...['', 'not json', '{"databaseId":1}', 'null', '[1,"x",null]', '[{"headSha":5,"databaseId":1}]', '[{"headSha":"abcdef0"}]'].map(
+        ...['', 'not json', '{"id":1}', 'null', '[]', '{"workflow_runs":[1,"x",null]}', '{"workflow_runs":[{"head_sha":5,"id":1}]}', '{"workflow_runs":[{"head_sha":"abcdef0"}]}'].map(
           function malformedCase(text) {
             return it({
               name: `finds nothing in the malformed listing ${JSON.stringify(text)}`,
@@ -125,7 +127,7 @@ await describe({
         it({
           name: 'skips a malformed entry and still finds a later run',
           fn: async () => {
-            const text = JSON.stringify([null, { databaseId: 'x', headSha: fullSha }, { databaseId: 7, headSha: fullSha }]);
+            const text = JSON.stringify({ workflow_runs: [null, { id: 'x', head_sha: fullSha }, { id: 7, head_sha: fullSha }] });
             expect(selectRunId({ listing: text, sha: 'abcdef0' })).toEqual(foundValue('7'));
           },
         }),
@@ -565,7 +567,7 @@ await describe({
             expect(result.lines).toEqual([
               'cargo-publish.yml run 42: completed with success',
               'crates.io 0.1.3-alpha.1: skipped, the alpha label is not published to crates.io',
-              'release c-v0.1.3-alpha.1: none, a library crate has no GitHub release',
+              'release c-v0.1.3-alpha.1: none, the registry names no GitHub release for the crate',
               'PUBLISHED c-v0.1.3-alpha.1',
             ]);
           },
@@ -588,7 +590,7 @@ await describe({
             expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42 concluded failure');
             expect(result.lines.at(-1)).toContain('not on crates.io');
             expect(result.lines.at(-1)).not.toContain('missing release assets');
-            expect(result.lines).toContain('release t: none, a library crate has no GitHub release');
+            expect(result.lines).toContain('release t: none, the registry names no GitHub release for the crate');
           },
         }),
       ],

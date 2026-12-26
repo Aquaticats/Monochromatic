@@ -43,6 +43,62 @@ then places both shared libraries under `app/src/main/jniLibs` for Gradle packag
 [`app/build.gradle.kts`](app/build.gradle.kts) defines the single Android application module and its debug and
 release variants.
 
+## Songs opened from another app
+
+A file manager or another app can hand one song or several to the player
+([D171](../design/decisions.md),
+[the plan](../design/plan-songs-opened-from-a-file-manager.md)):
+`ACTION_VIEW`,
+`ACTION_SEND` and `ACTION_SEND_MULTIPLE` with `content:` addresses of audio.
+`MainActivity` is `singleTask`,
+so a running player takes them.
+
+- The first song is selected at once,
+  and "Auto-play on select" decides whether it plays.
+  The song that is current already goes on.
+- Songs that lie in one folder the player was given open the deepest folder below that grant
+  which holds them all.
+- Songs of two given folders,
+  or of none,
+  are a virtual folder named "Opened songs":
+  one page with its songs in the order the system named them,
+  and the first one sounds before later providers are asked for folder names or levels.
+- Two songs with one name are told apart by the supporting line,
+  which names the song's folder where its provider tells it and shows nothing invented where it does not.
+- A rescan asks each opened song once whether it still exists.
+  A song whose provider gives no answer or returns no cursor stays;
+  only an empty answer or `FileNotFoundException` drops it,
+  and the playing song goes on.
+- Move to trash is offered only for a song in a storage provider tree the app may write to,
+  with Undo as elsewhere.
+  A lent song has no trash entry and no message.
+- Levels of opened songs go only to the private cache,
+  keyed by the provider's display name with no folder key,
+  so the same file finds its level under another address;
+  nothing is written into or beside their folders.
+  The person's own folder keeps measuring its songs as before.
+- In the deck and the media controls the folder line is "Opened songs";
+  the notification metadata carries it as the subtitle beside the artist,
+  and an ordinary library keeps its artist line and no folder line.
+- It is a visit:
+  the chosen folder,
+  the track and the position saved in it stay as they were,
+  and the next ordinary start shows them.
+  Only the playback mode is stored meanwhile.
+- No folder page,
+  letter page,
+  read-only folder notice,
+  folder chooser memory,
+  drive rule,
+  watcher,
+  walk notice,
+  write warning,
+  media index or background scan of a folder applies while a virtual folder shows.
+- A `file:` address,
+  an address of the app's own providers and anything that is not audio are left out.
+  When nothing is left,
+  nothing changes and nothing is told.
+
 ## Shared Search and folder order
 
 `SearchService.kt` sends display paths to [the shared index](../search-core/README.md)
@@ -82,6 +138,7 @@ and fails when the merged manifest holds another one or lacks a listed one.
   asked once,
   at the first measuring (D107).
   Without it nothing is told (D148) and everything else works.
+  While Android's question waits for an answer a snackbar says what notifications are for (D170).
 
 ### Granted at install
 
@@ -187,11 +244,61 @@ and about two thirds of a second lie between its announcement and that.
   A card is matched under `/storage` and under `/mnt`,
   since Android lists a file of the app under either.
 - **Less is open in the first place:**
-  the playing track is read ahead into memory and closed once it is there whole,
+  the playing track and,
+  once it is whole,
+  the track that follows are read ahead into memory and
+  each is closed once it is there whole,
   through [`package/file-read-ahead`](../../file-read-ahead/core-rust/README.md),
   and so is a track of a chosen folder being measured,
   where the memory limit for track levels leaves room
   ([`read_ahead.rs`](rust/src/read_ahead.rs)).
+  The playing track has the room first,
+  the next track's file is opened only once the playing one is whole in memory,
+  so a card holds no second open file while the first is read;
+  the next track takes the room the playing one leaves and is refused when memory is short,
+  and a track being measured shares what remains;
+  a track of a cloud app's folder is thereby downloaded one song early.
+  When a card leaves,
+  an unfinished next track is let go and its file closed,
+  a descriptor still being opened is closed when it comes,
+  and none is opened on that volume until it is back,
+  while a next track whole in memory holds no file and stays.
+  On the crate's imitated slow drive (3 ms a read),
+  the time from the end of one song to the first sound of the next was 7.6,
+  7.6 and 10.8 ms without reading the next track ahead
+  and 4.6,
+  4.6 and 5.6 ms with it,
+  three runs each (medians 7.6 ms to 4.6 ms).
+- **Written by Claude:
+  the estimate and the measuring take the held bytes:**
+  a second open of the same unchanged file finds the playing or next held file by device,
+  inode,
+  size and time
+  ([`read_ahead_held_file.rs`](rust/src/read_ahead_held_file.rs)),
+  so the start estimate's probe inputs,
+  the content identity's head and tail,
+  and a measuring pass over a song that plays now read those bytes,
+  not the drive again.
+  A file the engine does not hold,
+  or one changed meanwhile,
+  is read as before.
+  The probe needs only the first four bytes for an MP3 or an Opus file,
+  the ten-byte ID3v2 header and four bytes after its tag and footer for an ID3-prefixed file,
+  and four bytes `fLaC` for a FLAC's lossless provenance;
+  a FLAC not yet whole gives the lossless bucket without bones
+  (10% coverage instead of the 7% bones dial),
+  so that estimate may differ from the whole-file one,
+  while a held FLAC whole in memory gives the same bones as its whole file.
+  The estimate never waits for the whole file.
+  On the crate's imitated slow drive (3 ms a read),
+  a tapped song without a level asked the drive for 2,000,088 bytes before and 1,000,044 after;
+  the first sound took 56.7,
+  7.5 and 7.5 ms before and 7.5,
+  7.5 and 7.5 ms after,
+  and the first estimate 53.4,
+  74.0 and 74.7 ms before and 3.2,
+  3.3 and 6.4 ms after,
+  three runs each.
 - **What is heard:**
   a track that is whole in memory goes on to its end.
   Any other pauses at the last sound heard and keeps its place,
@@ -344,10 +451,9 @@ and a listing of another folder ends it.
 A return to the front that leaves the walk out ends the wait at once,
 because an earlier walk of the process has brought every time.
 The first launch after this change finds the records and locks written under millisecond times do not match:
-the keystore opens the cache without a prompt,
-the records are rewritten once,
-and measurements are found by name,
-so nothing is re-measured.
+the keystore opens the cache without a prompt and the records are rewritten once.
+A changed measuring identity clears levels under the old identity,
+so the first start after an update that changes the measuring code measures every track again.
 
 `FolderIndexSourceTest`,
 `FolderIndexPathTest`,
@@ -388,8 +494,7 @@ loads it paused after the list is up,
 unless the person has chosen something meanwhile.
 A folder that has not answered after `FOLDER_ANSWER_GRACE_MILLIS` leaves the app's own place in use.
 A headset's or notification's play request starts with the same place.
-Volume,
-playback mode and the files that cannot be played stay in the app's own storage,
+Playback mode and the files that cannot be played stay in the app's own storage,
 and so does the whole place with Android's media library.
 `LastPlaceKeeperTest`,
 `FolderPlaceRestoreTest`,
@@ -427,6 +532,31 @@ a refused write and a full card to distinct `io::ErrorKind` values
 The app's own folder `music-folder-library` holds the notes and installation writer number
 and is excluded from backup and device transfer in both `backup_rules.xml` and `data_extraction_rules.xml`.
 
+## The kept list of a folder of another provider
+
+A folder whose provider is not Android's own storage cannot have track addresses built from paths,
+so [`MusicFolderHeldListFiles`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderHeldList.kt)
+keeps the last whole walk's list under `no_backup/music-folder-lists`,
+named by the hash of the folder address.
+While the folder holds its own facts file,
+the list is clear beside that file's clear names and the private cache and its key store stay asleep;
+a folder that cannot be written keeps its list sealed with the private cache's key,
+and when it turns to the private cache its clear list is deleted.
+A refused write leaves a `MusicFolderHeldList` warning in the log;
+the last place stands in the folder's own listening-state file,
+not in this list.
+A start reads that list once and shares the read between the opening and the service;
+a list already held in memory answers without reading the file again.
+The start compares the walked rows with the kept list in one pass without a second list,
+and a song gone from the folder stays gone after a restart.
+The list is written only when its digest or its sealing changed.
+Reading fills packed rows from the stored document id and path without building and taking apart each address.
+`MusicFolderHeldListTest`,
+`MusicFolderHeldListPiecesTest`,
+`KeptListHeapTest`,
+`KeptListReadOnceTest`,
+`RestartFromKeptListHeapTest` and `FolderStartHeapTest` pin these rules.
+
 ## The chosen folder's library in the running app
 
 One [`MusicFolderOwner`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderOwner.kt) serves the process
@@ -456,6 +586,12 @@ The path from a launch to the first level:
 A track that starts before step five starts as it does without a level.
 
 Only the opening answers with the whole list.
+The folder's last place is answered by the first run that can name its track,
+without waiting for the later runs of a long list:
+the very first where addresses follow paths,
+and the first after the kept list stands where they do not.
+A missing place waits for the last run.
+A place that arrives before the kept list stands selects its song once the list holds it.
 An answer to a look or to a flush of measured levels carries the rows of the tracks whose facts changed since the one before,
 and a row with nothing in it says that nothing about its track counts any longer.
 An answer about a written last place carries no row.
@@ -564,7 +700,6 @@ Until `PlaybackService` binds,
 the real player layout over an empty `PlayerContentModel`,
 so the first frame has the player's shape instead of a starting gate.
 While the library loads the empty-library notice stays off the player's frame.
-`deleteLegacyAnalysisChannel` runs on the IO dispatcher after `onCreate` instead of before the first frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
 and
@@ -1018,8 +1153,7 @@ the gain is the optional third line of that payload,
 written as raw bits and present only when the gain is known,
 never for a track that played at the ceiling because it was unmeasured.
 `SessionStore.read` and `openSelection*` open the gain with the address,
-so it is there as soon as the address is opened,
-and a session saved by an older version without a gain still opens.
+so it is there as soon as the address is opened.
 A saved gain can be out of date when the file was replaced while the app was not running,
 so a start from the saved session still asks the cache as a start without a gain does;
 a different answer is applied as a late gain through the engine's command queue like any other,
@@ -1447,6 +1581,37 @@ The permission is asked for once,
 when the first analysis starts while the app is on screen (D107),
 so a person who never saw an analysis was never asked.
 
+## A sound output lost while nobody touched the app
+
+The rules are D150 and D180 in [`design/decisions.md`](../design/decisions.md).
+Android reports a lost output in most cases,
+and a pulled headset pauses through Android's own broadcast.
+In one case nothing is reported:
+the system's audio service is away for longer than Android's own retries,
+and the stream stays open without ever asking for samples again.
+
+So the output's callback counts every time it is asked,
+with one relaxed atomic add,
+and the worker calls the output lost when the app is playing and that count stood still for a second.
+The way for every lost output then takes over:
+close,
+settle,
+open again with growing waits,
+tell once.
+A paused stream,
+one that plays out its last samples and one that waits for a slow drive are never called lost,
+because the first two are asked about by their own state
+and the third is still asked for samples and answers with silence.
+One second is **Written by Claude**.
+
+Closing the dead stream waits inside Android until the audio service is back,
+or for a minute;
+until then a press on Pause or Next waits too.
+
+What each case did in an emulator,
+before and after this,
+is in [the record of the trial](../../../doc/audit/music-player-android-a-sound-output-lost-in-an-emulator-2026-12-25.md).
+
 ## The read-only folder message
 
 The texts and situations for a folder the app cannot write to live in
@@ -1705,7 +1870,7 @@ Where the room above the deck is lower than the messages,
 they come down over the deck by what is missing
 (`OpeningTrackWiringTest`).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
-the container is aligned to the bottom start edge of the page and padded
+in one column the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
 16 dp from the start and end edges,
 and the messages inside it stay at their content width and left alignment.
@@ -1729,9 +1894,12 @@ The container floats over the page and reserves nothing in it,
 so the deck,
 the track viewport and the folder browser keep their bounds when a message appears,
 expires or is dismissed (D83).
-On the unfolded screen with a crease it spans the left pane only,
-over that pane's folder list,
-and ends before the crease band (E2,
+With two panes it stands at the bottom of the right one,
+over the track list,
+above the system's gesture bar,
+and nothing lifts it (D162):
+the deck or the round button is in the left pane.
+It keeps that pane's clearance of the crease (E2,
 D110),
 and its message hops whole past the tabletop band (E3).
 
@@ -1784,6 +1952,7 @@ which is what `Time to take action` at 30 seconds stores,
 it left after 29.0 s;
 one run of each arm,
 the settings deleted again after.
+Neither the pause nor the longer time has been tried on a physical phone.
 
 [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
 reads both signals in composition,
@@ -1954,6 +2123,37 @@ and `PlayerController.handleNaturalEnd` turns that into the stop.
 Every entry of the system playlist has its own id (`core/PlaybackEntryIds.kt`),
 so a short folder in a shuffle mode can queue the same file again without the duplicate-id crash of the first review.
 
+The media session holds only a part of a long queue (D169):
+at most `QUEUE_PART_SONGS` songs around the one shown (`core/QueuePart.kt`),
+and the whole queue when it is no longer than that.
+The part stays where it is until the current song comes near one of its edges with more queue behind it,
+so most song changes send a controller no new list,
+and the next and previous songs are always in the part.
+At the seam an app with a media controller sees its list replaced:
+other rows,
+another index for the current song,
+and the same item (the same id) still playing.
+A shuffle history that grows at its end moves the part by a batch of songs at a time,
+so it can then hold somewhat fewer than the limit.
+A row a controller names is turned into a queue position with the start of the part that row was published with
+(`BrainPlayer`),
+also when the app has moved on and the session has not published the new part yet.
+media3 sends a jump as a row number and nothing else,
+so a press that reaches the session after it published a moved part,
+and before the controller received that part,
+lands on the row of the new part
+(read from the protocol,
+not measured).
+`Next` from the notification,
+the lock screen,
+headphones or a controller is the player's own `Next`,
+whatever row media3 names:
+in a shuffle mode it draws a song when the history ends at the current one,
+and after the last song of the queue it goes to the first one.
+A controller cannot add,
+remove or reorder songs:
+`BrainPlayer` does not offer that command.
+
 The track menu has six rows,
 and each has one access key taken from its own words
 (`core/TrackMenuAction.kt`,
@@ -1974,6 +2174,9 @@ D86 keeps resume always on and not a setting:
 launch restores the folder,
 the track and the position,
 paused.
+After a restart of the phone itself this is untested,
+and no behavior is promised either way
+([D179](../design/decisions.md)).
 When the system restarts `PlaybackService` after killing its process,
 that restore reads the saved session (`SessionStore`) and loads the saved track paused,
 and a Play request that arrives before the library scan has delivered anything
@@ -2002,6 +2205,19 @@ so that load starts at `source=saved-session` without waiting for the cache
 Play after the resume starts it through the same rule as the deck's Play button
 (`resumesLoadedTrack`),
 so the saved second is kept.
+The engine also reports a sought second until its worker takes the seek up:
+`Engine::seek_to` notes the second and a seek count in `Control`,
+`position_sec` returns that second while the count of seeks taken up (`handle_seek`) is behind,
+and only then reads the frames.
+Without that the engine reads `0` between a load being taken and its seek being applied,
+the refresh a finished load causes saves `0` at a newer time,
+and the next launch prefers that over the place in the chosen folder.
+The save keeps the restored second,
+its folder time,
+the track,
+and the playback mode,
+which `RestoredSecondSurvivesRestartTest` and Rust
+`engine_tests::a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_applies_it` pin.
 
 That paused load is not enough on its own,
 which the owner's Pixel 6 run of 2026-12-03 showed:
@@ -2231,6 +2447,34 @@ beside the label and gets more room without it (D166),
 which `core/OpenActionLabel.kt` decides.
 The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
 
+## The round button in a short window
+
+Where the full deck would leave fewer than two usual track rows in view,
+a round button of 56 dp stands in the lower end corner of the area the deck takes,
+16 dp from its edges (D162,
+`core/DeckButtonModel.kt` and `DeckButtonStage.kt`).
+Its four quarters show the first character of the folder,
+the first character of the title,
+a status mark,
+and the mode,
+and the whole button is one target for a screen reader.
+Pressing it opens the full deck over the list,
+at its usual place and width at the bottom,
+or the bottom of the start pane when two panes show,
+without covering the top row or header and without darkening the list.
+A tap or scroll anywhere outside closes the deck and does there what it always does;
+Back and Escape close it too,
+and shortcuts work without opening it.
+A message over the list stands at the bottom of the right pane when two panes show,
+and over the button or open deck in one column.
+
+With the system's less motion settings the button and the deck change places at once (D172,
+`BigMotion.kt`),
+following changes while the app runs.
+With the window or transition animation scales at zero the big travel goes and small animations stay;
+with the animator scale at zero everything goes.
+The Android setting `Remove animations` sets all three scales to zero.
+
 ## The library and the analysis follow the files
 
 There is no rescan or re-analysis action (D113).
@@ -2250,6 +2494,38 @@ A file that could not be decoded is tried again at the next start and whenever t
 and it is reported once,
 in plain words,
 with no retry button.
+
+The charging sweep measures with one thread on every core while nobody uses the phone or the player is in front
+and the only app visible,
+and with one thread otherwise (D173,
+`PlayerInFront.kt`);
+its reads wait behind the playing song's.
+The visible sweep in `PeakSweepService` measures with `max(2, cores / 2)` threads (`FOREGROUND_SWEEP_WORKERS`),
+also reading behind the playing song's;
+one place makes both jobs' threads (`MeasuringSweepThreads.kt`).
+What decides the number of threads decides their priority too,
+asked before each song on the thread that measures it (`takeMeasuringSeat`):
+several threads measure at nice 9
+(`SEVERAL_MEASURE_PRIORITY`,
+one step above `THREAD_PRIORITY_BACKGROUND` 10),
+and one thread measures at `THREAD_PRIORITY_LOWEST` (nice 19).
+On the owner's Pixel 6 the lowest priority was kept on the four small cores:
+130.9 songs a minute at default priority with 4 threads,
+55.5 at the lowest with 4,
+96.7 at the lowest with 8.
+At nice 9 with 4 threads on 2026-12-26,
+charging,
+with the forty-sample meter (D182):
+113 songs a minute with the player in front and 67 with the screen off,
+where the system gave the threads more processor time and got less done with it;
+42 with one thread at the lowest priority while another app was in front.
+No sound was missing beside it.
+Both jobs measure with one thread while Android reports thermal status `THERMAL_STATUS_MODERATE` or above,
+and with the count that the phone state allows otherwise (`severalMayMeasure` in `PlayerInFront.kt`;
+Android before 10 reports no thermal status).
+It and `PeakSweepService` never measure side by side (`SweepTurn.kt`).
+[The decision page](DECISION.peak-sweep-parallelism.md) says what Android cannot tell them
+and what measuring the playing song costs.
 
 The periodic charging sweep of `PeakSweepWorker` compares the media index's version and generation
 (`FolderIndexSource.mediaStoreMarkOf`,
@@ -2381,6 +2657,7 @@ which made timings measure the collector.
 
 ## Test documents provider
 
+[`tools/invented-library-provider`](tools/invented-library-provider/README.md) serves up to millions of invented songs.
 [`tools/test-documents-provider`](tools/test-documents-provider/README.md) builds a small DocumentsProvider
 with roots that refuse creation,
 take files and later refuse,

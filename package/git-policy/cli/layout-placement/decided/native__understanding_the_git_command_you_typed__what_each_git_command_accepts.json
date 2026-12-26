@@ -10,5 +10,11 @@
     "folder": "what_each_git_command_accepts",
     "file": "worktree_add_option_table",
     "why": "It is the option table of the worktree add command, which the command-argument reader of this folder holds."
+  },
+  "native/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_fetch.rs": {
+    "crate": "cli",
+    "folder": "what_each_git_command_accepts",
+    "file": "command_fetch",
+    "why": "It holds the option tables of git fetch and git pull, beside those of the other commands in this folder."
   }
 }

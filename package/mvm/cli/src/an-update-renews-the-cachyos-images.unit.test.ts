@@ -36,7 +36,9 @@ import spawn, { SubprocessError, } from 'nano-spawn';
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 //region Disposable home and stand-ins
 
@@ -50,6 +52,7 @@ const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 const home = await mkdtemp(join(scratchRoot(), 'mvm-update-cachyos-',),);
 process.env.HOME = home;
 process.env.XDG_CACHE_HOME = join(home, 'cache',);
+await installCompiledProgramBuilder({ home, },);
 
 const { templateSession, CLI_PATH, } = await import('./fixture.cli-harness.ts');
 await using _session = await templateSession(home,);
@@ -110,6 +113,7 @@ const {
   TEMPLATE_BAKE_RECORD_VERSION,
   update,
   writeTemplateBakeRecord,
+  withVirtualizationTools,
 } = mvm;
 
 /**
@@ -134,10 +138,13 @@ const BAKED: LinuxImageSpec = CACHYOS_DEV_TOOLS_IMAGES[LEVEL];
 /**
  Digest of the CachyOS recipe the lock names.
  */
-const RECIPE_DIGEST = (await devToolsRecipeOf({
-  root: LOCK_ROOT,
+const RECIPE_DIGEST = withVirtualizationTools({
+  recipe: await devToolsRecipeOf({
+    root: LOCK_ROOT,
+    system: 'cachyos',
+  },),
   system: 'cachyos',
-},)).digest;
+},).digest;
 /**
  Digest of a recipe an earlier lock named, written with a fixed letter.
  */
@@ -753,10 +760,12 @@ await describe({
             /**
              Finished command.
              */
-            const done = await spawn(
-              process.execPath,
-              ['--import', stub, CLI_PATH, '--backend', 'libvirt', 'update', '--only-what-changed',],
-            );
+            const done = await finishedInTime({
+              running: spawn(
+                process.execPath,
+                ['--import', stub, CLI_PATH, '--backend', 'libvirt', 'update', '--only-what-changed',],
+              ),
+            },);
             return { output: done.output, status: 0, };
           }
           catch (error) {

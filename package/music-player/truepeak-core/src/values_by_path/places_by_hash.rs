@@ -3,7 +3,7 @@
 //! The table holds four bytes a cell and no key:
 //!  the caller keeps each key once,
 //!  in its own list,
-//!  and answers whether a place holds the key looked for.
+//!  and lends a way to hash the key at a place when the table moves it.
 
 /// What:
 ///     `const EMPTY: u32 = u32::MAX;` is the largest 32-bit unsigned number,
@@ -20,6 +20,30 @@ const EMPTY: u32 = u32::MAX;
 
 /// The cells a table starts with once it holds anything.
 const FIRST_CELLS: usize = 8;
+
+/// Gives the hash of the key at a place,
+/// which only the owner of the keys knows.
+/// What:
+///     `trait HashOfPlace` is a Rust interface with one method,
+///     `hash_of_place(&self, place: u32) -> u64`,
+///     which reads the key at a place and hashes it.
+///     Its siblings are a closure or a function pointer passed to each operation;
+///     a trait implemented by a small struct that lends the owner's fields needs no closure.
+/// Why:
+///     The table keeps places only,
+///     and growing it or closing a hole needs the hash of the key at every old place it moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface HashOfPlace { hashOfPlace(place: number): bigint; }
+/// ```
+pub(super) trait HashOfPlace {
+    /// The hash of the key at `place`.
+    fn hash_of_place(
+        &self,
+        place: u32,
+    ) -> u64;
+}
 
 /// What:
 ///     `struct PlacesByHash` is an open-addressing hash table:
@@ -44,6 +68,78 @@ pub(super) struct PlacesByHash {
 }
 
 /// What:
+///     `pub(super) struct PlacesFromHash<'a>` walks the cells a hash names,
+///     from the cell the hash picks toward the first empty one.
+///     `'a` is how long it lends the table's cells.
+///     Its sibling in Rust is an iterator over indices that computes the same probing step.
+/// Why:
+///     The caller compares each place's key itself in a loop,
+///     so finding needs no callback.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PlacesFromHash { constructor(private cells: Uint32Array, private at: number) {} }
+/// ```
+pub(super) struct PlacesFromHash<'a> {
+    /// The table's cells,
+    /// lent for reading.
+    cells: &'a [u32],
+    /// The cell the next call reads.
+    at: usize,
+}
+
+/// What:
+///     `impl Iterator for PlacesFromHash<'_>` makes the walk usable in a `for` loop.
+/// Why:
+///     Each step gives the place in the current cell until a cell is empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implements the iterator protocol
+/// ```
+impl Iterator for PlacesFromHash<'_> {
+    /// What:
+    ///     `u32` is a 32-bit unsigned number,
+    ///     the sibling of `usize`,
+    ///     which is four bytes here.
+    /// Why:
+    ///     A cell stores a place in four bytes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Item = number;
+    /// ```
+    type Item = u32;
+
+    /// What:
+    ///     Gives the place at the current cell and moves one cell on,
+    ///     `Option<u32>` being a place or nothing,
+    ///     or nothing when the table is empty or that cell is empty.
+    /// Why:
+    ///     An empty cell ends every walk of the table.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// next(): number | undefined
+    /// ```
+    fn next(&mut self) -> Option<u32> {
+        // An empty table has no cell to read.
+        if self.cells.is_empty() {
+            return None;
+        }
+        let place: u32 = self.cells[self.at];
+        if place == EMPTY {
+            return None;
+        }
+        // `len() - 1` of a power of two is all ones below it, so `&` wraps around the table.
+        let mask: usize = self.cells.len() - 1;
+        self.at = (self.at + 1) & mask;
+        // `Some(...)` is the "found" case of `Option`.
+        return Some(place);
+    }
+}
+
+/// What:
 ///     `impl PlacesByHash` holds the table's operations.
 /// Why:
 ///     Finding,
@@ -57,61 +153,53 @@ pub(super) struct PlacesByHash {
 /// ```
 impl PlacesByHash {
     /// What:
-    ///     `find` walks the cells from the one the hash names until `matches` accepts a place or a cell is empty.
-    ///     `impl FnMut(u32) -> bool` is a callback that may change what it captured,
-    ///     and `Option<u32>` is a place or nothing.
+    ///     `walk` gives the cells from the cell `hash` names until an empty one.
+    ///     `hash` picks the cell where a place's walk starts.
     /// Why:
-    ///     Only the caller knows the key at a place.
+    ///     The caller compares each place's key itself in a loop,
+    ///     so finding needs no callback.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// find(hash: bigint, matches: (place: number) => boolean): number | undefined
+    /// walk(hash: bigint): PlacesFromHash
     /// ```
-    pub(super) fn find(
+    pub(super) fn walk(
         &self,
         hash: u64,
-        mut matches: impl FnMut(u32) -> bool,
-    ) -> Option<u32> {
-        // An empty table has no cell to start at.
-        if self.cells.is_empty() {
-            return None;
-        }
-        // What:     `len() - 1` of a power of two is all ones below it, so `&` wraps a number into the table.
-        //           `as usize` converts the 64-bit hash to the index type.
-        // Why:      Wrapping without a division.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const mask = cells.length - 1; let at = hash & mask;
-        // ```
-        let mask: usize = self.cells.len() - 1;
-        let mut at: usize = hash as usize & mask;
-        // The table is never full, so an empty cell ends every walk.
-        while self.cells[at] != EMPTY {
-            if matches(self.cells[at]) {
-                // What:     `Some(...)` is the "found" case of `Option`.
-                // Why:      Hand back the place.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return cells[at];
-                // ```
-                return Some(self.cells[at]);
-            }
-            at = (at + 1) & mask;
-        }
-        // Nothing holds the key.
-        return None;
+    ) -> PlacesFromHash<'_> {
+        // An empty table has no cell to start at; the walk ends before reading one.
+        let mask: usize = if self.cells.is_empty() {
+            0
+        } else {
+            self.cells.len() - 1
+        };
+        return PlacesFromHash {
+            cells: &self.cells,
+            at: hash as usize & mask,
+        };
     }
 
-    /// Adds a place whose key the table does not hold yet.
-    /// `hash_of` gives the hash of the key at a place,
-    /// for the cells that move when the table grows.
+    /// What:
+    ///     `insert` grows the table when one more place would fill more than three of four cells,
+    ///     places the old cells again at the first empty cell of their walks,
+    ///     writes the new place at the first empty cell of its walk,
+    ///     and counts it in;
+    ///     `keys` gives the hash of the key at each old place,
+    ///     and `hash` is the hash of the key at `place`.
+    /// Why:
+    ///     Growing keeps walks short,
+    ///     and the table keeps no keys,
+    ///     so its owner lends the hashes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// insert(place: number, hash: bigint, keys: HashOfPlace): void
+    /// ```
     pub(super) fn insert(
         &mut self,
         place: u32,
         hash: u64,
-        hash_of: impl Fn(u32) -> u64,
+        keys: &impl HashOfPlace,
     ) {
         // Grow before more than three of four cells are taken, so walks stay short.
         if (self.held + 1) * 4 > self.cells.len() * 3 {
@@ -128,12 +216,54 @@ impl PlacesByHash {
             let old: Vec<u32> = std::mem::replace(&mut self.cells, vec![EMPTY; wanted]);
             for moved in old {
                 if moved != EMPTY {
-                    self.put(moved, hash_of(moved));
+                    self.put(moved, keys.hash_of_place(moved));
                 }
             }
         }
         self.put(place, hash);
         self.held += 1;
+    }
+
+    /// What:
+    ///     `remove` takes `place` out of its cell and moves later cells of the same walk back into the hole,
+    ///     so no walk ends early,
+    ///     and counts the place out;
+    ///     `hash` is the hash of the key at `place`,
+    ///     and `keys` gives the hash of the key at each cell the walk visits.
+    /// Why:
+    ///     The table keeps no keys,
+    ///     and a cell may move back only when its own hash says the hole lies between its home and it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// remove(place: number, hash: bigint, keys: HashOfPlace): void
+    /// ```
+    pub(super) fn remove(
+        &mut self,
+        place: u32,
+        hash: u64,
+        keys: &impl HashOfPlace,
+    ) {
+        let mut hole: usize = self.cell_of(place, hash);
+        let mask: usize = self.cells.len() - 1;
+        let mut at: usize = (hole + 1) & mask;
+        while self.cells[at] != EMPTY {
+            let home: usize = keys.hash_of_place(self.cells[at]) as usize & mask;
+            // What:     `wrapping_sub` subtracts around the end of the number range instead of failing below zero.
+            // Why:      A cell may move back only when the hole lies between its home and where it is now.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (((at - home) & mask) >= ((at - hole) & mask)) { cells[hole] = cells[at]; hole = at; }
+            // ```
+            if at.wrapping_sub(home) & mask >= at.wrapping_sub(hole) & mask {
+                self.cells[hole] = self.cells[at];
+                hole = at;
+            }
+            at = (at + 1) & mask;
+        }
+        self.cells[hole] = EMPTY;
+        self.held -= 1;
     }
 
     /// Writes a place into the first empty cell of its walk.
@@ -183,35 +313,5 @@ impl PlacesByHash {
     ) {
         let at: usize = self.cell_of(from, hash);
         self.cells[at] = to;
-    }
-
-    /// Takes a place out and moves later cells of the same walk back,
-    /// so no walk ends early at the hole.
-    pub(super) fn remove(
-        &mut self,
-        place: u32,
-        hash: u64,
-        hash_of: impl Fn(u32) -> u64,
-    ) {
-        let mut hole: usize = self.cell_of(place, hash);
-        let mask: usize = self.cells.len() - 1;
-        let mut at: usize = (hole + 1) & mask;
-        while self.cells[at] != EMPTY {
-            let home: usize = hash_of(self.cells[at]) as usize & mask;
-            // What:     `wrapping_sub` subtracts around the end of the number range instead of failing below zero.
-            // Why:      A cell may move back only when the hole lies between its home and where it is now.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (((at - home) & mask) >= ((at - hole) & mask)) { cells[hole] = cells[at]; hole = at; }
-            // ```
-            if at.wrapping_sub(home) & mask >= at.wrapping_sub(hole) & mask {
-                self.cells[hole] = self.cells[at];
-                hole = at;
-            }
-            at = (at + 1) & mask;
-        }
-        self.cells[hole] = EMPTY;
-        self.held -= 1;
     }
 }

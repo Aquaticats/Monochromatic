@@ -198,6 +198,14 @@ All runs used hidden sessions while other work loaded the machine.
   see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
   With one supplied font a fresh Slint process took 19 to 148 ms (median 48 ms) over 10 launches,
   against 99 to 479 ms (median 236 ms) with the system fonts.
+- Supplying the interface font in the picker was built,
+  measured and taken out again on 2026-12-25.
+  The picker without a server showed its window in 36 ms at the median in place of 83 ms,
+  but the server's first window took 338 ms in place of 307 ms in the one session measured.
+  Why reading fontconfig's settings took so much longer in that session is not known.
+  The first link after a start or after three idle hours stays slow,
+  which the owner accepted for the first one after a boot
+  ("We accept first launch lag on a new boot.").
 - A Slint process that was already running opened windows in a hidden KWin with a cache folder of its own.
   KWin reported 37 of 38 windows shown within 20 ms of the request (median 6.4 ms,
   slowest 27.4 ms).
@@ -254,7 +262,21 @@ All runs used hidden sessions while other work loaded the machine.
   its own pages and the client's file with the libraries it loads,
   so that neither program waits for the disk,
   also after hours without a link.
-  This is not built yet.
+  On 2026-12-25T09:49:17Z the client's file is built:
+  the release client is 920,984 bytes and the server locks its 921,600 bytes in 4,096-byte pages,
+  releasing an old file and taking a new one over when an update replaces it.
+  The loader,
+  the C library and libgcc_s are not locked.
+  The server's own memory is built too:
+  after each closed window,
+  and after the browser list was read again,
+  the server locks its private memory,
+  and small helper programs lock the pages of its files,
+  because the limit for locked memory counts for each process.
+  In the test that takes everything the kernel gives up,
+  the next window took at most 8 major faults,
+  a bound that allows a page it newly touched,
+  against 239 without the server's own lock and 208 without the helpers.
 - **Other systems**:
   Windows and macOS come later and are not built yet.
   What is only for Linux stands behind functions whose names and types do not say Linux:
@@ -272,21 +294,111 @@ All runs used hidden sessions while other work loaded the machine.
 
 ### Limits and unknowns
 
-- The whole path,
-  client and server together,
-  has not been measured.
+- **The budget holds on the owner's computer for a server in use,
+  measured in a hidden KWin.**
+  On 2026-12-25 between 08:55 and 08:58 -05:00,
+  with `some avg10` of `/proc/pressure/io` between 29 and 44,
+  60 links to a waiting server were shown after 4.7 ms at the median.
+  59 of them took less than 20 ms.
+  One took 52.7 ms:
+  it was the first link of its hidden KWin,
+  and KWin worked 45.6 ms of that.
+  Client,
+  server and KWin worked about 5 ms for a link at the median.
+  The link that starts the server took between 71 and 256 ms.
+  Before the browser list was kept in memory,
+  the median here was 27.7 and 34.7 ms in two sets of 15 links,
+  with the server reading the list from the busy disk for each.
+  Those sets,
+  and 30 links of the new version with 7.1 and 6.5 ms at the median and 129.4 ms at the slowest,
+  had the server's log on the disk too,
+  which a desktop has in memory.
+- **With the helper programs it is the same**:
+  on 2026-12-25 between 09:47 and 09:50 -05:00,
+  with `some avg10` between 33 and 48,
+  60 links took 4.8 ms at the median and 25.0 ms at the slowest,
+  again the first link of a fresh hidden KWin.
+  Three helpers held 22.9 MB of files.
+  The server locked 6.5 MB of private memory there,
+  against 1.8 to 3.4 MB on rented machines with few fonts,
+  and with the client's file 0.9 MB were left of what one process may lock.
+- **The version that is installed holds it in the middle and not for every link.**
+  On 2026-12-25 between 12:22 and 12:25 -05:00,
+  with `some avg10` between 23 and 51 and a load of about 50,
+  60 links took 5.1 ms at the median and 57 took less than 20 ms.
+  Three took 27.9 to 32.5 ms.
+  Two of them were the first link of a fresh hidden KWin.
+  The client and the server worked less than 4 ms for each of the three,
+  and KWin took the window's frame 16 to 27 ms after it had been sent.
+- **Installed** on the owner's computer on 2026-12-25T12:26-05:00,
+  built from the commits that are on `main`.
+- **Used on the owner's desktop** since 2026-12-25T16:48-05:00.
+  The owner's words:
+  "I'm trying it and it feels fine."
+  The server's log of the first link shows the window opened,
+  a row chosen and its browser started.
+  After that window closed the server had locked 6.7 MB of its own memory
+  and three helpers held 23.9 MB of files.
+- **After a quiet spell the server was still in memory.**
+  At 2026-12-25T19:27-05:00 the owner opened a link after at least 158 minutes without one.
+  The same server answered it with 5 major faults,
+  within the bound of 8 that the test allows.
+  They were counted from at most ten seconds before the window opened to at most ten seconds after,
+  so how many of them came before the window was shown is not known.
+  112 kB of the server were in swap before the link and after it.
+  After the window closed the helpers held 20,480 bytes of files more,
+  which are five pages of 4,096 bytes.
+  Whether those are the pages of the five faults was not recorded.
+  How hard other programs pressed on memory in that time was not recorded either.
+- **Issue 6449 is closed** by the owner's answer of 2026-12-25T19:29-05:00.
+  The question named what falls short:
+  57 of 60 links within 20 ms under load,
+  and no times from the desktop's own KWin.
+  The owner chose "Close it"
+  over timing links on the desktop first
+  and over working on the slow links.
+- Not measured yet on the owner's computer:
+  how many milliseconds a link takes in the desktop's own KWin,
+  the one after the quiet spell included.
+  The owner did not say whether a link from a Flatpak app was among those tried.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
-- An idle server does not stay in memory on this machine by itself.
+- An idle server does not stay in memory on this machine by itself,
+  except the client's file its server now locks.
   On 2026-12-25T03:35-05:00,
   170 of the 300 programs of 8 to 120 MB in the owner's session were more than half swapped out,
   an idle tray program by 89%.
   The control groups of the session protect no memory,
   and a program may lock at most 8 MiB.
-  What this costs the first link after a pause has not been measured.
+  Swapped memory stays in compressed memory first here (zram);
+  program files and libraries are dropped and read from the drive again.
+  On a rented machine,
+  a server whose memory had been taken read 14.4 MB back for one window,
+  in 383 page faults at the median,
+  against none with its memory in place;
+  196 faults and 12.7 MB were left when its private memory could not be swapped,
+  and none when other processes also locked the server's files,
+  each within its own 8 MiB
+  ([what a waiting server reads back](../../package/browser-selector/desktop-app/doc/what-a-waiting-server-reads-back-after-its-memory-was-taken.md)).
+  The drives of the owner's computer took 0.27 and 0.29 ms for a read on average since its last start,
+  so 196 reads one after another come to about 55 ms.
+  That is an estimate:
+  the window after a pause has not been timed there.
+  A window needs about 9.5 MB of what the server holds,
+  not counting the picture buffer,
+  which is new for each window.
 - A server that takes a link and then hangs leaves the link without a window:
   the client waits for its answer without a limit.
   No run has met this.
-- The installed desktop entry starts the client through `/bin/sh`,
+- Another user of the same computer could take the server's address,
+  which anyone can work out,
+  and let its queue run full:
+  each client would then wait in `connect`.
+  Found by reading,
+  met by no run,
+  and left as it is,
+  because it takes a hostile account on the computer.
+- The installed desktop entry starts the client directly when the install path needs no quoting.
+  Any other path goes through `/bin/sh`,
   which adds a program start to each link.
 - The waiting probe held 24 MB,
   5.6 MB of it private.
@@ -294,3 +406,46 @@ All runs used hidden sessions while other work loaded the machine.
 - The nested session of this repository makes programs draw their own title bar,
   which starts helper programs and adds tens of milliseconds or more per window.
   Time the picker in a hidden KWin.
+  The programs are `dbus-send`,
+  twice,
+  and `gsettings`,
+  started by the crate `sctk-adwaita`.
+  KWin draws the title bar itself,
+  and no traced link there started a program.
+  A desktop that leaves title bars to programs would pay for them with every link:
+  the picker has not been timed on one.
+
+## Relative speed test of a link 2026-12-25T21:41:43-05:00
+
+**Written by Claude**,
+from the owner's request of 2026-12-25 for a test that fails when a clicked link takes
+more than a bounded multiple of an empty window of the same library.
+
+- The test compares processor time of the client and the server of a link against
+the smallest Slint window (`slint-viewer`),
+  taken in turns in one hidden KWin,
+with `package/speed-comparison-in-turns/core-rust`.
+It counts both the first link,
+  which starts the server,
+  and a link with a server running.
+- Five measurements of unchanged code ran on a rented Google Cloud `n4-highcpu-4`
+(4 vCPUs,
+  8 GiB) in `asia-east2-a` on 2026-12-26:
+first link ratios 0.325,
+  0.322,
+  0.325,
+  0.324 and 0.317;
+server running ratios 0.044,
+  0.050,
+  0.050,
+  0.053 and 0.046.
+Control against itself ranged from 1.010 to 1.061.
+- GitHub's machine,
+  where the test runs,
+  read higher (run 51885606682):
+  0.341 for the first link and 0.076 with a running server.
+- The bounds are 1.5 times these:
+  0.5115 for the first link and 0.114 for a link with a running server.
+- Processor time leaves out deliberate sleeps;
+  those waits are timed by the tests of
+`package/starting-and-watching-programs/core-rust` and `wayland_boundary.rs`.

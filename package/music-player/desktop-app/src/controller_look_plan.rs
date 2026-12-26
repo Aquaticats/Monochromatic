@@ -34,6 +34,8 @@ pub(crate) fn plan_of_a_look(
     fresh: &[PathBuf],
     unanswered: &[PathBuf],
 ) -> crate::change_plan::Plan {
+    // The comparison passes over both lists, so a test sees on which thread it happens.
+    crate::walked::note(old.len() + fresh.len());
     let old_set: HashSet<&PathBuf> = old.iter().collect();
     let fresh_set: HashSet<&PathBuf> = fresh.iter().collect();
     let mut added: Vec<PathBuf> = Vec::new();
@@ -47,8 +49,7 @@ pub(crate) fn plan_of_a_look(
     let mut run_start: Option<usize> = None;
     for (index, path) in old.iter().enumerate() {
         // A track leaves only when the walk did not find it and could ask about it.
-        let gone: bool = !fresh_set.contains(path)
-            && !silent.cover(path);
+        let gone: bool = !fresh_set.contains(path) && !silent.cover(path);
         match (gone, run_start) {
             (true, None) => run_start = Some(index),
             (false, Some(start)) => {

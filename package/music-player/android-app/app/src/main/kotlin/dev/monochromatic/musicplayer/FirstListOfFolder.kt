@@ -144,6 +144,18 @@ internal fun rowsOfFileList(
     if (pairs is PackedFileList && (pairs.factsInRows || facts.isEmpty())) {
         return LibraryRows(pairs.tracks)
     }
+    // What:     `facts is FactsInRows && facts.fillInto(...)` writes the file's facts into the kept list's rows.
+    // Why:      a kept list that already stands in memory takes the sizes and times in place, with no second list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pairs instanceof PackedFileList && facts instanceof FactsInRows && facts.fillInto(pairs.tracks, unit)) {
+    //   return new LibraryRows(pairs.tracks);
+    // }
+    // ```
+    if (pairs is PackedFileList && facts is FactsInRows && facts.fillInto(pairs.tracks, unit)) {
+        return LibraryRows(pairs.tracks)
+    }
     /** Columns being filled. */
     val rows = PackedTracksBuilder()
     rows.knowsUnit(unit)
@@ -171,22 +183,90 @@ internal fun rowsOfFileList(
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * function shownButNotListed(listed: Track[], shown: Track[][]): [string, string][];
+ * function shownButNotListed(listed: Track[], shown: Track[]): [string, string][];
  * ```
  */
-private fun shownButNotListed(listed: List<Track>, shown: List<List<Track>>): List<Pair<String, String>> {
+private fun shownButNotListed(listed: List<Track>, shown: List<Track>): List<Pair<String, String>> {
     /** The rows the list lacks. */
     val missing: MutableList<Pair<String, String>> = mutableListOf()
-    for (batch in shown) {
-        for (track in batch) {
-            /** Where the list holds this path, negative when it does not. */
-            val at: Int = listed.binarySearch { held -> compareByCodePoint(held.displayPath, track.displayPath) }
-            if (at < 0) {
-                missing.add(track.uri to track.displayPath)
-            }
+    // What:     `listed.packedRows()` gives the columns behind a packed list, or null for a list of records.
+    // Why:      `positionOfPath` searches those columns without making a row at each step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const packed = listed instanceof LibraryRows ? listed.packed : undefined;
+    // ```
+    /** The packed list behind [listed], or null when it holds records. */
+    val packed: PackedTracks? = listed.packedRows()
+    for (track in shown) {
+        /** Where the list holds this path, negative when it does not. */
+        val at: Int = if (packed != null) {
+            packed.positionOfPath(track.displayPath)
+        } else {
+            listed.binarySearch { held -> compareByCodePoint(held.displayPath, track.displayPath) }
+        }
+        if (at < 0) {
+            missing.add(track.uri to track.displayPath)
         }
     }
     return missing
+}
+
+/**
+ * What:     the file's list in the columns the app holds its library in, with [missing] rows after its rows.
+ * Why:      a shown song the kept list lacks joins the list without copying its million rows out as pairs.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function rowsOfFileListWithMissing(answered, listed, missing, facts, unit): List<Track>
+ * ```
+ */
+private fun rowsOfFileListWithMissing(
+    answered: List<Pair<String, String>>,
+    listed: List<Track>,
+    missing: List<Pair<String, String>>,
+    facts: Map<String, FileFacts>,
+    unit: String,
+): List<Track> {
+    /** The kept list's packed rows, when the file answered with them. */
+    val packed: PackedTracks? = listed.packedRows()
+    /** The file's list, when it is the packed list the owner holds. */
+    val packedFile: PackedFileList? = answered as? PackedFileList
+    // What:     `facts is FactsInRows && facts.fillInto(packed, unit)` writes the facts into the kept rows in place.
+    // Why:      a kept list takes the file's sizes and times without building a second list or a map of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const factsInRows = packedFile?.factsInRows || facts.isEmpty() ||
+    //   (facts instanceof FactsInRows && facts.fillInto(packed, unit));
+    // ```
+    /** Whether the facts stand in the kept rows already, or none are known. */
+    val factsInRows: Boolean = packedFile?.factsInRows == true || facts.isEmpty() ||
+        (packed != null && facts is FactsInRows && facts.fillInto(packed, unit))
+    if (
+        packed != null && packedFile != null && packed.order.size == packed.rows.count && factsInRows
+    ) {
+        /** A builder that goes on from the kept list's rows and copies no full block of them. */
+        val rows = PackedTracksBuilder()
+        rows.continueFrom(packed.rows)
+        for ((uri, path) in missing) {
+            /** What the file holds of this new path, or null. */
+            val held: FileFacts? = facts[path]
+            rows.add(
+                uri = uri,
+                displayPath = path,
+                sizeBytes = held?.sizeBytes ?: 0L,
+                modifiedMs = held?.modifiedMs ?: 0L,
+                unit = if (held == null) "" else unit,
+            )
+        }
+        /** The kept rows with the added ones after them. */
+        val added: PackedRows = rows.rowsAdded()
+        /** The path order with the added rows merged in. */
+        val order: IntArray = orderWith(added, packed.order, added.count)
+        return LibraryRows(PackedTracks(added, order))
+    }
+    return rowsOfFileList(answered + missing, facts, unit)
 }
 
 /**
@@ -221,8 +301,17 @@ internal suspend fun firstListOfFolder(
 ): FirstListOfFolder {
     /** Guards the two values below. */
     val gate = Mutex()
-    /** The batches of the walk that are shown. */
-    val walkShown: MutableList<List<Track>> = mutableListOf()
+    /**
+     * What:     the rows the walk has shown; of a walk that hands ranges of its growing list, the last range's rows
+     *           hold them all.
+     * Why:      the file's list is compared with them when it answers, and one view holds every row shown.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * let shown: Track[] = [];
+     * ```
+     */
+    var shown: List<Track> = emptyList()
     /** Whether the file's list has taken over. */
     var fileShown = false
     /** The walk, outside the launch's own tasks. */
@@ -230,7 +319,17 @@ internal suspend fun firstListOfFolder(
         walk { batch ->
             gate.withLock {
                 if (!fileShown) {
-                    walkShown.add(batch)
+                    // What:     `(batch as? RowBatch)?.let { ... } ?: ...` uses the rows a row batch shares when it
+                    //           is one, otherwise joins the records shown so far with this batch.
+                    // Why:      a row batch's rows hold every row before it, so one view of that snapshot says all a
+                    //           hundred batches showed; keeping each batch kept a folder table copy per batch.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // shown = batch instanceof RowBatch ? new AddedRows(batch.rows, 0, batch.to) : shown.concat(batch);
+                    // ```
+                    shown = (batch as? RowBatch)?.let { rows -> AddedRows(rows = rows.rows, from = 0, to = rows.to) }
+                        ?: (shown + batch)
                     onBatch(batch)
                 }
             }
@@ -258,19 +357,23 @@ internal suspend fun firstListOfFolder(
         var listed: List<Track> = withContext(Dispatchers.Default) { rowsOfFileList(answered, facts, unit) }
         // From here on the walk shows nothing more, so what it has shown no longer changes.
         gate.withLock { fileShown = true }
-        if (walkShown.isEmpty()) {
+        if (shown.isEmpty()) {
             onBatch(listed)
         } else {
             /** Tracks on the screen that the file does not know. */
-            val missing: List<Pair<String, String>> = shownButNotListed(listed, walkShown)
+            val missing: List<Pair<String, String>> = shownButNotListed(listed, shown)
             if (missing.isNotEmpty()) {
-                listed = withContext(Dispatchers.Default) { rowsOfFileList(answered + missing, facts, unit) }
+                /** The file's list before the shown songs are added to it. */
+                val fromFile: List<Track> = listed
+                listed = withContext(Dispatchers.Default) {
+                    rowsOfFileListWithMissing(answered, fromFile, missing, facts, unit)
+                }
             }
         }
         return FirstListOfFolder(
             listing = FolderWalkResult(tracks = listed, files = emptyList(), complete = true),
             fromFile = true,
-            takesPlace = walkShown.isNotEmpty(),
+            takesPlace = shown.isNotEmpty(),
         )
     } finally {
         // Ends the walk that is no longer wanted; without effect on a finished one.

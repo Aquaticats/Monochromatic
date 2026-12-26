@@ -2332,7 +2332,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":build",
         "//:workspace_sources_package_mutation-test_cli",
     ],
     workdir=".",
@@ -2519,7 +2519,7 @@ adhoc_tool(
     args=["package/mutation-test/cli/src/integration-check.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir="/",
-    runnable_dependencies=["//:mutation-test", "//:podman", "//:rsync"],
+    runnable_dependencies=["//:podman", "//:rsync"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

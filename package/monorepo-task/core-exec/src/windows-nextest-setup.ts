@@ -23,6 +23,7 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   failWith,
   jsonAt,
@@ -132,6 +133,10 @@ export function publishedDigestOf({
  */
 async function installLockedNextest(): Promise<void> {
   /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
+  /**
    The version the lock records, of any JSON type.
    */
   const version: unknown = jsonAt({
@@ -176,6 +181,7 @@ async function installLockedNextest(): Promise<void> {
     file: 'curl',
     args: [
       ...DOWNLOAD_ARGUMENTS,
+      ...curlDownloadRetryFlags(),
       '--output',
       checksumFile,
       releaseAddressOf({

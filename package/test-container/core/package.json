@@ -12,6 +12,7 @@
     "LICENSES"
   ],
   "dependencies": {
+    "@monochromatic-dev/download-retry-core": "workspace:*",
     "@monochromatic-dev/mutation-test-cli-cargo-mutants": "workspace:*",
     "@monochromatic-dev/test-harness-core-matrix": "workspace:*"
   },
@@ -19,6 +20,7 @@
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:"
   },
   "version": "0.0.1",

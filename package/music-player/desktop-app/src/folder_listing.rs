@@ -244,6 +244,21 @@ pub(crate) fn read_folder_listing_telling(
     opened: &Path,
     known: Option<&monochromatic_debounced_folder_watch::KnownFolders>,
 ) -> FolderRead {
+    // What: say that the folder gave no answer, without opening it, once a quit was asked for.
+    // Why: the next folder listing must not start in the drive's kernel work after the quit,
+    //      and an empty reading would say that its songs are gone: whoever compares would take them off the list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (SweepGate.shared().isQuitting()) return { folder: null, unanswered: [dir], denied: [] };
+    // ```
+    if crate::sweep_gate::SweepGate::shared().is_quitting() {
+        return FolderRead {
+            folder: None,
+            unanswered: vec![dir.to_path_buf()],
+            denied: Vec::new(),
+        };
+    }
     #[cfg(test)]
     LISTED_FOLDERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // What:     `#[cfg(test)]` compiles the next line into test builds only.
@@ -364,7 +379,10 @@ pub(crate) fn read_entries(
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "cannot read the type of an entry");
                 // A trash folder holds no tracks, so nothing about it is remembered either.
-                if !path.file_name().is_some_and(crate::trash_folders::is_trash_folder_name) {
+                if !path
+                    .file_name()
+                    .is_some_and(crate::trash_folders::is_trash_folder_name)
+                {
                     note_failure(&error, &path, opened, &mut unanswered, &mut denied);
                 }
                 continue;
@@ -431,10 +449,8 @@ pub(crate) fn read_entries(
                 && let Ok(modified) = meta.modified()
             {
                 let mtime_ns: i128 = crate::peakcache::system_time_ns(modified);
-                let btime_ns: Option<i128> = meta
-                    .created()
-                    .ok()
-                    .map(crate::peakcache::system_time_ns);
+                let btime_ns: Option<i128> =
+                    meta.created().ok().map(crate::peakcache::system_time_ns);
                 metadata_by_path.insert(path.clone(), (meta.len(), mtime_ns, btime_ns));
             }
             files.push(path);

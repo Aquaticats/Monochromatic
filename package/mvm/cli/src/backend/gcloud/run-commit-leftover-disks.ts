@@ -17,14 +17,20 @@ import {
 } from './machine-presence.ts';
 import { removeGoneRunMachines, } from './run-commit-gone-run-machines.ts';
 import {
+  endExpiredKeptDisksInBackground,
+  isExpiredUnusedKeptRunCommitDisk,
+} from './run-commit-kept-disk-expiry.ts';
+import {
+  printGcloudKeptDiskMessages,
+} from './run-commit-kept-disk-sweep-worker.ts';
+import {
   isRunCommitDiskOfThisHost,
   RUN_COMMIT_RUN_LABEL,
-} from './run-commit-disk-owner.ts';
-import { waitUntilGcloudDiskGone, } from './run-commit-machine-state.ts';
-import {
-  deleteGcloudRunCommitDisk,
   RUN_COMMIT_TEMPLATE_LABEL,
-} from './run-commit-templates.ts';
+} from './run-commit-disk-owner.ts';
+import { isDiskOfALivingRun, } from './run-commit-disk-of-a-living-run.ts';
+import { waitUntilGcloudDiskGone, } from './run-commit-machine-state.ts';
+import { deleteGcloudRunCommitDisk, } from './run-commit-templates.ts';
 import type { GcloudProject, } from './runner.ts';
 import type { GcloudDisk, } from './types.ts';
 
@@ -120,6 +126,12 @@ export async function removeThisRunsCandidateDisks({
       runName,
     },);
   },);
+  await endExpiredKeptDisksInBackground({
+    disks,
+    exceptTemplateNames: [runName,],
+    project,
+    rl,
+  },);
   for (const disk of disks) {
     if (isKeptTemplate(disk,)) {
       rl.info(
@@ -185,13 +197,13 @@ function removalSentenceOf(disk: GcloudDisk,): string {
 
  @param zones - zones searched
 
- @returns zones in which another disk of the name stands
+ @returns zones in which another disk of the name stands, and every disk the listing held
 
  @throws Error when the disk listing fails
 
  @example
  ```ts
- const taken = await takeOverLeftoverDisks({ diskName, hostMark, project, rl, runName, zones });
+ const { disks, takenZones } = await takeOverLeftoverDisks({ diskName, hostMark, project, rl, runName, zones });
  ```
  */
 export async function takeOverLeftoverDisks({
@@ -208,13 +220,20 @@ export async function takeOverLeftoverDisks({
   readonly rl: GcloudLog;
   readonly runName: string;
   readonly zones: readonly string[];
-},): Promise<ReadonlySet<string>> {
+},): Promise<{
+  readonly disks: readonly GcloudDisk[];
+  readonly takenZones: ReadonlySet<string>;
+}> {
   /**
    Zones in which the run cannot create a disk of its name.
    */
   const taken = new Set<string>();
   /**
    Disks the zones hold as the run starts.
+   */
+  await printGcloudKeptDiskMessages();
+  /**
+   Disks the zones hold now.
    */
   const listed = await listGcloudDisks({
     project,
@@ -245,11 +264,45 @@ export async function takeOverLeftoverDisks({
       zones,
     },)
     : listed;
+  await endExpiredKeptDisksInBackground({
+    disks,
+    exceptTemplateNames: [runName,],
+    project,
+    rl,
+  },);
   for (const disk of disks) {
-    if ((disk.labels
+    if (disk.labels
       .mvm
-      !== 'true') || isKeptTemplate(disk,))
+      !== 'true')
       continue;
+    if (isKeptTemplate(disk,)) {
+      /**
+       Template name the disk carries.
+       */
+      const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
+      if ((templateName === runName)
+        // oxlint-disable-next-line no-await-in-loop -- one own template disk checked before its delete
+        && (await isExpiredUnusedKeptRunCommitDisk({
+          disk,
+          nowMs: Date.now(),
+          ownTemplateName: runName,
+        },))) {
+        rl.info(`removing the expired kept run-commit template disk ${disk.name} in ${disk.zone} so this run prepares a fresh one`,);
+        try {
+          // oxlint-disable-next-line no-await-in-loop -- one expired own template disk at a time, each confirmed gone
+          await deleteAndConfirm({
+            disk,
+            project,
+            zones,
+          },);
+        }
+        catch (error: unknown) {
+          taken.add(disk.zone,);
+          rl.info(`could not remove it, so this run makes no disk in ${disk.zone}: ${caughtValueText(error,)}`,);
+        }
+      }
+      continue;
+    }
     /**
      Whether this run would create a disk of the same name in this zone.
      */
@@ -288,6 +341,12 @@ export async function takeOverLeftoverDisks({
       }
       continue;
     }
+    // oxlint-disable-next-line no-await-in-loop -- one lock looked at for one disk nothing uses yet
+    if ((!sameName) && (await isDiskOfALivingRun({
+      disk,
+      hostMark,
+    },)))
+      continue;
     if (sameName)
       taken.add(disk.zone,);
     rl.info(
@@ -296,7 +355,10 @@ export async function takeOverLeftoverDisks({
       }${sameName ? '. This run leaves it and makes no disk in that zone' : ''}`,
     );
   }
-  return taken;
+  return {
+    disks,
+    takenZones: taken,
+  };
 }
 
 //endregion Starting

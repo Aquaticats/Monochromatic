@@ -10,6 +10,7 @@
  @module
  */
 
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   appendToRunnerFile,
   runProgram,
@@ -121,6 +122,10 @@ export async function installNextestOnWindows({
   readonly runnerTemp: string;
 },): Promise<void> {
   /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
+  /**
    The archive file name.
    */
   const archive = `${releaseNameOf({
@@ -143,6 +148,7 @@ export async function installNextestOnWindows({
     file: 'curl',
     args: [
       ...DOWNLOAD_ARGUMENTS,
+      ...curlDownloadRetryFlags(),
       '--output',
       `${dest}/${archive}`,
       releaseAddressOf({

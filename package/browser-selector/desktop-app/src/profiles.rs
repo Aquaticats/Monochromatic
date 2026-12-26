@@ -5,7 +5,6 @@
 /// and native argument types used by browser profile stores.
 use std::{
     collections::BTreeMap,
-    env,
     ffi::OsString,
     fs,
     path::{
@@ -17,7 +16,6 @@ use std::{
 
 /// Imports GLib's INI reader for Firefox's profile and compatibility files.
 use gio::glib::{
-    self,
     KeyFile,
     KeyFileFlags,
 };
@@ -27,6 +25,45 @@ use rusqlite::{
     Connection,
     OpenFlags,
 };
+
+/// The copy a database is read from.
+/// What:
+///     `copied_database` copies a database and its log into the login's runtime folder
+///     and answers `None` when that fails.
+/// Why:
+///     Opening the original would let SQLite write beside it,
+///     in a folder the server watches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { copiedDatabase } from './temporary_copy_of_a_profile_database.ts';
+/// ```
+use crate::temporary_copy_of_a_profile_database::copied_database;
+
+/// What:
+/// The role of a folder the browser list is read from.
+/// `FirefoxRoot` holds `profiles.ini`,
+/// `ProfileGroups` holds the group databases,
+/// `Profile` holds `compatibility.ini`,
+/// and `HeliumRoot` holds `Local State`.
+/// Why:
+/// The waiting server judges a changed path against the exact source files of its role.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SourceFolder = 'firefoxRoot' | 'profileGroups' | 'profile' | 'heliumRoot';
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SourceFolder {
+    /// A Firefox root folder.
+    FirefoxRoot,
+    /// A Firefox root's `Profile Groups` folder.
+    ProfileGroups,
+    /// One Firefox profile folder.
+    Profile,
+    /// Helium's root folder.
+    HeliumRoot,
+}
 
 /// What:
 /// Describes a named profile's browser arguments before adding the target.
@@ -76,7 +113,12 @@ pub(crate) struct FirefoxProfile {
 /// ```ts
 /// function lastPlatform(profile: Path): Path | undefined;
 /// ```
-fn last_platform(profile: &Path) -> Option<PathBuf> {
+fn last_platform(
+    profile: &Path,
+    follow: &mut dyn FnMut(&Path, SourceFolder),
+) -> Option<PathBuf> {
+    // Tell the watcher about the profile folder before reading its compatibility file.
+    follow(profile, SourceFolder::Profile);
     // Load the existing compatibility file. A new profile may have no such file.
     let metadata = KeyFile::new();
     metadata
@@ -98,13 +140,28 @@ fn last_platform(profile: &Path) -> Option<PathBuf> {
 /// ```ts
 /// function groupProfiles(path: Path): [name: string, path: string][];
 /// ```
-fn group_profiles(path: &Path) -> rusqlite::Result<Vec<(String, String)>> {
-    // Open in read-only mode so a missing store stays missing.
-    let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    let mut statement = connection.prepare("SELECT name, path FROM Profiles")?;
+fn group_profiles(path: &Path) -> Vec<(String, String)> {
+    let Some(copied) = copied_database(path) else {
+        return Vec::new();
+    };
+    // Open the copy in read-only mode so a missing store stays missing.
+    let Ok(connection) = Connection::open_with_flags(&copied.path, OpenFlags::SQLITE_OPEN_READ_ONLY) else {
+        return Vec::new();
+    };
+    let Ok(mut statement) = connection.prepare("SELECT name, path FROM Profiles") else {
+        return Vec::new();
+    };
     // The closure reads both columns as owned strings before advancing to the next row.
-    let rows = statement.query_map([], |row| return Ok((row.get(0)?, row.get(1)?)))?;
-    return rows.collect();
+    let Ok(rows) = statement.query_map([], |row| return Ok((row.get(0)?, row.get(1)?))) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    for row in rows {
+        if let Ok(pair) = row {
+            found.push(pair);
+        }
+    }
+    return found;
 }
 
 /// What:
@@ -119,13 +176,17 @@ fn group_profiles(path: &Path) -> rusqlite::Result<Vec<(String, String)>> {
 fn profile_directory(
     root: &Path,
     stored_path: &str,
+    follow: &mut dyn FnMut(&Path, SourceFolder),
 ) -> Option<PathBuf> {
     if stored_path.is_empty() {
         return None;
     }
     // Joining an absolute path preserves it. Firefox also supports profiles outside the data root.
-    let path = fs::canonicalize(root.join(stored_path)).ok()?;
+    let candidate = root.join(stored_path);
+    follow(&candidate, SourceFolder::Profile);
+    let path = fs::canonicalize(&candidate).ok()?;
     if path.is_dir() {
+        follow(&path, SourceFolder::Profile);
         return Some(path);
     }
     return None;
@@ -149,15 +210,15 @@ fn single_component(name: &str) -> bool {
 }
 
 /// What:
-/// Reads a Firefox profile catalog and overlays its Selectable Profiles names and paths.
+/// Reads a Firefox profile catalog and overlays its Selectable Profiles names and paths,
+/// telling `follow` of each folder before reading it.
 /// Why:
 /// The picker needs current profiles from either storage format without duplicate paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function firefoxProfilesAt(root: Path): FirefoxProfile[];
-/// ```
-pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
+pub(crate) fn firefox_profiles_at_following(
+    root: &Path,
+    follow: &mut dyn FnMut(&Path, SourceFolder),
+) -> Vec<FirefoxProfile> {
+    follow(root, SourceFolder::FirefoxRoot);
     let index = KeyFile::new();
     // A missing legacy catalog can coexist with readable modern profile databases.
     let _ = index.load_from_file(root.join("profiles.ini"), KeyFileFlags::NONE);
@@ -173,19 +234,22 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
         let Ok(stored_path) = index.string(group, "Path") else {
             continue;
         };
-        let anchor = profile_directory(root, stored_path.as_str());
+        let anchor = profile_directory(root, stored_path.as_str(), follow);
         if let Ok(store) = index.string(group, "StoreID")
             && single_component(store.as_str())
         {
             // The anchor's last platform also gives an installation for a new member with no compatibility file yet.
-            let parent_platform = anchor.as_deref().and_then(last_platform);
+            let parent_platform = match anchor.as_deref() {
+                Some(path) => last_platform(path, follow),
+                None => None,
+            };
             let database = group_root.join(format!("{store}.sqlite"));
             groups.insert(database, parent_platform);
         }
         if let Some(path) = anchor
             && let Ok(name) = index.string(group, "Name")
         {
-            let platform = last_platform(&path);
+            let platform = last_platform(&path, follow);
             profiles.insert(
                 path.clone(),
                 FirefoxProfile {
@@ -197,6 +261,7 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
         }
     }
     // Firefox can leave selectable group metadata with no StoreID in the legacy catalog.
+    follow(&group_root, SourceFolder::ProfileGroups);
     if let Ok(entries) = fs::read_dir(&group_root) {
         for directory_entry in entries.flatten() {
             let path = directory_entry.path();
@@ -207,14 +272,15 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
     }
 
     for (database, anchor_platform) in groups {
-        let Ok(rows) = group_profiles(&database) else {
-            continue;
-        };
+        if let Some(folder) = database.parent() {
+            follow(folder, SourceFolder::ProfileGroups);
+        }
+        let rows = group_profiles(&database);
         let mut members = Vec::new();
         let mut platforms = std::collections::BTreeSet::new();
         for (name, stored_path) in rows {
-            if let Some(path) = profile_directory(root, &stored_path) {
-                let platform = last_platform(&path);
+            if let Some(path) = profile_directory(root, &stored_path, follow) {
+                let platform = last_platform(&path, follow);
                 if let Some(found) = &platform {
                     platforms.insert(found.clone());
                 }
@@ -243,24 +309,24 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
 }
 
 /// What:
-/// Reads the native Firefox catalogs from the existing application-data locations.
+/// Reads the Firefox catalogs of every given folder into one list,
+/// telling `follow` of each folder before reading it.
 /// Why:
-/// Older Firefox catalogs can stay under the home directory after newer versions start using XDG.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function firefoxProfiles(): FirefoxProfile[];
-/// ```
-pub(crate) fn firefox_profiles() -> Vec<FirefoxProfile> {
-    let legacy = glib::home_dir().join(".mozilla/firefox");
-    let current = glib::user_config_dir().join("mozilla/firefox");
-    let mut profiles = firefox_profiles_at(&legacy);
-    for profile in firefox_profiles_at(&current) {
-        if !profiles
-            .iter()
-            .any(|stored| return stored.path == profile.path)
-        {
-            profiles.push(profile);
+/// Firefox keeps catalogs in more than one place;
+/// a profile listed in two of them appears once.
+pub(crate) fn firefox_profiles_in_following(
+    folders: &[PathBuf],
+    follow: &mut dyn FnMut(&Path, SourceFolder),
+) -> Vec<FirefoxProfile> {
+    let mut profiles: Vec<FirefoxProfile> = Vec::new();
+    for folder in folders {
+        for profile in firefox_profiles_at_following(folder, follow) {
+            if !profiles
+                .iter()
+                .any(|stored| return stored.path == profile.path)
+            {
+                profiles.push(profile);
+            }
         }
     }
     return profiles;
@@ -309,41 +375,19 @@ pub(crate) fn profiles_for_firefox(
 }
 
 /// What:
-/// Finds Helium's native data root using Chromium's environment overrides.
-/// Why:
-/// The launch command must identify the same user-data root as the profile inventory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function heliumRoot(): Path;
-/// ```
-pub(crate) fn helium_root() -> PathBuf {
-    if let Some(directory) = env::var_os("CHROME_USER_DATA_DIR")
-        && !directory.is_empty()
-    {
-        return PathBuf::from(directory);
-    }
-    if let Some(directory) = env::var_os("CHROME_CONFIG_HOME")
-        && !directory.is_empty()
-    {
-        return PathBuf::from(directory).join("net.imput.helium");
-    }
-    return glib::user_config_dir().join("net.imput.helium");
-}
-
-/// What:
-/// Reads display names and directory keys from Helium's `Local State` file.
+/// Reads display names and directory keys from Helium's `Local State` file,
+/// telling `follow` of the folder before reading it.
 /// Why:
 /// Passing a name in place of the directory key can create a new Chromium profile.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function heliumProfiles(root: Path): Profile[];
-/// ```
-pub(crate) fn helium_profiles(root: &Path) -> Vec<Profile> {
+pub(crate) fn helium_profiles_following(
+    root: &Path,
+    follow: &mut dyn FnMut(&Path, SourceFolder),
+) -> Vec<Profile> {
+    follow(root, SourceFolder::HeliumRoot);
     let Ok(canonical_root) = fs::canonicalize(root) else {
         return Vec::new();
     };
+    follow(&canonical_root, SourceFolder::HeliumRoot);
     let Ok(content) = fs::read(canonical_root.join("Local State")) else {
         return Vec::new();
     };

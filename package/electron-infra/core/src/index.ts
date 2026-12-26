@@ -43,11 +43,24 @@ export {
   type StaticAssetMapping,
 } from './stage.js';
 export {
+  type WaylandFixturePlace,
+  type WaylandPlaced,
+} from './wayland-constants.js';
+export {
   expectOkControlCommand,
   sendControlCommand,
   waitForListedWindow,
   waitForPath,
 } from './wayland-control.js';
+export {
+  expectFirstUseWithinTimesOfAnEmptyWindow,
+  type FirstUseWithinTimesOfAnEmptyWindowOptions,
+  type WaylandFirstUse,
+} from './wayland-first-use-time-against-control.js';
+export {
+  NoProcessGroupProcessorTimeError,
+  processorMsOfProcessGroup,
+} from './wayland-processor-time.js';
 export { waitForSuccessfulExit, } from './wayland-process.js';
 export { type ExpectedObservedState, } from './wayland-state.js';
 export {

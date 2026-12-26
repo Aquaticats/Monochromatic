@@ -53,17 +53,6 @@ use serde::Serialize;
 /// ```
 use serde::Deserialize;
 
-/// Import the path types.
-/// What:
-///     `Path` is a borrowed file path.
-/// Why:
-///     Functions here only look at the paths they are given.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import path from 'node:path';
-/// ```
-use std::path::Path;
 /// One mounted volume and the choice of the one that holds a path,
 /// from the package `mounted-volumes`.
 ///
@@ -80,6 +69,17 @@ use monochromatic_mounted_volumes::a_mounted_volume::MountedVolume;
 /// import { volumeHolding } from 'mounted-volumes';
 /// ```
 use monochromatic_mounted_volumes::volume_holding;
+/// Import the path types.
+/// What:
+///     `Path` is a borrowed file path.
+/// Why:
+///     Functions here only look at the paths they are given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
+use std::path::Path;
 
 /// Import the owned path.
 /// What:
@@ -173,7 +173,7 @@ pub(crate) fn number_this_opening() -> u64 {
     // ```ts
     // return ++newest;
     // ```
-    return NEWEST_OPEN.fetch_add(1, Ordering::Relaxed) + 1
+    return NEWEST_OPEN.fetch_add(1, Ordering::Relaxed) + 1;
 }
 
 /// Whether no opening or follow came after `number`.
@@ -183,8 +183,14 @@ pub(crate) fn number_this_opening() -> u64 {
 /// const isNewestOpening = (number: number): boolean => newest === number;
 /// ```
 fn is_newest_opening(number: u64) -> bool {
-    return NEWEST_OPEN.load(Ordering::Relaxed) == number
+    return NEWEST_OPEN.load(Ordering::Relaxed) == number;
 }
+
+/// The real drives of this computer.
+#[path = "drive_of_the_folder_this_computer.rs"]
+mod this_computer;
+/// Pass the real drives on under this module's path.
+pub(crate) use this_computer::ThisComputer;
 
 /// What the player remembers about the drive of one folder.
 ///
@@ -231,7 +237,7 @@ impl Remembered {
             return None;
         }
         // `as_deref()` lends the text inside the `Option` without copying it.
-        return self.identity.as_deref()
+        return self.identity.as_deref();
     }
 }
 
@@ -287,91 +293,6 @@ pub(crate) trait Drives: Send + Sync {
     ) -> Vec<PathBuf>;
 }
 
-/// The drives of the computer the player runs on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class ThisComputer implements Drives {}
-/// ```
-pub(crate) struct ThisComputer;
-
-/// The real answers.
-impl Drives for ThisComputer {
-    /// Ask `monochromatic-fs-id`,
-    /// which may start a program of the system.
-    fn identity_of(
-        &self,
-        folder: &Path,
-    ) -> Option<(String, bool)> {
-        // What:     `match` picks by the outcome; `Ok` carries the answer and `Err` the failure.
-        // Why:      Without an identity the mark alone recognizes the folder.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // try { const r = resolveFsId(folder); return [r.value, r.isStable]; } catch (error) { log(error); }
-        // ```
-        match monochromatic_fs_id::resolve_fs_id(folder) {
-            // `.to_string()` writes the identity as its text.
-            Ok(resolution) => return Some((resolution.value.to_string(), resolution.is_stable())),
-            Err(error) => {
-                tracing::warn!(?error, folder = %folder.display(), "the drive of the folder has no identity");
-                return None;
-            }
-        }
-    }
-
-    /// Read what is mounted,
-    /// asking no volume.
-    fn what_is_mounted(&self) -> Vec<u8> {
-        match monochromatic_mounted_volumes::what_is_mounted() {
-            Ok(mounted) => return mounted,
-            Err(error) => {
-                tracing::warn!(?error, "what is mounted cannot be read");
-                // `Vec::new()` is an empty growable list.
-                return Vec::new();
-            }
-        }
-    }
-
-    /// Read the system's list of mounted volumes.
-    fn mounts(&self) -> Vec<MountedVolume> {
-        match monochromatic_mounted_volumes::mounted_volumes(MOUNT_LIST_DEADLINE) {
-            Ok(volumes) => return volumes,
-            Err(error) => {
-                tracing::warn!(?error, "the mounted volumes cannot be listed");
-                return Vec::new();
-            }
-        }
-    }
-
-    /// Ask `monochromatic-fs-id` where the volume with this identity is mounted now.
-    fn mounted_with(
-        &self,
-        identity: &str,
-    ) -> Vec<PathBuf> {
-        // What:     `parse::<FsId>()` reads stored text back, `<..>` naming the type wanted.
-        // Why:      A record that is not an identity finds nothing, whenever it is asked.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const id = FsId.parse(identity);
-        // ```
-        let Ok(id) = identity.parse::<monochromatic_fs_id::FsId>() else {
-            return Vec::new();
-        };
-        match monochromatic_fs_id::mount_points_of(&id, SEARCH_DEADLINE) {
-            Ok(answer) => {
-                if answer.found.is_empty() && !answer.unanswered.is_empty() {
-                    tracing::warn!(unanswered = ?answer.unanswered, "a volume did not say which it is");
-                }
-                return answer.found;
-            }
-            Err(error) => {
-                tracing::warn!(?error, "the saved drive cannot be searched for");
-                return Vec::new();
-            }
-        }
-    }
-}
-
 /// Read the mark in one hidden folder.
 /// A file that does not hold a whole mark counts as none.
 ///
@@ -403,7 +324,7 @@ pub(crate) fn read_mark(cache_folder: &Path) -> Option<String> {
         }
     }
     // `Some(...)` is the present value of an `Option`; `.to_owned()` copies the text.
-    return Some(mark.to_owned())
+    return Some(mark.to_owned());
 }
 
 /// Make a new random mark:
@@ -433,7 +354,7 @@ fn new_mark() -> String {
     let first: u64 = RandomState::new().hash_one(0_u8);
     let second: u64 = RandomState::new().hash_one(1_u8);
     // `{:016x}` writes a number as 16 hex digits with leading zeros.
-    return format!("{first:016x}{second:016x}")
+    return format!("{first:016x}{second:016x}");
 }
 
 /// Give the mark of a library,
@@ -479,12 +400,14 @@ pub(crate) fn ensure_mark(cache_folder: &Path) -> Option<String> {
         }
         // A file that holds no whole mark is replaced by one written like a new one, with a line end.
         let line: String = format!("{mark}\n");
-        if let Err(replacing) = crate::session::replace_file(&cache_folder.join(MARK_FILE_NAME), line.as_bytes()) {
+        if let Err(replacing) =
+            crate::session::replace_file(&cache_folder.join(MARK_FILE_NAME), line.as_bytes())
+        {
             tracing::debug!(error = ?replacing, "no mark: the folder cannot be written");
             return None;
         }
     }
-    return Some(mark)
+    return Some(mark);
 }
 
 /// Write a mark into a file that does not exist yet.
@@ -506,11 +429,14 @@ fn write_new_mark(
     // ```ts
     // const handle = openSync(file, 'wx');
     // ```
-    let mut handle = std::fs::OpenOptions::new().write(true).create_new(true).open(file)?;
+    let mut handle = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(file)?;
     writeln!(handle, "{mark}")?;
     // Not forced to the disk: a mark that is lost or torn is written anew at the next open,
     // and a folder whose mark is gone opens all the same.
-    return Ok(())
+    return Ok(());
 }
 
 /// Whether this folder,
@@ -533,7 +459,7 @@ pub(crate) fn carries(
             return true;
         }
     }
-    return false
+    return false;
 }
 
 /// Read the record,
@@ -551,14 +477,17 @@ pub(crate) fn remembered_for(
     let record: Remembered = match serde_json::from_str(&text) {
         Ok(record) => record,
         Err(error) => {
-            tracing::warn!(?error, "the record of the music folder's drive cannot be read");
+            tracing::warn!(
+                ?error,
+                "the record of the music folder's drive cannot be read"
+            );
             return None;
         }
     };
     if record.folder != folder {
         return None;
     }
-    return Some(record)
+    return Some(record);
 }
 
 /// Save the record in the player's own folder.
@@ -573,7 +502,10 @@ pub(crate) fn store(
     record: &Remembered,
 ) {
     if let Err(error) = write_record(app_folder, record) {
-        tracing::warn!(?error, "the drive of the music folder could not be remembered");
+        tracing::warn!(
+            ?error,
+            "the drive of the music folder could not be remembered"
+        );
     }
 }
 
@@ -596,7 +528,7 @@ fn write_record(
     std::fs::create_dir_all(app_folder)?;
     // `map_err` turns `serde`'s failure into the file kind, so one type carries both.
     let text: String = serde_json::to_string_pretty(record).map_err(std::io::Error::other)?;
-    return crate::session::replace_file(&app_folder.join(RECORD_FILE_NAME), text.as_bytes())
+    return crate::session::replace_file(&app_folder.join(RECORD_FILE_NAME), text.as_bytes());
 }
 
 /// A volume mounted at `point`,
@@ -617,14 +549,21 @@ pub(crate) fn mounted_at(point: &Path) -> MountedVolume {
     /// ```ts
     /// import { SystemDetails, WindowsMount, WindowsMountKind } from 'mounted-volumes';
     /// ```
-    use monochromatic_mounted_volumes::a_mounted_volume::{SystemDetails, WindowsMount, WindowsMountKind};
+    use monochromatic_mounted_volumes::a_mounted_volume::{
+        SystemDetails,
+        WindowsMount,
+        WindowsMountKind,
+    };
     return MountedVolume {
         mount_point: point.to_path_buf(),
         source: std::ffi::OsString::new(),
         file_system: None,
         options: Vec::new(),
         read_only: None,
-        details: SystemDetails::Windows(WindowsMount { kind: WindowsMountKind::LocalVolume, volume_serial: None }),
+        details: SystemDetails::Windows(WindowsMount {
+            kind: WindowsMountKind::LocalVolume,
+            volume_serial: None,
+        }),
         silence: None,
     };
 }
@@ -659,7 +598,7 @@ pub(crate) fn below_mount(
     // ```
     let holder: &Path = &volume_holding(mounts, &real)?.mount_point;
     // `strip_prefix` gives the rest below the mount point.
-    return Some(real.strip_prefix(holder).ok()?.to_path_buf())
+    return Some(real.strip_prefix(holder).ok()?.to_path_buf());
 }
 
 /// Windows resolves a path to a long form beginning `\\?\`,
@@ -749,10 +688,12 @@ pub(crate) fn remember_beside_the_opening(
         }
         // An unchanged record is not written again.
         // The number is read last, after the slow questions, so an overtaken opening writes nothing.
-        if remembered_for(&app_folder, &record.folder).as_ref() != Some(&record) && is_newest_opening(number) {
+        if remembered_for(&app_folder, &record.folder).as_ref() != Some(&record)
+            && is_newest_opening(number)
+        {
             store(&app_folder, &record);
         }
-    })
+    });
 }
 
 /// Tests of the mark,

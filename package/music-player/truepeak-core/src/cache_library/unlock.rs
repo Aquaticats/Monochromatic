@@ -111,12 +111,22 @@ impl Library {
                 fs::remove_dir_all(gen_dir(&self.root, oldest_num))?;
             }
             let (new_cap, old_cap) = generation_caps(self.cap, true);
-            let mut fresh = Cache::open(&gen_dir(&self.root, next_num), self.identity, new_cap, self.transient)?;
+            let mut fresh = Cache::open(
+                &gen_dir(&self.root, next_num),
+                self.identity,
+                new_cap,
+                self.transient,
+            )?;
             fresh.set_read_size(self.read_size);
             opened = fresh.unlock(view, None, &mut |_| return None)?;
             let (prev_num, prev_cache) = self.gens.pop().expect("len >= 1");
             drop(prev_cache);
-            let mut reopened_prev = Cache::open(&gen_dir(&self.root, prev_num), self.identity, old_cap, self.transient)?;
+            let mut reopened_prev = Cache::open(
+                &gen_dir(&self.root, prev_num),
+                self.identity,
+                old_cap,
+                self.transient,
+            )?;
             reopened_prev.set_read_size(self.read_size);
             self.gens = vec![(next_num, fresh), (prev_num, reopened_prev)];
         }
@@ -169,7 +179,9 @@ impl Library {
         if self.gens.len() < 2 {
             return Ok(());
         }
-        let (Some(cur_secret), Some(prev_secret)) = (self.gens[0].1.secret(), self.gens[1].1.secret()) else {
+        let (Some(cur_secret), Some(prev_secret)) =
+            (self.gens[0].1.secret(), self.gens[1].1.secret())
+        else {
             return Ok(());
         };
         let chain_path = self.gens[0].1.root().join("chain");
@@ -183,9 +195,11 @@ impl Library {
             return io::Error::other(format!("getrandom failed: {error}"));
         })?;
         let nonce = Nonce::from(nonce_bytes);
-        let ciphertext = cipher.encrypt(&nonce, prev_secret.as_slice()).map_err(|_| {
-            return io::Error::other("AES-256-GCM chain encryption failed");
-        })?;
+        let ciphertext = cipher
+            .encrypt(&nonce, prev_secret.as_slice())
+            .map_err(|_| {
+                return io::Error::other("AES-256-GCM chain encryption failed");
+            })?;
         let mut out: Vec<u8> = Vec::with_capacity(12 + ciphertext.len());
         out.extend_from_slice(&nonce_bytes);
         out.extend_from_slice(&ciphertext);

@@ -129,7 +129,10 @@
 //! const sweep = sweepLandedWorktrees({ context, commonDir, currentRoot, procRoot }, before, now, branch);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_progress::{
+    looked_at_worktrees,
+    mark_worktree_looked_at,
+};
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::{
     RegisteredWorktree,
     registered_worktrees,
@@ -145,6 +148,9 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::KeptWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweep;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepProgress;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TellTheServiceOnce;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept;
@@ -174,10 +180,7 @@ use std::collections::{
     HashMap,
     HashSet,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  The worktrees whose branch this merge landed,
@@ -204,6 +207,9 @@ pub fn sweep_landed_worktrees(
         landed_branch: String::from(landed_branch),
         ..LandedSweep::default()
     };
+    // What: one reader remembers each branch's reflog for the whole sweep.
+    // Why:  the candidates and the walk of their worktrees ask about the same branches.
+    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
     let landed: Vec<LandedCandidate> = match candidates_landed_by_merge(
         place.context,
         place.cwd,
@@ -211,6 +217,7 @@ pub fn sweep_landed_worktrees(
         before,
         now,
         landed_branch,
+        &lineage,
     ) {
         Ok(found) => {
             let mut landed: Vec<LandedCandidate> = Vec::new();
@@ -227,7 +234,14 @@ pub fn sweep_landed_worktrees(
             return sweep;
         }
     };
-    return sweep_selected(place, &landed, sweep);
+    return sweep_selected(
+        place,
+        &landed,
+        sweep,
+        &lineage,
+        &LandedSweepControl::none(),
+        None,
+    );
 }
 
 /// What:
@@ -245,6 +259,8 @@ pub fn sweep_landed_worktrees(
 pub(crate) fn sweep_landed_worktrees_for_record(
     place: &LandedPlace<'_>,
     record: &LandedSweepRecord,
+    control: &LandedSweepControl,
+    sweep_id: Option<&str>,
 ) -> LandedSweep {
     let sweep: LandedSweep = LandedSweep {
         landed_branch: record.landed_branch.clone(),
@@ -266,35 +282,7 @@ pub(crate) fn sweep_landed_worktrees_for_record(
             candidates.push(one.clone());
         }
     }
-    return sweep_selected(place, &candidates, sweep);
-}
-
-/// What:
-///  Tell the service once,
-///  keeping the first refusal for every later candidate.
-/// Why:
-///  `examine_and_remove` asks a named type rather than a capturing closure this crate cannot keep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class TellTheServiceOnce { tell(context, gitDir) { if (this.wakeFailed) return this.wakeFailed; return this.place.told(context, gitDir); } }
-/// ```
-struct TellTheServiceOnce<'place, 'inner> {
-    wake_failed: &'place std::cell::RefCell<Option<String>>,
-    place: &'place LandedPlace<'inner>,
-}
-
-impl crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold for TellTheServiceOnce<'_, '_> {
-    fn tell(&self, context: &GitContext, git_dir: &Path) -> Result<(), String> {
-        if let Some(already) = self.wake_failed.borrow().as_ref() {
-            return Err(already.clone());
-        }
-        let answer: Result<(), String> = self.place.told.tell(context, git_dir);
-        if let Err(reason) = &answer {
-            *self.wake_failed.borrow_mut() = Some(reason.clone());
-        }
-        return answer;
-    }
+    return sweep_selected(place, &candidates, sweep, &lineage, control, sweep_id);
 }
 
 /// What:
@@ -306,10 +294,19 @@ fn sweep_selected(
     place: &LandedPlace<'_>,
     candidates: &[LandedCandidate],
     mut sweep: LandedSweep,
+    lineage: &Lineage<'_>,
+    control: &LandedSweepControl,
+    sweep_id: Option<&str>,
 ) -> LandedSweep {
     if candidates.is_empty() {
         return sweep;
     }
+    let already_looked: HashSet<PathBuf> = match sweep_id {
+        Some(id) => looked_at_worktrees(place.common_dir, id)
+            .into_iter()
+            .collect(),
+        None => HashSet::new(),
+    };
     // A held commit lives on the worktree's own reference and in its own Git directory, and both go with the removal, so
     // every one of them reaches a reference of this repository first: the ordinary `git worktree remove` keeps them the same
     // way (`worktree_removal_held_commits.rs`). Nothing here can fail the merge, so the lines are kept for the notice.
@@ -327,6 +324,13 @@ fn sweep_selected(
     // path does (`snapshot_before_worktree_removal`): the sweep runs no such command, and without this its removals
     // destroyed those records with no word to anyone (a cross-vendor audit of `574063773d`, finding F3).
     sweep.rescue_problems = snapshot_linked_worktrees(place.common_dir);
+    // What:     `extend` appends every element of the answer to the list.
+    // Why:      a leftover registration keeps nothing here, so this is where it is named, once.
+    sweep
+        .rescue_problems
+        .extend(crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::leftover_registrations_said_once(
+            place.common_dir,
+        ));
     let registered: Vec<RegisteredWorktree> = match registered_worktrees(place.common_dir) {
         Ok(found) => found,
         Err(reason) => {
@@ -354,8 +358,7 @@ fn sweep_selected(
     let sweep_destination: String = sweep.landed_branch.clone();
     // What: `match` takes the reading or its failure; a failure ends the sweep with its words.
     // Why:  where the work landed is what the ignored files are compared with, so a guess is not taken for it.
-    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
-    let on_main: MainHolds = match main_holds(place.context, place.common_dir, &lineage) {
+    let on_main: MainHolds = match main_holds(place.context, place.common_dir, lineage) {
         Ok(found) => found,
         Err(reason) => {
             sweep.failed = Some(reason);
@@ -364,6 +367,12 @@ fn sweep_selected(
     };
     let mut examined_this_sweep: HashSet<PathBuf> = HashSet::new();
     for one in &registered {
+        if control.stop_if_requested(&mut sweep) {
+            return sweep;
+        }
+        if already_looked.contains(&one.admin) {
+            continue;
+        }
         // Nothing can land on a branch a worktree does not have, so a registration on a detached `HEAD` is no candidate.
         // It stays in the list the nested-worktree question reads, because a worktree on a detached `HEAD` holds files that
         // exist nowhere else (issue 6428's finding 3).
@@ -392,7 +401,7 @@ fn sweep_selected(
             && an_earlier_landing_stands(
                 place.context,
                 place.common_dir,
-                &lineage,
+                lineage,
                 earlier_kept.as_slice(),
                 one,
                 standing.as_str(),
@@ -402,6 +411,13 @@ fn sweep_selected(
         {
             continue;
         }
+        if let Some(id) = sweep_id
+            && let Err(reason) = mark_worktree_looked_at(place.common_dir, id, one.admin.as_path())
+        {
+            sweep.failed = Some(reason);
+            return sweep;
+        }
+        control.before_worktree(one.worktree.as_path());
         // A branch whose tip moved after the merge landed it has work that began after that merge,
         // so the worktree stays with that reason: the service runs later than the merge and the person may have returned to it.
         examined_this_sweep.insert(one.worktree.clone());
@@ -475,15 +491,25 @@ fn sweep_selected(
             &mut sweep,
         );
     }
+    if control.stop_if_requested(&mut sweep) {
+        return sweep;
+    }
     // A worktree an earlier sweep kept is examined again by this later sweep,
     // with every guard the sweep uses now, and only after its original identity and landed tip still hold.
+    let progress: LandedSweepProgress<'_> = LandedSweepProgress {
+        control,
+        already_looked: &already_looked,
+        sweep_id,
+    };
     retry_remembered(
         place,
         &told,
         earlier_kept.as_slice(),
         registered.as_slice(),
         &examined_this_sweep,
+        lineage,
         &mut sweep,
+        &progress,
     );
     return sweep;
 }

@@ -121,10 +121,13 @@ the denial is shown by the `strace` `EACCES` and the profile text above.
   fixtures and caches,
   and the socket would be outside the agent scratch tree.
 - Using `gdbus` or `dbus-send` as the production notifier was rejected:
-  the repository's desktop notifiers use `notify-send` (`package/claude-cpu-cap`,
-  `package/pi-plugin/agent-settled-notification`),
+  the repository's desktop notifiers used `notify-send` then,
   and the test stand-in is a test fixture,
   not a production replacement.
+  Since 2026-12-25 no program of the repository starts `notify-send`:
+  they post through `package/desktop-notification`
+  ([the decision](../decision/plain-notify-send-is-deprecated-everywhere.md)),
+  whose tests use a private bus without meeting this profile.
 
 ## Upstream filing decision
 

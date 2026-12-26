@@ -72,9 +72,7 @@ use crate::ui_test_support::{
 // ```ts
 // import { press } from "./uiTestShortcuts";
 // ```
-use crate::ui_test_shortcuts::{
-    press,
-};
+use crate::ui_test_shortcuts::press;
 // What:     `use` brings in the action names of the binding table.
 // Why:      The test names what it does, and the table says which keys that is on each system.
 //
@@ -140,20 +138,17 @@ fn click_center(
 ) {
     let (x, y, width, height) = box_of(element);
     let position = LogicalPosition::new(x + width / 2.0, y + height / 2.0);
-    app.window()
-        .dispatch_event(WindowEvent::PointerMoved {
-            position,
-        });
-    app.window()
-        .dispatch_event(WindowEvent::PointerPressed {
-            position,
-            button: PointerEventButton::Left,
-        });
-    app.window()
-        .dispatch_event(WindowEvent::PointerReleased {
-            position,
-            button: PointerEventButton::Left,
-        });
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position,
+    });
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        position,
+        button: PointerEventButton::Left,
+    });
     settle();
 }
 
@@ -248,8 +243,16 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
         );
         let (_permissions_x, permissions_y, _permissions_width, permissions_height) =
             box_of(&only(&app, "SettingsPage::permissions-touch"));
-        assert_eq!(permissions_y, memory_y + memory_height + HEADING_HEIGHT, "width {width}");
-        assert_eq!(y, permissions_y + permissions_height + ROW_GAP, "width {width}");
+        assert_eq!(
+            permissions_y,
+            memory_y + memory_height + HEADING_HEIGHT,
+            "width {width}"
+        );
+        assert_eq!(
+            y,
+            permissions_y + permissions_height + ROW_GAP,
+            "width {width}"
+        );
     }
 }
 
@@ -523,7 +526,11 @@ fn wide_settings_keeps_the_list_and_can_reselect_the_same_template_after_license
     assert!(box_of(&list).0 >= left + width);
     assert!(elements(&app, "LicensesPage::back-touch").is_empty());
     let templates = elements(&app, "SettingsPage::row-touch");
-    assert!(templates.iter().all(|target| return target.accessible_checked() != Some(true)));
+    assert!(
+        templates
+            .iter()
+            .all(|target| return target.accessible_checked() != Some(true))
+    );
     templates[0].invoke_accessible_default_action();
     settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
@@ -634,10 +641,17 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                     settle();
                     advance(160);
                 } else {
-                    assert_eq!(count_of(&app, "TemplateEditor"), 1, "a template sits in the right pane");
+                    assert_eq!(
+                        count_of(&app, "TemplateEditor"),
+                        1,
+                        "a template sits in the right pane"
+                    );
                 }
                 if source == Some("SettingsPage::licenses-touch") {
-                    assert!(app.get_licenses_lines().row_count() > 0, "the source Licenses page holds its text");
+                    assert!(
+                        app.get_licenses_lines().row_count() > 0,
+                        "the source Licenses page holds its text"
+                    );
                 }
                 if method == "click" {
                     click_center(&app, &only(&app, target_row));
@@ -669,12 +683,22 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                         "{page} presence after opening {target_label}"
                     );
                 }
-                assert_eq!(count_of(&app, "SettingsPage"), 1, "the wide list stays mounted");
+                assert_eq!(
+                    count_of(&app, "SettingsPage"),
+                    1,
+                    "the wide list stays mounted"
+                );
                 assert!(
-                    labelled_by_id_or_label(&app, target_label).accessible_checked().unwrap_or(false),
+                    labelled_by_id_or_label(&app, target_label)
+                        .accessible_checked()
+                        .unwrap_or(false),
                     "the {target_label} row is selected"
                 );
-                assert_eq!(focus_label(&app), target_focus, "focus after opening {target_label}");
+                assert_eq!(
+                    focus_label(&app),
+                    target_focus,
+                    "focus after opening {target_label}"
+                );
                 if source == Some("SettingsPage::licenses-touch") {
                     assert_eq!(
                         app.get_licenses_lines().row_count(),
@@ -682,8 +706,15 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                         "leaving Licenses released the notice text"
                     );
                 }
-                assert!(escape(&app), "Escape closes wide Settings from {target_label}");
-                assert_eq!(app.get_route(), Route::Player.to_int(), "the way back closes Settings");
+                assert!(
+                    escape(&app),
+                    "Escape closes wide Settings from {target_label}"
+                );
+                assert_eq!(
+                    app.get_route(),
+                    Route::Player.to_int(),
+                    "the way back closes Settings"
+                );
             }
         }
     }
@@ -740,11 +771,14 @@ fn leaving_a_number_page_for_another_page_applies_the_open_field() {
         settle();
         advance(160);
         tap(&app, "Enter");
-        assert_eq!(focus_label(&app), if source_row == "SettingsPage::size-touch" {
-            "text-size-0-field"
-        } else {
-            "memory-field"
-        });
+        assert_eq!(
+            focus_label(&app),
+            if source_row == "SettingsPage::size-touch" {
+                "text-size-0-field"
+            } else {
+                "memory-field"
+            }
+        );
         app.window().dispatch_event(WindowEvent::KeyPressed {
             text: slint::SharedString::from("29"),
         });
@@ -752,12 +786,22 @@ fn leaving_a_number_page_for_another_page_applies_the_open_field() {
             text: slint::SharedString::from("29"),
         });
         settle();
-        assert!(app.get_number_editing(), "the field is editing before the switch");
+        assert!(
+            app.get_number_editing(),
+            "the field is editing before the switch"
+        );
         only(&app, target_row).invoke_accessible_default_action();
         settle();
         advance(160);
-        assert_eq!(app.get_route(), target_route.to_int(), "the {target_label} row opened its page");
-        assert!(!app.get_number_editing(), "leaving the page closed the open field");
+        assert_eq!(
+            app.get_route(),
+            target_route.to_int(),
+            "the {target_label} row opened its page"
+        );
+        assert!(
+            !app.get_number_editing(),
+            "leaving the page closed the open field"
+        );
         if source_row == "SettingsPage::size-touch" {
             assert_eq!(
                 read_state(|state| return state.text_sizes),
@@ -799,11 +843,17 @@ fn a_template_row_pressed_while_typing_applies_the_number() {
     click_center(&app, &elements(&app, "SettingsPage::row-touch")[1]);
     settle();
     advance(160);
-    assert_eq!(app.get_route(), Route::Settings.to_int(), "the template sits beside the list again");
+    assert_eq!(
+        app.get_route(),
+        Route::Settings.to_int(),
+        "the template sits beside the list again"
+    );
     assert!(!app.get_number_editing());
     assert_eq!(read_state(|state| return state.memory_limit_mb), Some(29));
     assert!(
-        elements(&app, "SettingsPage::row-touch")[1].accessible_checked().unwrap_or(false),
+        elements(&app, "SettingsPage::row-touch")[1]
+            .accessible_checked()
+            .unwrap_or(false),
         "the pressed template row is selected"
     );
 }
@@ -848,6 +898,82 @@ fn the_about_rows_rings_follow_their_group_corners_and_the_page_back_ring_is_a_c
     run_case(
         &rendered,
         &case("licenses-back", "LicensesPage::back-stop", (0.0, 0.0), 28.0),
+    );
+}
+
+//endregion
+
+//region The notice rule's width
+
+/// Reads a length property in pixels from a Slint source file.
+fn px_property(
+    source: &str,
+    name: &str,
+) -> f32 {
+    let line = source
+        .lines()
+        .find(|line| return line.contains(name))
+        .expect("the property is in the source");
+    let value = line
+        .split(name)
+        .nth(1)
+        .expect("the value follows the name")
+        .split(':')
+        .nth(1)
+        .expect("a colon follows the property name")
+        .trim()
+        .split("px")
+        .next()
+        .expect("the value has pixels")
+        .trim();
+    return value
+        .parse::<f32>()
+        .expect("the value is a number of pixels");
+}
+
+/// The dividing line of the notice file fits the narrowest Licenses pane,
+/// derived from the UI sources.
+#[test]
+fn the_notice_rule_fits_the_narrowest_licenses_pane() {
+    let _app = fresh_window_at(360.0, 1800.0);
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let window = std::fs::read_to_string(root.join("ui/app_window.slint")).expect("window source");
+    let licenses =
+        std::fs::read_to_string(root.join("ui/licenses.slint")).expect("licenses source");
+    let theme = std::fs::read_to_string(root.join("ui/theme.slint")).expect("theme source");
+    let min_width = px_property(&window, "min-width");
+    let text_inset = px_property(&licenses, "text-inset");
+    let scrollbar_room = px_property(&licenses, "scrollbar-room");
+    let body_small = px_property(&theme, "body-small");
+    let pane_width = min_width - text_inset - scrollbar_room;
+    let script =
+        std::fs::read_to_string(root.join("bin/third-party-notices.mjs")).expect("notices script");
+    let length = script
+        .lines()
+        .find_map(|line| return line.trim().strip_prefix("const RULE_LENGTH = "))
+        .and_then(|rest| return rest.strip_suffix(";"))
+        .and_then(|number| return number.parse::<usize>().ok())
+        .expect("the notices script declares RULE_LENGTH");
+    let rule: String = "=".repeat(length);
+    let mut fonts = i_slint_core::context::with_existing_context(|context| {
+        return context.font_context().borrow().inner.clone();
+    })
+    .expect("the window has a font context");
+    let mut layout_context = i_slint_core::textlayout::sharedparley::parley::LayoutContext::new();
+    let measured = crate::ui_deck_labels::layout_text(
+        &mut fonts,
+        &mut layout_context,
+        &rule,
+        body_small,
+        "Inter Variable",
+        i_slint_core::textlayout::sharedparley::parley::style::FontWeight::NORMAL,
+        0.0,
+    )
+    .full_width();
+    assert!(
+        measured <= pane_width,
+        "the {} character rule measures {measured} px, wider than the {pane_width} px pane at {min_width} px",
+        rule.chars().count()
     );
 }
 

@@ -21,9 +21,9 @@ import {
   ContainerRouteFailureError,
 } from '../route-failure.ts';
 import type { CreatedMachine, } from '../types.ts';
-import { runGcloud, } from '../gcloud/runner.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
-import { maskGcloudText, } from '../gcloud/masking.ts';
+import { runGcloud, } from '../gcloud-command-runner.ts';
+import { isRecord, } from '../plain-record.ts';
+import { maskGcloudText, } from '../gcloud-command-masking.ts';
 import {
   CLOUDRUN_MIN_MEMORY_GIB,
   cloudRunJobAllocation,
@@ -303,8 +303,13 @@ export async function gcloudRunCreate({
     notes: [
       `mvm: ${fullName} is a Google Cloud Run job (gcloud-run) in ${region} at ${price}`,
     ],
+    osFamily: 'linux',
     provider: 'gcloud-run',
     providerName: fullName,
+    size: {
+      memoryGiB: size.memoryGiB,
+      vcpus: size.vcpus,
+    },
     sizeLine: `size ${String(size.vcpus,)} vCPUs and ${cloudRunMemoryWord(size.memoryGiB,)} of memory in a Google Cloud Run job in ${region} at ${price}`,
     zone: region,
   };

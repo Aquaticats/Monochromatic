@@ -28,6 +28,10 @@ mod command_dispatch;
 #[path = "controller_restore.rs"]
 pub(crate) mod controller_restore;
 
+/// Declares the playing-flag and track-change module in the sibling file.
+#[path = "controller_playing_flag.rs"]
+mod playing_flag;
+
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -46,18 +50,6 @@ use std::path::{
 /// const currentWorker = Worker.current;
 /// ```
 use std::thread;
-
-/// What:
-///      `use ringbuf::HeapProd;`.
-///  The WRITE half of a heap ring buffer.
-/// Why:
-///       The `producer` field type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type HeapProd = RingProducer;
-/// ```
-use ringbuf::HeapProd;
 
 /// What:
 ///      `use crate::command::Update;`.
@@ -137,16 +129,17 @@ use crate::sweep_report::{
 use std::sync::Arc;
 
 /// What:
-///      `use crate::sound_output::SoundOutput;`.
-///  What the controller asks of an output.
+///      `use monochromatic_sound_engine::SoundOutput;`.
+///  What the controller asks of an output,
+///  from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       The `output` field and `new`'s parameter name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { SoundOutput } from "./sound_output";
+/// import type { SoundOutput } from "monochromatic-sound-engine";
 /// ```
-use crate::sound_output::SoundOutput;
+use monochromatic_sound_engine::SoundOutput;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
@@ -177,33 +170,18 @@ use crate::peak_swap::{
     fallback_track_gain,
     prepare_track_gain,
 };
-/// Import the shared late-gain movement that applies a late measured gain by at most 1 dB per second.
-use truepeak_core::LateGainChange;
-
 /// What:
-///      `use crate::playback_clock::PlaybackClock;`.
-///  The audible-position counters.
+///      `use monochromatic_sound_engine::PlaybackClock;`.
+///  The audible-position counters,
+///  from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       The `clock` field and `Controller::new` name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlaybackClock } from "./playbackClock";
+/// import { PlaybackClock } from "monochromatic-sound-engine";
 /// ```
-use crate::playback_clock::PlaybackClock;
-
-/// What:
-///      `use crate::controller_audio::StagedTrack;`.
-///  The next track,
-/// opened early so it can follow the current one without a gap.
-/// Why:
-///       The `staged` field and `Controller::new` name it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StagedTrack } from "./controllerAudio";
-/// ```
-use crate::controller_audio::StagedTrack;
+use monochromatic_sound_engine::PlaybackClock;
 
 /// What:
 ///      `use crate::queue::Queue;`.
@@ -231,7 +209,7 @@ use crate::queue::Queue;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Controller { onUpdate; output; queue; source; producer; spec; playing; volume; trackGain; peakGeneration; pendingPeak; peaks; clock; staged; pending; pendingPos; }
+/// class Controller { onUpdate; output; queue; source; producer; spec; playing; trackGain; peakGeneration; pendingPeak; peaks; clock; staged; pending; pendingPos; }
 /// ```
 pub(crate) struct Controller {
     /// What:
@@ -246,21 +224,17 @@ pub(crate) struct Controller {
     /// ```
     pub(crate) on_update: Box<dyn Fn(Update) + Send>,
     /// What:
-    ///      `output: Option<Output>`.
-    ///  The PipeWire output,
-    ///  or `None` in silent mode.
+    ///      `keeper: OutputKeeper`.
+    ///  The sound output and the state to open it again,
+    ///  from the sound engine crate (`package/sound-engine/core-rust/src/output_keeper.rs`).
     /// Why:
-    ///       Reconfigured per track;
-    ///  absent if audio init failed.
+    ///       The controller reads the output through the keeper and asks it to reopen it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// output: Output | null;
+    /// keeper: OutputKeeper;
     /// ```
-    pub(crate) output: Option<Box<dyn SoundOutput>>,
-
-    /// What it takes to open an output again (`controller_lost_output.rs`).
-    pub(crate) keeper: crate::controller_lost_output::OutputKeeper,
+    pub(crate) keeper: monochromatic_sound_engine::OutputKeeper,
     /// What:
     ///      `queue: Queue`.
     ///  The play-queue model.
@@ -289,6 +263,44 @@ pub(crate) struct Controller {
     /// sourceRoot: string | null;
     /// ```
     pub(crate) source_root: Option<PathBuf>,
+    /// Whether the source is a list of opened songs in place of a folder (D171).
+    /// True only while `source_root` is `None`;
+    /// opening any folder clears it.
+    pub(crate) source_is_opened_songs: bool,
+    /// The songs a list of opened songs was made from,
+    /// in the order named,
+    /// including songs that later vanished so Undo can bring them back in place.
+    /// It is empty in a folder.
+    /// Why:
+    /// a refresh asks each of them whether it is there,
+    /// and a song that comes back returns at its old index.
+    pub(crate) opened_songs: Vec<PathBuf>,
+    /// The paths of `opened_songs` that the last refresh found definitively gone.
+    /// Why:
+    /// the visible list leaves them out while the remembered list keeps their place.
+    pub(crate) opened_songs_removed: std::collections::HashSet<PathBuf>,
+    /// The one refresh of opened songs in flight,
+    /// if any.
+    /// Why:
+    /// its answers arrive from asking threads one by one and are applied on the controller thread.
+    pub(crate) opened_songs_refresh:
+        Option<crate::controller_opened_songs_asking::OpenedSongsRefresh>,
+    /// Whether each folder holding an opened song may be written,
+    /// as the drive's own thread answered;
+    /// absent until it has.
+    /// Why:
+    /// the menu reads these answers on the window thread,
+    /// never the disk.
+    pub(crate) opened_folder_writable: std::collections::HashMap<PathBuf, bool>,
+    /// Drives whose opened-song ask thread has not finished yet.
+    /// Why:
+    /// a silent drive is not asked again on every rescan,
+    /// piling up threads in it.
+    pub(crate) opened_songs_pending_drives: std::collections::HashSet<Option<PathBuf>>,
+    /// Drives asked again as soon as their pending ask thread ends.
+    /// Why:
+    /// a refresh asked for while a drive still answers must not be lost.
+    pub(crate) opened_songs_refresh_wanted: std::collections::HashSet<Option<PathBuf>>,
     /// What:
     ///      `watcher: Option<FolderWatcher>`.
     ///  The Source Root file watcher (`Some` in the running app,
@@ -318,60 +330,25 @@ pub(crate) struct Controller {
     /// ```
     pub(crate) source: Option<Box<dyn Source>>,
     /// What:
-    ///      `producer: Option<HeapProd<f32>>`.
-    ///  The ring-buffer write end,
-    ///  or `None`.
+    ///      `audio: RingProducer`.
+    ///  The ring writer from the sound engine crate
+    ///  (`package/sound-engine/core-rust/src/ring_producer.rs`):
+    ///  the ring's write end,
+    ///      the format,
+    ///      the carryover samples,
+    ///      the play gate,
+    ///  the staged next song and the late level movement.
     /// Why:
-    ///       Where decoded samples go.
+    ///       One part writes samples into the ring and names nothing of the player.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// producer: RingProducer | null;
+    /// audio: RingProducer;
     /// ```
-    pub(crate) producer: Option<HeapProd<f32>>,
-    /// What:
-    ///      `spec: Option<AudioSpec>`.
-    ///  The current track's rate/channels/duration.
-    /// Why:
-    ///       Drives position math and reconfigure calls.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// spec: AudioSpec | null;
-    /// ```
-    pub(crate) spec: Option<AudioSpec>,
-    /// What:
-    ///      `playing: bool`.
-    ///  Whether we are actively feeding audio.
-    /// Why:
-    ///       Pause/play gate.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// playing: boolean;
-    /// ```
-    pub(crate) playing: bool,
+    pub(crate) audio: monochromatic_sound_engine::RingProducer,
     /// Whether no sound output could be opened,
     /// so that Play is answered with the reason.
     pub(crate) no_sound_output: bool,
-    /// What:
-    ///      `volume: f32`.
-    ///  Linear user gain 0.0..=1.0 applied to samples.
-    /// Why:
-    ///       Volume control (PCM-gain approach).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// volume: number;
-    /// ```
-    pub(crate) volume: f32,
-    /// What:
-    ///      `gain_change: LateGainChange`.
-    ///  The playing track's current and target gain with the one-dB-per-second movement between them.
-    /// Why:
-    ///       A new track begins at its own gain at once while a gain that arrives during a track moves
-    ///  by at most 1 dB per second without touching the user's volume.
-    pub(crate) gain_change: LateGainChange,
     /// The track paths the last visible-row lookup asked for,
     /// sent to the actor as the visible search results that can start next.
     pub(crate) visible_paths: Vec<PathBuf>,
@@ -460,20 +437,28 @@ pub(crate) struct Controller {
     /// ```
     pub(crate) clock: PlaybackClock,
     /// What:
-    ///      `staged: Option<StagedTrack>`.
-    ///  The next track when it was opened while the current one is still audible
-    ///  (same sample rate and channels,
-    /// so it plays on in the same ring buffer),
-    /// else `None`.
+    ///      `staged_path: Option<(u64, PathBuf)>`.
+    ///  The file and opaque ticket of the next song the ring producer holds staged.
     /// Why:
-    ///       The queue keeps pointing at the audible track until the output consumes its last frame;
-    ///  this field is what tells the controller a join is waiting to be announced.
+    ///       The crate knows no songs,
+    ///      so the player keeps the path its ticket names.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// staged: StagedTrack | null;
+    /// stagedPath: [number, string] | null;
     /// ```
-    pub(crate) staged: Option<StagedTrack>,
+    pub(crate) staged_path: Option<(u64, PathBuf)>,
+    /// What:
+    ///      `next_song: u64`.
+    ///  The last opaque song ticket handed to the ring producer.
+    /// Why:
+    ///       Each staged next song gets a fresh number to hand back at the boundary.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// nextSong: number;
+    /// ```
+    pub(crate) next_song: u64,
     /// Where background sweeps and re-analyses send their reports.
     pub(crate) sweep_sink: SweepSink,
     /// Generation of the newest queue load;
@@ -498,28 +483,6 @@ pub(crate) struct Controller {
     /// At most one refresh sweep runs;
     /// requests that arrive meanwhile become one follow-up (D113).
     pub(crate) refresh: crate::refresh_coalescer::RefreshCoalescer,
-    /// What:
-    ///      `pending: Vec<f32>`.
-    ///  Gained samples decoded but not yet fully pushed.
-    /// Why:
-    ///       Resume pushing them next cycle instead of dropping audio.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// pending: number[];
-    /// ```
-    pub(crate) pending: Vec<f32>,
-    /// What:
-    ///      `pending_pos: usize`.
-    ///  How many of `pending` are already pushed.
-    /// Why:
-    ///       Push the remainder `pending[pending_pos..]` next time.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// pendingPos: number;
-    /// ```
-    pub(crate) pending_pos: usize,
     /// What:
     ///      `pub(crate) restore_run: Option<crate::controller::controller_restore::RestoreRun>`.
     ///  The restore attempt still waiting for its walk or keystore answer.
@@ -600,7 +563,12 @@ pub(crate) struct Controller {
     pub(crate) music_folder_test_paths: Option<(PathBuf, PathBuf)>,
     /// Test-only hooks for the cache folder operations.
     #[cfg(test)]
-    pub(crate) music_folder_test_hooks: Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
+    pub(crate) music_folder_test_hooks:
+        Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
+    /// Test-only stand-in for the mount points,
+    /// asking and wait of named paths.
+    #[cfg(test)]
+    pub(crate) named_paths_how: Option<crate::named_paths::HowToLook>,
 }
 
 /// What:
@@ -619,7 +587,7 @@ impl Controller {
     ///      `pub(crate) fn new(on_update: Box<dyn Fn(Update) + Send>, output: Option<Output>, peaks: CacheHandle) -> Controller`.
     ///           Build initial state (empty queue,
     ///  nothing playing,
-    ///  full volume + gain) around an INJECTED cache handle.
+    ///  full track gain) around an INJECTED cache handle.
     ///  `pub(crate)` so `engine::run` can construct it.
     /// Why:
     ///       Starting point for the worker.
@@ -637,31 +605,33 @@ impl Controller {
         peaks: CacheHandle,
     ) -> Controller {
         // What:     `Controller { ... }`. Struct literal. `Queue::new()` empty queue;
-        //           volume/gain start at 1.0; `peaks` is the injected cache handle (field
+        //           gain starts at 1.0; `peaks` is the injected cache handle (field
         //           shorthand). Tail -> return.
         // Why:      A clean idle state with the cache ready.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { onUpdate, output, queue: new Queue(), source: null, producer: null,
-        //          spec: null, playing: false, volume: 1, trackGain: 1, peaks,
+        // return { onUpdate, keeper: OutputKeeper.new(output), queue: new Queue(), source: null, producer: null,
+        //          spec: null, playing: false, trackGain: 1, peaks,
         //          clock: new PlaybackClock(), staged: null, pending: [], pendingPos: 0 };
         // ```
         return Controller {
             on_update,
-            output,
-            keeper: Default::default(),
+            keeper: monochromatic_sound_engine::OutputKeeper::new(output),
             queue: Queue::new(),
             source_root: None,
+            source_is_opened_songs: false,
+            opened_songs: Vec::new(),
+            opened_songs_removed: std::collections::HashSet::new(),
+            opened_songs_refresh: None,
+            opened_folder_writable: std::collections::HashMap::new(),
+            opened_songs_pending_drives: std::collections::HashSet::new(),
+            opened_songs_refresh_wanted: std::collections::HashSet::new(),
             watcher: None,
             known_folders: None,
             source: None,
-            producer: None,
-            spec: None,
-            playing: false,
+            audio: monochromatic_sound_engine::RingProducer::new(),
             no_sound_output: false,
-            volume: 1.0,
-            gain_change: LateGainChange::new(0, 0, fallback_track_gain()),
             visible_paths: Vec::new(),
             peak_generation: 0,
             pending_peak: None,
@@ -672,7 +642,8 @@ impl Controller {
             visible_lookup_generation: 0,
             peaks,
             clock: PlaybackClock::new(),
-            staged: None,
+            staged_path: None,
+            next_song: 0,
             sweep_sink: noop_sink(),
             analysis_generation: 0,
             shared_by_sweeps: Arc::default(),
@@ -682,8 +653,6 @@ impl Controller {
             // `default()` is the empty value: nothing held.
             read_ahead: crate::read_ahead::ReadAhead::default(),
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
-            pending: Vec::new(),
-            pending_pos: 0,
             restore_run: None,
             restore_notice_wait: None,
             restore_generation: 0,
@@ -708,6 +677,8 @@ impl Controller {
             music_folder_test_paths: None,
             #[cfg(test)]
             music_folder_test_hooks: None,
+            #[cfg(test)]
+            named_paths_how: None,
         };
     }
 
@@ -787,7 +758,7 @@ impl Controller {
                 // ```ts
                 // this.gainChange.startTrack(spec.rate, spec.channels, gain); this.pendingPeak = null;
                 // ```
-                self.gain_change.start_track(spec.rate, spec.channels, gain);
+                self.audio.start_track(spec.rate, spec.channels, gain);
                 self.pending_peak = None;
                 // What:     Ask the actor for the cached decision by message without waiting.
                 // Why:      The table holds only the gain, so the deck line still needs the cached peak.
@@ -807,7 +778,7 @@ impl Controller {
                 // this.gainChange.startTrack(spec.rate, spec.channels, fallbackTrackGain());
                 // this.pendingPeak = prepareTrackGain(path, this.peaks, generation, Worker.current);
                 // ```
-                self.gain_change
+                self.audio
                     .start_track(spec.rate, spec.channels, fallback_track_gain());
                 if self.music_folder_start.library.is_some()
                     && self.music_folder_start.folder_writable.is_none()
@@ -864,7 +835,7 @@ impl Controller {
         if result.generation != self.peak_generation {
             return false;
         }
-        // What:     `self.gain_change.set_measured_gain(result.gain);`. Hand over the late measured gain.
+        // What:     `self.audio.set_measured_gain(result.gain);`. Hand over the late measured gain.
         // Why:      The level moves to it by at most 1 dB per second, or takes it at once while no sound of the
         //           track has been made, as with a restored track that waits paused.
         //
@@ -872,7 +843,7 @@ impl Controller {
         // ```ts
         // this.gainChange.setMeasuredGain(result.gain);
         // ```
-        self.gain_change.set_measured_gain(result.gain);
+        self.audio.set_measured_gain(result.gain);
         // What:     `true`. Tail expression returns success.
         // Why:      Let callers know a live current-track result was applied.
         //
@@ -993,163 +964,6 @@ impl Controller {
         // return this.handlePeakStatus(status);
         // ```
         return self.handle_peak_status(status) || published_start_decision;
-    }
-
-    /// What:
-    ///      `fn set_playing(&mut self, on: bool)`.
-    ///  Set the flag and tell the UI.
-    /// Why:
-    ///       Keep the play/pause button in sync.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setPlaying(on: boolean): void { ... }
-    /// ```
-    pub(crate) fn set_playing(
-        &mut self,
-        on: bool,
-    ) {
-        // What:     No wait before marking playback on. A pending true-peak measurement
-        //           keeps the fallback gain, and the engine loop swaps the exact gain in later.
-        // Why:      Play from pause must not add up to a second of silence while the
-        //           measurement runs, since the ring buffer is empty at that point.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // no wait: the fallback gain is already in place
-        // ```
-        // What:     `self.playing = on;`. Update the gate.
-        // Why:      Pump respects it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.playing = on;
-        // ```
-        let was_playing: bool = self.playing;
-        self.playing = on;
-        // Nothing is waited for when playback stops.
-        if !on {
-            self.heard_until_sound = None;
-        }
-        if was_playing && !on {
-            self.flush_listening_state_now();
-        }
-        // What:     `if let Some(output) = self.output.as_ref() { output.set_playing(on); }`.
-        //           Tell the audio output (no-op in silent mode). `.as_ref()` borrows the
-        //           `Option<Output>` as `Option<&Output>`.
-        // Why:      The realtime callback reacts instantly: on pause it stops draining the
-        //           ring buffer and emits silence, so buffered audio does not keep playing
-        //           (the pause-delay bug).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.output?.setPlaying(on);
-        // ```
-        if let Some(output) = self.output.as_ref() {
-            output.set_playing(on);
-        }
-        // What:     `self.emit(Update::Playing(on));`. Mirror to the UI.
-        // Why:      Visual state.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.emit({ kind: "playing", on });
-        // ```
-        self.emit(Update::Playing(on));
-    }
-
-    /// What:
-    ///      `fn emit_no_track(&self)`.
-    ///  Tell the UI that NOTHING is current:
-    ///  a cleared now-playing label and a reset seek bar.
-    ///  `&self` is a SHARED (read-only) borrow
-    ///           (we only send messages,
-    ///  never mutate state here).
-    /// Why:
-    ///       The desktop's `current-index` and `track-name` UI properties change ONLY via a `NowPlaying` emit,
-    ///  so clearing the queue cursor is not enough;
-    ///  we must also push the "nothing playing" view on a normal open or a no-selection restore.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// emitNoTrack(): void {
-    ///   this.emit({ kind: "nowPlaying", index: null, name: "", duration: 0 });
-    ///   this.emit({ kind: "position", secs: 0 });
-    /// }
-    /// ```
-    pub(crate) fn emit_no_track(&self) {
-        // What:     `self.emit(Update::NowPlaying { index: None, name: String::new(), duration: 0.0 });`.
-        //           Struct-variant literal: `index: None` is the absent `Option<usize>` (the UI
-        //           maps it to its -1 "no highlight" sentinel); `String::new()` builds a fresh
-        //           empty OWNED `String` (sibling: a borrowed `&str`; the field is owned); and
-        //           `0.0` is an `f64` zero duration.
-        // Why:      Blank the now-playing label (the window title then falls back to "Music
-        //           Player") and drop any row highlight.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.emit({ kind: "nowPlaying", index: null, name: "", duration: 0 });
-        // ```
-        self.emit(Update::NowPlaying {
-            index: None,
-            name: String::new(),
-            duration: 0.0,
-        });
-        // What:     `self.emit(Update::Position(0.0));`. Tuple-variant carrying an `f64` `0.0`.
-        // Why:      Snap the seek bar to the start so no stale position lingers.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.emit({ kind: "position", secs: 0 });
-        // ```
-        self.emit(Update::Position(0.0));
-    }
-
-
-    /// What:
-    ///      `pub(crate) fn after_move(&mut self, moved: Option<usize>)`.
-    ///  Shared follow-up for Next/Prev/natural-end:
-    ///  load the new current track,
-    ///  or stop at the end.
-    ///  `pub(crate)` so `on_track_end` (in `controller_audio.rs`) can call it.
-    /// Why:
-    ///       Avoid duplicating the load-or-stop logic.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// afterMove(moved: number | null): void { ... }
-    /// ```
-    pub(crate) fn after_move(
-        &mut self,
-        moved: Option<usize>,
-    ) {
-        // What:     `match moved { ... }`. `Some` = a track to load; `None` = end.
-        // Why:      Two outcomes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (moved != null) { ... } else { ... }
-        // ```
-        match moved {
-            // What:     `Some(_) => { if !self.load_current() { self.set_playing(false); } }`.
-            //           Load it; stop if loading failed. `_` ignores the index.
-            // Why:      Keep the current playing state when a track loads.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!this.loadCurrent()) this.setPlaying(false);
-            // ```
-            Some(_) => self.load_after_a_move(),
-            // What:     `None => self.stop_at_scope_end()`. Nothing follows: stop, and put the cursor back on the first
-            //           track of the scope, loaded and paused.
-            // Why:      D2: In order stops at the end of the folder. Play then starts the folder again from the top.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // else this.stopAtScopeEnd();
-            // ```
-            None => self.stop_at_scope_end(),
-        }
     }
 }
 

@@ -20,7 +20,7 @@ import {
 } from 'node:path';
 
 import {
-  offlineJudgeIn,
+  offlineJudgeEnvironment,
   stopped,
 } from './stopped-turn.test-fixture.ts';
 
@@ -58,7 +58,7 @@ await describe({
         /**
          The preload that answers the judge's request, and a key it accepts; both sides start with them.
          */
-        const environment = await offlineJudgeIn(fixture,);
+        const environment = offlineJudgeEnvironment();
         /**
          The event of every timed run.
          */

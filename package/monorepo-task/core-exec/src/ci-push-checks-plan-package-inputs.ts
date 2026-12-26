@@ -5,7 +5,6 @@
  @module
  */
 
-import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import { isPlaywrightTestPath, } from './ci-push-checks-browser-tests-kinds.ts';
 import {
   browserSuitesOf,
@@ -13,10 +12,25 @@ import {
   HARNESS_ROUTES_PATH,
 } from './ci-push-checks-browser-tests-suite-needs.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
+import {
+  testableContainerTasksOf,
+  type TestableContainerTasks,
+} from './ci-push-checks-container-tests-targets.ts';
+import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
+import {
+  testableFuzzTasksOf,
+  type TestableFuzzTasks,
+} from './ci-push-checks-fuzz-targets.ts';
 import {
   fileTextOf,
   fileTextsOf,
 } from './ci-push-checks-git-file-texts.ts';
+import { commitTextReadersOf, } from './ci-push-checks-commit-text-readers.ts';
+import { importGraphReaderOf, } from './ci-push-checks-import-graph-reader.ts';
+import { jobFileResolutionOf, } from './ci-push-checks-job-files-import-closure.ts';
+import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
+import { programStartsOf, } from './ci-push-checks-package-tests-import-selection.ts';
 import {
   cargoFoldersOf,
   packageFilesOf,
@@ -28,10 +42,12 @@ import {
 import {
   PACKAGE_TESTS_CHECK_ID,
   type CommitTextReader,
+  type CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import { jobFilesReadersOf, } from './ci-push-checks-job-files-of-the-other-checks.ts';
 import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
+import { OTHER_CHECKS_TASKS, } from './ci-push-checks-other-checks-tasks.ts';
 import { rootImpactReadersOf, } from './ci-push-checks-root-build-reading-of-each-check.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import {
@@ -48,15 +64,13 @@ import {
   type TestableCrates,
 } from './ci-push-checks-rust-tests-targets.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
-import type {
-  ProgramRunner,
-  PushCheck,
-} from './ci-push-checks-types.ts';
+import type { ProgramRunner, } from './ci-push-checks-types.ts';
 
 /**
  The file that declares a package's tasks.
  */
 const BUILD_FILE_NAME = 'BUILD';
+
 
 /**
  Whether one tracked path is a package's own `BUILD` file, which declares its tasks, or its own `tsconfig.json`, which
@@ -99,57 +113,10 @@ function isSuiteTestFile(path: string,): boolean {
       .present;
 }
 
-/**
- The task one catalogue check runs, or none for a check whose job runs its own steps.
-
- @param check - one check of the catalogue
-
- @returns its task, when it names one
-
- @example
- ```ts
- tasksOfCheck(check); // ['//package/logger/core:build']
- ```
- */
-function tasksOfCheck(check: PushCheck,): readonly string[] {
-  return check.task === undefined ? [] : [check.task,];
-}
-
-/**
- The TypeScript type checks a job of the workflow runs among its own steps' `TASKS`, which the catalogue does not name,
- each with the check whose step runs it: the logger fuzz check and the toml-edit fuzz check. A publish to the private
- registry asks that check's record whether the type check passed.
- */
-export const CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS: ReadonlyMap<string, string> = new Map([
-  [
-    '//package/logger/core.fuzz:lint:types',
-    'logger-fuzz',
-  ],
-  [
-    '//package/toml-edit/core:lint:types',
-    'toml-edit-fuzz',
-  ],
-  [
-    '//package/toml-edit/core.conformance:lint:types',
-    'toml-edit-fuzz',
-  ],
-  [
-    '//package/toml-edit/core.fuzz:lint:types',
-    'toml-edit-fuzz',
-  ],
-],);
-
-/**
- The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the type checks
- other checks' steps run, and the Android app's host checks, whose list is its own.
- */
-export const OTHER_CHECKS_TASKS: readonly string[] = [
-  ...CHECK_CATALOGUE.flatMap(tasksOfCheck,),
-  ...CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS.keys(),
-  ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
-    return hostCheck.task;
-  },),
-];
+export {
+  CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS,
+  OTHER_CHECKS_TASKS,
+} from './ci-push-checks-other-checks-tasks.ts';
 
 /**
  What one run's package-by-package checks read beside its manifests.
@@ -191,7 +158,10 @@ export async function packageInputsOf({
   readonly testablePackages: TestablePackages;
   readonly browserSuites: TestablePackages;
   readonly testableCrates: TestableCrates;
+  readonly testableContainerTasks: TestableContainerTasks;
+  readonly testableFuzzTasks: TestableFuzzTasks;
   readonly textAt: CommitTextReader;
+  readonly textsAt: CommitTextsReader;
   readonly namedChecks: readonly string[];
   readonly namedPackages: readonly string[];
   readonly lintedFolders: ReadonlySet<string>;
@@ -272,6 +242,24 @@ export async function packageInputsOf({
       .endsWith('/Cargo.toml',);
   },);
   /**
+   What the container tests check can run, which the package tests check leaves to it.
+   */
+  const containerTasks = testableContainerTasksOf({
+    buildFiles,
+    rootBuildText,
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: CONTAINER_TEST_EXEMPTIONS,
+  },);
+  /**
+   What the fuzz check can run, which the package tests check leaves to it.
+   */
+  const fuzzTasks = testableFuzzTasksOf({
+    buildFiles,
+    rootBuildText,
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: FUZZ_TASK_EXEMPTIONS,
+  },);
+  /**
    What the package tests check can test.
    */
   const testable = testedPackagesOf({
@@ -280,6 +268,8 @@ export async function packageInputsOf({
     rootBuildText,
     otherChecksTasks: OTHER_CHECKS_TASKS,
     exemptions: PACKAGE_TEST_EXEMPTIONS,
+    containerTasks,
+    fuzzTasks,
   },);
   /**
    Reads files of the commit under test.
@@ -316,40 +306,31 @@ export async function packageInputsOf({
     return folder === '' ? rootBuildText : buildFiles.get(folder,) ?? '';
   }
   /**
-   Reads one file at one commit.
-
-   @param commit - the commit
-
-   @param path - the file
-
-   @returns the file as that commit holds it, or an empty text when it holds no such file
-
-   @example
-   ```ts
-   await textAt({ commit: head, path: 'BUILD' });
-   ```
+   The readers of one file or many files at one commit, which the checks compare ranges by.
    */
-  async function textAt({
-    commit: at,
-    path,
-  }: {
-    readonly commit: string;
-    readonly path: string;
-  },): Promise<string> {
-    /**
-     The file there, when there is one.
-     */
-    const text = await fileTextOf({
-      runner,
-      commit: at,
-      path,
-    },);
-    return text.present ? text.value : '';
-  }
+  const {
+    textAt,
+    textsAt,
+  } = commitTextReadersOf({ runner, },);
   /**
    The folder of each workspace package by name, which the programs a job runs import some by.
    */
   const { folderOfName, } = manifestGraphOf(manifests,);
+  /**
+   The file import graph of one commit, read once per commit.
+   */
+  const importGraphAt = importGraphReaderOf({
+    runner,
+    manifests,
+  },);
+  /**
+   Every path the commit's tree holds and its workspace packages, which resolve the files a job's programs import.
+   */
+  const jobResolution = await jobFileResolutionOf({
+    runner,
+    commit,
+    manifests,
+  },);
   /**
    What the package tests check can test, with the files its job runs.
    */
@@ -361,9 +342,14 @@ export async function packageInputsOf({
       buildTextOf,
       textsOf,
       folderOfName,
+      resolution: jobResolution,
     },),
+    importGraphAt,
+    programStarts: programStartsOf(buildFiles,),
   };
   return {
+    testableContainerTasks: containerTasks,
+    testableFuzzTasks: fuzzTasks,
     testableCrates: testedCratesOf({
       buildFiles,
       rootBuildText,
@@ -385,6 +371,7 @@ export async function packageInputsOf({
     },),
     testablePackages,
     textAt,
+    textsAt,
     jobFilesReaders: jobFilesReadersOf({
       lintedFolders: [...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
         return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
@@ -399,6 +386,7 @@ export async function packageInputsOf({
       buildTextOf,
       textsOf,
       folderOfName,
+      resolution: jobResolution,
     },),
     rootImpactReaders: rootImpactReadersOf({
       testable: testablePackages,

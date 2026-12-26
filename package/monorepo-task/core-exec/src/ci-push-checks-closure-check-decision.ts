@@ -11,14 +11,22 @@ import {
   CLOSURE_RUST_CHECK_ID,
   decodeClosureRecordState,
 } from './ci-push-checks-closure-record-state.ts';
+import { closureToolLockChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
+import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   allClosurePackages,
+  CLOSURE_SHARED_READ_PATTERNS,
   selectClosurePackages,
 } from './ci-push-checks-closure-package-selection.ts';
 import {
   jobFilesOfRange,
+  sharedPatternsWithJobFiles,
   type JobFilesReader,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import {
+  packageListChangesAmongShared,
+  type PackageListChanges,
+} from './ci-push-checks-package-list-changes.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   NOTHING_FOUND,
@@ -26,6 +34,7 @@ import {
   type ChangedPaths,
   type RecordState,
 } from './ci-push-checks-types.ts';
+import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import {
   rootBuildOfRange,
   type RootBuildImpactReader,
@@ -133,11 +142,15 @@ function wholeTreeDecision({
 
  @param jobFilesFrom - reads the files the job runs, or nothing to keep all of the task folder a shared input
 
+ @param headCommit - the commit under test
+
+ @param textAt - reads one file at one commit
+
  @returns the check's decision, with its package list when it runs
 
  @example
  ```ts
- await decideClosureRustCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, graph, cargoFolders });
+ await decideClosureRustCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, graph, cargoFolders, headCommit, textAt });
  ```
  */
 export async function decideClosureRustCheck({
@@ -149,6 +162,8 @@ export async function decideClosureRustCheck({
   cargoFolders,
   rootImpactFrom,
   jobFilesFrom,
+  headCommit,
+  textAt,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -158,6 +173,8 @@ export async function decideClosureRustCheck({
   readonly cargoFolders: ReadonlySet<string>;
   readonly rootImpactFrom?: RootBuildImpactReader;
   readonly jobFilesFrom?: JobFilesReader;
+  readonly headCommit: string;
+  readonly textAt: CommitTextReader;
 },): Promise<ClosureDecision> {
   /**
    The reader as the range helper takes it.
@@ -171,6 +188,43 @@ export async function decideClosureRustCheck({
    The record instruction a run that writes records gives a check it starts, or `never` on a run that writes none.
    */
   const whenRunning = kind === 'push-main' ? 'on-success' : 'never';
+  /**
+   What the changed list modules of one range reach, read from their two versions.
+
+   @param changed - the range
+
+   @returns the job files and list changes
+
+   @example
+   ```ts
+   await listChangesOf(changed);
+   ```
+   */
+  async function listChangesOf(changed: ChangedPaths,): Promise<{
+    readonly jobFiles?: readonly string[];
+    readonly listChanges: PackageListChanges;
+  }> {
+    /**
+     The files the job runs, when it could read them.
+     */
+    const jobRange = await jobFilesOfRange({
+      changed,
+      ...jobReader,
+    },);
+    return {
+      ...jobRange,
+      listChanges: await packageListChangesAmongShared({
+        paths: [...changed.paths,],
+        sharedPatterns: sharedPatternsWithJobFiles({
+          patterns: CLOSURE_SHARED_READ_PATTERNS,
+          ...jobRange,
+        },),
+        start: changed.start,
+        headCommit,
+        textAt,
+      },),
+    };
+  }
   /**
    Every Rust package folder the tree holds, ordered.
    */
@@ -191,6 +245,10 @@ export async function decideClosureRustCheck({
   }
   if (kind === 'request') {
     /**
+     The job files and list changes of the request's range.
+     */
+    const perList = await listChangesOf(requestChanged,);
+    /**
      The packages the request's cumulative range selects.
      */
     const selection = selectClosurePackages({
@@ -198,13 +256,21 @@ export async function decideClosureRustCheck({
       graph,
       cargoFolders,
       redPackages: [],
+      toolLockChanged: await closureToolLockChangeOfRange({
+        changed: requestChanged,
+        headCommit,
+        textAt,
+      },),
       ...(await rootBuildOfRange({
         changed: requestChanged,
         ...reader,
       },)),
-      ...(await jobFilesOfRange({
+      ...perList,
+      ...(await workflowJobChangeOfRange({
         changed: requestChanged,
-        ...jobReader,
+        checkId: CLOSURE_RUST_CHECK_ID,
+        headCommit,
+        textAt,
       },)),
     },);
     /**
@@ -274,6 +340,10 @@ export async function decideClosureRustCheck({
    */
   const changed = await changedPathsFrom(record.commit,);
   /**
+   The job files and list changes of this push's range.
+   */
+  const perList = await listChangesOf(changed,);
+  /**
    The packages this push checks.
    */
   const selection = selectClosurePackages({
@@ -281,13 +351,21 @@ export async function decideClosureRustCheck({
     graph,
     cargoFolders,
     redPackages: decoded.value,
+    toolLockChanged: await closureToolLockChangeOfRange({
+      changed,
+      headCommit,
+      textAt,
+    },),
     ...(await rootBuildOfRange({
       changed,
       ...reader,
     },)),
-    ...(await jobFilesOfRange({
+    ...perList,
+    ...(await workflowJobChangeOfRange({
       changed,
-      ...jobReader,
+      checkId: CLOSURE_RUST_CHECK_ID,
+      headCommit,
+      textAt,
     },)),
   },);
   /**

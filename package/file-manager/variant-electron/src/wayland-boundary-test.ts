@@ -6,7 +6,9 @@
  with compositor keyboard input, and asserts the renderer-observed state:
  spawn, dedup, close, and, decisively, that the root pane pins to the
  scroller top while the strip is scrolled (`rootPinned`) with zero pane
- overlaps (`overlapCount`), the behavior CSS sticky flow must provide.
+ overlaps (`overlapCount`), the behavior CSS sticky flow must provide. Then it
+ times how soon the window has drawn and answered its first input against an
+ empty Electron window in the same compositor.
  
  @example
  ```ts
@@ -15,141 +17,190 @@
  */
 
 import {
-  mkdir,
-  writeFile,
-} from 'node:fs/promises';
-import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
-
-import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
+  expectFirstUseWithinTimesOfAnEmptyWindow,
+  type WaylandFirstUse,
+} from '@monochromatic-dev/electron-infra-core/ts/wayland-first-use-time-against-control.ts';
+import {
+  runWaylandElectronBoundaryTest,
+  type WaylandBoundaryStep,
+} from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
 
 import {
   DEBUG_TINT_ENVIRONMENT_VARIABLE,
   ROOT_DIRECTORY_ENVIRONMENT_VARIABLE,
   STATE_PATH_ENVIRONMENT_VARIABLE,
 } from './constants.js';
+import { createFixtureTree, } from './file-manager-fixture-tree.js';
 
-//region Fixture tree
+//region Fixture place callbacks
 
 /**
- Fixture directory tree of known contents the app browses during the test.
+ Makes the fixture tree in the run's throwaway home folder and answers the variables the app reads.
+ 
+ @param homePath - throwaway home folder of the run, removed with its fixture scope.
+ 
+ @returns variables naming the fixture root and the debug tint.
  
  @example
  ```ts
- const fixture = await createFixtureTree();
+ const env = await appEnvironmentForFixture({ homePath });
  ```
  */
-type FixtureTree = {
+async function appEnvironmentForFixture({ homePath, }: { readonly homePath: string; },): Promise<Record<string, string>> {
   /**
-   Path of the `alpha` subdirectory (first entry, dirs sort first).
+   Fixture tree in this test run's throwaway home folder.
    */
-  readonly alphaPath: string;
+  const made = await createFixtureTree({ parentPath: homePath, },);
+  return {
+    [ROOT_DIRECTORY_ENVIRONMENT_VARIABLE]: made.rootPath,
+    [DEBUG_TINT_ENVIRONMENT_VARIABLE]: '1',
+  };
+}
 
+/**
+ Makes the fixture tree in the run's throwaway home folder and answers the boundary test's steps.
+ 
+ @param homePath - throwaway home folder of the run, removed with its fixture scope.
+ 
+ @returns state checkpoints of the boundary test.
+ 
+ @example
+ ```ts
+ const steps = await stepsForFixture({ homePath });
+ ```
+ */
+async function stepsForFixture({ homePath, }: { readonly homePath: string; },): Promise<WaylandBoundaryStep[]> {
   /**
-   Path of the `beta` subdirectory (second entry).
+   Fixture tree in this test run's throwaway home folder.
    */
-  readonly betaPath: string;
-
+  const made = await createFixtureTree({ parentPath: homePath, },);
+  /**
+   Path of the first subdirectory.
+   */
+  const { alphaPath, } = made;
+  /**
+   Path of the second subdirectory.
+   */
+  const { betaPath, } = made;
   /**
    Fixture root the first pane lists.
    */
-  readonly rootPath: string;
-
-  /**
-   Removes the fixture tree at end of scope.
-   */
-  readonly [Symbol.asyncDispose]: () => Promise<void>;
-};
+  const { rootPath, } = made;
+  return [
+    {
+      expected: {
+        activePath: rootPath,
+        columnCount: 1,
+        overlapCount: 0,
+        paneCount: 1,
+        ready: true,
+      },
+    },
+    {
+      commands: ['key enter',],
+      expected: {
+        activePath: alphaPath,
+        columnCount: 2,
+        overlapCount: 0,
+        paneCount: 2,
+      },
+    },
+    {
+      commands: ['key left',],
+      expected: {
+        activePath: rootPath,
+        paneCount: 2,
+      },
+    },
+    {
+      commands: ['key enter',],
+      expected: {
+        activePath: alphaPath,
+        paneCount: 2,
+      },
+    },
+    {
+      commands: ['key left',],
+      expected: { activePath: rootPath, },
+    },
+    {
+      commands: [
+        'key down',
+        'key enter',
+      ],
+      expected: {
+        activePath: betaPath,
+        overlapCount: 0,
+        paneCount: 3,
+        rootPinned: true,
+        scrolledDown: true,
+      },
+    },
+    {
+      commands: ['key backspace',],
+      expected: {
+        activePath: '',
+        paneCount: 2,
+      },
+    },
+  ];
+}
 
 /**
- Creates the throwaway fixture tree: `alpha/` (with one nested directory and
- one file), `beta/` (empty), and one root-level file, so the sorted root
- listing is deterministic: alpha, beta, readme.txt.
+ Makes the fixture tree in the run's throwaway home folder and answers the first use of the speed test.
  
- @returns Fixture paths plus async disposal.
+ @param homePath - throwaway home folder of the run, removed with its fixture scope.
+ 
+ @returns the state shown before the first use and the state proving it was answered.
  
  @example
  ```ts
- await using fixture = await createFixtureTree();
+ const firstUse = await firstUseForFixture({ homePath });
  ```
  */
-async function createFixtureTree(): Promise<FixtureTree> {
+async function firstUseForFixture({ homePath, }: { readonly homePath: string; },): Promise<WaylandFirstUse> {
   /**
-   Temporary fixture root for this run, owned from creation so failed setup
-   still removes it.
+   Fixture tree in this test run's throwaway home folder.
    */
-  const directory = await usingTempDirectory({ prefix: 'file-manager-electron-fixture-', },);
+  const made = await createFixtureTree({ parentPath: homePath, },);
   /**
-   Absolute path of the fixture root.
+   Path of the first subdirectory.
    */
-  const { path: rootPath, } = directory;
+  const { alphaPath, } = made;
   /**
-   Disposables transferred to the returned fixture.
+   Fixture root the first pane lists.
    */
-  await using cleanup = new AsyncDisposableStack();
-  cleanup.use(directory,);
-
-  /**
-   First subdirectory, aligned to the root's row when descended into.
-   */
-  const alphaPath = join(
-    rootPath,
-    'alpha',
-  );
-
-  /**
-   Second subdirectory, stacked one row below when descended into.
-   */
-  const betaPath = join(
-    rootPath,
-    'beta',
-  );
-
-  await mkdir(
-    join(
-      alphaPath,
-      'nested-one',
-    ),
-    { recursive: true, },
-  );
-  await mkdir(
-    betaPath,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      alphaPath,
-      'note.txt',
-    ),
-    'fixture note\n',
-    'utf8',
-  );
-  await writeFile(
-    join(
-      rootPath,
-      'readme.txt',
-    ),
-    'fixture readme\n',
-    'utf8',
-  );
-
-  /**
-   Disposables restored by the returned fixture scope.
-   */
-  const owned = cleanup.move();
+  const { rootPath, } = made;
   return {
-    alphaPath,
-    betaPath,
-    rootPath,
-    async [Symbol.asyncDispose](): Promise<void> {
-      await owned.disposeAsync();
+    shownBefore: {
+      activePath: rootPath,
+      columnCount: 1,
+      overlapCount: 0,
+      paneCount: 1,
+      ready: true,
+    },
+    commands: ['key enter',],
+    expected: {
+      activePath: alphaPath,
+      columnCount: 2,
+      overlapCount: 0,
+      paneCount: 2,
     },
   };
 }
 
-//endregion Fixture tree
+//endregion Fixture place callbacks
 
 //region Boundary-test steps
+
+/**
+ Most the app's processor time until its window has drawn and answered its first input may take, as a multiple of an
+ empty Electron window's: one and a half times the highest ratio of five measured runs of unchanged code (1.21).
+
+ Measured 2026-12-26 on Google Cloud c3-highcpu-4 (4 vCPUs, 8 GiB) in asia-south2-a: ratios 1.21, 1.20, 1.21, 1.18
+ and 1.20; rounds within runs from 1.13 to 1.26 times; fastest turns 435.7 to 462.5 ms against 368.5 to 380.8 ms.
+ */
+const MOST_TIMES_AN_EMPTY_WINDOW = 1.815;
 
 /**
  Runs the complete pure-Wayland interaction test.
@@ -160,78 +211,21 @@ async function createFixtureTree(): Promise<FixtureTree> {
  ```
  */
 async function runFileManagerWaylandBoundaryTest(): Promise<void> {
-  /**
-   Throwaway fixture tree removed when the test scope ends.
-   */
-  await using fixture = await createFixtureTree();
-
   await runWaylandElectronBoundaryTest({
     // The fixture root and the debug tint, which the Electron main process reads.
-    appEnvironment: {
-      [ROOT_DIRECTORY_ENVIRONMENT_VARIABLE]: fixture.rootPath,
-      [DEBUG_TINT_ENVIRONMENT_VARIABLE]: '1',
-    },
+    appEnvironment: appEnvironmentForFixture,
     packageRoot: process.cwd(),
     screenshotName: 'sticky-rails.png',
     statePathEnvironmentVariable: STATE_PATH_ENVIRONMENT_VARIABLE,
-    steps: [
-      {
-        expected: {
-          activePath: fixture.rootPath,
-          columnCount: 1,
-          overlapCount: 0,
-          paneCount: 1,
-          ready: true,
-        },
-      },
-      {
-        commands: ['key enter',],
-        expected: {
-          activePath: fixture.alphaPath,
-          columnCount: 2,
-          overlapCount: 0,
-          paneCount: 2,
-        },
-      },
-      {
-        commands: ['key left',],
-        expected: {
-          activePath: fixture.rootPath,
-          paneCount: 2,
-        },
-      },
-      {
-        commands: ['key enter',],
-        expected: {
-          activePath: fixture.alphaPath,
-          paneCount: 2,
-        },
-      },
-      {
-        commands: ['key left',],
-        expected: { activePath: fixture.rootPath, },
-      },
-      {
-        commands: [
-          'key down',
-          'key enter',
-        ],
-        expected: {
-          activePath: fixture.betaPath,
-          overlapCount: 0,
-          paneCount: 3,
-          rootPinned: true,
-          scrolledDown: true,
-        },
-      },
-      {
-        commands: ['key backspace',],
-        expected: {
-          activePath: '',
-          paneCount: 2,
-        },
-      },
-    ],
+    steps: stepsForFixture,
+  },);
+  await expectFirstUseWithinTimesOfAnEmptyWindow({
+    appEnvironment: appEnvironmentForFixture,
+    firstUse: firstUseForFixture,
+    packageRoot: process.cwd(),
+    mostTimes: MOST_TIMES_AN_EMPTY_WINDOW,
+    statePathEnvironmentVariable: STATE_PATH_ENVIRONMENT_VARIABLE,
+    what: 'the Electron file manager',
   },);
 }
 

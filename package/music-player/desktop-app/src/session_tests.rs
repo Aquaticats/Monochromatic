@@ -1,4 +1,4 @@
-// Session migration and current-wire tests. This file is a child of session.rs.
+// Session storage and current-wire tests. This file is a child of session.rs.
 
 // Bring parent module declarations into the test module.
 use super::*;
@@ -6,20 +6,26 @@ use super::*;
 /// Wait for the saving thread,
 /// which the window's entry points hand their change to.
 fn all_saved() {
-    assert!(Session::finish_saves(crate::refresh_test_support::HANG_LIMIT), "the save ran");
+    assert!(
+        Session::finish_saves(crate::refresh_test_support::HANG_LIMIT),
+        "the save ran"
+    );
 }
 
 /// Current JSON round-trips every field and emits only one playback setting.
 #[test]
 fn current_json_round_trip_preserves_fields() {
     let original = Session {
-        last_place: None,
+        last_place: Some(PlaceByHash {
+            track: "0123456789abcdef".to_string(),
+            position_secs: 12.5,
+            written_at_nanos: 1_700_000_000_000_000_000,
+        }),
         source_root: Some(PathBuf::from("/music/Artist")),
-        selected: Some(PathBuf::from("/music/Artist/01.flac")),
-        selected_sealed: None,
+        selected_sealed: Some("00ff".to_string()),
+        visited_since_the_place: true,
         position_secs: 12.5,
         position_written_at_nanos: Some(1_700_000_000_000_000_000),
-        volume: 0.7,
         playback_mode: PlaybackMode::ShufflePage,
         track_rows_template: Some("$mi(title)$".to_string()),
         playing_template: None,
@@ -47,92 +53,35 @@ fn empty_json_object_yields_defaults() {
     );
 }
 
-/// Every former shuffle and repeat combination maps according to issue 460.
+/// A session saved by the current player reads back whole through its file.
 #[test]
-fn every_legacy_combination_migrates() {
-    let cases = [
-        ("Off", false, PlaybackMode::InOrder),
-        ("WithinPage", false, PlaybackMode::ShufflePage),
-        ("All", false, PlaybackMode::ShuffleAll),
-        ("Off", true, PlaybackMode::Repeat),
-        ("WithinPage", true, PlaybackMode::Repeat),
-        ("All", true, PlaybackMode::Repeat),
-    ];
-    for (shuffle, repeat_track, expected) in cases {
-        let json = format!("{{\"shuffle\":\"{shuffle}\",\"repeat_track\":{repeat_track}}}");
-        assert_eq!(
-            Session::from_json(&json)
-                .expect("legacy session should parse")
-                .playback_mode,
-            expected,
-        );
-    }
-}
-
-/// A present current field wins over stale former fields.
-#[test]
-fn current_playback_mode_wins_over_legacy_fields() {
-    let json = r#"{"playback_mode":"shuffle_all","shuffle":"WithinPage","repeat_track":true}"#;
-    assert_eq!(
-        Session::from_json(json)
-            .expect("current session should parse")
-            .playback_mode,
-        PlaybackMode::ShuffleAll,
-    );
-}
-
-/// Unknown current mode degrades to In order without resurrecting stale values.
-#[test]
-fn unknown_current_mode_does_not_reuse_legacy_fields() {
-    let json = r#"{"playback_mode":"future","shuffle":"All","repeat_track":true}"#;
-    assert_eq!(
-        Session::from_json(json)
-            .expect("forward-version session should parse")
-            .playback_mode,
-        PlaybackMode::InOrder,
-    );
-}
-
-/// Explicit null is a present current field and must not resurrect former state.
-#[test]
-fn null_current_mode_does_not_reuse_legacy_fields() {
-    let json = r#"{"playback_mode":null,"shuffle":"All","repeat_track":true}"#;
-    assert_eq!(
-        Session::from_json(json)
-            .expect("null-mode session should parse")
-            .playback_mode,
-        PlaybackMode::InOrder,
-    );
-}
-
-/// Former track-list files retain unrelated settings while migrating playback.
-#[test]
-fn old_track_list_format_keeps_settings() {
-    let old = r#"{"tracks":["/a.flac"],"current":0,"position_secs":5.0,"volume":0.5,"shuffle":"All","repeat_track":false}"#;
-    let parsed = Session::from_json(old).expect("former track-list session should parse");
-    assert_eq!(parsed.source_root, None);
-    assert_eq!(parsed.selected, None);
-    assert_eq!(parsed.position_secs, 5.0);
-    assert_eq!(parsed.volume, 0.5);
-    assert_eq!(parsed.playback_mode, PlaybackMode::ShuffleAll);
-}
-
-/// A session file written before the page style was removed still loads,
-/// and the key is not written again (VD7).
-#[test]
-fn the_removed_page_control_style_key_is_ignored_on_read_and_absent_from_new_writes() {
-    let old = r#"{"source_root":"/music","volume":0.5,"playback_mode":"in_order","page_control_style":"Md1Tabs"}"#;
-    let loaded = Session::from_json(old).expect("a file with the old key still parses");
-    assert_eq!(loaded.source_root, Some(PathBuf::from("/music")));
-    assert!((loaded.volume - 0.5).abs() < f32::EPSILON);
-    let written = serde_json::to_string(&loaded).expect("the session serializes");
-    assert!(
-        !written.contains("page_control_style"),
-        "new writes drop the key: {written}"
-    );
-    let unknown_style = Session::from_json(r#"{"page_control_style":7,"volume":0.25}"#)
-        .expect("any value of the old key is ignored");
-    assert!((unknown_style.volume - 0.25).abs() < f32::EPSILON);
+fn a_session_saved_by_main_reads_back_whole() {
+    let path = scratch_file("main_round_trip");
+    let original = Session {
+        last_place: Some(PlaceByHash {
+            track: "0123456789abcdef".to_string(),
+            position_secs: 123.75,
+            written_at_nanos: 1_700_000_000_000_000_000,
+        }),
+        source_root: Some(PathBuf::from("/music/Artist")),
+        selected_sealed: Some("00ff".to_string()),
+        visited_since_the_place: true,
+        position_secs: 123.75,
+        position_written_at_nanos: Some(1_700_000_000_000_000_000),
+        playback_mode: PlaybackMode::ShufflePage,
+        track_rows_template: Some("$mi(title)$".to_string()),
+        playing_template: None,
+        auto_play_on_select: false,
+        invert_theme: true,
+        text_sizes: TextSizes::default()
+            .with(TextElement::TrackTitle, 18)
+            .with(TextElement::PaneTitle, 26),
+        memory_limit_mb: Some(64),
+    };
+    original
+        .save_at(&path)
+        .expect("the current session is saved");
+    assert_eq!(Session::load_at(&path), original);
 }
 
 /// A directory of its own for one test,
@@ -163,7 +112,7 @@ fn auto_play_on_select_is_on_by_default() {
 /// A file written before the setting existed reads on and keeps its other values.
 #[test]
 fn a_file_without_the_field_reads_on_and_still_loads() {
-    let old = r#"{"source_root":"/music","volume":0.5,"playback_mode":"shuffle_all","track_rows_template":"$mi(title)$"}"#;
+    let old = r#"{"source_root":"/music","playback_mode":"shuffle_all","track_rows_template":"$mi(title)$"}"#;
     let loaded = Session::from_json(old).expect("a file without the field parses");
     assert!(loaded.auto_play_on_select);
     assert_eq!(loaded.source_root, Some(PathBuf::from("/music")));
@@ -192,12 +141,14 @@ fn auto_play_on_select_round_trips_through_json_and_a_file() {
         Session::load_at(&path).auto_play_on_select,
         "no file reads on"
     );
-    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = false).expect("the setting is saved off");
+    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = false)
+        .expect("the setting is saved off");
     assert!(
         !Session::load_at(&path).auto_play_on_select,
         "the saved off reads off"
     );
-    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = true).expect("the setting is saved again");
+    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = true)
+        .expect("the setting is saved again");
     assert!(
         Session::load_at(&path).auto_play_on_select,
         "the saved on reads on"
@@ -210,43 +161,19 @@ fn saving_the_setting_keeps_the_rest_of_an_existing_file() {
     let path = scratch_file("keeps_rest");
     std::fs::write(
         &path,
-        r#"{"source_root":"/music","selected":"/music/a.flac","position_secs":9.5,"volume":0.25,"playback_mode":"repeat","track_rows_template":"$mi(title)$","playing_template":"$mi(track)$"}"#,
+        r#"{"source_root":"/music","selected_sealed":"00ff","position_secs":9.5,"playback_mode":"repeat","track_rows_template":"$mi(title)$","playing_template":"$mi(track)$"}"#,
     )
-    .expect("the old file is written");
-    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = false).expect("the setting is saved");
+    .expect("the file is written");
+    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = false)
+        .expect("the setting is saved");
     let after = Session::load_at(&path);
     assert!(!after.auto_play_on_select);
     assert_eq!(after.source_root, Some(PathBuf::from("/music")));
-    assert_eq!(after.selected, Some(PathBuf::from("/music/a.flac")));
+    assert_eq!(after.selected_sealed.as_deref(), Some("00ff"));
     assert!((after.position_secs - 9.5).abs() < f64::EPSILON);
-    assert!((after.volume - 0.25).abs() < f32::EPSILON);
     assert_eq!(after.playback_mode, PlaybackMode::Repeat);
     assert_eq!(after.track_rows_template.as_deref(), Some("$mi(title)$"));
     assert_eq!(after.playing_template.as_deref(), Some("$mi(track)$"));
-}
-
-/// A legacy file that still needs the playback migration keeps working with the new field present or absent.
-#[test]
-fn the_migration_rewrite_keeps_the_setting() {
-    let path = scratch_file("migration");
-    std::fs::write(
-        &path,
-        r#"{"shuffle":"All","repeat_track":false,"auto_play_on_select":true}"#,
-    )
-    .expect("the legacy file is written");
-    let loaded = Session::load_at(&path);
-    assert_eq!(loaded.playback_mode, PlaybackMode::ShuffleAll);
-    assert!(loaded.auto_play_on_select);
-    let rewritten = Session::load_at(&path);
-    assert!(
-        rewritten.auto_play_on_select,
-        "the rewrite did not drop the setting"
-    );
-    assert!(
-        std::fs::read_to_string(&path)
-            .expect("the file exists")
-            .contains("\"playback_mode\"")
-    );
 }
 
 /// The entry points the window and the shutdown use read and write the session file of the config home (D129).
@@ -335,7 +262,7 @@ fn logged_by<T>(action: impl FnOnce() -> T) -> (T, String) {
 #[test]
 fn a_truncated_session_file_loads_as_defaults_and_is_logged_with_its_path() {
     let path = scratch_file("truncated");
-    std::fs::write(&path, r#"{"source_root":"/music","volume":0."#)
+    std::fs::write(&path, r#"{"source_root":"/music","position_secs":0."#)
         .expect("the truncated file is written");
     let (loaded, log) = logged_by(|| return Session::load_at(&path));
     assert_eq!(loaded, Session::default());
@@ -429,7 +356,7 @@ fn a_stale_temporary_file_from_an_interrupted_save_does_not_block_the_next_save(
     std::fs::write(directory.join("session.json.tmp"), "{\"half\":")
         .expect("the stale temporary file is written");
     let session = Session {
-        volume: 0.25,
+        position_secs: 12.0,
         ..Session::default()
     };
     session
@@ -527,9 +454,13 @@ fn text_sizes_round_trip_through_a_file() {
     let sizes = TextSizes::default()
         .with(TextElement::FolderName, 17)
         .with(TextElement::TrackTitle, 22);
-    Session::update_at(&path, sizes, |session, chosen| session.text_sizes = chosen).expect("the sizes are saved");
+    Session::update_at(&path, sizes, |session, chosen| session.text_sizes = chosen)
+        .expect("the sizes are saved");
     assert_eq!(Session::load_at(&path).text_sizes, sizes);
-    Session::update_at(&path, (), |session, ()| session.text_sizes = TextSizes::default()).expect("the defaults are saved");
+    Session::update_at(&path, (), |session, ()| {
+        session.text_sizes = TextSizes::default()
+    })
+    .expect("the defaults are saved");
     assert!(Session::load_at(&path).text_sizes.is_default());
 }
 
@@ -540,17 +471,17 @@ fn saving_the_text_sizes_keeps_the_rest_of_an_existing_file() {
     let path = scratch_file("text_sizes_keep_rest");
     std::fs::write(
         &path,
-        r#"{"source_root":"/music","selected":"/music/a.flac","position_secs":9.5,"volume":0.25,"playback_mode":"repeat","track_rows_template":"$mi(title)$","playing_template":"$mi(track)$","auto_play_on_select":true}"#,
+        r#"{"source_root":"/music","selected_sealed":"00ff","position_secs":9.5,"playback_mode":"repeat","track_rows_template":"$mi(title)$","playing_template":"$mi(track)$","auto_play_on_select":true}"#,
     )
-    .expect("the old file is written");
+    .expect("the file is written");
     let sizes = TextSizes::default().with(TextElement::PaneTitle, 24);
-    Session::update_at(&path, sizes, |session, chosen| session.text_sizes = chosen).expect("the sizes are saved");
+    Session::update_at(&path, sizes, |session, chosen| session.text_sizes = chosen)
+        .expect("the sizes are saved");
     let after = Session::load_at(&path);
     assert_eq!(after.text_sizes, sizes);
     assert_eq!(after.source_root, Some(PathBuf::from("/music")));
-    assert_eq!(after.selected, Some(PathBuf::from("/music/a.flac")));
+    assert_eq!(after.selected_sealed.as_deref(), Some("00ff"));
     assert!((after.position_secs - 9.5).abs() < f64::EPSILON);
-    assert!((after.volume - 0.25).abs() < f32::EPSILON);
     assert_eq!(after.playback_mode, PlaybackMode::Repeat);
     assert_eq!(after.track_rows_template.as_deref(), Some("$mi(title)$"));
     assert_eq!(after.playing_template.as_deref(), Some("$mi(track)$"));
@@ -563,8 +494,10 @@ fn saving_the_text_sizes_keeps_the_rest_of_an_existing_file() {
 fn saving_another_setting_keeps_the_text_sizes() {
     let path = scratch_file("other_setting_keeps_sizes");
     let sizes = TextSizes::default().with(TextElement::GroupHeading, 28);
-    Session::update_at(&path, sizes, |session, chosen| session.text_sizes = chosen).expect("the sizes are saved");
-    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = true).expect("the other setting is saved");
+    Session::update_at(&path, sizes, |session, chosen| session.text_sizes = chosen)
+        .expect("the sizes are saved");
+    Session::update_at(&path, (), |session, ()| session.auto_play_on_select = true)
+        .expect("the other setting is saved");
     assert_eq!(Session::load_at(&path).text_sizes, sizes);
 }
 
@@ -572,11 +505,10 @@ fn saving_another_setting_keeps_the_text_sizes() {
 /// every other field is kept and the sizes are the defaults.
 #[test]
 fn an_old_file_without_the_sizes_loads_and_keeps_its_fields() {
-    let old = r#"{"source_root":"/music","volume":0.5,"playback_mode":"shuffle_all","track_rows_template":"$mi(title)$","auto_play_on_select":true}"#;
+    let old = r#"{"source_root":"/music","playback_mode":"shuffle_all","track_rows_template":"$mi(title)$","auto_play_on_select":true}"#;
     let (loaded, log) = logged_by(|| return Session::from_json(old).expect("an old file parses"));
     assert!(loaded.text_sizes.is_default());
     assert_eq!(loaded.source_root, Some(PathBuf::from("/music")));
-    assert!((loaded.volume - 0.5).abs() < f32::EPSILON);
     assert_eq!(loaded.playback_mode, PlaybackMode::ShuffleAll);
     assert_eq!(loaded.track_rows_template.as_deref(), Some("$mi(title)$"));
     assert!(loaded.auto_play_on_select);
@@ -592,10 +524,9 @@ fn an_old_file_without_the_sizes_loads_and_keeps_its_fields() {
 /// and the unrelated fields are untouched.
 #[test]
 fn a_missing_size_field_never_resets_the_other_fields() {
-    let text = r#"{"volume":0.75,"playback_mode":"shuffle_page","text_size_track_title_px":19,"auto_play_on_select":true}"#;
+    let text = r#"{"playback_mode":"shuffle_page","text_size_track_title_px":19,"auto_play_on_select":true}"#;
     let loaded = Session::from_json(text).expect("the file parses");
     assert_eq!(sizes_of(&loaded), [20, 20, 14, 19]);
-    assert!((loaded.volume - 0.75).abs() < f32::EPSILON);
     assert_eq!(loaded.playback_mode, PlaybackMode::ShufflePage);
     assert!(loaded.auto_play_on_select);
 }
@@ -606,12 +537,11 @@ fn a_missing_size_field_never_resets_the_other_fields() {
 /// a good field beside it is kept.
 #[test]
 fn a_corrupt_size_falls_back_alone_and_is_logged() {
-    let text = r#"{"volume":0.5,"playback_mode":"repeat","text_size_pane_title_px":"huge","text_size_group_heading_px":99,"text_size_folder_name_px":-3,"text_size_track_title_px":21}"#;
+    let text = r#"{"playback_mode":"repeat","text_size_pane_title_px":"huge","text_size_group_heading_px":99,"text_size_folder_name_px":-3,"text_size_track_title_px":21}"#;
     let (loaded, log) = logged_by(|| {
         return Session::from_json(text).expect("a corrupt size never fails the whole file");
     });
     assert_eq!(sizes_of(&loaded), [20, 20, 14, 21]);
-    assert!((loaded.volume - 0.5).abs() < f32::EPSILON);
     assert_eq!(loaded.playback_mode, PlaybackMode::Repeat);
     for key in [
         "text_size_pane_title_px",
@@ -690,7 +620,8 @@ fn theme_inversion_defaults_to_following_the_system_and_survives_other_saves() {
         ..Session::default()
     };
     stored.save_at(&file).expect("save inversion");
-    Session::update_at(&file, (), |session, ()| session.auto_play_on_select = false).expect("save playback");
+    Session::update_at(&file, (), |session, ()| session.auto_play_on_select = false)
+        .expect("save playback");
     let restored = Session::load_at(&file);
     assert!(restored.invert_theme);
     assert!(!restored.auto_play_on_select);
@@ -710,7 +641,10 @@ fn the_memory_limit_round_trips_and_automatic_writes_no_key() {
     let automatic = Session::default();
     let automatic_json =
         serde_json::to_string(&automatic).expect("the automatic session serializes");
-    assert!(!automatic_json.contains("memory_limit_mb"), "{automatic_json}");
+    assert!(
+        !automatic_json.contains("memory_limit_mb"),
+        "{automatic_json}"
+    );
     assert_eq!(
         Session::from_json(&automatic_json)
             .expect("it parses")
@@ -730,7 +664,8 @@ fn the_memory_limit_round_trips_through_a_file_and_other_saves_keep_it() {
     }
     .save_at(&path)
     .expect("the base session writes");
-    Session::update_at(&path, (), |session, ()| session.memory_limit_mb = Some(128)).expect("the memory limit saves");
+    Session::update_at(&path, (), |session, ()| session.memory_limit_mb = Some(128))
+        .expect("the memory limit saves");
     let after = Session::load_at(&path);
     assert_eq!(after.memory_limit_mb, Some(128));
     assert!((after.position_secs - 6.0).abs() < f64::EPSILON);
@@ -739,10 +674,13 @@ fn the_memory_limit_round_trips_through_a_file_and_other_saves_keep_it() {
     })
     .expect("another setting saves");
     assert_eq!(Session::load_at(&path).memory_limit_mb, Some(128));
-    Session::update_at(&path, (), |session, ()| session.memory_limit_mb = None).expect("Automatic saves");
+    Session::update_at(&path, (), |session, ()| session.memory_limit_mb = None)
+        .expect("Automatic saves");
     assert_eq!(Session::load_at(&path).memory_limit_mb, None);
     assert_eq!(
-        Session::load_at(&path).text_sizes.get(TextElement::TrackTitle),
+        Session::load_at(&path)
+            .text_sizes
+            .get(TextElement::TrackTitle),
         18
     );
 }
@@ -750,11 +688,10 @@ fn the_memory_limit_round_trips_through_a_file_and_other_saves_keep_it() {
 /// A file written before the setting existed loads as Automatic and keeps every field without a warning.
 #[test]
 fn an_old_file_without_the_memory_limit_loads_as_automatic_and_keeps_its_fields() {
-    let old = r#"{"source_root":"/music","volume":0.5,"playback_mode":"shuffle_all","track_rows_template":"$mi(title)$","auto_play_on_select":true}"#;
+    let old = r#"{"source_root":"/music","playback_mode":"shuffle_all","track_rows_template":"$mi(title)$","auto_play_on_select":true}"#;
     let (loaded, log) = logged_by(|| return Session::from_json(old).expect("an old file parses"));
     assert_eq!(loaded.memory_limit_mb, None);
     assert_eq!(loaded.source_root, Some(PathBuf::from("/music")));
-    assert!((loaded.volume - 0.5).abs() < f32::EPSILON);
     assert_eq!(loaded.playback_mode, PlaybackMode::ShuffleAll);
     assert_eq!(loaded.track_rows_template.as_deref(), Some("$mi(title)$"));
     assert!(
@@ -768,12 +705,12 @@ fn an_old_file_without_the_memory_limit_loads_as_automatic_and_keeps_its_fields(
 /// and costs the rest of the file nothing.
 #[test]
 fn a_corrupt_memory_limit_becomes_automatic_and_is_logged() {
-    let text = r#"{"volume":0.5,"playback_mode":"repeat","memory_limit_mb":"huge","auto_play_on_select":false}"#;
+    let text = r#"{"playback_mode":"repeat","memory_limit_mb":"huge","auto_play_on_select":false}"#;
     let (loaded, log) = logged_by(|| {
-        return Session::from_json(text).expect("a corrupt memory limit never fails the whole file");
+        return Session::from_json(text)
+            .expect("a corrupt memory limit never fails the whole file");
     });
     assert_eq!(loaded.memory_limit_mb, None);
-    assert!((loaded.volume - 0.5).abs() < f32::EPSILON);
     assert_eq!(loaded.playback_mode, PlaybackMode::Repeat);
     assert!(!loaded.auto_play_on_select);
     assert!(log.contains("memory_limit_mb"), "the key is named: {log}");
@@ -785,10 +722,9 @@ fn a_corrupt_memory_limit_becomes_automatic_and_is_logged() {
 #[test]
 fn out_of_range_stored_memory_limits_mean_automatic() {
     for value in ["0", "-4", "12.5", "true", "\"64\""] {
-        let text = format!(r#"{{"memory_limit_mb":{value},"volume":0.3}}"#);
+        let text = format!(r#"{{"memory_limit_mb":{value}}}"#);
         let loaded = Session::from_json(&text).expect("the session parses");
         assert_eq!(loaded.memory_limit_mb, None, "{value}");
-        assert!((loaded.volume - 0.3).abs() < f32::EPSILON, "{value}");
     }
 }
 

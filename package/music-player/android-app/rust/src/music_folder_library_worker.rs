@@ -13,29 +13,6 @@
 //! Every method here returns at once,
 //! except `wait_event`.
 
-/// The library and its two folder traits.
-use truepeak_core::music_folder_library::{
-    AppFolder,
-    CacheFolder,
-    MusicFolderLibrary,
-};
-/// The walk's shape.
-use truepeak_core::facts_of_a_library::FolderLook;
-/// The I/O result type.
-use std::io;
-/// The flag that says a write was asked for.
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
-};
-/// `Arc` shares a value between threads;
-/// `mpsc` is a channel from many senders to one receiver.
-use std::sync::{
-    Arc,
-    mpsc,
-};
-/// Starting a named thread.
-use std::thread;
 /// The answers and their queue.
 use crate::music_folder_library_events::{
     Event,
@@ -54,6 +31,29 @@ use crate::music_folder_one_owner_per_folder::{
     FolderClaim,
     claim,
     wake_waiting_claims,
+};
+/// The I/O result type.
+use std::io;
+/// The flag that says a write was asked for.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+/// `Arc` shares a value between threads;
+/// `mpsc` is a channel from many senders to one receiver.
+use std::sync::{
+    Arc,
+    mpsc,
+};
+/// Starting a named thread.
+use std::thread;
+/// The walk's shape.
+use truepeak_core::facts_of_a_library::FolderLook;
+/// The library and its two folder traits.
+use truepeak_core::music_folder_library::{
+    AppFolder,
+    CacheFolder,
+    MusicFolderLibrary,
 };
 
 /// The two folders the library works on.
@@ -148,7 +148,9 @@ impl MusicFolderLibraryWorker {
             .spawn(move || serve(identity, load, receiver, theirs));
         if let Err(error) = spawned {
             tracing::warn!(%error, "could not start the music folder's thread");
-            shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
+            shared
+                .events
+                .push(Event::Opened(Err(problem_of(&error, false, 0))));
             shared.events.end();
         }
         return MusicFolderLibraryWorker {
@@ -158,7 +160,10 @@ impl MusicFolderLibraryWorker {
     }
 
     /// Send one request unless the owner was closed.
-    fn send(&self, request: Request) {
+    fn send(
+        &self,
+        request: Request,
+    ) {
         if self.shared.events.is_closed() {
             return;
         }
@@ -169,7 +174,10 @@ impl MusicFolderLibraryWorker {
     }
 
     /// Send one request that writes.
-    fn send_write(&self, request: Request) {
+    fn send_write(
+        &self,
+        request: Request,
+    ) {
         if !self.shared.events.is_closed() {
             self.shared.write_sent.store(true, Ordering::SeqCst);
         }
@@ -191,12 +199,18 @@ impl MusicFolderLibraryWorker {
 
     /// Hold one measured level for the next flush.
     /// The cache actor and JNI both call this with what they have in hand.
-    pub(crate) fn record_measured(&self, measured: Measured) {
+    pub(crate) fn record_measured(
+        &self,
+        measured: Measured,
+    ) {
         self.send_write(Request::Record(measured));
     }
 
     /// Write the last track and position.
-    pub(crate) fn write_listening_state(&self, place: Place) {
+    pub(crate) fn write_listening_state(
+        &self,
+        place: Place,
+    ) {
         self.send_write(Request::Listen(place));
     }
 
@@ -241,7 +255,9 @@ fn serve(
     shared: Arc<Shared>,
 ) {
     // What:     A value whose only job is its `Drop`; it lives to the end of this function.
-    let _ends: EndsOnDrop = EndsOnDrop { shared: Arc::clone(&shared) };
+    let _ends: EndsOnDrop = EndsOnDrop {
+        shared: Arc::clone(&shared),
+    };
     if shared.abandoned() {
         return;
     }
@@ -249,10 +265,20 @@ fn serve(
     let located: Located = match load() {
         Ok(located) => located,
         Err(error) => {
-            shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
+            shared
+                .events
+                .push(Event::Opened(Err(problem_of(&error, false, 0))));
             return;
         }
     };
+    // The claim takes only a callable with no state parameter, and the closure carries `shared` into it.
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "claim takes a callable without a state parameter, so the closure must carry `shared`"
+        )
+    )]
     let held: Option<FolderClaim> = claim(&located.folder_key, || return shared.abandoned());
     if held.is_none() {
         return;
@@ -260,13 +286,18 @@ fn serve(
     // What:     `Instant::now()` reads a clock that only goes forward, like `performance.now()`.
     // Why:      A start waits for this read, so the log says how long it took.
     let began: std::time::Instant = std::time::Instant::now();
-    let opened = (located.folders)()
-        .and_then(|(cache, app)| return MusicFolderLibrary::open(cache, app, identity));
+    // `match` opens the library from the two folders, or keeps the folder error.
+    let opened = match (located.folders)() {
+        Ok((cache, app)) => MusicFolderLibrary::open(cache, app, identity),
+        Err(error) => Err(error),
+    };
     // `mut` lets the next step change the library.
     let mut library: MusicFolderLibrary = match opened {
         Ok((library, _)) => library,
         Err(error) => {
-            shared.events.push(Event::Opened(Err(problem_of(&error, false, 0))));
+            shared
+                .events
+                .push(Event::Opened(Err(problem_of(&error, false, 0))));
             return;
         }
     };

@@ -8,6 +8,7 @@ import { readFile, } from 'node:fs/promises';
 import { resolve, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { curlExistenceRetryFlags, } from '@monochromatic-dev/download-retry-core/ts';
 
 import {
   cratesIoIndexBase,
@@ -31,7 +32,12 @@ import {
   type Lookup,
   missingValue,
 } from './lookup.ts';
-import { spawnProgram, } from './run-program.ts';
+import { readBranchCommit, } from './release-refs.ts';
+import {
+  type ProgramCall,
+  type ProgramResult,
+  spawnProgram,
+} from './run-program.ts';
 
 /**
  Environment variable that names the event the run was started by.
@@ -231,6 +237,7 @@ async function indexListsVersion({
       '--silent',
       '--show-error',
       '--fail',
+      ...curlExistenceRetryFlags(),
       '--max-time',
       String(defaultCurlMaxTimeSeconds),
       '--user-agent',
@@ -325,6 +332,20 @@ export async function releaseTagExists({
 }
 
 /**
+ Run one program call and capture its output, as the reference lookups need it.
+
+ @param call - program, arguments and working directory
+
+ @returns the exit status and the captured text
+ */
+async function runCaptured(call: ProgramCall,): Promise<ProgramResult> {
+  return await spawnProgram({
+    ...call,
+    capture: true,
+  },);
+}
+
+/**
  Build the readers and index query for one repository root.
 
  @param root - repository root every path is read below
@@ -383,6 +404,33 @@ export function createDetectionEffects({
         crate,
         version,
       },);
+    },
+    releaseTagExists: async function releaseTagExistsOfRoot({ tag, }: { readonly tag: string; },): Promise<boolean> {
+      /**
+       Whether the tag exists, or why that cannot be told.
+       */
+      const exists = await releaseTagExists({
+        root,
+        repository: environment(repositoryVariable,),
+        tag,
+      },);
+      if (!exists.found)
+        throw new CrateReleaseError(exists.reason,);
+      return exists.value;
+    },
+    releaseBranchExists: async function releaseBranchExistsOfRoot({ branch, }: { readonly branch: string; },): Promise<boolean> {
+      /**
+       Where the branch is, when it exists.
+       */
+      const head = await readBranchCommit({
+        access: {
+          root,
+          repo: environment(repositoryVariable,),
+          run: runCaptured,
+        },
+        branch,
+      },);
+      return head.found;
     },
   };
 }

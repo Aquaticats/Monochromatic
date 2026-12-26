@@ -4,7 +4,8 @@
  `beam vm exec` exits with the guest command's own status, so the JSON on its
  standard output is read before the outer status, and the guest's exit code and
  both streams are kept. The CLI's own words are masked before they reach a
- message.
+ message. An output larger than Beam passes on is named with its command and
+ how to get it, keeping what arrived.
 
  @module
  */
@@ -32,21 +33,101 @@ export const EXEC_TIMEOUT_MS = 3_600_000;
 //region Answers
 
 /**
+ The words Beam's client prints when a gRPC message is larger than it accepts.
+ Copied from the real answer of `mvm --backend beam exec` running a command that
+ printed 100,000,000 bytes on 2026-12-25:
+ `Error: rpc error: code = ResourceExhausted desc = grpc: received message larger than max (100000007 vs. 16777216)`.
+ */
+const OUTPUT_TOO_LARGE_WORDS: readonly string[] = [
+  'resourceexhausted',
+  'received message larger than max',
+];
+
+/**
+ Whether Beam's client refused a command answer because it was larger than the
+ message it accepts.
+
+ @param text - both streams of the answer
+
+ @returns whether the answer carries that refusal
+
+ @example
+ ```ts
+ isBeamOutputTooLarge('Error: rpc error: code = ResourceExhausted desc = grpc: received message larger than max (100000007 vs. 16777216)'); // true
+ ```
+ */
+function isBeamOutputTooLarge(text: string,): boolean {
+  /**
+   Lower-cased answer text, read only here and never quoted.
+   */
+  const lower = text.toLowerCase();
+  return OUTPUT_TOO_LARGE_WORDS.every(function hasWord(word,) {
+    return lower.includes(word,);
+  },);
+}
+
+/**
+ The sentence an exec throws when Beam refused a command's output as too large,
+ naming the command, what happened, how to get the output, and what arrived.
+
+ @param answer - what the exec command answered
+
+ @param command - guest command line the caller asked for, when known
+
+ @returns the diagnostic
+
+ @example
+ ```ts
+ const message = beamOutputTooLargeMessage({ answer, command: 'cat big.log' });
+ ```
+ */
+function beamOutputTooLargeMessage({
+  answer,
+  command,
+}: {
+  readonly answer: BeamAnswer;
+  readonly command?: string;
+},): string {
+  /**
+   The guest command named in the sentence, quoted when there is one.
+   */
+  const named = ((command === undefined) || (command.trim() === ''))
+    ? 'the command'
+    : `the command \`${command}\``;
+  /**
+   What the answer did arrive with, masked and cut to its two ends when long.
+   */
+  const arrived = maskBeamText(`${answer.stderr}${answer.stdout}`.trim(),);
+  return `${named} at Beam printed output larger than Beam passes on, so its output and exit status were lost; write its output to a file in the guest and bring that back with \`mvm pull\` or \`--pull\` of \`mvm run-commit\`${
+    (arrived === '') ? '' : `; what arrived: ${arrived}`
+  }`;
+}
+
+/**
  Parses the JSON `beam vm exec --json` printed, or throws the CLI's own words
  masked.
 
  @param answer - what the exec command answered
 
+ @param command - guest command line the caller asked for, when known
+
  @returns the parsed JSON value
 
- @throws Error when the command timed out or printed no JSON
+ @throws Error when the command timed out, Beam refused its output as larger than
+ Beam passes on, or it printed no JSON
 
  @example
  ```ts
- const parsed = parsedExecJson({ answer });
+ const parsed = parsedExecJson({ answer, command: 'uname -a' });
  ```
  */
-function parsedExecJson(answer: BeamAnswer,): unknown {
+function parsedExecJson({
+  answer,
+  command,
+}: {
+  readonly answer: BeamAnswer;
+  readonly command?: string;
+},): unknown {
   if (answer.timedOut) {
     /**
      The command's own words, masked.
@@ -56,6 +137,11 @@ function parsedExecJson(answer: BeamAnswer,): unknown {
       `the beam command for vm exec did not finish before its deadline${(said === '') ? '' : `; it said: ${said}`}`,
     );
   }
+  if (isBeamOutputTooLarge(`${answer.stderr}${answer.stdout}`,))
+    throw new Error(beamOutputTooLargeMessage({
+      answer,
+      ...((command === undefined) ? {} : { command, }),
+    },),);
   try {
     return JSON.parse(answer.stdout,);
   }
@@ -84,21 +170,33 @@ function parsedExecJson(answer: BeamAnswer,): unknown {
 
  @param answer - what the exec command answered
 
+ @param command - guest command line the caller asked for, when known
+
  @returns the guest command's exit code and both streams
 
- @throws Error when the command timed out, printed no JSON, or printed JSON
- without the fields an exec result carries
+ @throws Error when the command timed out, Beam refused its output as larger than
+ Beam passes on, printed no JSON, or printed JSON without the fields an exec
+ result carries
 
  @example
  ```ts
- const result = execResultOf({ answer });
+ const result = execResultOf({ answer, command: 'uname -a' });
  ```
  */
-export function execResultOf(answer: BeamAnswer,): ExecResult {
+export function execResultOf({
+  answer,
+  command,
+}: {
+  readonly answer: BeamAnswer;
+  readonly command?: string;
+},): ExecResult {
   /**
    Parsed JSON value of the command's standard output.
    */
-  const parsed = parsedExecJson(answer,);
+  const parsed = parsedExecJson({
+    answer,
+    ...((command === undefined) ? {} : { command, }),
+  },);
   if (!isRecord(parsed,)) {
     throw new Error('the beam command for vm exec answered JSON that is not an object',);
   }

@@ -21,6 +21,7 @@ import {
   BACKENDS,
 } from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 /**
  The flag a command names its backend on, written as a person types it.
@@ -127,9 +128,11 @@ async function runMvm({ args, env, }: {
   exitCode: number;
 }> {
   try {
-    const result = await spawn(process.execPath, [BIN_PATH, ...args,], {
-      cwd: REPO_ROOT,
-      ...(env !== undefined ? { env, } : {}),
+    const result = await finishedInTime({
+      running: spawn(process.execPath, [BIN_PATH, ...args,], {
+        cwd: REPO_ROOT,
+        ...(env !== undefined ? { env, } : {}),
+      },),
     },);
     return {
       exitCode: 0,
@@ -253,6 +256,7 @@ await describe({
         expect(result.exitCode,).not.toBe(0,);
         expect(result.stderr,).toContain('virsh',);
         expect(result.stderr,).not.toContain('no backend named',);
+        expect(result.stderr,).not.toContain('could not sweep',);
       },
     },),
 
@@ -266,6 +270,7 @@ await describe({
         expect(result.exitCode,).not.toBe(0,);
         expect(result.stderr,).toContain('virsh',);
         expect(result.stderr,).not.toContain('no backend named',);
+        expect(result.stderr,).not.toContain('could not sweep',);
       },
     },),
 
@@ -285,6 +290,7 @@ await describe({
         },);
         expect(result.exitCode,).not.toBe(0,);
         expect(`${result.stdout}${result.stderr}`,).toContain('HCLOUD_TOKEN',);
+        expect(result.stderr,).not.toContain('could not sweep',);
       },
     },),
 

@@ -4,12 +4,12 @@
 //           so a row number sent in between counts in another list.
 
 use super::*;
-use std::path::PathBuf;
 use crate::row_activation::RowActivation;
 use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
 };
+use std::path::PathBuf;
 
 /// What:
 /// `opened` is a folder of `a.flac` and `c.flac`,
@@ -31,7 +31,8 @@ fn opened(tag: &str) -> Rig {
 fn take_one_more_in_front(rig: &mut Rig) {
     rig.put("b.flac", "tone.mp3");
     let change = Change::Paths(DirtyPaths::single(rig.root.join("b.flac"), true));
-    rig.controller.handle_command(Command::SourceChanged(change));
+    rig.controller
+        .handle_command(Command::SourceChanged(change));
     assert_eq!(rig.controller.queue.len(), 3);
 }
 
@@ -48,9 +49,18 @@ fn selected(rig: &Rig) -> Option<String> {
 /// `press` is the window's press on the row that showed `name`.
 /// Why:
 /// every test presses through the command the window sends.
-fn press(rig: &mut Rig, row: usize, name: &str, activation: RowActivation) {
+fn press(
+    rig: &mut Rig,
+    row: usize,
+    name: &str,
+    activation: RowActivation,
+) {
     let path: PathBuf = rig.root.join(name);
-    rig.controller.handle_command(Command::PressRow { row, path, activation });
+    rig.controller.handle_command(Command::PressRow {
+        row,
+        path,
+        activation,
+    });
 }
 
 #[test]
@@ -64,7 +74,10 @@ fn a_press_before_the_window_has_the_new_list_reaches_the_song_it_was_aimed_at()
 #[test]
 fn a_press_on_a_shown_list_does_not_reach_the_rows_of_a_walk_that_is_not_shown() {
     let mut rig = opened("older-list-walk");
-    let walked: Vec<PathBuf> = ["a.flac", "b.flac", "c.flac"].iter().map(|name| return rig.root.join(name)).collect();
+    let walked: Vec<PathBuf> = ["a.flac", "b.flac", "c.flac"]
+        .iter()
+        .map(|name| return rig.root.join(name))
+        .collect();
     rig.controller.note_walked_rows(0, walked);
     press(&mut rig, 1, "c.flac", RowActivation::SelectOnly);
     assert_eq!(selected(&rig).as_deref(), Some("c.flac"));
@@ -72,15 +85,23 @@ fn a_press_on_a_shown_list_does_not_reach_the_rows_of_a_walk_that_is_not_shown()
 
 #[test]
 fn a_folder_chosen_before_the_window_has_the_new_list_is_that_folder() {
-    let mut rig = Rig::new("older-list-scope", &[("A/x.flac", "tone.flac"), ("B/z.flac", "tone.wav")]);
+    let mut rig = Rig::new(
+        "older-list-scope",
+        &[("A/x.flac", "tone.flac"), ("B/z.flac", "tone.wav")],
+    );
     rig.open();
     rig.settle();
     rig.put("A/y.flac", "tone.mp3");
     let change = Change::Paths(DirtyPaths::single(rig.root.join("A/y.flac"), true));
-    rig.controller.handle_command(Command::SourceChanged(change));
+    rig.controller
+        .handle_command(Command::SourceChanged(change));
     // Row 1 of the window's list is B/z.flac, the one song of the folder B.
-    rig.controller.handle_command(Command::SelectPage("folder:B".to_owned()));
-    assert_eq!(rig.controller.queue.page_scope_anchor_path(), Some(&rig.root.join("B/z.flac")));
+    rig.controller
+        .handle_command(Command::SelectPage("folder:B".to_owned()));
+    assert_eq!(
+        rig.controller.queue.page_scope_anchor_path(),
+        Some(&rig.root.join("B/z.flac"))
+    );
 }
 
 #[test]
@@ -89,11 +110,16 @@ fn a_press_on_a_song_that_is_gone_starts_nothing() {
     press(&mut rig, 0, "a.flac", RowActivation::SelectOnly);
     std::fs::remove_file(rig.root.join("c.flac")).expect("removed");
     let change = Change::Paths(DirtyPaths::single(rig.root.join("c.flac"), true));
-    rig.controller.handle_command(Command::SourceChanged(change));
-    for activation in [RowActivation::SelectOnly, RowActivation::SelectAndPlay, RowActivation::TogglePlay] {
+    rig.controller
+        .handle_command(Command::SourceChanged(change));
+    for activation in [
+        RowActivation::SelectOnly,
+        RowActivation::SelectAndPlay,
+        RowActivation::TogglePlay,
+    ] {
         press(&mut rig, 1, "c.flac", activation);
         assert_eq!(selected(&rig).as_deref(), Some("a.flac"));
-        assert!(!rig.controller.playing, "nothing starts");
+        assert!(!rig.controller.audio.is_playing(), "nothing starts");
     }
 }
 
@@ -106,14 +132,14 @@ fn a_toggle_of_the_row_shown_as_selected_starts_that_song_when_the_engine_has_mo
     assert_eq!(selected(&rig).as_deref(), Some("c.flac"));
     press(&mut rig, 0, "a.flac", RowActivation::TogglePlay);
     assert_eq!(selected(&rig).as_deref(), Some("a.flac"));
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
 }
 
 #[test]
 fn a_toggle_of_the_selected_song_pauses_it() {
     let mut rig = opened("older-list-pause");
     press(&mut rig, 0, "a.flac", RowActivation::SelectAndPlay);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     press(&mut rig, 0, "a.flac", RowActivation::TogglePlay);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
 }

@@ -1,0 +1,40 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/computer-load-core",
+  "description": "Reads how busy this computer is: processor, memory, disk space and the busy share of disks, against the LXO line.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.12",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/computer-load/core"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "files": [
+    "dist/final",
+    "src",
+    "README.md",
+    "LICENSES"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/logger-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/computer-load/core",
+  "module": "dist/final/node/index.mjs"
+}

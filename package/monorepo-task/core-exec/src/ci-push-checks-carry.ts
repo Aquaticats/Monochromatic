@@ -1,8 +1,9 @@
 /**
- The carry token one check's quick-job record step writes into a run on `main`.
+ The carry token one check's plan-job record step writes into a run on `main`.
 
  The token lets the next push start a passing check from its last observed pass after the run that observed it leaves the
- run-list window, and it is what makes a failed, cancelled or cut-off run unable to invent a pass.
+ run-list window, and it is what makes a failed, cancelled or cut-off run unable to invent a pass. A check that runs at
+ night is carried the same way by the daily runs, which are the only ones that read its record.
 
  @module
  */
@@ -21,7 +22,7 @@ import type {
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
- What the quick job's carry record step writes for one check on a push to main.
+ What the plan job's carry record step writes for one check on a push to main.
 
  A check the push did not need is carried as a pass at this head, because nothing it reads changed since its last pass.
  A check that runs, or one another system defers, carries the last pass already observed with the moment of the run that
@@ -38,7 +39,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @param headCommit - the commit this run validates
 
- @returns the state tokens of the quick job's carry record step, or an empty string when it writes none
+ @returns the state tokens of the plan job's carry record step, or an empty string when it writes none
 
  @example
  ```ts
@@ -58,7 +59,11 @@ export function carryTokenOf({
   readonly record: RecordState;
   readonly headCommit: string;
 },): string {
-  if ((kind !== 'push-main') || decision.fail) return '';
+  /**
+   Whether this run is one that writes this check's carried pass.
+   */
+  const carries = check.nightly === true ? kind === 'schedule' : kind === 'push-main';
+  if ((!carries) || decision.fail) return '';
   if (record.kind !== 'found') return '';
   /**
    The state tokens the carry record step's name spells after its marker.

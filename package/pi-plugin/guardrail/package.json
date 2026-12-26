@@ -4,7 +4,7 @@
   "description": "Tool-call guardrails for pi: block misleading bun test invocations, mutating Git through an absolute real-Git path, and config-driven edits or writes to protected paths",
   "type": "module",
   "private": true,
-  "version": "0.0.102",
+  "version": "0.0.123",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -15,10 +15,13 @@
       "types": "./dist/final/node/index.d.mts",
       "default": "./dist/final/node/index.mjs"
     },
-    "./ts": "./src/index.ts"
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
   },
   "pi": {
-    "extensions": ["./dist/final/node/index.mjs"]
+    "extensions": [
+      "./dist/final/node/index.mjs"
+    ]
   },
   "files": [
     "dist/final",
@@ -39,8 +42,10 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-shell-command-analyzer": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/shell-argument-core": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
-    "ignore": "catalog:"
+    "ignore": "catalog:",
+    "@monochromatic-dev/computer-load-core": "workspace:*"
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "catalog:",

@@ -9,17 +9,6 @@
 //! the grouping and the destructive row come from the Rust model;
 //! the window only draws them.
 
-/// Imports each system's word for the trash.
-use music_player::system_trash_name::{
-    System,
-    THIS_SYSTEM,
-    trash_name,
-};
-/// Imports the cut in the middle of a long file name that a message shows.
-use music_player::shortened_in_the_middle::{
-    SHOWN_NAME_MOST_CLUSTERS,
-    shortened_in_the_middle,
-};
 /// Imports the keyboard platform and the shortcut action that a menu row can name.
 use music_player::keymap::{
     KeyboardPlatform,
@@ -27,13 +16,23 @@ use music_player::keymap::{
 };
 /// Imports the shortcut text that a row shows.
 use music_player::keymap_bindings::shortcut_text;
+/// Imports the cut in the middle of a long file name that a message shows.
+use music_player::shortened_in_the_middle::{
+    SHOWN_NAME_MOST_CLUSTERS,
+    shortened_in_the_middle,
+};
+/// Imports each system's word for the trash.
+use music_player::system_trash_name::{
+    System,
+    THIS_SYSTEM,
+    trash_name,
+};
 /// Imports the track menu actions,
 /// their labels and the list and dividers of a menu.
 use music_player::track_menu::{
     TrackMenuAction,
     access_label,
     label,
-    track_menu_actions_for,
     track_menu_divider_flags,
 };
 
@@ -132,11 +131,34 @@ pub fn shortcut_action_of(action: TrackMenuAction) -> Option<ShortcutAction> {
 /// ```ts
 /// const menuItems = (size: string | null, platform: KeyboardPlatform): MenuItemView[] => { ... };
 /// ```
+#[cfg(test)]
 pub fn menu_items(
     size_text: Option<&str>,
     platform: KeyboardPlatform,
 ) -> Vec<MenuItemView> {
-    let actions = track_menu_actions_for();
+    return menu_items_for_actions(
+        size_text,
+        platform,
+        music_player::track_menu::track_menu_actions_for(),
+    );
+}
+
+/// What:
+/// `menu_items_for_actions` builds the rows for the menu actions `actions`.
+/// Why:
+/// a lent song has its own shorter action list,
+/// and the window draws whichever list is offered for the track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const menuItemsForActions = (size: string | null, platform: KeyboardPlatform,
+///   actions: TrackMenuAction[]) => { ... };
+/// ```
+pub fn menu_items_for_actions(
+    size_text: Option<&str>,
+    platform: KeyboardPlatform,
+    actions: &[TrackMenuAction],
+) -> Vec<MenuItemView> {
     let dividers = track_menu_divider_flags(actions);
     let mut items: Vec<MenuItemView> = Vec::with_capacity(actions.len());
     for (action, divider) in actions.iter().zip(dividers) {

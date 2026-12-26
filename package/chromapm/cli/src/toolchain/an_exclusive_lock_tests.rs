@@ -58,16 +58,25 @@ fn a_lock_held_by_another_run_is_refused_after_the_wait_and_the_refusal_names_th
     let rig = Rig::new();
     let holder: AnExclusiveLock = take_the_links_and_launchers(&rig.scope, "a control")
         .expect("the control takes the lock the way another run does");
+    // A second clock sleeps through the same wait beside this one:
+    // a computer that stands still for some seconds makes both late,
+    // and only a wait that goes on past the bound makes this one later than that one.
+    let clock_beside_it: std::thread::JoinHandle<Duration> = std::thread::spawn(|| {
+        let begun: Instant = Instant::now();
+        std::thread::sleep(THE_WAIT_FOR_THE_LOCK);
+        return begun.elapsed();
+    });
     let started: Instant = Instant::now();
     let refusal = take_the_links_and_launchers(&rig.scope, "a second run");
     let waited: Duration = started.elapsed();
+    let slept_beside_it: Duration = clock_beside_it.join().expect("the clock beside it ends");
     assert!(
         waited >= THE_WAIT_FOR_THE_LOCK,
         "the wait is the shipped ten seconds, and this one was {waited:?}"
     );
     assert!(
-        waited < THE_WAIT_FOR_THE_LOCK + Duration::from_secs(5),
-        "the wait ends at the bound, and this one was {waited:?}"
+        waited < slept_beside_it + Duration::from_secs(5),
+        "the wait ends at the bound, and this one was {waited:?} while a sleep of the same length took {slept_beside_it:?}"
     );
     let Err(error) = refusal else {
         panic!("a lock another run holds is never taken");

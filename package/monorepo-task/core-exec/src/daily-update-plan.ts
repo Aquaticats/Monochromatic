@@ -4,10 +4,11 @@
  Rationale: `doc/planning/toolchain-always-latest.md` ("The daily update") explains why the order is what it is and why
  each group lands or fails as a unit.
 
- The one thing this module reads from outside itself is the clock: {@link dailyUpdateGroups} is built once per run, and
- the two pnpm metadata-mirror commands carry the instant it was built, and that instant one second later, as their fixed
- reference times. A fixed reference time is part of pnpm's verification-cache key and no verdict written before it holds
- one, so those two commands run the lockfile gate instead of answering from a record (see the commands' own comments).
+ This module reads nothing from outside itself, the clock included. The two pnpm metadata-mirror commands ask for the
+ instant their step starts, and for the one a second before it, as their fixed reference times
+ ({@link atStepStart} in `daily-update-plan-shapes.ts`). A fixed reference time is part of pnpm's verification-cache key
+ and no verdict written before it holds one, so those two commands run the lockfile gate instead of answering from a
+ record (see the commands' own comments).
 
  @module
  */
@@ -19,6 +20,7 @@ import {
   DEPENDENCY_FILES,
   DEPENDENCY_HOLDS_FILE,
   GLOBAL_PLAN_FILE_NAME,
+  GRADLE_CHECKSUM_FILES,
   MIRROR_WRITE_REFERENCE_OFFSET_MS,
   NO_FILES,
   PLAYWRIGHT_DOCKERFILE,
@@ -31,8 +33,10 @@ import {
 } from './daily-update-plan-paths.ts';
 
 import {
+  GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
+  RENTED_CHECKSUM_WRITE_TIMEOUT_MS,
   launcherExec,
   pantsTask,
   type PathSelector,
@@ -41,7 +45,9 @@ import {
 } from './daily-update-plan-shapes.ts';
 
 export {
+  atStepStart,
   ENVIRONMENT_LAUNCHER_SCRIPT,
+  GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
@@ -95,22 +101,6 @@ export function dailyUpdateGroups({
    Absolute path of the machine-global plan, beside its lock.
    */
   const globalPlanPath = `${dirname(globalLockPath,)}/${GLOBAL_PLAN_FILE_NAME}`;
-  /**
-   The instant this plan was built, which fixes what the step's two metadata-mirror commands evaluate time-dependent
-   policy as of. A fixed reference time is part of the verdict pnpm writes into `<cache>/lockfile-verified.jsonl`, and no
-   record any earlier command wrote holds one, so both of those commands run the lockfile gate instead of answering from
-   a verdict.
-   */
-  const planInstant = new Date();
-  /**
-   The instant the online writer evaluates time-dependent policy as of: the plan's, one second later.
-   */
-  const mirrorWriteReferenceTime = new Date(planInstant.getTime() + MIRROR_WRITE_REFERENCE_OFFSET_MS).toISOString();
-  /**
-   The instant the offline proof evaluates time-dependent policy as of: the plan's own, so the writer's record cannot
-   answer for it.
-   */
-  const mirrorProofReferenceTime = planInstant.toISOString();
   return [
     {
       name: 'repository toolchain',
@@ -199,6 +189,31 @@ export function dailyUpdateGroups({
           ],
           soft: false,
           touches: NO_FILES,
+        },
+      ],
+    },
+    // A group of its own, so that a repository that refuses a library, or content that changed under a version, holds
+    // back nothing else. Writing a file builds its project, so it happens on a rented machine and the file is brought
+    // back. The step rents nothing when each build's declarations are those its file was written from; the owner asked
+    // the daily update to write the files by itself
+    // (`doc/decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md`).
+    {
+      name: 'Gradle library checksums',
+      commitSubject: 'chore(*): daily update of the Gradle library checksum files',
+      owns: GRADLE_CHECKSUM_FILES,
+      externalFiles: [],
+      steps: [
+        {
+          name: 'write the checksum file of each Gradle build whose library declarations changed',
+          commands: [launcherExec({
+            words: [
+              'node',
+              GRADLE_CHECKSUMS_STEP_PROGRAM,
+            ],
+            timeoutMs: RENTED_CHECKSUM_WRITE_TIMEOUT_MS,
+          },),],
+          soft: false,
+          touches: GRADLE_CHECKSUM_FILES,
         },
       ],
     },
@@ -345,16 +360,20 @@ export function dailyUpdateGroups({
             // verification a cache entry of its own, since no record written before it holds one, so the gate runs and
             // fetches instead of answering from the verdict those two installs recorded
             // (pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier.rs:438-497).
-            launcherExec({
-              words: [
-                'pnpm',
-                'install',
-                '--lockfile-only',
-                '--config.optimisticRepeatInstall=false',
-                `--config.referenceTime=${mirrorWriteReferenceTime}`,
-              ],
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
+            // The time is the start of this step: the steps before it resolved the lock, so what was old enough for the
+            // release age then is old enough now.
+            {
+              ...launcherExec({
+                words: [
+                  'pnpm',
+                  'install',
+                  '--lockfile-only',
+                  '--config.optimisticRepeatInstall=false',
+                ],
+                timeoutMs: INSTALL_TIMEOUT_MS,
+              },),
+              referenceTimeFromStepStartMs: 0,
+            },
             // `playwright.Dockerfile`'s `FROM` line names the Playwright version `pnpm-lock.yaml` resolves and the digest
             // the registry answers for that release's tag. The owner chose that the daily update rewrites it in the same
             // commit as the dependency lock move
@@ -369,25 +388,27 @@ export function dailyUpdateGroups({
             },),
             // The proof, and the group's last word: the command a merge owner runs in a tree whose lock is current and
             // which has no `node_modules`, so what the group lands is a state that command passes in. Its reference time
-            // is the plan's own, one second before the writer's, because the verdict cache answers a run with a record
+            // is one second before the writer's, because the verdict cache answers a run with a record
             // checked no later than the reader's (pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier/
             // policy_snapshot.rs:140-171) and a proof answered from a record is evidence of nothing
             // (doc/troubleshooting/pnpm-offline-lockfile-regeneration-tarball-url-mismatch.md, "What does not work").
             // `--reporter=ndjson` is what puts the gate's own answer in the journal: the default reporter prints the same
             // "passes supply-chain policies" line for a run that verified and for one that answered from a record, while
             // ndjson prints `"status":"done"` with the entry count or `"status":"cached"` with the record's instant.
-            launcherExec({
-              words: [
-                'pnpm',
-                'install',
-                '--lockfile-only',
-                '--offline',
-                '--config.optimisticRepeatInstall=false',
-                `--config.referenceTime=${mirrorProofReferenceTime}`,
-                '--reporter=ndjson',
-              ],
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
+            {
+              ...launcherExec({
+                words: [
+                  'pnpm',
+                  'install',
+                  '--lockfile-only',
+                  '--offline',
+                  '--config.optimisticRepeatInstall=false',
+                  '--reporter=ndjson',
+                ],
+                timeoutMs: INSTALL_TIMEOUT_MS,
+              },),
+              referenceTimeFromStepStartMs: -MIRROR_WRITE_REFERENCE_OFFSET_MS,
+            },
           ],
           soft: false,
           touches: PNPM_FILES_AND_PLAYWRIGHT_IMAGE,

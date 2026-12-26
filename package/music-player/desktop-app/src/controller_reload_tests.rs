@@ -1,6 +1,6 @@
 // What:     Controller tests for a selected file that is replaced on disk (D113), pulled in by `controller_reload.rs`.
 //           They use a real WAV decoder and a hand-made ring buffer whose consumer plays the part of the output callback.
-// Why:      A replaced playing file must keep its place, state, page and volume while its audio, peak and gain follow the new
+// Why:      A replaced playing file must keep its place, state and page while its audio, peak and gain follow the new
 //           file; a paused one keeps its place when the new file has it; a replacement that does not open yet changes
 //           nothing and shows nothing.
 
@@ -142,13 +142,13 @@ impl Rig {
             .queue
             .set_tracks(vec![directory.join("t1.wav"), directory.join("t2.wav")]);
         controller.queue.play_index(0);
-        controller.playing = playing;
+        controller.audio.set_playing(playing);
         assert!(
             controller.load_current(),
             "the first test track should load"
         );
         let (producer, consumer) = HeapRb::<f32>::new(RATE as usize).split();
-        controller.producer = Some(producer);
+        controller.audio.set_producer(Some(producer));
         return Rig {
             controller,
             consumer,
@@ -312,7 +312,7 @@ fn a_playing_file_that_is_replaced_goes_on_at_the_same_place_with_the_new_audio_
     rig.replace(5, 220.3, 20_000.0);
     rig.controller.reload_current_when_its_file_changed();
     rig.flush();
-    assert!(rig.controller.playing, "it keeps playing");
+    assert!(rig.controller.audio.is_playing(), "it keeps playing");
     assert!(
         (rig.controller.audible_secs() - 1.0).abs() < 1e-6,
         "at the same place"
@@ -343,12 +343,12 @@ fn a_playing_file_that_is_replaced_goes_on_at_the_same_place_with_the_new_audio_
     // The degraded test cache never held the new file's gain, so settle the late movement on its target before
     // comparing the played samples as the old fixed-gain test did.
     rig.controller
-        .gain_change
-        .start_track(RATE, 1, rig.controller.gain_change.target_gain());
+        .audio
+        .start_track(RATE, 1, rig.controller.audio.target_gain());
     pump_all(&mut rig.controller);
     let played = consume(&mut rig.consumer, 2_000);
     let reference = decode_all(&rig.directory.join("t1.wav"));
-    let gain = rig.controller.gain_change.current_gain();
+    let gain = rig.controller.audio.current_gain();
     // The decoder's seek lands on a packet boundary (the same granularity as the seek bar), so the audio is found in
     // the new file within one packet of the place, and it matches that file sample for sample.
     let error_at = |start: usize| -> f32 {
@@ -381,7 +381,7 @@ fn a_playing_file_replaced_by_a_shorter_one_ends_where_the_new_file_ends_and_the
         (rig.controller.audible_secs() - 1.0).abs() < 1e-6,
         "clamped to the new length"
     );
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     assert!(rig.updates().contains(&Seen::Duration(1.0)));
     let mut guard = 0;
     while rig.controller.queue.current_index() != Some(1) {
@@ -405,7 +405,7 @@ fn a_paused_selected_file_that_is_replaced_keeps_its_place_when_the_new_file_has
     rig.replace(5, 220.3, 20_000.0);
     rig.controller.reload_current_when_its_file_changed();
     rig.flush();
-    assert!(!rig.controller.playing, "it stays paused");
+    assert!(!rig.controller.audio.is_playing(), "it stays paused");
     assert!((rig.controller.audible_secs() - 1.5).abs() < 1e-6);
     assert!(rig.updates().contains(&Seen::Duration(5.0)));
 }
@@ -418,7 +418,7 @@ fn a_paused_selected_file_that_is_replaced_by_one_without_that_place_starts_agai
     rig.replace(1, 330.0, 8_000.0);
     rig.controller.reload_current_when_its_file_changed();
     rig.flush();
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     assert!(
         rig.controller.audible_secs().abs() < 1e-6,
         "the place is not in the new file"
@@ -450,7 +450,7 @@ fn a_replacement_that_does_not_open_yet_changes_nothing_and_is_tried_again_when_
         Some(key_before),
         "the old decoder stays"
     );
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     assert_eq!(
         rig.updates()[before..],
         [] as [Seen; 0],
@@ -486,7 +486,7 @@ fn the_peak_and_the_gain_follow_the_new_file() {
         waited += 1;
         assert!(waited < 500, "the first file's peak should arrive");
     }
-    let quiet_gain = rig.controller.gain_change.target_gain();
+    let quiet_gain = rig.controller.audio.target_gain();
     let peaks_before = rig
         .updates()
         .iter()
@@ -509,10 +509,10 @@ fn the_peak_and_the_gain_follow_the_new_file() {
         assert!(waited_for_new < 500, "the new file's peak should arrive");
     }
     assert!(
-        rig.controller.gain_change.target_gain() < quiet_gain,
+        rig.controller.audio.target_gain() < quiet_gain,
         "the louder file gets a lower gain: {} then {}",
         quiet_gain,
-        rig.controller.gain_change.target_gain()
+        rig.controller.audio.target_gain()
     );
 }
 
@@ -520,7 +520,7 @@ fn the_peak_and_the_gain_follow_the_new_file() {
 fn a_file_replaced_while_the_next_track_is_staged_plays_on_from_its_place_and_stages_it_again() {
     let mut rig = Rig::new("staged", true);
     let mut guard = 0;
-    while rig.controller.staged.is_none() {
+    while !rig.controller.audio.has_staged() {
         pump_all(&mut rig.controller);
         consume(&mut rig.consumer, 1_000);
         guard += 1;
@@ -538,11 +538,14 @@ fn a_file_replaced_while_the_next_track_is_staged_plays_on_from_its_place_and_st
     rig.controller.reload_current_when_its_file_changed();
     rig.flush();
     assert!(
-        rig.controller.staged.is_none(),
+        !rig.controller.audio.has_staged(),
         "the early-opened next track is dropped"
     );
     assert_eq!(
-        rig.controller.spec.map(|spec| return spec.duration_secs),
+        rig.controller
+            .audio
+            .spec()
+            .map(|spec| return spec.duration_secs),
         Some(6.0),
         "the format of the new file, not the old file's, is the audible one"
     );
@@ -584,7 +587,8 @@ fn play_to_fails_instead_of_hanging_when_the_pump_stops_producing() {
     let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         rig.play_to(10.0);
     }));
-    let panic = failed.expect_err("play_to must fail when the track ends before the wanted position");
+    let panic =
+        failed.expect_err("play_to must fail when the track ends before the wanted position");
     let message = panic
         .downcast_ref::<String>()
         .map(String::as_str)
@@ -602,13 +606,24 @@ fn play_to_fails_instead_of_hanging_when_the_pump_stops_producing() {
 fn a_rescan_that_changes_the_list_loads_the_replaced_chosen_file_again() {
     let mut rig = Rig::new("rescan-list-and-file", true);
     rig.controller.source_root = Some(rig.directory.clone());
-    rig.controller.queue.set_display_root(Some(rig.directory.clone()));
+    rig.controller
+        .queue
+        .set_display_root(Some(rig.directory.clone()));
     rig.play_to(1.0);
     rig.replace(5, 220.3, 20_000.0);
     write_wav(&rig.directory.join("t3.wav"), 1, 330.1, 8_000.0);
-    rig.controller.handle_command(crate::command::Command::Rescan);
+    rig.controller
+        .handle_command(crate::command::Command::Rescan);
     assert_eq!(rig.controller.queue.len(), 3, "the added track is listed");
-    assert_eq!(rig.controller.queue.current_index(), Some(0), "the chosen track stays chosen");
-    assert!(rig.controller.playing);
-    assert!(rig.updates().contains(&Seen::Duration(5.0)), "the new file is loaded: {:?}", rig.updates());
+    assert_eq!(
+        rig.controller.queue.current_index(),
+        Some(0),
+        "the chosen track stays chosen"
+    );
+    assert!(rig.controller.audio.is_playing());
+    assert!(
+        rig.updates().contains(&Seen::Duration(5.0)),
+        "the new file is loaded: {:?}",
+        rig.updates()
+    );
 }

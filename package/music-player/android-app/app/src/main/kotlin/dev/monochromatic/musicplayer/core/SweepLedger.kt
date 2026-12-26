@@ -98,21 +98,17 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
      * @param signatureOf file signature of a URI as the latest scan read it, 0 when unknown
      * @param retryFailed whether failures are tried again now (the app started); they are also tried again whenever
      * there is new or changed work
-     * @param exactSignatureOf signature of a URI over its time to the millisecond, 0 when it has none of its own; a
-     * track that an earlier version recorded under it is not looked at again
      * @return the tracks to analyze; empty when there is nothing to do
      */
     fun plan(
         uris: List<String>,
         signatureOf: (String) -> Long,
         retryFailed: Boolean,
-        exactSignatureOf: (String) -> Long = { 0L },
         unreached: (String) -> Boolean = { false },
     ): SweepPlan = planByPlace(
         uris = uris,
         signatureAt = { at -> signatureOf(uris[at]) },
         retryFailed = retryFailed,
-        exactSignatureAt = { at -> exactSignatureOf(uris[at]) },
         unreached = unreached,
     )
 
@@ -124,30 +120,27 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         uris: List<String>,
         signatureAt: (Int) -> Long,
         retryFailed: Boolean,
-        exactSignatureAt: (Int) -> Long = { 0L },
         unreached: (String) -> Boolean = { false },
         passedBy: (String) -> Boolean = { false },
+        passedAt: ((Int) -> Boolean)? = null,
     ): SweepPlan {
         /** Tracks the analysis never saw, or saw with another signature. */
         val fresh = Places()
         /** Tracks that failed before with the same signature. */
         val earlierFailures = Places()
-        for (at in uris.indices.asSequence().filterNot { place -> passedBy(uris[place]) }) {
-            /** The track. */
-            val uri: String = uris[at]
-            /** Key of this track with its current signature. */
-            val key: Long = keyOf(uri, signatureAt(at))
-            /** Signature an earlier version would have recorded, or 0 when it is the same or unknown. */
-            val exact: Long = exactSignatureAt(at)
-            /** Key an earlier version recorded this track under, or [key] when there is no other. */
-            val earlierKey: Long = if (exact == 0L) key else keyOf(uri, exact)
-            if (swept.binarySearch(key) >= 0 || swept.binarySearch(earlierKey) >= 0) {
-                continue
-            }
-            if (failed.binarySearch(key) >= 0 || failed.binarySearch(earlierKey) >= 0) {
-                earlierFailures.add(at)
-            } else {
-                fresh.add(at)
+        for (at in uris.indices) {
+            if (!(passedAt?.invoke(at) ?: passedBy(uris[at]))) {
+                /** The track. */
+                val uri: String = uris[at]
+                /** Key of this track with its current signature. */
+                val key: Long = keyOf(uri, signatureAt(at))
+                if (swept.binarySearch(key) < 0) {
+                    if (failed.binarySearch(key) >= 0) {
+                        earlierFailures.add(at)
+                    } else {
+                        fresh.add(at)
+                    }
+                }
             }
         }
         /** Whether the failures are tried again in this sweep. */

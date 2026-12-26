@@ -185,7 +185,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTab
 /// saved track,
 /// and visible rows to the actor without waiting for a reply.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSetStartableTracks<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSetStartableTracks<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -282,7 +284,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSet
 
 /// Send a new automatic or whole-MB memory limit to the actor without waiting for a reply.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSetMemoryLimit<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSetMemoryLimit<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,

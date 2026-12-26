@@ -1,6 +1,8 @@
 /**
  A manual run that names packages: each named check that decides package by package looks at the named packages it can check
- and at no other, and the run records nothing. It is how a mend is proven without checking every package.
+ and at no other, and a named check that cannot be narrowed to packages runs whole. It is how a mend is proven without
+ checking every package, and how a product release has its suites run at a commit
+ (`product-release-proof-start.ts`).
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
 
@@ -10,9 +12,23 @@
 import { BROWSER_TESTS_CHECK_ID, } from './ci-push-checks-browser-tests-check.ts';
 import { allClosurePackages, } from './ci-push-checks-closure-package-selection.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
+import {
+  CONTAINER_TESTS_CHECK_ID,
+  nameableContainerTestsOf,
+} from './ci-push-checks-container-tests-check.ts';
+import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
+import {
+  FUZZ_CHECK_ID,
+  nameableFuzzTasksOf,
+} from './ci-push-checks-fuzz-check.ts';
+import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { PACKAGE_TESTS_CHECK_ID, } from './ci-push-checks-package-tests-check.ts';
+import {
+  RUST_LINT_CHECK_ID,
+  rustLintCratesOf,
+} from './ci-push-checks-rust-lint-check.ts';
 import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
@@ -33,6 +49,10 @@ import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 
  @param testedCrateFolders - the folders the Rust tests check can test
 
+ @param containerTasks - what the container tests check can run
+
+ @param fuzzTasks - what the fuzz check can run
+
  @returns the folders a manual run may name for each of those checks
 
  @example
@@ -46,7 +66,11 @@ export function nameablePackagesOf({
   cargoFolders,
   lintedFolders,
   testedCrateFolders = [],
+  containerTasks = { tested: new Map(), },
+  fuzzTasks = { tested: new Map(), },
 }: {
+  readonly containerTasks?: TestableContainerTasks;
+  readonly fuzzTasks?: TestableFuzzTasks;
   readonly testedCrateFolders?: Iterable<string>;
   readonly testedFolders: Iterable<string>;
   readonly browserFolders: Iterable<string>;
@@ -74,6 +98,18 @@ export function nameablePackagesOf({
       RUST_TESTS_CHECK_ID,
       new Set(testedCrateFolders,),
     ],
+    [
+      CONTAINER_TESTS_CHECK_ID,
+      nameableContainerTestsOf(containerTasks,),
+    ],
+    [
+      FUZZ_CHECK_ID,
+      nameableFuzzTasksOf(fuzzTasks,),
+    ],
+    [
+      RUST_LINT_CHECK_ID,
+      new Set(rustLintCratesOf({ cargoFolders, },),),
+    ],
   ],);
 }
 
@@ -91,8 +127,8 @@ export function nameablePackagesOf({
 
  @param nameable - the folders each package-by-package check can check
 
- @throws {@link SelectionError} when no check is named, a named check does not look at packages one by one, or no named
-   check can check a named folder
+ @throws {@link SelectionError} when no check is named, none of the named checks looks at packages one by one, or no
+   named check can check a named folder
 
  @example
  ```ts
@@ -116,10 +152,10 @@ export function requireNameablePackages({
   if (namedChecks.length === 0) {
     throw new SelectionError(`the manual run names packages and no check; name the checks that should look at them in the checks input, from: ${byPackage}`,);
   }
-  for (const id of namedChecks) {
-    if (!nameable.has(id,)) {
-      throw new SelectionError(`the manual run names packages, and the check ${id} does not look at packages one by one; name only checks from: ${byPackage}`,);
-    }
+  if (!namedChecks.some(function looksByPackage(id: string,): boolean {
+    return nameable.has(id,);
+  },)) {
+    throw new SelectionError(`the manual run names packages, and none of the checks it names (${namedChecks.join(', ',)}) looks at packages one by one; name at least one from: ${byPackage}`,);
   }
   /**
    The named folders that no named check can check.
@@ -132,7 +168,7 @@ export function requireNameablePackages({
     },);
   },);
   if (unknown.length > 0) {
-    throw new SelectionError(`the manual run names folders that none of the named checks can check: ${unknown.join(' ',)}. Name a package folder, as package/<category>/<name>, that declares a test or type check task for ${PACKAGE_TESTS_CHECK_ID}, holds a browser test file for ${BROWSER_TESTS_CHECK_ID}, a lint.oxlint task for ${OXLINT_PACKAGES_CHECK_ID}, a Cargo.toml for ${CLOSURE_RUST_CHECK_ID} or a test target for ${RUST_TESTS_CHECK_ID}`,);
+    throw new SelectionError(`the manual run names folders that none of the named checks can check: ${unknown.join(' ',)}. Name a package folder, as package/<category>/<name>, that declares a test or type check task for ${PACKAGE_TESTS_CHECK_ID}, holds a browser test file for ${BROWSER_TESTS_CHECK_ID}, a lint.oxlint task for ${OXLINT_PACKAGES_CHECK_ID}, a Cargo.toml for ${CLOSURE_RUST_CHECK_ID} or ${RUST_LINT_CHECK_ID}, a test target for ${RUST_TESTS_CHECK_ID}, a container test task for ${CONTAINER_TESTS_CHECK_ID} or a fuzz task for ${FUZZ_CHECK_ID}, which may be named by its address too`,);
   }
 }
 

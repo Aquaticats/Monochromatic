@@ -11,6 +11,28 @@
 //! await pushTheWorktreeSnapshot({ chosen, root });
 //! ```
 
+/// Import one row of a snapshot table.
+/// What:
+///  `CrateSnapshotEntries` is a crate folder with the entry names copied from it.
+/// Why:
+///  A test replaying a recorded run hands a list of these in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CrateSnapshotEntries } from './fuzz-options-snapshot';
+/// ```
+use crate::fuzz_options_snapshot::CrateSnapshotEntries;
+/// Import the builder of pairs for a table.
+/// What:
+///  `snapshot_entries_of` turns rows into source and destination pairs.
+/// Why:
+///  A handed table goes through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { snapshotEntriesOf } from './fuzz-options-snapshot';
+/// ```
+use crate::fuzz_options_snapshot::snapshot_entries_of;
 /// Import the backend-words builder that turns a guest backend into the words the snapshot push takes.
 use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
 /// Import the guest backend record whose kind and words the hooks read.
@@ -48,8 +70,31 @@ use crate::remote_prepare_release_types::{
     DownloadedRelease,
     RentedMachinePins,
 };
+/// Import what a handed table is pushed with.
+/// What:
+///  `rented_snapshot_entries_after` adds the root files and the sidecar to wrapper entries.
+/// Why:
+///  A handed table needs the same additions as the manifests' crates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rentedSnapshotEntriesAfter } from './remote-prepare-snapshot-entries';
+/// ```
+use crate::remote_prepare_snapshot_entries::rented_snapshot_entries_after;
 /// Import the snapshot push error type this module maps onto the rented machine failure.
 use crate::remote_prepare_snapshot_host::SnapshotPushError;
+/// Import what a handed table is pushed with.
+/// What:
+///  `push_the_snapshot_entries_with` lists,
+///  packs and pushes exactly the entries it is handed.
+/// Why:
+///  The handed table's entries are pushed with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushTheSnapshotEntries } from './remote-prepare-worktree-snapshot';
+/// ```
+use crate::remote_prepare_worktree_snapshot::push_the_snapshot_entries_with;
 /// Import the snapshot push step that runs over the host-command seam.
 use crate::remote_prepare_worktree_snapshot::push_the_worktree_snapshot_with;
 /// Import the borrowed path type the snapshot root is handed to the push as.
@@ -64,6 +109,9 @@ pub struct ProductionRemoteMachineHooks {
     /// The fixture lockfile path the hooks read when a call names no lock path;
     /// absent means the repository's own lockfile.
     lock_path: Option<String>,
+    /// The wrapper's crates and entries a replayed record holds;
+    /// absent means they are read from the manifests of the worktree pushed.
+    handed_table: Option<&'static [CrateSnapshotEntries]>,
 }
 
 /// Builds the production hooks with the repository's lockfile or with one fixture lockfile path.
@@ -78,7 +126,18 @@ impl ProductionRemoteMachineHooks {
         return Self {
             prepared_guests: PreparedGuests::new(),
             lock_path,
+            handed_table: None,
         };
+    }
+
+    /// Push the snapshot of a table handed in,
+    /// for a test that replays a recorded run.
+    pub fn handing_in(
+        mut self,
+        table: &'static [CrateSnapshotEntries],
+    ) -> Self {
+        self.handed_table = Some(table);
+        return self;
     }
 }
 
@@ -133,12 +192,20 @@ fn prepare_pins_of(pins: &crate::remote_machine_pins::RentedMachinePins) -> Rent
 /// ```ts
 /// function validateWorktreeEntries(root: string): void { snapshotEntryNames(root, entries); }
 /// ```
-fn validate_worktree_entries(root: &str) -> Result<(), RemoteMachineFailure> {
+fn validate_worktree_entries(
+    root: &str,
+    handed_table: Option<&[CrateSnapshotEntries]>,
+) -> Result<(), RemoteMachineFailure> {
     let repo_package: std::path::PathBuf =
         crate::container_image_base_image_constants::repository_root().join("package");
     let root_path: &Path = Path::new(root);
-    let mut entries =
-        crate::fuzz_options_snapshot::wrapper_snapshot_entries(repo_package.as_path(), root_path);
+    let mut entries = match handed_table {
+        Some(table) => snapshot_entries_of(table, repo_package.as_path(), root_path),
+        None => crate::fuzz_options_snapshot::wrapper_snapshot_entries(
+            repo_package.as_path(),
+            root_path,
+        ),
+    };
     entries.extend(
         crate::remote_prepare_snapshot_entries::repository_root_entries(root_path)
             .map_err(|error| return RemoteMachineFailure::Plain(error.to_string()))?,
@@ -249,18 +316,33 @@ impl RemoteMachineHooks for ProductionRemoteMachineHooks {
         backend: &GuestBackend,
         root: &str,
     ) -> Result<(), RemoteMachineFailure> {
-        validate_worktree_entries(root)?;
+        validate_worktree_entries(root, self.handed_table)?;
         let chosen_view: GuestChosen = GuestChosen {
             name: chosen.name.clone(),
             log_dir: chosen.log_dir.clone(),
         };
         let backend_words: GuestScriptBackendWords = execution_backend_words_of(backend);
         let mut hosts = RunnerSnapshotHosts::new(runner, &mut self.prepared_guests);
-        return push_the_worktree_snapshot_with(
+        let root_path: &Path = Path::new(root);
+        let Some(table) = self.handed_table else {
+            return push_the_worktree_snapshot_with(
+                &chosen_view,
+                root_path,
+                &backend_words,
+                &mut hosts,
+            )
+            .map_err(snapshot_push_failure);
+        };
+        let wrapper_entries =
+            snapshot_entries_of(table, root_path.join("package").as_path(), root_path);
+        let entries = rented_snapshot_entries_after(root_path, wrapper_entries)
+            .map_err(|error| return RemoteMachineFailure::Plain(error.to_string()))?;
+        return push_the_snapshot_entries_with(
             &chosen_view,
-            Path::new(root),
+            root_path,
             &backend_words,
             &mut hosts,
+            entries.as_slice(),
         )
         .map_err(snapshot_push_failure);
     }

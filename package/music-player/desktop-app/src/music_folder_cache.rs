@@ -53,12 +53,25 @@ pub use self::own_write_state::{
     store_own_write_position,
 };
 
+/// Imports the OS-supplied random hasher state that seeds each new random number.
+use std::collections::hash_map::RandomState;
 /// Imports the filesystem functions that ask for one path by name and create the app folder.
 use std::fs;
 /// Imports the open file type that keeps a writer number's lock alive until the process ends.
 use std::fs::File;
 /// Imports the metadata type whose device number marks the edge of a drive.
 use std::fs::Metadata;
+/// Imports the open-options builder that opens a lock file read-write and can create only a new one.
+use std::fs::OpenOptions;
+/// Imports the result type of `File::try_lock`,
+/// which separates "another process holds it" from an I/O error.
+use std::fs::TryLockError;
+/// Imports the trait that builds a hasher from `RandomState`.
+use std::hash::BuildHasher;
+/// Imports the trait that feeds bytes into the hasher and finishes it.
+use std::hash::Hasher;
+/// Imports the error type and kind that every fallible operation in this module returns.
+use std::io;
 /// Imports the Unix extension trait that adds the drive's device number to file metadata.
 /// What:
 ///     `MetadataExt` adds `dev` to `std::fs::Metadata` on Unix (siblings:
@@ -74,19 +87,6 @@ use std::fs::Metadata;
 /// ```
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
-/// Imports the open-options builder that opens a lock file read-write and can create only a new one.
-use std::fs::OpenOptions;
-/// Imports the result type of `File::try_lock`,
-/// which separates "another process holds it" from an I/O error.
-use std::fs::TryLockError;
-/// Imports the OS-supplied random hasher state that seeds each new random number.
-use std::collections::hash_map::RandomState;
-/// Imports the trait that builds a hasher from `RandomState`.
-use std::hash::BuildHasher;
-/// Imports the trait that feeds bytes into the hasher and finishes it.
-use std::hash::Hasher;
-/// Imports the error type and kind that every fallible operation in this module returns.
-use std::io;
 /// Imports the borrowed path type that callers pass in.
 use std::path::Path;
 /// Imports the owned path type this module returns and stores.
@@ -464,7 +464,11 @@ pub fn find_cache_folder(
                 // ```ts
                 // return { cacheFolder: cache, openedCanonical: opened, mayExist: true };
                 // ```
-                return Ok(FoundCacheFolder { cache_folder: cache, opened_canonical: opened, may_exist: true });
+                return Ok(FoundCacheFolder {
+                    cache_folder: cache,
+                    opened_canonical: opened,
+                    may_exist: true,
+                });
             }
             Ok(_) => continue,
             // What:     `match` on the error's kind: `NotFound` is the drive saying the name is not there.
@@ -487,7 +491,11 @@ pub fn find_cache_folder(
     // ```
     // `join` copies the path with the name added, so `opened` can move into the record after it.
     let cache_folder: PathBuf = opened.join(CACHE_FOLDER_NAME);
-    return Ok(FoundCacheFolder { cache_folder, opened_canonical: opened, may_exist });
+    return Ok(FoundCacheFolder {
+        cache_folder,
+        opened_canonical: opened,
+        may_exist,
+    });
 }
 
 /// What:
@@ -1038,9 +1046,7 @@ fn fresh_random_number() -> u64 {
 ///   }
 /// }
 /// ```
-pub fn hold_writer_number(
-    app_folder: &Path,
-) -> io::Result<HeldWriterNumber> {
+pub fn hold_writer_number(app_folder: &Path) -> io::Result<HeldWriterNumber> {
     // What:     `fs::create_dir_all(app_folder)?;` makes the app's own folder and its parents when missing;
     //           `?` returns any permission or disk error.
     // Why:      the installation keeps its number lock there even on a first run.

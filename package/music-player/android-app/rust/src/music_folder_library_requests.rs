@@ -13,39 +13,6 @@
 //! when the app says measuring paused,
 //! as desktop does.
 
-/// Levels that wait for the first look at their file;
-/// TS would use a `Map`.
-use std::collections::HashMap;
-/// A set that keeps its members sorted
-/// (its sibling `HashSet` has no order),
-/// for the tracks touched since the last answer:
-/// each is named once,
-/// in one order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Set.
-/// ```
-use std::collections::BTreeSet;
-/// The channel end requests arrive on.
-use std::sync::mpsc;
-/// The library.
-use truepeak_core::music_folder_library::{
-    FlushResult,
-    ListeningFlushResult,
-    MusicFolderLibrary,
-};
-/// The walk,
-/// file and report shapes.
-use truepeak_core::facts_of_a_library::{
-    FolderLook,
-    LookReport,
-    ObservedFile,
-};
-/// The saved place shape.
-use truepeak_core::appended_records::ListeningState;
-/// A measured gain with its peak and length.
-use truepeak_core::Decision;
 /// The answers.
 use crate::music_folder_library_events::{
     Event,
@@ -66,88 +33,80 @@ use crate::music_folder_paths::{
     to_cache_path,
     to_opened_path,
 };
+/// A set that keeps its members sorted
+/// (its sibling `HashSet` has no order),
+/// for the tracks touched since the last answer:
+/// each is named once,
+/// in one order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Set.
+/// ```
+use std::collections::BTreeSet;
+/// Levels that wait for the first look at their file;
+/// TS would use a `Map`.
+use std::collections::HashMap;
+/// The first-in-first-out row list of one answer,
+/// so its rows are cut into runs without moving the rest.
+use std::collections::VecDeque;
+/// The channel end requests arrive on.
+use std::sync::mpsc;
+/// The saved place shape.
+use truepeak_core::appended_records::ListeningState;
+/// The walk,
+/// file and report shapes.
+use truepeak_core::facts_of_a_library::{
+    FolderLook,
+    LookReport,
+    ObservedFile,
+};
+/// The library.
+use truepeak_core::music_folder_library::{
+    FlushResult,
+    ListeningFlushResult,
+    MusicFolderLibrary,
+};
 
-/// Nanoseconds in one second.
-const NANOS_PER_SECOND: i128 = 1_000_000_000;
-
-/// One level the app measured,
-/// with what the measurer knows about the file.
-pub(crate) struct Measured {
-    /// The track's address,
-    /// as the walk or the media index gave it.
-    pub(crate) track_uri: String,
-    /// File length in bytes.
-    pub(crate) size: u64,
-    /// Modification time in nanoseconds;
-    /// it may be known only to the second.
-    pub(crate) time_nanos: i128,
-    /// The gain,
-    /// peak,
-    /// kind and length measured.
-    pub(crate) decision: Decision,
-    /// The file's content ID when reading it revealed one.
-    pub(crate) content_id: Option<u128>,
-}
-
-/// The last track and position,
-/// with the caller's time of writing.
-pub(crate) struct Place {
-    /// The track's address.
-    pub(crate) track_uri: String,
-    /// Playback position in seconds.
-    pub(crate) position_secs: f64,
-    /// Nanoseconds since 1970.
-    pub(crate) written_at_nanos: i128,
-}
-
-/// One request to the owner's thread.
-pub(crate) enum Request {
-    /// Apply one walk.
-    Look {
-        /// Names,
-        /// sizes and times below the opened folder.
-        look: FolderLook,
-        /// Day number for the gone rule.
-        day: u32,
-    },
-    /// Hold one measured level.
-    Record(
-        /// The level.
-        Measured,
-    ),
-    /// Write the listening place.
-    Listen(
-        /// The place.
-        Place,
-    ),
-    /// Write whatever waits.
-    Flush,
-    /// Write whatever waits and end.
-    Close,
-}
-
-/// The open library and what the thread keeps beside it.
-pub(crate) struct Session {
-    /// The shared library.
-    library: MusicFolderLibrary,
-    /// The opened folder's path below the folder holding the cache.
-    prefix: Vec<u8>,
-    /// Gives a track address's path below the opened folder.
-    opened_path_of: Box<dyn Fn(&str) -> Option<Vec<u8>> + Send>,
-    /// Levels of files no look or record has shown yet,
-    /// by path below the folder holding the cache.
-    unseen: HashMap<Vec<u8>, Measured>,
-    /// A listening place whose write failed.
-    kept_place: Option<ListeningState>,
-    /// Whether the last facts write failed,
-    /// so records wait for the folder to take writing again.
-    facts_refused: bool,
-    /// Paths below the folder holding the cache of the tracks whose facts were touched since the last answer
-    /// to a look or a flush.
-    /// The next such answer carries these rows and no others,
-    /// so it costs what changed and not what the library holds.
-    touched: BTreeSet<Vec<u8>>,
-}
+/// What:
+///     `#[path = "music_folder_library_session_state.rs"] mod music_folder_library_session_state;`
+///     declares the sibling module that holds the request shapes and the open session's state.
+/// Why:
+///     The data shapes live there so this file keeps only the serving methods and stays within the code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as musicFolderLibrarySessionState from "./music_folder_library_session_state";
+/// ```
+#[path = "music_folder_library_session_state.rs"]
+mod music_folder_library_session_state;
+/// What:
+///     `use self::music_folder_library_session_state::NANOS_PER_SECOND;`
+///     brings the nanosecond scale into the serving code.
+/// Why:
+///     The record methods compare a file's time at second precision with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NANOS_PER_SECOND } from "./music_folder_library_session_state";
+/// ```
+use self::music_folder_library_session_state::NANOS_PER_SECOND;
+/// What:
+///     `pub(crate) use self::music_folder_library_session_state::{Measured, Place, Request, Session};`
+///     brings the request shapes and the session type back into this module.
+/// Why:
+///     Other modules and tests still name them through `music_folder_library_requests`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { Measured, Place, Request, Session } from "./music_folder_library_session_state";
+/// ```
+pub(crate) use self::music_folder_library_session_state::{
+    Measured,
+    Place,
+    Request,
+    Session,
+};
 
 /// Serving requests.
 impl Session {
@@ -229,31 +188,29 @@ impl Session {
         look: &FolderLook,
         day: u32,
     ) -> Report {
+        // `for` builds one observed file per looked file, with its path inside the cache folder.
+        let mut files: Vec<ObservedFile> = Vec::with_capacity(look.files.len());
+        for file in &look.files {
+            files.push(ObservedFile {
+                path: to_cache_path(&self.prefix, &file.path),
+                size: file.size,
+                time_nanos: file.time_nanos,
+            });
+        }
         let cache_look: FolderLook = FolderLook {
             opened_folder: self.prefix.clone(),
-            files: look
-                .files
-                .iter()
-                .map(|file| return ObservedFile {
-                    path: to_cache_path(&self.prefix, &file.path),
-                    size: file.size,
-                    time_nanos: file.time_nanos,
-                })
-                .collect(),
+            files,
             ended_without_error: look.ended_without_error,
         };
         let applied: LookReport = self.library.apply_look(&cache_look, day);
         // Every new record, among them that of each new and changed file, and every dropped file is another row.
-        // `.chain` glues iterators end to end, and `.cloned()` copies the bytes so that the set owns them.
         // A file that is missing again on the same day has no new record, so a look without changes adds nothing.
-        self.touched.extend(
-            applied
-                .records_to_add
-                .iter()
-                .map(|record| return &record.path)
-                .chain(applied.dropped.iter())
-                .cloned(),
-        );
+        for record in &applied.records_to_add {
+            self.touched.insert(record.path.clone());
+        }
+        for path in &applied.dropped {
+            self.touched.insert(path.clone());
+        }
         for (path, measured) in std::mem::take(&mut self.unseen) {
             self.record_or_wait(path, measured);
         }
@@ -261,7 +218,9 @@ impl Session {
         match self.library.take_over(&cache_look.files) {
             Ok(taken) => {
                 // What another device's file brought is another row than before.
-                self.touched.extend(taken.records_to_add.into_iter().map(|record| return record.path));
+                for record in taken.records_to_add {
+                    self.touched.insert(record.path);
+                }
             }
             Err(error) => tracing::warn!(?error, "could not take over another device's facts file"),
         }
@@ -275,7 +234,10 @@ impl Session {
     }
 
     /// Hold one measured level.
-    fn record(&mut self, measured: Measured) {
+    fn record(
+        &mut self,
+        measured: Measured,
+    ) {
         let Some(opened) = (self.opened_path_of)(&measured.track_uri) else {
             tracing::warn!("a measured track lies outside the opened folder; its level stays out");
             return;
@@ -306,7 +268,11 @@ impl Session {
         let same_file: bool = known.size == measured.size
             && known.time_nanos.div_euclid(NANOS_PER_SECOND)
                 == measured.time_nanos.div_euclid(NANOS_PER_SECOND);
-        let time_nanos: i128 = if same_file { known.time_nanos } else { measured.time_nanos };
+        let time_nanos: i128 = if same_file {
+            known.time_nanos
+        } else {
+            measured.time_nanos
+        };
         self.record_at(path, time_nanos, &measured);
     }
 
@@ -324,13 +290,19 @@ impl Session {
             size: measured.size,
             time_nanos,
         };
-        self.library.record_measurement(&file, measured.decision, measured.content_id);
+        self.library
+            .record_measurement(&file, measured.decision, measured.content_id);
     }
 
     /// Write the listening place into its own file.
-    fn listen(&mut self, place: &Place) -> Report {
+    fn listen(
+        &mut self,
+        place: &Place,
+    ) -> Report {
         let Some(opened) = (self.opened_path_of)(&place.track_uri) else {
-            tracing::warn!("the playing track lies outside the opened folder; its place is not written");
+            tracing::warn!(
+                "the playing track lies outside the opened folder; its place is not written"
+            );
             return self.report(0, None, Vec::new());
         };
         let state: ListeningState = ListeningState {
@@ -352,17 +324,27 @@ impl Session {
     }
 
     /// Write one place and keep it when that failed.
-    fn write_place(&mut self, state: ListeningState) -> Report {
+    fn write_place(
+        &mut self,
+        state: ListeningState,
+    ) -> Report {
         let result: ListeningFlushResult = self.library.write_listening_state(state);
         self.kept_place = result.kept.first().cloned();
-        let kept: Vec<Vec<u8>> = result
-            .kept
-            .iter()
-            .filter_map(|held| return to_opened_path(&self.prefix, &held.path))
-            .collect();
-        let problem: Option<Problem> = result.failure.map(|failure| {
-            return problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed);
-        });
+        // `for` keeps the places whose paths lie inside the opened folder.
+        let mut kept: Vec<Vec<u8>> = Vec::new();
+        for held in &result.kept {
+            if let Some(opened) = to_opened_path(&self.prefix, &held.path) {
+                kept.push(opened);
+            }
+        }
+        let problem: Option<Problem> = match result.failure {
+            Some(failure) => Some(problem_of(
+                &failure.error,
+                failure.earlier_write_worked,
+                failure.bytes_needed,
+            )),
+            None => None,
+        };
         return self.report(result.written.len(), problem, kept);
     }
 
@@ -387,32 +369,38 @@ impl Session {
 
     /// Build the answer about one facts write,
     /// with the rows it touched.
-    fn answer_a_write(&mut self, result: FlushResult) -> Report {
+    fn answer_a_write(
+        &mut self,
+        result: FlushResult,
+    ) -> Report {
         // `is_some` is true when there is a failure, as TS's `!== undefined`.
         self.facts_refused = result.failure.is_some();
-        let problem: Option<Problem> = result.failure.as_ref().map(|failure| {
-            tracing::warn!(
-                kind = ?failure.error.kind(),
-                kept = result.kept.len(),
-                "the music folder facts could not be written; they are kept in memory"
-            );
-            return problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed);
-        });
+        let problem: Option<Problem> = match result.failure.as_ref() {
+            Some(failure) => {
+                tracing::warn!(kind = ?failure.error.kind(), kept = result.kept.len(),
+                    "the music folder facts could not be written; they are kept in memory");
+                Some(problem_of(
+                    &failure.error,
+                    failure.earlier_write_worked,
+                    failure.bytes_needed,
+                ))
+            }
+            None => None,
+        };
         // `std::mem::take` moves the set out and leaves an empty one behind.
         let touched: BTreeSet<Vec<u8>> = std::mem::take(&mut self.touched);
         // What:     Of the records that still wait, only the ones touched since the last answer are named.
-        //           `.filter` keeps the elements the closure says true for.
         // Why:      A folder that cannot be written holds more records with each batch.
         //           The app was told of the older ones when they were new and keeps them elsewhere since.
-        let waiting: BTreeSet<&Vec<u8>> = result
-            .kept
-            .iter()
-            .map(|fact| return &fact.path)
-            .filter(|path| return touched.contains(*path))
-            .collect();
+        let mut waiting: BTreeSet<&Vec<u8>> = BTreeSet::new();
+        for fact in &result.kept {
+            if touched.contains(&fact.path) {
+                waiting.insert(&fact.path);
+            }
+        }
         let kept: Vec<Vec<u8>> = opened_paths(&self.prefix, waiting.into_iter());
         let mut report: Report = self.report(result.written.len(), problem, kept);
-        report.rows = opened_rows(&self.prefix, &self.library, &touched);
+        report.rows = opened_rows(&self.prefix, &self.library, &touched).into();
         // What:     `take` moves the value out and leaves nothing behind; a failed write puts it back.
         if let Some(place) = self.kept_place.take() {
             let second: Report = self.write_place(place);
@@ -432,12 +420,13 @@ impl Session {
         kept: Vec<Vec<u8>>,
     ) -> Report {
         return Report {
-            rows: Vec::new(),
+            rows: VecDeque::new(),
             changed: Vec::new(),
             written,
             problem,
             kept,
             looked: false,
+            more_follows: false,
         };
     }
 }

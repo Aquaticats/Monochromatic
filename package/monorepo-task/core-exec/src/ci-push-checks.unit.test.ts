@@ -71,6 +71,10 @@ const OLDER = 'b'.repeat(40,);
  The base commit a pull request is compared against.
  */
 const BASE = 'c'.repeat(40,);
+/**
+ The epoch second a carried pass in the fixtures names, as `passedAt` writes it.
+ */
+const CARRIED_PASSED_AT = 1_797_463_945;
 
 //endregion Fixtures: one small graph and one commit identifier
 
@@ -632,7 +636,7 @@ await describe({
           },
         },),
         it({
-          name: 'reads a record from the record step of a check the run did not need, which the quick job writes',
+          name: 'reads a record from the record step of a check the run did not need, which the plan job writes',
           fn: async () => {
             expect([...recordsInJobsOf({
               jobs: [
@@ -643,6 +647,34 @@ await describe({
               ],
               checks: [checkOfCatalogue('pnpr-config-drift',), checkOfCatalogue('lint',),],
             },),],).toStrictEqual(['lint', 'pnpr-config-drift',],);
+          },
+        },),
+        it({
+          name: 'reads a record whichever job holds its step, the plan job, the quick job, or the old quick job of an older run',
+          fn: async () => {
+            const lintMarker = checkOfCatalogue('lint',).marker;
+            // The split workflow: the carry step stands in the plan job and the actual pass in the quick job.
+            expect([...recordsInJobsOf({
+              jobs: [
+                [{ name: `record lint ${lintMarker} passed=${OLDER} passedAt=1797463945`, succeeded: true, },],
+                [{ name: `record lint ${lintMarker}`, succeeded: true, },],
+              ],
+              checks: [checkOfCatalogue('lint',),],
+            },),],).toStrictEqual(['lint',],);
+            // An older run: the carry and the actual pass both stand in the same old quick job.
+            expect(recordEntriesInJobsOf({
+              jobs: [[
+                { name: `record lint ${lintMarker} passed=${OLDER} passedAt=1797463945`, succeeded: true, },
+                { name: `record lint ${lintMarker}`, succeeded: true, },
+              ],],
+              checks: [checkOfCatalogue('lint',),],
+            },).get('lint',),).toStrictEqual({},);
+            expect(recordEntriesInJobsOf({
+              jobs: [[
+                { name: `record lint ${lintMarker} passed=${OLDER} passedAt=1797463945`, succeeded: true, },
+              ],],
+              checks: [checkOfCatalogue('lint',),],
+            },).get('lint',),).toStrictEqual({ passed: OLDER, passedAt: CARRIED_PASSED_AT, },);
           },
         },),
       ],
@@ -1607,6 +1639,15 @@ await describe({
               'package/search-shadow/cli/src/shadow_identity.rs',
               'package/search-shadow/cli/src/shadow_identity_tests.rs',
               'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/test-harness/core-expect/src/disk-work.ts',
+              'package/test-harness/core/src/allowances-beside-the-once-rule.ts',
+              'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
+              'package/test-harness/core/src/count-disk-work-in-a-trace.ts',
+              'package/test-harness/core/src/count-disk-work-of-a-run.ts',
+              'package/test-harness/core/src/disk-work-of-system-calls.data.ts',
+              'package/test-harness/core/src/expect-disk-work-of-a-run.ts',
+              'package/test-harness/core/src/read-one-line-of-strace.ts',
+              'package/test-harness/core/src/scratch-root.ts',
               'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
               'package/git-policy/cli.container-tests/src/bin/build_test_image.rs',
               'package/git-policy/cli.mutation/src/bin/run_git_container_campaign.rs',
@@ -1638,6 +1679,7 @@ await describe({
               'package/search-shadow/cli/src/shadow_identity.rs',
               'package/search-shadow/cli/src/shadow_identity_tests.rs',
               'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
               'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
               'package/git-policy/cli.container-tests/src/bin/run_fuzz_container.rs',
               'package/linter/monochromatic-lint/bin/mutate-container.ts',

@@ -3,6 +3,8 @@
 //! Writes update the library and the dirty overlay,
 //! then schedule or trigger the next save.
 
+/// Import the owned path type for batch writes.
+use std::path::PathBuf;
 /// Import shared ownership for the resolver path slice.
 use std::sync::Arc;
 /// Import the bounded reply sender used to answer a held test flush.
@@ -17,8 +19,6 @@ use std::sync::Arc;
 /// ```
 #[cfg(test)]
 use std::sync::mpsc::SyncSender;
-/// Import the owned path type for batch writes.
-use std::path::PathBuf;
 /// Import the monotonic clock used for dirty timestamps.
 use std::time::Instant;
 
@@ -35,13 +35,13 @@ use truepeak_core::{
 
 /// Import the queued write request type from the service module.
 use super::Upsert;
+/// Import the actor state whose private fields these writes update.
+use super::actor::ActorState;
 /// Import the save debounce and maximum wait constants from the service module.
 use super::{
     SAVE_DEBOUNCE,
     SAVE_MAX_WAIT,
 };
-/// Import the actor state whose private fields these writes update.
-use super::actor::ActorState;
 
 /// Write-side actor operations over the shared cache state.
 impl ActorState {
@@ -271,12 +271,17 @@ impl ActorState {
         // ```ts
         // const gainUpdates: [string, number | null][] = [];
         // ```
-        let mut gain_updates: Vec<(PathBuf, Option<(f32, truepeak_core::DecisionKind)>)> = Vec::new();
+        let mut gain_updates: Vec<(PathBuf, Option<(f32, truepeak_core::DecisionKind)>)> =
+            Vec::new();
         for item in batch {
-            match self.fresh_listing_and_update_changed(&item.path, crate::peakcache::listed_from_path(&item.path)) {
+            match self.fresh_listing_and_update_changed(
+                &item.path,
+                crate::peakcache::listed_from_path(&item.path),
+            ) {
                 Some((meta, changed)) => {
                     if changed {
-                        self.refreshed_listings.insert(item.path.clone(), meta.clone());
+                        self.refreshed_listings
+                            .insert(item.path.clone(), meta.clone());
                         self.relock_changed.insert(item.path.clone());
                     }
                     paths_vec.push(item.path);
@@ -349,7 +354,9 @@ impl ActorState {
                         gain_updates.push((kept_paths[idx].clone(), None));
                         continue;
                     };
-                    let Ok((resolved_cid, _)) = content_id(&reader, ContentFormat::from_name(&kept_listed[idx].name)) else {
+                    let Ok((resolved_cid, _)) =
+                        content_id(&reader, ContentFormat::from_name(&kept_listed[idx].name))
+                    else {
                         gain_updates.push((kept_paths[idx].clone(), None));
                         continue;
                     };
@@ -367,7 +374,8 @@ impl ActorState {
                 Some(decision) => Some(decision),
                 None => match self.dirty.get(&kept_paths[idx]) {
                     Some((size, mtime_ns, decision))
-                        if *size == kept_listed[idx].size && *mtime_ns == kept_listed[idx].mtime_ns =>
+                        if *size == kept_listed[idx].size
+                            && *mtime_ns == kept_listed[idx].mtime_ns =>
                     {
                         Some(*decision)
                     }
@@ -385,10 +393,21 @@ impl ActorState {
                 continue;
             }
             if let Ok(Some(next_ver)) = lib.cache_mut().next_measure_version(cid) {
-                lib.put_measurement(&kept_listed, &clusters, idx, cid, kept_decisions[idx], next_ver);
+                lib.put_measurement(
+                    &kept_listed,
+                    &clusters,
+                    idx,
+                    cid,
+                    kept_decisions[idx],
+                    next_ver,
+                );
                 self.dirty.insert(
                     kept_paths[idx].clone(),
-                    (kept_listed[idx].size, kept_listed[idx].mtime_ns, kept_decisions[idx]),
+                    (
+                        kept_listed[idx].size,
+                        kept_listed[idx].mtime_ns,
+                        kept_decisions[idx],
+                    ),
                 );
                 // What:     Schedule the new gain to replace its table entry once the library borrow ends.
                 // Why:      A new measurement must answer the next start immediately.
@@ -397,7 +416,10 @@ impl ActorState {
                 // ```ts
                 // gainUpdates.push([keptPaths[idx], keptDecisions[idx].gain]);
                 // ```
-                gain_updates.push((kept_paths[idx].clone(), Some((kept_decisions[idx].gain, kept_decisions[idx].kind))));
+                gain_updates.push((
+                    kept_paths[idx].clone(),
+                    Some((kept_decisions[idx].gain, kept_decisions[idx].kind)),
+                ));
             }
         }
         let now = Instant::now();
@@ -419,10 +441,12 @@ impl ActorState {
         // ```
         for (path, measured) in gain_updates {
             match measured {
-                Some((measured_gain, kind)) => self.gain_ranking.record(&mut self.gains, &path, measured_gain, kind, false),
+                Some((measured_gain, kind)) => {
+                    self.gain_ranking
+                        .record(&mut self.gains, &path, measured_gain, kind, false)
+                }
                 None => self.forget_gain(&path),
             }
         }
     }
-
 }

@@ -134,6 +134,23 @@ use wfwc_rule_core::pop_up_text;
 /// ```
 use crate::prompt_state::PromptState;
 
+/// Import the display text builders used in the window title.
+/// What:
+///     `crate::display_text` holds `clean_display_text` and `message_sentence`,
+///     which turn the question's name and connection into the words a person reads.
+/// Why:
+///     The title carries the question's words so a test can read what the window shows
+///     through Windows' own list of windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { clean_display_text, message_sentence } from './display_text';
+/// ```
+use crate::display_text::{
+    clean_display_text,
+    message_sentence,
+};
+
 /// Import the shared screen margin for the main placement retry.
 /// What:
 ///     `crate::layout::SCREEN_MARGIN` is the logical gap from work-area edges.
@@ -395,7 +412,11 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```ts
     // const popupTitle = `wfwc ${processNumber}`;
     // ```
-    let popup_title = format!("wfwc {process_number}");
+    let popup_title = format!(
+        "wfwc {process_number} | {} | {}",
+        clean_display_text(&question.name),
+        message_sentence(&question.connection),
+    );
     // What: Name the choice list window uniquely for this process.
     // Why: Both windows need different handles for separate placement.
     //

@@ -1,5 +1,4 @@
-// Android persistence boundary for the pure Session model. New writes contain one
-// playback-mode key. Former shuffle and repeat keys are read only for migration.
+// Android persistence boundary for the pure Session model. Writes contain one playback-mode key.
 
 // What:     `package ...musicplayer` places this Android-specific object beside the
 //           service that calls it.
@@ -30,7 +29,7 @@ import android.content.Context
 import android.content.SharedPreferences
 
 // What:     AndroidX `edit` opens an editor, runs one receiver lambda, and applies it.
-// Why:      Migration and save each update related keys in one batch.
+// Why:      Save updates related keys in one batch.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -38,8 +37,8 @@ import android.content.SharedPreferences
 // ```
 import androidx.core.content.edit
 
-// What:     PlaybackMode is the new four-state model and owns wire decoding helpers.
-// Why:      Persistence converts old fields into this value before returning a Session.
+// What:     PlaybackMode is the four-state model and owns wire decoding helpers.
+// Why:      Persistence converts the stored playback mode into this value before returning a Session.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -101,16 +100,10 @@ import java.util.concurrent.ConcurrentHashMap
 // ```ts
 // export const SessionStore = { load() {}, save() {} };
 // ```
-/** Loads, migrates, and saves the Android playback session. */
+/** Loads and saves the Android playback session. */
 object SessionStore {
     /** App-private preferences file name. */
     private const val PREFS_NAME: String = "session"
-
-    /** Selected-track content URI key (legacy plaintext; removed on save when sealed). */
-    private const val KEY_SELECTED: String = "selected"
-
-    /** Selected-track display-path key (legacy plaintext; removed on save when sealed). */
-    private const val KEY_SELECTED_DISPLAY: String = "selected_display"
 
     /** Base64 AES-256-GCM sealed selected URI and display path. */
     private const val KEY_SELECTED_SEALED: String = "selected_sealed"
@@ -252,17 +245,8 @@ object SessionStore {
     /** Key of the time the stored place was written, in nanoseconds since 1970. */
     private const val KEY_PLACE_WRITTEN_AT: String = "place_written_at"
 
-    /** Float output-gain key. */
-    private const val KEY_VOLUME: String = "volume"
-
     /** Current single playback-mode key. */
     private const val KEY_PLAYBACK_MODE: String = "playback_mode"
-
-    /** Former shuffle key, retained only as migration input. */
-    private const val LEGACY_KEY_SHUFFLE: String = "shuffle"
-
-    /** Former repeat-track key, retained only as migration input. */
-    private const val LEGACY_KEY_REPEAT: String = "repeat_track"
 
     // What:     `private const val KEY_AUDIO_ACCESS_REQUESTED: String = "audio_access_requested"` names the request
     //           flag.
@@ -310,7 +294,7 @@ object SessionStore {
 
     // What:     `private const val KEY_AUTO_PLAY_ON_SELECT: String = "auto_play_on_select"` names the setting key.
     // Why:      D129 keeps Auto-play on select beside the templates in this preference file; a file without the key
-    //           reads as on (the default), so an old file loads unchanged and nothing needs migrating.
+    //           reads as on (the default).
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -361,12 +345,11 @@ object SessionStore {
 
     // What:     `fun load(context: Context): Session` reads primitives and returns
     //           one typed value. Nullable String reads distinguish missing keys.
-    // Why:      A valid new value wins; otherwise old fields migrate once and are
-    //           removed so only one playback choice remains persisted.
+    // Why:      A missing current mode falls back to In order.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function load(context: Context): Session { /* decode or migrate */ }
+    // function load(context: Context): Session { /* decode */ }
     // ```
     /** Returns whether this launch's saved session holds a sealed selected-track record. */
     fun hasStoredSealedSelection(context: Context): Boolean =
@@ -379,32 +362,13 @@ object SessionStore {
      * @param context any context of this app
      */
     fun read(context: Context): StoredSessionRead {
-        /** Preferences handle reused for all reads and any migration write. */
+        /** Preferences handle reused for all reads. */
         val preferences: SharedPreferences = prefs(context)
-        /** Current-format text, or null when this store still uses the old schema. */
+        /** Stored playback-mode text, or null when absent. */
         val storedMode: String? = preferences.getString(KEY_PLAYBACK_MODE, null)
         /** Exactly one decoded playback behavior. */
-        val playbackMode: PlaybackMode = if (storedMode == null) {
-            PlaybackMode.fromLegacy(
-                preferences.getString(LEGACY_KEY_SHUFFLE, null),
-                preferences.getBoolean(LEGACY_KEY_REPEAT, false),
-            )
-        } else {
-            PlaybackMode.fromStoredName(storedMode)
-        }
-        if (
-            storedMode == null ||
-            preferences.contains(LEGACY_KEY_SHUFFLE) ||
-            preferences.contains(LEGACY_KEY_REPEAT)
-        ) {
-            preferences.edit {
-                if (storedMode == null) {
-                    putString(KEY_PLAYBACK_MODE, playbackMode.storedName)
-                }
-                remove(LEGACY_KEY_SHUFFLE)
-                remove(LEGACY_KEY_REPEAT)
-            }
-        }
+        val playbackMode: PlaybackMode = storedMode?.let { mode -> PlaybackMode.fromStoredName(mode) }
+            ?: PlaybackMode.IN_ORDER
         /** Base64 sealed selected-track text, or null when the store holds no sealed selection. */
         val sealedText: String? = preferences.getString(KEY_SELECTED_SEALED, null)
         // What:     `val sealedBytes: ByteArray?` decodes the sealed selection bytes without opening them.
@@ -425,34 +389,18 @@ object SessionStore {
                 ByteArray(0)
             }
         }
-        // What:     `val legacyPair` reads the legacy plaintext selection only when no sealed text exists.
-        // Why:      a sealed selection stays unread until an unlocked cache opens it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const legacyPair = sealedText === null
-        //   ? [prefs.getString("selected", null), prefs.getString("selected_display", null)]
-        //   : [null, null];
-        // ```
-        /** Legacy plaintext selected track and display path, or two nulls when sealed bytes exist or none is set. */
-        val legacyPair: Pair<String?, String?> = if (sealedText == null) {
-            preferences.getString(KEY_SELECTED, null) to preferences.getString(KEY_SELECTED_DISPLAY, null)
-        } else {
-            null to null
-        }
         // What:     Build the plain session and keep the sealed bytes beside it.
-        // Why:      the settings, position and volume apply at once while the selection opens off the main thread.
+        // Why:      the settings and position apply at once while the selection opens off the main thread.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { session: new Session(legacyPair, position, volume, mode), sealedSelection: sealedBytes };
+        // return { session: new Session(null, null, position, mode), sealedSelection: sealedBytes };
         // ```
-        /** Plain session values with the legacy selection, or null selection when sealed bytes exist. */
+        /** Plain session values without a selection until sealed bytes open. */
         val session: Session = Session(
-            selected = legacyPair.first,
-            selectedDisplay = legacyPair.second,
+            selected = null,
+            selectedDisplay = null,
             positionSecs = Double.fromBits(preferences.getLong(KEY_POSITION, 0L)),
-            volume = preferences.getFloat(KEY_VOLUME, 1.0f),
             playbackMode = playbackMode,
             placeLibrary = preferences.getString(KEY_PLACE_LIBRARY, null),
             // What:     `contains` asks whether the key exists, and the `if` is an expression.
@@ -472,8 +420,8 @@ object SessionStore {
     }
 
     /**
-     * Restores a session synchronously and atomically upgrades former playback settings; a sealed selection tries the
-     * injected byte opener at once, which host tests stub.
+     * Restores a session synchronously; a sealed selection tries the injected byte opener at once, which host tests
+     * stub.
      *
      * @param context any context of this app
      */
@@ -502,8 +450,8 @@ object SessionStore {
 
     // What:     `internal data class OpenedSelection` holds the three values one sealed selection carries: the
     //           selected track's URI, its display path, and the gain the track is known to have.
-    // Why:      One value keeps the parser's three answers together, and the gain stays nullable so a session saved
-    //           by an older version (or an unmeasured track) opens with none.
+    // Why:      One value keeps the parser's three answers together, and the gain stays nullable so an unmeasured
+    //           track opens with none.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -525,8 +473,8 @@ object SessionStore {
 
     // What:     `private const val GAIN_LINE_PREFIX` is the marker of the sealed payload's optional third line, which
     //           carries the gain as its raw 32-bit pattern in decimal.
-    // Why:      A marker keeps the gain line apart from an older payload's two lines and lets a malformed line read
-    //           as "no gain" without losing the track.
+    // Why:      A marker keeps the gain line apart from a payload without one and lets a malformed line read as
+    //           "no gain" without losing the track.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -561,9 +509,8 @@ object SessionStore {
         selectedDisplay: String?,
         selectedGain: Float?,
     ): String {
-        // What:     `val base: String = "${...}\n${...}"` joins the URI and display path with one newline, the
-        //           same first two lines older stores hold.
-        // Why:      The format stays readable by an older parser's first two fields.
+        // What:     `val base: String = "${...}\n${...}"` joins the URI and display path with one newline.
+        // Why:      The first two lines carry the track when no gain is known.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -595,7 +542,7 @@ object SessionStore {
 
     // What:     `private fun parseSelectionGain(line)` turns the optional third payload line back into a gain, or
     //           null when the line is absent, lacks the marker, is not a decimal integer, or is not a usable gain.
-    // Why:      An older session has two lines and must still open, and a damaged gain line must leave the track
+    // Why:      A track with no known gain has two lines and must open, and a damaged gain line must leave the track
     //           without a gain instead of refusing the whole selection.
     //
     // In TS you'd write (pseudocode):
@@ -613,7 +560,7 @@ object SessionStore {
     private fun parseSelectionGain(line: String?): Float? {
         // What:     `if (line == null || !line.startsWith(GAIN_LINE_PREFIX)) return null` treats a missing or
         //           unrecognized line as no saved gain.
-        // Why:      A payload from an older version literally has only two lines and must open without a gain.
+        // Why:      A payload without a known gain has two lines and must open without a gain.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -812,6 +759,34 @@ object SessionStore {
             )
             startWriterLocked()
             saveAwait.signalAll()
+        } finally {
+            saveLock.unlock()
+        }
+    }
+
+    /**
+     * What:     Stores the playback mode and nothing else. `copy(...)` makes a record with some fields changed;
+     *           `?.` acts only on a value that is not null.
+     * Why:      While a song opened from outside is showing, the saved track and position must stay those of
+     *           the person's own folder (decision D171). A save still waiting for its writer is given the new
+     *           settings, so it does not bring back old ones.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * saveSettings(context, session: Session): void
+     * ```
+     */
+    internal fun saveSettings(context: Context, session: Session) {
+        saveLock.lock()
+        try {
+            pendingSave = pendingSave?.let { waiting ->
+                waiting.copy(
+                    session = waiting.session.copy(playbackMode = session.playbackMode),
+                )
+            }
+            prefs(context.applicationContext).edit {
+                putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
+            }
         } finally {
             saveLock.unlock()
         }
@@ -1052,19 +1027,15 @@ object SessionStore {
         // const keepStored = sealedEncoded === null && prefs.contains("selected_sealed")
         //   && (keepLockedSelection || sealingFailed);
         // ```
-        // What:     `val hasStoredSelection: Boolean` checks whether the preferences hold a sealed or legacy plain
-        //           selection record.
-        // Why:      both record forms must stay untouched when this save keeps an unresolved stored selection.
+        // What:     `val hasStoredSelection: Boolean` checks whether the preferences hold a sealed selection record.
+        // Why:      the stored record must stay untouched when this save keeps an unresolved stored selection.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const hasStoredSelection = prefs.contains("selected_sealed") || prefs.contains("selected")
-        //   || prefs.contains("selected_display");
+        // const hasStoredSelection = prefs.contains("selected_sealed");
         // ```
-        /** Whether the store holds any stored selection record to keep. */
-        val hasStoredSelection: Boolean = prefs(context).contains(KEY_SELECTED_SEALED) ||
-            prefs(context).contains(KEY_SELECTED) ||
-            prefs(context).contains(KEY_SELECTED_DISPLAY)
+        /** Whether the store holds a stored selection record to keep. */
+        val hasStoredSelection: Boolean = prefs(context).contains(KEY_SELECTED_SEALED)
         /** Whether the store holds a selection this save must leave in place. */
         val keepStored: Boolean = sealedEncoded == null &&
             (keepLockedSelection || sealingFailed) &&
@@ -1073,10 +1044,6 @@ object SessionStore {
             Log.w(LOG_TAG, "could not seal the selected track; keeping the stored selection")
         }
         prefs(context).edit {
-            if (!keepStored) {
-                remove(KEY_SELECTED)
-                remove(KEY_SELECTED_DISPLAY)
-            }
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)
             } else if (!keepStored) {
@@ -1101,10 +1068,7 @@ object SessionStore {
                     putLong(KEY_PLACE_WRITTEN_AT, writtenAt)
                 }
             }
-            putFloat(KEY_VOLUME, session.volume)
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
-            remove(LEGACY_KEY_SHUFFLE)
-            remove(LEGACY_KEY_REPEAT)
         }
     }
 
@@ -1374,7 +1338,7 @@ object SessionStore {
         /** Stored situation name, or null when this folder has no remembered post. */
         val stored: String? = prefs(context).getString(KEY_READ_ONLY_FOLDER_NOTICE_PREFIX + folderFingerprint, null)
         // What:     The tail expression finds the enum entry whose name equals [stored], or null when none matches.
-        // Why:      An unknown or legacy stored name reads as no remembered situation instead of crashing.
+        // Why:      An unknown stored name reads as no remembered situation instead of crashing.
         //
         // In TS you'd write (pseudocode):
         // ```ts

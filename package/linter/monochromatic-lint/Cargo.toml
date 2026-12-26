@@ -115,6 +115,12 @@ satteri-pulldown-cmark = { workspace = true }
 satteri-arena = { workspace = true }
 satteri-ast = { workspace = true }
 
+# The thread's processor clock for `tests/time_grows_linearly.rs`, which reads
+# `package/time-growth-with-input-size/core-rust/src/lib.rs` with `#[path]` (that package's README says why).
+# A test dependency, so the linter's runtime dependency surface stands.
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { workspace = true, features = ["time"] }
+
 # Published release binaries keep the optimized profile the incumbent Rust linter shipped with;
 # development builds use the default dev profile, so they skip fat LTO and one codegen unit
 # (doc/planning/unified-linter.md, `Package layout`). Enforced by file-enforcer.
@@ -162,6 +168,7 @@ ra_ap_proc_macro_api = "=0.0.336"
 ra_ap_project_model = "=0.0.336"
 ra_ap_syntax = "=0.0.336"
 ra_ap_vfs = "=0.0.336"
+rustix = ">=1.1.7"
 salsa = { version = "=0.27.2", default-features = false }
 satteri-arena = "=0.3.1"
 satteri-ast = "=0.5.3"

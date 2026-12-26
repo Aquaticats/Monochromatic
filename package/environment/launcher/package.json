@@ -4,14 +4,14 @@
   "description": "Computes this repository's PATH and declared variables and runs a program with them or prints them for a shell.",
   "type": "module",
   "private": true,
-  "version": "0.0.31",
+  "version": "0.0.50",
   "module": "dist/final/node/index.mjs",
   "bin": {
-    "launcher": "src/bin/launcher.ts"
+    "launcher": "./bundle/node/bin.mjs"
   },
   "publishConfig": {
     "bin": {
-      "launcher": "dist/final/node/bin.published.mjs"
+      "launcher": "./bundle/node/bin.mjs"
     }
   },
   "exports": {
@@ -34,6 +34,7 @@
     "@types/node": "catalog:"
   },
   "files": [
+    "bundle/node",
     "dist/final",
     "src",
     "LICENSES",

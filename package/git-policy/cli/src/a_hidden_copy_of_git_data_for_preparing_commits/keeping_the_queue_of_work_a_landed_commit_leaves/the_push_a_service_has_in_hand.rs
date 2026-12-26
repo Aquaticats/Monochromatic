@@ -50,19 +50,22 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 /// What:
 ///     `CLAIMED` and `RECOVERING` are the folders a claimed record is in,
 ///     `entries_oldest_first` lists one,
-///     and `id_of_entry` cuts the claim's own suffix off a name.
+///     `id_of_entry` cuts the claim's own suffix off a name,
+///     and `state_directory` names the path of one folder.
 /// Why:
-///     A claim stands in one of the two from the moment a service takes it.
+///     A claim stands in one of the two from the moment a service takes it,
+///     and its record is read from the folder it stands in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CLAIMED, RECOVERING, entriesOldestFirst, idOfEntry } from './workItemStateDirectories';
+/// import { CLAIMED, RECOVERING, entriesOldestFirst, idOfEntry, stateDirectory } from './workItemStateDirectories';
 /// ```
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
     RECOVERING,
     entries_oldest_first,
     id_of_entry,
+    state_directory,
 };
 /// Import the kinds of queued work.
 /// What:
@@ -75,6 +78,28 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 /// import { WorkKind } from './workItemKinds';
 /// ```
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+/// Import the record shape a claim holds.
+/// What:
+///     `WorkItem` is the durable record whose branch reference names the branch a claimed push sends.
+/// Why:
+///     The line about a waiting push names the branch of the push ahead of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WorkItem } from './work_item_record';
+/// ```
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+/// Import the reader of a bounded plain file.
+/// What:
+///     `read_plain_text` reads a small plain file and refuses a pipe or a device.
+/// Why:
+///     A claimed record is read without ever waiting on a pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFile } from 'node:fs/promises';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` is a file path that is only looked at.
@@ -110,6 +135,10 @@ pub(crate) enum InHand {
     Running {
         /// The commit that push sends.
         commit: String,
+        /// The branch that push sends.
+        branch: String,
+        /// When the service last renewed its claim on that push.
+        last_sign: std::time::SystemTime,
     },
     /// The push of `commit` is claimed and nothing tells whether its holder runs.
     Unjudged {
@@ -140,7 +169,7 @@ pub(crate) fn push_in_hand(
     // What: `for state in [..]` walks the two folders; `&` lends a value without giving it away.
     // Why:  A claim being taken or recovered stands in the second one.
     for state in [CLAIMED, RECOVERING] {
-        for (name, _modified) in entries_oldest_first(work_dir, state) {
+        for (name, modified) in entries_oldest_first(work_dir, state) {
             if !name.starts_with(prefix.as_str()) {
                 continue;
             }
@@ -162,8 +191,17 @@ pub(crate) fn push_in_hand(
                 continue;
             };
             if holder == Claimant::Runs {
+                let path: std::path::PathBuf = state_directory(work_dir, state).join(name.as_str());
+                let branch: String = read_plain_text(path.as_path())
+                    .ok()
+                    .and_then(|text| {
+                        return WorkItem::decode(text.as_str()).ok();
+                    })
+                    .map_or_else(String::new, |item| return item.branch_ref);
                 return InHand::Running {
                     commit: commit.to_string(),
+                    branch,
+                    last_sign: modified,
                 };
             }
             found = InHand::Unjudged {

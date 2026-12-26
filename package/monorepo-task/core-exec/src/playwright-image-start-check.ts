@@ -56,6 +56,7 @@ import {
   PNPM_LOCK_PATH,
   playwrightVersionFromPnpmLock,
 } from './playwright-dockerfile-image-pin.ts';
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import { curlFlags, } from './playwright-image-registry-requests.ts';
 
 /**
@@ -296,6 +297,10 @@ async function fetchLibrary(
   },
 ): Promise<string> {
   /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
+  /**
    The release the suites' Playwright is.
    */
   const version = playwrightVersionFromPnpmLock(lockText,);
@@ -321,6 +326,7 @@ async function fetchLibrary(
     file: 'curl',
     args: [
       ...curlFlags({ showError: true, },),
+      ...curlDownloadRetryFlags(),
       '--fail',
       '--location',
       '--output',

@@ -32,6 +32,7 @@ import {
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
@@ -54,6 +55,7 @@ const WHOLE_TEMPLATE = 'whole template written by the stand-in\n';
 const home = await mkdtemp(join(scratchRoot(), 'mvm-dev-tools-ubuntu-template-',),);
 process.env.HOME = home;
 process.env.XDG_CACHE_HOME = join(home, 'cache',);
+await installCompiledProgramBuilder({ home, },);
 
 const { templateSession, } = await import('./fixture.cli-harness.ts');
 await using _session = await templateSession(home,);
@@ -71,6 +73,7 @@ const {
   CACHYOS_DEV_TOOLS_IMAGES,
   CACHYOS_PLAIN_IMAGES,
   devToolsImageChoiceOf,
+  devToolsRecipeOf,
   ensureLinuxTemplate,
   IMAGES,
   NO_LOCK_PLAIN_TEMPLATE_NOTE,
@@ -346,7 +349,12 @@ await describe({
         const seedText = await readFile(lockedSeed, 'latin1',);
         expect(seedText,).toContain('/root/mvm-dev-tools-recipe.sh',);
         expect(seedText,).toContain('/root/mvm-machine-traces-removal.sh',);
-        expect(seedText,).toContain(`dev_tools_digest='${choice.digest}'`,);
+        /**
+         Shared recipe, whose digest the marker in the guest names.
+         */
+        const shared = await devToolsRecipeOf({ root: lockRoot, },);
+        expect(seedText,).toContain(`dev_tools_digest='${shared.digest}'`,);
+        expect(seedText,).toContain('qemu-system-x86',);
         expect(seedText.indexOf('/bin/sh /root/mvm-dev-tools-recipe.sh',),).toBeLessThan(
           seedText.indexOf('/bin/sh /root/mvm-machine-traces-removal.sh',),
         );

@@ -85,7 +85,11 @@ use std::sync::Arc;
 /// ```ts
 /// import { ListIndex, PreparedList, Scope } from './prepared_track_list';
 /// ```
-use crate::prepared_track_list::{ListIndex, PreparedList, Scope};
+use crate::prepared_track_list::{
+    ListIndex,
+    PreparedList,
+    Scope,
+};
 
 /// What:
 ///      `use crate::command::PlaybackMode;` imports our own enum from the sibling module.
@@ -471,8 +475,13 @@ impl Queue {
         // return this.index.shown ?? new QueueNames(this.tracks, this.displayRoot);
         // ```
         return match &self.index.shown {
-            Some(shown) => crate::queue_names::QueueNames::prepared(Arc::clone(&shown.names), Arc::clone(&shown.pages)),
-            None => crate::queue_names::QueueNames::of(self.shared_tracks(), self.display_root.clone()),
+            Some(shown) => crate::queue_names::QueueNames::prepared(
+                Arc::clone(&shown.names),
+                Arc::clone(&shown.pages),
+            ),
+            None => {
+                crate::queue_names::QueueNames::of(self.shared_tracks(), self.display_root.clone())
+            }
         };
     }
 
@@ -506,39 +515,6 @@ impl Queue {
     pub fn playback_mode(&self) -> PlaybackMode {
         // Return the same enum value used by navigation and persistence.
         return self.mode;
-    }
-
-    /// What:
-    ///      `pub fn display_paths(&self) -> Vec<String>` returns owned display strings in load order:
-    ///  each track's path relative to the queue's common root (e.g.
-    ///           `Artist/Album/01.flac`,
-    ///  or just `01.flac` when the whole queue is one folder).
-    /// Why:
-    ///       The UI shows the folder a track lives in,
-    ///  not just its filename,
-    ///  so pagination can group by folder;
-    ///  the absolute prefix is stripped.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// displayPaths(): string[] { return relativeDisplayPaths(this.tracks); }
-    /// ```
-    pub fn display_paths(&self) -> Vec<String> {
-        // What:     `crate::relpath::relative_display_paths(&self.tracks)`. Call the pure
-        //           path helper. `crate::` means "from this package's root"; `&self.tracks`
-        //           lends the `Vec<PathBuf>` (which coerces to the `&[PathBuf]` slice the
-        //           helper takes) read-only. Tail expression -> return.
-        // Why:      One source of truth for the common-prefix stripping, reused and
-        //           unit-tested in the `relpath` module.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return relativeDisplayPaths(this.tracks);
-        // ```
-        return crate::relpath::relative_display_paths_in(
-            &self.tracks,
-            self.display_root.as_deref(),
-        );
     }
 
     /// What:
@@ -654,7 +630,10 @@ impl Queue {
     /// or `None` outside the list;
     /// one name is built,
     /// not the names of the whole list.
-    pub(crate) fn display_name_at(&self, position: usize) -> Option<String> {
+    pub(crate) fn display_name_at(
+        &self,
+        position: usize,
+    ) -> Option<String> {
         // What:     `.get(position)?` borrows that path or leaves with `None`; `Some(..)` wraps the built name.
         // Why:      a track change needs one name.
         //
@@ -663,7 +642,13 @@ impl Queue {
         // const path = tracks[position]; return path === undefined ? null : displayNameBelow(path, index.prefixLen);
         // ```
         let path: &PathBuf = self.tracks.get(position)?;
-        return Some(crate::relpath::display_name_below(path, self.index.prefix_len));
+        if self.index.names_are_file_names {
+            return Some(crate::relpath::song_file_name(path));
+        }
+        return Some(crate::relpath::display_name_below(
+            path,
+            self.index.prefix_len,
+        ));
     }
 
     /// What:
@@ -733,7 +718,10 @@ impl Queue {
     /// ```ts
     /// install(list: PreparedList): void
     /// ```
-    pub(crate) fn install(&mut self, list: PreparedList) {
+    pub(crate) fn install(
+        &mut self,
+        list: PreparedList,
+    ) {
         // What:     `let list = if .. { .. } else { list };` chooses between preparing again and taking it as it came.
         //           `as_deref()` lends both folders for the comparison, and `to_vec()` copies the tracks.
         // Why:      pages made for another folder would name other pages than the window shows.
@@ -743,7 +731,10 @@ impl Queue {
         // if (list.index.root !== this.displayRoot) list = PreparedList.prepare([...list.tracks], this.displayRoot);
         // ```
         let fitting: PreparedList = if list.index.root.as_deref() != self.display_root.as_deref() {
-            tracing::debug!(tracks = list.tracks.len(), "the list was prepared for another folder; preparing it again");
+            tracing::debug!(
+                tracks = list.tracks.len(),
+                "the list was prepared for another folder; preparing it again"
+            );
             let tracks: Vec<PathBuf> = list.tracks.to_vec();
             crate::prepared_track_list::free_elsewhere(list);
             PreparedList::prepare_unnamed(tracks, self.display_root.as_deref())
@@ -933,7 +924,10 @@ impl Queue {
 
     /// Takes the page of this identity as the displayed one;
     /// an identity this list has no page for changes nothing.
-    pub(crate) fn set_page(&mut self, identity: &str) {
+    pub(crate) fn set_page(
+        &mut self,
+        identity: &str,
+    ) {
         let Some(page) = self.index.page_with_identity(identity) else {
             tracing::debug!(identity, "the list has no such page; the page scope stays");
             return;
@@ -943,7 +937,10 @@ impl Queue {
 
     /// Replaces the displayed page's scope,
     /// rebuilding the play order where it follows the page.
-    fn take_page_scope(&mut self, valid: Scope) {
+    fn take_page_scope(
+        &mut self,
+        valid: Scope,
+    ) {
         if valid.same_as(&self.page_scope) {
             return;
         }
@@ -1077,23 +1074,14 @@ impl Queue {
         // ```
         return Some(track);
     }
-
-    /// Restores a relocated selected track without replacing the displayed-page scope.
-    pub fn restore_index_preserving_page(
-        &mut self,
-        track: usize,
-    ) -> Option<usize> {
-        if track >= self.tracks.len() {
-            return None;
-        }
-        self.rebuild_scope_order(Some(track));
-        return Some(track);
-    }
 }
 
 /// Free a list and its index on a thread of their own,
 /// when there is anything to free.
-fn drop_elsewhere(tracks: Arc<Vec<PathBuf>>, index: Arc<ListIndex>) {
+fn drop_elsewhere(
+    tracks: Arc<Vec<PathBuf>>,
+    index: Arc<ListIndex>,
+) {
     if tracks.is_empty() {
         return;
     }
@@ -1134,6 +1122,21 @@ impl Default for Queue {
         return Queue::new();
     }
 }
+
+/// The display paths of the queue's tracks.
+/// What:
+///      `#[path = "queue_display_paths.rs"] mod display_paths;` declares the child module
+///           whose code lives in the sibling file `queue_display_paths.rs`.
+/// Why:
+///       The display path method fills a file of its own,
+///  and a child module reaches the private fields of `Queue` that it reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // queueDisplayPaths.ts: another method of the same Queue class
+/// ```
+#[path = "queue_display_paths.rs"]
+mod display_paths;
 
 /// What:
 ///      `#[path = "queue_transport.rs"] mod transport;` declares a child module

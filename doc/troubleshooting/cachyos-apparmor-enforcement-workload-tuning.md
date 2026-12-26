@@ -7133,8 +7133,7 @@ and `pacman` installed a package with the new keyring.
 ## `ssh-keygen` makes a test's key in agent scratch on the second drive, loaded 2026-12-23T21:20:42-05:00
 
 A test of the Git wrapper that signs a commit failed with "Saving key … failed:
-Permission denied"
-(`/var/log/audit/audit.log`:
+Permission denied" (`/var/log/audit/audit.log`:
 `profile="ssh-keygen"`,
 `operation="mknod"`,
 a `signing-key` in a build folder under `/mnt/encrypted/temp/agent/`).
@@ -7317,8 +7316,7 @@ include <abstractions/perl>
 The new rule `~/.config/user-tmpfiles.d/scratch-on-the-second-drive.conf` ages `/mnt/encrypted/temp`
 as `temp.conf` ages `~/temp`.
 Its first real run ended after a second with status 0 and had removed only the loose entries at the top.
-`SYSTEMD_LOG_LEVEL=debug` printed for each folder
-"Couldn't acquire exclusive BSD lock on directory,
+`SYSTEMD_LOG_LEVEL=debug` printed for each folder "Couldn't acquire exclusive BSD lock on directory,
 skipping:
 Permission denied",
 and `/var/log/audit/audit.log` held the records
@@ -7367,8 +7365,7 @@ owner /mnt/encrypted/temp/agent/{,**} rw,
 
 ## `ssh-keygen` may write the key Beam's command makes, loaded 2026-12-25T02:26:38-05:00
 
-`beam vm new` ended with
-`Saving key "~/.beam/ssh/tmp…/identity" failed: Permission denied`
+`beam vm new` ended with `Saving key "~/.beam/ssh/tmp…/identity" failed: Permission denied`
 and "Unable to prepare VM SSH identity",
 although the folder belongs to the account.
 The profile of `ssh-keygen` grants `~/.ssh` and the folders its local file names,
@@ -7389,3 +7386,106 @@ owner @{HOME}/.beam/ssh/{,**} rwl,
   replace and link the account's own files below that one folder.
 - **To undo it:**
   put back `/etc/apparmor.d/local/ssh-keygen.before-beams-own-key-2026-12-25` and reload the profile.
+
+## `ssh-keygen` and `ssh` may use `mvm`'s Amazon key and the agents' throwaway keys, loaded 2026-12-25T04:13:17-05:00
+
+The first real `mvm --backend aws create` ended with "Saving key failed:
+Permission denied" for `~/.local/share/mvm/aws/id_ed25519`.
+`/var/log/audit/audit.log` held the record
+(`profile="ssh-keygen"`,
+`operation="mknod"`,
+`requested_mask="c"`);
+the journal showed none.
+The local files named the key folders of the `ovh` and `gcloud` backends,
+not this one.
+
+The same log held 12 refusals of `ssh` from the preceding quarter of an hour:
+an agent that tries a virtual machine on another computer had made a throwaway key in its scratch below `~/temp/agent`,
+and `ssh` might not read it
+(`operation="open"`,
+`requested_mask="r"`).
+Two other agents had met the same wall that night and gone around it,
+one by keeping such a key in `~/.ssh` for a while.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 these lines were appended and both profiles reloaded;
+a key was then made and read in the scratch without a refusal:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.local/share/mvm/aws/ rw,
+owner @{HOME}/.local/share/mvm/aws/* rw,
+owner @{HOME}/temp/agent/** rwl,
+
+# /etc/apparmor.d/local/ssh
+owner @{HOME}/.local/share/mvm/aws/{,*} r,
+owner @{HOME}/.local/share/mvm/aws/known_hosts{,.*} rwl,
+owner @{HOME}/temp/agent/** rwkl,
+```
+
+- **What it opens:**
+  both programs may use the account's own files in the agents' scratch,
+  and `mvm`'s key folder for Amazon.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh.before-the-amazon-key-2026-12-25`
+  and `/etc/apparmor.d/local/ssh-keygen.before-the-amazon-key-2026-12-25`,
+  and reload both profiles.
+
+## `ssh-keygen` and `ssh` may use `mvm`'s Hetzner key, loaded 2026-12-25T06:34:59-05:00
+
+The first real `mvm --backend hetzner run` on this computer ended with "Saving key failed:
+Permission denied" for `~/.local/share/mvm/hetzner/id_ed25519`,
+before any server was rented.
+`/var/log/audit/audit.log` held the record
+(`profile="ssh-keygen"`,
+`operation="mknod"`,
+`requested_mask="c"`).
+The twentieth batch had left this folder out,
+because no run had met the denial.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 these lines were appended and both profiles reloaded;
+the next run made its key,
+reached the server and removed it:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.local/share/mvm/hetzner/ rw,
+owner @{HOME}/.local/share/mvm/hetzner/* rw,
+
+# /etc/apparmor.d/local/ssh
+owner @{HOME}/.local/share/mvm/hetzner/{,*} r,
+```
+
+- **What it opens:**
+  `ssh-keygen` may write and `ssh` may read the account's own files in that one folder.
+  `ssh` needs no write there,
+  because the backend keeps no host keys (`UserKnownHostsFile=/dev/null`).
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh.before-the-hetzner-key-2026-12-25`
+  and `/etc/apparmor.d/local/ssh-keygen.before-the-hetzner-key-2026-12-25`,
+  and reload both profiles.
+
+## Helium may read the udev record of HID devices, loaded 2026-12-25T17:28:48-05:00
+
+The owner could not add a passkey:
+Helium said to touch the key,
+and the key never got a request.
+`/var/log/audit/audit.log` held a denied read of `/run/udev/data/+hid:0003:20A0:42B1.0011` under `profile="helium"`
+from the moment the key was plugged in.
+
+This line was appended and the profile reloaded,
+under the owner's "Always widen apparmor."
+of 2026-11-25:
+
+```text
+# /etc/apparmor.d/local/helium
+@{run}/udev/data/+hid:* r,
+```
+
+- **What it opens:**
+  Helium may read the udev record of every HID device.
+- **To undo it:**
+  delete the line and its comment and reload the profile.
+
+The tests and the search are in [the security-key record](apparmor-stops-helium-from-finding-a-security-key.md).

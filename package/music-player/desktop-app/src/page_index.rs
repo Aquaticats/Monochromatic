@@ -173,6 +173,70 @@ impl PageIndex {
     }
 
     /// What:
+    ///     `one_page` indexes `count` names as one page labelled `label`,
+    ///     for a list that is not grouped by folder or first letter.
+    /// Why:
+    ///     opened songs make one page whatever their first letters,
+    ///     so Next,
+    ///     "In order" and "Shuffle the folder" walk all of them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static onePage(label: string, count: number): PageIndex
+    /// ```
+    #[must_use]
+    pub fn one_page(
+        label: &str,
+        count: usize,
+    ) -> PageIndex {
+        // What: `PageIndex::default()` is the empty index; `mut` lets it be filled.
+        // Why:  a list without names has no page, as `build(&[])` gives.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const index = new PageIndex(); if (count === 0) return index;
+        // ```
+        let mut index: PageIndex = PageIndex::default();
+        if count == 0 {
+            return index;
+        }
+        // What: `add_group(label, FOLDER_GROUP, "folder")` creates the page and returns its slot.
+        // Why:  the page's identity is `folder:<label>`, as the window expects.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = index.addGroup(label, FOLDER_GROUP, 'folder');
+        // ```
+        let slot: usize = index.add_group(label.to_string(), FOLDER_GROUP, "folder");
+        index.folder_slots.insert(label.to_string(), slot);
+        // What: `Vec::with_capacity(count)` allocates room for one index per name.
+        // Why:  the loop fills it without regrowing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const indices: number[] = [];
+        // ```
+        let mut indices: Vec<u32> = Vec::with_capacity(count);
+        for position in 0..count {
+            indices
+                .push(u32::try_from(position).expect("a library holds under four billion names"));
+        }
+        index.groups[slot].indices = indices;
+        // What: every queue position belongs to that one page; `vec![..; count]` repeats the slot.
+        // Why:  `page_of_index` must answer the page for every track.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // index.groupOf = Array(count).fill(slot);
+        // ```
+        index.group_of =
+            vec![u32::try_from(slot).expect("a library holds under four billion pages"); count];
+        index.order = vec![slot];
+        index.rank = vec![0];
+        return index;
+    }
+
+    /// What:
     /// `covered` is the number of names indexed.
     /// Why:
     /// callers compare it to the library length to see that the index is current.

@@ -67,6 +67,33 @@ pub use monochromatic_desktop_notification::joining_no_longer_than;
 pub mod licenses;
 
 /// What:
+///      `mod app_name;` holds the name a person reads (`src/app_name.rs`),
+///      kept private and offered through `identity`.
+/// Why:
+///       `build.rs` reads the same file for the Windows version resource,
+///       so the name has one home beside the identity strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as appName from "./app_name";
+/// ```
+mod app_name;
+
+/// What:
+///      `#[cfg(windows)] pub mod windows_setup_mutex;` holds the named mutex setup and removal check
+///      (`src/windows_setup_mutex.rs`).
+/// Why:
+///       Inno Setup's `AppMutex` asks to close a running player only where such a mutex exists,
+///       and Windows is the only system with that call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (process.platform === "win32") await import("./windows_setup_mutex");
+/// ```
+#[cfg(windows)]
+pub mod windows_setup_mutex;
+
+/// What:
 ///      `pub mod identity;` the platform identity-string module
 ///           (`src/identity.rs`).
 /// Why:
@@ -256,31 +283,6 @@ pub mod output;
 pub mod output;
 
 /// What:
-///      `pub mod audio_meter;` the underrun and late-callback counters (`src/audio_meter.rs`)
-///           that the realtime output writes and the engine thread reports once a second.
-/// Why:
-///       Stutter must be measurable;
-/// the counters live apart from PipeWire so they compile on every platform.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as audioMeter from "./audioMeter";
-/// ```
-pub mod audio_meter;
-
-/// What:
-///      `pub mod sound_output;` what the controller asks of an output (`src/sound_output.rs`).
-/// Why:
-///       The controller holds any output,
-///      a test's among them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as soundOutput from "./soundOutput";
-/// ```
-pub mod sound_output;
-
-/// What:
 ///      `mod controller_lost_output;` notices a lost output and opens it again.
 /// Why:
 ///       Private:
@@ -306,9 +308,10 @@ pub mod thread_priority;
 
 /// What:
 ///      `pub mod playback;` the device-free playback helpers (`src/playback.rs`):
-///           the per-sample gain/clamp stage,
-///  frame->seconds conversion,
-///  and folder expansion.
+///  folder expansion,
+///  and the audio-file test.
+///  The per-sample gain/clamp stage and frame->seconds conversion live in
+///  `monochromatic_sound_engine` (`package/sound-engine/core-rust`).
 /// Why:
 ///       Pure logic kept apart so it is unit-tested and the files stay small.
 ///
@@ -317,19 +320,6 @@ pub mod thread_priority;
 /// export * as playback from "./playback";
 /// ```
 pub mod playback;
-
-/// What:
-///      `pub mod playback_clock;` the audible playback clock (`src/playback_clock.rs`):
-///           position from the frames the output consumed,
-///  and the end-of-track drain decision.
-/// Why:
-///       Pure arithmetic kept apart so it is unit-tested without an audio device.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as playbackClock from "./playbackClock";
-/// ```
-pub mod playback_clock;
 
 /// What:
 ///      `pub mod progress;` the progress-surface debounce helper module.
@@ -893,6 +883,8 @@ mod search_stream;
 /// off the window thread.
 pub mod search_feed;
 
+/// Where a walk gets what each folder holds (`src/folders_read_ahead.rs`).
+pub(crate) mod folders_read_ahead;
 /// What:
 ///      `pub(crate) mod scan_stream;` the folder walk that reports tracks while it walks (`src/scan_stream.rs`).
 /// Why:
@@ -900,8 +892,6 @@ pub mod search_feed;
 /// Search must work while the library is still being scanned,
 /// so the walk hands out batches as it goes.
 pub(crate) mod scan_stream;
-/// Where a walk gets what each folder holds (`src/folders_read_ahead.rs`).
-pub(crate) mod folders_read_ahead;
 
 /// What:
 ///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).
@@ -1191,10 +1181,10 @@ pub(crate) mod controller_press_during_the_walk;
 /// which names its song.
 pub(crate) mod controller_press_on_a_shown_row;
 
-/// The rows a walk that is still running has shown.
-pub(crate) mod walked_rows;
 /// `pub(crate) mod controller_rows_of_a_walk;` puts the songs a walk has found on the window's list.
 pub(crate) mod controller_rows_of_a_walk;
+/// The rows a walk that is still running has shown.
+pub(crate) mod walked_rows;
 
 /// The controller methods for a folder found under another path.
 pub(crate) mod controller_following_the_folder;
@@ -1204,6 +1194,22 @@ pub(crate) mod controller_waiting_for_the_folder;
 
 /// The controller method that saves a chosen folder at once inside a Flatpak.
 pub(crate) mod controller_chosen_folder;
+
+/// The controller methods for a visit:
+/// what is opened from outside (D171).
+pub(crate) mod controller_visit;
+
+/// The controller methods for songs from different drives opened as one list (D171).
+pub(crate) mod controller_opened_songs;
+
+/// The asking threads of a list of opened songs:
+/// what the drives answer and when.
+pub(crate) mod controller_opened_songs_asking;
+
+/// What the paths named from outside come to:
+/// one folder and one song,
+/// and whether an opening names a song the document portal lent.
+pub mod named_paths;
 
 /// What is remembered about the music folder's drive,
 /// and the mark in the hidden folder.
@@ -1318,12 +1324,12 @@ pub mod scan_indicator;
 /// the analysis indicator's Pause and Resume stop and restart the sweep workers through it (D107).
 pub mod sweep_gate;
 
-/// Counts the music files open on the drive and refuses more while it is being ejected.
-pub(crate) mod files_on_the_drive;
-/// Listens for the eject of the opened folder's drive.
-pub(crate) mod drive_watch;
 /// Lets go of the drive and goes on when it is back.
 pub(crate) mod controller_drive_leaving;
+/// Listens for the eject of the opened folder's drive.
+pub(crate) mod drive_watch;
+/// Counts the music files open on the drive and refuses more while it is being ejected.
+pub(crate) mod files_on_the_drive;
 
 /// What:
 /// `pub mod what_is_heard_goes_first;` the sign that background reading steps aside for.
@@ -1453,6 +1459,20 @@ mod test_scratch;
 /// ```
 #[cfg(test)]
 mod folder_rights_and_links_for_tests;
+
+/// What:
+/// `mod wine_for_tests;` asks whether the test process runs under Wine (`src/wine_for_tests.rs`).
+/// Why:
+/// a few tests need a Windows answer Wine's Z:
+/// drive does not give,
+/// and they skip only under Wine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as wineForTests from "./wine_for_tests";
+/// ```
+#[cfg(test)]
+mod wine_for_tests;
 
 /// What:
 /// `pub mod music_folder_library_service;` the worker thread and real-folder glue over the shared music-folder cache logic

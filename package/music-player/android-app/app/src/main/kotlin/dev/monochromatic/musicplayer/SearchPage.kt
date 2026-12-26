@@ -360,6 +360,7 @@ import androidx.compose.material3.Text
 // type Component = () => JSX.Element;
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 
@@ -799,16 +800,6 @@ import dev.monochromatic.musicplayer.core.searchRowInsets
 /** Standard inset from the screen or pane edge to header and row content. */
 internal val SEARCH_EDGE_INSET: Dp = 16.dp
 
-// What:     `private val SEARCH_BROWSER_GAP: Dp = 8.dp` separates the folder browser from the crease.
-// Why:      The browser keeps a small gap beyond the crease so its text stays clear of the fold.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SEARCH_BROWSER_GAP = 8;
-// ```
-/** Gap between the folder browser's end and the crease clear zone. */
-private val SEARCH_BROWSER_GAP: Dp = 8.dp
-
 // What:     `private val SEARCH_TOUCH_TARGET: Dp = 48.dp` is the minimum action target.
 // Why:      Every icon action and the header's leading slot keep the 48dp minimum target (D58).
 //
@@ -1214,7 +1205,41 @@ private fun searchInnerPage(
     Row(modifier = Modifier.fillMaxSize().background(canvas).imePadding()) {
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                folderBrowser(Modifier.fillMaxSize().padding(end = halfCrease + SEARCH_BROWSER_GAP))
+                // What:     `paneClearanceProvider(clearance = ...)` gives the folder browser the same left-pane
+                //           clearance as the player's unfolded left pane (E2, D110).
+                // Why:      The header and folder names then read one clearance instead of adding their ordinary
+                //           insets on top of browser padding, so the Open button and folder names keep their places.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // <PaneClearance.Provider value={leftPaneClearance(creaseWidthPx, density.density)}>
+                //   {folderBrowser(<div style={{ width: "100%", height: "100%" }} />)}
+                // </PaneClearance.Provider>
+                // ```
+                paneClearanceProvider(
+                    clearance = leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density.density),
+                ) {
+                    folderBrowser(Modifier.fillMaxSize())
+                }
+            }
+            // What:     `LocalDeckButton.current?.short != true` skips the gap while the round button stands for the
+            //           deck in a short window.
+            // Why:      The player's unfolded left pane keeps the same 16 dp canvas-colored gap above its docked
+            //           deck, so adding it here makes the folder list end at the same height with Search open (D149).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (deckButton?.short !== true) {
+            //   return <div style={{ width: "100%", height: SECTION_GAP, background: canvas }} />;
+            // }
+            // ```
+            if (LocalDeckButton.current?.short != true) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(SECTION_GAP)
+                        .background(color = canvas),
+                )
             }
             Box(modifier = Modifier.fillMaxWidth()) {
                 // The deck's text keeps the same crease clearance as the player's left pane (E2, D110).
@@ -1249,17 +1274,21 @@ private fun searchInnerPage(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             } else if (state is SearchState.Results) {
-                searchResultList(
-                    results = state.items,
-                    query = query,
-                    actions = actions,
-                    currentTrackIndex = currentTrackIndex,
-                    isPlaying = isPlaying,
-                    startInset = halfCrease + SEARCH_EDGE_INSET,
-                    endInset = SEARCH_EDGE_INSET,
-                    onVisibleResultRows = onVisibleResultRows,
-                    modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
-                )
+                // The deck's button stands over the left column only, so the results keep no room for it.
+                CompositionLocalProvider(LocalDeckButton provides null) {
+                    searchResultList(
+                        results = state.items,
+                        query = query,
+                        actions = actions,
+                        currentTrackIndex = currentTrackIndex,
+                        isPlaying = isPlaying,
+                        startInset = halfCrease + SEARCH_EDGE_INSET,
+                        endInset = SEARCH_EDGE_INSET,
+                        onVisibleResultRows = onVisibleResultRows,
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars),
+                    )
+                }
             }
         }
     }
@@ -1645,7 +1674,7 @@ private fun searchResultList(
         state = listState,
         // The list reserves the strip's height at its end, so its own edge still reaches the last row (E3).
         contentPadding = PaddingValues(
-            bottom = with(LocalDensity.current) { hop.heightPx.toDp() },
+            bottom = with(LocalDensity.current) { hop.heightPx.toDp() } + deckButtonClearance(),
         ),
         modifier = modifier,
     ) {

@@ -10,6 +10,7 @@
 
 import { setTimeout, } from 'node:timers/promises';
 
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   failWith,
   runProgram,
@@ -19,7 +20,7 @@ import {
 /**
  How crates.io asks automated clients to name themselves.
  */
-const USER_AGENT_HEADER = 'User-Agent: monochromatic-ci';
+export const USER_AGENT_HEADER = 'User-Agent: monochromatic-ci';
 
 /**
  The sparse index of crates.io.
@@ -214,6 +215,10 @@ export async function indexLists(
   },
 ): Promise<boolean> {
   /**
+   The shared download retry policy.
+   */
+  const { curlExistenceRetryFlags, } = await loadDownloadRetry();
+  /**
    What the index answered.
    */
   const {
@@ -225,6 +230,7 @@ export async function indexLists(
       '--silent',
       '--show-error',
       '--fail',
+      ...curlExistenceRetryFlags(),
       '--header',
       USER_AGENT_HEADER,
       `${INDEX_BASE}/${indexPath(crate,)}`,
@@ -259,6 +265,10 @@ export async function apiHoldsVersion(
   },
 ): Promise<boolean> {
   /**
+   The shared download retry policy.
+   */
+  const { curlExistenceRetryFlags, } = await loadDownloadRetry();
+  /**
    How the request ended; its body and its error text are not wanted.
    */
   const answer = await runProgram({
@@ -267,6 +277,7 @@ export async function apiHoldsVersion(
       '--silent',
       '--show-error',
       '--fail',
+      ...curlExistenceRetryFlags(),
       '--header',
       USER_AGENT_HEADER,
       `${API_BASE}/${crate}/${version}`,

@@ -8,7 +8,11 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import { readFile, } from 'node:fs/promises';
+import {
+  access,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 import {
   isMainThread,
   parentPort,
@@ -19,94 +23,17 @@ import {
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import type { PostNotificationOptions, } from '../dist/final/node/index.mjs';
-
-/**
- One notification of a job. A long body is given by its length, because it does not fit on a command line.
- */
-export type JobNotification = PostNotificationOptions & {
-  readonly bodyLength?: number;
-  /**
-   Gives the body a value no request can be written with, as plain JavaScript can.
-   */
-  readonly unwritableBody?: boolean;
-};
-
-/**
- Posts notifications one after another.
- */
-type PostJob = {
-  readonly step: 'post';
-  readonly notifications: readonly JobNotification[];
-  /**
-   Processor name the program claims, so that the package's own library file is one that was never built.
-   */
-  readonly pretendArchitecture?: string;
-};
-
-/**
- Ends the process while a post waits.
- */
-type ExitJob = {
-  readonly step: 'exit-while-posting';
-  readonly notification: JobNotification;
-};
-
-/**
- Ends a worker while its post waits.
- */
-type EndWorkerJob = {
-  readonly step: 'end-a-worker-while-posting';
-  readonly notification: JobNotification;
-  readonly waitMilliseconds: number;
-};
-
-/**
- Times posts through the library beside starts of a program that posts.
- */
-type TakeTurnsJob = {
-  readonly step: 'take-turns-with-a-program';
-  readonly program: string;
-  readonly rounds: number;
-};
-
-/**
- Watches the event loop during one post.
- */
-type WatchTimersJob = {
-  readonly step: 'post-while-timers-run';
-  readonly notification: JobNotification;
-};
-
-/**
- What the program is asked to do.
- */
-export type PostingJob = PostJob | ExitJob | EndWorkerJob | TakeTurnsJob | WatchTimersJob;
-
-/**
- What became of one notification.
- */
-export type PostOutcome = {
-  readonly shown: boolean;
-  readonly isPackageError: boolean;
-  readonly reason: string;
-  readonly message: string;
-  readonly milliseconds: number;
-};
-
-/**
- What the program prints: each step fills the fields it is about.
- */
-export type PostingReport = {
-  readonly outcomes?: readonly PostOutcome[];
-  readonly libraryMappedAfterImport?: boolean;
-  readonly libraryMappedAfterPosting?: boolean;
-  readonly libraryTimes?: readonly number[];
-  readonly programTimes?: readonly number[];
-  readonly longestHoldUpMilliseconds?: number;
-  readonly postMilliseconds?: number;
-  readonly aliveAfterwards?: boolean;
-};
+import type {
+  EndWorkerJob,
+  JobNotification,
+  PostingJob,
+  PostingReport,
+  PostJob,
+  PostOutcome,
+  TakeTurnsJob,
+  WatchTimersJob,
+  WithdrawJob,
+} from './what-the-posting-program-is-asked-and-prints-fixture.ts';
 
 /**
  What a worker tells the thread that started it: the post has been handed to the library.
@@ -117,6 +44,11 @@ const HANDED_OVER = 'handed over';
  Time a worker gives its post to reach the waiting Rust thread before it says so.
  */
 const HAND_OVER_MILLISECONDS = 100;
+
+/**
+ Pause between two looks at a file that is to go.
+ */
+const LOOK_AGAIN_MILLISECONDS = 5;
 
 /**
  The notification the timed posts send.
@@ -160,6 +92,7 @@ if ((job.step === 'post') && (job.pretendArchitecture !== undefined))
 const {
   DesktopNotificationError,
   postNotification,
+  postWithdrawableNotification,
 } = await import('../dist/final/node/index.mjs');
 
 /**
@@ -261,6 +194,106 @@ async function postInTurn(asked: PostJob,): Promise<void> {
     outcomes,
     libraryMappedAfterImport,
     libraryMappedAfterPosting: await libraryMapped(),
+  },);
+}
+
+/**
+ Says what became of a withdrawal.
+
+ @param withdraw - what withdraws
+
+ @returns nothing for a withdrawal that was done, and otherwise the message of what was thrown
+ */
+async function outcomeOfWithdrawing(withdraw: () => Promise<void>,): Promise<string> {
+  try {
+    await withdraw();
+    return '';
+  }
+  catch (error: unknown) {
+    return caughtValueText(error,);
+  }
+}
+
+/**
+ Looks for a file.
+
+ @param path - the file
+
+ @returns whether it is there
+ */
+async function isThere(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    console.error(`gone: ${caughtValueText(error,)}`,);
+    return false;
+  }
+}
+
+/**
+ Waits until a file is gone.
+
+ @param path - the file; nothing to wait for when left out
+ */
+async function untilGone(path?: string,): Promise<void> {
+  if (path === undefined)
+    return;
+  // oxlint-disable-next-line no-await-in-loop -- each look comes after the pause that follows the one before it
+  while (await isThere(path,))
+    // oxlint-disable-next-line no-await-in-loop -- the pause between two looks
+    await wait(LOOK_AGAIN_MILLISECONDS,);
+}
+
+/**
+ Posts withdrawable notifications, and withdraws the first through its block and the last by asking twice.
+
+ @param asked - the job
+ */
+async function postAndWithdraw(asked: WithdrawJob,): Promise<void> {
+  /**
+   The one held by a block, and those that stay up after it.
+   */
+  const [
+    inABlock,
+    ...others
+  ] = asked.notifications;
+  if (inABlock !== undefined) {
+    /**
+     Withdrawn when this block ends.
+     */
+    await using _held = await postWithdrawableNotification(inABlock,);
+  }
+  /**
+   Withdrawals of the others, in the order they were posted.
+   */
+  const withdraws: (() => Promise<void>)[] = [];
+  for (const notification of others) {
+    /**
+     One that stays up after this loop.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- the notifications are posted one after another on purpose
+    const { withdraw, } = await postWithdrawableNotification(notification,);
+    withdraws.push(withdraw,);
+  }
+  if (asked.tellOnceAnswered !== undefined)
+    await writeFile(
+      asked.tellOnceAnswered,
+      '',
+    );
+  await untilGone(asked.withdrawOnceGone,);
+  /**
+   Withdraws the last.
+   */
+  const withdrawLast = withdraws.at(-1,);
+  if (withdrawLast === undefined)
+    throw new Error('the job names no notification to withdraw',);
+  print({
+    withdrawals: [
+      await outcomeOfWithdrawing(withdrawLast,),
+      await outcomeOfWithdrawing(withdrawLast,),
+    ],
   },);
 }
 
@@ -398,6 +431,8 @@ async function watchTimers(asked: WatchTimersJob,): Promise<void> {
 
 if (job.step === 'post')
   await postInTurn(job,);
+else if (job.step === 'post-and-withdraw')
+  await postAndWithdraw(job,);
 else if (job.step === 'exit-while-posting') {
   // The post is left unfinished on purpose.
   void outcomeOf(job.notification,);

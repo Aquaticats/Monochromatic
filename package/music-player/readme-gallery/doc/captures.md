@@ -1,7 +1,7 @@
 # What the gallery captures
 
 Unapproved and non-final.
-Captured with the gallery at commit `464cfe7c12af` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
+Captured with the gallery at commit `3c6f542ed3ee` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.6.3),
 headless,
 with a private appearance portal and a private PipeWire null sink.
 Every desktop image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.desktop`,
@@ -68,18 +68,16 @@ the three accents (#4E5E8B,
 The colour scheme of each image is in its name,
 so a README `<picture>` can pick one scheme per reader.
 
-Captured with the gallery at commit `40296125e92c` on an Android emulator (Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)),
+Captured with the gallery at commit `2470e4534b4` on an Android emulator (Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)),
 headful on the host GPU,
-from a private copy-on-write copy of the owned Pixel 9 Pro Fold AVD and a 360 dp phone AVD made from the installed system image.
+from a private copy-on-write copy of the owned Pixel 9 Pro Fold AVD and phone AVDs made from the installed system image,
+the 360 dp Nexus 5 phone and the Pixel 8 phone in landscape.
 Every Android image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.android`,
 which pushes the invented library into the emulator,
 rescans MediaStore,
 drives the app over adb,
-crops the status bar,
-the display cutout and the navigation bar away,
+crops the status bar and the navigation bar away,
 and strips each capture.
-The Settings and Licenses images were captured again at `381c88009a3d`,
-when the Settings list got its Memory group.
 
 ## The Android setups
 
@@ -110,10 +108,12 @@ which is the narrowest Android width the owner named ("small Androids")
 
 ### phone-landscape
 
-1920 by 1080 pixels on the phone emulator's primary display.
+2400 by 1080 pixels on the phone emulator's primary display.
 
-the same 360 dp phone in landscape,
-by the emulator's own `rotate` command
+a usual-height phone:
+the Pixel 8 device definition on the installed system image,
+2400 by 1080 pixels at 420 dpi,
+held sideways by the emulator's own `rotate` command
 
 ### fold-tabletop
 
@@ -129,19 +129,6 @@ so the frame is E3's own visual check
 
 the two-pane library with a track playing,
 its rows carrying their lengths and true peaks
-
-### wrapped
-
-the desktop deck with both names on two lines and their ends preserved
-
-### text-size
-
-the Text size page of four size steppers and Reset beside the settings list
-
-### memory
-
-the Memory for track levels page beside the settings list,
-with a chosen whole-MB limit and Reset to Automatic active
 
 ### menu
 
@@ -264,10 +251,15 @@ with the page's own no-match headline
 
 ### settings (Android)
 
-the Settings list with templates,
+the Settings list with its media library notice,
+templates,
 playback,
 appearance,
-memory and licenses
+memory and permissions
+
+### permissions (Android)
+
+the Permissions page of Settings with Music on this device and Notifications and their allowed or not allowed states
 
 ### licenses (Android)
 
@@ -279,13 +271,14 @@ beside the list when both panes fit
 the template editor over a library of loose files only,
 where the example track sits in no folder (D137)
 
-### empty (Android)
-
-the first-run pane of a device whose music permission is refused
-
 ### player (Android)
 
 the playing library and its deck,
+with the seek position moved
+
+### deck-opened (Android)
+
+the deck opened from the round button on the phone in landscape,
 with the seek position moved
 
 ### paused (Android)
@@ -342,10 +335,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-library-two-pane-light.png`,
-  302271 bytes
+  298124 bytes
 - AVIF:
-  71011 bytes,
-  SSIMULACRA 2 85.44 at `q60 s6 444 ssim`
+  68793 bytes,
+  SSIMULACRA 2 85.03 at `q60 s6 422 ssim`
 
 ### `desktop-menu-two-pane-light.avif`
 
@@ -365,10 +358,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-menu-two-pane-light.png`,
-  316633 bytes
+  313388 bytes
 - AVIF:
-  44334 bytes,
-  SSIMULACRA 2 85.02 at `q50 s6 444 ssim`
+  48495 bytes,
+  SSIMULACRA 2 85.62 at `q60 s6 422 ssim`
 
 ### `desktop-hints-two-pane-light.avif`
 
@@ -389,10 +382,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-hints-two-pane-light.png`,
-  307012 bytes
+  304910 bytes
 - AVIF:
-  73291 bytes,
-  SSIMULACRA 2 85.40 at `q60 s6 444 ssim`
+  72641 bytes,
+  SSIMULACRA 2 85.43 at `q60 s6 444 ssim`
 
 ### `desktop-search-two-pane-light.avif`
 
@@ -412,10 +405,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-two-pane-light.png`,
-  235513 bytes
+  235679 bytes
 - AVIF:
-  56009 bytes,
-  SSIMULACRA 2 85.09 at `q60 s6 444 ssim`
+  55755 bytes,
+  SSIMULACRA 2 85.05 at `q60 s6 444 ssim`
 
 ### `desktop-settings-two-pane-light.avif`
 
@@ -439,57 +432,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-settings-two-pane-light.png`,
-  356237 bytes
+  305121 bytes
 - AVIF:
-  52166 bytes,
-  SSIMULACRA 2 85.14 at `q50 s6 444 ssim`
-
-### `desktop-text-size-two-pane-light.avif`
-
-- View:
-  the Text size page of four size steppers and Reset beside the settings list
-- Window shape:
-  two-pane,
-  3036 by 2400 pixels
-- Colour scheme:
-  light
-- Accent:
-  #4E5E8B (the gallery default),
-  place 1 of the accent row
-- README width:
-  1012 CSS px,
-  the README column,
-  which the image fills without a width attribute
-- PNG capture:
-  `desktop-text-size-two-pane-light.png`,
-  295472 bytes
-- AVIF:
-  76630 bytes,
-  SSIMULACRA 2 85.44 at `q60 s6 444 ssim`
-
-### `desktop-memory-two-pane-light.avif`
-
-- View:
-  the Memory for track levels page beside the settings list,
-  with a chosen whole-MB limit and Reset to Automatic active
-- Window shape:
-  two-pane,
-  3036 by 2400 pixels
-- Colour scheme:
-  light
-- Accent:
-  #4E5E8B (the gallery default),
-  place 1 of the accent row
-- README width:
-  1012 CSS px,
-  the README column,
-  which the image fills without a width attribute
-- PNG capture:
-  `desktop-memory-two-pane-light.png`,
-  272010 bytes
-- AVIF:
-  67660 bytes,
-  SSIMULACRA 2 85.45 at `q60 s6 444 ssim`
+  40974 bytes,
+  SSIMULACRA 2 85.31 at `q50 s6 444 ssim`
 
 ### `desktop-licenses-two-pane-light.avif`
 
@@ -510,10 +456,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-light.png`,
-  360169 bytes
+  187582 bytes
 - AVIF:
-  95429 bytes,
-  SSIMULACRA 2 85.12 at `q60 s6 444 ssim`
+  35911 bytes,
+  SSIMULACRA 2 85.54 at `q50 s6 422 ssim`
 
 ### `desktop-copy-two-pane-light.avif`
 
@@ -534,10 +480,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-copy-two-pane-light.png`,
-  309880 bytes
+  306355 bytes
 - AVIF:
-  75454 bytes,
-  SSIMULACRA 2 85.38 at `q60 s6 444 ssim`
+  74388 bytes,
+  SSIMULACRA 2 85.64 at `q60 s6 444 ssim`
 
 ### `desktop-details-two-pane-light.avif`
 
@@ -562,10 +508,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-two-pane-light.png`,
-  210207 bytes
+  312206 bytes
 - AVIF:
-  44062 bytes,
-  SSIMULACRA 2 85.22 at `q60 s6 420 ssim`
+  76013 bytes,
+  SSIMULACRA 2 85.21 at `q60 s6 444 ssim`
 
 ### `desktop-mode-repeat-two-pane-light.avif`
 
@@ -585,10 +531,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-repeat-two-pane-light.png`,
-  301928 bytes
+  300718 bytes
 - AVIF:
-  71425 bytes,
-  SSIMULACRA 2 85.27 at `q60 s6 444 ssim`
+  70875 bytes,
+  SSIMULACRA 2 85.24 at `q60 s6 444 ssim`
 
 ### `desktop-mode-shuffle-folder-two-pane-light.avif`
 
@@ -608,10 +554,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-shuffle-folder-two-pane-light.png`,
-  304957 bytes
+  303273 bytes
 - AVIF:
-  71514 bytes,
-  SSIMULACRA 2 85.30 at `q60 s6 444 ssim`
+  70897 bytes,
+  SSIMULACRA 2 85.29 at `q60 s6 444 ssim`
 
 ### `desktop-mode-shuffle-all-two-pane-light.avif`
 
@@ -631,10 +577,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-shuffle-all-two-pane-light.png`,
-  304940 bytes
+  302791 bytes
 - AVIF:
-  70053 bytes,
-  SSIMULACRA 2 85.00 at `q60 s6 422 ssim`
+  70810 bytes,
+  SSIMULACRA 2 85.24 at `q60 s6 444 ssim`
 
 ### `desktop-search-none-two-pane-light.avif`
 
@@ -655,10 +601,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-none-two-pane-light.png`,
-  170515 bytes
+  168919 bytes
 - AVIF:
-  38957 bytes,
-  SSIMULACRA 2 85.11 at `q60 s6 444 ssim`
+  38554 bytes,
+  SSIMULACRA 2 85.45 at `q60 s6 444 ssim`
 
 ### `desktop-paused-two-pane-light.avif`
 
@@ -679,33 +625,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-paused-two-pane-light.png`,
-  303053 bytes
+  301128 bytes
 - AVIF:
-  71198 bytes,
-  SSIMULACRA 2 85.45 at `q60 s6 444 ssim`
-
-### `desktop-wrapped-two-pane-light.avif`
-
-- View:
-  the desktop deck with both names on two lines and their ends preserved
-- Window shape:
-  two-pane,
-  3036 by 2400 pixels
-- Colour scheme:
-  light
-- Accent:
-  #4E5E8B (the gallery default),
-  place 1 of the accent row
-- README width:
-  1012 CSS px,
-  the README column,
-  which the image fills without a width attribute
-- PNG capture:
-  `desktop-wrapped-two-pane-light.png`,
-  266657 bytes
-- AVIF:
-  68649 bytes,
-  SSIMULACRA 2 85.21 at `q60 s6 444 ssim`
+  69147 bytes,
+  SSIMULACRA 2 85.10 at `q60 s6 422 ssim`
 
 ### `desktop-library-two-pane-dark.avif`
 
@@ -726,10 +649,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-library-two-pane-dark.png`,
-  303158 bytes
+  299075 bytes
 - AVIF:
-  72841 bytes,
-  SSIMULACRA 2 86.79 at `q60 s6 420 iq`
+  72664 bytes,
+  SSIMULACRA 2 86.86 at `q60 s6 420 iq`
 
 ### `desktop-menu-two-pane-dark.avif`
 
@@ -749,10 +672,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-menu-two-pane-dark.png`,
-  317987 bytes
+  314779 bytes
 - AVIF:
-  50489 bytes,
-  SSIMULACRA 2 86.31 at `q60 s6 422 ssim`
+  50148 bytes,
+  SSIMULACRA 2 86.30 at `q60 s6 422 ssim`
 
 ### `desktop-hints-two-pane-dark.avif`
 
@@ -773,10 +696,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-hints-two-pane-dark.png`,
-  308046 bytes
+  305958 bytes
 - AVIF:
-  75130 bytes,
-  SSIMULACRA 2 86.65 at `q60 s6 420 iq`
+  74963 bytes,
+  SSIMULACRA 2 86.46 at `q60 s6 420 iq`
 
 ### `desktop-search-two-pane-dark.avif`
 
@@ -796,10 +719,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-two-pane-dark.png`,
-  238494 bytes
+  238437 bytes
 - AVIF:
-  58411 bytes,
-  SSIMULACRA 2 86.00 at `q60 s6 422 ssim`
+  58512 bytes,
+  SSIMULACRA 2 85.87 at `q60 s6 422 ssim`
 
 ### `desktop-settings-two-pane-dark.avif`
 
@@ -823,57 +746,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-settings-two-pane-dark.png`,
-  360063 bytes
+  307252 bytes
 - AVIF:
-  61075 bytes,
-  SSIMULACRA 2 88.06 at `q60 s6 444 ssim`
-
-### `desktop-text-size-two-pane-dark.avif`
-
-- View:
-  the Text size page of four size steppers and Reset beside the settings list
-- Window shape:
-  two-pane,
-  3036 by 2400 pixels
-- Colour scheme:
-  dark
-- Accent:
-  #4E5E8B (the gallery default),
-  place 1 of the accent row
-- README width:
-  1012 CSS px,
-  the README column,
-  which the image fills without a width attribute
-- PNG capture:
-  `desktop-text-size-two-pane-dark.png`,
-  299149 bytes
-- AVIF:
-  77898 bytes,
-  SSIMULACRA 2 86.33 at `q60 s6 420 iq`
-
-### `desktop-memory-two-pane-dark.avif`
-
-- View:
-  the Memory for track levels page beside the settings list,
-  with a chosen whole-MB limit and Reset to Automatic active
-- Window shape:
-  two-pane,
-  3036 by 2400 pixels
-- Colour scheme:
-  dark
-- Accent:
-  #4E5E8B (the gallery default),
-  place 1 of the accent row
-- README width:
-  1012 CSS px,
-  the README column,
-  which the image fills without a width attribute
-- PNG capture:
-  `desktop-memory-two-pane-dark.png`,
-  275817 bytes
-- AVIF:
-  67395 bytes,
-  SSIMULACRA 2 86.61 at `q60 s6 420 iq`
+  45459 bytes,
+  SSIMULACRA 2 85.47 at `q60 s6 422 ssim`
 
 ### `desktop-licenses-two-pane-dark.avif`
 
@@ -894,10 +770,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-dark.png`,
-  365507 bytes
+  189026 bytes
 - AVIF:
-  92146 bytes,
-  SSIMULACRA 2 86.07 at `q60 s6 420 iq`
+  33752 bytes,
+  SSIMULACRA 2 85.81 at `q50 s6 420 iq`
 
 ### `desktop-copy-two-pane-dark.avif`
 
@@ -918,10 +794,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-copy-two-pane-dark.png`,
-  310295 bytes
+  307550 bytes
 - AVIF:
-  77086 bytes,
-  SSIMULACRA 2 86.35 at `q60 s6 420 iq`
+  76641 bytes,
+  SSIMULACRA 2 86.32 at `q60 s6 420 iq`
 
 ### `desktop-details-two-pane-dark.avif`
 
@@ -946,10 +822,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-two-pane-dark.png`,
-  210930 bytes
+  313301 bytes
 - AVIF:
-  46731 bytes,
-  SSIMULACRA 2 85.19 at `q60 s6 420 ssim`
+  78291 bytes,
+  SSIMULACRA 2 86.23 at `q60 s6 420 iq`
 
 ### `desktop-mode-repeat-two-pane-dark.avif`
 
@@ -969,10 +845,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-repeat-two-pane-dark.png`,
-  303414 bytes
+  301836 bytes
 - AVIF:
-  73634 bytes,
-  SSIMULACRA 2 86.55 at `q60 s6 420 iq`
+  73497 bytes,
+  SSIMULACRA 2 85.45 at `q60 s6 422 ssim`
 
 ### `desktop-mode-shuffle-folder-two-pane-dark.avif`
 
@@ -992,10 +868,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-shuffle-folder-two-pane-dark.png`,
-  305546 bytes
+  303945 bytes
 - AVIF:
-  73350 bytes,
-  SSIMULACRA 2 86.49 at `q60 s6 420 iq`
+  73187 bytes,
+  SSIMULACRA 2 85.39 at `q60 s6 422 ssim`
 
 ### `desktop-mode-shuffle-all-two-pane-dark.avif`
 
@@ -1015,10 +891,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-shuffle-all-two-pane-dark.png`,
-  306113 bytes
+  303962 bytes
 - AVIF:
-  73405 bytes,
-  SSIMULACRA 2 86.67 at `q60 s6 420 iq`
+  73356 bytes,
+  SSIMULACRA 2 85.41 at `q60 s6 422 ssim`
 
 ### `desktop-search-none-two-pane-dark.avif`
 
@@ -1039,10 +915,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-none-two-pane-dark.png`,
-  170427 bytes
+  168834 bytes
 - AVIF:
-  32912 bytes,
-  SSIMULACRA 2 85.11 at `q50 s6 444 ssim`
+  39652 bytes,
+  SSIMULACRA 2 86.28 at `q60 s6 420 ssim`
 
 ### `desktop-paused-two-pane-dark.avif`
 
@@ -1063,33 +939,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-paused-two-pane-dark.png`,
-  303786 bytes
+  301537 bytes
 - AVIF:
-  73100 bytes,
-  SSIMULACRA 2 86.89 at `q60 s6 420 iq`
-
-### `desktop-wrapped-two-pane-dark.avif`
-
-- View:
-  the desktop deck with both names on two lines and their ends preserved
-- Window shape:
-  two-pane,
-  3036 by 2400 pixels
-- Colour scheme:
-  dark
-- Accent:
-  #4E5E8B (the gallery default),
-  place 1 of the accent row
-- README width:
-  1012 CSS px,
-  the README column,
-  which the image fills without a width attribute
-- PNG capture:
-  `desktop-wrapped-two-pane-dark.png`,
-  258121 bytes
-- AVIF:
-  67294 bytes,
-  SSIMULACRA 2 86.44 at `q60 s6 420 iq`
+  73012 bytes,
+  SSIMULACRA 2 86.88 at `q60 s6 420 iq`
 
 ### `desktop-empty-two-pane-light.avif`
 
@@ -1109,10 +962,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-empty-two-pane-light.png`,
-  161786 bytes
+  162742 bytes
 - AVIF:
-  35178 bytes,
-  SSIMULACRA 2 85.37 at `q60 s6 420 ssim`
+  35105 bytes,
+  SSIMULACRA 2 85.34 at `q60 s6 420 ssim`
 
 ### `desktop-empty-two-pane-dark.avif`
 
@@ -1132,10 +985,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-empty-two-pane-dark.png`,
-  163024 bytes
+  164152 bytes
 - AVIF:
-  30131 bytes,
-  SSIMULACRA 2 85.34 at `q50 s6 444 ssim`
+  30144 bytes,
+  SSIMULACRA 2 85.58 at `q50 s6 444 ssim`
 
 ### `desktop-player-narrow-light.avif`
 
@@ -1156,10 +1009,10 @@ drawn from the same session and cropped to the app's own card
   the compositor's ceiling scale cannot make it fill the column
 - PNG capture:
   `desktop-player-narrow-light.png`,
-  199324 bytes
+  198759 bytes
 - AVIF:
-  30955 bytes,
-  SSIMULACRA 2 85.71 at `q50 s6 444 ssim`
+  30861 bytes,
+  SSIMULACRA 2 85.64 at `q50 s6 444 ssim`
 
 ### `desktop-search-narrow-light.avif`
 
@@ -1205,10 +1058,10 @@ drawn from the same session and cropped to the app's own card
   the compositor's ceiling scale cannot make it fill the column
 - PNG capture:
   `desktop-folders-narrow-light.png`,
-  138665 bytes
+  138705 bytes
 - AVIF:
-  22242 bytes,
-  SSIMULACRA 2 85.29 at `q50 s6 444 ssim`
+  22128 bytes,
+  SSIMULACRA 2 85.54 at `q50 s6 444 ssim`
 
 ### `desktop-editor-narrow-light.avif`
 
@@ -1230,10 +1083,10 @@ drawn from the same session and cropped to the app's own card
   the compositor's ceiling scale cannot make it fill the column
 - PNG capture:
   `desktop-editor-narrow-light.png`,
-  159282 bytes
+  161649 bytes
 - AVIF:
-  20284 bytes,
-  SSIMULACRA 2 85.60 at `q40 s6 420 ssim`
+  22599 bytes,
+  SSIMULACRA 2 86.70 at `q50 s6 420 ssim`
 
 ### `desktop-player-narrow-dark.avif`
 
@@ -1254,10 +1107,10 @@ drawn from the same session and cropped to the app's own card
   the compositor's ceiling scale cannot make it fill the column
 - PNG capture:
   `desktop-player-narrow-dark.png`,
-  199981 bytes
+  199465 bytes
 - AVIF:
-  34768 bytes,
-  SSIMULACRA 2 86.00 at `q60 s6 422 ssim`
+  34836 bytes,
+  SSIMULACRA 2 85.85 at `q60 s6 422 ssim`
 
 ### `desktop-search-narrow-dark.avif`
 
@@ -1303,10 +1156,10 @@ drawn from the same session and cropped to the app's own card
   the compositor's ceiling scale cannot make it fill the column
 - PNG capture:
   `desktop-folders-narrow-dark.png`,
-  138900 bytes
+  138743 bytes
 - AVIF:
-  22721 bytes,
-  SSIMULACRA 2 85.55 at `q50 s6 444 ssim`
+  22796 bytes,
+  SSIMULACRA 2 85.33 at `q50 s6 444 ssim`
 
 ### `desktop-editor-narrow-dark.avif`
 
@@ -1328,9 +1181,9 @@ drawn from the same session and cropped to the app's own card
   the compositor's ceiling scale cannot make it fill the column
 - PNG capture:
   `desktop-editor-narrow-dark.png`,
-  160319 bytes
+  162773 bytes
 - AVIF:
-  24018 bytes,
+  24234 bytes,
   SSIMULACRA 2 85.17 at `q50 s6 444 ssim`
 
 ### `desktop-player-ultrawide-light.avif`
@@ -1351,10 +1204,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-player-ultrawide-light.png`,
-  124403 bytes
+  124291 bytes
 - AVIF:
-  26935 bytes,
-  SSIMULACRA 2 85.90 at `q60 s6 420 ssim`
+  26976 bytes,
+  SSIMULACRA 2 85.99 at `q60 s6 420 ssim`
 
 ### `desktop-search-ultrawide-light.avif`
 
@@ -1374,10 +1227,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-ultrawide-light.png`,
-  108341 bytes
+  108211 bytes
 - AVIF:
-  23382 bytes,
-  SSIMULACRA 2 86.11 at `q60 s6 420 ssim`
+  23438 bytes,
+  SSIMULACRA 2 86.08 at `q60 s6 420 ssim`
 
 ### `desktop-player-ultrawide-dark.avif`
 
@@ -1397,10 +1250,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-player-ultrawide-dark.png`,
-  123345 bytes
+  123237 bytes
 - AVIF:
-  23847 bytes,
-  SSIMULACRA 2 85.47 at `q50 s6 422 ssim`
+  28360 bytes,
+  SSIMULACRA 2 87.68 at `q60 s6 420 ssim`
 
 ### `desktop-search-ultrawide-dark.avif`
 
@@ -1420,10 +1273,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-ultrawide-dark.png`,
-  108946 bytes
+  108880 bytes
 - AVIF:
-  20725 bytes,
-  SSIMULACRA 2 85.50 at `q50 s6 422 ssim`
+  20981 bytes,
+  SSIMULACRA 2 85.63 at `q50 s6 444 ssim`
 
 ### `desktop-player-portrait-light.avif`
 
@@ -1443,10 +1296,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-player-portrait-light.png`,
-  389348 bytes
+  389728 bytes
 - AVIF:
-  132983 bytes,
-  SSIMULACRA 2 85.10 at `q88 s6 444 ssim`
+  132497 bytes,
+  SSIMULACRA 2 85.16 at `q88 s6 444 ssim`
 
 ### `desktop-search-portrait-light.avif`
 
@@ -1466,10 +1319,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-portrait-light.png`,
-  346957 bytes
+  347633 bytes
 - AVIF:
-  119625 bytes,
-  SSIMULACRA 2 85.08 at `q88 s6 444 ssim`
+  119371 bytes,
+  SSIMULACRA 2 85.13 at `q88 s6 444 ssim`
 
 ### `desktop-player-portrait-dark.avif`
 
@@ -1489,10 +1342,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-player-portrait-dark.png`,
-  386902 bytes
+  387447 bytes
 - AVIF:
-  85425 bytes,
-  SSIMULACRA 2 86.49 at `q60 s6 420 ssim`
+  85496 bytes,
+  SSIMULACRA 2 86.72 at `q60 s6 420 ssim`
 
 ### `desktop-search-portrait-dark.avif`
 
@@ -1512,10 +1365,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-portrait-dark.png`,
-  347434 bytes
+  348139 bytes
 - AVIF:
-  76017 bytes,
-  SSIMULACRA 2 85.67 at `q60 s6 420 ssim`
+  76306 bytes,
+  SSIMULACRA 2 86.01 at `q60 s6 420 ssim`
 
 ### `desktop-player-smallest-light.avif`
 
@@ -1536,10 +1389,10 @@ drawn from the same session and cropped to the app's own card
   the compositor's ceiling scale cannot make it fill the column
 - PNG capture:
   `desktop-player-smallest-light.png`,
-  152372 bytes
+  151788 bytes
 - AVIF:
-  22606 bytes,
-  SSIMULACRA 2 85.55 at `q50 s6 444 ssim`
+  22468 bytes,
+  SSIMULACRA 2 85.44 at `q50 s6 444 ssim`
 
 ### `desktop-search-smallest-light.avif`
 
@@ -1584,10 +1437,10 @@ drawn from the same session and cropped to the app's own card
   the compositor's ceiling scale cannot make it fill the column
 - PNG capture:
   `desktop-player-smallest-dark.png`,
-  152634 bytes
+  152440 bytes
 - AVIF:
-  25319 bytes,
-  SSIMULACRA 2 86.13 at `q60 s6 422 ssim`
+  25378 bytes,
+  SSIMULACRA 2 86.01 at `q60 s6 422 ssim`
 
 ### `desktop-search-smallest-dark.avif`
 
@@ -1632,10 +1485,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-library-two-pane-light-2563EB.png`,
-  302039 bytes
+  297863 bytes
 - AVIF:
-  71586 bytes,
-  SSIMULACRA 2 85.34 at `q60 s6 444 ssim`
+  70870 bytes,
+  SSIMULACRA 2 85.33 at `q60 s6 444 ssim`
 
 ### `desktop-library-two-pane-light-0F766E.avif`
 
@@ -1656,10 +1509,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-library-two-pane-light-0F766E.png`,
-  300080 bytes
+  295681 bytes
 - AVIF:
-  83054 bytes,
-  SSIMULACRA 2 85.85 at `q70 s6 444 ssim`
+  82387 bytes,
+  SSIMULACRA 2 85.74 at `q70 s6 444 ssim`
 
 ### `desktop-template-none-two-pane-light.avif`
 
@@ -1680,10 +1533,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-template-none-two-pane-light.png`,
-  367276 bytes
+  316587 bytes
 - AVIF:
-  53535 bytes,
-  SSIMULACRA 2 85.11 at `q50 s6 444 ssim`
+  42087 bytes,
+  SSIMULACRA 2 85.35 at `q50 s6 444 ssim`
 
 ### `desktop-template-none-two-pane-dark.avif`
 
@@ -1704,34 +1557,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-template-none-two-pane-dark.png`,
-  371502 bytes
+  318958 bytes
 - AVIF:
-  62291 bytes,
-  SSIMULACRA 2 87.99 at `q60 s6 444 ssim`
-
-### `desktop-trash-two-pane-dark.avif`
-
-- View:
-  the Undo message after the playing track's file was moved to the trash,
-  with its row gone
-- Window shape:
-  two-pane,
-  3036 by 2400 pixels
-- Colour scheme:
-  dark
-- Accent:
-  #4E5E8B (the gallery default),
-  place 1 of the accent row
-- README width:
-  1012 CSS px,
-  the README column,
-  which the image fills without a width attribute
-- PNG capture:
-  `desktop-trash-two-pane-dark.png`,
-  283345 bytes
-- AVIF:
-  70595 bytes,
-  SSIMULACRA 2 87.23 at `q60 s6 420 iq`
+  46696 bytes,
+  SSIMULACRA 2 85.40 at `q60 s6 422 ssim`
 
 ### `desktop-trash-two-pane-light.avif`
 
@@ -1752,12 +1581,528 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-trash-two-pane-light.png`,
-  264145 bytes
+  284985 bytes
 - AVIF:
-  63897 bytes,
-  SSIMULACRA 2 85.51 at `q60 s6 444 ssim`
+  69143 bytes,
+  SSIMULACRA 2 85.44 at `q60 s6 444 ssim`
+
+### `desktop-trash-two-pane-dark.avif`
+
+- View:
+  the Undo message after the playing track's file was moved to the trash,
+  with its row gone
+- Window shape:
+  two-pane,
+  3036 by 2400 pixels
+- Colour scheme:
+  dark
+- Accent:
+  #4E5E8B (the gallery default),
+  place 1 of the accent row
+- README width:
+  1012 CSS px,
+  the README column,
+  which the image fills without a width attribute
+- PNG capture:
+  `desktop-trash-two-pane-dark.png`,
+  285419 bytes
+- AVIF:
+  70921 bytes,
+  SSIMULACRA 2 85.67 at `q60 s6 422 ssim`
 
 ## The Android images
+
+### `android-player-fold-inner-light.avif`
+
+- View:
+  the playing library and its deck,
+  with the seek position moved
+- Setup:
+  fold-inner,
+  2076 by 2152 pixels
+- Colour scheme:
+  light
+- Crop:
+  `2076x1938+0+136`,
+  which removes the status bar and the navigation bar
+- README width:
+  692 CSS px,
+  which the README gives the image as its width attribute,
+  because 2076 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-player-fold-inner-light.png`,
+  177960 bytes
+- AVIF:
+  34132 bytes,
+  SSIMULACRA 2 85.33 at `q60 s6 420 ssim`
+
+### `android-search-fold-inner-light.avif`
+
+- View:
+  the Search page over a query that matches several invented titles and folders
+- Setup:
+  fold-inner,
+  2076 by 2152 pixels
+- Colour scheme:
+  light
+- Crop:
+  `2076x1938+0+136`,
+  which removes the status bar and the navigation bar
+- README width:
+  692 CSS px,
+  which the README gives the image as its width attribute,
+  because 2076 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-search-fold-inner-light.png`,
+  176977 bytes
+- AVIF:
+  27789 bytes,
+  SSIMULACRA 2 85.53 at `q60 s6 422 ssim`
+
+### `android-licenses-fold-inner-light.avif`
+
+- View:
+  the notices opened from Settings,
+  beside the list when both panes fit
+- Setup:
+  fold-inner,
+  2076 by 2152 pixels
+- Colour scheme:
+  light
+- Crop:
+  `2076x1938+0+136`,
+  which removes the status bar and the navigation bar
+- README width:
+  692 CSS px,
+  which the README gives the image as its width attribute,
+  because 2076 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-licenses-fold-inner-light.png`,
+  405087 bytes
+- AVIF:
+  67462 bytes,
+  SSIMULACRA 2 85.35 at `q50 s6 420 ssim`
+
+### `android-player-fold-inner-dark.avif`
+
+- View:
+  the playing library and its deck,
+  with the seek position moved
+- Setup:
+  fold-inner,
+  2076 by 2152 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `2076x1938+0+136`,
+  which removes the status bar and the navigation bar
+- README width:
+  692 CSS px,
+  which the README gives the image as its width attribute,
+  because 2076 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-player-fold-inner-dark.png`,
+  227377 bytes
+- AVIF:
+  36295 bytes,
+  SSIMULACRA 2 85.51 at `q60 s6 422 ssim`
+
+### `android-search-fold-inner-dark.avif`
+
+- View:
+  the Search page over a query that matches several invented titles and folders
+- Setup:
+  fold-inner,
+  2076 by 2152 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `2076x1938+0+136`,
+  which removes the status bar and the navigation bar
+- README width:
+  692 CSS px,
+  which the README gives the image as its width attribute,
+  because 2076 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-search-fold-inner-dark.png`,
+  179794 bytes
+- AVIF:
+  28720 bytes,
+  SSIMULACRA 2 85.96 at `q60 s6 422 ssim`
+
+### `android-licenses-fold-inner-dark.avif`
+
+- View:
+  the notices opened from Settings,
+  beside the list when both panes fit
+- Setup:
+  fold-inner,
+  2076 by 2152 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `2076x1938+0+136`,
+  which removes the status bar and the navigation bar
+- README width:
+  692 CSS px,
+  which the README gives the image as its width attribute,
+  because 2076 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-licenses-fold-inner-dark.png`,
+  406685 bytes
+- AVIF:
+  80381 bytes,
+  SSIMULACRA 2 86.32 at `q60 s6 444 ssim`
+
+### `android-player-fold-tabletop-light.avif`
+
+- View:
+  the playing library and its deck,
+  with the seek position moved
+- Setup:
+  fold-tabletop,
+  2152 by 2076 pixels
+- Colour scheme:
+  light
+- Crop:
+  `2152x1852+0+88`,
+  which removes the status bar and the navigation bar
+- README width:
+  717 CSS px,
+  which the README gives the image as its width attribute,
+  because 2152 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-player-fold-tabletop-light.png`,
+  217490 bytes
+- AVIF:
+  33045 bytes,
+  SSIMULACRA 2 85.96 at `q60 s6 420 ssim`
+
+### `android-search-fold-tabletop-light.avif`
+
+- View:
+  the Search page over a query that matches several invented titles and folders
+- Setup:
+  fold-tabletop,
+  2152 by 2076 pixels
+- Colour scheme:
+  light
+- Crop:
+  `2152x1852+0+88`,
+  which removes the status bar and the navigation bar
+- README width:
+  717 CSS px,
+  which the README gives the image as its width attribute,
+  because 2152 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-search-fold-tabletop-light.png`,
+  173809 bytes
+- AVIF:
+  24747 bytes,
+  SSIMULACRA 2 85.12 at `q50 s6 444 ssim`
+
+### `android-player-fold-tabletop-dark.avif`
+
+- View:
+  the playing library and its deck,
+  with the seek position moved
+- Setup:
+  fold-tabletop,
+  2152 by 2076 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `2152x1852+0+88`,
+  which removes the status bar and the navigation bar
+- README width:
+  717 CSS px,
+  which the README gives the image as its width attribute,
+  because 2152 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-player-fold-tabletop-dark.png`,
+  218992 bytes
+- AVIF:
+  35423 bytes,
+  SSIMULACRA 2 85.64 at `q60 s6 422 ssim`
+
+### `android-search-fold-tabletop-dark.avif`
+
+- View:
+  the Search page over a query that matches several invented titles and folders
+- Setup:
+  fold-tabletop,
+  2152 by 2076 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `2152x1852+0+88`,
+  which removes the status bar and the navigation bar
+- README width:
+  717 CSS px,
+  which the README gives the image as its width attribute,
+  because 2152 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-search-fold-tabletop-dark.png`,
+  176574 bytes
+- AVIF:
+  28326 bytes,
+  SSIMULACRA 2 85.95 at `q60 s6 422 ssim`
+
+### `android-player-phone-360-light.avif`
+
+- View:
+  the playing library and its deck,
+  with the seek position moved
+- Setup:
+  phone-360,
+  1080 by 1920 pixels
+- Colour scheme:
+  light
+- Crop:
+  `1080x1776+0+72`,
+  which removes the status bar and the navigation bar
+- README width:
+  360 CSS px,
+  which the README gives the image as its width attribute,
+  because 1080 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-player-phone-360-light.png`,
+  118894 bytes
+- AVIF:
+  20883 bytes,
+  SSIMULACRA 2 85.93 at `q50 s6 444 ssim`
+
+### `android-search-phone-360-light.avif`
+
+- View:
+  the Search page over a query that matches several invented titles and folders
+- Setup:
+  phone-360,
+  1080 by 1920 pixels
+- Colour scheme:
+  light
+- Crop:
+  `1080x1776+0+72`,
+  which removes the status bar and the navigation bar
+- README width:
+  360 CSS px,
+  which the README gives the image as its width attribute,
+  because 1080 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-search-phone-360-light.png`,
+  92340 bytes
+- AVIF:
+  12311 bytes,
+  SSIMULACRA 2 85.66 at `q50 s6 444 ssim`
+
+### `android-player-phone-360-dark.avif`
+
+- View:
+  the playing library and its deck,
+  with the seek position moved
+- Setup:
+  phone-360,
+  1080 by 1920 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `1080x1776+0+72`,
+  which removes the status bar and the navigation bar
+- README width:
+  360 CSS px,
+  which the README gives the image as its width attribute,
+  because 1080 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-player-phone-360-dark.png`,
+  120482 bytes
+- AVIF:
+  23833 bytes,
+  SSIMULACRA 2 85.90 at `q60 s6 422 ssim`
+
+### `android-search-phone-360-dark.avif`
+
+- View:
+  the Search page over a query that matches several invented titles and folders
+- Setup:
+  phone-360,
+  1080 by 1920 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `1080x1776+0+72`,
+  which removes the status bar and the navigation bar
+- README width:
+  360 CSS px,
+  which the README gives the image as its width attribute,
+  because 1080 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-search-phone-360-dark.png`,
+  96196 bytes
+- AVIF:
+  13677 bytes,
+  SSIMULACRA 2 85.44 at `q60 s6 422 ssim`
+
+### `android-player-phone-landscape-light.avif`
+
+- View:
+  the playing library and its deck,
+  with the seek position moved
+- Setup:
+  phone-landscape,
+  2400 by 1080 pixels
+- Colour scheme:
+  light
+- Crop:
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
+- README width:
+  800 CSS px,
+  which the README gives the image as its width attribute,
+  because 2400 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-player-phone-landscape-light.png`,
+  124688 bytes
+- AVIF:
+  27707 bytes,
+  SSIMULACRA 2 86.33 at `q60 s6 420 ssim`
+
+### `android-deck-opened-phone-landscape-light.avif`
+
+- View:
+  the deck opened from the round button on the phone in landscape,
+  with the seek position moved
+- Setup:
+  phone-landscape,
+  2400 by 1080 pixels
+- Colour scheme:
+  light
+- Crop:
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
+- README width:
+  800 CSS px,
+  which the README gives the image as its width attribute,
+  because 2400 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-deck-opened-phone-landscape-light.png`,
+  131945 bytes
+- AVIF:
+  22385 bytes,
+  SSIMULACRA 2 86.07 at `q50 s6 444 ssim`
+
+### `android-search-phone-landscape-light.avif`
+
+- View:
+  the Search page over a query that matches several invented titles and folders
+- Setup:
+  phone-landscape,
+  2400 by 1080 pixels
+- Colour scheme:
+  light
+- Crop:
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
+- README width:
+  800 CSS px,
+  which the README gives the image as its width attribute,
+  because 2400 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-search-phone-landscape-light.png`,
+  109654 bytes
+- AVIF:
+  14155 bytes,
+  SSIMULACRA 2 85.39 at `q50 s6 444 ssim`
+
+### `android-player-phone-landscape-dark.avif`
+
+- View:
+  the playing library and its deck,
+  with the seek position moved
+- Setup:
+  phone-landscape,
+  2400 by 1080 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
+- README width:
+  800 CSS px,
+  which the README gives the image as its width attribute,
+  because 2400 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-player-phone-landscape-dark.png`,
+  121106 bytes
+- AVIF:
+  29304 bytes,
+  SSIMULACRA 2 85.00 at `q60 s6 422 ssim`
+
+### `android-deck-opened-phone-landscape-dark.avif`
+
+- View:
+  the deck opened from the round button on the phone in landscape,
+  with the seek position moved
+- Setup:
+  phone-landscape,
+  2400 by 1080 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
+- README width:
+  800 CSS px,
+  which the README gives the image as its width attribute,
+  because 2400 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-deck-opened-phone-landscape-dark.png`,
+  132351 bytes
+- AVIF:
+  25757 bytes,
+  SSIMULACRA 2 85.74 at `q60 s6 422 ssim`
+
+### `android-search-phone-landscape-dark.avif`
+
+- View:
+  the Search page over a query that matches several invented titles and folders
+- Setup:
+  phone-landscape,
+  2400 by 1080 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `2400x943+0+74`,
+  which removes the status bar and the navigation bar
+- README width:
+  800 CSS px,
+  which the README gives the image as its width attribute,
+  because 2400 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-search-phone-landscape-dark.png`,
+  107067 bytes
+- AVIF:
+  23312 bytes,
+  SSIMULACRA 2 85.15 at `q60 s6 422 ssim`
 
 ### `android-library-fold-cover-light.avif`
 
@@ -1771,8 +2116,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1780,10 +2124,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-library-fold-cover-light.png`,
-  152076 bytes
+  152710 bytes
 - AVIF:
-  23800 bytes,
-  SSIMULACRA 2 85.15 at `q50 s6 444 ssim`
+  23972 bytes,
+  SSIMULACRA 2 85.32 at `q50 s6 444 ssim`
 
 ### `android-menu-fold-cover-light.avif`
 
@@ -1798,8 +2142,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1807,10 +2150,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-menu-fold-cover-light.png`,
-  144873 bytes
+  146029 bytes
 - AVIF:
-  26930 bytes,
-  SSIMULACRA 2 85.61 at `q60 s6 422 ssim`
+  26966 bytes,
+  SSIMULACRA 2 85.20 at `q60 s6 422 ssim`
 
 ### `android-folders-fold-cover-light.avif`
 
@@ -1824,8 +2167,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1833,10 +2175,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-folders-fold-cover-light.png`,
-  109347 bytes
+  108661 bytes
 - AVIF:
-  17742 bytes,
-  SSIMULACRA 2 85.46 at `q50 s6 444 ssim`
+  17736 bytes,
+  SSIMULACRA 2 85.28 at `q50 s6 444 ssim`
 
 ### `android-search-fold-cover-light.avif`
 
@@ -1849,8 +2191,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1858,18 +2199,19 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-search-fold-cover-light.png`,
-  82493 bytes
+  82364 bytes
 - AVIF:
-  18324 bytes,
-  SSIMULACRA 2 85.41 at `q60 s6 420 ssim`
+  18312 bytes,
+  SSIMULACRA 2 85.51 at `q60 s6 420 ssim`
 
 ### `android-settings-fold-cover-light.avif`
 
 - View:
-  the Settings list with templates,
+  the Settings list with its media library notice,
+  templates,
   playback,
   appearance,
-  memory and licenses
+  memory and permissions
 - Setup:
   fold-cover,
   1080 by 2424 pixels
@@ -1877,8 +2219,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1886,10 +2227,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-settings-fold-cover-light.png`,
-  149716 bytes
+  120256 bytes
 - AVIF:
-  22788 bytes,
-  SSIMULACRA 2 85.32 at `q50 s6 444 ssim`
+  28625 bytes,
+  SSIMULACRA 2 85.10 at `q60 s6 420 ssim`
 
 ### `android-licenses-fold-cover-light.avif`
 
@@ -1903,8 +2244,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1912,10 +2252,34 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-licenses-fold-cover-light.png`,
-  309212 bytes
+  304762 bytes
 - AVIF:
-  68201 bytes,
-  SSIMULACRA 2 87.63 at `q50 s6 420 ssim`
+  58885 bytes,
+  SSIMULACRA 2 86.39 at `q40 s6 420 ssim`
+
+### `android-permissions-fold-cover-light.avif`
+
+- View:
+  the Permissions page of Settings with Music on this device and Notifications and their allowed or not allowed states
+- Setup:
+  fold-cover,
+  1080 by 2424 pixels
+- Colour scheme:
+  light
+- Crop:
+  `1080x2213+0+152`,
+  which removes the status bar and the navigation bar
+- README width:
+  360 CSS px,
+  which the README gives the image as its width attribute,
+  because 1080 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-permissions-fold-cover-light.png`,
+  80730 bytes
+- AVIF:
+  20793 bytes,
+  SSIMULACRA 2 85.04 at `q50 s6 422 ssim`
 
 ### `android-details-fold-cover-light.avif`
 
@@ -1933,8 +2297,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1942,10 +2305,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-details-fold-cover-light.png`,
-  118707 bytes
+  157873 bytes
 - AVIF:
-  19196 bytes,
-  SSIMULACRA 2 86.68 at `q60 s6 420 ssim`
+  24098 bytes,
+  SSIMULACRA 2 85.81 at `q60 s6 420 ssim`
 
 ### `android-paused-fold-cover-light.avif`
 
@@ -1960,8 +2323,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1969,10 +2331,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-paused-fold-cover-light.png`,
-  151686 bytes
+  152851 bytes
 - AVIF:
-  23453 bytes,
-  SSIMULACRA 2 85.49 at `q50 s6 444 ssim`
+  23940 bytes,
+  SSIMULACRA 2 85.04 at `q50 s6 444 ssim`
 
 ### `android-search-none-fold-cover-light.avif`
 
@@ -1986,8 +2348,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -1995,10 +2356,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-search-none-fold-cover-light.png`,
-  32052 bytes
+  31986 bytes
 - AVIF:
-  4373 bytes,
-  SSIMULACRA 2 85.23 at `q40 s6 420 ssim`
+  4354 bytes,
+  SSIMULACRA 2 85.33 at `q40 s6 420 ssim`
 
 ### `android-wrapped-fold-cover-light.avif`
 
@@ -2011,8 +2372,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2020,10 +2380,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-wrapped-fold-cover-light.png`,
-  117443 bytes
+  117649 bytes
 - AVIF:
-  23523 bytes,
-  SSIMULACRA 2 86.51 at `q60 s6 420 ssim`
+  23675 bytes,
+  SSIMULACRA 2 86.17 at `q60 s6 420 ssim`
 
 ### `android-library-fold-cover-dark.avif`
 
@@ -2037,8 +2397,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2046,10 +2405,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-library-fold-cover-dark.png`,
-  153662 bytes
+  154456 bytes
 - AVIF:
-  27842 bytes,
-  SSIMULACRA 2 85.23 at `q60 s6 444 ssim`
+  27813 bytes,
+  SSIMULACRA 2 85.26 at `q60 s6 444 ssim`
 
 ### `android-menu-fold-cover-dark.avif`
 
@@ -2064,8 +2423,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2073,10 +2431,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-menu-fold-cover-dark.png`,
-  145359 bytes
+  146330 bytes
 - AVIF:
-  29353 bytes,
-  SSIMULACRA 2 85.22 at `q70 s6 420 ssim`
+  29406 bytes,
+  SSIMULACRA 2 85.21 at `q70 s6 420 ssim`
 
 ### `android-folders-fold-cover-dark.avif`
 
@@ -2090,8 +2448,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2099,10 +2456,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-folders-fold-cover-dark.png`,
-  110076 bytes
+  109373 bytes
 - AVIF:
-  19657 bytes,
-  SSIMULACRA 2 85.10 at `q60 s6 420 ssim`
+  19631 bytes,
+  SSIMULACRA 2 85.16 at `q60 s6 420 ssim`
 
 ### `android-search-fold-cover-dark.avif`
 
@@ -2115,8 +2472,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2124,18 +2480,19 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-search-fold-cover-dark.png`,
-  85461 bytes
+  85439 bytes
 - AVIF:
-  19470 bytes,
-  SSIMULACRA 2 87.84 at `q60 s6 420 iq`
+  19434 bytes,
+  SSIMULACRA 2 87.76 at `q60 s6 420 iq`
 
 ### `android-settings-fold-cover-dark.avif`
 
 - View:
-  the Settings list with templates,
+  the Settings list with its media library notice,
+  templates,
   playback,
   appearance,
-  memory and licenses
+  memory and permissions
 - Setup:
   fold-cover,
   1080 by 2424 pixels
@@ -2143,8 +2500,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2152,10 +2508,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-settings-fold-cover-dark.png`,
-  156111 bytes
+  166653 bytes
 - AVIF:
-  27991 bytes,
-  SSIMULACRA 2 85.12 at `q60 s6 422 ssim`
+  32812 bytes,
+  SSIMULACRA 2 86.30 at `q60 s6 444 ssim`
 
 ### `android-licenses-fold-cover-dark.avif`
 
@@ -2169,8 +2525,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2178,10 +2533,34 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-licenses-fold-cover-dark.png`,
-  307902 bytes
+  303995 bytes
 - AVIF:
-  82124 bytes,
-  SSIMULACRA 2 87.15 at `q60 s6 444 ssim`
+  74309 bytes,
+  SSIMULACRA 2 86.86 at `q60 s6 444 ssim`
+
+### `android-permissions-fold-cover-dark.avif`
+
+- View:
+  the Permissions page of Settings with Music on this device and Notifications and their allowed or not allowed states
+- Setup:
+  fold-cover,
+  1080 by 2424 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `1080x2213+0+152`,
+  which removes the status bar and the navigation bar
+- README width:
+  360 CSS px,
+  which the README gives the image as its width attribute,
+  because 1080 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture:
+  `android-permissions-fold-cover-dark.png`,
+  82326 bytes
+- AVIF:
+  22932 bytes,
+  SSIMULACRA 2 85.28 at `q50 s6 444 ssim`
 
 ### `android-details-fold-cover-dark.avif`
 
@@ -2199,8 +2578,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2208,10 +2586,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-details-fold-cover-dark.png`,
-  119602 bytes
+  159763 bytes
 - AVIF:
-  19196 bytes,
-  SSIMULACRA 2 87.08 at `q60 s6 420 ssim`
+  24256 bytes,
+  SSIMULACRA 2 86.91 at `q60 s6 420 ssim`
 
 ### `android-paused-fold-cover-dark.avif`
 
@@ -2226,8 +2604,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2235,10 +2612,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-paused-fold-cover-dark.png`,
-  153164 bytes
+  154759 bytes
 - AVIF:
-  26872 bytes,
-  SSIMULACRA 2 85.17 at `q60 s6 422 ssim`
+  27794 bytes,
+  SSIMULACRA 2 85.25 at `q60 s6 444 ssim`
 
 ### `android-search-none-fold-cover-dark.avif`
 
@@ -2252,8 +2629,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2261,10 +2637,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-search-none-fold-cover-dark.png`,
-  33286 bytes
+  33333 bytes
 - AVIF:
-  4629 bytes,
-  SSIMULACRA 2 85.61 at `q40 s6 420 ssim`
+  4636 bytes,
+  SSIMULACRA 2 85.49 at `q40 s6 420 ssim`
 
 ### `android-wrapped-fold-cover-dark.avif`
 
@@ -2277,8 +2653,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2286,520 +2661,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-wrapped-fold-cover-dark.png`,
-  118177 bytes
+  118694 bytes
 - AVIF:
-  24095 bytes,
-  SSIMULACRA 2 85.48 at `q60 s6 420 ssim`
-
-### `android-player-fold-inner-light.avif`
-
-- View:
-  the playing library and its deck,
-  with the seek position moved
-- Setup:
-  fold-inner,
-  2076 by 2152 pixels
-- Colour scheme:
-  light
-- Crop:
-  `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  692 CSS px,
-  which the README gives the image as its width attribute,
-  because 2076 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-player-fold-inner-light.png`,
-  225393 bytes
-- AVIF:
-  34931 bytes,
-  SSIMULACRA 2 85.99 at `q60 s6 422 ssim`
-
-### `android-search-fold-inner-light.avif`
-
-- View:
-  the Search page over a query that matches several invented titles and folders
-- Setup:
-  fold-inner,
-  2076 by 2152 pixels
-- Colour scheme:
-  light
-- Crop:
-  `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  692 CSS px,
-  which the README gives the image as its width attribute,
-  because 2076 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-search-fold-inner-light.png`,
-  176617 bytes
-- AVIF:
-  27841 bytes,
-  SSIMULACRA 2 85.64 at `q60 s6 422 ssim`
-
-### `android-licenses-fold-inner-light.avif`
-
-- View:
-  the notices opened from Settings,
-  beside the list when both panes fit
-- Setup:
-  fold-inner,
-  2076 by 2152 pixels
-- Colour scheme:
-  light
-- Crop:
-  `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  692 CSS px,
-  which the README gives the image as its width attribute,
-  because 2076 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-licenses-fold-inner-light.png`,
-  408166 bytes
-- AVIF:
-  66846 bytes,
-  SSIMULACRA 2 85.43 at `q50 s6 422 ssim`
-
-### `android-player-phone-360-light.avif`
-
-- View:
-  the playing library and its deck,
-  with the seek position moved
-- Setup:
-  phone-360,
-  1080 by 1920 pixels
-- Colour scheme:
-  light
-- Crop:
-  `1080x1776+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  360 CSS px,
-  which the README gives the image as its width attribute,
-  because 1080 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-player-phone-360-light.png`,
-  122030 bytes
-- AVIF:
-  21850 bytes,
-  SSIMULACRA 2 85.89 at `q50 s6 444 ssim`
-
-### `android-search-phone-360-light.avif`
-
-- View:
-  the Search page over a query that matches several invented titles and folders
-- Setup:
-  phone-360,
-  1080 by 1920 pixels
-- Colour scheme:
-  light
-- Crop:
-  `1080x1776+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  360 CSS px,
-  which the README gives the image as its width attribute,
-  because 1080 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-search-phone-360-light.png`,
-  92181 bytes
-- AVIF:
-  12306 bytes,
-  SSIMULACRA 2 85.46 at `q50 s6 444 ssim`
-
-### `android-player-phone-360-dark.avif`
-
-- View:
-  the playing library and its deck,
-  with the seek position moved
-- Setup:
-  phone-360,
-  1080 by 1920 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `1080x1776+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  360 CSS px,
-  which the README gives the image as its width attribute,
-  because 1080 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-player-phone-360-dark.png`,
-  115629 bytes
-- AVIF:
-  24265 bytes,
-  SSIMULACRA 2 85.80 at `q60 s6 422 ssim`
-
-### `android-search-phone-360-dark.avif`
-
-- View:
-  the Search page over a query that matches several invented titles and folders
-- Setup:
-  phone-360,
-  1080 by 1920 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `1080x1776+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  360 CSS px,
-  which the README gives the image as its width attribute,
-  because 1080 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-search-phone-360-dark.png`,
-  95947 bytes
-- AVIF:
-  12689 bytes,
-  SSIMULACRA 2 85.10 at `q50 s6 444 ssim`
-
-### `android-notification-fold-cover-dark.avif`
-
-- View:
-  the media notification the platform draws from the app's media session,
-  cropped to the app's own card
-- Setup:
-  fold-cover,
-  1080 by 2424 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `1002x430+39+583`,
-  the rectangle the platform draws the app's media card in
-- README width:
-  334 CSS px,
-  which the README gives the image as its width attribute,
-  because 1002 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-notification-fold-cover-dark.png`,
-  19472 bytes
-- AVIF:
-  3719 bytes,
-  SSIMULACRA 2 88.09 at `q50 s6 420 ssim`
-
-### `android-lock-screen-fold-cover-dark.avif`
-
-- View:
-  the lock screen's media card,
-  drawn from the same session and cropped to the app's own card
-- Setup:
-  fold-cover,
-  1080 by 2424 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `1002x430+39+474`,
-  the rectangle the platform draws the app's media card in
-- README width:
-  334 CSS px,
-  which the README gives the image as its width attribute,
-  because 1002 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-lock-screen-fold-cover-dark.png`,
-  23676 bytes
-- AVIF:
-  3391 bytes,
-  SSIMULACRA 2 85.74 at `q40 s6 444 ssim`
-
-### `android-trash-fold-cover-light.avif`
-
-- View:
-  the Undo message after the playing track's file was moved to the platform's trash
-- Setup:
-  fold-cover,
-  1080 by 2424 pixels
-- Colour scheme:
-  light
-- Crop:
-  `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  360 CSS px,
-  which the README gives the image as its width attribute,
-  because 1080 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-trash-fold-cover-light.png`,
-  143169 bytes
-- AVIF:
-  21017 bytes,
-  SSIMULACRA 2 85.16 at `q50 s6 444 ssim`
-
-### `android-trash-fold-cover-dark.avif`
-
-- View:
-  the Undo message after the playing track's file was moved to the platform's trash
-- Setup:
-  fold-cover,
-  1080 by 2424 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  360 CSS px,
-  which the README gives the image as its width attribute,
-  because 1080 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-trash-fold-cover-dark.png`,
-  148581 bytes
-- AVIF:
-  26253 bytes,
-  SSIMULACRA 2 85.90 at `q60 s6 444 ssim`
-
-### `android-template-none-fold-cover-light.avif`
-
-- View:
-  the template editor over a library of loose files only,
-  where the example track sits in no folder (D137)
-- Setup:
-  fold-cover,
-  1080 by 2424 pixels
-- Colour scheme:
-  light
-- Crop:
-  `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  360 CSS px,
-  which the README gives the image as its width attribute,
-  because 1080 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-template-none-fold-cover-light.png`,
-  123222 bytes
-- AVIF:
-  16770 bytes,
-  SSIMULACRA 2 87.45 at `q50 s6 420 ssim`
-
-### `android-template-none-fold-cover-dark.avif`
-
-- View:
-  the template editor over a library of loose files only,
-  where the example track sits in no folder (D137)
-- Setup:
-  fold-cover,
-  1080 by 2424 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  360 CSS px,
-  which the README gives the image as its width attribute,
-  because 1080 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-template-none-fold-cover-dark.png`,
-  123962 bytes
-- AVIF:
-  19560 bytes,
-  SSIMULACRA 2 86.71 at `q60 s6 444 ssim`
-
-### `android-player-fold-inner-dark.avif`
-
-- View:
-  the playing library and its deck,
-  with the seek position moved
-- Setup:
-  fold-inner,
-  2076 by 2152 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  692 CSS px,
-  which the README gives the image as its width attribute,
-  because 2076 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-player-fold-inner-dark.png`,
-  226607 bytes
-- AVIF:
-  36329 bytes,
-  SSIMULACRA 2 85.59 at `q60 s6 422 ssim`
-
-### `android-search-fold-inner-dark.avif`
-
-- View:
-  the Search page over a query that matches several invented titles and folders
-- Setup:
-  fold-inner,
-  2076 by 2152 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  692 CSS px,
-  which the README gives the image as its width attribute,
-  because 2076 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-search-fold-inner-dark.png`,
-  179854 bytes
-- AVIF:
-  28697 bytes,
-  SSIMULACRA 2 85.93 at `q60 s6 422 ssim`
-
-### `android-licenses-fold-inner-dark.avif`
-
-- View:
-  the notices opened from Settings,
-  beside the list when both panes fit
-- Setup:
-  fold-inner,
-  2076 by 2152 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `2076x1938+0+136`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  692 CSS px,
-  which the README gives the image as its width attribute,
-  because 2076 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-licenses-fold-inner-dark.png`,
-  412329 bytes
-- AVIF:
-  80095 bytes,
-  SSIMULACRA 2 86.53 at `q60 s6 444 ssim`
-
-### `android-player-fold-tabletop-light.avif`
-
-- View:
-  the playing library and its deck,
-  with the seek position moved
-- Setup:
-  fold-tabletop,
-  2152 by 2076 pixels
-- Colour scheme:
-  light
-- Crop:
-  `2152x1852+0+88`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  717 CSS px,
-  which the README gives the image as its width attribute,
-  because 2152 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-player-fold-tabletop-light.png`,
-  216408 bytes
-- AVIF:
-  33044 bytes,
-  SSIMULACRA 2 86.13 at `q60 s6 420 ssim`
-
-### `android-search-fold-tabletop-light.avif`
-
-- View:
-  the Search page over a query that matches several invented titles and folders
-- Setup:
-  fold-tabletop,
-  2152 by 2076 pixels
-- Colour scheme:
-  light
-- Crop:
-  `2152x1852+0+88`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  717 CSS px,
-  which the README gives the image as its width attribute,
-  because 2152 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-search-fold-tabletop-light.png`,
-  173658 bytes
-- AVIF:
-  24733 bytes,
-  SSIMULACRA 2 85.23 at `q50 s6 444 ssim`
-
-### `android-player-fold-tabletop-dark.avif`
-
-- View:
-  the playing library and its deck,
-  with the seek position moved
-- Setup:
-  fold-tabletop,
-  2152 by 2076 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `2152x1852+0+88`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  717 CSS px,
-  which the README gives the image as its width attribute,
-  because 2152 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-player-fold-tabletop-dark.png`,
-  218395 bytes
-- AVIF:
-  35351 bytes,
-  SSIMULACRA 2 85.66 at `q60 s6 422 ssim`
-
-### `android-search-fold-tabletop-dark.avif`
-
-- View:
-  the Search page over a query that matches several invented titles and folders
-- Setup:
-  fold-tabletop,
-  2152 by 2076 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `2152x1852+0+88`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  717 CSS px,
-  which the README gives the image as its width attribute,
-  because 2152 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-search-fold-tabletop-dark.png`,
-  176198 bytes
-- AVIF:
-  27556 bytes,
-  SSIMULACRA 2 85.04 at `q60 s6 420 ssim`
+  24897 bytes,
+  SSIMULACRA 2 87.03 at `q60 s6 422 ssim`
 
 ### `android-mode-shuffle-folder-fold-cover-light.avif`
 
@@ -2812,8 +2677,7 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2821,10 +2685,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-mode-shuffle-folder-fold-cover-light.png`,
-  153237 bytes
+  154695 bytes
 - AVIF:
-  23539 bytes,
-  SSIMULACRA 2 85.28 at `q50 s6 444 ssim`
+  24042 bytes,
+  SSIMULACRA 2 85.36 at `q50 s6 444 ssim`
 
 ### `android-mode-shuffle-folder-fold-cover-dark.avif`
 
@@ -2837,8 +2701,7 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
@@ -2846,10 +2709,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-mode-shuffle-folder-fold-cover-dark.png`,
-  154639 bytes
+  117554 bytes
 - AVIF:
-  27054 bytes,
-  SSIMULACRA 2 85.34 at `q60 s6 422 ssim`
+  27990 bytes,
+  SSIMULACRA 2 85.25 at `q60 s6 444 ssim`
 
 ### `android-notification-fold-cover-light.avif`
 
@@ -2871,10 +2734,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-notification-fold-cover-light.png`,
-  20507 bytes
+  20642 bytes
 - AVIF:
-  3654 bytes,
-  SSIMULACRA 2 85.58 at `q40 s6 444 ssim`
+  3688 bytes,
+  SSIMULACRA 2 85.99 at `q40 s6 444 ssim`
 
 ### `android-lock-screen-fold-cover-light.avif`
 
@@ -2896,15 +2759,15 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-lock-screen-fold-cover-light.png`,
-  23725 bytes
+  23722 bytes
 - AVIF:
-  3389 bytes,
-  SSIMULACRA 2 85.80 at `q40 s6 444 ssim`
+  3448 bytes,
+  SSIMULACRA 2 86.18 at `q40 s6 444 ssim`
 
-### `android-empty-fold-cover-light.avif`
+### `android-trash-fold-cover-light.avif`
 
 - View:
-  the first-run pane of a device whose music permission is refused
+  the Undo message after the playing track's file was moved to the platform's trash
 - Setup:
   fold-cover,
   1080 by 2424 pixels
@@ -2912,24 +2775,23 @@ drawn from the same session and cropped to the app's own card
   light
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
   because 1080 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
-  `android-empty-fold-cover-light.png`,
-  114353 bytes
+  `android-trash-fold-cover-light.png`,
+  149418 bytes
 - AVIF:
-  20856 bytes,
-  SSIMULACRA 2 85.03 at `q50 s6 420 iq`
+  25068 bytes,
+  SSIMULACRA 2 85.44 at `q60 s6 420 ssim`
 
-### `android-empty-fold-cover-dark.avif`
+### `android-trash-fold-cover-dark.avif`
 
 - View:
-  the first-run pane of a device whose music permission is refused
+  the Undo message after the playing track's file was moved to the platform's trash
 - Setup:
   fold-cover,
   1080 by 2424 pixels
@@ -2937,121 +2799,68 @@ drawn from the same session and cropped to the app's own card
   dark
 - Crop:
   `1080x2213+0+152`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  which removes the status bar and the navigation bar
 - README width:
   360 CSS px,
   which the README gives the image as its width attribute,
   because 1080 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
-  `android-empty-fold-cover-dark.png`,
-  114688 bytes
+  `android-trash-fold-cover-dark.png`,
+  148968 bytes
 - AVIF:
-  24129 bytes,
-  SSIMULACRA 2 87.16 at `q60 s6 420 iq`
+  26180 bytes,
+  SSIMULACRA 2 85.92 at `q60 s6 444 ssim`
 
-### `android-player-phone-landscape-light.avif`
+### `android-template-none-fold-cover-light.avif`
 
 - View:
-  the playing library and its deck,
-  with the seek position moved
+  the template editor over a library of loose files only,
+  where the example track sits in no folder (D137)
 - Setup:
-  phone-landscape,
-  1920 by 1080 pixels
+  fold-cover,
+  1080 by 2424 pixels
 - Colour scheme:
   light
 - Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  `1080x2213+0+152`,
+  which removes the status bar and the navigation bar
 - README width:
-  640 CSS px,
+  360 CSS px,
   which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
+  because 1080 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
-  `android-player-phone-landscape-light.png`,
-  126921 bytes
+  `android-template-none-fold-cover-light.png`,
+  123073 bytes
 - AVIF:
-  19876 bytes,
-  SSIMULACRA 2 85.59 at `q50 s6 444 ssim`
+  16781 bytes,
+  SSIMULACRA 2 87.71 at `q50 s6 420 ssim`
 
-### `android-search-phone-landscape-light.avif`
+### `android-template-none-fold-cover-dark.avif`
 
 - View:
-  the Search page over a query that matches several invented titles and folders
+  the template editor over a library of loose files only,
+  where the example track sits in no folder (D137)
 - Setup:
-  phone-landscape,
-  1920 by 1080 pixels
-- Colour scheme:
-  light
-- Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  640 CSS px,
-  which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-search-phone-landscape-light.png`,
-  93624 bytes
-- AVIF:
-  13991 bytes,
-  SSIMULACRA 2 85.38 at `q50 s6 444 ssim`
-
-### `android-player-phone-landscape-dark.avif`
-
-- View:
-  the playing library and its deck,
-  with the seek position moved
-- Setup:
-  phone-landscape,
-  1920 by 1080 pixels
+  fold-cover,
+  1080 by 2424 pixels
 - Colour scheme:
   dark
 - Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
+  `1080x2213+0+152`,
+  which removes the status bar and the navigation bar
 - README width:
-  640 CSS px,
+  360 CSS px,
   which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
+  because 1080 pixels cannot fill the column:
   no Android display is 3036 pixels across
 - PNG capture:
-  `android-player-phone-landscape-dark.png`,
-  128653 bytes
+  `android-template-none-fold-cover-dark.png`,
+  124044 bytes
 - AVIF:
-  23402 bytes,
-  SSIMULACRA 2 85.05 at `q60 s6 422 ssim`
-
-### `android-search-phone-landscape-dark.avif`
-
-- View:
-  the Search page over a query that matches several invented titles and folders
-- Setup:
-  phone-landscape,
-  1920 by 1080 pixels
-- Colour scheme:
-  dark
-- Crop:
-  `1920x936+0+72`,
-  which removes the status bar,
-  the display cutout and the navigation bar
-- README width:
-  640 CSS px,
-  which the README gives the image as its width attribute,
-  because 1920 pixels cannot fill the column:
-  no Android display is 3036 pixels across
-- PNG capture:
-  `android-search-phone-landscape-dark.png`,
-  95414 bytes
-- AVIF:
-  16283 bytes,
-  SSIMULACRA 2 86.14 at `q60 s6 422 ssim`
+  19536 bytes,
+  SSIMULACRA 2 86.73 at `q60 s6 444 ssim`
 
 ## What the AVIF settings mean
 

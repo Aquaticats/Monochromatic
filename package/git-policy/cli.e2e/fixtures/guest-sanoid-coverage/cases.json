@@ -720,7 +720,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
             ]
           }
         ],
@@ -821,7 +821,7 @@
               "exec",
               "g2",
               "--",
-              "test \"$(hostname)\" = mvm-g2 && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+              "test \"$(hostname)\" = mvm-g2 && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
             ]
           }
         ],
@@ -1075,7 +1075,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
             ]
           }
         ],
@@ -1144,7 +1144,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = mvm-g1 && sudo --non-interactive -- timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=mvm-g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = mvm-g1 && sudo --non-interactive -- timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=mvm-g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           }
         ],
@@ -1203,7 +1203,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           }
         ],
@@ -1262,7 +1262,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           }
         ],
@@ -1321,7 +1321,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           }
         ],
@@ -1380,7 +1380,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           }
         ],
@@ -1439,7 +1439,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           }
         ],
@@ -1466,7 +1466,7 @@
         "argv": [
           "arm",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "zh-r1",
           "--log-dir",
@@ -1499,11 +1499,11 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "zh-r1",
               "--",
-              "test \"$(hostname)\" = zh-r1 && sudo --non-interactive -- timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=zh-r1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = zh-r1 && sudo --non-interactive -- timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=zh-r1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           }
         ],
@@ -1530,7 +1530,7 @@
         "argv": [
           "arm",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "zh-r1",
           "--log-dir",
@@ -1560,11 +1560,11 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "zh-r1",
               "--",
-              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=mvm-zh-r1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=mvm-zh-r1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           }
         ],
@@ -1862,7 +1862,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
             ]
           },
           {
@@ -1873,7 +1873,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           },
           {
@@ -2285,7 +2285,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
             ]
           },
           {
@@ -2468,7 +2468,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
             ]
           },
           {
@@ -2479,7 +2479,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           }
         ],
@@ -2653,7 +2653,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
             ]
           },
           {
@@ -2664,7 +2664,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           },
           {
@@ -2857,7 +2857,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
             ]
           },
           {
@@ -2868,7 +2868,7 @@
               "exec",
               "g1",
               "--",
-              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nexport CARGO_BUILD_JOBS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; print j }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nexport CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$(awk -v p=\"$(nproc)\" \"BEGIN { j = 1 } /^MemTotal:/ { j = int(\\$2 / 12876800) } END { if (j < 1) j = 1; if (p < 1) p = 1; if (j > p) j = p; if (j > 1) print p; else print 1 }\" \"${GUEST_BUILD_MEMINFO:-/proc/meminfo}\")\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
             ]
           },
           {
@@ -2941,7 +2941,7 @@
       "expected": {
         "exitStatus": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDirectory": {
           "path": "<case>/logs",
@@ -2973,7 +2973,7 @@
       "expected": {
         "exitStatus": 1,
         "stdout": "",
-        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDirectory": {
           "path": "<case>/logs",

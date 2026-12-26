@@ -158,10 +158,11 @@ await describe({
       name: 'covers every host the toolchain plan, lock and resolvers name',
       fn: async () => {
         /**
-         Hosts named by the toolchain but absent from the wg list.
+         Hosts named by the toolchain that no wg list has.
          */
         const missing = (await toolchainHosts()).filter(function isMissing(host,): boolean {
-          return (!NON_FETCH_HOSTS.includes(host,)) && (!UPDATE_HOSTS.includes(host,));
+          return (!NON_FETCH_HOSTS.includes(host,))
+            && (!UPDATE_HOSTS.includes(host,));
         },);
         expect(missing,).toEqual([],);
       },

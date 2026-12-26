@@ -2,14 +2,14 @@
 //! the connection reports an error when the server goes,
 //! a stream changes its state when the server ends it.
 
+/// The flag is shared with the callbacks.
+use std::sync::Arc;
 /// The flag the engine thread reads.
 use std::sync::atomic::{
     AtomicBool,
     AtomicU8,
     Ordering,
 };
-/// The flag is shared with the callbacks.
-use std::sync::Arc;
 /// The handle that wakes the engine's thread.
 use std::thread::Thread;
 
@@ -24,7 +24,7 @@ use pw::stream::StreamState;
 use super::Output;
 
 /// How a stream stands.
-use crate::sound_output::Flow;
+use monochromatic_sound_engine::Flow;
 
 /// The stream has taken nothing yet.
 pub(super) const STARTING: u8 = 0;

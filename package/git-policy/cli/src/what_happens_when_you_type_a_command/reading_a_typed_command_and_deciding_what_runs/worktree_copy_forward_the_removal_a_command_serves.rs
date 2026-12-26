@@ -147,7 +147,18 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
             common, target,
         );
-    let reason: String = match inside {
+    // What:     `or_else` runs the closure only when there is no reason yet and answers what it answers.
+    // Why:      this path hands the tree to real Git without walking it, so a folder inside whose registration names
+    //           no folder is looked for here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const insideOrUntold = inside ?? anUntoldWorktreeBelowATreeNotYetWalked(common, target);
+    // ```
+    let inside_or_untold: Option<String> = inside.or_else(|| {
+        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::an_untold_worktree_below_a_tree_not_yet_walked(common, target);
+    });
+    let reason: String = match inside_or_untold {
         Some(found) => found,
         None => {
             crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
@@ -155,6 +166,7 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
                 common,
                 target,
                 registration.admin.as_path(),
+                false,
             )?
         }
     };
@@ -222,6 +234,7 @@ pub(super) fn remove_by_subvolume(
             plan,
             common_dir,
             last_look: None,
+            remote_fetch_is_no_reason: false,
         });
     match outcome {
         RemoveOutcome::LeftToGit => {

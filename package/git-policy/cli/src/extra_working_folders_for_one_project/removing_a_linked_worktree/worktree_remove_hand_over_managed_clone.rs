@@ -107,7 +107,7 @@ where
 /// function checkTheManagedCloneBeforeRemoval(state) { ... }
 /// ```
 fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(), String> {
-    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::what_stands_below;
     let look = SecondLook {
         context: &state.context,
         common_dir: state.common_dir.as_path(),
@@ -148,7 +148,14 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
         }
         return Err(why);
     }
-    if !volumes_below(target).is_empty() {
+    let below: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::WhatStandsBelow =
+        what_stands_below(target);
+    // What:     `if let Some(why) = ..` runs the block only when the question answered a reason.
+    // Why:      a folder inside whose registration names no folder is a worktree the destroy would take.
+    if let Some(why) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::an_untold_worktree_below(common, &below) {
+        return Err(why);
+    }
+    if !below.volumes.is_empty() {
         return Err(String::from(
             "a separate volume stands inside the ZFS clone",
         ));
@@ -161,7 +168,13 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
         registration: admin,
         common_dir: common,
     };
-    check_clone_contents(look.context, slot, &places, &cleanliness)?;
+    check_clone_contents(
+        look.context,
+        slot,
+        &places,
+        &cleanliness,
+        look.landed_on.is_some(),
+    )?;
 
     // What: read the identity again after the potentially long content check.
     // Why: the removal is allowed only for the registration, binding and lock the merge authorized.
@@ -267,6 +280,7 @@ pub(crate) fn check_clone_contents(
     slot: &str,
     places: &TheSlotToCheck<'_>,
     scan: &dyn TheSlotsCleanliness,
+    remote_fetch_is_no_reason: bool,
 ) -> Result<(), String> {
     match scan.the_slot_is_clean(places) {
         Ok(()) => {}
@@ -282,7 +296,11 @@ pub(crate) fn check_clone_contents(
     // if (gitWorkItWouldDestroy(context, places)) return keep()
     // ```
     if let Some(why) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-        context, places.common_dir, places.slot, places.registration,
+        context,
+        places.common_dir,
+        places.slot,
+        places.registration,
+        remote_fetch_is_no_reason,
     ) {
         return Err(why);
     }

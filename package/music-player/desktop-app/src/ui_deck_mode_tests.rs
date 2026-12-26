@@ -360,9 +360,11 @@ fn deck_at_size(
     mode: i32,
 ) -> DeckGeometryWindow {
     init_platform();
-    let deck = DeckGeometryWindow::new().expect("the deck window should build on the testing backend");
+    let deck =
+        DeckGeometryWindow::new().expect("the deck window should build on the testing backend");
     crate::ui_deck_labels::wire_deck_labels(deck.global::<crate::DeckLabels>());
-    deck.window().set_size(slint::LogicalSize::new(width, 900.0));
+    deck.window()
+        .set_size(slint::LogicalSize::new(width, 900.0));
     deck.global::<crate::Theme>().set_scheme_override(1);
     deck.set_shuffle_folder_label(folder.into());
     deck.set_mode(mode);
@@ -391,7 +393,12 @@ fn one(
     id: &str,
 ) -> ElementHandle {
     let mut found: Vec<ElementHandle> = ElementHandle::find_by_element_id(deck, id).collect();
-    assert_eq!(found.len(), 1, "exactly one element is {id}, found {}", found.len());
+    assert_eq!(
+        found.len(),
+        1,
+        "exactly one element is {id}, found {}",
+        found.len()
+    );
     return found.remove(0);
 }
 
@@ -470,7 +477,10 @@ fn on_shared_line(deck: &DeckGeometryWindow) -> bool {
 /// Check the painted digits inside the seek row because the reserved boxes already lined up in issue 6942.
 #[test]
 fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
-    use crate::ui_render_support::{draw_frame, install_software_platform};
+    use crate::ui_render_support::{
+        draw_frame,
+        install_software_platform,
+    };
 
     let window = install_software_platform();
     let deck = DeckGeometryWindow::new().expect("the deck builds on the software renderer");
@@ -478,7 +488,8 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
     // The reported 3840 by 1932 client at scale three gives the left deck 640 by 644 logical pixels.
     let width = 640;
     let height = 644;
-    deck.window().set_size(slint::PhysicalSize::new(width, height));
+    deck.window()
+        .set_size(slint::PhysicalSize::new(width, height));
     deck.global::<crate::Theme>().set_scheme_override(1);
     deck.set_shuffle_folder_label(REFERENCE_FOLDER.into());
     deck.set_font_family("Inter Variable".into());
@@ -495,7 +506,8 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
     let left = (0..seek.0 as usize).find(painted).expect("elapsed digits");
     let right = ((seek.0 + seek.2).ceil() as usize..frame.width)
         .rfind(painted)
-        .expect("duration digits") + 1;
+        .expect("duration digits")
+        + 1;
     // Allow the side bearing of a digit, never the empty places reserved for extra minutes.
     let half_digit = box_one(&deck, "TransportDeck::m-time").2 / "3:35".len() as f32 / 2.0;
     assert!(
@@ -527,7 +539,9 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
         }
         // Private-use digits belong to paint only.
         for id in ["TransportDeck::elapsed-text", "TransportDeck::total-text"] {
-            let spoken = one(&deck, id).accessible_label().expect("the time is spoken");
+            let spoken = one(&deck, id)
+                .accessible_label()
+                .expect("the time is spoken");
             assert_eq!(spoken.as_str(), label);
         }
     }
@@ -550,7 +564,10 @@ fn the_long_heading_and_its_hit_targets_obey_the_mode_control_edges() {
         crate::ui_test_support::settle();
         for name in ["TransportDeck::folder-text", "TransportDeck::folder-touch"] {
             let folder = box_one(&deck, name);
-            assert!(near(folder.0, control.0), "{name}: {folder:?} vs {control:?}");
+            assert!(
+                near(folder.0, control.0),
+                "{name}: {folder:?} vs {control:?}"
+            );
         }
         for name in ["TransportDeck::title-text", "TransportDeck::title-touch"] {
             let title = box_one(&deck, name);
@@ -883,7 +900,12 @@ fn two_by_two_wider() -> Placement {
         text_scale: narrow.text_scale,
     };
     assert!(
-        Arrangement::TwoByTwo.holds_for(&deck_at_size(window_px, narrow.text_scale, REFERENCE_FOLDER, 1)),
+        Arrangement::TwoByTwo.holds_for(&deck_at_size(
+            window_px,
+            narrow.text_scale,
+            REFERENCE_FOLDER,
+            1
+        )),
         "{} is not {}: the search found the block at {}",
         describe(placement),
         Arrangement::TwoByTwo.name(),
@@ -942,7 +964,12 @@ fn one_row_wider() -> Placement {
         text_scale: narrow.text_scale,
     };
     assert!(
-        Arrangement::OneRow.holds_for(&deck_at_size(window_px, narrow.text_scale, REFERENCE_FOLDER, 1)),
+        Arrangement::OneRow.holds_for(&deck_at_size(
+            window_px,
+            narrow.text_scale,
+            REFERENCE_FOLDER,
+            1
+        )),
         "{} is not {}: the search found the own row at {}",
         describe(placement),
         Arrangement::OneRow.name(),
@@ -1157,8 +1184,16 @@ fn one_row_gives_the_shuffle_segment_the_width_the_others_leave() {
     let wide = one_row_wider();
     let narrow_deck = deck_at(narrow, REFERENCE_FOLDER, 1);
     let wide_deck = deck_at(wide, REFERENCE_FOLDER, 1);
-    assert!(Arrangement::OneRow.holds_for(&narrow_deck), "{} is one row on a row of its own", describe(narrow));
-    assert!(Arrangement::OneRow.holds_for(&wide_deck), "{} is one row on a row of its own", describe(wide));
+    assert!(
+        Arrangement::OneRow.holds_for(&narrow_deck),
+        "{} is one row on a row of its own",
+        describe(narrow)
+    );
+    assert!(
+        Arrangement::OneRow.holds_for(&wide_deck),
+        "{} is one row on a row of its own",
+        describe(wide)
+    );
     let narrow_boxes = segments(&narrow_deck);
     let wide_boxes = segments(&wide_deck);
     for index in [0, 1, 3] {
@@ -1220,7 +1255,10 @@ fn a_stacked_cell_shows_a_name_the_reference_cap_would_cut() {
         describe(placement),
         drawn.2
     );
-    assert!(shuffle_tail(&deck).is_none(), "nothing is cut, so no tail is drawn");
+    assert!(
+        shuffle_tail(&deck).is_none(),
+        "nothing is cut, so no tail is drawn"
+    );
 }
 
 /// D135:
@@ -1240,14 +1278,20 @@ fn a_one_per_row_cell_shows_a_name_the_reference_cap_would_cut() {
     );
     let drawn = shuffle_label(&deck);
     let full = full_label_width(&deck);
-    assert!(full > cap_label_width(&deck), "the example must exceed the reference cap");
+    assert!(
+        full > cap_label_width(&deck),
+        "the example must exceed the reference cap"
+    );
     assert!(
         near(drawn.2, full),
         "{}: the cell draws all {full} px of the label, not {} of them",
         describe(placement),
         drawn.2
     );
-    assert!(shuffle_tail(&deck).is_none(), "nothing is cut, so no tail is drawn");
+    assert!(
+        shuffle_tail(&deck).is_none(),
+        "nothing is cut, so no tail is drawn"
+    );
 }
 
 /// D135 and D1:
@@ -1302,9 +1346,10 @@ fn a_cut_shuffle_name_balances_its_drawn_head_and_tail() {
     );
     let difference = (head_width - tail_width).abs();
     let total = head_width + tail_width;
+    let full = full_label_width(&deck);
     assert!(
         difference <= total * 0.25,
-        "{}: the drawn head {head_width} px and tail {tail_width} px are balanced around the ellipsis",
+        "{}: the drawn head {head_width} px and tail {tail_width} px are balanced around the ellipsis (label {drawn:?}, prefix {prefix:?}, ellipsis {ellipsis:?}, tail {tail:?}, shuffle {shuffle:?}, full {full} px)",
         describe(placement)
     );
     assert!(
@@ -1342,7 +1387,10 @@ fn a_stacked_cell_shows_a_cjk_name_whole() {
         describe(placement),
         drawn.2
     );
-    assert!(shuffle_tail(&deck).is_none(), "a name that fits draws no tail");
+    assert!(
+        shuffle_tail(&deck).is_none(),
+        "a name that fits draws no tail"
+    );
 }
 
 /// D135 and D18:
@@ -1359,7 +1407,10 @@ fn a_one_character_name_is_shown_whole_and_does_not_narrow_the_segment() {
         "{}: the one-character name is drawn whole",
         describe(placement)
     );
-    assert!(shuffle_tail(&short).is_none(), "a name that fits draws no tail");
+    assert!(
+        shuffle_tail(&short).is_none(),
+        "a name that fits draws no tail"
+    );
     assert!(
         near(segments(&short)[2].2, segments(&longer)[2].2),
         "the Shuffle cell keeps one width for either name (D18)"
@@ -1371,7 +1422,12 @@ fn a_one_character_name_is_shown_whole_and_does_not_narrow_the_segment() {
 /// from the prefix to the far end of the tail.
 #[test]
 fn mode_segments_center_the_visible_content_without_recutting_the_name() {
-    for placement in [shared_line(), one_row(), two_by_two(), one_per_row_large_text()] {
+    for placement in [
+        shared_line(),
+        one_row(),
+        two_by_two(),
+        one_per_row_large_text(),
+    ] {
         for name in [ONE_CHARACTER_FOLDER, LONG_FOLDER] {
             let reference = deck_at(placement, name, 0);
             let head = shuffle_label(&reference);
@@ -1428,7 +1484,10 @@ fn a_mode_change_slides_the_name_and_reverses_without_a_jump() {
     i_slint_backend_testing::mock_elapsed_time(duration / 2);
     crate::ui_test_support::settle();
     let middle = shuffle_label(&deck);
-    assert!(start.0 < middle.0 && middle.0 < finish.0, "{start:?} -> {middle:?} -> {finish:?}");
+    assert!(
+        start.0 < middle.0 && middle.0 < finish.0,
+        "{start:?} -> {middle:?} -> {finish:?}"
+    );
     assert!(near(start.2, middle.2));
     let moving_tail = shuffle_tail(&deck).expect("the tail stays visible during the slide");
     assert!(near(moving_tail.0 - tail.0, middle.0 - start.0));
@@ -1455,7 +1514,8 @@ fn selecting_a_mode_never_moves_a_segment() {
             let selected = segments(&deck_at(placement, REFERENCE_FOLDER, mode));
             for index in 0..4 {
                 assert!(
-                    near(unselected[index].0, selected[index].0) && near(unselected[index].2, selected[index].2),
+                    near(unselected[index].0, selected[index].0)
+                        && near(unselected[index].2, selected[index].2),
                     "{}: mode {mode} moves segment {index} to {} width {} against {} width {}",
                     describe(placement),
                     selected[index].0,
@@ -1474,7 +1534,13 @@ fn selecting_a_mode_never_moves_a_segment() {
 #[test]
 fn the_folder_name_never_moves_the_mode_control() {
     let placement = two_by_two();
-    let named = [REFERENCE_FOLDER, WIDER_FOLDER, LONG_FOLDER, CJK_FOLDER, ONE_CHARACTER_FOLDER];
+    let named = [
+        REFERENCE_FOLDER,
+        WIDER_FOLDER,
+        LONG_FOLDER,
+        CJK_FOLDER,
+        ONE_CHARACTER_FOLDER,
+    ];
     let decks = named.map(|folder| return deck_at(placement, folder, 1));
     let first = segments(&decks[0]);
     let control = box_one(&decks[0], "TransportDeck::mode-control");
@@ -1488,7 +1554,8 @@ fn the_folder_name_never_moves_the_mode_control() {
         let boxes = segments(deck);
         for segment in 0..4 {
             assert!(
-                near(boxes[segment].0, first[segment].0) && near(boxes[segment].2, first[segment].2),
+                near(boxes[segment].0, first[segment].0)
+                    && near(boxes[segment].2, first[segment].2),
                 "{}: name {index} moves segment {segment} to {} width {} against {} width {}",
                 describe(placement),
                 boxes[segment].0,

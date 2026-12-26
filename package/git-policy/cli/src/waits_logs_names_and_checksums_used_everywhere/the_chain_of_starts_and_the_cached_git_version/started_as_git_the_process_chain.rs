@@ -317,7 +317,7 @@ pub(super) fn environment_of(pid: u32) -> Option<Vec<(OsString, OsString)>> {
 /// Number(readFileSync(`/proc/${pid}/stat`, 'utf8').slice(readFileSync(...).lastIndexOf(')') + 2).split(' ')[1])
 /// ```
 #[cfg(unix)]
-pub(super) fn parent_of(pid: u32) -> Option<u32> {
+pub(crate) fn parent_of(pid: u32) -> Option<u32> {
     let text: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let after_name: &str = &text[text.rfind(')')? + 1..];
     let mut fields = after_name.split_whitespace();

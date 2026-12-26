@@ -65,7 +65,7 @@ The cargo tasks of this package run it first (a no-op when current) and pass `GH
 `GHOSTTY_ZIG_SYSTEM_DIR` to cargo.
 `monochromatic-lint.prerequisites.jsonc` names the same inputs for the closure check,
 which skips this package with the task's name when they are missing.
-`pants --no-pantsd export-codegen //package/terminal/app:test.bin` checks the manifest rules.
+`pants --no-pantsd export-codegen //package/terminal/app:test.bin` checks the manifest rules and that an archive download retries a lost connection.
 
 ## Testing the built program
 
@@ -79,8 +79,8 @@ waits for the marker in a picture of the window,
 closes the window
 and expects exit status 0 and no error line.
 The plain `test` task leaves this test out.
-[The module that starts a program in the compositor](tests/running_a_built_program_in_a_headless_compositor/mod.rs)
-is used by the file manager's test too.
+[The crate that starts a program in the compositor](../../nested-wayland-session/starting-a-program-in-a-test-rust/README.md)
+is shared with the other window tests.
 
 The host needs what `build` needs (`cargo`,
 `zig`,

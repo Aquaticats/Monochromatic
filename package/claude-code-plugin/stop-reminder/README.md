@@ -68,9 +68,9 @@ A trailing question takes precedence so the agent gets one instruction to ask th
 
 ## Jev situation check
 
-The hook sends six questions about the same reply in one LLM Gateway request with `model: "typesafe/jev"`.
+The hook sends seven questions about the same reply in one LLM Gateway request with `model: "typesafe/jev"`.
 When Claude Code reports a running background job,
-the same request also asks a seventh `step_dependency` question.
+the same request also asks a `step_dependency` question.
 The response must identify `typesafe/jev-1.14.0`,
 the version that won the [comparison with Luna](doc/jev-comparison.md).
 The hook key must allow that model.
@@ -159,6 +159,16 @@ The active label need not reach 0.60 in this case.
 A question already asked,
 a running background task or a live peer keeps the original release.
 The [uncertain completion replay](doc/uncertain-completion.md) records the missed investigation and controls.
+
+The `user_need` question asks what the reply needs from the user.
+A reply can hand over steps that only the user can carry out,
+such as plugging in a device or changing a setting in their own account.
+There is nothing to ask then,
+so an `own_steps` answer at 0.60 or higher releases a confident `waits_on_user` stop.
+An `answer` or `nothing` choice,
+a refusal and a split verdict keep the block,
+and no other situation reads this answer.
+The [hand-steps measurement](doc/steps-the-user-carries-out.md) records the cases.
 
 When Claude Code reports a running background job,
 the `step_dependency` question asks whether the reply's next action waits on that job.
@@ -332,15 +342,40 @@ question and wait checks.
 Without that evidence both a completed report and an untracked announcement can pass.
 A gateway timeout or rejected response adds an inline warning.
 
-A missing key instead triggers a desktop notification with `notify-send`.
+A missing key instead posts a desktop notification
+through [`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md),
+on the channel `monochromatic-stop-check-needs-a-key`,
+which System Settings lists as "Stop check needs a key".
+It pops up and goes by itself.
 The notice names the host and the missing variable.
 It contains no reply text,
 directory or key value.
-A successful delivery leaves a receipt under `missing-key-notices` beside the verdict log,
+Once the desktop has taken it,
+the hook writes a receipt under `missing-key-notices` beside the verdict log,
 named by a hash of host and session ID.
 Later stops in the session stay quiet.
-A failed delivery leaves the decision intact and can be retried on the next affected stop.
+A failed delivery is logged on standard error,
+leaves the decision intact and can be retried on the next affected stop.
+The stop waits for the desktop no longer than `DELIVERY_TIMEOUT_MS` in
+[`missing-key-notice.ts`](../source/src/handler/stop-reminder/missing-key-notice.ts),
+and the hook process ends once its answer is written.
 Each affected judgment still produces a local verdict record when the log is writable.
+
+The bundle loads the library that posts from the checkout,
+at its place relative to the bundle's own.
+`pants --no-pantsd export-codegen //package/desktop-notification/core:build` makes it,
+and again after a change of the notification package.
+Where it is missing or built from older source,
+the hook answers as it does without a notice and logs why nothing was shown.
+A copy of the plugin outside a checkout has no library and posts nothing.
+
+Node prints an `ExperimentalWarning` about `node:ffi` on standard error in a process that posts.
+Neither host takes that for an error.
+Claude Code
+[never shows Claude the standard error of a hook that exits 0](https://code.claude.com/docs/en/hooks#exit-code-0),
+and Codex,
+on exit code 0,
+[reads standard output alone](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/hooks/src/events/stop.rs#L267).
 
 The deliberate `MONOCHROMATIC_STOP_LUNA=off` setting is different.
 With automatic continuation enabled it selects the original state-only policy.
@@ -415,6 +450,10 @@ and the other hedges get no such exemption.
    might be,
    could be,
    should be
+  ("should be" with a participle that states a rule,
+  such as "should be refused",
+  is left alone;
+  a reported outcome such as "should be fixed" is still raised)
 - **Uncertainty markers**:
    not sure,
    not certain,
@@ -452,6 +491,13 @@ and the other hedges get no such exemption.
    if you'd rather,
    if you would rather
    (the reminder uses the host's question tool and stands down for open or unanswered questions)
+
+The reader's own doubt is left alone:
+"you're not sure",
+"you're not certain",
+"you may be" and "you might be".
+"You're probably" and "you could be" are still raised,
+because there the agent guesses at something it can check.
 
 ## Setup
 
@@ -529,6 +575,8 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/source:test.unit
 ```
 
 The bundle tests exercise both wire formats with synthetic replies and an offline judge.
+The tests of the missing-key notice post on a private D-Bus bus,
+so they need Cargo and `dbus-daemon`.
 The [host checks](../../../doc/planning/codex-stop-reminder.md) record what was verified on the installed hosts.
 
 [probes]: ../../../doc/troubleshooting/claude-code-opus-5-premature-turn-end.md

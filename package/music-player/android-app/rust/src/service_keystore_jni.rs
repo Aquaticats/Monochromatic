@@ -84,45 +84,50 @@ impl JniKeystoreAsker {
             )
         )]
         let result: JniResult<KeystoreCallOutcome> =
-            self.vm.attach_current_thread(|env| -> JniResult<KeystoreCallOutcome> {
-                let kind_value = env.call_method(
-                    self.loader.as_obj(),
-                    jni_str!("loadQuietly"),
-                    jni_sig!("()I"),
-                    &[],
-                )?;
-                let kind: jint = kind_value.i()?;
-                return match kind {
-                    KIND_OPENED => {
-                        let secret_value = env.call_method(
-                            self.loader.as_obj(),
-                            jni_str!("takeSecret"),
-                            jni_sig!("()[B"),
-                            &[],
-                        )?;
-                        let secret_object: JObject = secret_value.l()?;
-                        if secret_object.is_null() {
-                            return Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost));
+            self.vm
+                .attach_current_thread(|env| -> JniResult<KeystoreCallOutcome> {
+                    let kind_value = env.call_method(
+                        self.loader.as_obj(),
+                        jni_str!("loadQuietly"),
+                        jni_sig!("()I"),
+                        &[],
+                    )?;
+                    let kind: jint = kind_value.i()?;
+                    return match kind {
+                        KIND_OPENED => {
+                            let secret_value = env.call_method(
+                                self.loader.as_obj(),
+                                jni_str!("takeSecret"),
+                                jni_sig!("()[B"),
+                                &[],
+                            )?;
+                            let secret_object: JObject = secret_value.l()?;
+                            if secret_object.is_null() {
+                                return Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost));
+                            }
+                            let array: JByteArray = JByteArray::cast_local(env, secret_object)?;
+                            let bytes: Vec<u8> = env.convert_byte_array(&array)?;
+                            if bytes.len() != 32 {
+                                return Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost));
+                            }
+                            let mut key: [u8; 32] = [0_u8; 32];
+                            key.copy_from_slice(&bytes);
+                            return Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Opened(key)));
                         }
-                        let array: JByteArray = JByteArray::cast_local(env, secret_object)?;
-                        let bytes: Vec<u8> = env.convert_byte_array(&array)?;
-                        if bytes.len() != 32 {
-                            return Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost));
+                        KIND_NEEDS_YOU => {
+                            Ok(KeystoreCallOutcome::finished(KeystoreAnswer::NeedsYou))
                         }
-                        let mut key: [u8; 32] = [0_u8; 32];
-                        key.copy_from_slice(&bytes);
-                        return Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Opened(key)));
-                    }
-                    KIND_NEEDS_YOU => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::NeedsYou)),
-                    KIND_UNREACHABLE => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Unreachable)),
-                    KIND_LOST => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost)),
-                    KIND_TIMED_OUT => Ok(KeystoreCallOutcome {
-                        answer: KeystoreAnswer::Unreachable,
-                        still_running: true,
-                    }),
-                    _ => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost)),
-                };
-            });
+                        KIND_UNREACHABLE => {
+                            Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Unreachable))
+                        }
+                        KIND_LOST => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost)),
+                        KIND_TIMED_OUT => Ok(KeystoreCallOutcome {
+                            answer: KeystoreAnswer::Unreachable,
+                            still_running: true,
+                        }),
+                        _ => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost)),
+                    };
+                });
         // What:     `match result` hands out the answer, or logs why Kotlin could not be asked.
         // Why:      A release build whose method was missing went unnoticed for as long as this error was dropped.
         //
@@ -258,10 +263,11 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTru
     // const handle = TruePeakService.openWithSource(root, source, megabytes);
     // ```
     let handle = Box::into_raw(Box::new(TruePeakService::open_with_source(
-        root,
-        source,
-        megabytes,
+        root, source, megabytes,
     ))) as jlong;
-    tracing::info!(handle, "encrypted truepeak service created with quiet keystore loader");
+    tracing::info!(
+        handle,
+        "encrypted truepeak service created with quiet keystore loader"
+    );
     return handle;
 }

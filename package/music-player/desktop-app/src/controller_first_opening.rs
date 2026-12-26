@@ -46,12 +46,13 @@ impl Controller {
             PendingOpenKind::Restore {
                 selected,
                 position,
-                volume,
                 playback_mode,
                 place,
             } => {
                 // A place the session knows only by hash, newer than the folder's, is chosen once the list is there.
-                let (chosen, chosen_position) = match self.await_the_last_place(&root, answer, &place, false) {
+                let (chosen, chosen_position) = match self
+                    .await_the_last_place(&root, answer, &place, false)
+                {
                     Some(last_position) => (None, last_position),
                     None => self.choose_restored_place(&root, answer, selected, position, &place),
                 };
@@ -64,7 +65,6 @@ impl Controller {
                 self.music_folder_start.first_restore = Some(FirstRestore {
                     selected: chosen,
                     position: chosen_position,
-                    volume,
                     playback_mode,
                     sealed,
                 });
@@ -74,9 +74,13 @@ impl Controller {
                 select,
                 play,
                 place,
+                load_at_once,
             } => {
                 if select.is_none() {
                     let _position = self.await_the_last_place(&root, answer, &place, play);
+                }
+                if load_at_once && let Some(song) = select.as_ref() {
+                    self.press_the_song_while_the_list_comes(song, play);
                 }
                 (select, play)
             }
@@ -92,10 +96,36 @@ impl Controller {
         select: Option<PathBuf>,
         play: bool,
     ) {
+        self.open_root_plain_loading(root, select, play, false);
+    }
+
+    /// A visit's plain folder open:
+    /// its named song is loaded before the walk starts.
+    pub(crate) fn open_root_plain_with_the_named_song_at_once(
+        &mut self,
+        root: PathBuf,
+        select: Option<PathBuf>,
+        play: bool,
+    ) {
+        self.open_root_plain_loading(root, select, play, true);
+    }
+
+    /// The plain folder open path,
+    /// with or without loading the named song before the walk starts.
+    fn open_root_plain_loading(
+        &mut self,
+        root: PathBuf,
+        select: Option<PathBuf>,
+        play: bool,
+        load_at_once: bool,
+    ) {
         // No library in the folder can hold the levels, so the private cache does.
         self.peaks.wake_up();
         self.begin_opening_without_the_cache(&root);
         self.tell_whether_levels_need_the_keyring();
+        if load_at_once && let Some(song) = select.as_ref() {
+            self.press_the_song_while_the_list_comes(song, play);
+        }
         // The walk runs on a thread of its own; `install_plain_open` takes its answer.
         self.ask_plain_open(root, Some((select, play)));
     }
@@ -135,7 +165,6 @@ impl Controller {
                 list,
                 restore.selected,
                 restore.position,
-                restore.volume,
                 restore.playback_mode,
             );
             if restore.sealed {

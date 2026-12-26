@@ -17,6 +17,8 @@
  @module
  */
 
+import { CLOSURE_RUST_SHARED_INPUT_PATTERNS, } from './ci-push-checks-closure-rust-inputs.data.ts';
+import { OXLINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-oxlint-inputs.data.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import { WINDOWS_FIREWALL_JOB_INPUT_PATTERNS, } from './ci-push-checks-windows-firewall-job-inputs.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
@@ -52,6 +54,13 @@ const ACTIONS_FOLDER = '.github/actions/';
  task's dependency on it.
  */
 export const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
+
+/**
+ The packages `link:` overrides of `pnpm-workspace.yaml` put in place of others, inputs of every sandboxed task.
+
+ No lock file entry changes with their files, so only naming them here starts what loads them.
+ */
+export const PNPM_OVERRIDE_FOLDER = 'package/pnpm-override/';
 
 /**
  The repository's root configuration and lock files: what a build, a lint, an install or the toolchain reads before it
@@ -94,6 +103,7 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'chromapm.lock.json',
   'chromapm.plan.jsonc',
   'tsconfig.json',
+  'speed_test_entries.json',
   'unit_test_exempt_packages.json',
 ];
 
@@ -109,10 +119,41 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
   WORKFLOW_FOLDER,
   ACTIONS_FOLDER,
   MONOREPO_TASK_FOLDER,
+  PNPM_OVERRIDE_FOLDER,
   ...ROOT_CONFIGURATION_FILES,
 ];
 
 //endregion The shared inputs every check reads
+
+//region The jobs of the heavy Linux checks
+
+/**
+ The heavy Linux job of the checks that compile no large crate: the builds and tests of the TypeScript fast subset, which
+ the publish to the private registry waits for, their fuzz runs, and the cargo checks and suites.
+ */
+export const HEAVY_LINUX_JOB = 'heavy-linux';
+
+/**
+ The heavy Linux job of the forbidden-strings scanner and the repository linter: their release builds and their tests.
+ */
+export const SCANNER_AND_LINTER_JOB = 'heavy-linux-scanner-and-linter';
+
+/**
+ The heavy Linux job of the Git wrapper: the tests of its tools and the type check of its fuzz sidecar.
+ */
+export const GIT_WRAPPER_JOB = 'heavy-linux-git-wrapper';
+
+/**
+ Every job the heavy Linux checks run in. The heavy checks ran in one job until it took twice as long as every other job
+ of a run, and `ci-push-checks-heavy-linux-times.data.ts` holds what each takes now.
+ */
+export const HEAVY_LINUX_JOBS: readonly string[] = [
+  HEAVY_LINUX_JOB,
+  SCANNER_AND_LINTER_JOB,
+  GIT_WRAPPER_JOB,
+];
+
+//endregion The jobs of the heavy Linux checks
 
 //region One task of the fast subsets, per check
 
@@ -146,7 +187,7 @@ type FastSubsetTask = {
    */
   readonly reads?: readonly string[];
   /**
-   The Pants target the heavy job runs.
+   The Pants target the job runs.
    */
   readonly task: string;
   /**
@@ -154,13 +195,14 @@ type FastSubsetTask = {
    */
   readonly alwaysRun: boolean;
   /**
-   The job that runs the task, when it is not the heavy Linux job.
+   The job that runs the task, when it is not {@link HEAVY_LINUX_JOB}.
 
    The one task that reads every tracked file runs in the quick job: it reads the whole tree whatever the push touched, so
    a documents-only push must not start a second job for it (the plan's own list of the quick job's work, and the owner's
-   "about 1 billed minute" for a documents push).
+   "about 1 billed minute" for a documents push). The tasks that compile large crates run in the heavy Linux job of their
+   subject.
    */
-  readonly quickJob?: true;
+  readonly job?: string;
 };
 
 /**
@@ -211,6 +253,11 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/forbidden-strings/cli/',
     task: '//package/forbidden-strings/cli:build',
     alwaysRun: false,
+    job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/forbidden-strings/cli/',
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'build-monochromatic-lint',
@@ -218,6 +265,12 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/linter/monochromatic-lint/',
     task: '//package/linter/monochromatic-lint:build',
     alwaysRun: false,
+    job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/linter/monochromatic-lint/',
+      // Its growth test compiles the timing of this crate into itself, and every task of the package declares it.
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'unit-logger-core',
@@ -247,7 +300,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/container-limit/core/',
     task: '//package/container-limit/core:test:unit',
     alwaysRun: true,
-    quickJob: true,
+    job: 'quick',
   },
   {
     id: 'unit-forbidden-strings-cli',
@@ -255,6 +308,11 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/forbidden-strings/cli/',
     task: '//package/forbidden-strings/cli:test',
     alwaysRun: false,
+    job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/forbidden-strings/cli/',
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'unit-monochromatic-lint',
@@ -262,6 +320,12 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/linter/monochromatic-lint/',
     task: '//package/linter/monochromatic-lint:test',
     alwaysRun: false,
+    job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/linter/monochromatic-lint/',
+      // Its growth test compiles the timing of this crate into itself.
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'unit-git-policy-cli',
@@ -269,6 +333,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/git-policy/cli/',
     task: '//package/git-policy/cli:test:unit',
     alwaysRun: false,
+    job: GIT_WRAPPER_JOB,
     reads: [
       'package/git-policy/cli/',
       'package/git-policy/cli.container-tests/',
@@ -298,10 +363,10 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
  */
 function checkOfFastSubsetTask(task: FastSubsetTask,): PushCheck {
   /**
-   The job that runs the task: the quick job for the one task that reads every tracked file, and the heavy Linux job for
+   The job that runs the task: the quick job for the one task that reads every tracked file, and a heavy Linux job for
    the rest.
    */
-  const job = task.quickJob === true ? 'quick' : 'heavy-linux';
+  const job = task.job ?? HEAVY_LINUX_JOB;
   return {
     id: task.id,
     title: task.title,
@@ -403,13 +468,16 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-static-changed-v4`,
+    marker: `${MARKER_MASTHEAD}-static-changed-v5`,
     reads: [
       '**/*.md',
       '**/*.mdx',
       '**/*.rs',
       '**/*.yml',
       '**/*.yaml',
+      '**/monochromatic-lint.config.jsonc',
+      '**/layout-allow-list/*.txt',
+      'chromapm.lock.json',
     ],
     wholeTree: false,
     alwaysRun: true,
@@ -426,6 +494,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     ],
     wholeTree: false,
     alwaysRun: false,
+    sharedInputs: OXLINT_SHARED_INPUT_PATTERNS,
   },
   {
     id: 'closure-rust',
@@ -443,13 +512,14 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     ],
     wholeTree: false,
     alwaysRun: false,
+    sharedInputs: CLOSURE_RUST_SHARED_INPUT_PATTERNS,
   },
   ...DRIFT_CHECKS,
   {
     // Every package is judged, so a change anywhere under `package/` starts it: a new package is what it exists for.
-    // It reads the root `BUILD` and the list of excused packages too, which are shared inputs.
+    // It reads the root `BUILD`, the workflows and the list of excused packages too, which are shared inputs.
     id: 'package-test-kinds',
-    title: 'check that every package has the tests its kind needs',
+    title: 'check that every package has the tests its kind needs, every test task is run or listed, and Pants reads every BUILD file',
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
@@ -479,6 +549,10 @@ const QUICK_CHECKS: readonly PushCheck[] = [
       'package/monorepo-task/core-exec/src/repo-tools-setup-cargo-installs.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-lock-rows.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-npm-installs.ts',
+      'package/download-retry/core/src/**',
+      'package/monorepo-task/core-exec/src/load-download-retry.ts',
+      'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
+      'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
       'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
       'package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts',
     ],
@@ -487,15 +561,16 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   },
   {
     id: 'plugin-bundles',
-    title: 'build every committed plugin bundle and compare it with its commit',
+    title: 'build every committed bundle and compare it with its commit',
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-plugin-bundles-v1`,
+    marker: `${MARKER_MASTHEAD}-plugin-bundles-v2`,
     reads: [
       'package/claude-code-plugin/',
       'package/claude-code-plugin/source/',
       'package/config/rolldown/',
+      'package/environment/launcher/',
       '.browserslistrc',
       '**/bundle/node/**',
       '**/dist/**',
@@ -581,6 +656,8 @@ const RUST_LINT_CHECKS: readonly PushCheck[] = [
     reads: [
       'package/',
       'chromapm.lock.json',
+      // An entry that leaves a crate's code for another system unlinted, so removing it lints that crate again.
+      'unit_test_exempt_packages.json',
     ],
     wholeTree: false,
     alwaysRun: false,
@@ -619,10 +696,61 @@ const RUST_TEST_CHECKS: readonly PushCheck[] = [
 
 //endregion The Rust tests check
 
+//region The container tests check
+
+/**
+ The test tasks that need nothing but Podman, found from the packages' own `BUILD` files and run at night.
+
+ Its tasks are selected one by one (`ci-push-checks-container-tests-check.ts`), so its `reads` names every package folder;
+ it runs in its own job, which the plan splits into shards. No push starts it, so its record is the daily runs'.
+ */
+const CONTAINER_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'container-tests',
+    title: 'run the container tests that read something changed since their last pass',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'container-tests',
+    marker: `${MARKER_MASTHEAD}-container-tests-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+  },
+];
+
+//endregion The container tests check
+
+//region The fuzz check
+
+/**
+ The fuzz and smoke tasks of the `.fuzz` packages, found from the packages' own `BUILD` files and run at night.
+
+ Its tasks are selected one by one (`ci-push-checks-fuzz-check.ts`), so its `reads` names every package folder; it runs
+ in its own job, which the plan splits into shards. No push starts it, so its record is the daily runs'.
+ */
+const FUZZ_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'fuzz',
+    title: 'run the fuzz and smoke tasks that read something changed since their last pass',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'fuzz',
+    marker: `${MARKER_MASTHEAD}-fuzz-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+  },
+];
+
+//endregion The fuzz check
+
 //region The heavy checks on Linux
 
 /**
- The heavy checks the one Linux job runs, plus the two other operating systems the two host-evidence workflows use.
+ The heavy checks the Linux jobs run outside the fast-subset loop, plus the two other operating systems the two
+ host-evidence workflows use.
 
  Each entry keeps at least its own replaced workflow's `paths:` list, and the pin test reads those lists out of the
  workflows themselves so a path dropped here fails the test rather than quietly stopping a check.
@@ -661,6 +789,17 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       'package/search-shadow/cli/src/shadow_identity.rs',
       'package/search-shadow/cli/src/shadow_identity_tests.rs',
       'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+      // The counter the suite's disk work test runs from its source. Its log lines come from logger-core, which is not
+      // listed: a change there must not start this suite.
+      'package/test-harness/core-expect/src/disk-work.ts',
+      'package/test-harness/core/src/allowances-beside-the-once-rule.ts',
+      'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
+      'package/test-harness/core/src/count-disk-work-in-a-trace.ts',
+      'package/test-harness/core/src/count-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/disk-work-of-system-calls.data.ts',
+      'package/test-harness/core/src/expect-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/read-one-line-of-strace.ts',
+      'package/test-harness/core/src/scratch-root.ts',
       'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
       'package/git-policy/cli.container-tests/src/bin/build_test_image.rs',
       'package/git-policy/cli.mutation/src/bin/run_git_container_campaign.rs',
@@ -721,7 +860,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     title: 'type-check the wrapper fuzz sidecar against the wrapper',
     tier: 'heavy',
     platform: 'linux',
-    job: 'heavy-linux',
+    job: GIT_WRAPPER_JOB,
     marker: `${MARKER_MASTHEAD}-git-policy-fuzz-v1`,
     reads: [
       'package/git-policy/cli/',
@@ -913,12 +1052,21 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
+  'package/download-retry/core/src/**',
+  'package/monorepo-task/core-exec/src/load-download-retry.ts',
+  'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
+  'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
   'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-per-package-shards.ts',
   // The unit test runner reads the list of excused packages through this.
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+  // The unit test runner ends a file with everything it started and passes its output on in whole lines through these.
+  'package/monorepo-task/core-exec/src/end-a-process-and-everything-below-it.ts',
+  'package/monorepo-task/core-exec/src/pass-a-stream-on-in-whole-lines.ts',
+  'package/monorepo-task/core-exec/src/run-one-test-file-under-a-limit.ts',
   // The unit test runner starts every file with the preload that refuses a file that ran no test.
   'package/test-harness/core/src/async-failure-runtime-key.ts',
   'package/test-harness/core/src/mark-the-process-of-a-test-file.ts',
@@ -1058,6 +1206,8 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...PACKAGE_TEST_CHECKS,
   ...BROWSER_TEST_CHECKS,
   ...RUST_TEST_CHECKS,
+  ...CONTAINER_TEST_CHECKS,
+  ...FUZZ_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,

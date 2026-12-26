@@ -1832,8 +1832,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
-        "//:workspace_sources_package_dsh-plugin_qwen-token-plan-individual",
+        ":build",
+        "//:workspace_sources_package_dsh-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
     ],
     workdir=".",
     environment="workspace",

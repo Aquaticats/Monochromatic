@@ -101,6 +101,27 @@ use lists::{
     list_the_whole_queue,
 };
 
+/// The playing track's part of the state,
+/// applied by a file of their own.
+#[path = "ui_screen_update_now_playing.rs"]
+mod now_playing;
+/// Import the functions that update the playing track.
+/// What:
+///     Each records the playing row,
+///     its folder or the reset seek bar.
+/// Why:
+///     `apply_update` hands those messages to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { followPlaying, resetPosition, setNowPlaying } from "./ui_screen_update_now_playing";
+/// ```
+use now_playing::{
+    follow_playing,
+    reset_position,
+    set_now_playing,
+};
+
 /// What:
 /// `apply_update` applies one engine message to the state and the window.
 /// Why:
@@ -155,16 +176,22 @@ pub(crate) fn apply_update(
                 rows = names.len(),
                 "the library list was reconciled in the window"
             );
-            let library = {
+            let (library, had_a_row) = {
                 let mut state = write_screen();
+                // Whether a row was marked before: a visit's song loaded early had none until now.
+                let had_a_row: bool = state.current_index.is_some();
                 let library = state.set_names_keeping_place(names.clone());
                 state.walked = false;
                 state.loaded = true;
                 state.reading = false;
-                library
+                (library, had_a_row)
             };
             crate::ui_search::feed_library_names(library);
             set_now_playing(app, *index, name, *duration);
+            // A song that first gets its row now brings its page to the front, as after a walk.
+            if !had_a_row && index.is_some() {
+                follow_playing(*index);
+            }
             if index.is_none() {
                 reset_position(app);
             }
@@ -187,7 +214,6 @@ pub(crate) fn apply_update(
             app.set_playing(*on);
             crate::ui_state_log::emit(app, "playing");
         }
-        Update::Volume(volume) => app.set_volume(*volume),
         Update::Measures(measures) | Update::CachedMeasures(measures) => {
             let shown_changed = {
                 let mut state = write_screen();
@@ -205,21 +231,33 @@ pub(crate) fn apply_update(
                 shown_changed
             };
             // The inspected path can still be visible in the dialog after a change of page.
-            crate::ui_menu::refresh_details(app);
+            crate::ui_file_details::refresh_details(app);
             if shown_changed {
                 crate::ui_screen_throttle::project_soon(app);
             }
         }
         // The window draws no analysis indicator (D107); the system indicator takes this update in main.rs.
         Update::Analysis {
-            ..
-        } => {}
+            done,
+            total,
+        } => crate::ui_notification_reason::measuring(app, *done, *total),
         Update::SourceRoot(name) => {
             {
                 let mut state = write_screen();
                 state.set_source_root_name(name.clone());
             }
             project(app);
+        }
+        Update::OpenedSongs(opened) => {
+            write_screen().set_opened_songs(*opened);
+        }
+        Update::OpenedFolderWritable {
+            folder,
+            writable,
+        } => {
+            write_screen()
+                .opened_folder_writable
+                .insert(folder.clone(), *writable);
         }
         // The Search index takes scan batches on the engine thread (main.rs); the window has nothing to draw for them.
         Update::ScanBatch {
@@ -306,10 +344,7 @@ pub(crate) fn apply_update(
         Update::AudioOutputBack => crate::ui_system_notices::sound_output_back(app),
         // What the person just did is answered here (D148).
         Update::PlayUnheard => {
-            crate::ui_overlays::show_notice(
-                app,
-                crate::ui_notices::audio_unavailable_message(),
-            );
+            crate::ui_overlays::show_notice(app, crate::ui_notices::audio_unavailable_message());
         }
         // A chosen file that cannot be opened: the row is marked and the window says so (D148).
         Update::TapUnplayable(path) => {
@@ -381,71 +416,4 @@ pub(crate) fn apply_update(
     crate::keystore_notices::refresh(app);
     // Every engine message ends here with the deck as it now is: the media controls get it (D160).
     crate::media_controls_feed::show(app);
-}
-
-/// What:
-/// `reset_position` puts the seek bar and the elapsed label back to the start.
-/// Why:
-/// when the playing file leaves the folder no `NowPlaying` follows,
-/// and the rate-limited `Position` reset can be dropped,
-/// which left `0:02` next to `0:00` (the polish review finding PB2).
-fn reset_position(app: &AppWindow) {
-    {
-        let mut state = write_screen();
-        state.position = 0.0;
-    }
-    app.set_position(0.0);
-    app.set_position_text(format_time(0.0).into());
-}
-
-/// What:
-/// `pub(crate) fn set_now_playing(app, index, name, duration)` records the playing track in the screen state and shows its name,
-/// length and queue position in the window.
-/// Why:
-/// The engine reports each track load once;
-/// the deck and the keyboard code then read the same facts from the state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function setNowPlaying(app: AppWindow, index: number | null, name: string, duration: number): void {
-///  state.trackName = name; state.duration = duration; state.currentIndex = index;
-///  app.trackName = name; app.duration = duration; app.durationText = formatTime(duration); app.currentIndex = index ?? -1;
-/// }
-/// ```
-pub(crate) fn set_now_playing(
-    app: &AppWindow,
-    index: Option<usize>,
-    name: &str,
-    duration: f64,
-) {
-    {
-        let mut state = write_screen();
-        state.track_name = name.to_string();
-        state.duration = duration;
-        state.current_index = index;
-    }
-    app.set_track_name(name.into());
-    app.set_duration(duration as f32);
-    app.set_duration_text(format_time(duration).into());
-    app.set_current_index(match index {
-        Some(position) => i32::try_from(position).unwrap_or(-1),
-        None => -1,
-    });
-}
-
-/// What:
-/// `follow_playing` moves the selected folder to the folder that holds the playing track.
-/// Why:
-/// the list keeps the playing track visible when playback moves to another folder.
-fn follow_playing(index: Option<usize>) {
-    let Some(queue_index) = index else {
-        return;
-    };
-    {
-        let mut state = write_screen();
-        let page = state.page_key_of_index(queue_index);
-        if let Some(page_key) = page {
-            state.selected_key = page_key;
-        }
-    }
 }

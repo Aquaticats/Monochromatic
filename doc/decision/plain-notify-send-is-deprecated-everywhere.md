@@ -27,6 +27,9 @@ In TypeScript:
 - `package/claude-cpu-cap/daemon`
 - `package/claude-code-plugin/source` (`src/handler/stop-reminder/missing-key-notice.ts`)
 - `package/mvm/cli` (`src/backend/local-beam-gcloud/notify-owner.ts`)
+  (the branch that names this provider `auto`,
+  2026-12-25,
+  renames the folder to `asks-each-place-in-turn`)
 - `package/monorepo-task/core-exec` (`src/daily-update-effects.ts`)
 - `package/garage-file-sync/linux-client`
 - `package/hardware-error/watch`,
@@ -266,8 +269,63 @@ and on the owner's machine the switch stood after the first one.
     one writer each.
     Moved and running:
     `package/claude-cpu-cap/daemon`,
-    `package/garage-file-sync/linux-client`.
-    Moved,
-    and running on this machine only once an alpha of each is out and installed:
-    `package/file-enforcer` (`5c39bdfdeb4`),
-    `package/before-enter/cli` (`3de1f8f7e48`).
+    `package/garage-file-sync/linux-client`,
+    `package/pi-shared/subagent-driver`,
+    `package/claude-code-plugin/stop-reminder`,
+    `package/monorepo-task/core-exec` (the daily update),
+    `package/hardware-error/watch`,
+    `package/pi-plugin/agent-settled-notification` (a Pi that runs keeps its old code until it is started again),
+    `package/mvm/cli` (an `mvm` MCP server that runs keeps its old code too),
+    `package/file-enforcer`,
+    since its alpha 0.1.4-alpha.12 was installed here on 2026-12-25 at 04:53,
+    `package/before-enter/cli`,
+    since its alpha 0.1.0-alpha.13 was installed here on 2026-12-25 at 06:49
+    (0.1.0-alpha.12 was never published,
+    because another merge touched the package between the version commit and the publish run).
+
+### The 860 drive
+
+`/etc/systemd/system/mount-860.service` on the owner's computer started `notify-send`,
+as the owner's account,
+to say how the mount of the 860 drive went.
+Found on 2026-12-25.
+It is the owner's own unit and runs as root.
+The owner chose the same day that it tells about failures only,
+through this repository's package,
+on a channel named "860 drive"
+([the answer](owner-answers-of-2026-12-25-on-the-questions-backlog.md#the-860-drive)).
+
+The changed unit is `package/config/mount-860/mount-860.service`.
+It posts through a command of the notification package,
+`package/desktop-notification/core/src/bin/post-notification.ts`,
+which any script or unit can use.
+It was installed on 2026-12-25 at 21:35 with the owner's key,
+and `package/config/mount-860/README.md` holds the one command for a later change.
+A sample posted right after it went to the real Plasma,
+which created the channel.
+
+Tried on 2026-12-25 in a container with systemd,
+with stand-ins for `cryptsetup`,
+`mount` and `mountpoint` and a notification service that records:
+
+- The unlock fails three times:
+  the notice "Failed to unlock LUKS volume after 3 attempts",
+  and the unit ends with 1.
+- The mount fails:
+  the notice "Unlocked but failed to mount",
+  and the unit ends with 1.
+- The mount works,
+  or the drive is mounted already:
+  no notice,
+  and the unit is active.
+- The mount fails and the desktop listens nine seconds later:
+  the unit's later try is shown.
+  At login that is the likely case:
+  on 2026-12-25 the drive was mounted 30.2 s after the boot and Plasma was up at 31.7 s.
+- The mount fails while Node or the checkout is missing,
+  or no desktop listens within about a minute:
+  the failure and "the desktop could not be told" stand in the journal,
+  and the unit ends with 1.
+
+The unit that was installed before ended the same way in the same cases.
+The real drive was not touched by these trials.

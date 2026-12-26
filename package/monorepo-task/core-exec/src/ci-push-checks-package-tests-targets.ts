@@ -1,20 +1,34 @@
 /**
  Which packages the package tests check can type check and test, read from their `BUILD` files.
 
- A package is found by its own `test.unit` target and by the target that runs the TypeScript compiler over it, so a
- package added later is checked without anyone naming it. A package with TypeScript unit tests that also declares a
- `test.wayland` target, a window test that starts its own headless compositor, has that run here too: its build output is
- made here already, and a crate's window test runs in the Rust tests check. A target that runs `cargo` is Rust's and another check's. A
- task another check already runs is left to that check, and a task that cannot run on a hosted runner is left out only by
- an exemption that says why. What a check of a package reads is what its targets and everything they run after declare,
- and what its `tsconfig.json` names outside the package.
+ A package is found by its own test, check and verify targets and by the target that runs the TypeScript compiler over
+ it, so a package or a task added later is checked without anyone naming it. A package with TypeScript unit tests that
+ also declares a `test.wayland` target, a window test that starts its own headless compositor, has that run here too: its
+ build output is made here already, and a crate's window test runs in the Rust tests check. A target that runs `cargo` is
+ Rust's and another check's. A task another check already runs is left to that check, and a task that cannot run on a
+ hosted runner is left out only by an entry that says why. What a check of a package reads is what its targets and
+ everything they run after declare, and what its `tsconfig.json` names outside the package.
 
  This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
 
  @module
  */
 
+import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
+import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
+import {
+  testableContainerTasksOf,
+  type TestableContainerTasks,
+} from './ci-push-checks-container-tests-targets.ts';
+import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
+import {
+  testableFuzzTasksOf,
+  type TestableFuzzTasks,
+} from './ci-push-checks-fuzz-targets.ts';
+import {
+  packageTasksOf,
+} from './ci-push-checks-package-tests-tasks-of-a-package.ts';
 import {
   addressOf,
   closureInputsOf,
@@ -28,7 +42,6 @@ import {
 } from './ci-push-checks-package-tests-declared-inputs.ts';
 import {
   tsconfigReadsOf,
-  typeCheckTargetOf,
 } from './ci-push-checks-package-type-checks.ts';
 import {
   isPackageFolder,
@@ -39,29 +52,12 @@ import {
   type Absence,
 } from './ci-push-checks-types.ts';
 
-//region Constants
-
-/**
- The task name a package's unit tests are declared under, as a task reference spells it.
- */
-export const PACKAGE_UNIT_TEST_TASK = 'test:unit';
-
-/**
- The name of the target that runs a package's unit tests.
- */
-const UNIT_TEST_TARGET = 'test.unit';
-
-/**
- The name of the target that runs a package's window test.
- */
-const WINDOW_TEST_TARGET = 'test.wayland';
-
-/**
- The runnable of a target that runs cargo, which is a Rust test and no TypeScript one.
- */
-const CARGO_RUNNABLE = '//:cargo';
-
-//endregion Constants
+export {
+  PACKAGE_UNIT_TEST_TASK,
+  packageTasksOf,
+  packageUnitTestTaskOf,
+  type PackageTasks,
+} from './ci-push-checks-package-tests-tasks-of-a-package.ts';
 
 //region Reading one package's targets
 
@@ -83,6 +79,10 @@ export type PackageTestTarget = {
    */
   readonly typeCheckTask: string;
   /**
+   The task references of its test, check and verify tasks beside the unit tests, ordered.
+   */
+  readonly testTasks: readonly string[];
+  /**
    The other package folders whose tasks those targets run first, so a change to them changes what the package reads.
    */
   readonly taskDependencyFolders: readonly string[];
@@ -94,6 +94,11 @@ export type PackageTestTarget = {
    The path patterns outside the package's own folder that those targets, or tasks they run after, declare they read.
    */
   readonly outsideReads: readonly string[];
+  /**
+   The path patterns outside the package's own folder that its test reads by name, leaving out the workspace-sources
+   block every test is given from its dependencies.
+   */
+  readonly namedFileReads?: readonly string[];
 };
 
 /**
@@ -129,149 +134,6 @@ function dependencyFoldersOfAddresses({
         return (named !== folder) && isPackageFolder(named,);
       },),),
   ];
-}
-
-/**
- The task reference of one of a package's Pants targets, as `lint.types` is `//package/a/b:lint:types`.
-
- @param folder - the package folder
-
- @param target - the target's name
-
- @returns the task reference
-
- @example
- ```ts
- taskReferenceOf({ folder: 'package/a/core', target: 'lint.types' }); // '//package/a/core:lint:types'
- ```
- */
-function taskReferenceOf({
-  folder,
-  target,
-}: {
-  readonly folder: string;
-  readonly target: string;
-},): string {
-  return `//${folder}:${target.replaceAll(
-    '.',
-    ':',
-  )}`;
-}
-
-/**
- What of one package's tasks this check runs.
- */
-export type PackageTasks = {
-  /**
-   The task reference of its unit tests, or an empty string.
-   */
-  readonly unitTestTask: string;
-  /**
-   The task reference of its type check, or an empty string.
-   */
-  readonly typeCheckTask: string;
-  /**
-   The task reference of its window test, or an empty string.
-   */
-  readonly windowTestTask: string;
-  /**
-   The Pants targets those tasks name.
-   */
-  readonly targetNames: readonly string[];
-  /**
-   Whether a task the package declares is left to another check or to an exemption.
-   */
-  readonly leftOut: boolean;
-  /**
-   Whether a passing type check prints a line of the compiler.
-   */
-  readonly typeCheckPrints: boolean;
-};
-
-/**
- The tasks of one package that are this check's to run: its TypeScript unit tests, its TypeScript type check and, beside
- TypeScript unit tests, its window test.
-
- A task is compared by the Pants address it names, so `test:unit` in one spelling and `test.unit` in the other are one
- task, and a package whose other task a check runs keeps the rest here.
-
- @param folder - the package folder
-
- @param targets - the targets of the package's `BUILD` file
-
- @param leftOutAddresses - the Pants addresses that are not this check's to run
-
- @returns the tasks, each empty when the package has none for this check
-
- @example
- ```ts
- packageTasksOf({ folder: 'package/a/core', targets: targetsIn(buildText), leftOutAddresses: new Set() });
- ```
- */
-export function packageTasksOf({
-  folder,
-  targets,
-  leftOutAddresses,
-}: {
-  readonly folder: string;
-  readonly targets: ReadonlyMap<string, BuildTarget>;
-  readonly leftOutAddresses: ReadonlySet<string>;
-},): PackageTasks {
-  /**
-   The unit test target, when it runs TypeScript.
-   */
-  const unitTest = targets.get(UNIT_TEST_TARGET,);
-  /**
-   The target that type checks the package, when it declares one.
-   */
-  const typeCheck = typeCheckTargetOf({
-    folder,
-    targets,
-  },);
-  /**
-   Whether the package's unit tests are TypeScript ones.
-   */
-  const testsTypeScript = (unitTest !== undefined) && (unitTest.runnable !== CARGO_RUNNABLE);
-  /**
-   The targets the package declares for this check, before any is left out.
-   */
-  const declaredNames = [
-    ...(testsTypeScript ? [UNIT_TEST_TARGET,] : []),
-    ...(testsTypeScript && targets.has(WINDOW_TEST_TARGET,) ? [WINDOW_TEST_TARGET,] : []),
-    ...(typeCheck.present ? [typeCheck.value
-      .name,] : []),
-  ];
-  /**
-   Those that are this check's to run.
-   */
-  const targetNames = declaredNames.filter(function isThisChecks(target: string,): boolean {
-    return !leftOutAddresses.has(pantsTargetAddressOf({ task: taskReferenceOf({
-      folder,
-      target,
-    },), },),);
-  },);
-  /**
-   The type check's target name among them, or an empty string.
-   */
-  const typeCheckName = targetNames.find(function isTypeCheck(target: string,): boolean {
-    return (target !== UNIT_TEST_TARGET) && (target !== WINDOW_TEST_TARGET);
-  },) ?? '';
-  return {
-    unitTestTask: targetNames.includes(UNIT_TEST_TARGET,) ? packageUnitTestTaskOf({ folder, },) : '',
-    typeCheckTask: typeCheckName === '' ? '' : taskReferenceOf({
-      folder,
-      target: typeCheckName,
-    },),
-    windowTestTask: targetNames.includes(WINDOW_TEST_TARGET,) ? taskReferenceOf({
-      folder,
-      target: WINDOW_TEST_TARGET,
-    },) : '',
-    targetNames,
-    leftOut: targetNames.length < declaredNames.length,
-    typeCheckPrints: typeCheck.present
-      && typeCheck.value
-        .printsWhatItWrote,
-  };
 }
 
 /**
@@ -328,6 +190,7 @@ export function packageTestTargetOf({
     folder,
     unitTestTask: tasks.unitTestTask,
     typeCheckTask: tasks.typeCheckTask,
+    testTasks: tasks.testTasks,
     taskDependencyFolders: dependencyFoldersOfAddresses({
       addresses: tasks.targetNames
         .flatMap(function dependenciesOfTarget(name: string,): readonly string[] {
@@ -355,6 +218,21 @@ export function packageTestTargetOf({
       },),
       declared,
     },),
+    namedFileReads: inputsBeyondSharedBlockOf({
+      folder,
+      invalidationSources: closureInputsOf({
+        starts: tasks.targetNames
+          .map(function startOf(name: string,) {
+            return {
+              folder,
+              name,
+            };
+          },),
+        targetsOf,
+      },),
+      declared,
+      skipWorkspaceSources: true,
+    },),
   },);
 }
 
@@ -369,25 +247,37 @@ export function packageTestTargetOf({
 
  @param exemptions - the tasks that cannot run on a hosted runner
 
+ @param containerTasks - the tasks the container tests check runs, which this check leaves to that job
+
+ @param fuzzTasks - the tasks the fuzz check runs, which this check leaves to that job
+
  @returns each address
 
  @example
  ```ts
- leftOutAddressesOf({ otherChecksTasks: ['//package/a/core:test:unit'], exemptions: [] }); // new Set(['//package/a/core:test.unit'])
+ leftOutAddressesOf({ otherChecksTasks: ['//package/a/core:test:unit'], exemptions: [], containerTasks: { tested: new Map() } }); // new Set(['//package/a/core:test.unit'])
  ```
  */
 export function leftOutAddressesOf({
   otherChecksTasks,
   exemptions,
+  containerTasks = { tested: new Map(), },
+  fuzzTasks = { tested: new Map(), },
 }: {
   readonly otherChecksTasks: readonly string[];
   readonly exemptions: readonly PackageTestExemption[];
+  readonly containerTasks?: TestableContainerTasks;
+  readonly fuzzTasks?: TestableFuzzTasks;
 },): ReadonlySet<string> {
   return new Set([
     ...otherChecksTasks,
     ...exemptions.map(function taskOfExemption(entry,): string {
       return entry.task;
     },),
+    ...containerTasks.tested
+      .keys(),
+    ...fuzzTasks.tested
+      .keys(),
   ].map(function addressOfTask(task: string,): string {
     return pantsTargetAddressOf({ task, },);
   },),);
@@ -406,22 +296,6 @@ export type PackageTestExemption = {
    */
   readonly reason: string;
 };
-
-/**
- The task reference of one package's unit tests.
-
- @param folder - the package folder
-
- @returns the task reference
-
- @example
- ```ts
- packageUnitTestTaskOf({ folder: 'package/a/core' }); // '//package/a/core:test:unit'
- ```
- */
-export function packageUnitTestTaskOf({ folder, }: { readonly folder: string; },): string {
-  return `//${folder}:${PACKAGE_UNIT_TEST_TASK}`;
-}
 
 /**
  What the package tests check can type check and test, what it leaves alone and what every package's test declares.
@@ -444,10 +318,21 @@ export type TestablePackages = {
    */
   readonly sharedInputs: readonly string[];
   /**
-   The files the job itself runs, and the source folders of the workspace packages they import, a change to which selects
+   The files the job itself runs and the files they import, directly or through other files, a change to which selects
    every package. Empty until the plan reads them from the commit.
    */
   readonly jobFiles: readonly string[];
+  /**
+   Reads the file import graph of one commit, when the plan supplies it.
+   */
+  readonly importGraphAt?: (commit: string,) => Promise<ImportGraph>;
+  /**
+   The programs the packages' `BUILD` files start by path in another package, and the packages that start them.
+   */
+  readonly programStarts?: readonly {
+    readonly program: string;
+    readonly package: string
+  }[];
 };
 
 /**
@@ -464,6 +349,10 @@ export type TestablePackages = {
 
  @param exemptions - the tasks that cannot run on a hosted runner
 
+ @param containerTasks - the tasks the container tests check runs, read from the same inputs when left out
+
+ @param fuzzTasks - the tasks the fuzz check runs, read from the same inputs when left out
+
  @returns the targets by package folder, the folders left out and the shared inputs
 
  @example
@@ -477,19 +366,43 @@ export function testedPackagesOf({
   rootBuildText,
   otherChecksTasks,
   exemptions,
+  containerTasks,
+  fuzzTasks,
 }: {
   readonly buildFiles: ReadonlyMap<string, string>;
   readonly tsconfigTexts: ReadonlyMap<string, string>;
   readonly rootBuildText: string;
   readonly otherChecksTasks: readonly string[];
   readonly exemptions: readonly PackageTestExemption[];
+  readonly containerTasks?: TestableContainerTasks;
+  readonly fuzzTasks?: TestableFuzzTasks;
 },): TestablePackages {
+  /**
+   The tasks the container tests check runs, which no job of this check runs.
+   */
+  const containerTasksUsed = containerTasks ?? testableContainerTasksOf({
+    buildFiles,
+    rootBuildText,
+    otherChecksTasks,
+    exemptions: CONTAINER_TEST_EXEMPTIONS,
+  },);
+  /**
+   The tasks the fuzz check runs, which no job of this check runs.
+   */
+  const fuzzTasksUsed = fuzzTasks ?? testableFuzzTasksOf({
+    buildFiles,
+    rootBuildText,
+    otherChecksTasks,
+    exemptions: FUZZ_TASK_EXEMPTIONS,
+  },);
   /**
    Every Pants address that is not this check's to run.
    */
   const leftOutAddresses = leftOutAddressesOf({
     otherChecksTasks,
     exemptions,
+    containerTasks: containerTasksUsed,
+    fuzzTasks: fuzzTasksUsed,
   },);
   /**
    What the root `BUILD` declares.

@@ -24,6 +24,12 @@
 #[path = "ui_test_support.rs"]
 pub(crate) mod ui_test_support;
 
+/// Whether this test process runs under Wine,
+/// for the binary's own tests.
+#[cfg(test)]
+#[path = "wine_for_tests.rs"]
+pub(crate) mod wine_for_tests;
+
 /// Guards that the binary's tests use a disposable profile.
 #[cfg(test)]
 #[path = "ui_disposable_profile_tests.rs"]

@@ -155,7 +155,10 @@ impl ActorState {
         // if (passThroughFolder(folder, files)) return;
         // ```
         if truepeak_core::cache_flow::pass_through_folder(folder, &files) {
-            tracing::debug!(folder_depth = folder.len(), "skipping a pass-through folder's time locks");
+            tracing::debug!(
+                folder_depth = folder.len(),
+                "skipping a pass-through folder's time locks"
+            );
             return;
         }
         // What:     Count one lock attempt for the walk's test counter.
@@ -185,7 +188,10 @@ impl ActorState {
         };
         match lib.try_folder_locks(folder, &files) {
             Ok(true) => {
-                tracing::info!(folder_depth = folder.len(), "peak cache opened from a folder time lock");
+                tracing::info!(
+                    folder_depth = folder.len(),
+                    "peak cache opened from a folder time lock"
+                );
                 let older_exists: bool = match self.library.as_ref() {
                     Some(current) => current.generations() > 1,
                     None => false,
@@ -396,9 +402,7 @@ impl ActorState {
                     opened,
                     PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock
                 );
-                if previous_open
-                    || opened_by_lock
-                    || matches!(opened, PrivacyCacheOpened::Keystore)
+                if previous_open || opened_by_lock || matches!(opened, PrivacyCacheOpened::Keystore)
                 {
                     self.opened_by_secret = true;
                 }

@@ -574,6 +574,46 @@ One program still posts by itself.
   It also sets a time in milliseconds (ten minutes),
   which `Lifetime` does not offer.
 
+## Releases
+
+Only alphas are released,
+never to crates.io:
+the manifest says `publish = false`.
+
+The crate is in the release registry (`package/crate-release/cli/releasable-crates.json`),
+so the release command moves its version,
+with the exact pin and the lockfile of every crate that names it:
+
+```sh
+# from the repository root; starts the release workflow, which commits the new version and pins to main
+pants --no-pantsd run //package/desktop-notification/core-rust:release -- 0.1.0 0.1.0-alpha.1 "first alpha"
+```
+
+Each alpha has a tag,
+`monochromatic-desktop-notification-v<version>`,
+and a [release page](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-desktop-notification)
+with the crate's source package.
+A project outside this repository takes it from there:
+
+```sh
+# in the project that wants the crate; <version> is one the release page lists
+gh release download monochromatic-desktop-notification-v<version> --repo Aquaticats/Monochromatic --pattern '*.crate'
+mkdir --parents vendor
+tar --extract --gzip --file monochromatic-desktop-notification-<version>.crate --directory vendor
+```
+
+```toml
+# Cargo.toml of that project
+[dependencies]
+monochromatic-desktop-notification = { path = "vendor/monochromatic-desktop-notification-<version>" }
+```
+
+A program of this repository takes the crate by its path,
+also in its own alpha releases.
+
+A crate that starts to name this one is added to `pinFiles` and `lockDirs` of the registry entry;
+a unit test of `package/crate-release/cli` names what is missing.
+
 ## Checks
 
 ```sh

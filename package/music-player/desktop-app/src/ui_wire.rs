@@ -63,9 +63,7 @@ use crate::ui_screen::{
     write_screen,
 };
 /// Imports the folder selection and the page scope lookup.
-use crate::ui_screen_view::{
-    select_folder_label,
-};
+use crate::ui_screen_view::select_folder_label;
 
 thread_local! {
     /// What:
@@ -101,6 +99,7 @@ pub(crate) fn wire(
         open_folder_dialog(open_sender.clone());
     });
     crate::ui_overlays::wire(app, engine);
+    crate::ui_trash::wire(engine.sender());
     crate::ui_menu::wire(app, engine);
     // What:     Pass the engine handle to the Settings wiring. Comment on the changed call.
     // Why:      The memory setting sends a new limit to the peak cache actor directly.
@@ -112,7 +111,10 @@ pub(crate) fn wire(
     crate::ui_settings::wire(app, engine);
     crate::ui_search::wire(app, engine);
     crate::keystore_notices::wire(app, engine);
-    crate::ui_folder_write_notice::wire(app, music_player::folder_write_notification::open_help_page);
+    crate::ui_folder_write_notice::wire(
+        app,
+        music_player::folder_write_notification::open_help_page,
+    );
 }
 
 /// What:
@@ -245,7 +247,9 @@ fn end_stale_hover(app: &AppWindow) {
         // After the event that said so has been handled: a window takes no event while it handles one.
         slint::Timer::single_shot(std::time::Duration::ZERO, move || {
             if let Some(window) = later.upgrade() {
-                window.window().dispatch_event(slint::platform::WindowEvent::PointerExited);
+                window
+                    .window()
+                    .dispatch_event(slint::platform::WindowEvent::PointerExited);
             }
         });
     });

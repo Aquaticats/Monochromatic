@@ -23,8 +23,9 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     Claimed,
     WorkItem,
 };
-/// Import the writer that puts a failed relink's answer into its own record.
+/// Import the writer that puts a failed record's answer and time into its own record.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
+    UNACCEPTABLE_REASON,
     name_the_last_failure,
     name_the_note,
 };
@@ -87,15 +88,15 @@ pub(crate) fn settle_all(
         }
         match held.settle(work_dir, item.id.as_str(), state) {
             Ok(()) => {
-                // What: the answer written into a failed relink's record, when this settlement has one.
-                // Why:  the record is what remains after the sidecar reason and the worktree's notice are gone.
-                // In TS: `if (state === FAILED && lastFailure && item.kind === 'relink') nameTheLastFailure(...)`
-                if let Some(reason) = last_failure
-                    && state == FAILED
-                    && item.item.kind == WorkKind::Relink
-                    && let Err(problem) = name_the_last_failure(work_dir, &item.item, reason)
-                {
-                    warn(problem.as_str());
+                // What: the answer and time written into every failed record, when this settlement has an answer.
+                // Why:  the record is what remains after the sidecar reason and the worktree's notice are gone,
+                //       and a record the service refused to run says why even when no handler gave words.
+                // In TS: `if (state === FAILED) nameTheLastFailure(workDir, item, lastFailure ?? UNACCEPTABLE_REASON);`
+                if state == FAILED {
+                    let reason: &str = last_failure.unwrap_or(UNACCEPTABLE_REASON);
+                    if let Err(problem) = name_the_last_failure(work_dir, &item.item, reason) {
+                        warn(problem.as_str());
+                    }
                 }
             }
             Err(reason) => warn(format!("{reason}").as_str()),

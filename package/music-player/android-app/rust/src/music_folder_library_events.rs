@@ -14,6 +14,11 @@
 //! class Events { async next(): Promise<Event | undefined>; push(e); close(); end(); }
 //! ```
 
+/// The exception Kotlin caught and the provider's error shape.
+use crate::music_folder_cache_folders::{
+    CaughtException,
+    ProviderFailure,
+};
 /// The first-in-first-out list the answers wait in;
 /// TS would use an array with `shift`.
 use std::collections::VecDeque;
@@ -27,19 +32,14 @@ use std::sync::{
     MutexGuard,
     PoisonError,
 };
+/// The saved place shape.
+use truepeak_core::appended_records::ListeningState;
 /// The launch entry shape.
 use truepeak_core::facts_of_a_library::LaunchEntry;
 /// The level shape,
 /// which only the tests' copy of the opening's levels names.
 #[cfg(test)]
 use truepeak_core::facts_of_a_library::Level;
-/// The saved place shape.
-use truepeak_core::appended_records::ListeningState;
-/// The exception Kotlin caught and the provider's error shape.
-use crate::music_folder_cache_folders::{
-    CaughtException,
-    ProviderFailure,
-};
 
 /// What the opened library holds,
 /// with paths below the opened folder.
@@ -68,6 +68,11 @@ pub(crate) struct OpenSummary {
 /// Kotlin makes its arrays and objects for one run at a time,
 /// so a long list is never held twice on its side.
 pub(crate) const OPENED_ROWS_AT_ONCE: usize = 512;
+
+/// How many rows of a look or write answer one event hands over.
+/// Kotlin makes its arrays and objects for one run at a time,
+/// so a long answer never holds a string or an object for every track.
+pub(crate) const REPORTED_ROWS_AT_ONCE: usize = OPENED_ROWS_AT_ONCE;
 
 /// Splitting an opened list into the runs that are handed out.
 impl OpenSummary {
@@ -118,20 +123,26 @@ pub(crate) fn problem_of(
     earlier_write_worked: bool,
     bytes_needed: u64,
 ) -> Problem {
-    // What:     Look inside the error for the provider's own shape; `and_then` is TS's `?.`.
-    let provider: Option<&ProviderFailure> = error
-        .get_ref()
-        .and_then(|inner| return inner.downcast_ref::<ProviderFailure>());
+    // What:     Look inside the error for the provider's own shape.
+    let provider: Option<&ProviderFailure> = match error.get_ref() {
+        Some(inner) => inner.downcast_ref::<ProviderFailure>(),
+        None => None,
+    };
     // What:     `raw_os_error` is the Linux error number, absent for errors made by the app.
     let errno: i32 = error.raw_os_error().unwrap_or(0);
     let code: i32 = match provider {
         Some(failure) => failure.code,
         None => code_of(errno, error.kind()),
     };
+    // `match` takes the caught exception when a provider failure holds one.
+    let exception: Option<CaughtException> = match provider {
+        Some(failure) => failure.exception.clone(),
+        None => None,
+    };
     return Problem {
         code,
         errno,
-        exception: provider.and_then(|failure| return failure.exception.clone()),
+        exception,
         earlier_write_worked,
         bytes_needed,
     };
@@ -171,7 +182,7 @@ pub(crate) struct Report {
     /// The rows of the tracks whose facts were touched since the last answer to a look or a flush.
     /// A row without a length and a level says that nothing about its track counts any longer.
     /// An answer about a written listening place has none.
-    pub(crate) rows: Vec<LaunchEntry>,
+    pub(crate) rows: VecDeque<LaunchEntry>,
     /// Paths whose old level no longer counts.
     pub(crate) changed: Vec<Vec<u8>>,
     /// Number of records written.
@@ -185,6 +196,28 @@ pub(crate) struct Report {
     /// Whether this answers a look,
     /// which is what measuring waits for.
     pub(crate) looked: bool,
+    /// Whether further runs of the same answer's rows follow this one.
+    pub(crate) more_follows: bool,
+}
+
+/// Splitting an answer's rows into runs the app can apply one at a time.
+impl Report {
+    /// Take the next run of rows off the front of the report,
+    /// or `None` when what is left is one run or less.
+    fn take_run(&mut self) -> Option<Report> {
+        if self.rows.len() <= REPORTED_ROWS_AT_ONCE {
+            return None;
+        }
+        return Some(Report {
+            rows: self.rows.drain(..REPORTED_ROWS_AT_ONCE).collect(),
+            changed: Vec::new(),
+            written: self.written,
+            problem: self.problem.clone(),
+            kept: Vec::new(),
+            looked: false,
+            more_follows: true,
+        });
+    }
 }
 
 /// One answer of the owner.
@@ -237,7 +270,10 @@ impl Events {
     }
 
     /// Add one answer and wake the reader.
-    pub(crate) fn push(&self, event: Event) {
+    pub(crate) fn push(
+        &self,
+        event: Event,
+    ) {
         self.lock().waiting.push_back(event);
         self.changed.notify_all();
     }
@@ -260,6 +296,13 @@ impl Events {
             {
                 return Some(Event::Opened(Ok(run)));
             }
+            // What:     `front_mut` on a report borrows the oldest answer where it waits.
+            // Why:      Its rows are cut into runs in place, so the rest stays first in the queue.
+            if let Some(Event::Reported(held)) = queue.waiting.front_mut()
+                && let Some(run) = held.take_run()
+            {
+                return Some(Event::Reported(run));
+            }
             // What:     `if let Some(x)` runs the block only when an answer is there.
             if let Some(event) = queue.waiting.pop_front() {
                 return Some(event);
@@ -268,7 +311,10 @@ impl Events {
                 return None;
             }
             // What:     `wait` releases the lock while sleeping and takes it again after a signal.
-            queue = self.changed.wait(queue).unwrap_or_else(PoisonError::into_inner);
+            queue = self
+                .changed
+                .wait(queue)
+                .unwrap_or_else(PoisonError::into_inner);
         }
     }
 
@@ -293,7 +339,10 @@ impl Events {
     pub(crate) fn wait_until_ended(&self) {
         let mut queue: MutexGuard<'_, Queue> = self.lock();
         while !queue.ended {
-            queue = self.changed.wait(queue).unwrap_or_else(PoisonError::into_inner);
+            queue = self
+                .changed
+                .wait(queue)
+                .unwrap_or_else(PoisonError::into_inner);
         }
     }
 

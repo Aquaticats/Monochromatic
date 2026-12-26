@@ -26,17 +26,20 @@ import {
   validateGcloudName,
 } from './config.ts';
 import {
-  destroyNotConfirmedMessage,
   gcloudMachinesHolding,
   readGcloudMachines,
   requireWholeGcloudListing,
-  waitUntilGcloudGone,
 } from './machine-presence.ts';
+import {
+  destroyNotConfirmedMessage,
+  waitUntilGcloudGone,
+} from './wait-until-a-gcloud-machine-is-gone.ts';
 import { closeGcloudConnections, } from './kept-ssh-connection.ts';
 import {
   gcloudRunCommitTemplateLines,
   refuseGcloudTemplateNameAsMachine,
 } from './run-commit-templates.ts';
+import { RUN_COMMIT_RUN_LABEL, } from './run-commit-disk-owner.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
   resolveGcloudProject,
@@ -243,12 +246,12 @@ export async function gcloudDestroy({
     project,
     zones,
   },);
-  await refuseGcloudTemplateNameAsMachine({
-    project,
-    word,
-    zones,
-  },);
   if (found.length === 0) {
+    await refuseGcloudTemplateNameAsMachine({
+      project,
+      word,
+      zones,
+    },);
     rl.info(`no Google Cloud machine is named ${fullName} any more`,);
   }
   else {
@@ -259,6 +262,7 @@ export async function gcloudDestroy({
        */
       // oxlint-disable-next-line no-await-in-loop -- one zone's delete at a time, so a failure names its zone
       const answer = await deleteGcloudInstance({
+        deletesDisks: machine.labels[RUN_COMMIT_RUN_LABEL] !== undefined,
         fullName,
         project,
         zone: machine.zone,
@@ -388,6 +392,7 @@ export async function gcloudDestroyAll(): Promise<void> {
      */
     // oxlint-disable-next-line no-await-in-loop -- one machine at a time, so a failure names its own machine
     const answer = await deleteGcloudInstance({
+      deletesDisks: machine.labels[RUN_COMMIT_RUN_LABEL] !== undefined,
       fullName: machine.fullName,
       project,
       zone: machine.zone,

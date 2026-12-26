@@ -79,6 +79,14 @@ impl Scan {
                 waiting.push(answer);
             }
         });
+        // Under Wine, joining the service's threads hangs in WaitForSingleObject once a thread was
+        // parked in std's channel wait; the three tests that finish after the feed thread ends drop
+        // the last handle at exit. Keeping one handle for the test process lets them finish without
+        // that join; Windows and the other systems still join on drop.
+        if crate::wine_for_tests::runs_under_wine() {
+            let running = service().expect("the service is installed");
+            let _kept_alive = Box::leak(Box::new(running));
+        }
         wire_route(&app);
         app.invoke_open_search();
         assert_eq!(app.get_route(), Route::Search.to_int());
@@ -303,7 +311,12 @@ fn a_better_match_arriving_does_not_move_the_row_in_view() {
 fn an_answer_to_an_older_query_is_dropped() {
     let scan: Scan = Scan::new();
     let running = service().expect("the service is installed");
-    feed_library(&running, Arc::new(library(1, 50, Some(0))), 50, Duration::ZERO);
+    feed_library(
+        &running,
+        Arc::new(library(1, 50, Some(0))),
+        50,
+        Duration::ZERO,
+    );
     scan.pump(|_| return running.track_count() == 50);
     scan.type_query("trk");
     scan.pump(|app| return app.get_search_rows().row_count() == 50);
@@ -329,7 +342,12 @@ fn an_answer_to_an_older_query_is_dropped() {
 fn an_applied_answer_writes_a_state_line_with_the_query_and_the_highlighted_result() {
     let scan: Scan = Scan::new();
     let running = service().expect("the service is installed");
-    feed_library(&running, Arc::new(library(1, 50, Some(0))), 50, Duration::ZERO);
+    feed_library(
+        &running,
+        Arc::new(library(1, 50, Some(0))),
+        50,
+        Duration::ZERO,
+    );
     scan.pump(|_| return running.track_count() >= 50);
     scan.type_query("trk");
     let log: String = logged_by(|| scan.pump(|app| return app.get_search_rows().row_count() > 0));

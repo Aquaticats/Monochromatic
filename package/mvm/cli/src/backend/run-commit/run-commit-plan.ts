@@ -9,20 +9,44 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { runCommitScriptOf, } from './commit-checkout.ts';
-import { commitSourceOf, } from './commit-source.ts';
 import {
-  ephemeralRunCommitMachineNameOf,
-  worktreeMachineNameOf,
-} from './run-commit-machine-name.ts';
+  RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
+  runCommitCommandScriptOf,
+  runCommitSetupScriptOf,
+} from './run-commit-phase-scripts.ts';
+import type { RunCommitPort, } from './port.ts';
+import {
+  commitSourceOf,
+  type CommitSource,
+} from './commit-source.ts';
+import { legacyWorktreeMachineNameOf, } from './run-commit-machine-name.ts';
+import type { RunCommitLockHolder, } from './run-commit-locks.ts';
+import { runCommitWordsOf, } from './run-commit-name-thinning.ts';
+import {
+  machineNameFor,
+  namedTemplateNameFor,
+  templateNameFor,
+  worktreeDigestOf,
+  wordsOf,
+} from './run-commit-name-words.ts';
+import { nameLimitsOfProvider, } from './place-name-limits.ts';
 import {
   resultTargetsOf,
   type RunCommitResultTarget,
 } from './run-commit-results.ts';
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
 import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
+import { linesOfToolsLeftOut, } from './tools-left-out-of-a-run.ts';
 import { readToolchainPins, } from './toolchain-pins.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+
+/**
+ Logger root of the mvm run-commit plan.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Shapes
 
@@ -31,13 +55,38 @@ import type { VirtualMachineNeed, } from '../machine-kind.ts';
  */
 export type RunCommitArguments = {
   readonly name?: string;
+  readonly location?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
+  readonly quietReport?: boolean;
   readonly words: readonly string[];
+};
+
+/**
+ Inputs that produce the ordered provider attempts for one preflight.
+ */
+export type RunCommitAttemptsInput = {
+  /**
+   Holder of the lock names this run holds while it asks or creates a machine.
+   */
+  readonly lockHolder: RunCommitLockHolder;
+  /**
+   Records one offer that cannot run the job, with why it was passed over.
+   */
+  readonly notePassover: (reason: string,) => void;
+  readonly plan: {
+    readonly digest: string;
+    readonly explicitTemplateName?: string;
+    readonly legacyTemplateName?: string;
+    readonly machineName: string;
+    readonly root: string;
+    readonly words: string;
+  };
+  readonly args: RunCommitArguments;
 };
 
 /**
@@ -49,13 +98,33 @@ export type RunCommitPlan = {
    */
   readonly root: string;
   /**
-   Name of the worktree template and lock key.
+   Pushed commit the guest checks out and its anonymous remote URL.
+   */
+  readonly source: CommitSource;
+  /**
+   Worktree words this run's names are built from.
+   */
+  readonly words: string;
+  /**
+   Worktree digest keeping two worktrees apart.
+   */
+  readonly digest: string;
+  /**
+   Caller's explicit template name, when one was given.
+   */
+  readonly explicitTemplateName?: string;
+  /**
+   Machine name this run uses at Google Cloud's limit, kept for the run record only.
+   */
+  readonly machineName: string;
+  /**
+   Template name this run uses at Google Cloud's limit, kept for the lock and record only.
    */
   readonly templateName: string;
   /**
-   Ephemeral machine name this run uses.
+   Template name an older mvm gives this worktree, when the caller named no template.
    */
-  readonly machineName: string;
+  readonly legacyTemplateName?: string;
   /**
    Named result files and their host paths.
    */
@@ -64,6 +133,18 @@ export type RunCommitPlan = {
    Guest script checking out the commit, preparing the toolchain and running the command.
    */
   readonly script: string;
+  /**
+   Toolchain preparation lines the setup script runs after the checkout.
+   */
+  readonly preparation: readonly string[];
+  /**
+   Setup phase script for providers that save the template before the command.
+   */
+  readonly setupScript: string;
+  /**
+   Command phase script for providers that save the template before the command.
+   */
+  readonly commandScript: string;
 };
 
 //endregion Shapes
@@ -77,8 +158,6 @@ export type RunCommitPlan = {
 
  @param root - worktree folder the run starts in
 
- @param validateName - validates one template or machine name for the chosen provider
-
  @returns the template name, machine name, result targets and guest script
 
  @throws Error when the worktree is dirty, the commit is unpushed, or a name is invalid
@@ -91,11 +170,9 @@ export type RunCommitPlan = {
 export async function prepareRunCommitPlan({
   args,
   root,
-  validateName,
 }: {
   readonly args: RunCommitArguments;
   readonly root: string;
-  readonly validateName: (name: string,) => void;
 },): Promise<RunCommitPlan> {
   /**
    Named result files and the host paths they are copied to.
@@ -106,20 +183,51 @@ export async function prepareRunCommitPlan({
    */
   const source = await commitSourceOf({ root, },);
   /**
-   Name of the worktree's persistent template and lock key.
+   Folded words the worktree or caller's prefix gives, shared by every place.
    */
-  const templateName = args.name ?? await worktreeMachineNameOf({
+  const worktreeWords = await runCommitWordsOf({
     root,
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
   },);
-  validateName(templateName,);
   /**
-   Ephemeral machine name this run uses, never reused.
+   Words the machine carries: caller's `--prefix` wins, then `--name` words, then the worktree's.
    */
-  const machineName = ephemeralRunCommitMachineNameOf(
-    (args.prefix === undefined) ? {} : { prefix: args.prefix, },
-  );
-  validateName(machineName,);
+  const words = ((args.prefix === undefined) && (args.name !== undefined))
+    ? wordsOf(args.name,)
+    : worktreeWords;
+  /**
+   Digest keeping two worktrees apart at every place.
+   */
+  const digest = await worktreeDigestOf({ root, },);
+  /**
+   Template name at Google Cloud's limit, used as the lock key and run record.
+   */
+  const templateName = (args.name === undefined)
+    ? templateNameFor({
+      digest,
+      limits: nameLimitsOfProvider('gcloud',),
+      words,
+    },)
+    : namedTemplateNameFor({
+      limits: nameLimitsOfProvider('gcloud',),
+      name: args.name,
+    },);
+  /**
+   Template name of yesterday's mvm for this same worktree, found so a warm template still serves it.
+   */
+  const legacyTemplateName = (args.name === undefined)
+    ? await legacyWorktreeMachineNameOf({
+      root,
+      ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
+    },)
+    : undefined;
+  /**
+   Machine name at Google Cloud's limit, used in the lock and run record.
+   */
+  const machineName = machineNameFor({
+    limits: nameLimitsOfProvider('gcloud',),
+    words,
+  },);
   /**
    What the command line asks the guest preparation for.
    */
@@ -127,6 +235,13 @@ export async function prepareRunCommitPlan({
     root,
     words: args.words,
   },);
+  for (const line of linesOfToolsLeftOut(needs,)) {
+    tagged({
+      l,
+      tag: prepareRunCommitPlan.name,
+    },)
+      .info(line,);
+  }
   /**
    Prepared toolchain lines, or none when the command needs no toolchain.
    */
@@ -157,12 +272,60 @@ export async function prepareRunCommitPlan({
     words: args.words,
   },);
   return {
+    commandScript: runCommitCommandScriptOf({ words: args.words, },),
+    digest,
+    ...((args.name === undefined) ? {} : { explicitTemplateName: args.name, }),
+    ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
     machineName,
+    preparation: preparationLines,
     results,
     root,
     script,
+    setupScript: runCommitSetupScriptOf({
+      preparation: preparationLines,
+      source,
+    },),
+    source,
     templateName,
+    words,
   };
+}
+
+/**
+ The setup script one provider attempt runs: the plan's own script, or one
+ giving the command a fresh temporary folder when that provider's template is a
+ snapshot of a running machine.
+
+ @param plan - local preflight of this run
+
+ @param port - chosen provider port
+
+ @returns the setup phase script
+
+ @example
+ ```ts
+ const setup = setupScriptForPortOf({ plan, port: beamRunCommitPort });
+ ```
+ */
+export function setupScriptForPortOf({
+  plan,
+  port,
+}: {
+  readonly plan: RunCommitPlan;
+  readonly port: RunCommitPort;
+},): string {
+  /**
+   Whether this provider's template restores a running machine rather than
+   booting afresh.
+   */
+  const snapshotTemplate = port.templateIsSnapshotOfRunningMachine === true;
+  if (!snapshotTemplate)
+    return plan.setupScript;
+  return runCommitSetupScriptOf({
+    freshTemporary: RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
+    preparation: plan.preparation,
+    source: plan.source,
+  },);
 }
 
 //endregion Plan

@@ -32,6 +32,10 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  runStandInGuestCommand,
+  standInGuestHostPath,
+} from './fixture.gcloud-guest-files.ts';
+import {
   isStandInRecord,
   standInFileStands,
   standInRecordOf,
@@ -111,6 +115,17 @@ async function ranCommand({
   /**
    The command's process.
    */
+  const guestTmp = join(
+    folder,
+    'tmp',
+  );
+  await mkdir(
+    guestTmp,
+    { recursive: true, },
+  );
+  /**
+   Child running the command line.
+   */
   const child = spawn(
     '/bin/sh',
     [
@@ -119,7 +134,10 @@ async function ranCommand({
     ],
     {
       cwd: folder,
-      env: { PATH: '/usr/bin:/bin', },
+      env: {
+        PATH: '/usr/bin:/bin',
+        TMPDIR: guestTmp,
+      },
     },
   );
   /**
@@ -190,14 +208,21 @@ async function ranCommand({
  @returns what it answered
  */
 async function answerRequest({
+  guestFolder,
   request,
   folder,
 }: {
+  readonly guestFolder: string;
   readonly request: StandInRecord;
   readonly folder: string;
 },): Promise<StandInRecord> {
+  /**
+   Folder the guest's files stand under: the pretend guest when the world
+   names one, else the machine's folder of this state directory.
+   */
+  const targetFolder = (guestFolder === '') ? folder : guestFolder;
   await mkdir(
-    folder,
+    targetFolder,
     { recursive: true, },
   );
   /**
@@ -211,10 +236,15 @@ async function answerRequest({
     /**
      The file's place in the machine's folder.
      */
-    const target = join(
-      folder,
-      copyTo,
-    );
+    const target = (guestFolder === '')
+      ? join(
+        folder,
+        copyTo,
+      )
+      : standInGuestHostPath({
+        folder: guestFolder,
+        guestPath: copyTo,
+      },);
     await mkdir(
       dirname(target,),
       { recursive: true, },
@@ -242,10 +272,15 @@ async function answerRequest({
     /**
      Its bytes.
      */
-    const bytes = await readFile(join(
-      folder,
-      copyFrom,
-    ),);
+    const bytes = await readFile((guestFolder === '')
+      ? join(
+        folder,
+        copyFrom,
+      )
+      : standInGuestHostPath({
+        folder: guestFolder,
+        guestPath: copyFrom,
+      },),);
     return {
       data: bytes.toString('base64',),
       status: 0,
@@ -266,6 +301,47 @@ async function answerRequest({
     ),
     `${JSON.stringify(command,)}\n`,
   );
+  if (guestFolder !== '') {
+    // The detached runner's setup phase and the streamed guest scripts are stand-in workloads:
+    // answering their end status here keeps the stand-in guest from needing the checkout and tools.
+    if (command.includes('mvm-detached-runner',) || command.includes('mvm-run-commit-setup-phase',)) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'MVM1 END 0\n',
+      };
+    }
+    if (command === 'true') {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
+    if (command.includes('mvm-run-metrics',) || command.includes('base64',)) {
+      return {
+        status: 1,
+        stderr: 'the stand-in guest has no metrics file\n',
+        stdout: '',
+      };
+    }
+    /**
+     Guest command's answer.
+     */
+    const answer = await runStandInGuestCommand({
+      command,
+      folder: guestFolder,
+      input: standInText({
+        name: 'stdin',
+        record: request,
+      },),
+    },);
+    return {
+      status: answer.status,
+      stderr: answer.stderr,
+      stdout: answer.stdout,
+    };
+  }
   return await ranCommand({
     command,
     folder,
@@ -341,6 +417,13 @@ export async function serveStandInTunnel({
    */
   const world = await standInWorld(state,);
   /**
+   Pretend guest folder the world names, empty when the world names none.
+   */
+  const guestFolder = standInText({
+    name: 'guestFolder',
+    record: world,
+  },);
+  /**
    Number of the machine this tunnel reaches.
    */
   const id = await instanceIdNow({
@@ -352,8 +435,14 @@ export async function serveStandInTunnel({
     refusals: Number(world.tunnelRefusals ?? 0,),
     state,
   },))) {
+    /**
+     Warning lines of the case's length, none when it names none.
+     */
+    const noise = (world.tunnelRefusalNoiseCharacters === undefined)
+      ? ''
+      : `${'w'.repeat(Number(world.tunnelRefusalNoiseCharacters,),)}\n`;
     process.stderr
-      .write("ERROR: Error while connecting [4047: 'Failed to lookup instance'].\n",);
+      .write(`${noise}ERROR: Error while connecting [4047: 'Failed to lookup instance'].\n${noise}`,);
     process.exitCode = 1;
     return;
   }
@@ -420,6 +509,7 @@ export async function serveStandInTunnel({
         state,
         `guest-${id}`,
       ),
+      guestFolder,
       request: isStandInRecord(request,) ? request : {},
     },);
     process.stdout

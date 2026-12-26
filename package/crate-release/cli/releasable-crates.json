@@ -18,6 +18,7 @@
       "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz"
     ],
+    "keepsOlderVersions": true,
     "publishCache": "fs",
     "githubRelease": {
       "builds": {
@@ -268,7 +269,8 @@
       "package/git-policy/cli.container-tests",
       "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz"
-    ]
+    ],
+    "keepsOlderVersions": true
   },
   "monochromatic-catalog-specifier": {
     "crateDir": "package/catalog-specifier/core-rust",
@@ -416,6 +418,32 @@
       "platforms": "Linux (x86_64 and aarch64, gnu and static musl, as .tar.gz) and Windows (x86_64 and aarch64, as .zip).",
       "checksNoVisualCppRuntime": true,
       "speedCheck": "async-prompt-speed"
+    }
+  },
+  "monochromatic-desktop-notification": {
+    "crateDir": "package/desktop-notification/core-rust",
+    "scope": "desktop-notification/core-rust",
+    "pinFiles": [
+      "package/before-enter/cli/Cargo.toml",
+      "package/desktop-notification/c-library/Cargo.toml",
+      "package/file-enforcer/core-rust/Cargo.toml",
+      "package/media-controls/core-rust/Cargo.toml",
+      "package/music-player/desktop-app/Cargo.toml",
+      "package/trash-and-put-back/core-rust/Cargo.toml"
+    ],
+    "checkBins": [],
+    "lockDirs": [
+      "package/before-enter/cli",
+      "package/desktop-notification/c-library",
+      "package/file-enforcer/cli",
+      "package/file-enforcer/core-rust",
+      "package/media-controls/core-rust",
+      "package/music-player/desktop-app",
+      "package/trash-and-put-back/core-rust"
+    ],
+    "githubRelease": {
+      "sourcePackage": true,
+      "platforms": "For apps on Linux, macOS and Windows."
     }
   }
 }

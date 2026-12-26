@@ -10,8 +10,8 @@ import {
 } from './daily-update-plan-shapes.ts';
 
 /**
- Milliseconds between the plan's own instant, which the offline proof evaluates time-dependent policy as of, and the
- later instant its online writer evaluates it as of.
+ Milliseconds between the instant the offline proof evaluates time-dependent policy as of and the later instant its
+ online writer evaluates it as of, which is the start of their step.
 
  pnpm's verification cache answers a run with a record checked at an instant no later than the reader's, and one later
  than the reader's does not answer for it (`past_check_time_is_not_later`,
@@ -19,6 +19,18 @@ import {
  the writer runs first and carries the later instant: the verdict it records cannot answer for the proof that follows it.
  */
 export const MIRROR_WRITE_REFERENCE_OFFSET_MS: number = MILLISECONDS_PER_SECOND;
+
+/**
+ The files of library checksums the Gradle builds verify their downloads against, one per build
+ (`package/gradle/write-library-checksums`).
+ */
+export const GRADLE_CHECKSUM_FILES: PathSelector = {
+  exact: [
+    'package/linter/kotlin/gradle/verification-metadata.xml',
+    'package/music-player/android-app/gradle/verification-metadata.xml',
+  ],
+  suffixes: [],
+};
 
 /**
  Repo-relative path of the Playwright image file both the toolchain group's bun pin and the dependency group's Playwright

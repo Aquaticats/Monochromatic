@@ -99,7 +99,10 @@ fn open_existing_rw(path: &Path) -> File {
 }
 
 // A fact with every optional field present and unusual values.
-fn full_fact(path: &[u8], number: u64) -> TrackFact {
+fn full_fact(
+    path: &[u8],
+    number: u64,
+) -> TrackFact {
     return TrackFact {
         path: path.to_vec(),
         size: number * 7,
@@ -120,7 +123,10 @@ fn full_fact(path: &[u8], number: u64) -> TrackFact {
 }
 
 // A fact with no optional fields present.
-fn bare_fact(path: &[u8], number: u64) -> TrackFact {
+fn bare_fact(
+    path: &[u8],
+    number: u64,
+) -> TrackFact {
     return TrackFact {
         path: path.to_vec(),
         size: number,
@@ -136,7 +142,10 @@ fn bare_fact(path: &[u8], number: u64) -> TrackFact {
 }
 
 // One listening-state record with distinct values.
-fn state(path: &[u8], number: u64) -> ListeningState {
+fn state(
+    path: &[u8],
+    number: u64,
+) -> ListeningState {
     return ListeningState {
         path: path.to_vec(),
         position_secs: number as f64 / 10.0,
@@ -171,7 +180,10 @@ fn read_all(file: &File) -> (Vec<Record>, ReadStats) {
 }
 
 // Write raw bytes to a path and open the result read-write.
-fn rewrite_bytes(path: &Path, bytes: &[u8]) -> File {
+fn rewrite_bytes(
+    path: &Path,
+    bytes: &[u8],
+) -> File {
     fs::write(path, bytes).expect("write raw bytes");
     return open_existing_rw(path);
 }
@@ -270,9 +282,12 @@ fn newer_version_is_reported_as_such_and_append_refuses_it() {
         called += 1;
     })
     .expect("read newer");
-    assert_eq!(outcome, ReadOutcome::NewerVersion {
-        found: 2,
-    });
+    assert_eq!(
+        outcome,
+        ReadOutcome::NewerVersion {
+            found: 2,
+        }
+    );
     assert_eq!(called, 0);
     let error = append_records(&file, &[Record::Fact(bare_fact(b"x", 1))])
         .expect_err("append refuses newer version");
@@ -460,10 +475,22 @@ fn rewrite_is_due_only_when_more_than_half_the_records_were_replaced() {
     assert!(rewrite_is_due_for_counts(5, 3));
     assert!(!rewrite_is_due_for_counts(0, 0));
     assert!(rewrite_is_due_for_counts(1, 1));
-    assert!(!rewrite_is_due(&[fact_a.clone(), fact_b.clone(), fact_a.clone()]));
-    assert!(rewrite_is_due(&[fact_a.clone(), fact_a.clone(), fact_a.clone()]));
+    assert!(!rewrite_is_due(&[
+        fact_a.clone(),
+        fact_b.clone(),
+        fact_a.clone()
+    ]));
+    assert!(rewrite_is_due(&[
+        fact_a.clone(),
+        fact_a.clone(),
+        fact_a.clone()
+    ]));
     assert!(!rewrite_is_due(&[state_one.clone(), state_two.clone()]));
-    assert!(rewrite_is_due(&[state_one.clone(), state_two.clone(), state_three]));
+    assert!(rewrite_is_due(&[
+        state_one.clone(),
+        state_two.clone(),
+        state_three
+    ]));
     assert!(!rewrite_is_due(&[fact_a, fact_b]));
 }
 
@@ -539,14 +566,12 @@ fn many_records_stream_with_bounded_memory_and_one_linear_read() {
     let reopened = File::open(&path).expect("reopen many");
     let mut seen: u64 = 0;
     let mut last_len: usize = 0;
-    let outcome = read_records(&reopened, |record| {
-        match record {
-            Record::Fact(fact) => {
-                last_len = fact.path.len();
-                seen += 1;
-            }
-            Record::ListeningState(_) => panic!("unexpected state"),
+    let outcome = read_records(&reopened, |record| match record {
+        Record::Fact(fact) => {
+            last_len = fact.path.len();
+            seen += 1;
         }
+        Record::ListeningState(_) => panic!("unexpected state"),
     })
     .expect("read many");
     let ReadOutcome::Records(stats) = outcome else {
@@ -569,7 +594,8 @@ fn writing_and_reading_work_through_a_descriptor_whose_name_is_gone() {
     let fact = Record::Fact(full_fact(b"unlinked/\xFF.flac", 1));
     let state = Record::ListeningState(state(b"unlinked-state", 2));
     write_new_file(&file, std::slice::from_ref(&fact)).expect("write through unlinked descriptor");
-    append_records(&file, std::slice::from_ref(&state)).expect("append through unlinked descriptor");
+    append_records(&file, std::slice::from_ref(&state))
+        .expect("append through unlinked descriptor");
     let (records, stats) = read_all(&file);
     assert_eq!(records, vec![fact, state]);
     assert_eq!(stats.records, 2);
@@ -609,18 +635,29 @@ impl super::RecordFile for CountedReads {
         return Ok(self.bytes.len() as u64);
     }
 
-    fn read_exact_at(&self, buffer: &mut [u8], offset: u64) -> std::io::Result<()> {
+    fn read_exact_at(
+        &self,
+        buffer: &mut [u8],
+        offset: u64,
+    ) -> std::io::Result<()> {
         self.reads.set(self.reads.get() + 1);
         let start = offset as usize;
         buffer.copy_from_slice(&self.bytes[start..start + buffer.len()]);
         return Ok(());
     }
 
-    fn write_all_at(&self, _bytes: &[u8], _offset: u64) -> std::io::Result<()> {
+    fn write_all_at(
+        &self,
+        _bytes: &[u8],
+        _offset: u64,
+    ) -> std::io::Result<()> {
         return Err(std::io::ErrorKind::Unsupported.into());
     }
 
-    fn set_len(&self, _length: u64) -> std::io::Result<()> {
+    fn set_len(
+        &self,
+        _length: u64,
+    ) -> std::io::Result<()> {
         return Err(std::io::ErrorKind::Unsupported.into());
     }
 
@@ -636,8 +673,15 @@ fn a_file_of_many_megabytes_is_read_with_at_most_one_read_a_megabyte() {
     const FILE_BYTES: usize = 8 * 1024 * 1024;
     let mut bytes: Vec<u8> = encode_header().to_vec();
     bytes.resize(FILE_BYTES, 0);
-    let file = CountedReads { bytes, reads: std::cell::Cell::new(0) };
+    let file = CountedReads {
+        bytes,
+        reads: std::cell::Cell::new(0),
+    };
     read_records(&file, |_| {}).expect("read");
     let most: usize = FILE_BYTES / (1024 * 1024) + 1;
-    assert!(file.reads.get() <= most, "{} reads of {FILE_BYTES} bytes", file.reads.get());
+    assert!(
+        file.reads.get() <= most,
+        "{} reads of {FILE_BYTES} bytes",
+        file.reads.get()
+    );
 }

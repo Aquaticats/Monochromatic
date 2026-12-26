@@ -1,14 +1,5 @@
 //! Manifest and segment writes for a segment store (behind `service`).
 
-/// Import the store types and manifest constants this module extends.
-use super::{
-    FORCED_MANIFEST,
-    MANIFEST_HEAD,
-    SAVED_MANIFESTS,
-    Seg,
-    Store,
-    sync_dir,
-};
 /// Import segment naming and key helpers.
 use super::segment_format::{
     build_seg_cipher,
@@ -18,6 +9,15 @@ use super::segment_format::{
 };
 /// Import the streaming level writer.
 use super::segment_writer::LevelWriter;
+/// Import the store types and manifest constants this module extends.
+use super::{
+    FORCED_MANIFEST,
+    MANIFEST_HEAD,
+    SAVED_MANIFESTS,
+    Seg,
+    Store,
+    sync_dir,
+};
 /// Import hex formatting for segment ids.
 use crate::cache_derive::hex;
 
@@ -125,10 +125,16 @@ impl Store {
                 let start = (*idx as usize) * rec_len;
                 return rec_id(&bytes[start..]);
             });
-            let mut writer = LevelWriter::new(&self.dir, seg_id, self.cfg.family, arr_idx, 0, rec_len)?;
+            let mut writer =
+                LevelWriter::new(&self.dir, seg_id, self.cfg.family, arr_idx, 0, rec_len)?;
             for idx in order {
                 let start = (idx as usize) * rec_len;
-                writer.push(&bytes[start..start + rec_len], seg_id, &cipher, &mut self.stats)?;
+                writer.push(
+                    &bytes[start..start + rec_len],
+                    seg_id,
+                    &cipher,
+                    &mut self.stats,
+                )?;
             }
             let (arr_counts, arr_renames) = writer.finish(&cipher, &mut self.stats, false)?;
             levels.push(arr_counts);
@@ -141,7 +147,9 @@ impl Store {
         for (arr_idx, arr_levels) in levels.iter().enumerate() {
             let mut arr_files: Vec<fs::File> = Vec::with_capacity(arr_levels.len());
             for lvl_idx in 0..arr_levels.len() {
-                arr_files.push(fs::File::open(seg_file(&self.dir, seg_id, arr_idx, lvl_idx))?);
+                arr_files.push(fs::File::open(seg_file(
+                    &self.dir, seg_id, arr_idx, lvl_idx,
+                ))?);
             }
             files.push(arr_files);
         }

@@ -8,11 +8,12 @@
  @module
  */
 
-import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
+import { CLOSURE_RUST_SHARED_INPUT_PATTERNS, } from './ci-push-checks-closure-rust-inputs.data.ts';
 import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
 import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
 import {
@@ -21,6 +22,7 @@ import {
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import type { ChangedPaths, } from './ci-push-checks-types.ts';
+import { pathsForWorkflowJobOf, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import {
   pathsForSharedInputsOf,
   type RootBuildImpact,
@@ -38,16 +40,10 @@ export { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts
 //region The shared inputs the closure rule reads
 
 /**
- The top-level paths whose change changes what every Rust package's closure check reads.
-
- The shared inputs of every check reach every job; the closure rule itself lives in its own library folder, and the
- linter configuration selects the rule, so a change to either selects every Rust package.
+ The top-level paths whose change changes what every Rust package's closure check reads, which the catalogue and the
+ check's own selection both read.
  */
-export const CLOSURE_SHARED_READ_PATTERNS: readonly string[] = [
-  ...SHARED_INPUT_PATTERNS,
-  'monochromatic-lint.config.jsonc',
-  'package/linter/monochromatic-lint-closure/',
-];
+export const CLOSURE_SHARED_READ_PATTERNS: readonly string[] = CLOSURE_RUST_SHARED_INPUT_PATTERNS;
 
 /**
  Whether one changed path changes what every Rust package's closure check reads.
@@ -179,6 +175,11 @@ export function allClosurePackages({ cargoFolders, }: {
  @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
    a shared input
 
+ @param listChanges - the changed list modules read by their entries, when they were read
+
+ @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read,
+   which leaves that file a shared input
+
  @returns every Rust package, or the selected package folders ordered
 
  @example
@@ -193,6 +194,9 @@ export function selectClosurePackages({
   redPackages,
   rootBuild,
   jobFiles,
+  workflowJobChanged,
+  toolLockChanged,
+  listChanges,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -200,6 +204,9 @@ export function selectClosurePackages({
   readonly redPackages: readonly string[];
   readonly rootBuild?: RootBuildImpact;
   readonly jobFiles?: readonly string[];
+  readonly workflowJobChanged?: boolean;
+  readonly toolLockChanged?: boolean;
+  readonly listChanges?: PackageListChanges;
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -218,11 +225,21 @@ export function selectClosurePackages({
     patterns: CLOSURE_SHARED_READ_PATTERNS,
     ...(jobFiles === undefined ? {} : { jobFiles, }),
   },);
-  if (pathsForSharedInputsOf({
-    paths,
-    rootBuildWasRead: rootBuild !== undefined,
+  if (pathsForWorkflowJobOf({
+    paths: pathsForSharedInputsOf({
+      paths,
+      rootBuildWasRead: rootBuild !== undefined,
+    },),
+    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
   },)
     .some(function isShared(path: string,): boolean {
+      if (listChanges !== undefined) {
+        /**
+         The list files read by their entries.
+         */
+        const readByEntries = listChanges.readPaths;
+        if (readByEntries.has(path,)) return false;
+      }
       return isAmongSharedPaths({
         path,
         patterns: shared,
@@ -231,6 +248,14 @@ export function selectClosurePackages({
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),
+    };
+  }
+  if ((toolLockChanged === true)
+    || ((toolLockChanged === undefined) && paths.includes('chromapm.lock.json',))) {
+    return {
+      all: true,
+      packages: allClosurePackages({ cargoFolders, },),
+      reason: 'the tool lock changed a tool or the Rust toolchain the closure rule reads, so it checks every Rust package',
     };
   }
   if (rootBuild?.all === true) return {
@@ -265,7 +290,10 @@ export function selectClosurePackages({
   /**
    The packages a changed list of the root is for.
    */
-  const listed = (rootBuild?.listed ?? []).filter(function isOwn(folder: string,): boolean {
+  const listed = [
+    ...(rootBuild?.listed ?? []),
+    ...(listChanges?.listed ?? []),
+  ].filter(function isOwn(folder: string,): boolean {
     return cargoFolders.has(folder,) && isClosurePackageFolder(folder,);
   },);
   return {

@@ -1,14 +1,30 @@
 //! A folder with no cache yet is walked before its cache is made,
 //! and a kept list asks its drive in few steps
-use crate::command::{Command, Update};
+use crate::command::{
+    Command,
+    Update,
+};
 use crate::controller::Controller;
 use crate::music_folder_cache::CACHE_FOLDER_NAME;
 use crate::music_folder_library_service::DesktopTestHooks;
 use crate::peakcache::CacheHandle;
-use crate::refresh_test_support::TempTree;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex};
-use std::time::{Duration, Instant};
+use crate::refresh_test_support::{
+    HANG_LIMIT,
+    TempTree,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::sync::{
+    Arc,
+    Condvar,
+    Mutex,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// How long a test waits for what a held drive must not keep back.
 const PROMPT: Duration = Duration::from_secs(20);
@@ -77,19 +93,35 @@ fn timed() -> (Arc<DesktopTestHooks>, Arc<Mutex<Vec<Question>>>) {
         }
         let began = Instant::now();
         std::thread::sleep(EACH_QUESTION);
-        record.lock().expect("record").push((question.to_owned(), began, Instant::now()));
+        record
+            .lock()
+            .expect("record")
+            .push((question.to_owned(), began, Instant::now()));
     });
     return (drive, asked);
 }
 
 /// The most questions answered by then that were asked one after another,
 /// each after the answer before it.
-fn longest_chain(asked: &Arc<Mutex<Vec<Question>>>, by: Instant) -> (usize, Vec<String>) {
-    let mut answered: Vec<Question> = asked.lock().expect("record").iter().filter(|one| return one.2 <= by).cloned().collect();
+fn longest_chain(
+    asked: &Arc<Mutex<Vec<Question>>>,
+    by: Instant,
+) -> (usize, Vec<String>) {
+    let mut answered: Vec<Question> = asked
+        .lock()
+        .expect("record")
+        .iter()
+        .filter(|one| return one.2 <= by)
+        .cloned()
+        .collect();
     answered.sort_by_key(|one| return one.1);
     let mut lengths: Vec<usize> = Vec::new();
     for (index, one) in answered.iter().enumerate() {
-        let before: usize = (0..index).filter(|&other| return answered[other].2 <= one.1).map(|other| return lengths[other]).max().unwrap_or(0);
+        let before: usize = (0..index)
+            .filter(|&other| return answered[other].2 <= one.1)
+            .map(|other| return lengths[other])
+            .max()
+            .unwrap_or(0);
         lengths.push(before + 1);
     }
     let names: Vec<String> = answered.into_iter().map(|one| return one.0).collect();
@@ -129,7 +161,11 @@ impl Rig {
         put_songs(&tree.path("music"));
         std::fs::create_dir_all(tree.path("home")).expect("home");
         let (controller, updates) = controller_of(&tree);
-        return Rig { tree, controller, updates };
+        return Rig {
+            tree,
+            controller,
+            updates,
+        };
     }
 
     fn root(&self) -> PathBuf {
@@ -140,11 +176,22 @@ impl Rig {
         return self.root().join(CACHE_FOLDER_NAME);
     }
 
-    fn open(&mut self, root: PathBuf) {
-        self.controller.handle_command(Command::OpenRoot { root, select: None, play: false });
+    fn open(
+        &mut self,
+        root: PathBuf,
+    ) {
+        self.controller.handle_command(Command::OpenRoot {
+            root,
+            select: None,
+            play: false,
+        });
     }
 
-    fn poll_until(&mut self, what: &str, done: impl Fn(&Rig) -> bool) {
+    fn poll_until(
+        &mut self,
+        what: &str,
+        done: impl Fn(&Rig) -> bool,
+    ) {
         let deadline = Instant::now() + PROMPT;
         while !done(self) {
             assert!(Instant::now() < deadline, "{what}");
@@ -153,7 +200,9 @@ impl Rig {
     }
 
     fn rows_show(&mut self) {
-        self.poll_until("no row was shown", |rig| return rows(&rig.updates) >= SONGS.len());
+        self.poll_until("no row was shown", |rig| {
+            return rows(&rig.updates) >= SONGS.len();
+        });
     }
 }
 
@@ -168,7 +217,15 @@ fn rows(updates: &Arc<Mutex<Vec<Update>>>) -> usize {
     let given = updates.lock().expect("sink");
     for update in given.iter().rev() {
         match update {
-            Update::Queue(names) | Update::Reconciled { names, .. } | Update::WalkedList { names, .. } => {
+            Update::Queue(names)
+            | Update::Reconciled {
+                names,
+                ..
+            }
+            | Update::WalkedList {
+                names,
+                ..
+            } => {
                 return names.clone().shared().len();
             }
             _ => {}
@@ -178,7 +235,10 @@ fn rows(updates: &Arc<Mutex<Vec<Update>>>) -> usize {
 }
 
 /// The files of the hidden folder whose names hold the text.
-fn cache_files(hidden: &Path, holding: &str) -> usize {
+fn cache_files(
+    hidden: &Path,
+    holding: &str,
+) -> usize {
     let Ok(entries) = std::fs::read_dir(hidden) else {
         return 0;
     };
@@ -191,6 +251,8 @@ fn cache_files(hidden: &Path, holding: &str) -> usize {
 impl Rig {
     /// Wait until the worker has done everything it was asked so far,
     /// its opening among that.
+    /// The wait is for a real disk write and the events that came with it,
+    /// so only a hang ends it.
     fn worker_done(&mut self) {
         let (reached_in, reached) = std::sync::mpsc::channel();
         self.controller
@@ -200,11 +262,18 @@ impl Rig {
             .expect("the folder is open")
             .say_when_written(reached_in)
             .expect("the worker runs");
-        self.poll_until("the worker did not get through", |_| return reached.try_recv().is_ok());
+        let deadline = Instant::now() + HANG_LIMIT;
+        while reached.try_recv().is_err() {
+            assert!(Instant::now() < deadline, "the worker did not get through");
+            turn(&mut self.controller);
+        }
     }
 
     /// Choose a song by its row and keep the place in it.
-    fn play_and_keep(&mut self, row: usize) {
+    fn play_and_keep(
+        &mut self,
+        row: usize,
+    ) {
         self.controller.handle_command(Command::SelectIndex(row));
         self.controller.handle_command(Command::Play);
         self.controller.flush_listening_state_now();
@@ -230,7 +299,12 @@ fn a_new_folder_shows_its_rows_while_its_cache_is_still_being_made() {
     assert!(!rig.hidden().exists(), "nothing was made before the rows");
     gate.release();
     rig.worker_done();
-    assert!(rig.hidden().join(crate::drive_of_the_folder::MARK_FILE_NAME).is_file(), "the mark is made after");
+    assert!(
+        rig.hidden()
+            .join(crate::drive_of_the_folder::MARK_FILE_NAME)
+            .is_file(),
+        "the mark is made after"
+    );
 }
 
 #[test]
@@ -241,7 +315,10 @@ fn a_new_folders_first_row_is_one_question_of_the_cache_away() {
     rig.open(rig.root());
     rig.rows_show();
     let (chain, names) = longest_chain(&asked, Instant::now());
-    assert_eq!(chain, 1, "questions answered before the first row: {names:?}");
+    assert_eq!(
+        chain, 1,
+        "questions answered before the first row: {names:?}"
+    );
 }
 
 #[test]
@@ -266,29 +343,59 @@ fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() 
         measured_peak: 0.8,
         duration_secs: 1.0,
     };
-    rig.controller.music_folder_start.measured.lock().expect("measured").push((measured, stamp, level));
+    rig.controller
+        .music_folder_start
+        .measured
+        .lock()
+        .expect("measured")
+        .push((measured, stamp, level));
     turn(&mut rig.controller);
     assert!(!rig.hidden().exists(), "the cache is not there yet");
     gate.release();
     let hidden: PathBuf = rig.hidden();
-    rig.poll_until("the levels and the place were not written", |_| {
-        return cache_files(&hidden, "facts") > 0 && cache_files(&hidden, "listening") > 0;
-    });
-    // A file is in the folder under a temporary name, which holds the same words, before its record is in it. The drop
-    // below waits for the worker a bounded time only, so without this the second opening may read before the rename.
-    // A person's quit saves the place on this computer as well, which controller_quit_tests.rs shows.
+    // Wait for the queued writes, then ask for the level to be written and wait for that too,
+    // as a quit would before it lets go of the worker. A bare drop detaches a worker whose
+    // write is not done in its bounded wait, and the next opening then takes another writer
+    // number and reads none of this number's files until a take-over or a new measure.
     rig.worker_done();
+    rig.controller
+        .music_folder_start
+        .library
+        .as_ref()
+        .expect("the folder is open")
+        .flush_facts()
+        .expect("the worker runs");
+    rig.worker_done();
+    assert!(
+        cache_files(&hidden, "facts") > 0,
+        "the levels were not written"
+    );
+    assert!(
+        cache_files(&hidden, "listening") > 0,
+        "the place was not written"
+    );
     let played: PathBuf = rig.root().join(SONGS[1]);
     drop(rig.controller);
     let (mut again, updates) = controller_of(&rig.tree);
-    again.handle_command(Command::OpenRoot { root: rig.tree.path("music"), select: None, play: false });
-    let deadline = Instant::now() + PROMPT;
+    again.handle_command(Command::OpenRoot {
+        root: rig.tree.path("music"),
+        select: None,
+        play: false,
+    });
+    let deadline = Instant::now() + HANG_LIMIT;
     while again.queue.current_path() != Some(&played) {
-        assert!(Instant::now() < deadline, "the kept place did not come back");
+        assert!(
+            Instant::now() < deadline,
+            "the kept place did not come back"
+        );
         turn(&mut again);
     }
     assert_eq!(rows(&updates), SONGS.len());
-    assert_eq!(again.known_gain(&played), Some(LEVEL), "the level came back");
+    assert_eq!(
+        again.known_gain(&played),
+        Some(LEVEL),
+        "the level came back"
+    );
 }
 
 #[test]
@@ -298,7 +405,11 @@ fn two_apps_opening_the_same_new_folder_both_show_it_and_share_one_mark() {
     let (first_drive, first_gate) = held_after_the_lookup();
     let (second_drive, second_gate) = held_after_the_lookup();
     first.controller.music_folder_test_hooks = Some(first_drive);
-    let mut second = Rig { tree: TempTree::new("new-folder-two-apps-second"), controller: second_controller, updates: second_updates };
+    let mut second = Rig {
+        tree: TempTree::new("new-folder-two-apps-second"),
+        controller: second_controller,
+        updates: second_updates,
+    };
     second.controller.music_folder_test_hooks = Some(second_drive);
     let root: PathBuf = first.root();
     first.open(root.clone());
@@ -312,8 +423,13 @@ fn two_apps_opening_the_same_new_folder_both_show_it_and_share_one_mark() {
     first.play_and_keep(0);
     second.play_and_keep(1);
     let hidden: PathBuf = first.hidden();
-    first.poll_until("each app did not write a listening state of its own", |_| return cache_files(&hidden, "listening") == 2);
-    let mark: String = std::fs::read_to_string(hidden.join(crate::drive_of_the_folder::MARK_FILE_NAME)).expect("the mark");
+    first.poll_until(
+        "each app did not write a listening state of its own",
+        |_| return cache_files(&hidden, "listening") == 2,
+    );
+    let mark: String =
+        std::fs::read_to_string(hidden.join(crate::drive_of_the_folder::MARK_FILE_NAME))
+            .expect("the mark");
     assert_eq!(mark.lines().count(), 1, "one mark: {mark:?}");
 }
 
@@ -330,7 +446,12 @@ fn a_drive_unplugged_before_the_cache_was_made_leaves_no_mark_on_its_empty_mount
     rig.worker_done();
     // A mark would make the empty folder pass for this library. What a later write of levels does there is as after
     // any walk: it makes the hidden folder in whatever folder is at the path.
-    assert!(!rig.hidden().join(crate::drive_of_the_folder::MARK_FILE_NAME).exists(), "no mark where the drive was");
+    assert!(
+        !rig.hidden()
+            .join(crate::drive_of_the_folder::MARK_FILE_NAME)
+            .exists(),
+        "no mark where the drive was"
+    );
     assert_eq!(rig.controller.queue.len(), SONGS.len(), "the rows stay");
 }
 
@@ -348,11 +469,18 @@ fn a_drive_that_stops_answering_before_the_cache_was_made_leaves_the_place_on_th
     rig.play_and_keep(1);
     let locked = crate::folder_rights_and_links_for_tests::Locked::without_search(&rig.root());
     gate.release();
-    rig.poll_until("the refused cache was not given up", |seen| return seen.controller.music_folder_start.library.is_none());
+    rig.poll_until("the refused cache was not given up", |seen| {
+        return seen.controller.music_folder_start.library.is_none();
+    });
     drop(locked);
     crate::session::Session::finish_saves(PROMPT);
-    let kept = crate::session::Session::load().last_place.expect("the place is kept on this computer");
-    assert_eq!(kept.track, crate::session::hash_of_a_track(SONGS[1].as_bytes()));
+    let kept = crate::session::Session::load()
+        .last_place
+        .expect("the place is kept on this computer");
+    assert_eq!(
+        kept.track,
+        crate::session::hash_of_a_track(SONGS[1].as_bytes())
+    );
 }
 
 #[test]
@@ -367,12 +495,22 @@ fn a_folder_closed_before_its_cache_was_made_leaves_the_next_folder_alone() {
     rig.rows_show();
     rig.controller.music_folder_test_hooks = None;
     rig.open(other.clone());
-    rig.poll_until("the next folder was not shown", |seen| return seen.controller.queue.tracks() == [other.join("o.flac")]);
+    rig.poll_until("the next folder was not shown", |seen| {
+        return seen.controller.queue.tracks() == [other.join("o.flac")];
+    });
     rig.worker_done();
     gate.release();
-    let mark: PathBuf = rig.hidden().join(crate::drive_of_the_folder::MARK_FILE_NAME);
-    rig.poll_until("the folder that was left got no mark", |_| return mark.is_file());
-    assert_eq!(rig.controller.queue.tracks(), [other.join("o.flac")], "nothing of it reaches the window");
+    let mark: PathBuf = rig
+        .hidden()
+        .join(crate::drive_of_the_folder::MARK_FILE_NAME);
+    rig.poll_until("the folder that was left got no mark", |_| {
+        return mark.is_file();
+    });
+    assert_eq!(
+        rig.controller.queue.tracks(),
+        [other.join("o.flac")],
+        "nothing of it reaches the window"
+    );
 }
 
 #[test]
@@ -383,21 +521,38 @@ fn a_kept_list_is_three_questions_one_after_another_from_the_window() {
     rig.worker_done();
     rig.play_and_keep(1);
     let hidden: PathBuf = rig.hidden();
-    rig.poll_until("nothing was kept", |_| {
-        return cache_files(&hidden, "facts") > 0 && cache_files(&hidden, "listening") > 0;
-    });
-    // As in the test of the early writes: the files may still be under their temporary names.
+    // The worker is asked to write the place and the barrier waits until the write is done.
     rig.worker_done();
+    assert!(
+        cache_files(&hidden, "facts") > 0,
+        "nothing was kept of the facts"
+    );
+    assert!(
+        cache_files(&hidden, "listening") > 0,
+        "nothing was kept of the place"
+    );
     let played: PathBuf = rig.root().join(SONGS[1]);
-    let Rig { tree, controller, .. } = rig;
+    let Rig {
+        tree,
+        controller,
+        ..
+    } = rig;
     drop(controller);
     let (reopened, told) = controller_of(&tree);
-    let mut again = Rig { tree, controller: reopened, updates: told };
+    let mut again = Rig {
+        tree,
+        controller: reopened,
+        updates: told,
+    };
     let (drive, asked) = timed();
     again.controller.music_folder_test_hooks = Some(drive);
     again.open(again.root());
     again.rows_show();
     let (chain, names) = longest_chain(&asked, Instant::now());
     assert_eq!(chain, 3, "questions before the kept list showed: {names:?}");
-    assert_eq!(again.controller.queue.current_path(), Some(&played), "the kept place is right");
+    assert_eq!(
+        again.controller.queue.current_path(),
+        Some(&played),
+        "the kept place is right"
+    );
 }

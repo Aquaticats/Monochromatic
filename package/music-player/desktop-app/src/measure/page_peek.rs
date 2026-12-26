@@ -9,28 +9,28 @@
 //! page-first lookup costs one store read per fitting page and stops after the screen on a wide page;
 //! keeping the reporting helpers beside `measure.rs` keeps that file within its line limit.
 
-/// Import the path type of the tracks being reported.
-use std::path::PathBuf;
 /// Import the set that receives exact paths found during the page peek.
 use std::collections::HashSet;
+/// Import the path type of the tracks being reported.
+use std::path::PathBuf;
 
+/// Import the header probe that reads a missing length once.
+use crate::duration_probe::probe_duration_secs;
+/// Import the known-fact measure builder and the duration probe for one missing length.
+use crate::measure_peek::measure_from_known_fact;
 /// Import the decision-to-measure conversion and the read-only peek wrapper.
 use crate::measure_peek::{
     measures_from_decisions,
     peek_measures,
 };
+/// Import the file stamp helper for recording a probed length into the facts.
+use crate::peakcache::file_stamp;
 /// Import the sweep job and the report the sink receives.
 use crate::sweep_report::{
     KnownFact,
     SweepJob,
     SweepReport,
 };
-/// Import the known-fact measure builder and the duration probe for one missing length.
-use crate::measure_peek::measure_from_known_fact;
-/// Import the header probe that reads a missing length once.
-use crate::duration_probe::probe_duration_secs;
-/// Import the file stamp helper for recording a probed length into the facts.
-use crate::peakcache::file_stamp;
 /// Import the decision kind that separates exact decisions from probe estimates.
 use truepeak_core::DecisionKind;
 
@@ -141,7 +141,6 @@ pub(super) fn report_decisions(
     }
 }
 
-
 /// Copy out the known facts of a few tracks.
 /// What:
 ///     `&[PathBuf]` lends a slice of paths;
@@ -155,7 +154,10 @@ pub(super) fn report_decisions(
 /// ```ts
 /// function knownRows(job: SweepJob, tracks: string[]): (KnownFact | undefined)[]
 /// ```
-fn known_rows(job: &SweepJob, tracks: &[PathBuf]) -> Vec<Option<KnownFact>> {
+fn known_rows(
+    job: &SweepJob,
+    tracks: &[PathBuf],
+) -> Vec<Option<KnownFact>> {
     // What:     `lock()` waits for the lock; `unwrap_or_else` takes it even after a thread failed holding it.
     //           The lock opens when the function ends.
     // Why:      A half-written row cannot exist in this map.
@@ -164,7 +166,10 @@ fn known_rows(job: &SweepJob, tracks: &[PathBuf]) -> Vec<Option<KnownFact>> {
     // ```ts
     // return tracks.map((p) => knownFacts.get(p));
     // ```
-    let facts = job.known_facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let facts = job
+        .known_facts
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     // `with_capacity` reserves room for one row per path.
     let mut rows: Vec<Option<KnownFact>> = Vec::with_capacity(tracks.len());
     for path in tracks {
@@ -186,7 +191,10 @@ fn known_rows(job: &SweepJob, tracks: &[PathBuf]) -> Vec<Option<KnownFact>> {
 /// ```ts
 /// function noteKnownLevels(job: SweepJob, known: Set<string>): void
 /// ```
-pub(super) fn note_known_levels(job: &SweepJob, known: &mut HashSet<PathBuf>) {
+pub(super) fn note_known_levels(
+    job: &SweepJob,
+    known: &mut HashSet<PathBuf>,
+) {
     // The same chunk size as the reports keeps each hold of the lock short.
     for chunk in job.tracks.chunks(MEASURE_REPORT_CHUNK) {
         for (path, stored) in chunk.iter().zip(known_rows(job, chunk)) {
@@ -274,7 +282,9 @@ pub(super) fn report_known_facts(
 pub(super) fn report_peeked_pages(
     job: &SweepJob,
     known: &mut HashSet<PathBuf>,
-) {
+) -> bool {
+    // False once any page lookup found the cache closed or not yet opened by the keystore answer.
+    let mut all_available: bool = true;
     // What:     Build the fallback single-page indices when a test job carries no page grouping.
     // Why:      A job with empty `pages` treats all its tracks as one page so the lookup path stays the same.
     //
@@ -330,6 +340,7 @@ pub(super) fn report_peeked_pages(
         // const screenLookup = job.cache.lookupPageWithFit(screenPaths);
         // ```
         let screen_lookup = job.cache.lookup_page_with_fit(screen_paths);
+        all_available = all_available && screen_lookup.available;
         // What:     Report the screen rows and record which are exact.
         // Why:      The window gets its cached peaks and lengths from the page's single read.
         //
@@ -352,6 +363,8 @@ pub(super) fn report_peeked_pages(
         // ```
         let rest_paths: &[PathBuf] = &page_paths[screen_len..];
         let rest_lookup = job.cache.lookup_page_with_fit(rest_paths);
+        all_available = all_available && rest_lookup.available;
         report_decisions(job, rest_paths, &rest_lookup.decisions, known);
     }
+    return all_available;
 }

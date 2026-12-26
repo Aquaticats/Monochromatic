@@ -18,6 +18,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   jsonAt,
   rawJsonTextOrEmpty,
@@ -50,16 +51,6 @@ const REGISTRY_PREFIX = 'ghcr.io/';
 const REQUEST_MAX_SECONDS = '30';
 
 /**
- How many times `curl` retries a transient failure.
- */
-const REQUEST_RETRIES = '3';
-
-/**
- Seconds `curl` waits between retries.
- */
-const REQUEST_RETRY_DELAY_SECONDS = '2';
-
-/**
  The `curl` options both requests share, with or without `--show-error` (the check that must never fail the run keeps
  `curl` quiet).
 
@@ -84,10 +75,6 @@ export function curlFlags(
     ...showError ? ['--show-error',] : [],
     '--max-time',
     REQUEST_MAX_SECONDS,
-    '--retry',
-    REQUEST_RETRIES,
-    '--retry-delay',
-    REQUEST_RETRY_DELAY_SECONDS,
   ];
 }
 
@@ -213,12 +200,17 @@ export async function request(
   },
 ): Promise<RequestResult> {
   /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
+  /**
    The finished request, its standard output captured because that is where `--write-out` prints.
    */
   const result = await runProgram({
     file: 'curl',
     args: [
       ...flags,
+      ...curlDownloadRetryFlags(),
       ...input === undefined ? [] : [
         '--config',
         '-',

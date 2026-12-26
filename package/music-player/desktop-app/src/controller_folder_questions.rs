@@ -9,16 +9,6 @@
 //! Changes reported while a question is out are merged into one waiting change,
 //! so a drive that hangs holds one thread however long the watcher keeps reporting.
 
-/// What:
-/// `use monochromatic_debounced_folder_watch::Change;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
-/// Why:
-/// the question asked of the folder says what changed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Change } from "monochromatic-debounced-folder-watch";
-/// ```
-use monochromatic_debounced_folder_watch::Change;
 /// Messages to the window.
 use crate::command::Update;
 /// The playback state machine the methods attach to.
@@ -33,19 +23,10 @@ use crate::controller::Controller;
 /// ```ts
 /// import { type Held, type ListOfThePress } from "./controller_press_during_the_walk";
 /// ```
-use crate::controller_press_during_the_walk::{Held, ListOfThePress};
-/// Import the rows a walk has shown.
-/// What:
-///     `WalkedRows` keeps them in the batches they came in.
-/// Why:
-///     A press copies them by the batch,
-///     not by the path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { WalkedRows } from "./walked_rows";
-/// ```
-use crate::walked_rows::WalkedRows;
+use crate::controller_press_during_the_walk::{
+    Held,
+    ListOfThePress,
+};
 /// Import what the window's list holds of a running walk.
 /// What:
 ///     `ListOfTheWalk` notes how many rows were listed and the list being named.
@@ -60,23 +41,58 @@ use crate::controller_rows_of_a_walk::ListOfTheWalk;
 /// What a walk could not read,
 /// in the controller's terms.
 use crate::drive_answer::Gaps;
+/// The questions,
+/// the answers and the asking.
+use crate::folder_question::{
+    Answer,
+    Asked,
+    Question,
+    Reply,
+    ask,
+};
 /// A walk's list,
 /// made off the controller's thread.
 use crate::prepared_track_list::PreparedList;
-/// The size and time of one file a walk saw.
-use truepeak_core::facts_of_a_library::ObservedFile;
-/// The questions,
-/// the answers and the asking.
-use crate::folder_question::{Answer, Asked, Question, Reply, ask};
+/// Import the rows a walk has shown.
+/// What:
+///     `WalkedRows` keeps them in the batches they came in.
+/// Why:
+///     A press copies them by the batch,
+///     not by the path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WalkedRows } from "./walked_rows";
+/// ```
+use crate::walked_rows::WalkedRows;
+/// What:
+/// `use monochromatic_debounced_folder_watch::Change;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
+/// Why:
+/// the question asked of the folder says what changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Change } from "monochromatic-debounced-folder-watch";
+/// ```
+use monochromatic_debounced_folder_watch::Change;
 /// The window's keystore notice timing.
 /// The opened folder.
 use std::path::PathBuf;
 /// Shared with the thread that asks.
 use std::sync::Arc;
 /// The flag that closes a question.
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// The queue of answers between the threads.
-use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::mpsc::{
+    self,
+    Receiver,
+    TryRecvError,
+};
+/// The size and time of one file a walk saw.
+use truepeak_core::facts_of_a_library::ObservedFile;
 
 /// The track to select and whether to play,
 /// or `None` when only the list is wanted.
@@ -115,6 +131,9 @@ pub(crate) struct FolderQuestions {
     /// The row pressed among them,
     /// which the list that arrives keeps.
     pub(crate) pressed: Option<PathBuf>,
+    /// Whether the pressed song was among the rows the walk had shown.
+    /// False for a visit's song loaded before any row named it.
+    pub(crate) pressed_in_walked_rows: bool,
     /// The list of the rows shown at a press,
     /// while it is being made.
     pub(crate) press_list: Option<ListOfThePress>,
@@ -153,7 +172,7 @@ impl FolderQuestions {
 impl FolderQuestions {
     /// Whether nothing is out.
     pub(crate) fn is_idle(&self) -> bool {
-        return self.in_flight.is_none()
+        return self.in_flight.is_none();
     }
 }
 
@@ -167,6 +186,7 @@ impl Controller {
         }
         self.folder_questions.waiting = None;
         self.folder_questions.pressed = None;
+        self.folder_questions.pressed_in_walked_rows = false;
         self.folder_questions.sealed_ask = None;
         self.take_the_walked_rows_back();
         self.forget_walked_rows();
@@ -175,7 +195,10 @@ impl Controller {
     /// Find out what changed;
     /// asked now,
     /// or merged into what waits.
-    pub(crate) fn ask_what_changed(&mut self, change: Change) {
+    pub(crate) fn ask_what_changed(
+        &mut self,
+        change: Change,
+    ) {
         // A drive that is leaving is asked nothing: a listing would hold a folder of it open.
         if self.a_drive_is_leaving() {
             return;
@@ -193,7 +216,11 @@ impl Controller {
     }
 
     /// Walk a folder that is opened without a music-folder cache.
-    pub(crate) fn ask_plain_open(&mut self, root: PathBuf, then: Option<(Option<PathBuf>, bool)>) {
+    pub(crate) fn ask_plain_open(
+        &mut self,
+        root: PathBuf,
+        then: Option<(Option<PathBuf>, bool)>,
+    ) {
         // The outer `Some` marks a plain open; `then` inside it is what to do with the list.
         // What:     `channel` gives a sender and a receiver; the walk sends once the private cache has the listing.
         // Why:      The list is answered before that, and a measuring sweep must not start before it.
@@ -204,7 +231,13 @@ impl Controller {
         // ```
         let (settled_in, settled) = mpsc::channel::<()>();
         self.music_folder_start.listing_settling = Some(settled);
-        self.ask_folder(root, Question::PlainOpen { settled: settled_in }, Some(then));
+        self.ask_folder(
+            root,
+            Question::PlainOpen {
+                settled: settled_in,
+            },
+            Some(then),
+        );
     }
 
     /// Ask the waiting change,
@@ -225,7 +258,12 @@ impl Controller {
     }
 
     /// Start one question on a thread of its own.
-    fn ask_folder(&mut self, root: PathBuf, question: Question, open: Option<Then>) {
+    fn ask_folder(
+        &mut self,
+        root: PathBuf,
+        question: Question,
+        open: Option<Then>,
+    ) {
         // The path out of the loaded pair, when there is one.
         let loaded: Option<PathBuf> = self.loaded_file.as_ref().map(path_of_loaded);
         let asked: Asked = Asked {
@@ -235,7 +273,10 @@ impl Controller {
             loaded,
             // `Arc::clone` makes a second owner of the same map; the thread copies out of it, not the controller.
             reported: Arc::clone(&self.reported_unplayable),
-            device: self.folder_presence.as_ref().and_then(crate::folder_presence::FolderPresence::device),
+            device: self
+                .folder_presence
+                .as_ref()
+                .and_then(crate::folder_presence::FolderPresence::device),
         };
         let cache = self.peaks.clone();
         self.answer_from_a_thread(open, move |reply| ask(asked, &cache, &reply));
@@ -272,7 +313,11 @@ impl Controller {
         // `move ||` is a closure that takes ownership of what it names;
         // the dropped handle leaves the thread to end by itself.
         let _detached = std::thread::spawn(move || work(reply));
-        self.folder_questions.in_flight = Some(InFlight { answers, abandoned, open });
+        self.folder_questions.in_flight = Some(InFlight {
+            answers,
+            abandoned,
+            open,
+        });
     }
 
     /// Take one batch of a walk that goes on:
@@ -280,10 +325,42 @@ impl Controller {
     /// and to the list when they have doubled or the walk says it waits.
     /// A batch sent for waiting can be empty,
     /// when the rows are all here and only not listed.
-    pub(crate) fn take_walked_batch(&mut self, first_index: usize, names: Vec<String>, paths: Vec<PathBuf>, walk_waits: bool) {
+    pub(crate) fn take_walked_batch(
+        &mut self,
+        first_index: usize,
+        names: Vec<String>,
+        paths: Vec<PathBuf>,
+        walk_waits: bool,
+    ) {
+        // A visit's song that the walk has now shown gets the list of the rows shown at its press.
+        let mut landing: Option<usize> = None;
+        if !self.folder_questions.pressed_in_walked_rows
+            && !paths.is_empty()
+            && let Some(song) = self.folder_questions.pressed.as_ref()
+            && let Some(root) = self.source_root.as_ref()
+            && self.folder_questions.press_list.as_ref().is_some_and(
+                crate::controller_press_during_the_walk::ListOfThePress::waits_for_the_walk,
+            )
+            && let Ok(offset) = crate::walk_order::locate(&paths, root, song)
+        {
+            landing = Some(first_index + offset);
+        }
         if !paths.is_empty() {
             self.note_walked_rows(first_index, paths);
-            self.emit(Update::ScanBatch { first_index, names });
+            self.emit(Update::ScanBatch {
+                first_index,
+                names,
+            });
+        }
+        if let Some(row) = landing {
+            self.folder_questions.pressed_in_walked_rows = true;
+            let root: Option<PathBuf> = self.source_root.clone();
+            // The visit's song landing keeps what was held: Next, Previous and the end are the same press's.
+            let held: Held = match self.folder_questions.press_list.take() {
+                Some(before) => before.take_held(),
+                None => Held::default(),
+            };
+            self.make_the_list_of_the_press_holding(row, root, held);
         }
         if walk_waits {
             self.owe_the_list_the_walked_rows();
@@ -292,7 +369,11 @@ impl Controller {
     }
 
     /// Note the files of one batch of rows sent to the window.
-    pub(crate) fn note_walked_rows(&mut self, first_index: usize, paths: Vec<PathBuf>) {
+    pub(crate) fn note_walked_rows(
+        &mut self,
+        first_index: usize,
+        paths: Vec<PathBuf>,
+    ) {
         self.folder_questions.rows.note(first_index, paths);
     }
 
@@ -302,43 +383,9 @@ impl Controller {
         crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.folder_questions.rows));
         // A list still being named for those rows is dropped with its receiving end.
         // A list that had already arrived is freed with that end, so both go to another thread.
-        crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.folder_questions.list_of_the_walk));
-    }
-
-    /// Install a plain open's list around the track pressed while it was walked,
-    /// without loading it again.
-    fn keep_the_press_in_the_list(&mut self, list: PreparedList, look: Option<(Vec<ObservedFile>, Gaps)>) {
-        let Some(root) = self.source_root.clone() else {
-            return;
-        };
-        if let Some((observed, gaps)) = look {
-            self.submit_plain_look(&root, observed, gaps);
-        }
-        // What was saved for this folder gives way to what the person pressed.
-        self.music_folder_start.first_restore = None;
-        self.music_folder_start.place_awaiting_the_walk = None;
-        // The queue's current track, which Next may have moved on from the pressed one.
-        let kept: Option<PathBuf> = self.queue.current_path().cloned();
-        let held: Held = self.take_what_was_held();
-        self.queue.set_display_root(Some(root));
-        self.queue.install(list);
-        let found: Option<usize> = match kept {
-            Some(path) => self.queue.position_of_path(&path),
-            None => None,
-        };
-        match found {
-            Some(index) => {
-                self.queue.restore_index_preserving_page(index);
-            }
-            None => {
-                self.queue.clear_selection();
-                self.unload_track();
-            }
-        }
-        self.emit_source_root();
-        self.emit_reconciled();
-        self.start_queue_measurement();
-        self.answer_what_was_held(held);
+        crate::prepared_track_list::free_elsewhere(std::mem::take(
+            &mut self.folder_questions.list_of_the_walk,
+        ));
     }
 
     /// Apply every answer that has arrived.
@@ -367,64 +414,6 @@ impl Controller {
         }
     }
 
-    /// Apply one answer to the queue as it stands now.
-    fn apply_folder_answer(&mut self, answer: Answer) {
-        match answer {
-            Answer::Batch { first_index, names, paths, walk_waits } => {
-                self.take_walked_batch(first_index, names, paths, walk_waits);
-            }
-            Answer::Walked { relisted, observed, chunks, drive } => {
-                self.folder_questions.in_flight = None;
-                self.apply_walk(relisted, observed, chunks, drive);
-                self.ask_next_folder_question();
-            }
-            Answer::Planned { tracks, dirty, plan, list, observed, drive } => {
-                self.folder_questions.in_flight = None;
-                // `Arc::ptr_eq` asks whether both point at the same list,
-                // like `===`.
-                let same_list: bool = Arc::ptr_eq(&tracks, &self.queue.shared_tracks());
-                // Dropped before the edit,
-                // so that the queue owns its list alone and edits it without a copy.
-                drop(tracks);
-                if same_list {
-                    self.apply_planned_changes(plan, list, &observed, drive);
-                    self.ask_next_folder_question();
-                } else {
-                    // The list made for the old one is freed on another thread.
-                    crate::prepared_track_list::free_elsewhere(list);
-                    tracing::debug!("the list changed while the paths were planned; they are asked again");
-                    self.ask_what_changed(Change::Paths(dirty));
-                }
-            }
-            Answer::Gone => self.folder_went_away(),
-            Answer::Opened { list, observed, gaps, was_folder } => {
-                let Some(question) = self.folder_questions.in_flight.take() else {
-                    return;
-                };
-                let pressed: Option<PathBuf> = self.folder_questions.pressed.take();
-                self.forget_walked_rows();
-                if let Some(then) = question.open {
-                    // The opened folder itself denied: it is waited for, and opened again when it may be read.
-                    let denied_root: Option<PathBuf> = match self.source_root.as_ref() {
-                        Some(root) if gaps.opened_folder_denied => Some(root.clone()),
-                        _ => None,
-                    };
-                    let play: bool = matches!(then, Some((_, true)));
-                    let look = if was_folder { Some((observed, gaps)) } else { None };
-                    if pressed.is_some() {
-                        self.keep_the_press_in_the_list(list, look);
-                    } else {
-                        self.install_plain_open(list, look, then);
-                    }
-                    if let Some(root) = denied_root {
-                        self.wait_for_a_denied_folder(root, play);
-                    }
-                }
-                self.ask_next_folder_question();
-            }
-        }
-    }
-
     /// In a test build,
     /// wait for the answers within the command that asked,
     /// so that a test reads the result in its next line;
@@ -432,28 +421,47 @@ impl Controller {
     #[cfg(test)]
     pub(crate) fn await_folder_answers_in_a_test(&mut self) {
         // A plain open also tells when the private cache has the listing; only that one is waited for here.
-        let opening: bool = self.folder_questions.in_flight.as_ref().is_some_and(|question| return question.open.is_some());
+        let opening: bool = self
+            .folder_questions
+            .in_flight
+            .as_ref()
+            .is_some_and(|question| return question.open.is_some());
         if self.folder_questions.answers_are_polled_in_a_test {
             return;
         }
-        let hung: bool =
-            self.source_root.as_deref().is_some_and(crate::folder_question::hung_drive::is_hung);
+        let hung: bool = self
+            .source_root
+            .as_deref()
+            .is_some_and(crate::folder_question::hung_drive::is_hung);
         if hung {
             return;
         }
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
         while self.folder_questions.in_flight.is_some() {
-            assert!(std::time::Instant::now() < deadline, "the drive's answer did not come");
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the drive's answer did not come"
+            );
             if !self.poll_folder_answers() {
                 std::thread::park_timeout(std::time::Duration::from_micros(200));
             }
         }
-        while opening && self.music_folder_start.listing_settling.is_some() && !self.poll_private_listing() {
-            assert!(std::time::Instant::now() < deadline, "the private cache did not take the listing");
+        while opening
+            && self.music_folder_start.listing_settling.is_some()
+            && !self.poll_private_listing()
+        {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the private cache did not take the listing"
+            );
             std::thread::park_timeout(std::time::Duration::from_micros(200));
         }
     }
 }
+
+/// Applying one answer from the asking thread to the queue as it stands.
+#[path = "controller_folder_questions_answers.rs"]
+mod answers;
 
 /// What the player does while the drive does not answer.
 #[cfg(test)]
@@ -464,3 +472,7 @@ mod tests;
 #[cfg(test)]
 #[path = "controller_press_during_the_walk_tests.rs"]
 mod press_tests;
+
+/// Installing the walked list around the song pressed before the walk ended.
+#[path = "controller_keep_the_pressed_song_in_the_list.rs"]
+mod keep_the_pressed_song;

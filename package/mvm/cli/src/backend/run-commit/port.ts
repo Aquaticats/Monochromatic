@@ -9,9 +9,11 @@
  @module
  */
 
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type {
   CreatedMachine,
 } from '../types.ts';
+import type { GuestCommandOutcome, } from './connection-lost.ts';
 
 //region Shapes
 
@@ -45,6 +47,14 @@ export type RunCommitCreateRequest = {
    */
   readonly memoryGiB?: number;
   /**
+   Needs the job declared that only some of the provider's machines meet.
+   */
+  readonly needs?: readonly VirtualMachineNeed[];
+  /**
+   Words naming the worktree that made the machine, for the provider record.
+   */
+  readonly worktree?: string;
+  /**
    Longest a quota wait may last, in seconds, or omitted for the provider's default.
    */
   readonly quotaWaitSeconds?: number;
@@ -64,6 +74,10 @@ export type RunCommitCreateRequest = {
    Google Cloud provisioning model an offer pinned.
    */
   readonly provisioningModel?: 'SPOT' | 'STANDARD';
+  /**
+   AWS market pinned by an offer, when the virtual provider chose one.
+   */
+  readonly awsMarket?: 'on-demand' | 'spot';
 };
 
 /**
@@ -84,9 +98,18 @@ export type RunCommitPort = {
    */
   readonly fullNameOf: (name: string,) => string;
   /**
+   Whether a create refusal says a machine of that name already stands, so
+   another random name can be asked for.
+   */
+  readonly nameIsTaken?: (error: unknown,) => boolean;
+  /**
    Validates one machine or template name for this provider.
    */
   readonly validateName: (name: string,) => void;
+  /**
+   Validates one template name for this provider, defaulting to {@link validateName}.
+   */
+  readonly validateTemplateName?: (name: string,) => void;
   /**
    Lists the worktree templates this provider holds.
    */
@@ -99,10 +122,47 @@ export type RunCommitPort = {
     readonly templateName: string;
     readonly templatePresent: boolean;
     /**
+     Words naming the worktree, for a provider field that holds a description.
+     */
+    readonly worktree?: string;
+    /**
      Aborted when the run is interrupted, before its machine is destroyed.
      */
     readonly signal?: AbortSignal;
   },) => Promise<void>;
+  /**
+   Whether the worktree template is saved from the state after setup and
+   before the caller's command starts, through two streamed guest phases.
+   Providers that omit it keep the one-script flow.
+   */
+  readonly templateBeforeCommand?: boolean;
+  /**
+   Whether a run saves its state only over a template that stood before it.
+   The run then saves none before the command either, and does not take a save
+   that was left out for a template that stands.
+   */
+  readonly keepsNoNewTemplate?: boolean;
+  /**
+   Whether a machine made from the worktree template restores a snapshot of a
+   running machine without booting, so its temporary folder is not emptied by
+   boot and this run must give the command a fresh folder instead.
+   */
+  readonly templateIsSnapshotOfRunningMachine?: boolean;
+  /**
+   Whether createTemplate stages the template and destroyMachine publishes it
+   only when templateSaved is true; a staged template never becomes visible
+   from an interrupted or connection-lost run.
+   */
+  readonly templateIsStaged?: boolean;
+  /**
+   Streams one guest command line and tells a command's own exit from a lost
+   connection; when omitted, streamCommand answers only an exit status.
+   */
+  readonly streamCommandOutcome?: (input: {
+    readonly name: string;
+    readonly signal?: AbortSignal;
+    readonly words: readonly string[];
+  },) => Promise<GuestCommandOutcome>;
   /**
    Removes the named worktree template, on providers that replace it by removing.
    */
@@ -154,6 +214,16 @@ export type RunCommitPort = {
    Whether one create failure may move the run to the next priced offer.
    */
   readonly isRecoverableCreateFailure: (error: unknown,) => boolean;
+  /**
+   Whether this port writes the run-owned provider record itself, so the core
+   must not write a second one for it.
+   */
+  readonly recordsOwnMachine?: boolean;
+  /**
+   Whether this port itself removes a machine a killed run left on the next
+   run of its worktree, so a run-owned record sweep would race it.
+   */
+  readonly removesLeftMachinesItself?: boolean;
 };
 
 /**
@@ -165,6 +235,31 @@ export type RunCommitPort = {
  ```
  */
 export type RunCommitAttempt = {
+  /**
+   Machine name the chain built for this place, or absent for the core to build.
+   */
+  readonly machineName?: string;
+  /**
+   Template name the chain built for this place, or absent for the core to build.
+   */
+  readonly templateName?: string;
+  /**
+   Caller's `--name` this place shortened, named in one log line when the template is kept.
+   */
+  readonly templateNameShortenedFrom?: string;
+  /**
+   Template name an older mvm gave this worktree, when one may stand there.
+   */
+  readonly legacyTemplateName?: string;
+  /**
+   Names a chain already made its machine under, so the core does not create it again.
+   */
+  readonly named?: {
+    readonly created: CreatedMachine;
+    readonly machineName: string;
+    readonly templateName: string;
+    readonly templatePresent: boolean;
+  };
   /**
    Port to create and drive the machine through.
    */

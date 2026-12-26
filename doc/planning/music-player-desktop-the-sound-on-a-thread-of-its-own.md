@@ -709,16 +709,65 @@ parts that can stand on their own become packages of their own,
 new parts at once and tangled parts as work touches them,
 with the plan in `doc/planning/music-player-parts-that-can-stand-on-their-own.md`.
 Read that plan at commit `6b9fb1a187e`
-and `package/music-player/truepeak-core/src/late_gain_change.rs:1-60`:
+and `package/music-player/truepeak-core/src/late_gain_change.rs:198`:
 `LateGainChange` already lives in the shared `truepeak-core` crate.
 Read (`doc/planning/music-player-parts-that-can-stand-on-their-own.md:511-596`):
 the read-ahead module is proposed as `package/file-read-ahead/core-rust`,
 crate `monochromatic-file-read-ahead`,
 because it knows nothing of the player.
+That package now exists and the desktop and Android players depend on it.
+
+Corrected by Claude on 2026-12-25T18:18:58-05:00,
+after reading the code on main at commit `a5bae4be043`:
+the sound thread and the preparation worker described above were not built.
+The desktop player still runs one engine worker through `engine::run`
+(`package/music-player/desktop-app/src/engine.rs`),
+and `Controller` still owns the sound state in one struct
+(`package/music-player/desktop-app/src/controller.rs:240`):
+`output` (`:264`),
+`source` (`:360`),
+`producer` (`:372`),
+`spec` (`:383`),
+`playing` (`:394`),
+`gain_change` (`:404`),
+`clock` (`:491`),
+`staged` (`:506`),
+`pending` (`:541`) and `pending_pos` (`:552`).
+`pump_audio` and `seek` are still methods on `Controller`
+(`controller_audio_playback.rs:463` and `:203`),
+as are the track-end,
+boundary and drain methods
+(`controller_audio_track_end.rs:286`,
+`:317`,
+`:401`,
+`:456`,
+`:642`),
+the stream build (`controller_lost_output.rs:157`) and the reopened-output state machine
+(`controller_lost_output.rs:80`,
+`controller_lost_output_attempt.rs:71`).
+No waiting-free command and report cells exist yet;
+the window's `Command` and `Update` channel still drives the controller.
+
+What did land since the section was written:
+`package/music-player/sound-output-recovery` holds `Recovery`,
+`RingHome` and `LentRing`,
+and `OutputWatch` for a pulled-out output;
+desktop has lost-output recovery in `controller_lost_output.rs`,
+`controller_lost_output_attempt.rs` and `sound_output.rs`;
+the desktop's output trait `SoundOutput`
+(`package/music-player/desktop-app/src/sound_output.rs`) still names the desktop's `PlayerError`,
+`output::Output`,
+`MeterSnapshot` and the shared `RingHome`.
+PipeWire,
+ALSA and cpal stay in desktop behind that trait
+(`output_pipewire.rs`,
+`output_linux.rs`,
+`output_cpal.rs`).
 
 Concluded:
 yes,
-after the split the sound engine can be a package of its own under D154.
+the sound engine can be a package of its own under D154,
+but only piece by piece as the cuts below land.
 The proposed home is `package/sound-engine/core-rust`,
 crate and library name `monochromatic-sound-engine`,
 following the plan's top-level category and singular naming.
@@ -739,18 +788,189 @@ folder code or desktop notifications.
 The PipeWire and cpal outputs can stay in desktop-app behind the output trait at first,
 or move behind platform features later.
 
-Android could use it,
+The first piece is in `package/sound-engine/core-rust`:
+`audio_meter.rs` and its tests moved unchanged from desktop
+(`package/music-player/desktop-app/src/audio_meter.rs`),
+and desktop imports its four names from `monochromatic_sound_engine`.
+The second piece moved too:
+`process_sample` and `frames_to_secs` left desktop `playback.rs`
+for the crate's `playback_math.rs`,
+and `playback_clock.rs` with its tests moved as it was
+after the `frames_to_secs` import changed to the crate.
+Desktop `playback.rs` still holds the folder walk and extension filter
+(`is_audio_file`,
+`expand_paths`,
+`collect_dir_files`,
+`file_name_of`).
+The output module is in the crate too:
+`Flow`,
+`SoundOutput`,
+`OpenSoundOutput`
+and `OutputError` live in `output.rs`,
+and desktop deleted `sound_output.rs`.
+`engine_sound_output.rs` implements the crate's trait for the real `Output`,
+converts its `PlayerError` into `OutputError`,
+and keeps the thread priority and the test opener.
+Still needing a cut:
+`read_ahead.rs` names the desktop's sweep gate,
+drive count,
+heard-first sign,
+session and memory limit;
+and `engine_sound_output.rs` still names the desktop's real `Output`,
+thread priority and error.
+Those cuts are for later;
+until they land,
+Android keeps its own engine.
+
+### The keeper of a lost output
+
+Written by Claude for round 3.
+Before round 3 the keeper in `package/music-player/desktop-app/src/controller_lost_output.rs`
+and its attempt in `controller_lost_output_attempt.rs` needed this from the player.
+All of it was on the engine thread except the attempt thread below.
+
+Needs:
+- the open output:
+  `is_lost` (`controller_lost_output.rs:264`),
+  `take_pulled_out` (`:275`),
+  `flow` (`:235`,
+  `:304`),
+  `open` (`:171`),
+  `set_playing` and `set_draining` (`:360`,
+  `:361`),
+  closing it (`:195`),
+  all through `Controller::output` (`controller.rs:266`);
+- the loaded format and the ring's write end:
+  `spec` (`controller.rs:385`) and `producer` (`controller.rs:374`)
+  through `new_ring` (`controller_lost_output.rs:141` to `:154`),
+  plus `unheard_frames_for_current_track` (`controller_audio_track_end.rs:202`)
+  and `gain_change.rewind_frames` (`controller_lost_output.rs:133`) when a track was loaded before the first output;
+- whether the player is playing (`controller.rs:396`):
+  pausing on a pulled plug (`:278` to `:280`),
+  the waiting-stream check (`:235`),
+  the refusal wait choice (`:376` to `:379`) and the telling (`:318` to `:326`);
+- whether the clock is draining (`:361`) when an opened output is adopted;
+- `no_sound_output` (`controller.rs:399`) and `report_no_sound_output` (`controller_flow.rs:284`).
+
+Tells:
+- `Update::AudioOutputLost` (`controller_lost_output.rs:211`,
+  `:225`);
+- `Update::AudioOutputBack` (`:312`);
+- `Update::PlayUnheard` (`:324`) or `Update::AudioUnavailable { reason }` through `report_no_sound_output` (`:326`,
+  `:385`);
+- `set_playing(false)` with its `Playing` update when the plug was pulled (`:280`);
+- drops the ring producer when no opener is known (`:192`).
+
+The opening attempt is the other thread:
+`attempt_on_a_thread` (`controller_lost_output_attempt.rs:71`) takes `OpenSoundOutput`,
+`Thread` to unpark,
+the held output and `Ring` (`:26`),
+and sends `Answer` (`:53`) over `mpsc`;
+`tend_sound_output` polls it on the engine thread (`controller_lost_output.rs:285`).
+
+Smallest interface:
+`OutputKeeper` in the crate owns the output,
+opener and worker thread,
+ring (`RingHome`,
+rate,
+channels),
+`Recovery`,
+attempt receiver,
+`cause` and `starting`;
+it also owns `Ring` and `attempt_on_a_thread`.
+`output()` serves the other controller reads;
+`is_opening`,
+`forget_ring`,
+`has_ring`,
+`replace_ring`,
+`start_finding`,
+`has_output_or_opener`,
+`open_on_current_ring`,
+`ask_for_sound_output`
+and `tend_output(now, playing, draining, paused_output)` return plain values or `Vec<OutputNotice>`:
+`PauseForPulledOut`,
+`Lost`,
+`Back`,
+`Told { asked, reason }`
+and `RingProducerGone`.
+The player maps those to its `Update`s,
+`set_playing(false)`,
+`report_no_sound_output` and dropping the producer.
+No trait one type implements and no event bus:
+the only cross-thread words stay inside the keeper
+(`mpsc::Receiver<Answer>` and the opener's `unpark`).
+`PausedOutput::KeepTrying` is the desktop rule;
+`PausedOutput::TryOnce` is Android's `refusals() == 0` rule
+(`engine_worker_lost_output.rs:177` to `:181`),
+so the retry policy fits both.
+
+Moved in round 3:
+`OutputKeeper`,
+`PausedOutput` and `OutputNotice` are in the crate's `output_keeper.rs`,
+`output_notice.rs` and `output_attempt.rs`;
+`Ring`,
+`attempt_on_a_thread`,
+`same_ring` and the retry and telling logic moved with them.
+What stayed in desktop is the player's part:
+`new_ring` still builds the ring producer (`HeapRb` write end) and stores the ring's home in the keeper,
+because the producer is `Controller` state for point 4;
+`spec`,
+`gain_change.rewind_frames` and `unheard_frames_for_current_track` stay around `new_ring`;
+`playing`,
+`clock.is_draining()`,
+`no_sound_output` and the `Update` messages stay in `Controller`,
+which maps each returned notice to its report or `set_playing(false)`.
+`controller_lost_output.rs` is now this thin controller-side mapping;
+`controller_lost_output_attempt.rs` was deleted.
+The desktop lost-output tests all need the real `Controller`,
+the fixture track and the window updates,
+so they stayed in `controller_lost_output_tests.rs` unchanged apart from reading `keeper.output()`;
+the crate's own `output_keeper_tests.rs` tests the keeper's notices and the two paused retry rules.
+
+Android,
+read and not changed:
+- Fits piece by piece:
+  `Recovery` and the causes are already `state.recovery` (`engine_worker.rs:645`)
+  and `attempt`'s refusal logic (`engine_worker_lost_output.rs:217` to `:253`);
+  the ring home and `Ring` match `state.ring_home` (`engine_worker.rs:640`,
+  set at `engine_worker_new_ring.rs:176`),
+  with the producer outside as here;
+  `ask_for_output` and `tend_output` map to `ask_for_sound_output` and `tend_output` with `PausedOutput::TryOnce`;
+  notices map to `Control` cells (`output_refused`,
+  `output_failures`,
+  `output_failure_asked`,
+  `engine_control.rs:324` to `:329`);
+  `note_lost` (`engine_worker_lost_output.rs:122`) maps to the output's `is_lost`.
+- Stands against:
+  Android's output stream is the generic `O::Stream` behind `AudioOutput`
+  (`engine_worker_aaudio_output.rs:122`,
+  `engine_worker.rs:576`),
+  not `Box<dyn SoundOutput>` from `OpenSoundOutput`;
+  its attempt opens synchronously on the worker thread (`engine_worker_lost_output.rs:217`),
+  with no `Thread` wake and no helper thread;
+  and its `new_ring` closes the stream itself (`engine_worker_new_ring.rs:125`),
+  while desktop keeps the producer outside and closes in the keeper.
+  Those wait for an AAudio `SoundOutput` adapter and the thread decision;
+  the retry and notice halves fit now.
+
+Android could use the package later,
 but not unchanged.
-Read (`package/music-player/android-app/rust/src/engine.rs:212-227`,
-`:406-421`,
-`engine_worker_aaudio_output.rs`,
-`engine_worker_ring_handover.rs:1-128`
-and `engine_worker_lost_output.rs:78-280`):
+Read (`package/music-player/android-app/rust/src/engine.rs`,
+`engine_control.rs:106`,
+`engine_worker.rs:531`,
+`:725`,
+`:1240`,
+`:1274`,
+`engine_worker_new_ring.rs:111`,
+`engine_worker_lost_output.rs:122`,
+`:159`,
+`engine_worker_late_gain.rs:465`
+and `engine_worker_aaudio_output.rs:122`):
 Android already has a worker owning a decoder and ring,
 an AAudio output on that worker,
-ring lending,
+ring lending through `sound_output_recovery`,
 a lost-output retry policy,
-and atomic gain cells in its shared control block.
+and atomic gain cells in its shared `Control` block.
 Concluded:
 the package would replace Android's worker state machine and clock/gain/boundary code through an AAudio output adapter,
 while Android keeps its content-uri decoder source,
@@ -759,7 +979,196 @@ Its current callback-side gain atomics would need to map onto the package's gain
 or be kept in the adapter;
 that adaptation is a separate piece with host tests and a device run.
 Until that piece exists,
+and until the clock,
+gain boundary and reopen state move into the crate,
 Android keeps its own engine.
+
+### The ring's producer
+
+Written by Claude for round 4.
+Before round 4 the parts that write samples into the ring lived in `Controller`
+(`package/music-player/desktop-app/src/controller.rs`,
+`controller_audio_playback.rs`,
+`controller_audio_track_end.rs`,
+`controller_audio_source_installation.rs`,
+`controller_lost_output.rs`,
+`controller_flow.rs`,
+`controller_playing_flag.rs`).
+All of them ran on the engine thread.
+
+Needs (what the part takes from the player,
+each with its line):
+- the format of the loaded track:
+  `install_source_silently` (`controller_audio_source_installation.rs:506`),
+  `stage_next_track` (`controller_audio_track_end.rs:367`) and `new_ring` (`controller_lost_output.rs:72` to `:80`,
+  called from `configure_output` at `:85` to `:94` and `find_sound_output` at `:59` to `:64`);
+- the play or pause choice:
+  `set_playing` (`controller_playing_flag.rs:63`),
+  the direct resets in `controller_music_folder_install.rs:164`,
+  `:183`,
+  `:232`,
+  `controller_restore.rs:326`,
+  `controller_restore_cached.rs:143`,
+  `controller_restore_finish.rs:453`,
+  `controller_install_a_kept_open_list.rs:100`;
+- the decoded chunk and the player's gate before it:
+  `pump_audio` checks play (`controller_audio_playback.rs:479`),
+  the folder walk gate,
+  the drain (`:490`),
+  and the decoder's readiness (`:600` to `:625`),
+  then decodes at `:627`;
+- the starting and measured gains:
+  `prepare_peak_for_path` (`controller.rs:829` and `:849`),
+  `apply_peak_result` (`controller.rs:914`),
+  and the re-lookup in `find_the_audible_tracks_gain_again`
+  (`controller_audio_track_end.rs:537` to `:538`);
+- the staged next song's ticket,
+  format and the audible track's saved level:
+  `stage_next_track` (`controller_audio_track_end.rs:364` to `:378`);
+- the discards:
+  a seek clearing the carryover (`controller_audio_playback.rs:434` to `:435`),
+  a load clearing staging and carryover (`controller_audio_source_installation.rs:460`,
+  `:523` to `:524`),
+  unloading (`controller_flow.rs:181` to `:188`),
+  and the keeper's `RingProducerGone` (`controller_lost_output.rs:147`).
+
+Tells (what the part gives back,
+plain values on the same thread,
+each with its line):
+- the ring read end's home from `new_ring`,
+  for `keeper.replace_ring` (`controller_lost_output.rs:79` to `:80`);
+- pushed sample count and whether the ring is full,
+  for `record_pushed` (`controller_audio_playback.rs:560`,
+  `:706`) and clearing `heard_until_sound` (`:546`,
+  `:712`);
+- queued frames and waiting frames,
+  for the clock,
+  the audible position and the seek rewind
+  (`controller_audio_track_end.rs:150`,
+  `:178`,
+  `:202`,
+  `:240`);
+- the loaded format,
+  the audible format,
+  whether a song is staged,
+  and the staged record at the boundary or the seek return
+  (`controller_audio_track_end.rs:319`,
+  `:322`,
+  `:402`,
+  `:566`,
+  `controller_audio_playback.rs:230`,
+  `:294`,
+  `controller_drive_leaving.rs:251`,
+  `:255`);
+- the running and target gains,
+  for the table comparison (`controller_audio_track_end.rs:537`) and tests;
+- whether the player is playing,
+  for the keeper calls and the drain tick (`controller_lost_output.rs:93`,
+  `:103`,
+  `:118`,
+  `controller_audio_track_end.rs:664`).
+
+Smallest interface:
+`RingProducer` in the crate owns the ring's write end,
+the format (`AudioSpec`),
+the carryover (`pending`,
+`pending_pos`),
+the play gate,
+the staged next song as an opaque `u64` ticket,
+and the `LateGainChange` of `truepeak-core`.
+`AudioSpec` moved too:
+desktop `decode.rs` now re-exports `truepeak_core::AudioSpec` through the crate's `audio_spec.rs`,
+so player and crate share one format type;
+no file,
+list or song is named by it.
+Methods,
+all on the same thread:
+`new`,
+`is_playing` and `set_playing`,
+`spec` and `set_spec` and `clear_track`,
+`new_ring` taking a capacity in samples and returning `RingHome`,
+`set_producer` and `drop_producer` and `has_producer`,
+`queued_frames`,
+`pending_unpushed_frames`,
+`unheard_frames`,
+`record_pushed`,
+`has_pending`,
+`push_pending` returning `RingPush { pushed_samples, ring_is_full }`,
+`level_chunk` applying the running level and clamp to a chunk,
+`push_chunk` writing a chunk as it is and returning `RingPush { pushed_samples, ring_is_full }`,
+`start_track`,
+`set_measured_gain`,
+`set_target`,
+`process`,
+`current_gain` and `target_gain`,
+`rewind_frames`,
+`clone_gain_change`,
+`stage_next` and `has_staged`,
+`audible_spec`,
+`take_staged_crossing` returning `AudibleNext { song, spec }`,
+`return_to_previous`.
+No trait one type implements and no event system:
+the player decodes from its own `Source`,
+levels the chunk with `level_chunk`,
+hands it to `push_chunk`,
+and records the pushed frames in its own `PlaybackClock`.
+
+Moved in round 4:
+the ring's write end,
+the format,
+the carryover,
+the play gate,
+the staged next song and the late gain state are in the crate's `ring_producer.rs`;
+the plain records are in `ring_producer_records.rs`;
+the gain and clamp of a desktop chunk (`level_chunk`),
+the carryover push and the staged return moved with them;
+`AudioSpec` is in the crate's `audio_spec.rs` and desktop `decode.rs` re-exports it.
+What stayed in desktop is the player's part:
+the decoder (`source`),
+the clock and its boundary,
+the queue and the paths,
+the staged song's path (`staged_path`),
+the peak measurements and their generations,
+the output keeper and its notices,
+and `Update` messages.
+`pump_audio` decodes and asks the part to write;
+`begin_track_end`,
+`stage_next_track`,
+`cross_track_boundary`,
+`install_audible_after_staging`,
+`seek` and `tick_playback` keep their orchestration and call the part.
+The desktop lost-output and gain tests that only needed the crate's own state moved to the crate's tests where they fit without a player.
+
+Android,
+moved in round 5 **Written by Claude** at 2026-12-25T23:17:31-05:00
+(`package/music-player/android-app/rust/src/engine_worker*.rs`):
+- Shared now:
+  `WorkerState` holds `producer: RingProducer` in place of `prod`,
+  `pending` and `pending_pos` (`engine_worker_state.rs`);
+  `pump` uses `has_pending`,
+  `push_pending` and `push_chunk` (`engine_worker.rs`);
+  `handle_seek` clears the carryover with `clear_pending`,
+  a load's `close_old_output` forgets it with `clear_track`,
+  and a failed output start drops the write end with `drop_producer`;
+  `new_ring` calls `RingProducer::new_ring` with Android's capacity
+  and stores the returned `RingHome` (`engine_worker_new_ring.rs`).
+- The interface changed for both players:
+  `new_ring` takes a capacity in samples from its caller:
+  desktop passes one second of the format (`controller_lost_output.rs`),
+  Android passes one second with its own `8192` sample floor;
+  `push_chunk` writes a chunk as it is without a level or clamp,
+  and desktop calls `level_chunk` first (`controller_audio_playback.rs`).
+- Stayed Android's:
+  the late gain in the audio callback's `CallbackGain` and the shared atoms in `Control`,
+  so the worker sends raw chunks and what is heard changes in the callback;
+  `new_ring` closing the stream and counting callback asks for the lost output;
+  the `pump` bool remains `pushed_samples > 0` from one or both pushes;
+  and no song is staged there,
+  so `stage_next` and its ticket remain unused until the clock and boundary move over.
+- Android's five changed worker files shrank by 282 lines (90 added,
+  372 removed),
+  its tests included;
+  the audio callback file was not touched.
 
 ## Pieces in order
 

@@ -30,6 +30,9 @@ The full derivation and the behavioral differences against the original are reco
    and the tidy tree layout
   (`src/strip.ts`,
    a TypeScript port of the original's `model.rs`) guarantees the flow margins between them are never negative.
+- A directory pane builds its first 200 rows before the first render pass
+  and appends the remaining rows in later turns of 500,
+  so a folder with many entries does not hold the first picture for every row.
 
 ## Interaction model
 
@@ -63,7 +66,8 @@ and the main-process listing confinement from `dist/main`.
 ## Pure Wayland verification
 
 The boundary test builds a throwaway fixture directory tree,
-launches the app through `/usr/bin/env --unset=DISPLAY` inside the nested compositor,
+launches the app inside a headless nested compositor,
+with none of the desktop's variables,
 drives it purely with compositor keyboard input,
 and polls the state file the main process mirrors renderer
 state into (`MONOCHROMATIC_FILE_MANAGER_ELECTRON_STATE_PATH`),
@@ -73,6 +77,24 @@ The decisive assertions are `rootPinned: true` while `scrolledDown: true` (stick
 actually sticking) and `overlapCount: 0` (flow actually prevents overlap).
 A screenshot with the rail debug tint (`MONOCHROMATIC_FILE_MANAGER_ELECTRON_DEBUG_TINT`)
 is captured for visual comparison against the GTK original's `Y6L` lane overlays.
+
+## Speed
+
+The window is ready when it shows the root folder it was asked for and answers its first input,
+the pane strip showing the entered folder.
+`test.wayland` times its processor time against an empty Electron window in the same compositor,
+in turns,
+through `expectFirstUseWithinTimesOfAnEmptyWindow` of `@monochromatic-dev/electron-infra-core`.
+Processor time is the scheduler count of every live thread of every process in the app's process group,
+so the clock's waiting on a loaded runner does not stretch it.
+Five runs on unchanged code on Google Cloud c3-highcpu-4 (4 vCPUs,
+8 GiB) in asia-south2-a on 2026-12-26
+took 1.21,
+1.20,
+1.21,
+1.18 and 1.20 times the empty window,
+with rounds from 1.13 to 1.26 times and fastest turns from 435.7 to 462.5 ms against 368.5 to 380.8 ms.
+`test.wayland` fails when the app takes more than 1.815 times.
 
 ## Environment variables
 

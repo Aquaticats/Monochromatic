@@ -15,6 +15,7 @@ import android.provider.DocumentsContract
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -188,6 +189,16 @@ class FolderStartHeapTest {
 
     @Test
     fun aStartWithAKeptFolderOfAProviderWithOpaqueAddresses() {
+        startWithOpaqueHeldList(sealed = true, way = "provider")
+    }
+
+    @Test
+    fun aStartWithAClearKeptFolderOfAProviderWithOpaqueAddresses() {
+        startWithOpaqueHeldList(sealed = false, way = "provider clear")
+    }
+
+    /** Starts a provider folder from a held list, sealed or clear, and counts the heap at each step. */
+    private fun startWithOpaqueHeldList(sealed: Boolean, way: String) {
         val tree: Uri = DocumentsContract.buildTreeDocumentUri(OPAQUE_AUTHORITY, "root")
         val directory = File(application.noBackupFilesDir, "held-heap")
         val heldLists = MusicFolderHeldListFiles(directory, seal = { it }, unseal = { it })
@@ -198,10 +209,11 @@ class FolderStartHeapTest {
                 List(SONGS) { song ->
                     DocumentsContract.buildDocumentUriUsingTree(tree, "opaque-document-$song").toString() to pathOf(song)
                 },
+                sealed = sealed,
             ),
         )
         LibraryRoot.save(application, tree)
-        val states = States("provider", SONGS)
+        val states = States(way, SONGS)
         val known = MusicFolderKnownLevels(later = { action -> action() })
         known.changed = { uris -> MeasureInvalidation.report(uris) }
         var lookSampled = false
@@ -213,7 +225,11 @@ class FolderStartHeapTest {
         })
         val owner: MusicFolderOwner = heapTestOwner(application, native, known, states, heldLists)
         // The way of the player's first list: the owner's list, then the rows the player installs.
+        /** Start of reading the held list, in nanoseconds. */
+        val readStarted: Long = System.nanoTime()
         var pairs: List<Pair<String, String>>? = runBlocking { owner.listOf(tree.toString()).await() }
+        /** Time reading the held list took, in milliseconds. */
+        val readMs: Long = (System.nanoTime() - readStarted) / 1_000_000L
         states.between("the held list is read")
         var rows: List<Track>? = rowsOfFileList(pairs!!, owner.takeFileFacts(tree.toString()), tree.toString())
         var scanned: ListedScan = scanListing { onBatch -> rows!!.also { onBatch(it) } }
@@ -249,15 +265,15 @@ class FolderStartHeapTest {
         known.adopt(scanned.controller.listedRows()!!.packedRows()!!)
         // Compose keeps the screen's state before the last write, and with it the first list, until later writes.
         // The running app writes it all the time; here a few writes stand for that.
-        for (volume in listOf(0.5f, 0.25f, 0.5f)) {
-            scanned.controller.setVolume(volume)
+        for (mode in listOf(PlaybackMode.SHUFFLE_ALL, PlaybackMode.IN_ORDER, PlaybackMode.SHUFFLE_ALL)) {
+            scanned.controller.setPlaybackMode(mode)
             Snapshot.sendApplyNotifications()
         }
         states.settled("walked")
         native.answer(::lookedAnswer)
         val levelled: Long = states.settled("levels known")
         assertEquals(0.5f, known.trackOf(scanned.controller.listedRows()!![0].uri)?.gain)
-        println("provider: highest ${states.peak}, levelled $levelled")
+        println("$way: highest ${states.peak}, levelled $levelled, readMs=$readMs")
         assertTrue("a provider's folder rests in $levelled bytes a song", levelled <= PROVIDER_RESTING_CEILING)
         assertTrue("a start held ${states.peak} bytes a song at once", states.peak <= PROVIDER_PEAK_CEILING)
         scanned.search.close()
