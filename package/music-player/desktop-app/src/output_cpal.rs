@@ -992,7 +992,16 @@ impl Output {
             .output_devices()
             .ok()
             .map(|devices| return devices.filter_map(|device| return Some(device.id().ok()?.to_string())).collect());
-        let pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), present.as_deref());
+        let mut pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), present.as_deref());
+        // What:     after a Windows Audio service restart an endpoint can be missing for a moment,
+        //           while a physically pulled output stays missing; so look again before pausing.
+        // Why:      A service restart must not pause playback as if the headphones were pulled out.
+        #[cfg(target_os = "windows")]
+        if pulled && note == DEVICE_NOT_AVAILABLE {
+            std::thread::sleep(std::time::Duration::from_millis(1500));
+            let again = windows_output_names();
+            pulled = pulled_out(note, false, self.opened_on.as_deref(), again.as_deref());
+        }
         if pulled {
             self.playing.store(false, Ordering::Release);
         } else {

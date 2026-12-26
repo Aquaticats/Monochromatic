@@ -6,6 +6,7 @@ on:
       - test/music-player-desktop-app-headphones-and-a-usb-stick-in-a-windows-guest
     paths:
       - .github/workflows/temporary-headphones-usb-round2.yml
+      - package/music-player/desktop-app/**
 
 permissions:
   contents: read
