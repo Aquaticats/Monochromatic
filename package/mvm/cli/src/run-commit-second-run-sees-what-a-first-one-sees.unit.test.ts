@@ -32,6 +32,7 @@ import {
   runCommitScriptOf,
   runCommitSetupScriptOf,
 } from '../dist/final/node/index.mjs';
+import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import { gitFixture, } from './fixture.pushed-commit.ts';
 import { it, } from './fixture.test-limits.ts';
 
@@ -134,6 +135,13 @@ await describe({
         /**
          Folder that stands for the machine's checkout.
          */
+        /**
+         Stand-in `sync` under the fixture home.
+         */
+        const standIn = await installGuestSyncStandIn({ home: fixture.root, });
+        /**
+         Folder that stands for the machine's checkout.
+         */
         const repository = join(
           fixture.root,
           'machine',
@@ -177,6 +185,7 @@ await describe({
               env: {
                 ...fixtureGitEnvironment(),
                 HOME: fixture.root,
+                PATH: `${standIn.directory}:${process.env.PATH ?? ''}`,
               },
             },
           );

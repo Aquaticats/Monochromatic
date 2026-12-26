@@ -26,6 +26,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
+import { installGuestSyncStandIn, } from '../../fixture.guest-sync-stand-in.ts';
+
 import {
   COMMIT_PLACEHOLDER,
   GUEST_METRICS_VERSION,
@@ -165,6 +167,28 @@ function quotedShellWord(word: string,): string {
 }
 
 /**
+ Environment for a guest shell in one disposable home, with the stand-in
+ `sync` on PATH and ``HOME`` set.
+
+ @param home - disposable home
+
+ @param extra - further environment entries
+
+ @returns environment entries
+ */
+async function guestShellEnv(home: string, extra: Record<string, string> = {},): Promise<Record<string, string>> {
+  /**
+   Installed stand-in `sync`.
+   */
+  const standIn = await installGuestSyncStandIn({ home, });
+  return {
+    HOME: home,
+    PATH: `${standIn.directory}:${process.env.PATH ?? ''}`,
+    ...extra,
+  };
+}
+
+/**
  Seconds the inner guest script sleeps, the short command the outer span must
  cover.
  */
@@ -213,10 +237,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(home.path,),
                 timeout: 30_000,
               },
             );
@@ -253,12 +274,10 @@ await describe({
               ['-c', runOneShotGuestScript('printf out; printf err >&2; exit 9'),],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
+                env: await guestShellEnv(home.path, {
                   MVM_RUN_METRICS_CGROUP: empty.path,
                   MVM_RUN_METRICS_PROC: empty.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                },),
                 timeout: 30_000,
               },
             );
@@ -293,10 +312,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: folder.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(folder.path,),
                 timeout: 30_000,
               },
             );
@@ -320,11 +336,9 @@ await describe({
                 ['-c', runOneShotGuestScript(command,),],
                 {
                   encoding: 'utf8',
-                  env: {
-                    HOME: home.path,
+                  env: await guestShellEnv(home.path, {
                     MVM_RUN_METRICS_SAMPLE_SECONDS: '1',
-                    PATH: process.env.PATH ?? '',
-                  },
+                  },),
                   timeout: 30_000,
                 },
               );
@@ -352,10 +366,7 @@ await describe({
               ['-c', runOneShotGuestScript('printf out; kill -KILL $$'),],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(home.path,),
                 timeout: 30_000,
               },
             );
@@ -402,10 +413,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: folder.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(folder.path,),
                 timeout: 30_000,
               },
             );
@@ -477,10 +485,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(home.path,),
                 timeout: 30_000,
               },
             );
@@ -562,10 +567,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(home.path,),
                 timeout: 30_000,
               },
             );
@@ -651,12 +653,10 @@ await describe({
               ['-c', commandScript,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
+                env: await guestShellEnv(home.path, {
                   [RUN_METRICS_CHECKOUT_ENV]: checkoutPath,
                   [RUN_METRICS_MARK_ENV]: markPath,
-                  PATH: process.env.PATH ?? '',
-                },
+                },),
                 timeout: 30_000,
               },
             );
@@ -671,12 +671,10 @@ await describe({
               ['-c', runOneShotGuestScript(commandLine,),],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
+                env: await guestShellEnv(home.path, {
                   [RUN_METRICS_CHECKOUT_ENV]: checkoutPath,
                   [RUN_METRICS_MARK_ENV]: markPath,
-                  PATH: process.env.PATH ?? '',
-                },
+                },),
                 timeout: 30_000,
               },
             );
@@ -729,10 +727,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: folder.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(folder.path,),
                 timeout: 30_000,
               },
             );
@@ -756,22 +751,12 @@ await describe({
           fn: async () => {
             await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-commit-sync-',),);
             /**
-             Folder the guest script's own PATH puts first, whose `sync` stands in for a slow one.
+             Stand-in `sync` that stands in for a slow one.
              */
-            const bin = join(
-              home.path,
-              '.local',
-              'bin',
-            );
-            await mkdir(
-              bin,
-              { recursive: true, },
-            );
-            await writeFile(
-              join(bin, 'sync',),
-              '#!/bin/sh\nsleep 1\n',
-              { mode: 0o755, },
-            );
+            const standIn = await installGuestSyncStandIn({
+              home: home.path,
+              sleepSeconds: 1,
+            },);
             /**
              Metrics file path inside the test's disposable folder.
              */
@@ -818,10 +803,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(home.path,),
                 timeout: 30_000,
               },
             );
@@ -844,6 +826,7 @@ await describe({
               machineCreateSeconds: 0,
               reading,
             },);
+            expect(await readFile(standIn.callsFile, 'utf8',),).toContain('called',);
             expect(reading.commandEndUptimeSeconds,).toBeDefined();
             expect(usage.commandSeconds,).toBeLessThan(0.5,);
             expect(usage.afterCommandSeconds,).toBeGreaterThanOrEqual(0.9,);

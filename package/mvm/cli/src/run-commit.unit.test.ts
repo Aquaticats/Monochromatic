@@ -99,6 +99,7 @@ import {
   fixtureCloudRunPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
 import { probeWithOnlyTheDiskBusy, } from './backend/fixture.probe-with-only-the-disk-busy.ts';
+import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import {
   it,
   UNDECIDING_QUOTA_WAIT_SECONDS,
@@ -1365,6 +1366,10 @@ await describe({
              */
             const fixture = await gitFixture({ sandbox, },);
             /**
+             Stand-in `sync` under the sandbox home.
+             */
+            const standIn = await installGuestSyncStandIn({ home: sandbox.home, });
+            /**
              Status the last step of the line ends with.
              */
             const lastStatus = 3;
@@ -1385,7 +1390,10 @@ await describe({
               ['-c', script,],
               {
                 encoding: 'utf8',
-                env: gitEnvOf(sandbox,),
+                env: {
+                  ...gitEnvOf(sandbox,),
+                  PATH: `${standIn.directory}:${process.env.PATH ?? ''}`,
+                },
               },
             );
             expect(ran.stdout,).toBe('went on with \n',);
