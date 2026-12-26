@@ -125,6 +125,7 @@ export {
   type JobStep,
 } from './ci-push-checks-job-steps.ts';
 export {
+  changedFoldersOfJsonListTexts,
   changedFoldersOfListTexts,
   isPackageListDataPath,
   PACKAGE_LIST_DATA_PATHS,

@@ -12,6 +12,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  changedFoldersOfJsonListTexts,
   changedFoldersOfListTexts,
   parsePackageListText,
   PACKAGE_LIST_DATA_PATHS,
@@ -285,6 +286,23 @@ await describe({
               before: TWO_ENTRIES,
               after: reversed,
             },),).toStrictEqual({ present: true, value: [], },);
+          },
+        },),
+        it({
+          name: 'reads a JSON record keyed by package folder, and nothing for one that is no JSON object',
+          fn: async () => {
+            expect(changedFoldersOfJsonListTexts({
+              before: '{"package/a/core": 1,"package/b/core": 2}',
+              after: '{"package/a/core": 3,"package/b/core": 2}',
+            },),).toStrictEqual({ present: true, value: ['package/a/core',], },);
+            expect(changedFoldersOfJsonListTexts({
+              before: '{"package/a/core": 1}',
+              after: 'not json',
+            },),).toStrictEqual({ present: false, },);
+            expect(changedFoldersOfJsonListTexts({
+              before: '{"package/a/core": 1}',
+              after: '{"other": 1}',
+            },),).toStrictEqual({ present: false, },);
           },
         },),
         it({

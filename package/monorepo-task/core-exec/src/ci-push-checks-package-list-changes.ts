@@ -36,6 +36,8 @@ export const PACKAGE_LIST_DATA_PATHS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-exemptions.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-times.data.json',
+  'package/monorepo-task/core-exec/src/ci-push-checks-browser-tests-times.data.json',
 ];
 
 /**
@@ -280,6 +282,116 @@ export function changedFoldersOfListTexts({
   return present([...folders,],);
 }
 
+/**
+ Whether one value is a JSON object.
+
+ @param value - the parsed value
+
+ @returns whether it is a non-null object that is not an array
+
+ @example
+ ```ts
+ isJsonObject({}); // true
+ ```
+ */
+function isJsonObject(value: unknown,): value is Readonly<Record<string, unknown>> {
+  if (typeof value !== 'object') return false;
+  if (value === null) return false;
+  return !Array.isArray(value,);
+}
+
+/**
+ One JSON text parsed as an object, or nothing for text that is no JSON object.
+
+ @param text - the JSON text
+
+ @returns the object, or nothing
+
+ @example
+ ```ts
+ jsonObjectOf('{}'); // { present: true, value: {} }
+ ```
+ */
+function jsonObjectOf(text: string,): Absence<Readonly<Record<string, unknown>>> {
+  try {
+    /**
+     The parsed value.
+     */
+    const parsed: unknown = JSON.parse(text,);
+    if (!isJsonObject(parsed,)) return NOTHING_FOUND;
+    return present(parsed,);
+  }
+  catch (error) {
+    // JSON the reader cannot parse is a file the entries cannot explain, which keeps it a shared input.
+    void String(error,);
+    return NOTHING_FOUND;
+  }
+}
+
+/**
+ The package folders two versions of a JSON record keyed by package folder choose.
+
+ @param before - the record at the start of the range
+
+ @param after - the record at the commit under test
+
+ @returns the folders named by keys that changed, or nothing when a record cannot be read or a changed key names no
+   package folder
+
+ @example
+ ```ts
+ changedFoldersOfJsonListTexts({ before: '{"package/a/core": 1}', after: '{"package/a/core": 2}' });
+ ```
+ */
+export function changedFoldersOfJsonListTexts({
+  before,
+  after,
+}: {
+  readonly before: string;
+  readonly after: string;
+},): Absence<readonly string[]> {
+  /**
+   The record at the start of the range.
+   */
+  const earlier = jsonObjectOf(before,);
+  /**
+   The record at the commit under test.
+   */
+  const later = jsonObjectOf(after,);
+  if (!earlier.present) return NOTHING_FOUND;
+  if (!later.present) return NOTHING_FOUND;
+  /**
+   Every key either version holds.
+   */
+  const keys = new Set([
+    ...Object.keys(earlier.value,),
+    ...Object.keys(later.value,),
+  ],);
+  /**
+   The folders whose entry changed.
+   */
+  const folders = new Set<string>();
+  for (const key of keys) {
+    /**
+     The entry's text at each end.
+     */
+    const oldText = JSON.stringify(earlier.value[key],);
+    /**
+     The entry's text under test.
+     */
+    const newText = JSON.stringify(later.value[key],);
+    if (oldText === newText) continue;
+    /**
+     The folders this key names.
+     */
+    const named = foldersOfIdentity(key,);
+    if (named === 'all') return NOTHING_FOUND;
+    if (named.length === 0) return NOTHING_FOUND;
+    for (const folder of named) folders.add(folder,);
+  }
+  return present([...folders,],);
+}
+
 //endregion Reading one list's names
 
 //region Reading one range's list changes
@@ -360,10 +472,15 @@ export async function packageListChangesOfRange({
     /**
      The folders the entries that changed name.
      */
-    const folders = changedFoldersOfListTexts({
-      before: reading.before,
-      after: reading.after,
-    },);
+    const folders = reading.path.endsWith('.json',)
+      ? changedFoldersOfJsonListTexts({
+        before: reading.before,
+        after: reading.after,
+      },)
+      : changedFoldersOfListTexts({
+        before: reading.before,
+        after: reading.after,
+      },);
     if (!folders.present) continue;
     readPaths.add(reading.path,);
     for (const folder of folders.value) listed.add(folder,);

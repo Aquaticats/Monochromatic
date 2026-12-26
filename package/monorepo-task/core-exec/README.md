@@ -5480,9 +5480,13 @@ and leaves such a file a shared input.
 The list modules read this way are the runner needs,
 the exemptions and needs of the package,
 container and fuzz checks,
-and the test tasks no job runs;
+the test tasks no job runs,
+and the measured time JSON records of the package and browser tests checks;
+their TypeScript wrappers remain shared inputs while their JSON records are read by entries,
 the shared path lists stay shared inputs,
-because their entries name paths rather than packages.
+because their entries name paths rather than packages,
+and a measured time changes shard sizes rather than a package's result,
+so a wrapper or a list whose entries name paths keeps every package selected.
 
 The check catalogue,
 `src/ci-push-checks-catalogue.data.ts`,
