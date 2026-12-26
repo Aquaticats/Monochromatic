@@ -510,7 +510,7 @@ jobs:
       - name: record rust-lint ci-push-checks-rust-lint-v1 ${{ steps.plan.outputs.check-rust-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-lint-carry != '' }}
         run: echo rust-lint carried forward its last pass at this commit
-      - name: record rust-tests ci-push-checks-rust-tests-v2 ${{ steps.plan.outputs.check-rust-tests-carry }}
+      - name: record rust-tests ci-push-checks-rust-tests-v3 ${{ steps.plan.outputs.check-rust-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-tests-carry != '' }}
         run: echo rust-tests carried forward its last pass at this commit
       - name: record container-tests ci-push-checks-container-tests-v1 ${{ steps.plan.outputs.check-container-tests-carry }}
@@ -1191,7 +1191,7 @@ jobs:
           key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
 # As with the package tests check, the record step runs whenever the test step wrote its state, red crates included, and
 # the plan reads the record only when every shard's part is present.
-      - name: record rust-tests ci-push-checks-rust-tests-v2 ${{ steps.rust-tests.outputs.record-state }}
+      - name: record rust-tests ci-push-checks-rust-tests-v3 ${{ steps.rust-tests.outputs.record-state }}
         if: ${{ !cancelled() && (needs.plan.outputs.check-rust-tests-record != 'never' || github.event_name == 'workflow_dispatch') && needs.plan.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outputs.record-state != '' }}
         run: echo The Rust tests check recorded its state at this commit
 # What a person needs to see why a window test failed: the task's output, the program's and the compositor's logs and a

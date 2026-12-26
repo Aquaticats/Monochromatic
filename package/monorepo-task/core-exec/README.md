@@ -5726,13 +5726,15 @@ and the id in the step's name is what tells their records apart:
   `package-tests`.
   `v2` is the bump the type check took:
   a `v1` record was written by a check that ran unit tests alone.
-- `ci-push-checks-rust-tests-v2`:
+- `ci-push-checks-rust-tests-v3`:
   `rust-tests`,
   the crates the plan selected,
   and the state token the record step carries.
   `v2` is the bump that moved the scanner's,
   the linter's and the Git wrapper's sidecar tests into this check:
   a `v1` record was written while the check left those crates to the two jobs that ran them.
+  `v3` is the bump that moved the `package/fy/cli-rust` tests into this check:
+  a `v2` record was written while the removed `rust-cli-fy` check ran them.
 - `ci-push-checks-closure-rust-v2`:
   `closure-rust`,
   the Rust packages the plan selected,

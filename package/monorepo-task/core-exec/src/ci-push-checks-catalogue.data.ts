@@ -627,7 +627,7 @@ const RUST_TEST_CHECKS: readonly PushCheck[] = [
     tier: 'heavy',
     platform: 'linux',
     job: 'rust-tests',
-    marker: `${MARKER_MASTHEAD}-rust-tests-v2`,
+    marker: `${MARKER_MASTHEAD}-rust-tests-v3`,
     reads: [
       'package/',
       '.cargo/config.toml',
