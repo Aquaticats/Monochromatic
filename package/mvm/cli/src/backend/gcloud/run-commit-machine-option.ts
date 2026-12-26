@@ -30,8 +30,8 @@ import type {
 } from './run-commit-machine-option-types.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
-  gcloudQuotaAcceptedLine,
   type GcloudQuotaWaitState,
+  sayGcloudRunCommitQuotaAccepted,
 } from './quota-wait.ts';
 import {
   recordGcloudRunCommitFamilyQuotaRefusal,
@@ -238,15 +238,7 @@ export async function tryGcloudRunCommitOption({
           message: `Google Cloud answered the create of ${setup.fullName} unreadably: ${read.problem}`,
         },);
       }
-      if (quotaWait.told) {
-        rl.info(gcloudQuotaAcceptedLine({
-          fullName: setup.fullName,
-          model: option.model,
-          ...((quotaWait.tries === undefined) ? {} : { tries: quotaWait.tries, }),
-          zone: option.attempt
-            .zone,
-        },),);
-      }
+      sayGcloudRunCommitQuotaAccepted({ option, quotaWait, rl, setup, },);
       return {
         kind: 'made',
         line,

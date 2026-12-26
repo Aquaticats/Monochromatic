@@ -297,11 +297,7 @@ export async function beamCreate({
           rl,
         },);
         if (quotaWait.told) {
-          rl.info(accountQuotaAcceptedLine({
-            fullName,
-            ...((quotaWait.tries === undefined) ? {} : { tries: quotaWait.tries, }),
-            tier,
-          },),);
+          rl.info(accountQuotaAcceptedLine({ fullName, tier, },),);
         }
         state.madeTier = tier;
         break;

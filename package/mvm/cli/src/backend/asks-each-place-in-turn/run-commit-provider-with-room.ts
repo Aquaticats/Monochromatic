@@ -25,7 +25,7 @@ import {
   type QuotaWaitReportState,
 } from '../quota-wait-report.ts';
 import type { VmInfo, } from '../../list.ts';
-import type { ProviderName, } from '../provider-records.ts';
+import { isProviderName, type ProviderName, } from '../provider-records.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import type { RunCommitLockHolder, } from '../run-commit/run-commit-locks.ts';
 import { askOffers, } from './run-commit-offer-pass.ts';
@@ -127,33 +127,56 @@ export async function attemptWithRoom({
    Reads the processors mvm's running machines hold across the cloud providers
    this wait asks.
 
+   @param callerPrefix - caller's machine-name prefix
+
    @returns what is known, or why it could not be read
 
    @example
    ```ts
-   await readHolders();
+   await readHolders('dev-');
    ```
    */
   async function readHolders(callerPrefix: string,): Promise<QuotaWaitHolders> {
     /**
      Cloud providers this wait asks.
      */
-    const providers: ProviderName[] = [...new Set(state.offers
+    /**
+     Provider names of the cloud offers, narrowed to a provider this build knows.
+     */
+    const providerNames: ProviderName[] = state.offers
       .map(function providerOf(attempt,) {
-        return attempt.provider as ProviderName;
+        return attempt.provider;
       },)
+      .filter(isProviderName,)
       .filter(function inACloud(provider,) {
         return !WORKSTATION_PROVIDERS.has(provider,);
-      },),),];
+      },);
+    const providers: ProviderName[] = [...new Set(providerNames,),];
+    /**
+     One holder part per provider, known or unknown.
+     */
     const parts: QuotaWaitHolders['parts'][number][] = [];
     for (const provider of providers) {
+      /**
+       Processors running machines of this provider hold.
+       */
       let mvmVcpus = 0;
+      /**
+       Processors running machines under the caller's prefix hold.
+       */
       let callerVcpus = 0;
-      let rows: readonly VmInfo[];
+      /**
+       Rows the provider's listing holds now, when it answered.
+       */
+      let rows: readonly VmInfo[] = [];
+      /**
+       Why this provider's count is not known, or empty text.
+       */
       let unknown = '';
       try {
         // oxlint-disable-next-line no-await-in-loop -- one provider's listing at a time
-        rows = await ctx.providers[provider].list();
+        rows = await ctx.providers[provider]
+          .list();
       }
       catch (error: unknown) {
         parts.push({
@@ -164,14 +187,16 @@ export async function attemptWithRoom({
         continue;
       }
       for (const row of rows) {
-        if (row.state.toLowerCase() !== 'running')
+        if (row.state
+          .toLowerCase() !== 'running')
           continue;
         if (row.vcpus === undefined) {
           unknown = `the processor count of ${row.name} is not known because the ${provider} listing names none`;
           break;
         }
         mvmVcpus += row.vcpus;
-        if (row.name.startsWith(callerPrefix,) || row.name.startsWith(`mvm-${callerPrefix}`,))
+        if (row.name.startsWith(callerPrefix,)
+          || row.name.startsWith(`mvm-${callerPrefix}`,))
           callerVcpus += row.vcpus;
       }
       parts.push((unknown === '')
@@ -313,15 +338,20 @@ export async function attemptWithRoom({
     if (!askingAgain) {
       state.waitingSince = Date.now();
       state.report.startedAt = state.waitingSince;
-      if (quotaWaitSeconds !== undefined)
-        state.report.deadlineAt = state.waitingSince + (quotaWaitSeconds * MILLISECONDS_PER_SECOND);
+      if (quotaWaitSeconds !== undefined) {
+        state.report.deadlineAt = state.waitingSince
+          + (quotaWaitSeconds * MILLISECONDS_PER_SECOND);
+      }
       state.report.told = true;
     }
-    state.report.tries = (state.report.tries ?? 0) + 1;
+    state.report.tries = (state.report.tries ?? 0)
+      + 1;
     /**
      Processors the first offer's create asks for, when it named any.
      */
-    const offeredVcpus = state.offers[0]?.create.vcpus;
+    const offeredVcpus = state.offers[0]
+      ?.create
+      .vcpus;
     // oxlint-disable-next-line no-await-in-loop -- one report line after the pass that found no room
     await reportQuotaWait({
       acceptedClause: 'one cloud offer has room',
@@ -331,7 +361,8 @@ export async function attemptWithRoom({
         chosenBackend: 'auto',
         lead: `for ${fullName}: ${full.join(' and ',)} refused for a full quota`,
         quota: `the quotas of ${full.join(' and ',)} are full; each refusal says which quota and where`,
-        reason: pass.refusals.join('; ',),
+        reason: pass.refusals
+          .join('; ',),
         ...((offeredVcpus === undefined) ? {} : { requestVcpus: offeredVcpus, }),
         shortLead: `for ${fullName} on ${full.join(' and ',)}`,
       },

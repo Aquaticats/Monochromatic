@@ -10,7 +10,25 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import type { ReadonlyDeep, } from 'type-fest';
+
 //region Constants
+
+/**
+ Seconds in one minute, for the report interval and elapsed text.
+ */
+const SECONDS_PER_MINUTE = 60;
+
+/**
+ Milliseconds in one second, for the report interval and elapsed text.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ Minutes between two progress lines when nothing changed.
+ */
+const REPORT_INTERVAL_MINUTES = 3;
 
 /**
  Interval between two progress lines of one wait, in milliseconds.
@@ -21,7 +39,9 @@
  is measured from the last line printed, and a change of reason or place
  prints at once.
  */
-export const QUOTA_WAIT_REPORT_INTERVAL_MS: number = 3 * 60 * 1000;
+export const QUOTA_WAIT_REPORT_INTERVAL_MS: number = REPORT_INTERVAL_MINUTES
+  * SECONDS_PER_MINUTE
+  * MILLISECONDS_PER_SECOND;
 
 //endregion Constants
 
@@ -45,20 +65,28 @@ export type QuotaWaitReportState = {
 };
 
 /**
+ One provider's known processor holding.
+ */
+export type QuotaWaitHolderKnown = {
+  readonly known: true;
+  readonly provider: string;
+  readonly mvmVcpus: number;
+  readonly callerVcpus: number;
+};
+
+/**
+ One provider's unknown processor holding.
+ */
+export type QuotaWaitHolderUnknown = {
+  readonly known: false;
+  readonly provider: string;
+  readonly why: string;
+};
+
+/**
  One provider's known or unknown processor holding.
  */
-export type QuotaWaitHolderPart =
-  | {
-    readonly known: true;
-    readonly provider: string;
-    readonly mvmVcpus: number;
-    readonly callerVcpus: number;
-  }
-  | {
-    readonly known: false;
-    readonly provider: string;
-    readonly why: string;
-  };
+export type QuotaWaitHolderPart = QuotaWaitHolderKnown | QuotaWaitHolderUnknown;
 
 /**
  What is known about the processors mvm's own machines hold now, provider by
@@ -91,11 +119,24 @@ export type ReadQuotaWaitHolders = () => Promise<QuotaWaitHolders>;
  ```
  */
 export function quotaWaitElapsedText(milliseconds: number,): string {
-  const seconds = Math.max(0, Math.floor(milliseconds / 1_000,),);
-  if (seconds < 60)
+  /**
+   Whole seconds before the clock's zero is applied.
+   */
+  const flooredSeconds = Math.floor(milliseconds / MILLISECONDS_PER_SECOND,);
+  /**
+   Whole seconds waited, never negative.
+   */
+  const seconds = (flooredSeconds < 0) ? 0 : flooredSeconds;
+  if (seconds < SECONDS_PER_MINUTE)
     return `${String(seconds,)} s`;
-  const minutes = Math.floor(seconds / 60,);
-  const rest = seconds % 60;
+  /**
+   Whole minutes waited.
+   */
+  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE,);
+  /**
+   Seconds past those minutes.
+   */
+  const rest = seconds % SECONDS_PER_MINUTE;
   return `${String(minutes,)} min ${String(rest,)} s`;
 }
 
@@ -119,9 +160,12 @@ export function quotaWaitWayOut({
   chosenBackend,
   requestVcpus,
 }: {
-  readonly chosenBackend?: string | undefined;
-  readonly requestVcpus?: number | undefined;
+  readonly chosenBackend?: string;
+  readonly requestVcpus?: number;
 },): string {
+  /**
+   Commands a person can type, in order.
+   */
   const ways: string[] = [];
   if (chosenBackend !== 'auto')
     ways.push('use --backend auto to ask every place',);
@@ -163,8 +207,8 @@ export type QuotaWaitDescription = {
   readonly shortLead: string;
   readonly quota: string;
   readonly reason: string;
-  readonly chosenBackend?: string | undefined;
-  readonly requestVcpus?: number | undefined;
+  readonly chosenBackend?: string;
+  readonly requestVcpus?: number;
 };
 
 /**
@@ -188,13 +232,13 @@ export function quotaWaitReportKey(description: QuotaWaitDescription,): string {
  changed since the last line, or one at least the report interval after the
  last line.
 
- @param state - what this wait has done so far
+ @param intervalMs - longest silence between two lines
 
  @param key - key of the current place, quota and refusal words
 
  @param now - current clock reading in milliseconds
 
- @param intervalMs - longest silence between two lines
+ @param state - what this wait has done so far
 
  @returns whether a line is printed now
 
@@ -212,9 +256,9 @@ export function quotaWaitReportDue({
   readonly intervalMs?: number;
   readonly key: string;
   readonly now: number;
-  readonly state: QuotaWaitReportState;
+  readonly state: ReadonlyDeep<QuotaWaitReportState>;
 },): boolean {
-  if ((state.told !== true) || (state.lastReportedAt === undefined))
+  if ((!state.told) || (state.lastReportedAt === undefined))
     return true;
   if (state.lastKey !== key)
     return true;
@@ -234,11 +278,15 @@ export function quotaWaitReportDue({
  ```
  */
 export function quotaWaitHoldersText(holders: QuotaWaitHolders,): string {
-  const parts = holders.parts.map(function partText(part,) {
-    return part.known
-      ? `${part.provider} holds ${String(part.mvmVcpus,)} vCPUs (${String(part.callerVcpus,)} under caller's prefix "${holders.callerPrefix}")`
-      : `${part.provider} is not known: ${part.why}`;
-  },);
+  /**
+   One clause per provider, in the order the reading gave them.
+   */
+  const parts = holders.parts
+    .map(function partText(part,) {
+      return part.known
+        ? `${part.provider} holds ${String(part.mvmVcpus,)} vCPUs (${String(part.callerVcpus,)} under caller's prefix "${holders.callerPrefix}")`
+        : `${part.provider} is not known: ${part.why}`;
+    },);
   return (parts.length === 0) ? 'no processor count was read' : parts.join('; ',);
 }
 
@@ -281,19 +329,42 @@ export function quotaWaitFirstLine({
   readonly description: QuotaWaitDescription;
   readonly holders: QuotaWaitHolders;
   readonly now: number;
-  readonly state: QuotaWaitReportState;
+  readonly state: ReadonlyDeep<QuotaWaitReportState>;
 },): string {
+  /**
+   How long this wait has lasted.
+   */
   const elapsed = quotaWaitElapsedText(now - (state.startedAt ?? now),);
+  /**
+   Whole number of tries this wait made.
+   */
   const tries = state.tries ?? 1;
+  /**
+   Clause naming the processors this create asks for, or empty text.
+   */
   const asks = ((description.requestVcpus ?? 0) > 0)
     ? ` this create asks for ${String(description.requestVcpus,)} vCPUs;`
     : '';
+  /**
+   Backend the caller named, from this call or the description.
+   */
+  const backend = chosenBackend ?? description.chosenBackend;
+  /**
+   Processors the create asks for, when the description names them.
+   */
+  const vcpus = description.requestVcpus;
+  /**
+   The ways out a person can type.
+   */
+  const waysOut = quotaWaitWayOut({
+    ...((backend === undefined) ? {} : { chosenBackend: backend, }),
+    ...((vcpus === undefined) ? {} : { requestVcpus: vcpus, }),
+  },);
   return `waiting for room ${description.lead}: ${description.quota} (${description.reason});${asks} ${String(tries,)} ${
     (tries === 1) ? 'try' : 'tries'
-  } in ${elapsed}; processors held now: ${quotaWaitHoldersText(holders,)}; ways out: ${quotaWaitWayOut({
-    chosenBackend: chosenBackend ?? description.chosenBackend,
-    requestVcpus: description.requestVcpus,
-  },)}; retrying until ${acceptedClause ?? 'the provider accepts it'} or ${quotaWaitEndingText(deadlineSeconds)}`;
+  } in ${elapsed}; processors held now: ${quotaWaitHoldersText(holders,)}; ways out: ${waysOut}; retrying until ${
+    acceptedClause ?? 'the provider accepts it'
+  } or ${quotaWaitEndingText(deadlineSeconds)}`;
 }
 
 /**
@@ -323,13 +394,25 @@ export function quotaWaitRepeatedLine({
   readonly description: QuotaWaitDescription;
   readonly holders: QuotaWaitHolders;
   readonly now: number;
-  readonly state: QuotaWaitReportState;
+  readonly state: ReadonlyDeep<QuotaWaitReportState>;
 },): string {
+  /**
+   How long this wait has lasted.
+   */
   const elapsed = quotaWaitElapsedText(now - (state.startedAt ?? now),);
+  /**
+   Whole number of tries this wait made.
+   */
   const tries = state.tries ?? 1;
+  /**
+   Clause naming the refusal words when they changed, or empty text.
+   */
   const changedReason = (state.lastReason !== undefined) && (state.lastReason !== description.reason)
     ? `; refusal now: (${description.reason})`
     : '';
+  /**
+   Clause naming the quota when it changed, or empty text.
+   */
   const changedQuota = (state.lastQuota !== undefined) && (state.lastQuota !== description.quota)
     ? `; quota now: ${description.quota}`
     : '';
@@ -373,7 +456,7 @@ export async function readQuotaWaitHoldersSafely({
       parts: [{
         known: false,
         provider: 'the provider',
-        why: Error.isError(error,) ? error.message : String(error,),
+        why: caughtValueText(error,),
       },],
     };
   }
@@ -437,6 +520,9 @@ export async function reportQuotaWait({
   readonly rl: { readonly info: (message: string,) => void; };
   readonly state: QuotaWaitReportState;
 },): Promise<boolean> {
+  /**
+   Key of this place, quota and refusal words.
+   */
   const key = quotaWaitReportKey(description,);
   if ((!forced) && (!quotaWaitReportDue({
     intervalMs,
@@ -445,10 +531,16 @@ export async function reportQuotaWait({
     state,
   },)))
     return false;
+  /**
+   What processors mvm's machines hold now, or why that is not known.
+   */
   const holders = await readQuotaWaitHoldersSafely({
     callerPrefix,
     read: readHolders,
   },);
+  /**
+   Whether this is the first line of the wait.
+   */
   const first = state.lastReportedAt === undefined;
   rl.info(first
     ? quotaWaitFirstLine({

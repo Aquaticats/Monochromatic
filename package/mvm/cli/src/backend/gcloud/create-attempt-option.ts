@@ -47,9 +47,9 @@ import {
 } from './failure.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
-  gcloudQuotaAcceptedLine,
   handleGcloudQuotaRefusal,
   type GcloudQuotaWaitState,
+  sayGcloudQuotaAccepted,
 } from './quota-wait.ts';
 import { newWriteRequestId, } from './gcloud-https-write-requests.ts';
 import {
@@ -240,14 +240,13 @@ export async function tryGcloudCreateOption({
           },),
         },);
       }
-      if (quotaWait.told) {
-        rl.info(gcloudQuotaAcceptedLine({
-          fullName,
-          model,
-          ...((quotaWait.tries === undefined) ? {} : { tries: quotaWait.tries, }),
-          zone: attempt.zone,
-        },),);
-      }
+      sayGcloudQuotaAccepted({
+        fullName,
+        model,
+        quotaWait,
+        rl,
+        zone: attempt.zone,
+      },);
       return {
         kind: 'made',
         line,

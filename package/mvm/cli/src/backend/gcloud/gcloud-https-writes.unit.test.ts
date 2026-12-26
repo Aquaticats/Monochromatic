@@ -658,8 +658,8 @@ await describe({
          Lines the logger printed.
          */
         const printed: string[] = [];
-        ctx.sinon.stub(console, 'log',).callsFake(function capture(...words: unknown[]): void {
-          printed.push(words.map(String,).join(' ',),);
+        ctx.sinon.stub(console, 'log',).callsFake(function capture(word: unknown,): void {
+          printed.push(String(word,),);
         },);
         await withGcloudHttpsEnvironment({
           apiUrl: server.apiUrl,

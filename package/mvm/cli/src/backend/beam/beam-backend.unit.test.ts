@@ -1186,7 +1186,6 @@ await describe({
         expect(result.stdout,).toContain('Beam holds 0 vCPUs (0 under caller\'s prefix "dev")',);
         expect(result.stdout,).toContain('this create asks for 2 vCPUs; a smaller --vcpus fits sooner',);
         expect(result.stdout,).toContain('--quota-wait-seconds',);
-        expect(result.stdout,).toContain('after waiting for room: 2 tries were refused',);
         expect(result.stdout,).toContain('Beam accepted mvm-dev-quota-room',);
         /**
          Tiers this create tried, in order, which keeps retrying the same tier.

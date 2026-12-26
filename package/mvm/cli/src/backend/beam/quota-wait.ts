@@ -6,6 +6,8 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import {
   reportQuotaWait,
@@ -131,11 +133,21 @@ export async function beamQuotaWaitHolders(name: string,): Promise<QuotaWaitHold
     const running = machines.filter(function isRunning(machine,) {
       return machine.status === 'running';
     },);
+    /**
+     Processors all running mvm machines hold on Beam.
+     */
     let mvmVcpus = 0;
+    /**
+     Processors running mvm machines under the caller's prefix hold.
+     */
     let callerVcpus = 0;
     for (const machine of running) {
       mvmVcpus += machine.vcpus;
-      if (machine.fullName.slice(VM_PREFIX.length,).startsWith(callerPrefix,))
+      /**
+       Machine name without mvm's prefix.
+       */
+      const unprefixed = machine.fullName.slice(VM_PREFIX.length,);
+      if (unprefixed.startsWith(callerPrefix,))
         callerVcpus += machine.vcpus;
     }
     return {
@@ -154,7 +166,7 @@ export async function beamQuotaWaitHolders(name: string,): Promise<QuotaWaitHold
       parts: [{
         known: false,
         provider: 'Beam',
-        why: Error.isError(error,) ? error.message : String(error,),
+        why: caughtValueText(error,),
       },],
     };
   }
@@ -187,6 +199,9 @@ export function accountQuotaAcceptedLine({
   readonly tier: string;
   readonly tries?: number;
 },): string {
+  /**
+   Clause naming the refused tries, or empty text when none was counted.
+   */
   const counted = (tries === undefined) ? '' : `: ${String(tries,)} ${(tries === 1) ? 'try was' : 'tries were'} refused`;
   return `Beam accepted ${fullName} after waiting for room${counted}; it is made on the ${tier} tier now`;
 }

@@ -16,10 +16,8 @@
  @module
  */
 
-import { VM_PREFIX, } from '../../config.ts';
 import {
   reportQuotaWait,
-  type QuotaWaitHolders,
   type QuotaWaitReportState,
 } from '../quota-wait-report.ts';
 import {
@@ -28,18 +26,25 @@ import {
 } from './create-cleanup.ts';
 import {
   GcloudCreateFailureError,
-  gcloudFailureText,
-  regionNamedInQuotaRefusal,
 } from './failure.ts';
-import { gcloudMachineTypes, } from './kept-machine-types.ts';
-import { listGcloudMachines, } from './machine-presence.ts';
-import { quotaRefOf, } from './quota-read.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { buildQuotaRefusalMessage, } from './quota-refusal.ts';
 import type {
   GcloudAnswer,
   GcloudProject,
 } from './runner.ts';
+import {
+  gcloudQuotaWaitDescription,
+  gcloudQuotaWaitHolders,
+} from './quota-wait-words.ts';
+
+export {
+  gcloudQuotaAcceptedLine,
+  gcloudQuotaWaitDescription,
+  gcloudQuotaWaitHolders,
+  sayGcloudQuotaAccepted,
+  sayGcloudRunCommitQuotaAccepted,
+} from './quota-wait-words.ts';
 
 //region Constants
 
@@ -97,250 +102,6 @@ export const GCLOUD_MILLISECONDS_PER_SECOND = 1_000;
  one waiting line.
  */
 export type GcloudQuotaWaitState = QuotaWaitReportState;
-
-/**
- Reads the processors Google Cloud's running mvm machines hold now, and how
- many of them carry the caller's prefix.
-
- @param name - requested machine name without mvm's prefix
-
- @param project - project the machines stand in
-
- @param zones - ordered selected zones to list
-
- @returns what is known, or why the listing or a machine's size could not be read
-
- @example
- ```ts
- await gcloudQuotaWaitHolders({ name: 'dev', project, zones });
- ```
- */
-export async function gcloudQuotaWaitHolders({
-  name,
-  project,
-  zones,
-}: {
-  readonly name: string;
-  readonly project: GcloudProject;
-  readonly zones: readonly string[];
-},): Promise<QuotaWaitHolders> {
-  /**
-   Caller's machine-name prefix.
-   */
-  const callerPrefix = callerPrefixOf(name,);
-  try {
-    /**
-     Machines the selected zones list now.
-     */
-    const machines = await listGcloudMachines({
-      project,
-      zones,
-    },);
-    /**
-     Running machines, which hold the project's processors.
-     */
-    const running = machines.filter(function isRunning(machine,) {
-      return machine.status === 'running';
-    },);
-    if (running.length === 0)
-      return {
-        callerPrefix,
-        parts: [{
-          callerVcpus: 0,
-          known: true,
-          mvmVcpus: 0,
-          provider: 'Google Cloud',
-        },],
-      };
-    /**
-     Types of the running machines' sizes, read best effort from the kept
-     answers or the provider.
-     */
-    const types = await gcloudMachineTypes({
-      project,
-      wanted: running.map(function wantedOf(machine,) {
-        return {
-          name: machine.machineType,
-          zone: machine.zone,
-        };
-      },),
-      zones: [...new Set(running.map(function zoneOf(machine,) {
-        return machine.zone;
-      },),),],
-    },);
-    /**
-     Offered type record by zone and name.
-     */
-    const typeByNameAndZone = new Map(types.map(function pair(type,) {
-      return [`${type.zone}\u0000${type.name}`, type,] as const;
-    },),);
-    let mvmVcpus = 0;
-    let callerVcpus = 0;
-    for (const machine of running) {
-      /**
-       Offered type record of this machine's size, when one was read.
-       */
-      const type = typeByNameAndZone.get(`${machine.zone}\u0000${machine.machineType}`,);
-      if (type === undefined) {
-        return {
-          callerPrefix,
-          parts: [{
-            known: false,
-            provider: 'Google Cloud',
-            why: `the processor count of ${machine.fullName} is not known because its machine type ${machine.machineType} was not offered in ${machine.zone}`,
-          },],
-        };
-      }
-      mvmVcpus += type.vcpus;
-      if (machine.fullName.slice(VM_PREFIX.length,).startsWith(callerPrefix,))
-        callerVcpus += type.vcpus;
-    }
-    return {
-      callerPrefix,
-      parts: [{
-        callerVcpus,
-        known: true,
-        mvmVcpus,
-        provider: 'Google Cloud',
-      },],
-    };
-  }
-  catch (error: unknown) {
-    return {
-      callerPrefix,
-      parts: [{
-        known: false,
-        provider: 'Google Cloud',
-        why: Error.isError(error,) ? error.message : String(error,),
-      },],
-    };
-  }
-}
-
-/**
- The shared description of one Google Cloud quota refusal: where the wait is,
- which quota is full and the provider's own words.
-
- @param answer - what the refused create answered
-
- @param fullName - full machine name with mvm's prefix
-
- @param model - provisioning model the wait retries
-
- @param otherOptionsHadNoPlace - whether other options of the pass had no place
-
- @param project - project the commands run in
-
- @param requestVcpus - virtual CPUs the request needs
-
- @param zone - zone the create keeps retrying in
-
- @returns the description a wait line prints
-
- @example
- ```ts
- gcloudQuotaWaitDescription({ answer, fullName: 'mvm-dev', model: 'SPOT', project, requestVcpus: 4, zone: 'us-central1-a' });
- ```
- */
-export function gcloudQuotaWaitDescription({
-  answer,
-  fullName,
-  model,
-  otherOptionsHadNoPlace,
-  project,
-  requestVcpus,
-  zone,
-}: {
-  readonly answer: GcloudAnswer;
-  readonly fullName: string;
-  readonly model: string;
-  readonly otherOptionsHadNoPlace?: boolean;
-  readonly project: GcloudProject;
-  readonly requestVcpus: number;
-  readonly zone: string;
-},): {
-  readonly chosenBackend: string;
-  readonly lead: string;
-  readonly quota: string;
-  readonly reason: string;
-  readonly requestVcpus: number;
-  readonly shortLead: string;
-} {
-  /**
-   Refusal words of the answer, masked.
-   */
-  const text = `${answer.stderr}${answer.stdout}`;
-  /**
-   Quota name the refusal quoted, empty when it quoted none.
-   */
-  const metric = quotaRefOf(text,);
-  /**
-   Region the refusal named, empty when it named none.
-   */
-  const region = regionNamedInQuotaRefusal(text,);
-  /**
-   Where the full quota stands, in words.
-   */
-  const where = (metric === 'CPUS_ALL_REGIONS')
-    ? 'for all regions'
-    : ((region === '')
-      ? (metric === '')
-        ? 'in no region this refusal named'
-        : 'in a region this refusal did not name'
-      : `in region ${region}`);
-  /**
-   Which quota is full, or what is not known about it.
-   */
-  const quota = (metric === '')
-    ? `Google Cloud's project quota refused ${String(requestVcpus,)} vCPUs, and the quota's name is not known; zone ${zone}`
-    : `Quota '${metric}' is full ${where} for ${String(requestVcpus,)} vCPUs requested in ${zone}`;
-  /**
-   Note that other options of the pass had no place, when any did.
-   */
-  const other = (otherOptionsHadNoPlace === true) ? '; other options had no place' : '';
-  return {
-    chosenBackend: 'gcloud',
-    lead: `on Google Cloud for ${fullName} in ${zone} on the ${model} model${other}`,
-    quota,
-    reason: gcloudFailureText({
-      answer,
-      project: project.id,
-    },),
-    requestVcpus,
-    shortLead: `Google Cloud for ${fullName}`,
-  };
-}
-
-/**
- The one line a create prints when Google Cloud accepts a request after waiting.
-
- @param fullName - full machine name with mvm's prefix
-
- @param model - provisioning model that accepted the request
-
- @param zone - zone that accepted the request
-
- @returns the accepted line
-
- @example
- ```ts
- gcloudQuotaAcceptedLine({ fullName: 'mvm-dev', model: 'SPOT', zone: 'us-central1-a' });
- ```
- */
-export function gcloudQuotaAcceptedLine({
-  fullName,
-  model,
-  tries,
-  zone,
-}: {
-  readonly fullName: string;
-  readonly model: string;
-  readonly tries?: number;
-  readonly zone: string;
-},): string {
-  const counted = (tries === undefined) ? '' : `: ${String(tries,)} ${(tries === 1) ? 'try was' : 'tries were'} refused`;
-  return `Google Cloud accepted ${fullName} in ${zone} after waiting for room${counted}; creating it on the ${model} model now`;
-}
 
 //endregion State and lines
 
