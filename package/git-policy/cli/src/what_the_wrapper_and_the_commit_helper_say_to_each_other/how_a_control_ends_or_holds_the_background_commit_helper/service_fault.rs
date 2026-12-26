@@ -134,6 +134,10 @@ pub const STALL_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_STALL";
 /// so a control that means to pass a bound says how far past it the step goes.
 pub const STALL_MILLISECONDS_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_STALL_MS";
 
+/// The point of the background sync task where a control holds it before it syncs a batch,
+/// a stand-in for a slow disk.
+pub const BACKGROUND_SYNCS_HELD: &str = "before-a-batches-syncs";
+
 /// The instant in the service's removal of a handed-over worktree at which the record is claimed
 /// and nothing of the worktree has been read yet.
 /// Why:

@@ -680,3 +680,131 @@ fn two_services_pruning_at_once_lose_no_record_that_should_stay() {
     }
     remove_settled(&scene.fixture);
 }
+
+/// How many descriptors the service process `pid` holds open,
+/// or zero when its table cannot be read.
+fn open_files_of(pid: u32) -> usize {
+    return std::fs::read_dir(format!("/proc/{pid}/fd")).map_or(0, |entries| {
+        return entries.count();
+    });
+}
+
+/// The process number of the service `service` started for `git_dir`.
+fn service_pid_of(
+    service: &FixtureService,
+    git_dir: &Path,
+) -> u32 {
+    let key: PathBuf = std::fs::canonicalize(git_dir).unwrap_or_else(|_| {
+        return git_dir.to_path_buf();
+    });
+    let children = service.children.lock().expect("the fixture's services");
+    let child = children.get(&key).expect("the fixture started a service");
+    return child.id();
+}
+
+/// The number of landings this control makes:
+/// more than a thousand descriptors can hold,
+/// so a service whose queue keeps one per record meets its limit.
+const LANDINGS_UNDER_A_HELD_SYNC: usize = 400;
+
+/// How many descriptors the service may hold open:
+/// its own limit,
+/// set for the control.
+const SERVICE_OPEN_FILES: u64 = 1024;
+
+/// How long the background sync task is held:
+/// longer than the whole control.
+const HELD_SYNC_MILLISECONDS: u64 = 60_000;
+
+/// What:
+///  A service whose background syncs are held (a stand-in for a slow disk) and whose open-file limit is set
+///  makes every landing,
+///  and its descriptor count is printed every hundred landings.
+/// Why:
+///  The suites of 2026-12-26 answered one landing `unavailable` while the background sync still had records to flush;
+///  this control states the state with a stall and a stated limit,
+///  not with load,
+///  and prints the service's
+///  open descriptors so a growing table is told from other growth.
+#[test]
+fn a_held_background_sync_does_not_run_the_service_out_of_open_files() {
+    use crate::support_resource_limits::{
+        LimitKind,
+        ServiceLaunch,
+    };
+    use crate::support_fixture_service_log::service_log;
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::{
+        BACKGROUND_SYNCS_HELD,
+        STALL_MILLISECONDS_VARIABLE,
+        STALL_VARIABLE,
+    };
+    use std::ffi::OsString;
+    let scene: Scene = scene("service-held-sync-open-files");
+    *scene
+        .fixture
+        .service_environment
+        .lock()
+        .expect("the service environment") = vec![
+        (
+            OsString::from(STALL_VARIABLE),
+            OsString::from(BACKGROUND_SYNCS_HELD),
+        ),
+        (
+            OsString::from(STALL_MILLISECONDS_VARIABLE),
+            OsString::from(HELD_SYNC_MILLISECONDS.to_string()),
+        ),
+    ];
+    *scene
+        .fixture
+        .service_launch
+        .lock()
+        .expect("the service launch") = ServiceLaunch {
+        limits: vec![(LimitKind::OpenFiles, SERVICE_OPEN_FILES, SERVICE_OPEN_FILES)],
+        ..ServiceLaunch::default()
+    };
+    scene.serve();
+    scene.wrapped_commit(ONE_REQUEST);
+    let client: ClientConfig = scene.client();
+    let git_dir: PathBuf = scene.repo.join(".git");
+    let pid: u32 = service_pid_of(&scene.service, git_dir.as_path());
+    let mut tip: String =
+        super::commit::git_text(&scene.fixture, scene.repo.as_path(), &["rev-parse", "HEAD"])
+            .trim_end()
+            .to_string();
+    println!(
+        "before the fillers the service (pid {pid}) holds {} open files",
+        open_files_of(pid)
+    );
+    for landings in 1..=LANDINGS_UNDER_A_HELD_SYNC {
+        let filler: CommitRequest = empty_request(
+            scene.repo.as_path(),
+            format!("filler-{}", landings - 1).as_str(),
+            tip.as_str(),
+        );
+        match submit(&client, &filler, &mut std::io::sink()) {
+            Ok(Submitted::Landed {
+                commit,
+                ..
+            }) => tip = commit,
+            other => {
+                panic!(
+                    "landing {landings} was answered {other:?}; the service (pid {pid}) holds {} open files; the service logged:\n{}",
+                    open_files_of(pid),
+                    service_log(scene.fixture.root.as_path())
+                );
+            }
+        }
+        if landings % 100 == 0 {
+            println!(
+                "after {landings} landings the service (pid {pid}) holds {} open files",
+                open_files_of(pid)
+            );
+        }
+    }
+    println!(
+        "after the fillers the service (pid {pid}) holds {} open files",
+        open_files_of(pid)
+    );
+    scene.service.stop_all();
+    remove_settled(&scene.fixture);
+}

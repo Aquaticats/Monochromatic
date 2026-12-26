@@ -257,6 +257,10 @@ async fn background(mut jobs: UnboundedReceiver<Job>) {
         match job {
             Job::Batch(batch) => {
                 let records: usize = batch.len();
+                // A control holds the background task here for a while, as a slow disk would; the switch is compiled out of a release build.
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall(
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::BACKGROUND_SYNCS_HELD,
+                );
                 // A control holds this point, so a batch of the landings' syncs is a state the service's exit can meet;
                 // the release executable reaches nothing here (`service_fault_hooks_test_support.rs`).
                 #[cfg(test)]
