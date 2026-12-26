@@ -1053,6 +1053,112 @@ fn a_saved_merge_that_carries_an_edit_leaves_no_ref_and_no_record_behind() {
     remove_settled(&fixture);
 }
 
+/// What:
+///  A merge typed while an earlier commit of its branch is held behind a lock
+///  does not land before it:
+///  the merge saves itself beside the checkout,
+///  and the next command lands the held commit first and then the merge.
+/// Why:
+///  A merge that landed first on the same file changed the tree the held commit carried
+///  and took the held commit's message and author out of the history.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdCommitBehindLock('held change'); const merge = pausedMerge(); removeLock(); release(merge); expect(merge.stderr).toContain('held commit'); expect(await run(['status']).code).toBe(0); expect(subjects()).toContain('held change')
+/// ```
+#[test]
+fn a_merge_lands_after_an_earlier_held_commit_of_its_branch() {
+    let fixture: Fixture = fixture("merge-behind-held-commit");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
+    git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base", "--", "f.txt"]);
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "--create", "feature"]);
+    std::fs::write(repo.join("f.txt"), b"shared change\n").expect("feature file");
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=feature change", "--", "f.txt"]);
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
+    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_file
+        .set_modified(
+            std::time::SystemTime::now() - std::time::Duration::from_secs(120),
+        )
+        .expect("the lock's age");
+    std::fs::write(repo.join("f.txt"), b"shared change\n").expect("held file");
+    let held = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=held change", "--", "f.txt"],
+    );
+    let held_said: String = String::from_utf8_lossy(&held.stderr).into_owned();
+    assert_eq!(held.code, Some(0), "the held commit is made: {held_said}");
+    assert!(held_said.contains("is held"), "the commit is held: {held_said}");
+    if let Ok(mut service) = fixture.service.lock() {
+        drop(service.take());
+    }
+    let markers: PathBuf = fixture.root.join("markers");
+    std::fs::create_dir(&markers).expect("marker directory");
+    let mut command: Command =
+        wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-ff", "--no-edit", "feature"]);
+    command.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("merge-intent:pause:{}", markers.display()),
+    );
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let child = spawn_owned(&mut command).expect("the merge starts");
+    let began = std::time::Instant::now();
+    while !markers.join("merge-intent.reached").exists() {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the merge never reached the point between computing and applying"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    std::fs::remove_file(lock.as_path()).expect("the lock goes while the merge is prepared");
+    std::fs::write(markers.join("merge-intent.release"), b"").expect("release the merge");
+    let output = supervised_wait(child, &[], || {});
+    let merge_said: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the merge waits behind the held commit and exits 0: {merge_said}"
+    );
+    assert!(
+        merge_said.contains("earlier held commit") && merge_said.contains("held commit"),
+        "the merge names the held commit it waits behind: {merge_said}"
+    );
+    assert!(
+        merge_said.contains("saved on refs/cli-git/kept/"),
+        "the merge is saved for a later command: {merge_said}"
+    );
+    let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
+    assert_eq!(status.code, Some(0), "the next command settles both: {status_said}");
+    let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s", "-4"]);
+    assert!(
+        subjects.contains("held change") && subjects.contains("Merge branch 'feature'"),
+        "the held commit and the merge are both in the history: {subjects}"
+    );
+    assert!(
+        subjects.find("Merge branch 'feature'").is_some_and(|merge_at| {
+            return subjects
+                .find("held change")
+                .is_some_and(|held_at| return merge_at < held_at);
+        }),
+        "the merge sits above the held commit: {subjects}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["show", "HEAD:f.txt"]).trim(),
+        "shared change",
+        "the merged file holds the change"
+    );
+    remove_settled(&fixture);
+}
+
 fn side_ref_of(said: &str) -> String {
     // Every wait notice can say the merge is saved on a ref of its own, so the line is read at the ref it names.
     let (_, rest) = said

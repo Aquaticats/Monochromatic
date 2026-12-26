@@ -17276,6 +17276,11 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
+  Before a merge reads the branch,
+  the held commits of that worktree are settled in their order by the settlement of held commits;
+  while an earlier held commit of the merged branch still waits for a lock,
+  the merge is saved on a side ref as a merge that meets a held index lock is,
+  and its line names that held commit.
   A merge saved behind another program's held index lock is made again from the commit that was typed,
   the second parent of the saved merge,
   also when the typed branch has moved,
@@ -20652,7 +20657,8 @@ A commit made on a detached HEAD lands only while HEAD is still detached at the 
 its write uses no-deref,
 and when HEAD is attached or elsewhere the commit stays kept under its side reference with one line saying where it is and how to take it.
 A settlement that loses the branch write to another leaves the winner's owed index record and held push alone and answers that the commit is there already,
-and a carried commit whose merged tree equals the tip's tree counts as there already instead of landing as an empty commit.
+and a carried commit that is the very same commit as one on the tip counts as there already,
+while one whose change the tip already holds by another commit lands as an empty commit with its own message and author.
 A branch that moved while the lock stood takes the change merged onto the tip from the base the batch was prepared on
 (`git merge-tree --write-tree --merge-base`,
 the primitive "Retry after a moved branch" uses),

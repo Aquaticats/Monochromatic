@@ -208,6 +208,37 @@ pub(crate) fn a_merge_behind_an_install_that_could_not_be_saved(
 }
 
 /// What:
+///  The line for a merge saved on a side ref because an earlier held commit of this branch waits for a lock.
+/// Why:
+///  The command exits 0 and the branch has not moved,
+///  so the person must be told the merge waits behind that held commit,
+///  where the merge is kept,
+///  and what finishes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: git merge ${reference}: the held commit ... waits ...`
+/// ```
+pub(crate) fn a_save_behind_a_held_commit(
+    reference: &str,
+    side_ref: &str,
+    held: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held,
+    bytes: &BytesAfterAFailedMerge<'_>,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: git merge {reference}: the earlier held commit {} on {} waits for {}, so this merge waits behind it and is saved on {side_ref} and this command exits 0. The branch has not moved and nothing of this merge is in the checkout. {where} The next git command in this worktree lands that held commit first and then this merge on the head it makes; where that merge cannot be made again it keeps this merge on {side_ref} and names that reference.\n",
+        held.new,
+        held.reference.spoken(),
+        held.locks
+            .iter()
+            .map(|lock| return format!("`{}`", lock.display()))
+            .collect::<Vec<String>>()
+            .join(", "),
+        where = bytes.where_your_bytes_are()
+    );
+}
+
+/// What:
 ///  The line for a merge that is saved on a side ref because a merge another command left open in this checkout has not
 ///  concluded.
 /// Why:

@@ -238,6 +238,8 @@ pub struct Plan<'a> {
     pub(crate) an_open_merge: Option<&'a AnOpenMerge>,
     /// Paths kept whole because carrying them would write conflict markers.
     pub kept_stale_paths: &'a [KeptStalePath],
+    /// An earlier held commit of this branch whose lock still stood when the merge settled the held commits.
+    pub(crate) held_ahead: Option<&'a crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held>,
 }
 
 /// The text a finding or failure puts on standard error,

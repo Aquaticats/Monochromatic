@@ -43,6 +43,8 @@ pub(crate) enum WhatStoodInTheCheckout<'a> {
     TheIndexLock(&'a Path),
     /// A merge another command left open in this checkout has not concluded.
     AnOpenMerge(&'a AnOpenMerge),
+    /// An earlier held commit of this branch still waits for a lock.
+    HeldCommit(&'a crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held),
 }
 
 /// What:
@@ -65,6 +67,18 @@ fn what_stood_in_the_way(held: &WhatStoodInTheCheckout<'_>) -> String {
         WhatStoodInTheCheckout::AnOpenMerge(merge) => {
             format!("{} has not concluded", the_merge_that_is_open(merge))
         }
+        WhatStoodInTheCheckout::HeldCommit(held) => {
+            format!(
+                "the held commit {} on {} waits for {}",
+                held.new,
+                held.reference.spoken(),
+                held.locks
+                    .iter()
+                    .map(|lock| return format!("`{}`", lock.display()))
+                    .collect::<Vec<String>>()
+                    .join(", ")
+            )
+        }
     };
 }
 
@@ -83,6 +97,7 @@ fn when_the_bytes_come_back(held: &WhatStoodInTheCheckout<'_>) -> &'static str {
     return match held {
         WhatStoodInTheCheckout::TheIndexLock(_) => "once that lock is free",
         WhatStoodInTheCheckout::AnOpenMerge(_) => "once that merge has ended",
+        WhatStoodInTheCheckout::HeldCommit(_) => "once that held commit has landed",
     };
 }
 
@@ -103,6 +118,9 @@ fn how_a_person_ends_it(held: &WhatStoodInTheCheckout<'_>) -> &'static str {
         }
         WhatStoodInTheCheckout::AnOpenMerge(_) => {
             "Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`."
+        }
+        WhatStoodInTheCheckout::HeldCommit(_) => {
+            "If no program is using this repository, removing that held commit's lock lets a command run."
         }
     };
 }

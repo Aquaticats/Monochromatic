@@ -221,6 +221,7 @@ pub(crate) fn attempt_round(
         );
     }
 
+    let held_ahead: Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held> = held_commit_waiting_for_this_branch(&session, git_dir);
     let shape: MergeShape = match parse_merge_shape(input.command.region()) {
         ParsedMerge::Supported(found) => found,
         ParsedMerge::Unsupported(reason) => {
@@ -465,7 +466,53 @@ pub(crate) fn attempt_round(
         second_pass_files.as_slice(),
         open_merge.as_ref(),
         kept_stale_paths.as_slice(),
+        held_ahead.as_ref(),
     );
+}
+
+/// What:
+///  The earlier held commit of the branch this merge is made on that still waits for a lock,
+///  after settling every held commit of the worktree in batch order.
+/// Why:
+///  A merge must never read the branch and land before a held commit of that branch,
+///  and settling first lets a held commit whose lock is gone land on the branch the merge then reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function heldCommitWaitingForThisBranch(session, gitDir): Held | undefined {
+///   const branch = symbolicRefHead(session); if (!branch) return undefined;
+///   for (const [earlier, outcome] of all(session.context, gitDir, Clearing.Proved)) {
+///     if (earlier.reference !== branch) continue;
+///     if (outcome.kind === 'waitsForLocks') return { ...earlier, locks: outcome.locks };
+///   }
+///   return undefined;
+/// }
+/// ```
+fn held_commit_waiting_for_this_branch(
+    session: &Session,
+    git_dir: &Path,
+) -> Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held>{
+    let named: GitOutput = session.run(&["symbolic-ref", "--quiet", "HEAD"]).ok()?;
+    if !named.succeeded() {
+        return None;
+    }
+    let branch: String = String::from_utf8_lossy(named.stdout.as_slice()).trim().to_owned();
+    let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &session.context,
+        git_dir,
+        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing::Proved,
+    );
+    for (earlier, outcome) in settled {
+        if earlier.reference.bytes() != branch.as_bytes() {
+            continue;
+        }
+        if let crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::WaitsForLocks(locks) = outcome {
+            let mut held = earlier;
+            held.locks = locks;
+            return Some(held);
+        }
+    }
+    return None;
 }
 
 /// Boolean settings,

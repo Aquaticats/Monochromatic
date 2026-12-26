@@ -151,6 +151,17 @@ pub fn apply(
         under_guard.not_now,
     );
     let _guard = under_guard.guard;
+    if let Some(held) = plan.held_ahead {
+        return save_for_a_later_finish(
+            session,
+            plan,
+            &intent,
+            record.as_path(),
+            reference.as_str(),
+            WhatHeldTheCheckout::HeldCommit(held),
+            false,
+        );
+    }
     if let Some(reason) = not_now {
         // The owner's answer for a live foreign `index.lock` (`SPEC.md`, "Merges and commits never fail"): the merge saves its
         //  result on a side ref, exits 0, and the next command finishes the checkout when the lock is free.

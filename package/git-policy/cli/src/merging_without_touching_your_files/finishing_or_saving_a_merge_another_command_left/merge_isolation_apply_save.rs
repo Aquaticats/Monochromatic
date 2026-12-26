@@ -54,6 +54,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     a_deferred_save_finding,
     a_merge_the_branch_moved_before_its_save,
     a_merge_the_branch_moved_before_its_save_behind_the_lock,
+    a_save_behind_a_held_commit,
     a_save_behind_an_open_merge,
 };
 /// What stood in the checkout and the lines for a save that could not be kept or recorded.
@@ -124,6 +125,8 @@ pub(crate) enum WhatHeldTheCheckout<'a> {
     TheIndexLock(&'a WhyTheMergeIsSaved),
     /// A merge another command left open in this checkout has not concluded.
     AnOpenMerge(&'a AnOpenMerge),
+    /// An earlier held commit of this branch still waits for a lock.
+    HeldCommit(&'a crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held),
 }
 
 /// What:
@@ -367,6 +370,7 @@ pub(crate) fn save_for_a_later_finish(
             WhatStoodInTheCheckout::TheIndexLock(lock.as_path())
         }
         WhatHeldTheCheckout::AnOpenMerge(open) => WhatStoodInTheCheckout::AnOpenMerge(open),
+        WhatHeldTheCheckout::HeldCommit(held) => WhatStoodInTheCheckout::HeldCommit(held),
     };
     // The branch is read before anything of the save is written: a merge built on a head the branch no longer names can never be
     //  finished by a later command, so saving it would report a merge that never lands (issue 6473).
@@ -375,7 +379,7 @@ pub(crate) fn save_for_a_later_finish(
     }
     let mut later: MergeIntent = intent.clone();
     // A save behind another program's held index lock makes its merge again from the commit that was typed, never from the branch name it may have moved on to.
-    later.saved_behind_index_lock = matches!(&hold, WhatHeldTheCheckout::TheIndexLock(_));
+    later.saved_behind_index_lock = matches!(&hold, WhatHeldTheCheckout::TheIndexLock(_) | WhatHeldTheCheckout::HeldCommit(_));
     // What: the ref the person typed is kept with every saved merge.
     // Why:  the target can move before a later command finishes this one, behind an index lock as behind an open
     //       merge, and that command needs the name to make the merge again (issue 7290; for the open merge,
@@ -453,6 +457,9 @@ pub(crate) fn save_for_a_later_finish(
         }
         WhatHeldTheCheckout::AnOpenMerge(open) => {
             a_save_behind_an_open_merge(reference, side_ref.as_str(), open, &bytes)
+        }
+        WhatHeldTheCheckout::HeldCommit(held) => {
+            a_save_behind_a_held_commit(reference, side_ref.as_str(), held, &bytes)
         }
     };
     return Ok(IsolatedMerge::Finished {
