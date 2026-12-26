@@ -79,6 +79,13 @@ pub(crate) const ZFS_BLOCK_BYTES: u64 = 32 * 1024;
 ///  A larger bound would wait fewer times;
 ///  this bound kept every wait at the pool's five-second
 ///  transaction-group timeout and its rounds about 2.5 times shorter than the old copy's.
+///  Measured again on 2026-12-25 on a rented ZFS guest with the built wrapper over 197,342 files,
+///  a bound of 262,144 held the longest round at 1.967 s against 1.774 to 1.885 s at 65,536,
+///  while cutting pauses from 13 (64.67 s) to 3 (14.23 s) and the add from about 91 s to 42.7 s;
+///  a bound of 16,384 took 290.5 s with 53 pauses.
+///  Those numbers ask for a larger bound if this change is kept,
+///  and the same guest showed no lower memory than the parent's and a 200-file add about 10 ms slower
+///  (`doc/zfs-copy-memory-bound-measured-on-a-guest-2026-12-25.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
