@@ -106,9 +106,14 @@ else if (script.includes('hello',))
     .write('hello\r\n',);
 else {
   /**
-   First explicit whole-line exit status the script carries, when one does.
+   Command body inside the script's try block, so the catch's own exit 1 is
+   never taken for the command's status.
    */
-  const exitMatch = /^exit (\d+)\s*$/mu.exec(script,);
+  const tryBody = /try \{\n([\s\S]*?)\nif \(\$null -ne \$LASTEXITCODE\)/u.exec(script,);
+  /**
+   First explicit whole-line exit status the command body carries, when one does.
+   */
+  const exitMatch = /^exit (\d+)\s*$/mu.exec(tryBody?.[1] ?? '',);
   if (exitMatch !== null)
     process.exitCode = Number(exitMatch[1],);
 }
