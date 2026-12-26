@@ -9,7 +9,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-import { runHostPowerShell, } from './operations.ts';
 import { HYPERV_WINDOWS_DIRECT_MILLISECONDS, } from './windows-base-making.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
 import {
@@ -18,6 +17,7 @@ import {
 } from './windows-machine-facts.ts';
 import { windowsMachineChildPath, } from './windows-machine-paths.ts';
 import { windowsGuestHostScript, } from './windows-machine-scripts.ts';
+import { runWindowsMachineHostScript, } from './windows-machine-host-script.ts';
 import { windowsMachineDirectScript, } from './windows-machine-guest-scripts.ts';
 import { parseWindowsDirectLook, } from './windows-machine-look.ts';
 import { keepStallPicture, } from './windows-machine-picture.ts';
@@ -188,9 +188,11 @@ export async function waitForWindowsMachineDirect({
      What this look answered.
      */
     // oxlint-disable-next-line no-await-in-loop -- one PowerShell Direct wait at a time
-    const answer = await runHostPowerShell({
+    const answer = await runWindowsMachineHostScript({
       alias,
       deadlineMs: DIRECT_WAIT_STEP_MILLISECONDS + DEADLINE_SLACK_MILLISECONDS,
+      folder,
+      label: 'direct',
       script: windowsGuestHostScript({
         credentialsPath,
         innerScript: inner,

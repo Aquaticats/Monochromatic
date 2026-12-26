@@ -13,7 +13,6 @@ import { readFile, } from 'node:fs/promises';
 import type { ExecResult, } from '../../exec.ts';
 import type { HostNoteReady, } from '../hosts/host-note-json.ts';
 import { readHostText, } from '../hosts/host-files.ts';
-import { runHostPowerShell, } from './operations.ts';
 import {
   NOT_WINDOWS_EXEC_RESULT,
   NOT_WINDOWS_GUEST_FILE_FACTS,
@@ -25,6 +24,7 @@ import {
 } from './windows-machine-facts.ts';
 import { windowsMachineMarkerPath, } from './windows-machine-paths.ts';
 import { windowsGuestHostScript, } from './windows-machine-scripts.ts';
+import { runWindowsMachineHostScript, } from './windows-machine-host-script.ts';
 import { windowsMachineExecScript, } from './windows-machine-guest-scripts.ts';
 import {
   dataLinesText,
@@ -173,8 +173,10 @@ export async function windowsMachineExec({
   /**
    What the host script answered.
    */
-  const answer = await runHostPowerShell({
+  const answer = await runWindowsMachineHostScript({
     alias,
+    folder: note.folder,
+    label: 'exec',
     script: windowsGuestHostScript({
       credentialsPath: marker.credentialsPath,
       innerScript: inner,
@@ -260,8 +262,11 @@ export async function windowsMachinePushFile({
   /**
    What the host script answered.
    */
-  const answer = await runHostPowerShell({
+  const answer = await runWindowsMachineHostScript({
     alias,
+    folder: note.folder,
+    input: bytes.toString('base64',),
+    label: 'push',
     script: windowsGuestHostScript({
       credentialsPath: marker.credentialsPath,
       innerScript: windowsMachinePushScript({
@@ -269,7 +274,6 @@ export async function windowsMachinePushFile({
         guestPath,
       },),
     },),
-    input: bytes.toString('base64',),
   },);
   /**
    Guest file hash and size the script printed.
@@ -328,8 +332,10 @@ export async function windowsMachinePullFile({
   /**
    What the host script answered.
    */
-  const answer = await runHostPowerShell({
+  const answer = await runWindowsMachineHostScript({
     alias,
+    folder: note.folder,
+    label: 'pull',
     script: windowsGuestHostScript({
       credentialsPath: marker.credentialsPath,
       innerScript: windowsMachinePullScript({

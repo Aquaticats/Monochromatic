@@ -21,8 +21,8 @@ import {
   endHyperVMachine,
   hyperVMachineStates,
   hyperVHostAlias,
-  runHostPowerShell,
 } from './operations.ts';
+import { runWindowsMachineHostScript, } from './windows-machine-host-script.ts';
 import { parseCreatedMachineId, } from './create-scripts.ts';
 import { HYPER_V_DISK_FILE, } from './create-facts.ts';
 import { baseFolderOf, } from './base-image-facts.ts';
@@ -187,9 +187,11 @@ export async function createWindowsHyperVMachine({
       /**
        What the create script printed.
        */
-      const answer = await runHostPowerShell({
+      const answer = await runWindowsMachineHostScript({
         alias: makerAlias,
         deadlineMs: 180_000,
+        folder,
+        label: 'create',
         script: windowsMachineCreateScript({
           baseDiskPath,
           computerName,
@@ -240,9 +242,11 @@ export async function createWindowsHyperVMachine({
   /**
    What starting the machine answered.
    */
-  const started = await runHostPowerShell({
+  const started = await runWindowsMachineHostScript({
     alias,
     deadlineMs: 60_000,
+    folder,
+    label: 'start',
     script: windowsMachineStartScript({ machineId: made.machineId, },),
   },);
   if ((started.status !== 0) || (!started.stdout
@@ -265,9 +269,11 @@ export async function createWindowsHyperVMachine({
   /**
    What the rename and restart script answered.
    */
-  const renamed = await runHostPowerShell({
+  const renamed = await runWindowsMachineHostScript({
     alias,
     deadlineMs: 120_000,
+    folder,
+    label: 'rename',
     script: windowsGuestHostScript({
       credentialsPath,
       innerScript: windowsMachineRenameScript({

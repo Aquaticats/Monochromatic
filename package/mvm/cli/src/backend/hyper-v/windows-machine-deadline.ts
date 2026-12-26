@@ -8,7 +8,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { writeHostText, } from '../hosts/host-files.ts';
-import { runHostPowerShell, } from './operations.ts';
+import { runWindowsMachineHostScript, } from './windows-machine-host-script.ts';
 import {
   deadlineTaskName,
   parseDeadlineTaskSettings,
@@ -80,8 +80,10 @@ export async function registerMachineDeadline({
   /**
    What task registration answered.
    */
-  const registered = await runHostPowerShell({
+  const registered = await runWindowsMachineHostScript({
     alias,
+    folder,
+    label: 'deadline',
     script: registerDeadlineTaskScript({
       deadlineIso,
       destroyScriptPath,
@@ -104,8 +106,10 @@ export async function registerMachineDeadline({
   /**
    Settings as the scheduled task read back.
    */
-  const settingsAnswer = await runHostPowerShell({
+  const settingsAnswer = await runWindowsMachineHostScript({
     alias,
+    folder,
+    label: 'deadline-settings',
     script: readDeadlineTaskSettingsScript({ machineId, },),
   },);
   if (settingsAnswer.status !== 0) {

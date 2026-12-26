@@ -1,0 +1,115 @@
+/**
+ Uploading and running one Windows machine host script as a `.ps1` file so a
+ long script does not exceed the Windows command line.
+
+ @module
+ */
+
+import { randomUUID, } from 'node:crypto';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { hostPath, } from './base-image-facts.ts';
+import { writeHostBinary, } from './create-local-files.ts';
+import { removeHostFile, } from '../hosts/host-files.ts';
+import { runOnHost, } from '../hosts/ssh-command-run.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ Uploads one PowerShell script into the machine's folder, runs it with
+ `powershell -File` and an unquoted path, and removes the script afterwards.
+
+ @param alias - SSH alias of the host
+
+ @param deadlineMs - how long the call may take, when a bound is named
+
+ @param folder - machine attempt folder on the host
+
+ @param input - text handed to the script's standard input, when any
+
+ @param label - short name of the work, used in the script's file name
+
+ @param script - PowerShell script text
+
+ @returns status and both streams
+
+ @example
+ ```ts
+ const answer = await runWindowsMachineHostScript({
+   alias: 'win-host',
+   folder: 'C:\\ProgramData\\mvm\\windows-win-1',
+   label: 'exec',
+   script: "Write-Output 'ready'",
+ });
+ ```
+ */
+export async function runWindowsMachineHostScript({
+  alias,
+  deadlineMs,
+  folder,
+  input,
+  label,
+  script,
+}: {
+  readonly alias: string;
+  readonly deadlineMs?: number;
+  readonly folder: string;
+  readonly input?: string;
+  readonly label: string;
+  readonly script: string;
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  /**
+   Script file path inside the machine's folder.
+   */
+  const scriptPath = hostPath({
+    parts: [`mvm-machine-${label}-${randomUUID()}.ps1`,],
+    root: folder,
+  },);
+  await writeHostBinary({
+    alias,
+    bytes: new TextEncoder()
+      .encode(script,),
+    path: scriptPath,
+  },);
+  try {
+    return await runOnHost({
+      alias,
+      ...(deadlineMs === undefined ? {} : { deadlineMs, }),
+      ...(input === undefined ? {} : { input, }),
+      words: [
+        'powershell',
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        scriptPath,
+      ],
+    },);
+  }
+  finally {
+    try {
+      await removeHostFile({
+        alias,
+        os: 'windows',
+        path: scriptPath,
+      },);
+    }
+    catch (error: unknown) {
+      tagged({
+        tag: runWindowsMachineHostScript.name,
+        l,
+      },)
+        .debug(`removing host script ${scriptPath} on ${alias} failed: ${caughtValueText(error,)}`,);
+    }
+  }
+}
