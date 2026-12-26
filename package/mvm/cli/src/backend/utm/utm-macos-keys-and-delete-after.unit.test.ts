@@ -52,6 +52,11 @@ const GUEST_SSH_STAND_IN = join(
   'fixture.macos-guest-ssh-stand-in.ts',
 );
 
+await mkdir(
+  join(homedir(), 'temp', 'agent',),
+  { recursive: true, },
+);
+
 /**
  Runtime folder for host stand-ins.
  */
