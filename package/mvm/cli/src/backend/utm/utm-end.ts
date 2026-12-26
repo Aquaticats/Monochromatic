@@ -10,9 +10,9 @@
  */
 
 import {
+  NO_MAKER_PROCESS,
   readMakerProcess,
   runOnHost,
-  type HostEndMachine,
   type HostEndOutcome,
   type HostNote,
 } from '../hosts/index.ts';
@@ -86,7 +86,11 @@ async function runMacScript({
     ],
   },);
   if (answer.status !== 0) {
-    throw new Error(`script on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr.trim() || answer.stdout.trim() || 'no output')}`,);
+    throw new Error(`script on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr
+      .trim()
+      || answer.stdout
+        .trim()
+      || 'no output')}`,);
   }
   return answer.stdout;
 }
@@ -140,7 +144,7 @@ async function endMakerProcess({
     folder,
     os: 'macos',
   },);
-  if (maker === undefined)
+  if (maker === NO_MAKER_PROCESS)
     return true;
   /**
    Script that checks the start time, sends TERM, waits bounded, then KILL.
@@ -169,7 +173,9 @@ if kill -0 "$pid" 2>/dev/null; then printf LEFT; else printf GONE; fi`;
  Ends what one note's identity names: the maker's process, the UTM machine by
  UUID, the attempt folder, and proves both entry and folder are gone.
 
- @param args - Mac alias, host operating system and the note
+ @param alias - SSH alias of the Mac
+
+ @param note - note whose identity is ended
 
  @returns proof nothing remains, or what is left
 
@@ -178,7 +184,7 @@ if kill -0 "$pid" 2>/dev/null; then printf LEFT; else printf GONE; fi`;
  const outcome = await endUtmMachine({ alias: 'm1', note, os: 'macos' });
  ```
  */
-export const endUtmMachine: HostEndMachine = async function endUtmMachine({
+export async function endUtmMachine({
   alias,
   note,
 }: {
@@ -190,7 +196,10 @@ export const endUtmMachine: HostEndMachine = async function endUtmMachine({
    Attempt folder the note carries, checked to lie under mvm's folder.
    */
   const folder = assertAttemptFolder(note.folder,);
-  if (!await endMakerProcess({ alias, folder, },)) {
+  if (!await endMakerProcess({
+    alias,
+    folder,
+  },)) {
     return {
       gone: false,
       left: `the maker process recorded in ${folder} is still running`,
@@ -226,7 +235,11 @@ export const endUtmMachine: HostEndMachine = async function endUtmMachine({
         if (stopped.status !== 0) {
           return {
             gone: false,
-            left: `utmctl stop ${uuid} failed: ${(stopped.stderr.trim() || stopped.stdout.trim() || 'no output')}`,
+            left: `utmctl stop ${uuid} failed: ${(stopped.stderr
+              .trim()
+              || stopped.stdout
+                .trim()
+              || 'no output')}`,
           };
         }
       }
@@ -243,12 +256,19 @@ export const endUtmMachine: HostEndMachine = async function endUtmMachine({
       if (deleted.status !== 0) {
         return {
           gone: false,
-          left: `utmctl delete ${uuid} failed: ${(deleted.stderr.trim() || deleted.stdout.trim() || 'no output')}`,
+          left: `utmctl delete ${uuid} failed: ${(deleted.stderr
+            .trim()
+            || deleted.stdout
+              .trim()
+            || 'no output')}`,
         };
       }
     }
   }
-  if (await folderStands({ alias, folder, },)) {
+  if (await folderStands({
+    alias,
+    folder,
+  },)) {
     await runMacScript({
       alias,
       script: `rm -rf -- ${posixQuote(folder,)}`,
@@ -286,7 +306,10 @@ done`;
   /**
    Whether the attempt folder still stands.
    */
-  const folderLeft = await folderStands({ alias, folder, },);
+  const folderLeft = await folderStands({
+    alias,
+    folder,
+  },);
   if ((stillListed !== undefined) || folderLeft) {
     /**
      Sentences naming what remains.

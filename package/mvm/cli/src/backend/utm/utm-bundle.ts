@@ -6,9 +6,31 @@
  @module
  */
 
-import { createHash, randomUUID, } from 'node:crypto';
+import {
+  createHash,
+  randomUUID,
+} from 'node:crypto';
 
 //region Names
+
+/**
+ First three bytes of every machine's hardware address as text: locally
+ administered unicast, mvm's own `02:6d:76` prefix, so two copies never share
+ an address.
+ */
+const MVM_HARDWARE_ADDRESS_PREFIX_TEXT = '02:6d:76';
+
+/**
+ Byte values of {@link MVM_HARDWARE_ADDRESS_PREFIX_TEXT}.
+ */
+const MVM_HARDWARE_ADDRESS_PREFIX: readonly number[] = MVM_HARDWARE_ADDRESS_PREFIX_TEXT
+  .split(':',)
+  .map(function hexByte(part,) {
+    return Number.parseInt(
+      part,
+      16,
+    );
+  },);
 
 /**
  UUID of one UTM machine, upper-case as UTM prints it.
@@ -46,12 +68,10 @@ export function macAddressFor(uuid: string,): string {
     .update(uuid,)
     .digest();
   /**
-   Three bytes of the digest, with the locally administered unicast prefix.
+   Three bytes of the digest, after the locally administered unicast prefix.
    */
   const bytes = [
-    2,
-    0x6d,
-    0x76,
+    ...MVM_HARDWARE_ADDRESS_PREFIX,
     digest[0] ?? 0,
     digest[1] ?? 0,
     digest[2] ?? 0,
@@ -59,8 +79,8 @@ export function macAddressFor(uuid: string,): string {
   return bytes.map(function hex(byte,) {
     return byte.toString(16,)
       .padStart(
-        2,
-        '0',
+      2,
+      '0',
       );
   },)
     .join(':',);
@@ -115,12 +135,12 @@ function xmlEscape(text: string,): string {
     '&amp;',
   )
     .replaceAll(
-      '<',
-      '&lt;',
+    '<',
+    '&lt;',
     )
     .replaceAll(
-      '>',
-      '&gt;',
+    '>',
+    '&gt;',
     );
 }
 
@@ -134,7 +154,23 @@ function xmlEscape(text: string,): string {
  a `Serial` array, and `System.Boot` holding `EfiVariableStoragePath`,
  `OperatingSystem`, `SecureBoot` and `UEFIBoot`.
 
- @param args - machine identity, paths inside its bundle and size
+ @param cpus - processors the machine gets
+
+ @param diskPath - disk image path inside the bundle
+
+ @param efiVariableStorePath - EFI variable store path inside the bundle
+
+ @param macAddress - hardware address of the machine's network device
+
+ @param memoryMiB - memory in mebibytes
+
+ @param name - name UTM's list shows
+
+ @param network - network mode
+
+ @param seedIsoPath - seed ISO path inside the bundle
+
+ @param uuid - identifier of the machine
 
  @returns XML plist text
 

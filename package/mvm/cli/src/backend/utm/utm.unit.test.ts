@@ -22,15 +22,24 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  basePrepareCommand,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
+  makeUtmMachine,
+  NETPLAN_HARDWARE_ADDRESS_SED_ARGS,
   parseUtmList,
   readHostNotes,
+  registryHonoursDeleteAfter,
+  scheduleUtmDeleteAfter,
+  spawn,
   UtmNoAnswerError,
   utmAgentPlist,
   utmBackend,
+  utmBaseBuildScript,
+  utmCopyMakerScript,
   runUtmctl,
   utmDataDir,
+  UTM_QEMU_IMG_HELPER_RPATH,
 } from '../../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -103,6 +112,7 @@ async function withWorld<T>(
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '300',
     MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, '-e', 'process.exit(0)',],),
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: '350',
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
@@ -161,7 +171,9 @@ async function utmctlCalls({ state, }: { readonly state: string; },): Promise<re
         return (JSON.parse(line,) as { readonly args: string[]; }).args;
       },);
   }
-  catch {
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
     return [];
   }
 }
@@ -185,6 +197,62 @@ async function writeNote({
   await writeFile(
     join(root, 'notes.json',),
     JSON.stringify([note,],),
+  );
+}
+
+/**
+ Writes the Mac stand-in's clock and time zone answer.
+ */
+async function writeMacDate({
+  epochSeconds,
+  offsetSeconds = 0,
+  state,
+}: {
+  readonly state: string;
+  readonly epochSeconds: number;
+  readonly offsetSeconds?: number;
+},): Promise<void> {
+  await writeFile(
+    join(state, 'date.json',),
+    JSON.stringify({ epochSeconds, offsetSeconds, },),
+  );
+}
+
+/**
+ Reads the Minute field of a launch agent plist.
+
+ @param plist - plist XML
+
+ @returns the minute number as text, or empty text when absent
+ */
+function minuteOfPlist(plist: string,): string {
+  return plist.split('<key>Minute</key>\n    <integer>',)[1]
+    ?.split('</integer>',)[0]
+    ?? '';
+}
+
+/**
+ Reads one launch agent plist written into the stand-in Mac home.
+ */
+async function readAgentPlist({
+  alias,
+  label,
+  state,
+}: {
+  readonly alias: string;
+  readonly state: string;
+  readonly label: string;
+},): Promise<string> {
+  return await readFile(
+    join(
+      state,
+      alias,
+      'home',
+      'Library',
+      'LaunchAgents',
+      `${label}.plist`,
+    ),
+    'utf8',
   );
 }
 
@@ -408,17 +476,371 @@ await describe({
       },
     },),
     it({
-      name: 'writes delete-after agents that name utmctl itself and no wrapper',
+      name: 'writes delete-after agents that name utmctl itself, no wrapper, and no Year key',
       fn: async () => {
         const plist = utmAgentPlist({
           args: ['stop', 'UUID-1',],
-          at: new Date(2026, 11, 25, 21, 30,),
+          calendar: {
+            Day: 26,
+            Hour: 21,
+            Minute: 30,
+            Month: 12,
+          },
           label: 'com.mvm.utm.stop.UUID-1',
         },);
         expect(plist,).toContain('<string>/opt/homebrew/bin/utmctl</string>',);
         expect(plist,).toContain('<string>stop</string>',);
         expect(plist,).toContain('<key>StartCalendarInterval</key>',);
+        expect(plist,).toContain('<key>Month</key>',);
+        expect(plist,).toContain('<key>Day</key>',);
+        expect(plist,).toContain('<key>Hour</key>',);
+        expect(plist,).toContain('<key>Minute</key>',);
+        expect(plist,).not.toContain('<key>Year</key>',);
         expect(plist,).not.toContain('sh',);
+      },
+    },),
+    it({
+      name: 'rounds a create in the last second of a minute up to the next whole minute and deletes a whole minute later',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Instant 2026-01-01 12:00:59 UTC, the last second of a minute.
+           */
+          const madeAtSeconds = 1_767_268_859;
+          await writeMacDate({
+            epochSeconds: madeAtSeconds,
+            state: world.state,
+          },);
+          /**
+           Whole-minute times and notice of the scheduled agents.
+           */
+          const ending = await scheduleUtmDeleteAfter({
+            alias: world.alias,
+            deleteAfter: '1m',
+            uuid: 'UUID-DELAY',
+          },);
+          expect(ending.stopAt.getTime(),).toBeGreaterThanOrEqual((madeAtSeconds + 60) * 1_000,);
+          expect(ending.stopAt.getTime() % 60_000,).toBe(0,);
+          expect(ending.deleteAt.getTime() - ending.stopAt.getTime(),).toBe(60_000,);
+          expect(ending.notice,).toContain(ending.stopAt.toISOString(),);
+          expect(ending.notice,).toContain(ending.deleteAt.toISOString(),);
+          /**
+           Stop agent's plist.
+           */
+          const stopPlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.stop.UUID-DELAY',
+            state: world.state,
+          },);
+          /**
+           Delete agent's plist.
+           */
+          const deletePlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.delete.UUID-DELAY',
+            state: world.state,
+          },);
+          expect(stopPlist,).not.toContain('<key>Year</key>',);
+          expect(stopPlist,).toContain('<key>Hour</key>\n    <integer>12</integer>',);
+          expect(stopPlist,).toContain('<key>Minute</key>\n    <integer>2</integer>',);
+          expect(deletePlist,).toContain('<key>Minute</key>\n    <integer>3</integer>',);
+        },);
+      },
+    },),
+    it({
+      name: 'puts the stop and the delete never in one minute',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Instant 2026-01-01 12:00:30 UTC.
+           */
+          const madeAtSeconds = 1_767_268_830;
+          await writeMacDate({
+            epochSeconds: madeAtSeconds,
+            state: world.state,
+          },);
+          await scheduleUtmDeleteAfter({
+            alias: world.alias,
+            deleteAfter: '1m',
+            uuid: 'UUID-SPLIT',
+          },);
+          /**
+           Stop agent's plist.
+           */
+          const stopPlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.stop.UUID-SPLIT',
+            state: world.state,
+          },);
+          /**
+           Delete agent's plist.
+           */
+          const deletePlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.delete.UUID-SPLIT',
+            state: world.state,
+          },);
+          expect(minuteOfPlist(stopPlist,),).toBe('2',);
+          expect(minuteOfPlist(deletePlist,),).toBe('3',);
+        },);
+      },
+    },),
+    it({
+      name: 'takes the calendar fields from the Mac time zone, not this computer',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Five and a half hours ahead of UTC, as a Mac in another time zone.
+           */
+          const offsetSeconds = 19_800;
+          await writeMacDate({
+            epochSeconds: 1_767_268_830,
+            offsetSeconds,
+            state: world.state,
+          },);
+          await scheduleUtmDeleteAfter({
+            alias: world.alias,
+            deleteAfter: '1m',
+            uuid: 'UUID-ZONE',
+          },);
+          /**
+           Stop agent's plist.
+           */
+          const stopPlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.stop.UUID-ZONE',
+            state: world.state,
+          },);
+          /**
+           Delete agent's plist.
+           */
+          const deletePlist = await readAgentPlist({
+            alias: world.alias,
+            label: 'com.mvm.utm.delete.UUID-ZONE',
+            state: world.state,
+          },);
+          expect(stopPlist,).toContain('<key>Hour</key>\n    <integer>17</integer>',);
+          expect(stopPlist,).toContain('<key>Minute</key>\n    <integer>32</integer>',);
+          expect(deletePlist,).toContain('<key>Hour</key>\n    <integer>17</integer>',);
+          expect(deletePlist,).toContain('<key>Minute</key>\n    <integer>33</integer>',);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a delete-after longer than the calendar can tell apart',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeMacDate({
+            epochSeconds: 1_767_268_830,
+            state: world.state,
+          },);
+          let refused: unknown;
+          try {
+            await scheduleUtmDeleteAfter({
+              alias: world.alias,
+              deleteAfter: '400d',
+              uuid: 'UUID-LONG',
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('no Year key',);
+          expect(String(refused,),).toContain('repeat every year',);
+        },);
+      },
+    },),
+    it({
+      name: 'names leftovers on every Mac the hosts file names',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeFile(
+            join(world.state, 'hosts.jsonc',),
+            JSON.stringify({
+              hosts: {
+                'mac-one': { backends: ['utm',], },
+                'mac-two': { backends: ['utm',], },
+              },
+            },),
+          );
+          await mkdir(join(world.root, 'stray-attempt',), { recursive: true, },);
+          await writeFile(join(world.root, 'notes.json',), '[]',);
+          /**
+           Leftovers of every Mac in the hosts file.
+           */
+          const left = await utmBackend.leftovers({},);
+          expect(left.map(function place(entry,) {
+            return {
+              host: entry.host,
+              name: entry.name,
+            };
+          },),).toEqual([
+            { host: 'mac-one', name: 'stray-attempt', },
+            { host: 'mac-two', name: 'stray-attempt', },
+          ],);
+          /**
+           Leftovers of the one Mac the call names.
+           */
+          const one = await utmBackend.leftovers({ host: 'mac-two', },);
+          expect(one.map(function place(entry,) {
+            return entry.host;
+          },),).toEqual(['mac-two',],);
+        },);
+      },
+    },),
+    it({
+      name: 'links the qemu-img helper to UTM frameworks so dlopen finds its dylibs',
+      fn: async () => {
+        /**
+         Build script the Mac runs for the base.
+         */
+        const script = utmBaseBuildScript({
+          bundle: '/Volumes/MacData/mvm/base/mvm-base.utm',
+          efiSourceSha256: 'efi-source',
+          folder: '/Volumes/MacData/mvm/base',
+          imageName: 'noble-server-cloudimg-arm64.img',
+          qemuImgSourceSha256: 'qimg-source',
+        },);
+        expect(script,).toContain(`clang -o qimg qemu-img-helper.c -Wl,-rpath,${UTM_QEMU_IMG_HELPER_RPATH}`,);
+        expect(UTM_QEMU_IMG_HELPER_RPATH,).toBe('/Applications/UTM.app/Contents/Frameworks',);
+      },
+    },),
+    it({
+      name: 'removes netplan match, macaddress and set-name lines so a copy gets its own address',
+      fn: async () => {
+        const world = await makeWorld();
+        /**
+         Netplan file as the cloud image ships it, with its hardware-address match.
+         */
+        const netplanPath = join(world.root, '50-cloud-init.yaml',);
+        await writeFile(
+          netplanPath,
+          `network:\n  version: 2\n  ethernets:\n    enp0s1:\n      dhcp4: true\n      dhcp6: false\n      match:\n        macaddress: "02:6d:76:6d:00:01"\n      set-name: enp0s1\n`,
+        );
+        await spawn({
+          args: [
+            '-i',
+            ...NETPLAN_HARDWARE_ADDRESS_SED_ARGS,
+            netplanPath,
+          ],
+          command: 'sed',
+        },);
+        /**
+         Netplan file after the guest command's edit.
+         */
+        const after = await readFile(netplanPath, 'utf8',);
+        expect(after,).not.toContain('match:',);
+        expect(after,).not.toContain('macaddress:',);
+        expect(after,).not.toContain('set-name:',);
+        expect(after,).toContain('dhcp4: true',);
+        expect(basePrepareCommand(),).toContain('/etc/netplan/50-cloud-init.yaml',);
+      },
+    },),
+    it({
+      name: 'removes the copied seed.iso before hdiutil writes the copy own seed',
+      fn: async () => {
+        /**
+         Maker script the Mac runs for one copy.
+         */
+        const script = utmCopyMakerScript({
+          baseBundle: '/Volumes/MacData/mvm/base/mvm-base.utm',
+          bundle: '/Volumes/MacData/mvm/mac-1-attempt/mac-1.utm',
+          encodedPlist: 'cGxpc3Q=',
+          encodedUserData: 'dXNlcg==',
+          folder: '/Volumes/MacData/mvm/mac-1-attempt',
+          name: 'mac-1',
+        },);
+        /**
+         Position of the removal of the copied seed ISO.
+         */
+        const removedAt = script.indexOf('rm -f -- \'/Volumes/MacData/mvm/mac-1-attempt/mac-1.utm/Data/seed.iso\'',);
+        /**
+         Position where hdiutil makes the copy's own seed ISO.
+         */
+        const hdiutilAt = script.indexOf('hdiutil makehybrid',);
+        expect(removedAt,).toBeGreaterThanOrEqual(0,);
+        expect(hdiutilAt,).toBeGreaterThan(removedAt,);
+      },
+    },),
+    it({
+      name: 'reports a failed maker script and never starts the half-made copy',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Attempt folder the maker records its process in.
+           */
+          const folder = join(world.root, 'mac-1-attempt',);
+          let refused: unknown;
+          try {
+            await makeUtmMachine({
+              alias: world.alias,
+              baseBundle: join(world.root, 'missing-base.utm',),
+              bundle: join(folder, 'mac-1.utm',),
+              cpus: 2,
+              folder,
+              key: {
+                privateKeyPath: join(world.state, 'keys', 'id_ed25519',),
+                publicKey: 'ssh-ed25519 AAAA test',
+              },
+              macAddress: '02:6d:76:6d:00:03',
+              memoryMiB: 2_048,
+              name: 'mac-1',
+              network: 'shared',
+              uuid: 'UUID-COPY',
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('failed with status',);
+          /**
+           Calls the stand-in utmctl logged.
+           */
+          const calls = await utmctlCalls({ state: world.state, },);
+          expect(calls.some(function starts(args,) {
+            return args[0] === 'start';
+          },),).toBe(false,);
+        },);
+      },
+    },),
+    it({
+      name: 'passes delete-after through the registry to utm and refuses it where no setting exists',
+      fn: async () => {
+        expect(registryHonoursDeleteAfter({ kind: 'utm', },),).toBe(true,);
+        expect(registryHonoursDeleteAfter({ kind: 'hetzner', },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'clears a ready note whose machine UTM no longer lists',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeNote({
+            note: {
+              attempt: 'a-gone',
+              backend: 'utm',
+              computer: 'test',
+              createdAt: '2026-12-25T20:00:00.000Z',
+              folder: join(world.root, 'gone-attempt',),
+              machineId: 'UUID-GONE',
+              name: 'gone',
+              pid: 1,
+              state: 'ready',
+            },
+            root: world.root,
+            state: world.state,
+          },);
+          await writeUtmRows({ rows: [], state: world.state, },);
+          await utmBackend.list({ host: world.alias, },);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          expect(notes,).toHaveLength(0,);
+        },);
       },
     },),
     it({

@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-import { inspect, } from 'node:util';
 import type { ReadonlyDeep, } from 'type-fest';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 // TODO: deprecate Optique
 import { message, } from '@optique/core/message';
 // TODO: deprecate Optique
@@ -45,13 +43,9 @@ import {
   sweepMachinesOfEndedRuns,
 } from './background-sweeps-for-a-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
+import { reportCliFailure, } from './cli-failure-report.ts';
 
 //region Infra flags: stripped before parsing (logger reads --verbose from raw argv; --backend selects the backend)
-
-/**
- How many levels of nested causes a --verbose failure report shows.
- */
-const CAUSE_CHAIN_DEPTH = 6;
 
 /**
  Raw args after the script name.
@@ -424,20 +418,12 @@ try {
   await dispatch();
 }
 catch (error) {
-  console.error(
-    rawArgs
-      .slice(
-      0,
-      boundary,
-      )
-      .includes('--verbose',)
-      ? inspect(
-        error,
-        { depth: CAUSE_CHAIN_DEPTH, },
-      )
-      : `mvm: ${caughtValueText(error,)}`,
-  );
-  process.exitCode = args.cmd === 'scan-a-branch' ? REFUSAL_EXIT_STATUS : 1;
+  reportCliFailure({
+    args,
+    boundary,
+    error,
+    rawArgs,
+  },);
 }
 
 //endregion Failure report

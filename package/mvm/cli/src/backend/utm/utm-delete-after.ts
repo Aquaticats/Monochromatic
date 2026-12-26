@@ -3,170 +3,337 @@
  `/opt/homebrew/bin/utmctl` itself, so no program or script of ours stands in
  its place and raises a permission question at the screen.
 
- Two agents are made per machine: one stops it at the deadline, one deletes it a
- while later. launchd runs a `StartCalendarInterval` job whose time passed while
- the Mac slept once the Mac wakes, so the pair still runs after sleep; whether
- they always run in that order is to be measured on a real Mac.
+ Two agents are made per machine: one stops it at its whole minute, one deletes
+ it one whole minute later. launchd's `StartCalendarInterval` has no seconds
+ and no `Year` key (man launchd.plist names Minute, Hour, Day, Weekday and
+ Month), so the calendar fields are read from the Mac's own clock and time
+ zone, the stop is rounded up to the next whole minute, and the delete follows
+ in the next minute. An agent nobody clears fires again a year later; the next
+ `mvm list` clears fired agents.
 
  @module
  */
 
 import { posixQuote, } from './utmctl.ts';
-import { runOnHost, } from '../hosts/index.ts';
+import {
+  runOnHost,
+  splitWhitespace,
+} from '../hosts/index.ts';
 import { durationSeconds, } from '../aws/machine-end.ts';
+import {
+  deleteAgentLabel,
+  stopAgentLabel,
+  type UtmCalendarTime,
+  utmAgentPlist,
+  utmDeleteAfterLine,
+} from './utm-delete-after-agent.ts';
+
+export type { UtmCalendarTime, } from './utm-delete-after-agent.ts';
 
 //region Constants
 
-/**
- What launchd runs on the Mac, without any program of ours in between.
- */
-const UTMCTL_ON_MAC = '/opt/homebrew/bin/utmctl';
 
 /**
- Seconds between the stop agent's time and the delete agent's time, so stop
- finishes before delete asks UTM to remove a stopped machine.
+ Seconds in one calendar minute. `StartCalendarInterval` has no seconds (only
+ Minute, Hour, Day, Weekday and Month), so a time is told only by its whole
+ minute; the stop is rounded up to the next whole minute so a create in the
+ last second of a minute is not stopped one second after it was made.
  */
-const DELETE_AFTER_STOP_SECONDS = 15;
+const SECONDS_PER_CALENDAR_MINUTE = 60;
 
 /**
- XML escaping of text put in a plist.
+ Whole minutes between the stop agent and the delete agent. launchd matches
+ only whole minutes, so a gap shorter than one whole minute falls into the same
+ minute as the stop and the deletion meets a running machine; one whole minute
+ apart keeps stop before delete.
  */
-function xmlEscape(text: string,): string {
-  return text.replaceAll(
-    '&',
-    '&amp;',
-  )
-    .replaceAll(
-      '<',
-      '&lt;',
-    )
-    .replaceAll(
-      '>',
-      '&gt;',
-    );
-}
+const MINUTES_BETWEEN_STOP_AND_DELETE = 1;
+
+/**
+ Seconds in one calendar year. `StartCalendarInterval` has no `Year` key (man
+ launchd.plist names Minute, Hour, Day, Weekday and Month), so its fields repeat
+ every year and a time further than a year ahead can meet an earlier
+ occurrence; a time is refused when it asks for longer than this.
+ */
+const SECONDS_IN_ONE_CALENDAR_YEAR = durationSeconds('365d',);
+
+/**
+ Longest `--delete-after` the calendar can tell apart: one year less the two
+ whole minutes rounding the stop and the gap to the delete can add, so a time
+ that is refused is never rounded beyond a year.
+ */
+const LONGEST_DELETE_AFTER_SECONDS = SECONDS_IN_ONE_CALENDAR_YEAR
+  - (2 * SECONDS_PER_CALENDAR_MINUTE);
+
+/**
+ Milliseconds in one second, turning seconds since 1970 into JavaScript time.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ Numbers of fields the Mac's `date` line prints: month, day, hour and minute.
+ */
+const CALENDAR_FIELD_COUNT = 4;
+
+/**
+ Most months in a year, so a damaged `date` answer is refused.
+ */
+const MONTHS_IN_YEAR = 12;
+
+/**
+ Most days in a month, so a damaged `date` answer is refused.
+ */
+const DAYS_IN_MONTH = 31;
+
+/**
+ Hours in a day, the bound for a `date` hour.
+ */
+const HOURS_IN_DAY = 24;
+
+/**
+ Minutes in an hour, the bound for a `date` minute.
+ */
+const MINUTES_IN_HOUR = 60;
 
 //endregion Constants
 
 //region Dates
 
 /**
- One local calendar time launchd reads, from a moment.
+ Parses the month, day, hour and minute the Mac's `date` prints for a moment.
 
- @param at - moment
+ @param text - `date` answer printed with format `+%m %d %H %M`
 
- @returns the year, month, day, hour and minute in local time
+ @returns the calendar fields launchd reads
+
+ @throws Error when the text is not four calendar numbers
 
  @example
  ```ts
- calendarOf(new Date());
+ parseMacCalendarFields('12 26 08 31\n'); // { Month: 12, Day: 26, Hour: 8, Minute: 31 }
  ```
  */
-export function calendarOf(at: Date,): {
-  readonly Year: number;
-  readonly Month: number;
-  readonly Day: number;
-  readonly Hour: number;
-  readonly Minute: number;
-} {
+export function parseMacCalendarFields(text: string,): UtmCalendarTime {
+  /**
+   Fields printed for month, day, hour and minute.
+   */
+  const parts = splitWhitespace(text,);
+  if (parts.length !== CALENDAR_FIELD_COUNT)
+    throw new Error(`the Mac's date printed "${text.trim()}" instead of month, day, hour and minute`,);
+  /**
+   Text of the four fields in printed order.
+   */
+  const [monthText, dayText, hourText, minuteText] = parts;
+  /**
+   Month number the Mac printed.
+   */
+  const Month = Number(monthText,);
+  /**
+   Day number the Mac printed.
+   */
+  const Day = Number(dayText,);
+  /**
+   Hour number the Mac printed.
+   */
+  const Hour = Number(hourText,);
+  /**
+   Minute number the Mac printed.
+   */
+  const Minute = Number(minuteText,);
+  if ((!Number.isInteger(Month,)) || (!Number.isInteger(Day,))
+    || (!Number.isInteger(Hour,))
+    || (!Number.isInteger(Minute,))
+    || (Month < 1)
+    || (Month > MONTHS_IN_YEAR)
+    || (Day < 1)
+    || (Day > DAYS_IN_MONTH)
+    || (Hour < 0)
+    || (Hour >= HOURS_IN_DAY)
+    || (Minute < 0)
+    || (Minute >= MINUTES_IN_HOUR)) {
+    throw new Error(`the Mac's date printed "${text.trim()}" instead of month, day, hour and minute`,);
+  }
   return {
-    Day: at.getDate(),
-    Hour: at.getHours(),
-    Minute: at.getMinutes(),
-    Month: at.getMonth() + 1,
-    Year: at.getFullYear(),
+    Day,
+    Hour,
+    Minute,
+    Month,
   };
+}
+
+/**
+ Computes the Mac's whole-minute stop and delete times for a create.
+
+ @param macNowSeconds - Mac clock seconds since 1970
+
+ @param seconds - delete-after seconds asked for
+
+ @returns stop and delete instants in seconds since 1970
+
+ @example
+ ```ts
+ utmDeleteTimes({ macNowSeconds: 1_767_552_059, seconds: 60 });
+ ```
+ */
+export function utmDeleteTimes({
+  macNowSeconds,
+  seconds,
+}: {
+  readonly macNowSeconds: number;
+  readonly seconds: number;
+},): {
+  readonly deleteAtSeconds: number;
+  readonly stopAtSeconds: number;
+} {
+  /**
+   Moment the asked duration reaches, before rounding to a whole minute.
+   */
+  const wantedStop = macNowSeconds + seconds;
+  /**
+   Whole minute the stop agent runs at or after the asked time.
+   */
+  const stopAtSeconds = Math.ceil(wantedStop / SECONDS_PER_CALENDAR_MINUTE,)
+    * SECONDS_PER_CALENDAR_MINUTE;
+  return {
+    deleteAtSeconds: stopAtSeconds
+      + (MINUTES_BETWEEN_STOP_AND_DELETE * SECONDS_PER_CALENDAR_MINUTE),
+    stopAtSeconds,
+  };
+}
+
+/**
+ Refuses a delete-after longer than a launch agent's calendar tells apart.
+
+ @param deleteAfter - duration text such as `30m`
+
+ @returns its seconds
+
+ @throws Error when the time is longer than one year
+
+ @example
+ ```ts
+ assertUtmDeleteAfterFitsCalendar({ deleteAfter: '5m' });
+ ```
+ */
+export function assertUtmDeleteAfterFitsCalendar({
+  deleteAfter,
+}: {
+  readonly deleteAfter: string;
+},): number {
+  /**
+   Seconds the duration asks for.
+   */
+  const seconds = durationSeconds(deleteAfter,);
+  if (seconds > LONGEST_DELETE_AFTER_SECONDS) {
+    throw new Error(`--delete-after ${deleteAfter} is longer than a launch agent's StartCalendarInterval can tell apart: it has no Year key, so its Month, Day, Hour and Minute repeat every year; ask for less than a year`,);
+  }
+  return seconds;
 }
 
 //endregion Dates
 
-//region Plists
+//region Mac clock and calendar
 
 /**
- Builds the plist of a launch agent that runs `utmctl` with the given words once
- at the given local calendar time.
+ Reads the Mac's own clock, seconds since 1970, so another computer's clock
+ changes nothing.
 
- @param label - launchd label
+ @param alias - SSH alias of the Mac
 
- @param args - words after `utmctl`
+ @returns seconds since 1970 the Mac answered
 
- @param at - local time it runs
-
- @returns plist XML
+ @throws Error when the Mac did not answer or printed something else
 
  @example
  ```ts
- utmAgentPlist({ args: ['stop', uuid], at: new Date(), label: 'com.mvm.utm.stop.x' });
+ const seconds = await readMacClockSeconds({ alias: 'm1' });
  ```
  */
-export function utmAgentPlist({
-  args,
-  at,
-  label,
+export async function readMacClockSeconds({
+  alias,
 }: {
-  readonly args: readonly string[];
-  readonly at: Date;
-  readonly label: string;
-},): string {
+  readonly alias: string;
+},): Promise<number> {
   /**
-   Calendar time fields launchd matches.
+   What `date +%s` answered on the Mac.
    */
-  const calendar = calendarOf(at,);
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>${xmlEscape(label,)}</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>${UTMCTL_ON_MAC}</string>
-${args.map(function arg(word,) {
-    return `    <string>${xmlEscape(word,)}</string>`;
-  },)
-    .join('\n',)}
-  </array>
-  <key>StartCalendarInterval</key>
-  <dict>
-    <key>Year</key>
-    <integer>${String(calendar.Year,)}</integer>
-    <key>Month</key>
-    <integer>${String(calendar.Month,)}</integer>
-    <key>Day</key>
-    <integer>${String(calendar.Day,)}</integer>
-    <key>Hour</key>
-    <integer>${String(calendar.Hour,)}</integer>
-    <key>Minute</key>
-    <integer>${String(calendar.Minute,)}</integer>
-  </dict>
-</dict>
-</plist>
-`;
+  const answer = await runOnHost({
+    alias,
+    words: [
+      'sh',
+      '-c',
+      posixQuote('date +%s',),
+    ],
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`reading the clock on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr
+      .trim()
+      || answer.stdout
+        .trim()
+      || 'no output')}`,);
+  }
+  /**
+   Seconds the Mac printed.
+   */
+  const seconds = Number(answer.stdout
+    .trim(),);
+  if ((!Number.isInteger(seconds,)) || (seconds < 0)) {
+    throw new Error(`the Mac clock on host ${alias} answered "${answer.stdout
+      .trim()}" instead of seconds since 1970`,);
+  }
+  return seconds;
 }
 
 /**
- Label of the agent that stops one machine.
+ Asks the Mac's own `date` for the local calendar fields of one instant, so
+ another time zone changes nothing.
 
- @param uuid - machine UUID
+ @param alias - SSH alias of the Mac
 
- @returns launchd label
+ @param epochSeconds - instant as seconds since 1970
+
+ @returns month, day, hour and minute in the Mac's own time zone
+
+ @throws Error when the Mac did not answer or printed something else
+
+ @example
+ ```ts
+ const calendar = await readMacCalendar({ alias: 'm1', epochSeconds });
+ ```
  */
-export function stopAgentLabel({ uuid, }: { readonly uuid: string; },): string {
-  return `com.mvm.utm.stop.${uuid}`;
+export async function readMacCalendar({
+  alias,
+  epochSeconds,
+}: {
+  readonly alias: string;
+  readonly epochSeconds: number;
+},): Promise<UtmCalendarTime> {
+  /**
+   `date` line the Mac runs.
+   */
+  const script = `date -r ${String(epochSeconds,)} ${posixQuote('+%m %d %H %M',)}`;
+  /**
+   What the Mac's `date` answered.
+   */
+  const answer = await runOnHost({
+    alias,
+    words: [
+      'sh',
+      '-c',
+      posixQuote(script,),
+    ],
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`asking the date of ${String(epochSeconds,)} on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr
+      .trim()
+      || answer.stdout
+        .trim()
+      || 'no output')}`,);
+  }
+  return parseMacCalendarFields(answer.stdout,);
 }
 
-/**
- Label of the agent that deletes one machine.
-
- @param uuid - machine UUID
-
- @returns launchd label
- */
-export function deleteAgentLabel({ uuid, }: { readonly uuid: string; },): string {
-  return `com.mvm.utm.delete.${uuid}`;
-}
-
-//endregion Plists
+//endregion Mac clock and calendar
 
 //region Scheduling
 
@@ -218,12 +385,18 @@ launchctl bootstrap "gui/$uid" "$plist"`;
     ],
   },);
   if (answer.status !== 0) {
-    throw new Error(`loading launch agent ${label} on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr.trim() || answer.stdout.trim() || 'no output')}`,);
+    throw new Error(`loading launch agent ${label} on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr
+      .trim()
+      || answer.stdout
+        .trim()
+      || 'no output')}`,);
   }
 }
 
 /**
- Schedules the stop and delete launch agents of one machine after a duration.
+ Schedules the stop and delete launch agents of one machine after a duration,
+ counting from the Mac's own clock and taking the calendar fields from the
+ Mac's own time zone.
 
  @param alias - SSH alias of the Mac
 
@@ -231,38 +404,58 @@ launchctl bootstrap "gui/$uid" "$plist"`;
 
  @param deleteAfter - duration as `30m`, `2h`, `1d2h3m4s`
 
- @param now - moment the duration starts, default now
+ @returns the whole-minute stop and delete instants the agents really run at, and the notice line naming them
 
- @returns the moment the delete agent runs
+ @throws Error when the duration is longer than the calendar tells apart or the Mac does not answer
 
  @example
  ```ts
- await scheduleUtmDeleteAfter({ alias: 'm1', deleteAfter: '5m', uuid });
+ const { deleteAt } = await scheduleUtmDeleteAfter({ alias: 'm1', deleteAfter: '5m', uuid });
  ```
  */
 export async function scheduleUtmDeleteAfter({
   alias,
   deleteAfter,
-  now = new Date(),
   uuid,
 }: {
   readonly alias: string;
   readonly deleteAfter: string;
-  readonly now?: Date;
   readonly uuid: string;
-},): Promise<Date> {
+},): Promise<{
+  readonly deleteAt: Date;
+  readonly notice: string;
+  readonly stopAt: Date;
+}> {
   /**
-   Seconds the machine lives from now.
+   Seconds the machine lives from the Mac's clock now, refused when longer than
+   the calendar can tell apart.
    */
-  const seconds = durationSeconds(deleteAfter,);
+  const seconds = assertUtmDeleteAfterFitsCalendar({ deleteAfter, },);
   /**
-   Moment the stop agent runs.
+   Seconds since 1970 the Mac's own clock answered.
    */
-  const stopAt = new Date(now.getTime() + (seconds * 1_000),);
+  const macNowSeconds = await readMacClockSeconds({ alias, },);
   /**
-   Moment the delete agent runs, after stop had time to finish.
+   Whole-minute stop and delete instants on the Mac's clock.
    */
-  const deleteAt = new Date(stopAt.getTime() + (DELETE_AFTER_STOP_SECONDS * 1_000),);
+  const times = utmDeleteTimes({
+    macNowSeconds,
+    seconds,
+  },);
+  /**
+   Stop calendar fields read on the Mac.
+   */
+  const stopCalendar = await readMacCalendar({
+    alias,
+    epochSeconds: times.stopAtSeconds,
+  },);
+  /**
+   Delete calendar fields read on the Mac.
+   */
+  const deleteCalendar = await readMacCalendar({
+    alias,
+    epochSeconds: times.deleteAtSeconds,
+  },);
   await loadAgent({
     alias,
     label: stopAgentLabel({ uuid, },),
@@ -271,7 +464,7 @@ export async function scheduleUtmDeleteAfter({
         'stop',
         uuid,
       ],
-      at: stopAt,
+      calendar: stopCalendar,
       label: stopAgentLabel({ uuid, },),
     },),
   },);
@@ -283,11 +476,27 @@ export async function scheduleUtmDeleteAfter({
         'delete',
         uuid,
       ],
-      at: deleteAt,
+      calendar: deleteCalendar,
       label: deleteAgentLabel({ uuid, },),
     },),
   },);
-  return deleteAt;
+  /**
+   Whole-minute moment the delete agent runs.
+   */
+  const deleteAt = new Date(times.deleteAtSeconds * MILLISECONDS_PER_SECOND,);
+  /**
+   Whole-minute moment the stop agent runs.
+   */
+  const stopAt = new Date(times.stopAtSeconds * MILLISECONDS_PER_SECOND,);
+  return {
+    deleteAt,
+    notice: utmDeleteAfterLine({
+      deleteAt,
+      stopAt,
+      uuid,
+    },),
+    stopAt,
+  };
 }
 
 //endregion Scheduling

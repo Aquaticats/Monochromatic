@@ -199,8 +199,13 @@ export async function hostLeftoversOnHost({
  @param ask - what to ask one host
 
  @returns answers of the hosts that answered, and the names of those that did not
+
+ @example
+ ```ts
+ const { values } = await askEveryHost({ ask, backend: 'utm' });
+ ```
  */
-async function askEveryHost<T>({
+export async function askEveryHost<T>({
   backend,
   host,
   ask,

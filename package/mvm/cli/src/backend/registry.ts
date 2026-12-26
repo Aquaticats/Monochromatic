@@ -374,8 +374,27 @@ export async function selectBackendWithStoredCredentials(kind: BackendKind,): Pr
 }
 
 /**
- Loads a backend, putting the refusals of what only a guest on this machine can
- be in front of every rented one (`rented-machine-refusals.ts`).
+ Whether a backend kind's provider or backend can delete a machine after a time
+ the caller named, so `--delete-after` is not refused in front of its create.
+
+ @param kind - the backend's name, as a person names it
+
+ @returns whether `--delete-after` passes the registry to the backend
+
+ @example
+ ```ts
+ registryHonoursDeleteAfter({ kind: 'utm' }); // true
+ ```
+ */
+export function registryHonoursDeleteAfter({ kind, }: { readonly kind: BackendKind; },): boolean {
+  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler; the utm backend leaves two launch agents of the signed-in user on the Mac.
+  return (kind === 'gcloud')
+    || (kind === 'aws')
+    || (kind === 'utm');
+}
+
+/**
+ Loads one backend and wraps it with what the registry refuses in front of it.
 
  @param kind - the backend's name
 
@@ -402,8 +421,7 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
       backend,
       kind,
     },);
-  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler; the utm backend leaves two launch agents of the signed-in user on the Mac.
-  return ((kind === 'gcloud') || (kind === 'aws') || (kind === 'utm'))
+  return registryHonoursDeleteAfter({ kind, },)
     ? rented
     : refusingDeleteAfter({
       backend: rented,

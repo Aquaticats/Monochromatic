@@ -6,20 +6,31 @@
  no hardware address), shut down cleanly and never started again.
 
  The two small programs of ours this needs (the EFI variable store and the
- `qemu-img` dlopen helper) carry their source here, are built on the Mac once,
-and the hash of each source is kept beside the built binary.
+ `qemu-img` dlopen helper) carry their source in `utm-base-helper-sources.ts`,
+are built on the Mac once, and the hash of each source is kept beside the
+built binary.
 
  @module
  */
 
 import { createHash, } from 'node:crypto';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
   readHostText,
-  runOnHost,
   writeHostText,
 } from '../hosts/index.ts';
 import { utmBaseFolder, } from './config.ts';
+import {
+  basePrepareCommand,
+  utmBaseBuildScript,
+} from './utm-base-build-script.ts';
+import {
+  EFI_ENTITLEMENTS,
+  EFI_STORE_SWIFT_SOURCE,
+  QEMU_IMG_HELPER_C_SOURCE,
+} from './utm-base-helper-sources.ts';
+import { runMacScript, } from './utm-base-host-script.ts';
 import {
   posixQuote,
   runUtmctl,
@@ -33,112 +44,32 @@ import {
   ensureKeypair,
   guestSshArgs,
   utmSshCommand,
-  waitForGuestSsh,
-} from './utm-ssh.ts';
+} from './utm-ssh-keys.ts';
+import { waitForGuestSsh, } from './utm-ssh.ts';
 import { spawn, } from '../../spawn.ts';
 
-//region Sources the Mac builds once
+//region Tunables
 
 /**
- Source of the Swift program that makes an EFI variable store with
- `VZEFIVariableStore(creatingVariableStoreAt:)`, as the trial ran it.
+ Longest the base's address wait lasts, in milliseconds: the first boot of the
+ image answers a while after UTM starts it, and the measured trial of
+ 2026-12-25 needed about eight seconds.
  */
-export const EFI_STORE_SWIFT_SOURCE = `import Foundation
-import Virtualization
-
-let path = CommandLine.arguments[1]
-let url = URL(fileURLWithPath: path)
-do {
-    let store = try VZEFIVariableStore(creatingVariableStoreAt: url)
-    print("created \\(type(of: store))")
-} catch {
-    fputs("error: \\(error)\\n", stderr)
-    exit(1)
-}
-`;
+const BASE_ADDRESS_WAIT_MS = 300_000;
 
 /**
- Entitlements the ad-hoc signature of the EFI helper carries, as the trial signed
- it.
+ Longest the base's stop wait lasts, in milliseconds: a clean shutdown asks
+ UTM for the status until it answers stopped.
  */
-export const EFI_ENTITLEMENTS = `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>com.apple.security.virtualization</key><true/>
-  <key>com.apple.security.cs.disable-library-validation</key><true/>
-</dict>
-</plist>
-`;
+const BASE_STOP_WAIT_MS = 120_000;
 
 /**
- Source of the small dlopen helper that calls UTM's own `qemu-img` in its
- frameworks, as the trial compiled it.
+ Pause between two questions to UTM while waiting for the base to answer an
+ address or report it stopped, in milliseconds.
  */
-export const QEMU_IMG_HELPER_C_SOURCE = `#include <dlfcn.h>
-#include <stdio.h>
-#include <stdlib.h>
+const BASE_QUESTION_PAUSE_MS = 2_000;
 
-int main(int argc, char **argv) {
-    void *h = dlopen("/Applications/UTM.app/Contents/Frameworks/qemu-img.framework/qemu-img", RTLD_NOW | RTLD_LOCAL);
-    if (!h) {
-        fprintf(stderr, "dlopen: %s\\n", dlerror());
-        return 111;
-    }
-    int (*m)(int, char **) = (int (*)(int, char **))dlsym(h, "main");
-    if (!m) {
-        fprintf(stderr, "dlsym main: %s\\n", dlerror());
-        return 112;
-    }
-    return m(argc, argv);
-}
-`;
-
-//endregion Sources the Mac builds once
-
-//region Host helper
-
-/**
- Runs one bounded POSIX shell script on the Mac.
-
- @param alias - SSH alias of the Mac
-
- @param script - script text
-
- @param deadlineMs - milliseconds the call may take
-
- @returns what the script printed
-
- @throws Error when the script ended nonzero
- */
-async function runMac({
-  alias,
-  deadlineMs = 600_000,
-  script,
-}: {
-  readonly alias: string;
-  readonly deadlineMs?: number;
-  readonly script: string;
-},): Promise<string> {
-  /**
-   Answer of the call.
-   */
-  const answer = await runOnHost({
-    alias,
-    deadlineMs,
-    words: [
-      'sh',
-      '-c',
-      posixQuote(script,),
-    ],
-  },);
-  if (answer.status !== 0) {
-    throw new Error(`script on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr.trim() || answer.stdout.trim() || 'no output')}`,);
-  }
-  return answer.stdout;
-}
-
-//endregion Host helper
+//endregion Tunables
 
 //region The base
 
@@ -154,6 +85,23 @@ export type UtmBaseRecord = {
   readonly efiSourceSha256: string;
   readonly qemuImgSourceSha256: string;
 };
+
+/**
+ Whether a parsed value is a base record written by a finished base build.
+
+ @param value - parsed value
+
+ @returns whether it is a base record
+ */
+function isUtmBaseRecord(value: unknown,): value is UtmBaseRecord {
+  if (((typeof value) !== 'object') || (value === null))
+    return false;
+  return ('state' in value) && (value.state === 'ready')
+    && ('bundle' in value)
+    && ((typeof value.bundle) === 'string')
+    && ('uuid' in value)
+    && ((typeof value.uuid) === 'string');
+}
 
 /**
  Makes sure the base stands on the Mac, building it once when absent, and
@@ -186,7 +134,7 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
   /**
    Whether the external drive stands there.
    */
-  const driveThere = (await runMac({
+  const driveThere = (await runMacScript({
     alias,
     script: 'if [ -d /Volumes/MacData ]; then printf YES; else printf NO; fi',
   },)).trim()
@@ -206,12 +154,19 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
     /**
      Parsed record.
      */
-    const record = JSON.parse(recordText,) as UtmBaseRecord;
-    if (record.state === 'ready') {
+    /**
+     Parsed text of the build record, narrowed to a base record before use.
+     */
+    const parsedRecord: unknown = JSON.parse(recordText,);
+    if (isUtmBaseRecord(parsedRecord,)) {
+      /**
+       Build record already standing on the Mac.
+       */
+      const record = parsedRecord;
       /**
        Whether the base bundle still stands.
        */
-      const bundleThere = (await runMac({
+      const bundleThere = (await runMacScript({
         alias,
         script: `if [ -d ${posixQuote(record.bundle,)} ]; then printf YES; else printf NO; fi`,
       },)).trim()
@@ -306,47 +261,22 @@ package_update: false
   /**
    Download, checksum, build helpers once with source hashes, convert and make the bundle data.
    */
-  const imageSha256 = (await runMac({
+  const imageSha256 = (await runMacScript({
     alias,
     deadlineMs: 1_800_000,
-    script: `set -e
-mkdir -p ${posixQuote(`${bundle}/Data`,)}
-cd ${posixQuote(folder,)}
-if [ ! -f ${imageName} ]; then
-  curl -fL -o ${imageName} https://cloud-images.ubuntu.com/noble/current/${imageName}
-  curl -fL -o SHA256SUMS https://cloud-images.ubuntu.com/noble/current/SHA256SUMS
-fi
-expected="$(awk -v name=${imageName} '$2 == name || $2 == "*" name { print $1 }' SHA256SUMS)"
-actual="$(shasum -a 256 ${imageName} | awk '{ print $1 }')"
-if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
-  echo "checksum mismatch for ${imageName}" >&2
-  exit 1
-fi
-if [ ! -x qimg ] || [ "$(cat qimg.source.sha256 2>/dev/null)" != "${qemuImgSourceSha256}" ]; then
-  clang -o qimg qemu-img-helper.c -Wl,-rpath,/Applications/UTM.app/Contents/Frameworks
-  printf %s ${qemuImgSourceSha256} > qimg.source.sha256
-fi
-if [ ! -x efi-store ] || [ "$(cat efi-store.source.sha256 2>/dev/null)" != "${efiSourceSha256}" ]; then
-  swiftc -o efi-store efi-store.swift
-  codesign -s - --entitlements efi-entitlements.plist efi-store
-  printf %s ${efiSourceSha256} > efi-store.source.sha256
-fi
-if [ ! -f ${bundle}/Data/disk.raw ]; then
-  ./qimg convert -f qcow2 -O raw -S 4k ${imageName} ${bundle}/Data/disk.raw
-fi
-if [ ! -f ${bundle}/Data/seed.iso ]; then
-  hdiutil makehybrid -iso -joliet -default-volume-name cidata -o ${bundle}/Data/seed.iso seed
-fi
-if [ ! -f ${bundle}/Data/efi_vars.fd ]; then
-  ./efi-store ${bundle}/Data/efi_vars.fd
-fi
-printf %s "$actual"`,
+    script: utmBaseBuildScript({
+      bundle,
+      efiSourceSha256,
+      folder,
+      imageName,
+      qemuImgSourceSha256,
+    },),
   },)).trim()
     .split('\n',)
     .at(-1)
     ?.trim()
     ?? '';
-  await runMac({
+  await runMacScript({
     alias,
     script: `set -e
 open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
@@ -362,7 +292,11 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
     ],
   },);
   if (started.status !== 0) {
-    throw new Error(`starting the base in UTM failed: ${(started.stderr.trim() || started.stdout.trim() || 'no output')}`,);
+    throw new Error(`starting the base in UTM failed: ${(started.stderr
+      .trim()
+      || started.stdout
+        .trim()
+      || 'no output')}`,);
   }
   /**
    Address UTM answers for the base.
@@ -372,7 +306,11 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
    When the address wait started.
    */
   const addressStarted = Date.now();
-  while ((address === '') && ((Date.now() - addressStarted) < 300_000)) {
+  while ((address === '') && ((Date.now() - addressStarted) < BASE_ADDRESS_WAIT_MS)) {
+    /**
+     What one address question answered, asked again until a usable address
+     comes or the wait ends.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one address question at a time until it answers
     const answer = await runUtmctl({
       alias,
@@ -385,9 +323,18 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
       /**
        Text after the comma.
        */
-      const after = answer.stdout.includes(',',)
-        ? answer.stdout.slice(answer.stdout.indexOf(',',) + 1,)
-        : '';
+      /**
+       Position of the comma after the status word, or negative one.
+       */
+      const commaAt = answer.stdout
+        .indexOf(',',);
+      /**
+       Text after the comma.
+       */
+      const after = (commaAt === (-1))
+        ? ''
+        : answer.stdout
+          .slice(commaAt + 1,);
       /**
        Trimmed candidate.
        */
@@ -397,12 +344,7 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
     }
     if (address === '') {
       // oxlint-disable-next-line no-await-in-loop -- wait between questions
-      await new Promise(function pause(resolve,) {
-        setTimeout(
-          resolve,
-          2_000,
-        );
-      },);
+      await delay(BASE_QUESTION_PAUSE_MS,);
     }
   }
   if (address === '') {
@@ -415,10 +357,10 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
     keyPath: baseKey.privateKeyPath,
   },);
   /**
-   Guest command that removes netplan's hardware-address match and set-name
-   lines so a copy gets an address of its own, then applies netplan.
+   Guest command that strips netplan's hardware-address lines so a copy gets
+   an address of its own.
    */
-  const prepareCommand = `sudo sed -i -e /match:/d -e /macaddress:/d -e /set-name:/d /etc/netplan/50-cloud-init.yaml && sudo netplan apply && echo PREPARED`;
+  const prepareCommand = basePrepareCommand();
   /**
    Command and leading words of the ssh program.
    */
@@ -455,7 +397,11 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
    When the stop wait started.
    */
   const stopStarted = Date.now();
-  while ((!stopped) && ((Date.now() - stopStarted) < 120_000)) {
+  while ((!stopped) && ((Date.now() - stopStarted) < BASE_STOP_WAIT_MS)) {
+    /**
+     What one status question answered, asked again until UTM reports the base
+     stopped or the wait ends.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one status question at a time until stopped
     const status = await runUtmctl({
       alias,
@@ -464,16 +410,13 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
         uuid,
       ],
     },);
-    if ((status.status === 0) && (status.stdout.trim() === 'stopped'))
+    if ((status.status === 0) && (status.stdout
+      .trim()
+      === 'stopped'))
       stopped = true;
     else {
       // oxlint-disable-next-line no-await-in-loop -- wait between questions
-      await new Promise(function pause(resolve,) {
-        setTimeout(
-          resolve,
-          2_000,
-        );
-      },);
+      await delay(BASE_QUESTION_PAUSE_MS,);
     }
   }
   /**

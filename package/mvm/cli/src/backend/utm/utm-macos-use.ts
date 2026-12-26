@@ -11,13 +11,13 @@ import { readFile, } from 'node:fs/promises';
 import type { ExecResult, } from '../../exec.ts';
 import type { HostNote, } from '../hosts/index.ts';
 import { macAddressFor, } from './utm-bundle.ts';
+import { macosGuestAddressFromLease, } from './macos-guest-address.ts';
+import { macosMachineKeyPath, } from './macos-guest-secrets.ts';
 import {
-  macosGuestAddressFromLease,
   macosGuestExec,
   macosGuestPullFile,
   macosGuestPushFile,
-  macosMachineKeyPath,
-} from './macos-guest-ssh.ts';
+} from './macos-guest-ssh-commands.ts';
 
 //region Address and key
 

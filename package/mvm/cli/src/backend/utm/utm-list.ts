@@ -7,6 +7,7 @@
  @module
  */
 
+import { splitWhitespace, } from '../hosts/index.ts';
 import {
   utmctlOrThrow,
   runUtmctl,
@@ -36,6 +37,9 @@ export type UtmListRow = {
  ```
  */
 export function parseUtmList(text: string,): readonly UtmListRow[] {
+  /**
+   Rows parsed so far, in printed order.
+   */
   const rows: UtmListRow[] = [];
   for (const line of text.split('\n',)) {
     /**
@@ -47,8 +51,9 @@ export function parseUtmList(text: string,): readonly UtmListRow[] {
     /**
      Whitespace-split fields, the name being everything after the status.
      */
-    const [uuid, status, ...rest] = trimmed.split(/\s+/u,);
-    if ((uuid === undefined) || (status === undefined) || (rest.length === 0)) {
+    const [uuid, status, ...rest] = splitWhitespace(trimmed,);
+    if ((uuid === undefined) || (status === undefined)
+      || (rest.length === 0)) {
       throw new Error(`utmctl list printed a row that is not UUID, status and name: "${trimmed}"`,);
     }
     rows.push({
@@ -119,9 +124,18 @@ export async function utmIpAddress({
   /**
    Text after the comma when present.
    */
-  const afterComma = answer.stdout.includes(',',)
-    ? answer.stdout.slice(answer.stdout.indexOf(',',) + 1,)
-    : answer.stdout;
+  /**
+   Position of the comma after the status word, or negative one.
+   */
+  const commaAt = answer.stdout
+    .indexOf(',',);
+  /**
+   Text after the comma when present, the whole answer otherwise.
+   */
+  const afterComma = (commaAt === (-1))
+    ? answer.stdout
+    : answer.stdout
+      .slice(commaAt + 1,);
   /**
    Trimmed last field.
    */

@@ -24,6 +24,10 @@ import {
  question may stand at the Mac's screen.
  */
 export class UtmNoAnswerError extends Error {
+  /**
+   SSH alias of the Mac whose `utmctl` call stayed unanswered, so the
+   message and callers can name the host.
+   */
   readonly alias: string;
 
   /**
@@ -62,7 +66,8 @@ export class UtmCommandFailedError extends Error {
     readonly stderr: string;
     readonly stdout: string;
   },) {
-    super(`utmctl ${args.join(' ',)} failed with status ${String(status,)}: ${(stderr.trim() || stdout.trim() || 'no output')}`,);
+    super(`utmctl ${args.join(' ',)} failed with status ${String(status,)}: ${(stderr.trim() || stdout.trim()
+      || 'no output')}`,);
     this.name = 'UtmCommandFailedError';
   }
 }

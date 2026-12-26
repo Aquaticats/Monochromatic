@@ -15,25 +15,26 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  NO_MAKER_PROCESS,
   readMakerProcess,
-  removeHostNote,
   runOnHost,
   type HostEndOutcome,
-  type HostMachineStateAnswer,
   type HostNote,
 } from '../hosts/index.ts';
 import { macAddressFor, } from './utm-bundle.ts';
 import {
   ensureMacosBaseKey,
   ensureMacosBasePassword,
-  macosGuestAddressFromLease,
-  macosHelperProcessPath,
   macosMachineKeyPath,
-  readMacosHelperProcess,
-  shutdownMacosGuest,
-} from './macos-guest-ssh.ts';
+} from './macos-guest-secrets.ts';
+import {
+  macosGuestAddressFromLease,
+} from './macos-guest-address.ts';
+import { shutdownMacosGuest, } from './macos-guest-ssh-commands.ts';
 import { macosBaseBundle, } from './macos-guest-helper.ts';
-import { utmList, } from './utm-list.ts';
+import {
+  readMacosHelperProcess,
+} from './macos-helper-process.ts';
 import { assertAttemptFolder, } from './utm-end.ts';
 import { posixQuote, } from './utmctl.ts';
 
@@ -56,7 +57,7 @@ const l = tagged({ tag: 'mvm', },);
  *
  * @returns whether it is alive
  */
-async function recordedProcessAlive({
+export async function recordedProcessAlive({
   alias,
   pid,
   startedAt,
@@ -98,7 +99,7 @@ if kill -0 ${String(pid,)} 2>/dev/null && [ "$current" = ${posixQuote(startedAt,
  *
  * @returns whether it is gone
  */
-async function endRecordedProcess({
+export async function endRecordedProcess({
   alias,
   pid,
   startedAt,
@@ -145,7 +146,7 @@ if kill -0 "$pid" 2>/dev/null; then printf LEFT; else printf GONE; fi`;
  *
  * @returns whether it exists
  */
-async function folderStands({
+export async function folderStands({
   alias,
   folder,
 }: {
@@ -245,7 +246,7 @@ async function tryGuestShutdown({
 
 /**
  Ends a macOS machine a note names: the maker's process, the guest by shutdown
- or the helper's stop sequence, the helper process, and the attempt folder, and
+ the helper's stop sequence, the helper process, and the attempt folder, and
  proves process and folder are gone.
  *
  * @param alias - Mac alias
@@ -256,8 +257,6 @@ async function tryGuestShutdown({
  *
  * @returns proof nothing remains, or what is left
  */
-export { macosHelperProcessPath, };
-
 export async function endMacosMachine({
   alias,
   note,
@@ -285,7 +284,7 @@ export async function endMacosMachine({
     folder,
     os: 'macos',
   },);
-  if (maker !== undefined) {
+  if (maker !== NO_MAKER_PROCESS) {
     /**
      Whether the maker process is gone.
      */
@@ -309,7 +308,7 @@ export async function endMacosMachine({
     alias,
     folder,
   },);
-  if (helper !== undefined) {
+  if (helper !== NO_MAKER_PROCESS) {
     /**
      Whether the helper is alive.
      */
@@ -372,7 +371,10 @@ export async function endMacosMachine({
       }
     }
   }
-  if (await folderStands({ alias, folder, },)) {
+  if (await folderStands({
+    alias,
+    folder,
+  },)) {
     await runOnHost({
       alias,
       words: [
@@ -385,11 +387,14 @@ export async function endMacosMachine({
   /**
    Folder still standing after removal.
    */
-  const folderLeft = await folderStands({ alias, folder, },);
+  const folderLeft = await folderStands({
+    alias,
+    folder,
+  },);
   /**
    Helper still alive after the end.
    */
-  const helperLeft = (helper === undefined)
+  const helperLeft = (helper === NO_MAKER_PROCESS)
     ? false
     : await recordedProcessAlive({
       alias,
@@ -402,7 +407,7 @@ export async function endMacosMachine({
      */
     const left: string[] = [];
     if (helperLeft)
-      left.push(`the helper process ${String(helper?.pid,)}, recorded in ${folder}, is still running`,);
+      left.push(`the helper process ${String(helper === NO_MAKER_PROCESS ? '' : helper.pid,)}, recorded in ${folder}, is still running`,);
     if (folderLeft)
       left.push(`the attempt folder ${folder} still stands`,);
     return {
@@ -414,194 +419,3 @@ export async function endMacosMachine({
 }
 
 //endregion Ending one machine
-
-//region Listing states
-
-/**
- Asks UTM once for its list and reads macOS machines' states from their helper's
- process and attempt folder, so machines our helper runs and UTM never lists are
- reported truthfully.
- *
- * @param alias - Mac alias
- *
- * @param notes - every note standing on the host
- *
- * @returns one answer per noted machine
- */
-export async function askUtmAndMacosMachineStates({
-  alias,
-  notes,
-}: {
-  readonly alias: string;
-  readonly notes: readonly HostNote[];
-},): Promise<readonly HostMachineStateAnswer[]> {
-  /**
-   Whether a note names a macOS machine.
-   */
-  const macos = new Set(notes.filter(function isMac(note,) {
-    /**
-     Last path part of its attempt folder.
-     */
-    const base = note.folder.slice(note.folder.lastIndexOf('/',) + 1,);
-    return base.startsWith('macos-',);
-  },)
-    .map(function attemptOf(note,) {
-      return note.attempt;
-    },),);
-  /**
-   UTM's own listing, asked once for the Linux machines.
-   */
-  const rows = (notes.some(function linux(note,) {
-    return !macos.has(note.attempt,);
-  },))
-    ? await utmList({ alias, },)
-    : [];
-  /**
-   UTM rows keyed by identifier.
-   */
-  const byUuid = new Map(rows.map(function byId(row,) {
-    return [
-      row.uuid,
-      row,
-    ] as const;
-  },),);
-  /**
-   Answers collected.
-   */
-  const answers: HostMachineStateAnswer[] = [];
-  for (const note of notes) {
-    if (note.state === 'making') {
-      // oxlint-disable-next-line no-continue -- a making note shows as making
-      continue;
-    }
-    if (macos.has(note.attempt,)) {
-      // oxlint-disable-next-line no-await-in-loop -- one folder check at a time
-      /**
-       Whether the attempt folder stands.
-       */
-      /**
-     Whether the attempt folder stands.
-     */
-    const there = await folderStands({
-        alias,
-        folder: note.folder,
-      },);
-      if (!there) {
-        answers.push({
-          attempt: note.attempt,
-          state: 'ended',
-        },);
-        // oxlint-disable-next-line no-continue -- next note
-        continue;
-      }
-      // oxlint-disable-next-line no-await-in-loop -- one process record read at a time
-      /**
-       Helper process record the folder holds.
-       */
-      const helper = await readMacosHelperProcess({
-        alias,
-        folder: note.folder,
-      },);
-      if (helper === undefined) {
-        answers.push({
-          attempt: note.attempt,
-          state: 'stopped',
-        },);
-        // oxlint-disable-next-line no-continue -- next note
-        continue;
-      }
-      // oxlint-disable-next-line no-await-in-loop -- one process check at a time
-      /**
-       Whether the helper process is alive.
-       */
-      const alive = await recordedProcessAlive({
-        alias,
-        pid: helper.pid,
-        startedAt: helper.startedAt,
-      },);
-      answers.push({
-        attempt: note.attempt,
-        state: alive ? 'running' : 'stopped',
-      },);
-      // oxlint-disable-next-line no-continue -- next note
-      continue;
-    }
-    /**
-     Row UTM lists under the note's identifier, when it lists one.
-     */
-    const row = byUuid.get(note.machineId ?? '',);
-    answers.push({
-      attempt: note.attempt,
-      state: (row === undefined)
-        ? 'ended'
-        : (row.status === 'started')
-          ? 'running'
-          : (row.status === 'stopped')
-            ? 'stopped'
-            : 'ended',
-    },);
-  }
-  return answers;
-}
-
-/**
- Clears ready macOS notes whose folder is already gone, as a Linux note is
- cleared when UTM no longer lists its machine.
- *
- * @param alias - Mac alias
- *
- * @param notes - notes read from the host
- *
- * @example
- * ```ts
- * await clearGoneMacosNotes({ alias: 'm1', notes });
- * ```
- */
-export async function clearGoneMacosNotes({
-  alias,
-  notes,
-}: {
-  readonly alias: string;
-  readonly notes: readonly HostNote[];
-},): Promise<void> {
-  for (const note of notes) {
-    if ((note.state !== 'ready') || (note.machineId === undefined))
-      continue;
-    /**
-     Last path part of its attempt folder.
-     */
-    const base = note.folder.slice(note.folder.lastIndexOf('/',) + 1,);
-    if (!base.startsWith('macos-',))
-      continue;
-    /**
-     Whether the attempt folder stands.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one machine at a time
-    const there = await folderStands({
-      alias,
-      folder: note.folder,
-    },);
-    if (there)
-      continue;
-    /**
-     What ending the machine proved.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one machine at a time
-    const outcome = await endMacosMachine({
-      alias,
-      note,
-      os: 'macos',
-    },);
-    if (outcome.gone) {
-      // oxlint-disable-next-line no-await-in-loop -- one note removed at a time
-      await removeHostNote({
-        alias,
-        attempt: note.attempt,
-        name: note.name,
-        os: 'macos',
-      },);
-    }
-  }
-}
-
-//endregion Listing states

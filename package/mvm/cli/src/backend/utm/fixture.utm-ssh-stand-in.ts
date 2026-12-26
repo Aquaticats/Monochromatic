@@ -75,13 +75,19 @@ async function writeMessage({
 
 /**
  Whether a path stands there.
+
+ @param path - path to look for
+
+ @returns whether reading it answered
  */
 async function pathStands(path: string,): Promise<boolean> {
   try {
     await readFile(path,);
     return true;
   }
-  catch {
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
     return false;
   }
 }
@@ -90,6 +96,8 @@ async function pathStands(path: string,): Promise<boolean> {
 
 /**
  Writes the fake Mac programs into a folder.
+
+ @returns folder holding the stand-in programs
  */
 async function ensureStandInBin(): Promise<string> {
   /**
@@ -99,7 +107,10 @@ async function ensureStandInBin(): Promise<string> {
     state,
     'bin',
   );
-  await mkdir(bin, { recursive: true, },);
+  await mkdir(
+    bin,
+    { recursive: true, },
+  );
   /**
    The utmctl stand-in: reads state/utm.json, logs calls, honours silent mode.
    */
@@ -136,28 +147,73 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
 }
 `;
   await writeFile(
-    join(bin, 'utmctl',),
+    join(
+      bin,
+      'utmctl',
+    ),
     utmctl,
     { mode: 0o755, },
   );
   await writeFile(
-    join(bin, 'open',),
+    join(
+      bin,
+      'open',
+    ),
     '#!/bin/sh\nexit 0\n',
     { mode: 0o755, },
   );
   await writeFile(
-    join(bin, 'plutil',),
+    join(
+      bin,
+      'plutil',
+    ),
     '#!/bin/sh\nexit 0\n',
     { mode: 0o755, },
   );
   await writeFile(
-    join(bin, 'hdiutil',),
+    join(
+      bin,
+      'hdiutil',
+    ),
     '#!/bin/sh\nexit 0\n',
+    { mode: 0o755, },
+  );
+  // date answers the Mac clock and the Mac time zone from state/date.json.
+  await writeFile(
+    join(
+      bin,
+      'date',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const state = process.env.MVM_FAKE_SSH_STATE
+let world = {}
+try { world = JSON.parse(fs.readFileSync(path.join(state, 'date.json'), 'utf8')) } catch {}
+const args = process.argv.slice(2)
+if (args[0] === '+%s') {
+  const seconds = world.epochSeconds ?? Math.floor(Date.now() / 1000)
+  process.stdout.write(String(seconds) + '\\n')
+  process.exit(0)
+}
+if (args[0] === '-r') {
+  const epoch = Number(args[1])
+  const offset = world.offsetSeconds ?? 0
+  const at = new Date((epoch + offset) * 1000)
+  const pad = (n) => String(n).padStart(2, '0')
+  process.stdout.write(pad(at.getUTCMonth() + 1) + ' ' + pad(at.getUTCDate()) + ' ' + pad(at.getUTCHours()) + ' ' + pad(at.getUTCMinutes()) + '\\n')
+  process.exit(0)
+}
+process.exit(1)
+`,
     { mode: 0o755, },
   );
   // launchctl logs each invocation and exits 0.
   await writeFile(
-    join(bin, 'launchctl',),
+    join(
+      bin,
+      'launchctl',
+    ),
     `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')
@@ -168,7 +224,10 @@ fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'launchctl-calls.jso
   // ps prints one fixed start time; liveness is checked with ps and kill -0
   // in the scripts that record and end processes.
   await writeFile(
-    join(bin, 'ps',),
+    join(
+      bin,
+      'ps',
+    ),
     "#!/bin/sh\necho 'Thu Dec 25 21:00:00 2026'\n",
     { mode: 0o755, },
   );
@@ -229,7 +288,11 @@ if (!args.includes('--entitlements')) { process.stderr.write('no entitlements na
  @returns exit status
  */
 async function main(): Promise<number> {
-  const argv = process.argv.slice(2,);
+  /**
+   Words after the stand-in program's own name.
+   */
+  const argv = process.argv
+    .slice(2,);
   /**
    Collected arguments.
    */
@@ -298,7 +361,9 @@ async function main(): Promise<number> {
         try {
           await unlink(collected.controlPath,);
         }
-        catch {
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
           // The socket was already gone.
         }
       }
@@ -319,17 +384,22 @@ async function main(): Promise<number> {
     return 255;
   }
   if ((collected.controlPath !== '') && (collected.controlPath !== 'none')
-    && (collected.controlMaster === 'auto') && (!await pathStands(collected.controlPath,))) {
+    && (collected.controlMaster === 'auto')
+    && (!await pathStands(collected.controlPath,))) {
     await writeFile(
       collected.controlPath,
       alias,
     );
   }
   await appendFile(
-    join(state, 'calls.jsonl',),
+    join(
+      state,
+      'calls.jsonl',
+    ),
     `${JSON.stringify({
       alias,
-      remoteWords: collected.remoteWords.slice(1,),
+      remoteWords: collected.remoteWords
+        .slice(1,),
     },)}\n`,
   );
   /**
@@ -337,6 +407,9 @@ async function main(): Promise<number> {
    */
   const world = await (async function readWorld(): Promise<{ mode?: string; }> {
     try {
+      /**
+       Parsed JSON of the alias world file.
+       */
       const parsed: unknown = JSON.parse(await readFile(
         join(
           state,
@@ -346,7 +419,9 @@ async function main(): Promise<number> {
       ),);
       return ((typeof parsed) === 'object') && (parsed !== null) ? parsed as { mode?: string; } : {};
     }
-    catch {
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
       return {};
     }
   })();
@@ -362,11 +437,15 @@ async function main(): Promise<number> {
     alias,
     'home',
   );
-  await mkdir(home, { recursive: true, },);
+  await mkdir(
+    home,
+    { recursive: true, },
+  );
   /**
    Join of the remote words after the alias.
    */
-  const remote = collected.remoteWords.slice(1,);
+  const remote = collected.remoteWords
+    .slice(1,);
   if ((remote[0] === 'sh') && (remote[1] === '-c')) {
     /**
      Joined script words.
@@ -377,16 +456,23 @@ async function main(): Promise<number> {
      Unquoted script.
      */
     const script = (joined.startsWith("'") && joined.endsWith("'"))
-      ? joined.slice(1, -1,)
+      ? joined
+        .slice(
+        1,
+        -1,
+        )
         .replaceAll(
-          String.raw`'\''`,
-          "'",
+        String.raw`'\''`,
+        "'",
         )
       : joined;
     /**
      Stand-in programs folder.
      */
     const bin = await ensureStandInBin();
+    /**
+     Child shell running the remote script against the throwaway home.
+     */
     const child = spawn(
       '/bin/sh',
       [
@@ -415,16 +501,38 @@ async function main(): Promise<number> {
      Error pieces.
      */
     const err: Buffer[] = [];
-    child.stdout.on('data', (piece: Buffer,) => out.push(piece,),);
-    child.stderr.on('data', (piece: Buffer,) => err.push(piece,),);
+    child.stdout
+      .on(
+      'data',
+      function pushOut(piece: Buffer,) {
+        out.push(piece,);
+      },
+      );
+    child.stderr
+      .on(
+      'data',
+      function pushErr(piece: Buffer,) {
+        err.push(piece,);
+      },
+      );
     /**
      Process completion.
      */
     const ended = Promise.withResolvers<number>();
-    child.once('close', (code: unknown,) => ended.resolve((typeof code) === 'number' ? code : 1,),);
+    child.once(
+      'close',
+      function resolveEnded(code: unknown,) {
+        ended.resolve((typeof code) === 'number' ? code : 1,);
+      },
+    );
+    /**
+     Exit status the child shell reported.
+     */
     const status = await ended.promise;
-    process.stdout.write(Buffer.concat(out,),);
-    process.stderr.write(Buffer.concat(err,),);
+    process.stdout
+      .write(Buffer.concat(out,),);
+    process.stderr
+      .write(Buffer.concat(err,),);
     return status;
   }
   return 0;

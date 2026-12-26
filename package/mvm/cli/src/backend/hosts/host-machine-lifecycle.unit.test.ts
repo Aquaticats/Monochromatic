@@ -10,6 +10,7 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  realpath,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -31,6 +32,7 @@ import {
   hostBackend,
   hostHoldPath,
   makerProcessPath,
+  NO_MAKER_PROCESS,
   parseHostNotes,
   readMakerProcess,
   readHostNotes,
@@ -256,6 +258,58 @@ await describe({
       },
     },),
     it({
+      name: 'writes the checkout that made the note into the note',
+      fn: async () => {
+        const { folder, root, state, } = await machineWorld();
+        /**
+         Checkout folder holding the repository marker above the working folder.
+         */
+        const checkout = join(folder, 'checkout',);
+        /**
+         Folder inside the checkout the process runs from.
+         */
+        const nested = join(checkout, 'inner',);
+        await mkdir(nested, { recursive: true, },);
+        await writeFile(join(checkout, 'chromapm.lock.json',), '{}',);
+        /**
+         Resolved path of the checkout, as the note records it.
+         */
+        const resolvedCheckout = await realpath(checkout,);
+        /**
+         Working folder before the test changes it.
+         */
+        const previous = process.cwd();
+        process.chdir(nested,);
+        using _cwd = {
+          [Symbol.dispose]() {
+            process.chdir(previous,);
+          },
+        };
+        await withEnv(envOf({ alias: 'mac-host', root, state, },), async () => {
+          await beginHostMachine({
+            backend: 'utm',
+            endMachine: async function endMachine() {
+              return { gone: true, };
+            },
+            folder: '/Volumes/MacData/mvm/mac-1',
+            memoryGiB: 1,
+            name: 'mac-1',
+            maker: async function maker() {
+              return {
+                created: { sizeLine: 'made', },
+                machineId: 'vm-42',
+              };
+            },
+          },);
+          /**
+           Notes standing on the host after the create.
+           */
+          const notes = await readHostNotes({ alias: 'mac-host', os: 'macos', },);
+          expect(notes[0]?.checkout,).toBe(resolvedCheckout,);
+        },);
+      },
+    },),
+    it({
       name: 'refuses a ready note of a live process with the same name',
       fn: async () => {
         const { root, state, } = await machineWorld();
@@ -405,7 +459,7 @@ await describe({
         const { root, state, } = await machineWorld();
         const folder = join(root, 'mac-1-attempt',);
         await withEnv(envOf({ alias: 'mac-host', root, state, },), async () => {
-          expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toBeUndefined();
+          expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toBe(NO_MAKER_PROCESS,);
           await mkdir(folder, { recursive: true, },);
           await writeFile(makerProcessPath(folder,), '4242\tThu Dec 25 21:00:00 2026\n',);
           expect(await readMakerProcess({ alias: 'mac-host', folder, os: 'macos', },),).toEqual({

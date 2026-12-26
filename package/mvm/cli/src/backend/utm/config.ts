@@ -67,8 +67,18 @@ const DEFAULT_BASE_FOLDER = '/Volumes/MacData/mvm';
 
 //region Readers
 
-/** @returns the program and leading words that run `utmctl` on the Mac */
-export function utmctlCommand(): readonly [string, ...string[]] {
+/**
+ @returns the program and leading words that run `utmctl` on the Mac
+
+ @example
+ ```ts
+ const [program] = utmctlCommand(); // '/opt/homebrew/bin/utmctl'
+ ```
+ */
+export function utmctlCommand(): readonly [
+  string,
+  ...string[]
+] {
   /**
    Override the environment names, empty text when unset; a JSON array of words.
    */
@@ -82,7 +92,14 @@ export function utmctlCommand(): readonly [string, ...string[]] {
   },);
 }
 
-/** @returns milliseconds one `utmctl` call may take */
+/**
+ @returns milliseconds one `utmctl` call may take
+
+ @example
+ ```ts
+ const timeoutMs = utmctlTimeoutMs();
+ ```
+ */
 export function utmctlTimeoutMs(): number {
   /**
    Override the environment names, empty text when unset.
@@ -100,7 +117,14 @@ export function utmctlTimeoutMs(): number {
   return number;
 }
 
-/** @returns folder on this computer holding UTM keys */
+/**
+ @returns folder on this computer holding UTM keys
+
+ @example
+ ```ts
+ const dir = utmDataDir();
+ ```
+ */
 export function utmDataDir(): string {
   /**
    Override the environment names, empty text when unset.
@@ -112,7 +136,14 @@ export function utmDataDir(): string {
   ) : override;
 }
 
-/** @returns folder on the Mac holding the base and mvm's own files */
+/**
+ @returns folder on the Mac holding the base and mvm's own files
+
+ @example
+ ```ts
+ const root = utmBaseFolder(); // '/Volumes/MacData/mvm'
+ ```
+ */
 export function utmBaseFolder(): string {
   /**
    Override the environment names, empty text when unset.

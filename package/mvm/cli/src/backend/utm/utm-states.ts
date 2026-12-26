@@ -10,7 +10,10 @@ import type {
   HostMachineState,
   HostMachineStateAnswer,
 } from '../hosts/index.ts';
-import { utmList, type UtmListRow, } from './utm-list.ts';
+import {
+  utmList,
+  type UtmListRow,
+} from './utm-list.ts';
 
 //region Mapping one row
 
@@ -41,7 +44,9 @@ export function stateOfUtmStatus(status: string,): HostMachineState {
 /**
  Asks UTM once for its list and answers the state of each noted machine.
 
- @param args - Mac alias and every note standing on the host
+ @param alias - SSH alias of the Mac
+
+ @param notes - every note standing on the host
 
  @returns one answer per note, matched by attempt identifier
 
@@ -50,10 +55,10 @@ export function stateOfUtmStatus(status: string,): HostMachineState {
  const states = await askUtmMachineStates({ alias: 'm1', notes, os: 'macos' });
  ```
  */
-export const askUtmMachineStates: HostAskMachineStates = async function askUtmMachineStates({
+export async function askUtmMachineStates({
   alias,
   notes,
-},): Promise<readonly HostMachineStateAnswer[]> {
+}: Parameters<HostAskMachineStates>[0],): Promise<readonly HostMachineStateAnswer[]> {
   /**
    UTM's own listing, asked once.
    */

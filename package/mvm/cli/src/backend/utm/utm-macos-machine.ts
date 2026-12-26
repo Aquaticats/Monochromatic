@@ -35,11 +35,13 @@ import {
 import {
   ensureMacosBaseKey,
   ensureMacosMachineKey,
+} from './macos-guest-secrets.ts';
+import { waitForMacosGuestAddress, } from './macos-guest-address.ts';
+import {
   installMacosMachineKey,
-  macosHelperProcessPath,
-  waitForMacosGuestAddress,
   waitForMacosGuestSsh,
-} from './macos-guest-ssh.ts';
+} from './macos-guest-ssh-commands.ts';
+import { readMacClockSeconds, } from './utm-delete-after.ts';
 import { endMacosMachine, } from './utm-macos-end.ts';
 import { posixQuote, } from './utmctl.ts';
 
@@ -256,11 +258,12 @@ export async function createMacosMachine({
     baseBundle,
   },);
   /**
-   Deadline epoch seconds the helper ends the machine at, when asked.
+   Deadline epoch seconds the helper ends the machine at, counted from the
+   Mac's own clock, when asked.
    */
   const deadlineEpoch = (deleteAfter === undefined)
     ? undefined
-    : Math.floor((Date.now() + (durationSeconds(deleteAfter,) * 1_000)) / 1_000,);
+    : (await readMacClockSeconds({ alias, },) + durationSeconds(deleteAfter,));
   /**
    What the create made.
    */
@@ -375,5 +378,3 @@ exit 1`;
 }
 
 //endregion Creating
-
-export { macosHelperProcessPath, };
