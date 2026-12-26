@@ -52,7 +52,10 @@ impl MusicFolderLibrary {
     /// ```ts
     /// launchEntry(path: Uint8Array): LaunchEntry | undefined { return this.facts.launchEntry(path); }
     /// ```
-    pub fn launch_entry(&self, path: &[u8]) -> Option<LaunchEntry> {
+    pub fn launch_entry(
+        &self,
+        path: &[u8],
+    ) -> Option<LaunchEntry> {
         return self.facts.launch_entry(path);
     }
 
@@ -126,7 +129,10 @@ impl MusicFolderLibrary {
     /// ```ts
     /// recordedFile(path) { return this.facts.recordedFile(path); }
     /// ```
-    pub fn recorded_file(&self, path: &[u8]) -> Option<crate::facts_of_a_library::ObservedFile> {
+    pub fn recorded_file(
+        &self,
+        path: &[u8],
+    ) -> Option<crate::facts_of_a_library::ObservedFile> {
         return self.facts.recorded_file(path);
     }
 
@@ -142,5 +148,4 @@ impl MusicFolderLibrary {
     pub fn pending_fact_count(&self) -> usize {
         return self.pending_facts.len();
     }
-
 }

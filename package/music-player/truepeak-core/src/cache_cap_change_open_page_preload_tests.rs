@@ -96,7 +96,6 @@ use crate::cache_library::{
 /// ```
 use crate::cache_store::PreloadOutcome;
 
-
 /// Lowering then raising the cap with an open page evicts,
 /// keeps the page working,
 /// and refills.
@@ -177,7 +176,10 @@ fn lowering_then_raising_the_cap_with_an_open_page_evicts_and_refills() {
             .all(|item| return item.is_some_and(|track| return track.measured.is_some())),
         "open page rows resolve before the change"
     );
-    assert!(library.cache().test_held_bytes() > 0, "open page cached chunks");
+    assert!(
+        library.cache().test_held_bytes() > 0,
+        "open page cached chunks"
+    );
     assert_library_within_cap(&library, cap_old, "after open page");
     // What:     Lower the cap and its transient budget while the library stays open.
     // Why:      A lower cap must evict at once to get the resident total back under the new cap.
@@ -196,8 +198,9 @@ fn lowering_then_raising_the_cap_with_an_open_page_evicts_and_refills() {
     // ```ts
     // const [foundLow] = library.lookupPage(page); expect(foundLow.every((row) => row?.measured)).toBe(true);
     // ```
-    let (found_low, _low_clusters): (Vec<Option<crate::cache_flow::Track>>, Vec<u64>) =
-        library.lookup_page(page).expect("page lookup under lower cap");
+    let (found_low, _low_clusters): (Vec<Option<crate::cache_flow::Track>>, Vec<u64>) = library
+        .lookup_page(page)
+        .expect("page lookup under lower cap");
     assert!(
         found_low
             .iter()
@@ -253,8 +256,9 @@ fn lowering_then_raising_the_cap_with_an_open_page_evicts_and_refills() {
     // const before = library.storeReads(); library.lookupPage(page); expect(library.storeReads()).toEqual(before);
     // ```
     let reads_before: (u64, u64, u64) = library.store_reads();
-    let (found_after, _after_clusters): (Vec<Option<crate::cache_flow::Track>>, Vec<u64>) =
-        library.lookup_page(page).expect("page lookup after preload");
+    let (found_after, _after_clusters): (Vec<Option<crate::cache_flow::Track>>, Vec<u64>) = library
+        .lookup_page(page)
+        .expect("page lookup after preload");
     assert!(
         found_after
             .iter()
@@ -349,7 +353,10 @@ fn lowering_and_raising_the_cap_with_a_filled_preload_evicts_then_refills() {
     // ```
     library.set_cap(cap_low, transient_low).expect("lower cap");
     let held_low: usize = library.cache().test_held_bytes();
-    assert!(held_low <= cap_low && held_low < held_filled, "lower cap evicted chunks");
+    assert!(
+        held_low <= cap_low && held_low < held_filled,
+        "lower cap evicted chunks"
+    );
     assert_library_within_cap(&library, cap_low, "after lowering filled preload");
     // What:     Raise the cap to one megabyte and check nothing was evicted.
     // Why:      A higher cap evicts nothing and only makes room for later preload calls.
@@ -358,7 +365,9 @@ fn lowering_and_raising_the_cap_with_a_filled_preload_evicts_then_refills() {
     // ```ts
     // library.setCap(capHigh, transientHigh); expect(heldBytes()).toBe(heldLow);
     // ```
-    library.set_cap(cap_high, transient_high).expect("raise cap");
+    library
+        .set_cap(cap_high, transient_high)
+        .expect("raise cap");
     assert_eq!(
         library.cache().test_held_bytes(),
         held_low,
@@ -426,8 +435,8 @@ fn lowering_the_cap_reduces_an_open_ids_cache_share_too() {
     // const cold = Library::open(...); cold.unlock(view, Answer::Opened(secret), ...);
     // const shifted = view.map((row) => ({ ...row, mtimeNs: row.mtimeNs + 1 }));
     // ```
-    let mut cold: Library =
-        Library::open(scratch.path(), TEST_ID, cap_old, transient_old).expect("ids library reopens");
+    let mut cold: Library = Library::open(scratch.path(), TEST_ID, cap_old, transient_old)
+        .expect("ids library reopens");
     let cold_unlocked = cold
         .unlock(&view, Answer::Opened(secret), &mut |_| return None)
         .expect("ids library unlocks");
@@ -446,9 +455,8 @@ fn lowering_the_cap_reduces_an_open_ids_cache_share_too() {
     for index in 0..shifted.len() {
         let slice: &[Listed] = &shifted[index..index + 1];
         let one_clusters: Vec<u64> = cold.clusters(slice);
-        let found: Vec<Option<crate::cache_flow::Track>> = cold
-            .lookup(slice, &one_clusters)
-            .expect("name lookup row");
+        let found: Vec<Option<crate::cache_flow::Track>> =
+            cold.lookup(slice, &one_clusters).expect("name lookup row");
         assert!(
             found[0].is_some_and(|track| return track.measured.is_some()),
             "shifted row resolves its measurement"
@@ -474,10 +482,14 @@ fn lowering_the_cap_reduces_an_open_ids_cache_share_too() {
     // ```ts
     // cold.setCap(capLow, transientLow); assertLibraryWithinCap(cold, capLow, "after lowering ids cache");
     // ```
-    cold.set_cap(cap_low, transient_low).expect("lower cap with ids cache");
+    cold.set_cap(cap_low, transient_low)
+        .expect("lower cap with ids cache");
     assert_library_within_cap(&cold, cap_low, "after lowering ids cache");
     let (ids_low, _measure_low): (usize, usize) = cold.cache().test_store_cache_bytes();
-    assert!(ids_low <= fair_low, "ids budget shrank to the new fair share");
+    assert!(
+        ids_low <= fair_low,
+        "ids budget shrank to the new fair share"
+    );
 }
 
 /// Lowering the cap clamps a measurement cache whose page chunks exceed the new measurement budget.
@@ -511,8 +523,8 @@ fn lowering_the_cap_clamps_old_measurement_page_chunks_to_the_new_budget() {
     let transient_low: usize = 16 << 10;
     let secret: Key = [0x18_u8; 32];
     seed_generation(scratch.path(), &view, cap_old, transient_old, secret);
-    let mut library: Library =
-        Library::open(scratch.path(), TEST_ID, cap_old, transient_old).expect("clamp library opens");
+    let mut library: Library = Library::open(scratch.path(), TEST_ID, cap_old, transient_old)
+        .expect("clamp library opens");
     let unlocked = library
         .unlock(&view, Answer::Opened(secret), &mut |_| return None)
         .expect("clamp library unlocks");
@@ -577,6 +589,8 @@ fn lowering_the_cap_clamps_old_measurement_page_chunks_to_the_new_budget() {
     // ```ts
     // library.setCap(capLow, transientLow); assertLibraryWithinCap(library, capLow, "after clamping measurement pages");
     // ```
-    library.set_cap(cap_low, transient_low).expect("lower cap with measurement pages");
+    library
+        .set_cap(cap_low, transient_low)
+        .expect("lower cap with measurement pages");
     assert_library_within_cap(&library, cap_low, "after clamping measurement pages");
 }

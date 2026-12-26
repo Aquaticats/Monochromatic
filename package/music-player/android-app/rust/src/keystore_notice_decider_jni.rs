@@ -174,7 +174,8 @@ fn pointer_to_decider<'a>(handle: jlong) -> Option<&'a mut KeystoreNoticeDecider
     // ```ts
     // return handle as unknown as KeystoreNoticeDecider;
     // ```
-    let decider: &mut KeystoreNoticeDecider = unsafe { &mut *(handle as *mut KeystoreNoticeDecider) };
+    let decider: &mut KeystoreNoticeDecider =
+        unsafe { &mut *(handle as *mut KeystoreNoticeDecider) };
     return Some(decider);
 }
 
@@ -339,7 +340,10 @@ fn rows_from_code(code: jint) -> KeystoreScreenRows {
 /// ```ts
 /// function eventFromParts(kind: number, detail: number): KeystoreNoticeEvent | null { /* switch */ }
 /// ```
-fn event_from_parts(event_kind: jint, detail: jint) -> Option<KeystoreNoticeEvent> {
+fn event_from_parts(
+    event_kind: jint,
+    detail: jint,
+) -> Option<KeystoreNoticeEvent> {
     // What:     `match event_kind { ... }` builds the matching event; the
     //           `Some(...)` wrapper is the present variant of `Option`, whose
     //           absent sibling is `None`.
@@ -359,7 +363,9 @@ fn event_from_parts(event_kind: jint, detail: jint) -> Option<KeystoreNoticeEven
         // ```ts
         // case 0: return { kind: "keystoreAnswered", answer: answerFromCode(detail) };
         // ```
-        EVENT_KEYSTORE_ANSWERED => Some(KeystoreNoticeEvent::KeystoreAnswered(answer_from_code(detail))),
+        EVENT_KEYSTORE_ANSWERED => Some(KeystoreNoticeEvent::KeystoreAnswered(answer_from_code(
+            detail,
+        ))),
         // What:     `EVENT_LOCK_OPENED => Some(...)` wraps the lock-opened event.
         // Why:      A folder lock opening the secret clears the waiting notice.
         //
@@ -758,7 +764,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeKey
 /// }
 /// ```
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeKeystoreNoticeDecide<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeKeystoreNoticeDecide<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,

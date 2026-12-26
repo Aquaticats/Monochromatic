@@ -1,11 +1,11 @@
 //! Unit tests of the shared music-folder library logic over an in-memory folder.
 
-use super::*;
 use super::test_folder::{
     Fault,
     InMemoryApp,
     InMemoryCache,
 };
+use super::*;
 use crate::appended_records::{
     FileKind,
     ListeningState,
@@ -80,12 +80,8 @@ fn open_library(
     cache: &InMemoryCache,
     app: &InMemoryApp,
 ) -> (MusicFolderLibrary, OpenAnswer) {
-    return MusicFolderLibrary::open(
-        Box::new(cache.clone()),
-        Box::new(app.clone()),
-        identity(),
-    )
-    .expect("library opens");
+    return MusicFolderLibrary::open(Box::new(cache.clone()), Box::new(app.clone()), identity())
+        .expect("library opens");
 }
 
 #[test]
@@ -102,7 +98,10 @@ fn a_failed_first_write_needs_room_for_the_whole_new_file_and_gives_its_time_bac
     let failure = failed.failure.expect("create fails");
     let record = crate::appended_records::Record::Fact(failed.kept[0].clone());
     let frame = crate::appended_records::encode_frame(&record).expect("encodes");
-    assert_eq!(failure.bytes_needed, (crate::appended_records::HEADER_LEN + frame.len()) as u64);
+    assert_eq!(
+        failure.bytes_needed,
+        (crate::appended_records::HEADER_LEN + frame.len()) as u64
+    );
 }
 
 /// Adding a batch to the file costs the batch:
@@ -111,16 +110,31 @@ fn a_failed_first_write_needs_room_for_the_whole_new_file_and_gives_its_time_bac
 fn an_appended_batch_does_not_collect_the_whole_library() {
     let cache = InMemoryCache::new();
     let app = InMemoryApp::new(7);
-    let files = vec![observed(b"A/1.flac", 10, TIME_A), observed(b"A/2.flac", 20, TIME_A)];
+    let files = vec![
+        observed(b"A/1.flac", 10, TIME_A),
+        observed(b"A/2.flac", 20, TIME_A),
+    ];
     let (mut library, _) = open_library(&cache, &app);
     library.apply_look(&look(files.clone()), 10);
     assert!(library.flush_facts().failure.is_none());
-    assert_eq!(library.whole_lists_built.get(), 1, "the first write makes the file");
-    assert!(library.record_measurement(&files[0], decision(0.5), None).is_some());
+    assert_eq!(
+        library.whole_lists_built.get(),
+        1,
+        "the first write makes the file"
+    );
+    assert!(
+        library
+            .record_measurement(&files[0], decision(0.5), None)
+            .is_some()
+    );
     let appended = library.flush_facts();
     assert!(appended.failure.is_none());
     assert_eq!(appended.written.len(), 1);
-    assert_eq!(library.whole_lists_built.get(), 1, "an appended batch reads no other record");
+    assert_eq!(
+        library.whole_lists_built.get(),
+        1,
+        "an appended batch reads no other record"
+    );
 }
 
 #[test]
@@ -150,10 +164,7 @@ fn open_reads_only_the_own_two_files_and_no_other_file() {
         assert!(library.flush_facts().failure.is_none());
         library.write_listening_state(state(b"A/1.flac", 3.0, TIME_A));
     }
-    let other = format!(
-        "{}",
-        own_name(8, FileKind::Facts, 1)
-    );
+    let other = format!("{}", own_name(8, FileKind::Facts, 1));
     cache.put_raw(&other, vec![1, 2, 3]);
     let before = cache.reads().len();
     let (_library, answer) = open_library(&cache, &app);
@@ -180,7 +191,11 @@ fn unchanged_library_over_two_launches_makes_no_write() {
         let first = library.flush_facts();
         assert!(first.failure.is_none());
         assert_eq!(first.written.len(), 1);
-        assert!(library.record_measurement(&present[0], decision(0.5), Some(5)).is_some());
+        assert!(
+            library
+                .record_measurement(&present[0], decision(0.5), Some(5))
+                .is_some()
+        );
         assert!(library.flush_facts().failure.is_none());
     }
     let names_before = cache.names();
@@ -208,7 +223,11 @@ fn takeover_reads_only_a_changed_other_file_and_feeds_the_own_file() {
         let (mut library, _) = open_library(&cache, &app_a);
         library.apply_look(&look(present.clone()), 10);
         assert!(library.flush_facts().failure.is_none());
-        assert!(library.record_measurement(&present[0], decision(0.4), Some(9)).is_some());
+        assert!(
+            library
+                .record_measurement(&present[0], decision(0.4), Some(9))
+                .is_some()
+        );
         assert!(library.flush_facts().failure.is_none());
     }
     {
@@ -223,7 +242,9 @@ fn takeover_reads_only_a_changed_other_file_and_feeds_the_own_file() {
     let (mut library_b, answer) = open_library(&cache, &app_b);
     assert_eq!(answer.levels[0].1.gain, 0.4);
     let before_reads = cache.reads().len();
-    let report = library_b.take_over(&present).expect("second takeover lists");
+    let report = library_b
+        .take_over(&present)
+        .expect("second takeover lists");
     assert!(report.records_to_add.is_empty());
     assert_eq!(cache.reads().len(), before_reads);
 }
@@ -327,19 +348,33 @@ fn an_append_cut_short_by_a_kill_is_rewritten_under_the_same_number() {
             let failed = library.flush_facts();
             assert_eq!(failed.kept.len(), 2);
             let last = crate::appended_records::Record::Fact(failed.kept[1].clone());
-            crate::appended_records::encode_frame(&last).expect("encodes").len()
+            crate::appended_records::encode_frame(&last)
+                .expect("encodes")
+                .len()
         };
         cache.clear_faults();
         let mut held = cache.bytes(&facts_name).expect("facts exist");
-        let cut: usize = if torn_in_the_last_record { last_frame / 2 } else { last_frame };
+        let cut: usize = if torn_in_the_last_record {
+            last_frame / 2
+        } else {
+            last_frame
+        };
         held.truncate(held.len() - cut);
         cache.put_raw(&facts_name, held);
         let (mut library, _) = open_library(&cache, &app);
         library.apply_look(&look(all.clone()), 10);
         let done = library.flush_facts();
         assert!(done.failure.is_none());
-        assert_eq!(app.take_new_calls(), 0, "torn in the last record: {torn_in_the_last_record}");
-        assert_eq!(cache.names(), vec![own_name(7, FileKind::Facts, 2)], "one facts file stays");
+        assert_eq!(
+            app.take_new_calls(),
+            0,
+            "torn in the last record: {torn_in_the_last_record}"
+        );
+        assert_eq!(
+            cache.names(),
+            vec![own_name(7, FileKind::Facts, 2)],
+            "one facts file stays"
+        );
         let (reread, _) = open_library(&cache, &app);
         assert_eq!(reread.pending_fact_count(), 0);
     }
@@ -373,7 +408,10 @@ fn a_changed_own_file_takes_a_new_number_and_leaves_the_old_file() {
     assert_eq!(app.take_new_calls(), 1);
     assert_eq!(cache.bytes(&old_name), Some(changed));
     let new_name = own_name(8, FileKind::Facts, 1);
-    assert!(cache.bytes(&new_name).is_some(), "new number file was written");
+    assert!(
+        cache.bytes(&new_name).is_some(),
+        "new number file was written"
+    );
 }
 
 #[test]
@@ -420,13 +458,19 @@ fn rewrite_writes_the_next_number_and_deletes_the_old_one_after_readback() {
     let failed = library.flush_facts();
     assert!(failed.failure.is_some());
     let first_name = own_name(7, FileKind::Facts, 1);
-    assert!(cache.bytes(&first_name).is_some(), "old file stays when new readback fails");
+    assert!(
+        cache.bytes(&first_name).is_some(),
+        "old file stays when new readback fails"
+    );
     cache.clear_faults();
     let done = library.flush_facts();
     assert!(done.failure.is_none());
     let second_name = own_name(7, FileKind::Facts, 2);
     assert!(cache.bytes(&second_name).is_some());
-    assert!(cache.bytes(&first_name).is_none(), "older file is deleted after readback");
+    assert!(
+        cache.bytes(&first_name).is_none(),
+        "older file is deleted after readback"
+    );
     assert_eq!(cache.deletes(), 1);
 }
 
@@ -477,7 +521,10 @@ fn listening_state_is_written_only_on_the_call_and_rewritten_after_half() {
     library.apply_look(&look(present), 10);
     assert!(library.flush_facts().failure.is_none());
     assert!(
-        !cache.names().iter().any(|name| return name.starts_with("listening-")),
+        !cache
+            .names()
+            .iter()
+            .any(|name| return name.starts_with("listening-")),
         "opening or a facts flush creates no listening file"
     );
     let one = library.write_listening_state(state(b"A/1.flac", 1.0, TIME_A));
@@ -492,7 +539,13 @@ fn listening_state_is_written_only_on_the_call_and_rewritten_after_half() {
     assert!(cache.bytes(&second_name).is_some());
     assert!(cache.bytes(&first_name).is_none());
     let (_reopened, reopened_answer) = open_library(&cache, &app);
-    assert_eq!(reopened_answer.last_listening_state.expect("state").position_secs, 3.0);
+    assert_eq!(
+        reopened_answer
+            .last_listening_state
+            .expect("state")
+            .position_secs,
+        3.0
+    );
 }
 
 #[test]
@@ -511,9 +564,15 @@ fn equal_listening_state_is_not_written_again_and_a_clock_set_back_still_increas
     assert_eq!(app.note_writes(), writes_before);
     let second = library.write_listening_state(state(b"A/2.flac", 1.0, TIME_A));
     assert!(second.failure.is_none());
-    let reopened = open_library(&cache, &app).1.last_listening_state.expect("state");
+    let reopened = open_library(&cache, &app)
+        .1
+        .last_listening_state
+        .expect("state");
     assert_eq!(reopened.path, b"A/2.flac".to_vec());
-    assert!(reopened.written_at_nanos > TIME_B, "the clock set back was raised above the earlier write");
+    assert!(
+        reopened.written_at_nanos > TIME_B,
+        "the clock set back was raised above the earlier write"
+    );
 }
 
 #[test]
@@ -550,17 +609,17 @@ fn every_write_step_can_fail_or_stop_and_recover_without_a_new_number() {
         library.apply_look(&look(present), 10);
         let done = library.flush_facts();
         assert!(done.failure.is_none(), "fault {fault:?} retries");
-        assert_eq!(app.take_new_calls(), 0, "fault {fault:?} keeps the writer number");
+        assert_eq!(
+            app.take_new_calls(),
+            0,
+            "fault {fault:?} keeps the writer number"
+        );
     }
 }
 
 #[test]
 fn append_steps_can_fail_and_retry_without_losing_records() {
-    let steps = [
-        Fault::OpenAppend,
-        Fault::AppendWrite,
-        Fault::AppendSync,
-    ];
+    let steps = [Fault::OpenAppend, Fault::AppendWrite, Fault::AppendSync];
     for fault in steps {
         let cache = InMemoryCache::new();
         let app = InMemoryApp::new(7);

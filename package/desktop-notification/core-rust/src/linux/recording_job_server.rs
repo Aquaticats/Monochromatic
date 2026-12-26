@@ -152,7 +152,13 @@ async fn answer(
         "terminate" => {
             let (code, reason, _hints): (u32, String, HashMap<String, OwnedVariant>) =
                 message.body().deserialize()?;
-            if sender.send(Handed::Terminate { code, reason }).is_err() {
+            if sender
+                .send(Handed::Terminate {
+                    code,
+                    reason,
+                })
+                .is_err()
+            {
                 tracing::debug!("no test takes the end");
             }
         }

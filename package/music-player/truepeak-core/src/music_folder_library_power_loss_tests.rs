@@ -13,16 +13,16 @@
 //! which nothing forces either,
 //! are lost or from another moment.
 
-/// Import the library under test.
-use super::{
-    MusicFolderLibrary,
-    OpenAnswer,
-};
 /// Import the in-memory folders and the steps they note.
 use super::test_folder::{
     InMemoryApp,
     InMemoryCache,
     Step,
+};
+/// Import the library under test.
+use super::{
+    MusicFolderLibrary,
+    OpenAnswer,
 };
 /// Import the listening state the session writes.
 use crate::appended_records::ListeningState;
@@ -135,10 +135,21 @@ fn session() -> Session {
     look(&mut library);
     assert!(library.flush_facts().failure.is_none());
     let mut gains: BTreeMap<Vec<u8>, f32> = BTreeMap::new();
-    let measured: [(u64, f32); 7] = [(1, 0.1), (2, 0.2), (1, 0.3), (1, 0.4), (1, 0.5), (1, 0.6), (1, 0.7)];
+    let measured: [(u64, f32); 7] = [
+        (1, 0.1),
+        (2, 0.2),
+        (1, 0.3),
+        (1, 0.4),
+        (1, 0.5),
+        (1, 0.6),
+        (1, 0.7),
+    ];
     for (step, (number, gain)) in measured.iter().enumerate() {
         library.record_measurement(&file(*number), decision(*gain), None);
-        out.recorded.entry(file(*number).path).or_default().push(*gain);
+        out.recorded
+            .entry(file(*number).path)
+            .or_default()
+            .push(*gain);
         assert!(library.flush_facts().failure.is_none());
         gains.insert(file(*number).path, *gain);
         out.written.push(Written {
@@ -189,16 +200,24 @@ fn every_folder(
     let mut forced: BTreeMap<u64, Vec<u8>> = BTreeMap::new();
     for step in &steps[..cut] {
         match step {
-            Step::Created { name, file } => {
+            Step::Created {
+                name,
+                file,
+            } => {
                 live.insert(name.clone(), *file);
                 open_changes.push(NameChange::Added(name.clone(), *file));
             }
-            Step::Renamed { from, to } => {
+            Step::Renamed {
+                from,
+                to,
+            } => {
                 let id = live.remove(from).expect("renamed file");
                 live.insert(to.clone(), id);
                 open_changes.push(NameChange::Moved(from.clone(), to.clone(), id));
             }
-            Step::Deleted { name } => {
+            Step::Deleted {
+                name,
+            } => {
                 let id = live.remove(name).expect("deleted file");
                 open_changes.push(NameChange::Removed(name.clone(), id));
             }
@@ -208,10 +227,15 @@ fn every_folder(
                     open_changes.clear();
                 }
             }
-            Step::Wrote { file, bytes } => {
+            Step::Wrote {
+                file,
+                bytes,
+            } => {
                 latest.insert(*file, bytes.clone());
             }
-            Step::Forced { file } => {
+            Step::Forced {
+                file,
+            } => {
                 if let Some(bytes) = latest.get(file) {
                     forced.insert(*file, bytes.clone());
                 }
@@ -280,7 +304,11 @@ fn gain_of(
     answer: &OpenAnswer,
     path: &[u8],
 ) -> Option<f32> {
-    return answer.levels.iter().find(|(held, _)| return held.as_slice() == path).map(|(_, level)| return level.gain);
+    return answer
+        .levels
+        .iter()
+        .find(|(held, _)| return held.as_slice() == path)
+        .map(|(_, level)| return level.gain);
 }
 
 /// Whether the finished writes before `cut` are all still answered.
@@ -289,7 +317,12 @@ fn kept_what_was_written(
     cut: usize,
     answer: &OpenAnswer,
 ) -> bool {
-    let Some(last) = session.written.iter().rev().find(|written| return written.steps <= cut) else {
+    let Some(last) = session
+        .written
+        .iter()
+        .rev()
+        .find(|written| return written.steps <= cut)
+    else {
         return true;
     };
     return last
@@ -305,25 +338,45 @@ fn a_power_loss_at_any_step_opens_says_nothing_false_and_keeps_every_finished_ba
     for notes_lost in [true, false] {
         for cut in 0..=session.steps.len() {
             every_folder(&session.steps, cut, true, &mut |cache| {
-                let app = if notes_lost { InMemoryApp::new(WRITER) } else { session.app.clone() };
+                let app = if notes_lost {
+                    InMemoryApp::new(WRITER)
+                } else {
+                    session.app.clone()
+                };
                 // The number goes back to the session's, as the app folder held it then.
                 app.state.lock().expect("app state").writer_number = WRITER;
                 let (mut library, answer) = open(&cache, &app);
-                assert!(kept_what_was_written(&session, cut, &answer), "a finished batch is gone at step {cut}");
+                assert!(
+                    kept_what_was_written(&session, cut, &answer),
+                    "a finished batch is gone at step {cut}"
+                );
                 for (path, level) in &answer.levels {
                     assert!(
-                        session.recorded.get(path).is_some_and(|gains| return gains.contains(&level.gain)),
+                        session
+                            .recorded
+                            .get(path)
+                            .is_some_and(|gains| return gains.contains(&level.gain)),
                         "a level that was never measured at step {cut}"
                     );
                 }
                 if let Some(state) = &answer.last_listening_state {
-                    assert!(session.positions.contains(&state.position_secs), "a place never written at step {cut}");
+                    assert!(
+                        session.positions.contains(&state.position_secs),
+                        "a place never written at step {cut}"
+                    );
                 }
                 look(&mut library);
                 library.record_measurement(&file(3), decision(0.9), None);
-                assert!(library.flush_facts().failure.is_none(), "no write after the loss at step {cut}");
+                assert!(
+                    library.flush_facts().failure.is_none(),
+                    "no write after the loss at step {cut}"
+                );
                 let (_again, next) = open(&cache, &app);
-                assert_eq!(gain_of(&next, &file(3).path), Some(0.9), "the next batch is lost at step {cut}");
+                assert_eq!(
+                    gain_of(&next, &file(3).path),
+                    Some(0.9),
+                    "the next batch is lost at step {cut}"
+                );
             });
         }
     }
@@ -339,7 +392,10 @@ fn without_the_forced_folder_a_power_loss_takes_levels_of_finished_batches() {
             losses += usize::from(!kept_what_was_written(&session, cut, &answer));
         });
     }
-    assert!(losses > 0, "the forced folder has no reason if nothing is lost without it");
+    assert!(
+        losses > 0,
+        "the forced folder has no reason if nothing is lost without it"
+    );
 }
 
 #[test]
@@ -349,7 +405,15 @@ fn only_facts_are_forced_to_the_disk() {
         .steps
         .iter()
         .filter_map(|step| match step {
-            Step::Created { name, file } => return name.to_string_lossy().starts_with(".facts-").then_some(*file),
+            Step::Created {
+                name,
+                file,
+            } => {
+                return name
+                    .to_string_lossy()
+                    .starts_with(".facts-")
+                    .then_some(*file);
+            }
             _ => return None,
         })
         .collect();
@@ -357,11 +421,16 @@ fn only_facts_are_forced_to_the_disk() {
         .steps
         .iter()
         .filter_map(|step| match step {
-            Step::Forced { file } => return Some(*file),
+            Step::Forced {
+                file,
+            } => return Some(*file),
             _ => return None,
         })
         .collect();
-    assert!(forced.iter().all(|file| return facts.contains(file)), "a listening file was forced");
+    assert!(
+        forced.iter().all(|file| return facts.contains(file)),
+        "a listening file was forced"
+    );
     // Seven measured batches, each added or written anew, after the first file with the three tracks.
     assert_eq!(forced.len(), session.written.len() + 1);
 }
