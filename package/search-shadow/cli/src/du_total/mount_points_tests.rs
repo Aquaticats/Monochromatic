@@ -198,12 +198,12 @@ fn mount_list_keeps_the_type_after_the_separator_and_the_top_mount() {
     let entries: Vec<MountEntry> = parse_mount_points(text);
     let proc_entry: &MountEntry = entries
         .iter()
-        .find(|entry| return entry.path == PathBuf::from("/proc"))
+        .find(|entry| return entry.path == Path::new("/proc"))
         .expect("the proc entry");
     assert_eq!(proc_entry.filesystem_type, "proc");
     let stack_entries: Vec<&MountEntry> = entries
         .iter()
-        .filter(|entry| return entry.path == PathBuf::from("/stack"))
+        .filter(|entry| return entry.path == Path::new("/stack"))
         .collect();
     assert_eq!(stack_entries.len(), 1);
     assert_eq!(stack_entries[0].filesystem_type, "overlay");
@@ -301,8 +301,8 @@ fn a_nested_overlay_is_uncounted_while_a_nested_tmpfs_is_counted() {
         has_uncounted_mount_below(&root_place, &overlay_mounts)
             .expect("ask whether an uncounted mount is below")
     );
-    let whole_mounts = countable_whole_mount_paths(&overlay_mounts);
-    assert!(!whole_mounts.contains(&PathBuf::from("/dev/shm")));
+    let overlay_whole_mounts = countable_whole_mount_paths(&overlay_mounts);
+    assert!(!overlay_whole_mounts.contains(&PathBuf::from("/dev/shm")));
 
     let tmpfs_mounts: Vec<MountEntry> = parse_mount_points(concat!(
         "36 1 0:32 / / rw - zfs zpool/root rw\n",
@@ -315,6 +315,6 @@ fn a_nested_overlay_is_uncounted_while_a_nested_tmpfs_is_counted() {
         !has_uncounted_mount_below(&root_place, &tmpfs_mounts)
             .expect("ask whether an uncounted mount is below")
     );
-    let whole_mounts = countable_whole_mount_paths(&tmpfs_mounts);
-    assert!(whole_mounts.contains(&PathBuf::from("/dev/shm")));
+    let tmpfs_whole_mounts = countable_whole_mount_paths(&tmpfs_mounts);
+    assert!(tmpfs_whole_mounts.contains(&PathBuf::from("/dev/shm")));
 }

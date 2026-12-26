@@ -179,6 +179,27 @@ Not counting their own tree:
   not verified as counting the mounted tree itself,
   so they are walked.
 
+## Overlay probe
+
+Measured on 2026-12-26 in a user and mount namespace with a tmpfs holding a 40 MB file and,
+beside it,
+the folders of an overlay whose merged tree holds one 1 MB file.
+The built shadow answered as `du` on `PATH`:
+
+```text
+real du:   1003520	/tmp/du-overlay-probe-2026-12-26/m/merged
+shadow du: 1003520	/tmp/du-overlay-probe-2026-12-26/m/merged
+du is /tmp/du-overlay-probe-bin/du
+tmpfs itself, real:   41005056	/tmp/du-overlay-probe-2026-12-26/m
+tmpfs itself, shadow: 41005056	/tmp/du-overlay-probe-2026-12-26/m
+```
+
+The mount list showed `tmpfs` at the outer folder and `overlay` at `merged`.
+The old shortcut had answered 41005056 for `merged` from the upper file system's `statvfs`.
+With the list of counting types the overlay is walked,
+so the shadow's line equals the real `du`'s 1003520 bytes,
+and the tmpfs root holding the overlay below it is left to the real `du` as well.
+
 ## Small file system in a container
 
 Measured with a 4 MiB `tmpfs` mounted at `/small-parent/inside` inside the container,
