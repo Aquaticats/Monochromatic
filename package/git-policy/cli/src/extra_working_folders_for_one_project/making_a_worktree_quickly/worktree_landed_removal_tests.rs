@@ -3519,6 +3519,12 @@ fn a_merge_whose_service_does_not_answer_tells_it_once() {
         std::fs::canonicalize(other.as_path()).expect("the second worktree's real path");
     record(landed.common.as_path(), second.as_path())
         .expect("the record of the other worktree this program made");
+    // A folder whose file times prove it clean goes at once and never reaches the service, and on a machine that writes the
+    //  index a clock tick after the files the times prove it. A time the index does not hold leaves the proof to a read of
+    //  the file on every machine, so both folders are handed over.
+    for tree in [landed.worktree.as_path(), second.as_path()] {
+        age(tree.join("README.md").as_path());
+    }
     let before: String = head_of(landed.main.as_path());
     let registered_before: RegisteredBefore = registrations_now(&landed);
     git(
