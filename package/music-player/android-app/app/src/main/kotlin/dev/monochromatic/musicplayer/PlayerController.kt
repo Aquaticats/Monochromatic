@@ -765,10 +765,12 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Row of [uri] remembered for the loaded or opening song, when [uris] is still the list it belongs to. */
     private fun rememberedRow(uri: String): Int? {
+        /** Row of the loaded song, when known. */
         val loaded = loadedRow
         if (loaded != null && loaded.list === uris && loaded.uri == uri) {
             return loaded.index
         }
+        /** Row of the song opening behind it, when known. */
         val opening = openingRow
         if (opening != null && opening.list === uris && opening.uri == uri) {
             return opening.index
@@ -778,10 +780,12 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Load-order index of [uri] among the loaded and opening rows, when known. */
     private fun loadedIndex(uri: String): Int {
+        /** Remembered row of the loaded song. */
         val known = loadedRow
         if (known != null && known.list === uris && known.uri == uri) {
             return known.index
         }
+        /** Where the list holds it, or -1. */
         val found: Int = uris.indexOf(uri)
         loadedRow = if (found >= 0) KnownRow(uris, uri, found) else null
         return found
@@ -789,10 +793,12 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Load-order index of [uri] opening behind the loaded song, from its remembered row or by one search. */
     private fun indexOfOpening(uri: String): Int {
+        /** Remembered row of the song opening behind the loaded one. */
         val known = openingRow
         if (known != null && known.list === uris && known.uri == uri) {
             return known.index
         }
+        /** Where the list holds it, or -1. */
         val found: Int = uris.indexOf(uri)
         openingRow = if (found >= 0) KnownRow(uris, uri, found) else null
         return found

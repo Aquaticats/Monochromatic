@@ -1666,10 +1666,11 @@ Seen in the same trial and not good yet:
   and the lookup of the opening song in `refresh` did the same.
   **Written by Claude**:
   `positionOfUri` now asks the list's hash index of the other addresses,
-  which the library build prepares on the worker that hands the list over,
+  which `MusicFolderKnownLevels` builds on its taking-up thread when a list is adopted,
   and the controller remembers the rows of the loaded and opening songs for the list they belong to,
   so a tap,
-  a saved session and the media session's state compare no rows.
+  a saved session and the media session's state compare no rows
+  and build no index on the main thread.
   On the host JVM at 100,000 songs (`PackedTracksAddressLookupTest`),
   tap,
   session and media state compared 200,032,

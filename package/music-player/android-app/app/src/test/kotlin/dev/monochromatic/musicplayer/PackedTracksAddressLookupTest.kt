@@ -126,19 +126,8 @@ class PackedTracksAddressLookupTest {
         val media: Int = comparisons.count
         val current: Int = snapshot.currentIndex ?: error("no current timeline row")
         assertEquals(loaded, snapshot.items[current].uri)
+        assertTrue("the actions built no address index", !list.hasAddressIndex())
         return ActionCounts(tap = tap, session = saving, media = media)
-    }
-
-    /** The built library hands the address index over ready, so the first tap builds nothing on the main thread. */
-    @Test
-    fun aBuiltLibraryArrivesWithItsAddressIndexReady() {
-        val forms: List<Pair<String, (Int) -> String>> =
-            listOf("numbered" to ::numberedUri, "path" to { index: Int -> pathUri(pathOf(index)) })
-        for (form in forms) {
-            val list: PackedTracks = packed(SMALL, form.second)
-            buildLibrary(LibraryRows(list))
-            assertTrue("${form.first}: buildLibrary built the address index", list.hasAddressIndex())
-        }
     }
 
     /** A tap, the saved session and the media session's state compare a few rows on a numbered list at either size. */

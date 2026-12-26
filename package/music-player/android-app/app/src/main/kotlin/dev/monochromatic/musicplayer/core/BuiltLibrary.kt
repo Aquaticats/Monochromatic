@@ -78,8 +78,6 @@ fun buildLibrary(tracks: List<Track>, locate: String? = null, keepFolders: Boole
     for (page in pages) {
         (page.entries as? PageEntries)?.layout
     }
-    // Built here too, on the worker that hands the library over, so the first tap never builds it on the main thread.
-    packed?.prepareAddressIndex()
     return BuiltLibrary(
         tracks = tracks,
         uris = uris,
