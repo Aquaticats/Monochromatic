@@ -16,6 +16,7 @@ import {
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
   describe,
@@ -42,6 +43,7 @@ import {
   runUtmctl,
   utmDataDir,
   UTM_QEMU_IMG_HELPER_RPATH,
+  writeHostNoteBeforeMachine,
 } from '../../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -391,6 +393,26 @@ async function readAgentPlist({
 }
 
 //endregion Fixtures
+
+/**
+ Success of one list call in the gone-note create control.
+ */
+type ListingSucceeded = {
+  readonly failed: false;
+};
+
+/**
+ Failure of one list call in the gone-note create control.
+ */
+type ListingFailed = {
+  readonly error: unknown;
+  readonly failed: true;
+};
+
+/**
+ Answer of one list call in the gone-note create control.
+ */
+type ListingResult = ListingSucceeded | ListingFailed;
 
 await describe({
   name: 'the UTM backend on Mac stand-ins',
@@ -979,6 +1001,104 @@ await describe({
           expect(goneKey,).toBe(false,);
         },);
       },
+    },),
+    it({
+      name: 'keeps a new note when a list clears a gone note while a create writes',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          const goneNote = {
+            attempt: 'a-gone',
+            backend: 'utm',
+            computer: 'test',
+            createdAt: '2026-12-25T20:00:00.000Z',
+            folder: join(world.root, 'gone-attempt',),
+            machineId: 'UUID-GONE',
+            name: 'gone',
+            pid: 1,
+            state: 'ready',
+          };
+          await writeNote({
+            note: goneNote,
+            root: world.root,
+            state: world.state,
+          },);
+          await mkdir(join(world.root, 'notes',), { recursive: true, },);
+          await writeFile(
+            join(world.root, 'notes', 'a-gone.json',),
+            `${JSON.stringify(goneNote)}\n`,
+          );
+          await writeMachineKeyFolder({ uuid: 'UUID-GONE', },);
+          await writeUtmRows({ rows: [], state: world.state, },);
+          const reached = join(world.state, 'gate-reached',);
+          const release = join(world.state, 'gate-release',);
+          await writeFile(
+            join(world.state, 'mac-host.json',),
+            JSON.stringify({
+              mode: 'ok',
+              pauseContains: 'base64 -d >',
+              pauseReached: reached,
+              pauseRelease: release,
+            },),
+          );
+          const listing = (async function runListing(): Promise<ListingResult> {
+            try {
+              await utmBackend.list({ host: world.alias, },);
+              return { failed: false, };
+            }
+            catch (error: unknown) {
+              return { error, failed: true, };
+            }
+          })();
+          const timer = new AbortController();
+          const raced = await Promise.race([
+            (async function awaitListing() {
+              return {
+                result: await listing,
+                source: 'list' as const,
+              };
+            })(),
+            (async function awaitTimer() {
+              try {
+                await delay(
+                  2_000,
+                  undefined,
+                  { signal: timer.signal, },
+                );
+              }
+              catch (error: unknown) {
+                if (!Error.isError(error,))
+                  throw error;
+              }
+              return { source: 'wait' as const, };
+            })(),
+          ]);
+          timer.abort();
+          const paused = (raced.source === 'wait') && await pathStands(reached,);
+          if (!paused) {
+            await writeFile(
+              join(world.state, 'mac-host.json',),
+              JSON.stringify({ mode: 'ok', },),
+            );
+          }
+          const created = await writeHostNoteBeforeMachine({
+            alias: world.alias,
+            backend: 'utm',
+            folder: join(world.root, 'new-machine-attempt',),
+            name: 'new-machine',
+            os: 'macos',
+          },);
+          if (paused)
+            await writeFile(release, 'go',);
+          const listed = await listing;
+          expect(listed.failed,).toBe(false,);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          expect(notes.map(function attempt(note,) {
+            return note.attempt;
+          },),).toEqual([created.attempt,],);
+        },);
+      },
+      timeout: 30_000,
     },),
     it({
       name: 'removes the machine key folder when destroy proves the machine and folder gone',

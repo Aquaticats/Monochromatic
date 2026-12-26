@@ -235,15 +235,8 @@ pub(crate) fn step_origin_snapshot_mount(
         OriginSnapshotAccess::Today {
             reason,
             detail,
-            unmount_first,
         } => {
-            fall_back_to_todays_order(
-                steps,
-                record,
-                reason.as_str(),
-                detail.as_str(),
-                unmount_first,
-            )?;
+            fall_back_to_todays_order(steps, record, reason.as_str(), detail.as_str(), false)?;
             Ok(OriginSnapshotStepEnd::WentOn)
         }
     };

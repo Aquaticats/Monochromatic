@@ -14,7 +14,6 @@
 import {
   mkdir,
   symlink,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -41,6 +40,7 @@ import {
 import {
   gcloudCalls,
   readGcloudWorld,
+  updateGcloudWorld,
   type GcloudWorld,
   type WorldDisk,
   type WorldImage,
@@ -156,20 +156,15 @@ async function plantHostMark(sandbox: {
  @param prepared - prepared case
  */
 async function removeEveryDisk(prepared: EndedRunCase,): Promise<void> {
-  /**
-   World as it stands now.
-   */
-  const standing: GcloudWorld = await readGcloudWorld({ state: prepared.state, },);
-  await writeFile(
-    join(
-      prepared.state,
-      'world.json',
-    ),
-    JSON.stringify({
-      ...standing,
-      disks: [],
-    },),
-  );
+  await updateGcloudWorld({
+    change: function withoutDisks(standing,) {
+      return {
+        ...standing,
+        disks: [],
+      };
+    },
+    state: prepared.state,
+  },);
 }
 
 /**

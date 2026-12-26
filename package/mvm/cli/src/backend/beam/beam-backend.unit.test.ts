@@ -51,6 +51,7 @@ import {
   prepareBeamWorld,
   readBeamWorld,
   standInMachine,
+  updateBeamWorld,
 } from './fixture.beam-world.ts';
 import {
   it,
@@ -1871,22 +1872,25 @@ await describe({
         const machine = world.machines['mvm-dev'];
         if (machine === undefined)
           throw new Error('the create wrote no machine for mvm-dev',);
-        await writeFile(
-          join(
-            state,
-            'world.json',
-          ),
-          JSON.stringify({
-            ...world,
-            machines: {
-              ...world.machines,
-              'mvm-dev': {
-                ...machine,
-                status: 'paused',
+        await updateBeamWorld({
+          change: function pauseMachine(current,) {
+            /**
+             Machine record as it stands under the lock.
+             */
+            const held = current.machines['mvm-dev'] ?? machine;
+            return {
+              ...current,
+              machines: {
+                ...current.machines,
+                'mvm-dev': {
+                  ...held,
+                  status: 'paused',
+                },
               },
-            },
-          },),
-        );
+            };
+          },
+          state,
+        },);
         /**
          What this exec printed and its status.
          */

@@ -70,7 +70,10 @@ import {
   startGcloudHttpsServer,
   type GcloudHttpsFixture,
 } from './fixture.gcloud-https-server.ts';
-import { prepareGcloudWorld, } from './fixture.gcloud-world.ts';
+import {
+  prepareGcloudWorld,
+  writeGcloudWorld,
+} from './fixture.gcloud-world.ts';
 
 //region Ledger vocabulary
 
@@ -810,7 +813,10 @@ async function runWhole({
    Writes the world the far-end tunnel's stand-in guest reads.
    */
   async function writeWorld(): Promise<void> {
-    await writeFile(join(state, 'world.json',), JSON.stringify(world,),);
+    await writeGcloudWorld({
+      state,
+      world,
+    },);
   }
   /**
    Names of instances this run created through HTTPS.
