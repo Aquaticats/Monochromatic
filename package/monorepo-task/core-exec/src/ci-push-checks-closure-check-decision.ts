@@ -11,8 +11,13 @@ import {
   CLOSURE_RUST_CHECK_ID,
   decodeClosureRecordState,
 } from './ci-push-checks-closure-record-state.ts';
+import { CLOSURE_RULE_CODE, } from './ci-push-checks-closure-packages.ts';
 import { closureToolLockRowsChangeOfRange, } from './ci-push-checks-closure-tool-lock.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import {
   allClosurePackages,
   CLOSURE_SHARED_READ_PATTERNS,
@@ -34,6 +39,7 @@ import {
   type ChangedPaths,
   type RecordState,
 } from './ci-push-checks-types.ts';
+import { preparedClosureCratesOf, } from './ci-push-checks-rust-sample.ts';
 import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import {
   rootBuildOfRange,
@@ -146,6 +152,8 @@ function wholeTreeDecision({
 
  @param textAt - reads one file at one commit
 
+ @param textsAt - reads many files' texts at one commit, when the plan already read them
+
  @returns the check's decision, with its package list when it runs
 
  @example
@@ -164,6 +172,7 @@ export async function decideClosureRustCheck({
   jobFilesFrom,
   headCommit,
   textAt,
+  textsAt,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -175,6 +184,7 @@ export async function decideClosureRustCheck({
   readonly jobFilesFrom?: JobFilesReader;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly textsAt?: CommitTextsReader;
 },): Promise<ClosureDecision> {
   /**
    The reader as the range helper takes it.
@@ -189,6 +199,10 @@ export async function decideClosureRustCheck({
    */
   const whenRunning = kind === 'push-main' ? 'on-success' : 'never';
   /**
+   Every Rust package folder the tree holds, ordered.
+   */
+  const everyPackage = allClosurePackages({ cargoFolders, },);
+  /**
    What the changed list modules of one range reach, read from their two versions.
 
    @param changed - the range
@@ -202,6 +216,7 @@ export async function decideClosureRustCheck({
    */
   async function listChangesOf(changed: ChangedPaths,): Promise<{
     readonly jobFiles?: readonly string[];
+    readonly preparedFolders?: ReadonlySet<string>;
     readonly listChanges: PackageListChanges;
   }> {
     /**
@@ -211,8 +226,20 @@ export async function decideClosureRustCheck({
       changed,
       ...jobReader,
     },);
+    /**
+     The crates prepared before the check, read only when job files were read.
+     */
+    const preparedFolders = jobRange.jobFiles === undefined
+      ? undefined
+      : await preparedClosureCratesOf({
+        folders: everyPackage,
+        headCommit,
+        textAt,
+        ...(textsAt === undefined ? {} : { textsAt, }),
+      },);
     return {
       ...jobRange,
+      ...(preparedFolders === undefined ? {} : { preparedFolders, }),
       listChanges: await packageListChangesAmongShared({
         paths: [...changed.paths,],
         sharedPatterns: sharedPatternsWithJobFiles({
@@ -222,13 +249,10 @@ export async function decideClosureRustCheck({
         start: changed.start,
         headCommit,
         textAt,
+        linterConfigurationRule: CLOSURE_RULE_CODE,
       },),
     };
   }
-  /**
-   Every Rust package folder the tree holds, ordered.
-   */
-  const everyPackage = allClosurePackages({ cargoFolders, },);
   if (kind === 'dispatch') {
     return wholeTreeDecision({
       reason: 'a manual dispatch runs every check over the whole tree',
@@ -257,6 +281,14 @@ export async function decideClosureRustCheck({
      */
     const perList = await listChangesOf(requestChanged,);
     /**
+     The version-only manifests and changelogs of the request's range.
+     */
+    const ignoredPaths = await ignoredPathsOfRange({
+      changed: requestChanged,
+      headCommit,
+      textAt,
+    },);
+    /**
      The packages the request's cumulative range selects.
      */
     const selection = selectClosurePackages({
@@ -264,6 +296,7 @@ export async function decideClosureRustCheck({
       graph,
       cargoFolders,
       redPackages: [],
+      ignoredPaths,
       ...(requestToolLockChange.present ? { toolLockChange: requestToolLockChange.value, } : {}),
       ...(await rootBuildOfRange({
         changed: requestChanged,
@@ -305,7 +338,7 @@ export async function decideClosureRustCheck({
       reason: selection.all
         ? selection.reason
           ?? 'the request changes what every Rust package\'s closure check reads'
-        : `checks ${String(packageCount,)} Rust package(s) the request changed`,
+        : `checks ${String(packageCount,)} Rust package(s) the request changed${selection.note === undefined ? '' : `: ${selection.note}`}`,
       record: 'never',
       packages: packageList,
       fail: false,
@@ -359,6 +392,14 @@ export async function decideClosureRustCheck({
    */
   const perList = await listChangesOf(changed,);
   /**
+   The version-only manifests and changelogs of this push's range.
+   */
+  const ignoredPaths = await ignoredPathsOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
    The packages this push checks.
    */
   const selection = selectClosurePackages({
@@ -366,6 +407,7 @@ export async function decideClosureRustCheck({
     graph,
     cargoFolders,
     redPackages: decoded.value,
+    ignoredPaths,
     ...(toolLockChange.present ? { toolLockChange: toolLockChange.value, } : {}),
     ...(await rootBuildOfRange({
       changed,
@@ -419,9 +461,11 @@ export async function decideClosureRustCheck({
     start: record.commit,
     reason: selection.all
       ? selection.reason ?? 'shared inputs changed, so it checks every Rust package'
-      : redCount > 0
-        ? `checks ${String(packageCount,)} Rust package(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
-        : `checks ${String(packageCount,)} changed Rust package(s) since ${shortCommit}`,
+      : selection.note !== undefined
+        ? `checks ${String(packageCount,)} Rust package(s) since ${shortCommit}: ${selection.note}${redCount > 0 ? `, and ${String(redCount,)} still red` : ''}`
+        : redCount > 0
+          ? `checks ${String(packageCount,)} Rust package(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
+          : `checks ${String(packageCount,)} changed Rust package(s) since ${shortCommit}`,
     record: whenRunning,
     packages: packageList,
     fail: false,

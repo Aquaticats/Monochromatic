@@ -58,10 +58,10 @@ import {
   isSharedSizeRefusal,
 } from './failure.ts';
 import {
-  accountQuotaAcceptedLine,
   type AccountQuotaWaitState,
   beamQuotaRetryIntervalMs,
   handleAccountQuotaRefusal,
+  logAccountQuotaAccepted,
 } from './quota-wait.ts';
 import { runBeam, } from './runner.ts';
 import { beamTiersToTry, } from './size.ts';
@@ -296,12 +296,12 @@ export async function beamCreate({
           name,
           rl,
         },);
-        if (quotaWait.told) {
-          rl.info(accountQuotaAcceptedLine({
-            fullName,
-            tier,
-          },),);
-        }
+        logAccountQuotaAccepted({
+          fullName,
+          quotaWait,
+          rl,
+          tier,
+        },);
         state.madeTier = tier;
         break;
       }

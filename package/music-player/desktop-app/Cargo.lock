@@ -3292,6 +3292,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "monochromatic-speed-comparison-in-turns",
+]
+
+[[package]]
 name = "monochromatic-opened-files"
 version = "0.1.0"
 dependencies = [
@@ -3325,6 +3332,10 @@ dependencies = [
  "tracing",
  "truepeak-core",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-starting-and-watching-programs"
@@ -3404,8 +3415,10 @@ dependencies = [
  "monochromatic-fs-id",
  "monochromatic-media-controls",
  "monochromatic-mounted-volumes",
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "monochromatic-opened-files",
  "monochromatic-sound-engine",
+ "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
  "objc2-app-kit 0.3.2",

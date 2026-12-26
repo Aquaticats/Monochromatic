@@ -48,7 +48,7 @@ use monochromatic_file_read_ahead::Readiness;
 use crate::controller::Controller;
 
 /// How long the reading thread may take for a small file on the machine's own disk before the test fails.
-const LONGEST_WAIT: Duration = Duration::from_secs(20);
+const LONGEST_WAIT: Duration = crate::time_limits_for_tests::A_HANG;
 
 /// How long the test sleeps between two looks,
 /// so that the reading thread gets a processor even when there is only one.

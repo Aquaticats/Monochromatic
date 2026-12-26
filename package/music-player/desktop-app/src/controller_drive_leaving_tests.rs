@@ -18,7 +18,7 @@ use std::sync::{
 };
 
 /// How long a thing that should happen is waited for.
-const PATIENCE: Duration = Duration::from_secs(20);
+const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
 /// How long a thing that should not happen is waited for.
 const QUIET: Duration = Duration::from_millis(300);
 /// The place the tests seek to.
@@ -843,4 +843,324 @@ fn no_ffmpeg_runs_before_it_is_counted() {
         "the control: then it runs and is found"
     );
     drop(rig);
+}
+
+/// The second track of the folder every rig opens.
+/// Why:
+/// a place test must not only work on the first row of the list.
+const SECOND_TRACK: &str = "a2.flac";
+
+/// Open the second track of `rig`'s folder and leave it at `PLACE`,
+/// on a drive too slow to get the track whole,
+/// playing or paused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openOnTheSecondTrack(rig: Rig, playing: boolean): void {
+///   rig.controller.handleCommand({ kind: 'selectIndex', index: 1 });
+///   waitUntil(() => rig.controller.currentPath === second && rig.controller.source !== undefined);
+///   if (playing) rig.controller.setPlaying(true);
+///   rig.unfinished();
+/// }
+/// ```
+fn open_on_the_second_track(
+    rig: &mut Rig,
+    playing: bool,
+) {
+    rig.controller.handle_command(Command::SelectIndex(1));
+    rig.controller.tend_drive_watch();
+    let second: PathBuf = rig.tree.root.join("library").join(SECOND_TRACK);
+    until("the second track is loaded", || {
+        return rig.controller.queue.current_path() == Some(&second)
+            && rig.controller.source.is_some();
+    });
+    if playing {
+        rig.controller.set_playing(true);
+    }
+    assert_eq!(
+        rig.controller.audio.is_playing(),
+        playing,
+        "the second track is in the state the test needs"
+    );
+    rig.unfinished();
+}
+
+/// Let the rig's drive leave,
+/// either ejected or pulled,
+/// and drop the wait for the old path that the test replaces with the path it hands the controller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function driveLeaves(rig: Rig, ejected: boolean): void {
+///   if (ejected) { rig.eject(); }
+///   rig.tell(0, { kind: 'removed' });
+///   rig.controller.folderWait = undefined;
+/// }
+/// ```
+fn drive_leaves(
+    rig: &mut Rig,
+    ejected: bool,
+) {
+    if ejected {
+        let answered = rig.eject();
+        let _ = answered
+            .recv_timeout(PATIENCE)
+            .expect("the eject is answered");
+    }
+    assert!(rig.tell(0, DriveNotice::Removed), "the watch listens");
+    assert!(
+        rig.controller.music_folder_start.folder_gone,
+        "the folder is gone"
+    );
+    // The wait for the old path would race the folder being renamed; the test tells the controller when it is back.
+    rig.controller.folder_wait = None;
+}
+
+/// What:
+///     `fn rename_once_it_is_let_go(..)` renames a folder,
+///     and tries again while the system answers "permission denied",
+///     for at most `PATIENCE`.
+///     `match` picks the branch of the answer;
+///     the `if` behind a pattern is a further condition of that branch.
+/// Why:
+///     Windows refuses to rename a folder while anything holds it open,
+///     and the player's folder watcher lets it go on a thread of its own,
+///     a moment after the drive was told as gone.
+///     A pulled stick is not renamed by anybody:
+///     the rename only stands for it here,
+///     so waiting for it hides nothing of the player.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function renameOnceItIsLetGo(from: string, to: string, what: string): Promise<void> {
+///   const until = Date.now() + PATIENCE;
+///   while (true) {
+///     try { renameSync(from, to); return; }
+///     catch (error) {
+///       if (error.code !== 'EPERM' || Date.now() >= until) throw new Error(`${what}: ${error}`);
+///     }
+///     await wait(5);
+///   }
+/// }
+/// ```
+fn rename_once_it_is_let_go(
+    from: &Path,
+    to: &Path,
+    what: &str,
+) {
+    let until: Instant = Instant::now() + PATIENCE;
+    loop {
+        match std::fs::rename(from, to) {
+            Ok(()) => return,
+            Err(error)
+                if error.kind() == std::io::ErrorKind::PermissionDenied
+                    && Instant::now() < until =>
+            {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(error) => panic!("{what}: {error:?}"),
+        }
+    }
+}
+
+/// Move the open folder to `name` inside the rig's scratch tree and answer its new path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moveTheFolder(rig: Rig, name: string): string {
+///   const before = join(rig.tree.root, 'library'), now = join(rig.tree.root, name);
+///   renameSync(before, now);
+///   return now;
+/// }
+/// ```
+fn move_the_folder(
+    rig: &Rig,
+    name: &str,
+) -> PathBuf {
+    let before: PathBuf = rig.tree.root.join("library");
+    let now: PathBuf = rig.tree.root.join(name);
+    rename_once_it_is_let_go(&before, &now, "the folder is moved to its other path");
+    return now;
+}
+
+/// Take the open folder away and bring it back to the same path,
+/// as a stick that is pulled and put back into the same port does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function awayAndBack(rig: Rig): void {
+///   const root = join(rig.tree.root, 'library'), away = join(rig.tree.root, 'away');
+///   renameSync(root, away);
+///   renameSync(away, root);
+/// }
+/// ```
+fn away_and_back(rig: &Rig) {
+    let root: PathBuf = rig.tree.root.join("library");
+    let away: PathBuf = rig.tree.root.join("away");
+    rename_once_it_is_let_go(&root, &away, "the folder is away");
+    rename_once_it_is_let_go(&away, &root, "the folder is back at its path");
+}
+
+/// Turn the engine loop until the restore opens `wanted` and answer whether it plays and the place it stands at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoredPlace(rig: Rig, wanted: string): [boolean, number] {
+///   waitUntil(() => rig.controller.restoreRun === undefined && rig.controller.currentPath === wanted && rig.controller.source !== undefined);
+///   return [rig.controller.audio.isPlaying(), rig.controller.audibleSecs()];
+/// }
+/// ```
+fn restored_place(
+    rig: &mut Rig,
+    wanted: &PathBuf,
+) -> (bool, f64) {
+    let deadline = Instant::now() + PATIENCE;
+    loop {
+        rig.controller.poll_folder_wait();
+        rig.controller.poll_folder_presence();
+        rig.controller.poll_music_folder_events();
+        rig.controller.poll_restore_events();
+        rig.controller.poll_folder_answers();
+        let restored: bool = rig.controller.restore_run.is_none()
+            && rig.controller.queue.current_path() == Some(wanted)
+            && rig.controller.source.is_some();
+        if restored {
+            return (
+                rig.controller.audio.is_playing(),
+                rig.controller.audible_secs(),
+            );
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the folder did not open the track of {}",
+            wanted.display()
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// Assert that the folder came back paused at `wanted`,
+/// at the place the song was left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assertThePlaceIsKept(rig: Rig, wanted: string): void {
+///   const [playing, place] = restoredPlace(rig, wanted);
+///   assert(!playing);
+///   assert(Math.abs(place - PLACE) < 0.1);
+/// }
+/// ```
+fn assert_the_place_is_kept(
+    rig: &mut Rig,
+    wanted: &PathBuf,
+) {
+    let (playing, place) = restored_place(rig, wanted);
+    assert!(!playing, "the folder opens paused at its saved track");
+    assert!(
+        (place - PLACE).abs() < 0.1,
+        "the place is kept: {place} s, not {PLACE} s"
+    );
+}
+
+/// The first song of a pulled drive keeps its place and its track when the drive is back under another path.
+#[test]
+fn a_pulled_drive_back_under_another_path_keeps_the_first_songs_place() {
+    let mut rig = Rig::new("follow-pulled-first-playing");
+    rig.unfinished();
+    drive_leaves(&mut rig, false);
+    let now: PathBuf = move_the_folder(&rig, "moved");
+    rig.controller.rejoin_or_follow(now.clone());
+    assert_the_place_is_kept(&mut rig, &now.join("a1.flac"));
+}
+
+/// The second song of a pulled drive keeps its place and its track when the drive is back under another path.
+#[test]
+fn a_pulled_drive_back_under_another_path_keeps_a_playing_second_songs_place() {
+    let mut rig = Rig::new("follow-pulled-second-playing");
+    open_on_the_second_track(&mut rig, true);
+    drive_leaves(&mut rig, false);
+    let now: PathBuf = move_the_folder(&rig, "moved");
+    rig.controller.rejoin_or_follow(now.clone());
+    assert_the_place_is_kept(&mut rig, &now.join(SECOND_TRACK));
+}
+
+/// A paused second song of a pulled drive keeps its place when the drive is back under another path.
+#[test]
+fn a_pulled_drive_back_under_another_path_keeps_a_paused_second_songs_place() {
+    let mut rig = Rig::new("follow-pulled-second-paused");
+    open_on_the_second_track(&mut rig, false);
+    drive_leaves(&mut rig, false);
+    let now: PathBuf = move_the_folder(&rig, "moved");
+    rig.controller.rejoin_or_follow(now.clone());
+    assert_the_place_is_kept(&mut rig, &now.join(SECOND_TRACK));
+}
+
+/// The second song of an ejected drive keeps its place when the drive is back under another path.
+#[test]
+fn an_ejected_drive_back_under_another_path_keeps_a_playing_second_songs_place() {
+    let mut rig = Rig::new("follow-ejected-second-playing");
+    open_on_the_second_track(&mut rig, true);
+    drive_leaves(&mut rig, true);
+    let now: PathBuf = move_the_folder(&rig, "moved");
+    rig.controller.rejoin_or_follow(now.clone());
+    assert_the_place_is_kept(&mut rig, &now.join(SECOND_TRACK));
+}
+
+/// A paused second song of an ejected drive keeps its place when the drive is back under another path.
+#[test]
+fn an_ejected_drive_back_under_another_path_keeps_a_paused_second_songs_place() {
+    let mut rig = Rig::new("follow-ejected-second-paused");
+    open_on_the_second_track(&mut rig, false);
+    drive_leaves(&mut rig, true);
+    let now: PathBuf = move_the_folder(&rig, "moved");
+    rig.controller.rejoin_or_follow(now.clone());
+    assert_the_place_is_kept(&mut rig, &now.join(SECOND_TRACK));
+}
+
+/// The second song of a pulled drive keeps its place when the drive is back at the same path.
+#[test]
+fn a_pulled_drive_back_at_the_same_path_keeps_a_playing_second_songs_place() {
+    let mut rig = Rig::new("follow-same-pulled-playing");
+    open_on_the_second_track(&mut rig, true);
+    drive_leaves(&mut rig, false);
+    away_and_back(&rig);
+    let root: PathBuf = rig.tree.root.join("library");
+    rig.controller.rejoin_or_follow(root.clone());
+    assert_the_place_is_kept(&mut rig, &root.join(SECOND_TRACK));
+}
+
+/// A paused second song of a pulled drive keeps its place when the drive is back at the same path.
+#[test]
+fn a_pulled_drive_back_at_the_same_path_keeps_a_paused_second_songs_place() {
+    let mut rig = Rig::new("follow-same-pulled-paused");
+    open_on_the_second_track(&mut rig, false);
+    drive_leaves(&mut rig, false);
+    away_and_back(&rig);
+    let root: PathBuf = rig.tree.root.join("library");
+    rig.controller.rejoin_or_follow(root.clone());
+    assert_the_place_is_kept(&mut rig, &root.join(SECOND_TRACK));
+}
+
+/// The second song of an ejected drive keeps its place when the drive is back at the same path.
+#[test]
+fn an_ejected_drive_back_at_the_same_path_keeps_a_playing_second_songs_place() {
+    let mut rig = Rig::new("follow-same-ejected-playing");
+    open_on_the_second_track(&mut rig, true);
+    drive_leaves(&mut rig, true);
+    away_and_back(&rig);
+    let root: PathBuf = rig.tree.root.join("library");
+    rig.controller.rejoin_or_follow(root.clone());
+    assert_the_place_is_kept(&mut rig, &root.join(SECOND_TRACK));
+}
+
+/// A paused second song of an ejected drive keeps its place when the drive is back at the same path.
+#[test]
+fn an_ejected_drive_back_at_the_same_path_keeps_a_paused_second_songs_place() {
+    let mut rig = Rig::new("follow-same-ejected-paused");
+    open_on_the_second_track(&mut rig, false);
+    drive_leaves(&mut rig, true);
+    away_and_back(&rig);
+    let root: PathBuf = rig.tree.root.join("library");
+    rig.controller.rejoin_or_follow(root.clone());
+    assert_the_place_is_kept(&mut rig, &root.join(SECOND_TRACK));
 }

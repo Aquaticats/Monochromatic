@@ -52,6 +52,7 @@ import {
   prepareBeamWorld,
   readBeamWorld,
   standInMachine,
+  updateBeamWorld,
 } from './fixture.beam-world.ts';
 import {
   it,
@@ -876,26 +877,23 @@ await describe({
          World after the machine appears, once the first worker has looked and
          finished without one.
          */
-        const before = await readBeamWorld({ state, },);
-        await writeFile(
-          join(
-            state,
-            'world.json',
-          ),
-          `${JSON.stringify({
-            ...before,
-            machines: {
-              ...before.machines,
-              [`mvm-${lateName}`]: standInMachine({
-                memoryGiB: 4,
-                name: `mvm-${lateName}`,
-                tier: 'spot',
-                vcpus: 2,
-              },),
-            },
-          }, null, 2,)}
-`,
-        );
+        await updateBeamWorld({
+          change: function addLateMachine(current,) {
+            return {
+              ...current,
+              machines: {
+                ...current.machines,
+                [`mvm-${lateName}`]: standInMachine({
+                  memoryGiB: 4,
+                  name: `mvm-${lateName}`,
+                  tier: 'spot',
+                  vcpus: 2,
+                },),
+              },
+            };
+          },
+          state,
+        },);
         /**
          Command whose worker sees the machine.
          */
@@ -981,26 +979,23 @@ await describe({
         /**
          World before the command.
          */
-        const before = await readBeamWorld({ state, },);
-        await writeFile(
-          join(
-            state,
-            'world.json',
-          ),
-          `${JSON.stringify({
-            ...before,
-            machines: {
-              ...before.machines,
-              [`mvm-${heldName}`]: standInMachine({
-                memoryGiB: 4,
-                name: `mvm-${heldName}`,
-                tier: 'spot',
-                vcpus: 2,
-              },),
-            },
-          }, null, 2,)}
-`,
-        );
+        await updateBeamWorld({
+          change: function addHeldMachine(current,) {
+            return {
+              ...current,
+              machines: {
+                ...current.machines,
+                [`mvm-${heldName}`]: standInMachine({
+                  memoryGiB: 4,
+                  name: `mvm-${heldName}`,
+                  tier: 'spot',
+                  vcpus: 2,
+                },),
+              },
+            };
+          },
+          state,
+        },);
         /**
          Command that must return while the destroy is held.
          */

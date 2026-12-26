@@ -3,8 +3,9 @@
 //!     it reads the repository settings,
 //!     lists tracked Markdown files,
 //!     extracts passages,
-//!     prints them as JSON Lines
-//!     and embeds them with Voyage into one SQLite file.
+//!     prints them as JSON Lines,
+//!     embeds them with Voyage into one SQLite file,
+//!     and scores their nearest pairs with Voyage's rerankers.
 //! Why:
 //!     Keeping the scan and embedding in a library lets integration tests and speed tests call the same code
 //!     while the binary only parses arguments and reports errors.
@@ -14,6 +15,55 @@
 //! // export { embedPassages, listPassages, passagesOfMarkdown, MINIMUM_PASSAGE_WORDS } from './scan.ts';
 //! ```
 
+/// Declare the module that runs the check command.
+/// What:
+///     `mod check;` links `src/check.rs` into this crate as a private module.
+/// Why:
+///     The binary calls its entry point for the `check` subcommand.
+mod check;
+/// Declare the module that finds touched passages against a base revision.
+/// What:
+///     `mod check_change;` links `src/check_change.rs` into this crate as a private module.
+/// Why:
+///     The check command compares changed files with the merge base through it.
+mod check_change;
+/// Declare the module that prints the check estimate.
+/// What:
+///     `mod check_estimate;` links `src/check_estimate.rs` into this crate as a private module.
+/// Why:
+///     `check --estimate` prints its counts and costs through it without a key or write.
+mod check_estimate;
+/// Declare the module that formats check pairs.
+/// What:
+///     `mod check_output;` links `src/check_output.rs` into this crate as a private module.
+/// Why:
+///     Plain text and JSON lines of the check share one formatter.
+mod check_output;
+/// Declare the module that filters shown check pairs.
+/// What:
+///     `mod check_pairs;` links `src/check_pairs.rs` into this crate as a private module.
+/// Why:
+///     The check command applies the showing cut-off and dismissals through it.
+mod check_pairs;
+/// Declare the module that holds the check command's named settings.
+/// What:
+///     `mod check_settings;` links `src/check_settings.rs` into this crate as a private module.
+/// Why:
+///     Every check number and the default base revision live in one named place.
+mod check_settings;
+/// Declare the module that writes command summary lines.
+/// What:
+///     `mod command_output;` links `src/command_output.rs` into this crate as a private module.
+/// Why:
+///     The embed and score commands share one summary writer.
+#[path = "command_output.rs"]
+mod command_output;
+/// Declare the module that owns the embeddings endpoint answer shape.
+/// What:
+///     `mod embedding_api;` links `src/embedding_api.rs` into this crate as a private module.
+/// Why:
+///     The embed command sends its request through this module and tests validate its answer parser.
+mod embedding_api;
 /// Declare the module that embeds missing passage texts with Voyage.
 /// What:
 ///     `mod embeddings;` links `src/embeddings.rs` into this crate as a private module.
@@ -40,6 +90,127 @@ mod listing;
 /// Why:
 ///     Both the listing and the speed tests extract passages from source text.
 mod passages;
+/// Declare the module that runs the report command.
+/// What:
+///     `mod report;` links `src/report.rs` as a private module.
+/// Why:
+///     The binary calls its entry point for the `report` subcommand.
+mod report;
+/// Declare the module that formats report lines.
+/// What:
+///     `mod report_format;` links `src/report_format.rs` as a private module.
+/// Why:
+///     Plain text and JSON lines share one formatting step.
+mod report_format;
+/// Declare the module that builds group identifiers and folder distances.
+/// What:
+///     `mod report_group_identity;` links `src/report_group_identity.rs` as a private module.
+/// Why:
+///     Identifiers and folder distances are separate from the grouping rule.
+mod report_group_identity;
+/// Declare the module that groups scored pairs.
+/// What:
+///     `mod report_grouping;` links `src/report_grouping.rs` as a private module.
+/// Why:
+///     Pairs sharing a passage become one ordered group there.
+mod report_grouping;
+/// Declare the module that reads dismissed group identifiers.
+/// What:
+///     `mod report_ignore;` links `src/report_ignore.rs` as a private module.
+/// Why:
+///     A bare dismissal or unreadable file must stop the report.
+mod report_ignore;
+/// Declare the module that holds report records.
+/// What:
+///     `mod report_model;` links `src/report_model.rs` as a private module.
+/// Why:
+///     The report steps share these records without importing one another's work.
+mod report_model;
+/// Declare the module that scans current passages and checks vectors.
+/// What:
+///     `mod report_passages;` links `src/report_passages.rs` as a private module.
+/// Why:
+///     The report covers the passages as they are now.
+mod report_passages;
+/// Declare the module that filters report groups by file or folder paths.
+/// What:
+///     `mod report_paths;` links `src/report_paths.rs` as a private module.
+/// Why:
+///     A person working on one package wants only groups with a passage in its paths.
+mod report_paths;
+/// Declare the module that finds scored report pairs.
+/// What:
+///     `mod report_scores;` links `src/report_scores.rs` as a private module.
+/// Why:
+///     The report reads stored rerank scores and refuses incomplete scores.
+mod report_scores;
+/// Declare the module that holds report settings.
+/// What:
+///     `mod report_settings;` links `src/report_settings.rs` as a private module.
+/// Why:
+///     Every report number lives in one named constant.
+mod report_settings;
+/// Declare the module that owns the rerank endpoint contract.
+/// What:
+///     `mod rerank_api;` links `src/rerank_api.rs` into this crate as a private module.
+/// Why:
+///     The score command sends rerank requests through its client and constants.
+mod rerank_api;
+/// Declare the module that runs the `score` command.
+/// What:
+///     `mod scoring;` links `src/scoring.rs` into this crate as a private module.
+/// Why:
+///     The binary calls its entry point for the `score` subcommand.
+mod scoring;
+/// Declare the module that searches candidate passage pairs.
+/// What:
+///     `mod scoring_candidates;` links `src/scoring_candidates.rs` into this crate as a private module.
+/// Why:
+///     The score and check commands search vectors for pairs through it.
+mod scoring_candidates;
+/// Declare the module that builds the passage index and candidate pairs.
+/// What:
+///     `mod scoring_index;` links `src/scoring_index.rs` into this crate as a private module.
+/// Why:
+///     The score command loads vectors as bytes and searches nearest neighbours through it.
+mod scoring_index;
+/// Declare the module that plans missing directions and rerank request tasks.
+/// What:
+///     `mod scoring_requests;` links `src/scoring_requests.rs` into this crate as a private module.
+/// Why:
+///     The score command shapes both estimate and real requests through it.
+mod scoring_requests;
+/// Declare the module that holds the score command's named settings.
+/// What:
+///     `mod scoring_settings;` links `src/scoring_settings.rs` into this crate as a private module.
+/// Why:
+///     Every plan number lives in one named constant.
+mod scoring_settings;
+/// Declare the module that holds score setup helpers.
+/// What:
+///     `mod scoring_setup;` links `src/scoring_setup.rs` into this crate as a private module.
+/// Why:
+///     Price formatting and equal-text rows live beside the score entry point.
+mod scoring_setup;
+/// Declare the module that runs one score worker's tasks.
+/// What:
+///     `mod scoring_task;` links `src/scoring_task.rs` into this crate as a private module.
+/// Why:
+///     The worker loop sends the requests,
+///     splits refusals and sends answers to the writer.
+mod scoring_task;
+/// Declare the module that runs rerank workers and the batching writer.
+/// What:
+///     `mod scoring_workers;` links `src/scoring_workers.rs` into this crate as a private module.
+/// Why:
+///     The score command sends several requests at once and stores their answers in batches.
+mod scoring_workers;
+/// Declare the module that batches rerank answers in one writer thread.
+/// What:
+///     `mod scoring_writer;` links `src/scoring_writer.rs` into this crate as a private module.
+/// Why:
+///     The score command commits several answers in one transaction at most one second apart.
+mod scoring_writer;
 /// Declare the module that reads and checks the settings file.
 /// What:
 ///     `mod settings;` links `src/settings.rs` as a private module.
@@ -67,7 +238,41 @@ mod vector_store;
 /// Why:
 ///     The embedding command needs the client and tests read the public retry constant and names.
 mod voyage_api;
+/// Declare the module that reads the key and endpoint for both commands.
+/// What:
+///     `mod voyage_connection;` links `src/voyage_connection.rs` into this crate as a private module.
+/// Why:
+///     Both commands share the same key and endpoint messages.
+mod voyage_connection;
+/// Declare the module that holds the price of each Voyage model.
+/// What:
+///     `mod voyage_prices;` links `src/voyage_prices.rs` into this crate as a private module.
+/// Why:
+///     Embedding and reranking write down their costs from one price table.
+mod voyage_prices;
+/// Declare the module that holds shared Voyage refusal and retry helpers.
+/// What:
+///     `mod voyage_refusals;` links `src/voyage_refusals.rs` into this crate as a private module.
+/// Why:
+///     Embedding and reranking share too-large classification and retry waits.
+mod voyage_refusals;
 
+/// Re-export the check command entry point.
+/// What:
+///     `pub use` exposes `check_passages` from the private check module at the crate root.
+/// Why:
+///     The binary and integration tests can run the check without process startup.
+pub use check::check_passages;
+/// Re-export the named check settings.
+/// What:
+///     The default base revision and both check thresholds are public constants.
+/// Why:
+///     Tests and callers use the named settings instead of repeating the plan's numbers.
+pub use check_settings::{
+    CHECK_DEFAULT_BASE,
+    CHECK_SECOND_MODEL_THRESHOLD,
+    CHECK_SHOW_THRESHOLD,
+};
 /// Re-export the embedding command entry point.
 /// What:
 ///     `pub use` exposes the function from the private embeddings module at the crate root.
@@ -95,6 +300,79 @@ pub use passages::{
     Passage,
     passages_of_markdown,
 };
+/// Re-export the report command entry point.
+/// What:
+///     `pub use` exposes `report_passages` from the private report module at the crate root.
+/// Why:
+///     The binary and integration tests can run the report without process startup.
+pub use report::{
+    DEFAULT_REPORT_FROM,
+    report_passages,
+};
+/// Re-export the named report settings.
+/// What:
+///     The threshold,
+///     folder bonus,
+///     readable text length,
+///     identifier width and ignore file name are public constants.
+/// Why:
+///     Tests and callers use the named settings instead of repeating the plan's numbers.
+pub use report_settings::{
+    DEFAULT_REPORT_LIMIT,
+    FOLDER_DISTANCE_BONUS,
+    GROUP_ID_HEX_DIGITS,
+    IGNORE_FILE_NAME,
+    REPORT_PASSAGE_TEXT_CHARS,
+    REPORT_THRESHOLD,
+};
+/// Re-export the rerank constants that tests and callers name directly.
+/// What:
+///     The two models,
+///     the instruction,
+///     the rerank endpoint variable and URL,
+///     and both request limits are public constants.
+/// Why:
+///     Integration tests derive their expected request bodies and keys from these names.
+pub use rerank_api::{
+    MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_QUERY_TOKENS,
+    MAX_RERANK_TOKENS_PER_REQUEST,
+    RERANK_INSTRUCTED_MODEL,
+    RERANK_INSTRUCTION,
+    RERANK_LITE_MODEL,
+    VOYAGE_RERANK_ENDPOINT_ENV,
+    VOYAGE_RERANK_URL,
+};
+/// Re-export the scoring command entry point.
+/// What:
+///     `pub use` exposes `score_passages` from the private scoring module at the crate root.
+/// Why:
+///     The binary and integration tests can run the command without process startup.
+pub use scoring::score_passages;
+/// Re-export the score command's named settings.
+/// What:
+///     The neighbour count,
+///     thread default,
+///     request default,
+///     second-model threshold,
+///     equal-text score and batch wait are public constants.
+/// Why:
+///     Tests and callers use the named settings instead of repeating the plan's numbers.
+pub use scoring_settings::{
+    DEFAULT_REQUESTS_AT_ONCE,
+    DEFAULT_SEARCH_THREADS,
+    IDENTICAL_TEXT_SCORE,
+    NEAREST_NEIGHBOURS_PER_PASSAGE,
+    SCORE_COMMIT_BATCH_WAIT,
+    SECOND_MODEL_THRESHOLD,
+};
+/// Re-export the rerank score store module at the crate root for the scoring modules.
+/// What:
+///     `pub(crate) use` lets sibling modules name `crate::rerank_store`;
+///     its sibling `embedding_store` holds the embedding row methods.
+/// Why:
+///     The score planning and worker modules share the stored-score row types.
+pub(crate) use vector_store::rerank_store;
 /// Re-export the database names and schema version that tests and callers name directly.
 /// What:
 ///     The hidden folder name,
@@ -111,6 +389,7 @@ pub use vector_store::{
 ///     The API key variable,
 /// endpoint override variable,
 /// first retry wait,
+/// most attempts,
 /// model name and vector width are public constants.
 /// Why:
 ///     Integration tests use the exact variable names and wait value rather than repeating literals.
@@ -118,9 +397,25 @@ pub use voyage_api::{
     VOYAGE_API_KEY_ENV,
     VOYAGE_ENDPOINT_ENV,
     VOYAGE_FIRST_RETRY_WAIT,
+    VOYAGE_MAX_ATTEMPTS,
     VOYAGE_MODEL,
     VOYAGE_VECTOR_WIDTH,
+    price_for,
 };
+
+/// Declare the speed test of the report's grouping.
+/// What:
+///     `mod report_speed_tests;` compiles `src/report_speed_tests.rs` only in tests on Unix,
+///     where the helper's processor clock exists.
+/// Why:
+///     The report groups every pair of the repository at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // report-speed.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+mod report_speed_tests;
 
 /// Declare the speed test of the per-passage embedding preparation.
 /// What:
@@ -150,3 +445,17 @@ mod embeddings_speed_tests;
 #[cfg(all(test, unix))]
 #[path = "passages_speed_tests.rs"]
 mod passages_speed_tests;
+/// Declare the speed test of grouping rerank directions into requests.
+/// What:
+///     `mod scoring_speed_tests;` compiles `src/scoring_speed_tests.rs` only in tests on Unix,
+///     where the helper's processor clock exists.
+/// Why:
+///     Every crate this repository builds has an automatic test of how fast its work is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scoring-speed.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+#[path = "scoring_speed_tests.rs"]
+mod scoring_speed_tests;

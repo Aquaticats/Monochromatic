@@ -15,6 +15,7 @@ import {
   narrowedFoldersOf,
 } from './ci-push-checks-package-tests-import-selection.ts';
 import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
+import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
 import { lockImpactOfRange, } from './ci-push-checks-package-tests-lock-changes.ts';
 import {
@@ -26,7 +27,7 @@ import {
   PNPM_LOCK_PATH,
   sharedPatternsOfPackageTests,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
-import { selectionWithTestSampleOf, } from './ci-push-checks-package-tests-sample.ts';
+import { selectionWithSampleOf, } from './ci-push-checks-package-tests-sample.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { reasonForEveryPackageOf, } from './ci-push-checks-package-tests-what-calls-for-every-package.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
@@ -111,9 +112,11 @@ export async function selectTestedPackages({
   readonly everyPackageAction?: string;
 },): Promise<PackageSelection> {
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without a changelog no test reads.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return !isChangelogPath(path,);
+  },);
   /**
    What a change of the check catalogue reaches, when the range changed it and it was read by content.
    */
@@ -320,18 +323,12 @@ export async function selectTestedPackages({
       graph,
     },),
   ],);
-  if (changedJobFiles.length === 0) return {
-    all: false,
-    packages: reachedPackages,
-  };
-  return {
-    all: false,
-    ...selectionWithTestSampleOf({
-      reachedPackages,
-      changedJobFiles,
-      tested: testable.tested,
-    },),
-  };
+  return selectionWithSampleOf({
+    reachedPackages,
+    changedJobFiles,
+    tested: testable.tested,
+    ...(testable.sampleProfile === undefined ? {} : { profile: testable.sampleProfile, }),
+  },);
 }
 
 //endregion Selecting the packages one range tests

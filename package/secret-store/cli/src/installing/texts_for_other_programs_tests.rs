@@ -92,7 +92,6 @@ fn every_place_is_filled() {
 fn the_names_of_the_keys_agree() {
     let text = service_for(&person("/home/you"), 777);
     for name in [
-        HANDED_OVER.key,
         HANDED_OVER.authority_key,
         HANDED_OVER.authority_certificate,
         HANDED_OVER.number_of_the_folder,

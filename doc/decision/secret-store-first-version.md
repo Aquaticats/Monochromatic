@@ -239,7 +239,7 @@ These things were not good and were changed the same day:
   The owner said:
   "no need.
   Just fix my path order and make it warn on wrong path order".
-  So `secret check` warns,
+  So `secret doctor` warns,
   and `secret` starts `sudo` by its full path.
 - `secret --help` began with notes for programmers.
 
@@ -326,7 +326,7 @@ The part of the program that starts `sudo` cannot be used without that sentence.
   where `sudo` never asks for a password.
   Any program of the person can then read the key as the administrator,
   and stand-ins only help against accidents.
-  The command says so at the installation and in `secret check`.
+  The command says so at the installation and in `secret doctor`.
 - A program misusing a key while it runs on the computer.
 - A declared program that can be made to print its key.
 - Whoever is administrator on the computer.
@@ -363,6 +363,9 @@ not seen by the owner in detail:
   such as `GH_TOKEN.with-a-copy.age`.
 - A secret stays with its master key until it is removed.
 
+The owner also renamed `secret check` to `secret doctor` on 2026-12-26.
+Records of trials before that keep the old name.
+
 ### BIOS updates and Secure Boot
 
 [AMD says](https://www.amd.com/en/resources/support-articles/faqs/PA-420.html)
@@ -380,9 +383,40 @@ The owner rejected that:
 "Do not disable secure-boot + TPM by default - that could be considered very,
 very,
 very bad."
-So the key is bound to the chip and to the state of Secure Boot (PCR 7).
+So by default the key is bound to the chip and to the state of Secure Boot (PCR 7).
+
+They then asked for a question at the installation,
+"with implications",
+which "must be sound to someone who doesn't know what either is",
+and for a graceful fallback with a warning "on no TPM and the like".
+A first draft also offered a lock to the disk alone.
+The owner rejected that as
+"invalid except for a really barebones machine"
+and wanted more steps for the lock to the computer.
+The steps are now the chip,
+the chip with Secure Boot,
+and the chip with Secure Boot and the BIOS (PCR 0).
+The lock to the disk is only what is left without a usable chip.
+
 Updates of the lists of Secure Boot,
 which `fwupd` installs,
 change that state as well and need the same command first.
 
-This is being built and is in no installed version yet.
+Nobody is asked when only one lock makes sense,
+which the owner confirmed:
+without a usable chip it is the disk,
+and with Secure Boot turned off it is the chip.
+The installation then says what that does not stop.
+
+The first trial with an emulated chip found
+that the service could not reach it,
+because `PrivateDevices=` of systemd also shuts off the step before the start of the service.
+`DeviceAllow=` now names the chip.
+
+The owner installed it on 2026-12-26.
+Their store with a single key was taken over,
+and the real key still arrives at its site.
+With a real chip the service takes 0.7 seconds to start,
+and 0.24 with the emulated one.
+That is the first terminal after the start of the computer,
+or after three hours without an open one.

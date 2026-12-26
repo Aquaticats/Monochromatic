@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 03:32 (UTC-05:00).
+State of 2026-12-26 04:59 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -8,53 +8,43 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 is on its second run
+## Release 0.2.0 is out
 
-The owner was told and the release branch merged on 2026-12-26 at 02:53.
-The first run,
-51918166737,
-published nothing:
-six jobs were red,
-none for a fault of the player.
-What it met is in [the release runbook](../runbook/release-the-music-player.md),
-"Failure modes a previous run met";
-the mends are on main since 03:29.
-The second run was started from main at 03:30:
-[51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
-Do not start another one while it runs.
+[Published](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.0) on 2026-12-26 at 08:58
+by run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237).
+All files match `SHA256SUMS` and their attestations,
+the Linux program says its version,
+and the Flatpak repository and the pages answer.
+The download page leads to it.
 
-When the run has ended:
+The Flatpak installs from our own repository and starts;
+[the record](../runbook/release-the-music-player.md) says what was checked.
 
-- the public downloads and their attestations,
-  as the runbook says;
-- the Flatpak installed from the repository of our own on a rented machine
-  ([its runbook](../runbook/music-player-flatpak-repository.md));
-- the address of the help page that the app opens;
-- `package/music-player/README.md` names 0.2.0 instead of 0.1.21;
-- the release's record in the runbook;
-- the released file on the owner's phone.
+Left of it:
+
+- The released file on the owner's phone,
+  once it is plugged in again.
 
 ## Running
 
-Each is one branch;
-the session reads its whole difference before it lands.
+The session reads the whole difference of a branch before it lands.
 
-- Windows notifications that are clicked:
-  `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`,
-  done and read;
-  one package's tests are looked at once more.
-  Lands after 0.2.0.
-- The last song among a million on Android,
-  `perf/music-player-android-app-the-last-song-sooner-among-a-million-songs`:
-  it comes back 24 s to 26 s after a restart,
-  long after the first songs stand there.
-  Lands after 0.2.0.
-- The single Flatpak file updates itself too,
-  `feat/music-player-desktop-app-the-single-flatpak-file-updates-itself`.
-  Lands after 0.2.0.
+On main since 0.2.0,
+so it is in the next release and belongs into its changelog:
 
-- The USB stick cases that nobody had tried,
-  `test/music-player-desktop-app-the-usb-stick-cases-that-were-left-in-a-windows-guest`.
+- Windows ejects a stick at the first try,
+  also while its songs are measured.
+
+Still being worked on,
+on a branch of its own:
+
+- macOS asks for the keychain password at the first start after an update,
+  because every release has another signature,
+  `fix/music-player-desktop-app-an-update-on-the-mac-asks-for-no-keychain-password`.
+
+A change to the desktop player runs on Windows and the Mac before it lands:
+`gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
+([proposal for the push checks](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
 
 ## On the owner's phone
 

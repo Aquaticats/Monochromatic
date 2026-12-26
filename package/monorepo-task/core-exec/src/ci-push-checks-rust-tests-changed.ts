@@ -20,11 +20,6 @@
  */
 
 import {
-  mkdir,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
-
-import {
   summaryLinesOf,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
@@ -54,40 +49,7 @@ import {
   StepExitError,
 } from './github-actions-step-support.ts';
 import { pantsCommandLineOf, } from './pants-task-invocation.ts';
-
-/**
- Gives the window tests a folder for their sockets on a runner, which has no login session to make one. Some of the
- window tests take `XDG_RUNTIME_DIR` as they find it, and the compositor cannot open its socket without it.
-
- @example
- ```ts
- await giveRuntimeFolder();
- ```
- */
-async function giveRuntimeFolder(): Promise<void> {
-  if (process.env
-    .GITHUB_ACTIONS
-    !== 'true') return;
-  if ((process.env
-    .XDG_RUNTIME_DIR
-    ?? '') !== '') return;
-  /**
-   The folder, which only this account can open, as the specification of the variable asks.
-   */
-  const folder = join(
-    requiredEnvironment('RUNNER_TEMP',),
-    'window-test-runtime',
-  );
-  await mkdir(
-    folder,
-    {
-      mode: 0o700,
-      recursive: true,
-    },
-  );
-  process.env
-    .XDG_RUNTIME_DIR = folder;
-}
+import { giveRuntimeFolder, } from './window-test-runtime-folder.ts';
 
 /**
  Writes the commands that run the red crates' tests again, which the job's last step prints beside the check's name.
@@ -245,8 +207,8 @@ async function runRustTestsStep(): Promise<void> {
   await publishRedState({
     redPackages: red,
     shard,
-    // A manual run tests what it was asked and carries nothing over, so its record names what this leg looked at. A
-    // product release reads it (product-release-proof-needs.ts).
+    // A manual run tests what it was asked and carries nothing over, so its record names what this leg looked at, so a
+    // person can read which crates the manual run covered.
     looked: process.env
       .GITHUB_EVENT_NAME
       === 'workflow_dispatch' ? folders : [],

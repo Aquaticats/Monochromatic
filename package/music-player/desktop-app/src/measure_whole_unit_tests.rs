@@ -92,7 +92,8 @@ fn opens_by_time_locks(
     let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
         .map(|path| {
-            return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable");
+            return crate::peakcache::listed_from_path_while_the_drive_is_counted(path)
+                .expect("fixture metadata is readable");
         })
         .collect();
     let mut library = truepeak_core::PrivacyCacheLibrary::open(
@@ -252,7 +253,8 @@ fn a_quit_leaves_the_levels_and_the_locks_that_were_still_to_be_written() {
     let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
         .iter()
         .map(|path| {
-            return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable");
+            return crate::peakcache::listed_from_path_while_the_drive_is_counted(path)
+                .expect("fixture metadata is readable");
         })
         .collect();
     library
@@ -307,7 +309,7 @@ fn a_run_ended_by_sigterm_had_written_the_locks() {
         .env(CHILD_ROOT, &root)
         .spawn()
         .expect("the run starts");
-    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while !root.join("written").exists() {
         assert!(
             std::time::Instant::now() < deadline,

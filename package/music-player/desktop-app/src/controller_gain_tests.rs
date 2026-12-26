@@ -622,7 +622,7 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
         moving < 0.4 && moving > 0.2,
         "the fixture must place the audible track mid-movement, got {moving}"
     );
-    let end = Instant::now() + Duration::from_secs(5);
+    let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while !controller.read_ahead.held()[0]
         .as_ref()
         .is_some_and(|(_, file)| return file.is_whole())
@@ -1030,7 +1030,7 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
         "no measure arrived before the held actor answered"
     );
     let _ = hold.send(());
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     loop {
         controller.poll_pending_peak();
         if !recorded

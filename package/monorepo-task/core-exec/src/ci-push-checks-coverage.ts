@@ -19,6 +19,10 @@ import {
   folderOfPattern,
   PATH_SEPARATOR,
 } from './ci-push-checks-paths.ts';
+import {
+  ignoredPathsOfCheck,
+  type IgnoredRangeChanges,
+} from './ci-push-checks-ignored-range-changes.ts';
 import { REASON_ITEM_LIMIT, } from './ci-push-checks-reason-lists.ts';
 import { pathsForWorkflowJobOf, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type {
@@ -34,6 +38,12 @@ import type {
  A reason line is one line in a run's log, so it names the paths that decided it and counts the rest.
  */
 export const REASON_PATH_LIMIT: number = REASON_ITEM_LIMIT;
+
+/**
+ The ignored paths of a check that ignores none: a whole-tree or always-running check, or a range whose ignored
+ changes were not read.
+ */
+const NO_IGNORED_PATHS: ReadonlySet<string> = new Set<string>();
 
 /**
  The package and crate folders one pattern names, whose dependencies the graph can follow.
@@ -136,7 +146,7 @@ export function patternsOfCheck({
  patternPartsOfCheck({ check, graph });
  ```
  */
-function patternPartsOfCheck({
+export function patternPartsOfCheck({
   check,
   graph,
 }: {
@@ -145,6 +155,7 @@ function patternPartsOfCheck({
 },): {
   readonly own: readonly string[];
   readonly shared: readonly string[];
+  readonly folders: readonly string[];
 } {
   /**
    Every folder the check reads: the ones its patterns name and the ones those declare.
@@ -176,6 +187,7 @@ function patternPartsOfCheck({
       ...fromGraph,
     ],
     shared: check.sharedInputs ?? SHARED_INPUT_PATTERNS,
+    folders,
   };
 }
 
@@ -201,6 +213,77 @@ export type CheckCoverage = {
 };
 
 /**
+ Every changed path one check reads out of a range, in the order the range listed them.
+
+ @param check - the check whose patterns are matched
+
+ @param changed - the range to match them against
+
+ @param graph - the dependency graph its coverage closes over
+
+ @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read
+
+ @param ignoredRangeChanges - the version-only manifests and changelogs of the range, left out when it was not read
+
+ @returns each read path
+
+ @example
+ ```ts
+ readPathsOfCheck({ check, changed, graph });
+ ```
+ */
+export function readPathsOfCheck({
+  check,
+  changed,
+  graph,
+  workflowJobChanged,
+  ignoredRangeChanges,
+}: {
+  readonly check: PushCheck;
+  readonly changed: ChangedPaths;
+  readonly graph: DependencyGraph;
+  readonly workflowJobChanged?: boolean;
+  readonly ignoredRangeChanges?: IgnoredRangeChanges;
+},): readonly string[] {
+  /**
+   Every path pattern this check reads, its own and the shared ones kept apart.
+   */
+  const parts = patternPartsOfCheck({
+    check,
+    graph,
+  },);
+  /**
+   The changed paths this check ignores, none for a whole-tree or always-running check.
+   */
+  const ignored = (ignoredRangeChanges === undefined) || check.wholeTree
+    || check.alwaysRun
+    ? NO_IGNORED_PATHS
+    : ignoredPathsOfCheck({
+      checkId: check.id,
+      changes: ignoredRangeChanges,
+    },);
+  /**
+   The changed paths the shared inputs still judge.
+   */
+  const sharedPaths = new Set(pathsForWorkflowJobOf({
+    paths: [...changed.paths,],
+    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+  },),);
+  return [...changed.paths,].filter(function isRead(path: string,): boolean {
+    if (check.wholeTree) return true;
+    if (ignored.has(path,)) return false;
+    if (anyPathMatches({
+      path,
+      patterns: parts.own,
+    },)) return true;
+    return sharedPaths.has(path,) && anyPathMatches({
+      path,
+      patterns: parts.shared,
+    },);
+  },);
+}
+
+/**
  What one check reads out of one range.
 
  @param check - the check whose patterns are matched
@@ -210,6 +293,8 @@ export type CheckCoverage = {
  @param graph - the dependency graph its coverage closes over
 
  @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read
+
+ @param ignoredRangeChanges - the version-only manifests and changelogs of the range, left out when it was not read
 
  @returns the range's start, the first few paths that select the check, and how many do
 
@@ -223,39 +308,23 @@ export function coverageOf({
   changed,
   graph,
   workflowJobChanged,
+  ignoredRangeChanges,
 }: {
   readonly check: PushCheck;
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
   readonly workflowJobChanged?: boolean;
+  readonly ignoredRangeChanges?: IgnoredRangeChanges;
 },): CheckCoverage {
-  /**
-   Every path pattern this check reads, its own and the shared ones kept apart.
-   */
-  const parts = patternPartsOfCheck({
-    check,
-    graph,
-  },);
-  /**
-   The changed paths the shared inputs still judge.
-   */
-  const sharedPaths = new Set(pathsForWorkflowJobOf({
-    paths: [...changed.paths,],
-    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
-  },),);
   /**
    Every changed path this check reads, in the order the range listed them.
    */
-  const reads = [...changed.paths,].filter(function isRead(path: string,): boolean {
-    if (check.wholeTree) return true;
-    if (anyPathMatches({
-      path,
-      patterns: parts.own,
-    },)) return true;
-    return sharedPaths.has(path,) && anyPathMatches({
-      path,
-      patterns: parts.shared,
-    },);
+  const reads = readPathsOfCheck({
+    check,
+    changed,
+    graph,
+    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+    ...(ignoredRangeChanges === undefined ? {} : { ignoredRangeChanges, }),
   },);
   return {
     start: changed.start,

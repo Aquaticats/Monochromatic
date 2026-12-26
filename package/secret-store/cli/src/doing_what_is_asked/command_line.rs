@@ -3,6 +3,8 @@
 //! Why:
 //! Everything that a person can type is described here once.
 //! The help text comes from the same place.
+//! What each command does is in two sibling files,
+//! one for those that need the administrator and one for the rest.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -43,7 +45,7 @@ use std::io::IsTerminal;
 use std::os::unix::net::UnixStream;
 
 /// What:
-/// The types for paths.
+/// The type for a path that owns its text.
 /// Why:
 /// Some hidden commands take one.
 ///
@@ -51,10 +53,7 @@ use std::os::unix::net::UnixStream;
 /// ```ts
 /// // Built in: a path is a string.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 /// The command line parser.
@@ -91,18 +90,15 @@ use crate::telling_the_person::lines_for_a_person::{
 };
 
 /// What:
-/// The service.
+/// The kinds of master keys.
 /// Why:
-/// systemd starts it through a hidden command.
+/// A person says which kind a new one is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { serve, Start } from '../being_the_service/from_start_to_end.ts';
+/// import type { LockTo } from '../installing/master_keys_on_this_computer.ts';
 /// ```
-use crate::being_the_service::from_start_to_end::{
-    Start,
-    serve,
-};
+use crate::installing::master_keys_on_this_computer::LockTo;
 
 /// What:
 /// What each command does.
@@ -112,28 +108,31 @@ use crate::being_the_service::from_start_to_end::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { startAShell /* ... */ } from './index.ts';
+/// import { setFromTheCommandLine } from './commands_that_need_the_administrator.ts';
+/// import { rulesFromTheCommandLine } from './commands_that_need_no_administrator.ts';
 /// ```
 use crate::doing_what_is_asked::{
     asking_the_service::connect,
-    becoming_the_administrator::{
-        ThroughSudo,
-        continue_as_the_administrator,
-        is_the_administrator,
-    },
-    changing_a_secret::{
-        ask_and_hand_over,
-        must_be_there,
-        refuse_a_value_on_the_line,
-        remove,
-        set,
-        show,
-        show_the_key,
-    },
-    changing_the_rules::{
-        change_the_rules,
-        save_the_rules,
-    },
     checking_the_store::check,
+    commands_that_need_no_administrator::{
+        be_the_service_from_the_command_line,
+        get_from_the_command_line,
+        hand_over_master_keys_from_the_command_line,
+        renew_certificates_from_the_command_line,
+        rules_from_the_command_line,
+    },
+    commands_that_need_the_administrator::{
+        after_bios_update_from_the_command_line,
+        app_password_from_the_command_line,
+        before_bios_update_from_the_command_line,
+        install_from_the_command_line,
+        key_from_the_command_line,
+        new_master_key_from_the_command_line,
+        remove_from_the_command_line,
+        set_from_the_command_line,
+        show_from_the_command_line,
+        uninstall_from_the_command_line,
+    },
     giving_up_the_group::give_up_the_group,
     looking_at_the_store::{
         list,
@@ -142,17 +141,11 @@ use crate::doing_what_is_asked::{
     offering_to_every_shell::{
         explain_the_line,
         offer_to_every_shell,
-        somebody_is_there,
-        take_the_lines_back,
     },
     running_a_program::{
         Asked,
         ask_about_a_program,
         run_a_program,
-    },
-    secrets_for_apps::{
-        change_an_app_password,
-        get,
     },
     settling_into_a_terminal::{
         Shell,
@@ -161,32 +154,6 @@ use crate::doing_what_is_asked::{
     },
     starting_a_shell::start_a_shell,
 };
-
-/// What:
-/// Installing and uninstalling.
-/// Why:
-/// The administrator does both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { install, renewCertificates, uninstall } from '../installing/index.ts';
-/// ```
-use crate::installing::{
-    certificates_on_disk::renew_certificates,
-    install::install,
-    uninstall::uninstall,
-};
-
-/// What:
-/// Where the installed command is.
-/// Why:
-/// The administrator starts that one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { COMMAND } from '../places_on_this_computer/where_everything_is.ts';
-/// ```
-use crate::places_on_this_computer::where_everything_is::COMMAND;
 
 /// What:
 /// Everything that can be typed.
@@ -237,14 +204,18 @@ enum Typed {
     List,
     /// Say how the service is doing
     Status,
-    /// Look for mistakes in the rules and for secrets that are of no use
-    Check,
+    /// Say what is not in order and what to do about it
+    Doctor,
     /// Add or change one secret,
     /// without showing the old value
     Set {
         /// Its name,
         /// which is also the name of the variable
         name: String,
+        /// The master key for a new secret;
+        /// without it you are asked
+        #[arg(long)]
+        master_key: Option<String>,
         /// The value does not belong here
         #[arg(hide = true, trailing_var_arg = true, allow_hyphen_values = true)]
         more: Vec<OsString>,
@@ -259,9 +230,28 @@ enum Typed {
         /// Its name
         name: String,
     },
-    /// Show the key that opens all secrets,
-    /// to keep a copy of it elsewhere
-    Key,
+    /// Show the master key that you keep a copy of
+    Key {
+        /// The name of another master key
+        name: Option<String>,
+    },
+    /// Make another master key,
+    /// besides the two that every installation has
+    NewMasterKey {
+        /// Its name
+        name: String,
+        /// It opens only on this computer
+        #[arg(long, conflicts_with = "with_a_copy")]
+        only_here: bool,
+        /// You keep a copy of it
+        #[arg(long)]
+        with_a_copy: bool,
+    },
+    /// Type this before you update the BIOS or change its settings
+    BeforeBiosUpdate,
+    /// Look whether everything still opens,
+    /// and what to do if not
+    AfterBiosUpdate,
     /// Edit the rules
     Rules {
         /// A finished copy to save
@@ -295,7 +285,12 @@ enum Typed {
         process: Option<u32>,
     },
     /// Install the command and the service for yourself
-    Install,
+    Install {
+        /// How tightly master keys are tied to this computer;
+        /// without it you are asked
+        #[arg(long)]
+        lock_to: Option<LockTo>,
+    },
     /// Remove the command and the service,
     /// and leave the secrets where they are
     Uninstall,
@@ -314,6 +309,13 @@ enum Typed {
         /// The number of the group of the command
         #[arg(long)]
         group_of_the_command: u32,
+    },
+    /// Open the master keys for the service
+    #[command(hide = true)]
+    HandOverMasterKeys {
+        /// The number of the person
+        #[arg(long)]
+        person: u32,
     },
     /// Write the list of certificates again
     #[command(hide = true)]
@@ -395,75 +397,39 @@ fn do_it(
         },
         Typed::List => list(),
         Typed::Status => status(),
-        Typed::Check => check(),
+        Typed::Doctor => check(),
         Typed::Set {
             name,
+            master_key,
             more,
-        } => {
-            refuse_a_value_on_the_line(&name, &more)?;
-            if is_the_administrator() {
-                return set(&name);
-            }
-            ask_and_hand_over(&name, arguments)
-        }
+        } => set_from_the_command_line(name, master_key, &more),
         Typed::Show {
             name,
-        } => {
-            must_be_there(&name)?;
-            let place: &str = if std::io::stdout().is_terminal() {
-                "is shown in this terminal"
-            } else {
-                "is written to where the output of this command goes"
-            };
-            let allows: String = format!("{name} {place}");
-            continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
-            show(&name)
-        }
+        } => show_from_the_command_line(name, arguments),
         Typed::Remove {
             name,
-        } => {
-            must_be_there(&name)?;
-            let allows: String = format!("{name} is removed for good");
-            continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
-            remove(&name)
-        }
-        Typed::Key => {
-            let place: &str = if std::io::stdout().is_terminal() {
-                "is shown in this terminal"
-            } else {
-                "is written to where the output of this command goes"
-            };
-            let allows: String = format!("the key that opens all your secrets {place}");
-            continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
-            show_the_key()
-        }
+        } => remove_from_the_command_line(name, arguments),
+        Typed::Key {
+            name,
+        } => key_from_the_command_line(name, arguments),
+        Typed::NewMasterKey {
+            name,
+            only_here,
+            with_a_copy,
+        } => new_master_key_from_the_command_line(name, only_here, with_a_copy, arguments),
+        Typed::BeforeBiosUpdate => before_bios_update_from_the_command_line(arguments),
+        Typed::AfterBiosUpdate => after_bios_update_from_the_command_line(arguments),
         Typed::Rules {
-            save: Some(copy),
-        } => save_the_rules(&copy),
-        Typed::Rules {
-            save: None,
-        } => change_the_rules(),
+            save,
+        } => rules_from_the_command_line(save),
         Typed::Get {
             name,
             app_password,
-        } => match connection {
-            Some(open) => get(open?, &name, &app_password),
-            None => Err(String::from("name a secret")),
-        },
+        } => get_from_the_command_line(connection, name, app_password),
         Typed::AppPassword {
             name,
             remove,
-        } => {
-            let allows: String = if remove {
-                format!("the app password {name} is removed, and its apps get nothing any more")
-            } else {
-                format!(
-                    "a new app password {name} is made and shown once, and an old one stops working"
-                )
-            };
-            continue_as_the_administrator(Path::new(COMMAND), arguments, &allows)?;
-            change_an_app_password(&name, remove)
-        }
+        } => app_password_from_the_command_line(name, remove, arguments),
         Typed::Init {
             shell: None,
             ..
@@ -484,63 +450,22 @@ fn do_it(
             say(&script_for(shell, &CommandLine::command()));
             Ok(0)
         }
-        Typed::Install if is_the_administrator() => install(&this_program()?),
-        Typed::Install => {
-            let allows: &str = if Path::new(COMMAND).exists() {
-                "this version of secret takes the place of the installed one; your secrets, the rules and the key stay as they are"
-            } else {
-                "secret is installed, which is the command, its service, a setting for sudo and the folder ~/.config/secret"
-            };
-            let code: i32 = ThroughSudo::prepare(&this_program()?, arguments)?.wait(allows)?;
-            if code != 0 || !somebody_is_there() {
-                return Ok(code);
-            }
-            say("");
-            offer_to_every_shell()
-        }
-        Typed::Uninstall if is_the_administrator() => uninstall(),
-        Typed::Uninstall => {
-            let code: i32 = ThroughSudo::prepare(&this_program()?, arguments)?.wait(
-                "secret is taken off this computer; your secrets, the rules and the key stay in ~/.config/secret",
-            )?;
-            if code == 0 {
-                take_the_lines_back()?;
-            }
-            Ok(code)
-        }
+        Typed::Install {
+            lock_to,
+        } => install_from_the_command_line(lock_to, arguments),
+        Typed::Uninstall => uninstall_from_the_command_line(arguments),
         Typed::Service {
             files,
             home,
             person,
             group_of_the_command,
-        } => match serve(&Start {
-            files,
-            home,
+        } => be_the_service_from_the_command_line(files, home, person, group_of_the_command),
+        Typed::HandOverMasterKeys {
             person,
-            group_of_the_command,
-        }) {
-            Ok(()) => Ok(0),
-            Err(problem) => Err(problem.to_string()),
-        },
+        } => hand_over_master_keys_from_the_command_line(person),
         Typed::RenewCertificates {
             person,
-        } => renew_certificates(person),
-    };
-}
-
-/// What:
-/// The file of this program.
-/// Why:
-/// Before the first installation it can be anywhere.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const thisProgram = () => process.execPath;
-/// ```
-fn this_program() -> Result<PathBuf, String> {
-    return match std::env::current_exe() {
-        Ok(path) => Ok(path),
-        Err(problem) => Err(format!("this program cannot find its own file: {problem}")),
+        } => renew_certificates_from_the_command_line(person),
     };
 }
 

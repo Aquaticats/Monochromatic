@@ -10,12 +10,15 @@
  */
 
 import { withAndroidAppShardMatrix, } from './ci-push-checks-android-app-shards.ts';
-import {
-  coverageOf,
-  type CheckCoverage,
-} from './ci-push-checks-coverage.ts';
+import type { CheckCoverage, } from './ci-push-checks-coverage.ts';
+import { fixedCheckCoverageOf, } from './ci-push-checks-fixed-check-coverage.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { carryTokenOf, } from './ci-push-checks-carry.ts';
+import { changedPathsWithoutIgnored, } from './ci-push-checks-ignored-range-changes.ts';
+import {
+  ignoredChangesOfPlan,
+  type PlanIgnoredChanges,
+} from './ci-push-checks-plan-ignored-range-changes.ts';
 import {
   decideCheck,
   type CheckEvidence,
@@ -28,7 +31,10 @@ import type {
   CommitTextReader,
   CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
-import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import type {
+  SampleProfile,
+  TestablePackages,
+} from './ci-push-checks-package-tests-targets.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
@@ -197,6 +203,7 @@ export type PlanInput = {
    The folders whose `BUILD` file declares an Oxlint task, which a manual run may name for the Oxlint check.
    */
   readonly lintedFolders?: ReadonlySet<string>;
+  readonly oxlintSample?: SampleProfile;
   /**
    For each check that reads the root `BUILD` by its content, by its id, a reader of what a change of that file reaches;
    a check without one keeps the file as a shared input.
@@ -207,6 +214,10 @@ export type PlanInput = {
    check without one keeps the whole folder.
    */
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
+  /**
+   Reads one folder's `BUILD` file, the root's under the empty folder.
+   */
+  readonly buildTextOf?: (folder: string,) => string;
 };
 
 /**
@@ -255,6 +266,14 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     return read;
   }
   /**
+   The plan's ignored changes, read once per range and shared across checks.
+   */
+  const ignored = ignoredChangesOfPlan({
+    headCommit: input.headCommit,
+    textAt: input.textAt ?? nothingToRead,
+    ...(input.textsAt === undefined ? {} : { textsAt: input.textsAt, }),
+  },);
+  /**
    The checks a manual run names, which no other kind of run reads.
    */
   const named = new Set(input.kind === 'dispatch' ? input.namedChecks ?? [] : [],);
@@ -301,6 +320,13 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     ? NO_RANGE
     : await rangeAt(input.baseCommit,);
   /**
+   The request's range as the package-by-package checks read it, without version-only manifests and changelogs.
+   */
+  const packageRequestChanged = changedPathsWithoutIgnored({
+    changed: requestChanged,
+    ignoredPaths: await ignored.pathsAt(requestChanged,),
+  },);
+  /**
    Each of this run's answers, taken one check at a time so a read is never repeated for the same anchor.
    */
   const decisions: CheckDecision[] = [];
@@ -324,8 +350,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       id: check.id,
       record: stored,
       kind: input.kind,
-      requestChanged,
-      rangeAt,
+      requestChanged: packageRequestChanged,
+      rangeAt: ignored.readableRangeAt(rangeAt,),
       graph: input.graph,
       cargoFolders: input.cargoFolders,
       testable: input.testablePackages ?? nothingTestable(),
@@ -340,6 +366,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ...(input.textsAt === undefined ? {} : { textsAt: input.textsAt, }),
       ...(input.rootImpactReaders === undefined ? {} : { rootImpactReaders: input.rootImpactReaders, }),
       ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
+      ...(input.buildTextOf === undefined ? {} : { buildTextOf: input.buildTextOf, }),
+      ...(input.oxlintSample === undefined ? {} : { oxlintSample: input.oxlintSample, }),
     },);
     if (planner.present) {
       /**
@@ -381,6 +409,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     const evidence = await evidenceOf({
       check,
       input,
+      ignored,
       requestChanged,
       rangeAt,
     },);
@@ -422,6 +451,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
 
  @param rangeAt - reads one anchor commit's range, at most once per commit
 
+ @param ignored - the plan's ignored changes, read at most once per range
+
  @returns the store's answer and the check's coverage
 
  @example
@@ -432,11 +463,13 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
 async function evidenceOf({
   check,
   input,
+  ignored,
   requestChanged,
   rangeAt,
 }: {
   readonly check: PushCheck;
   readonly input: PlanInput;
+  readonly ignored: PlanIgnoredChanges;
   readonly requestChanged: ChangedPaths;
   readonly rangeAt: (start: string,) => Promise<ChangedPaths>;
 },): Promise<CheckEvidence> {
@@ -453,16 +486,25 @@ async function evidenceOf({
    ```
    */
   async function coverageAt(range: ChangedPaths,): Promise<CheckCoverage> {
-    return coverageOf({
+    /**
+     The reader of the root `BUILD` for this check, when the plan has one.
+     */
+    const rootReader = input.rootImpactReaders
+      ?.get(check.id,);
+    return await fixedCheckCoverageOf({
       check,
       changed: range,
       graph: input.graph,
+      ignoredRangeChanges: await ignored.changesAt(range,),
       ...(await workflowJobChangeOfRange({
         changed: range,
         checkId: check.id,
         headCommit: input.headCommit,
         textAt: input.textAt ?? nothingToRead,
       },)),
+      headCommit: input.headCommit,
+      textAt: input.textAt ?? nothingToRead,
+      ...(rootReader === undefined ? {} : { rootBuildImpactFrom: rootReader, }),
     },);
   }
   if (requestChanged.start !== WHOLE_TREE_START) {

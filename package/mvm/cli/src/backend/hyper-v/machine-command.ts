@@ -6,7 +6,7 @@ import type { ExecResult, } from '../../exec.ts';
 import type {
   HostNote,
   HostNoteReady,
-} from '../hosts/host-note.ts';
+} from '../hosts/host-note-json.ts';
 import { HYPER_V_GUEST_USER, } from './guest-user.ts';
 import {
   guestCommandLine,

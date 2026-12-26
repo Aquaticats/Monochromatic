@@ -100,5 +100,9 @@ pub(crate) fn carry(
             commit: held.new.clone(),
             because,
         }),
+        // The change the batch carried is already the tip's tree, so the commit counts as there already.
+        Replay::AlreadyThere => Err(Settled::AlreadyThere {
+            commit: current.to_string(),
+        }),
     };
 }

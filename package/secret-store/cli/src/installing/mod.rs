@@ -12,6 +12,10 @@
 //! - `whether_sudo_asks.rs`
 //! - `certificates_on_disk.rs`
 //! - `files_of_a_person.rs`
+//! - `how_master_keys_are_locked.rs`
+//! - `locking_a_master_key.rs`
+//! - `master_keys_for_the_service_and_bios_update.rs`
+//! - `master_keys_on_this_computer.rs`
 //! - `install.rs`
 //! - `uninstall.rs`
 //!
@@ -23,6 +27,10 @@
 //! export * from './whether_sudo_asks';
 //! export * from './certificates_on_disk';
 //! export * from './files_of_a_person';
+//! export * from './how_master_keys_are_locked';
+//! export * from './locking_a_master_key';
+//! export * from './master_keys_for_the_service_and_bios_update';
+//! export * from './master_keys_on_this_computer';
 //! export * from './install';
 //! export * from './uninstall';
 //! ```
@@ -42,6 +50,18 @@ pub mod certificates_on_disk;
 
 /// The folder of a person and what the administrator keeps about it.
 pub mod files_of_a_person;
+
+/// How master keys are locked to this computer and what a weaker lock means.
+pub mod how_master_keys_are_locked;
+
+/// Locks one master key and opens it again.
+pub mod locking_a_master_key;
+
+/// Hands master keys to the service and leaves the security chip out around a BIOS update.
+pub mod master_keys_for_the_service_and_bios_update;
+
+/// Makes master keys and locks some of them to this computer.
+pub mod master_keys_on_this_computer;
 
 /// `secret install`.
 pub mod install;

@@ -21,16 +21,26 @@ import type { ExecResult, } from './guest-exec.ts';
  ```
  */
 export function forwardBackendResult(result: Readonly<ExecResult>,): void {
-  if (result.stdout
+  /**
+   Bytes written to standard output, the exact bytes when the backend kept
+   them, else the UTF-8 bytes of its text.
+   */
+  const stdout = result.stdoutBytes ?? result.stdout;
+  /**
+   Bytes written to standard error, the exact bytes when the backend kept
+   them, else the UTF-8 bytes of its text.
+   */
+  const stderr = result.stderrBytes ?? result.stderr;
+  if (stdout
     .length
     > 0)
     process.stdout
-      .write(result.stdout,);
-  if (result.stderr
+      .write(stdout,);
+  if (stderr
     .length
     > 0)
     process.stderr
-      .write(result.stderr,);
+      .write(stderr,);
   if (result.exitCode
     !== 0)
     process.exitCode = result.exitCode;

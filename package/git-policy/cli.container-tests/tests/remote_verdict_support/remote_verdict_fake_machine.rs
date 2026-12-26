@@ -15,6 +15,7 @@ use std::rc::Rc;
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
+use git_policy_cli_container_tests::remote_machine_destroy::DestroyChoice;
 use git_policy_cli_container_tests::remote_ready_program_build::ReadyProgram;
 use git_policy_cli_container_tests::remote_ready_program_thread::{
     RunningProgramBuild,
@@ -62,7 +63,7 @@ pub struct MachineCalls {
     pub fetched_beside_preparation: Vec<Option<RentedFetchedCommit>>,
     pub fetches: Vec<FetchRecord>,
     pub pushes: Vec<PushRecord>,
-    pub destroys: Vec<(GuestFacts, GuestBackend)>,
+    pub destroys: Vec<(GuestFacts, GuestBackend, DestroyChoice)>,
     pub gate_machine_destroys: Vec<(GuestFacts, GuestBackend)>,
     pub kernel_reads: Vec<(GuestFacts, GuestBackend)>,
     pub interrupts: Vec<(GuestFacts, GuestBackend)>,
@@ -499,10 +500,13 @@ impl RemoteGateMachineOperations for FakeMachine {
         &self,
         chosen: &GuestFacts,
         backend: &GuestBackend,
+        choice: &DestroyChoice,
     ) -> Result<i32, RemoteVerdictError> {
         let mut calls = self.calls.borrow_mut();
         calls.order.push(String::from("destroy-machines"));
-        calls.destroys.push((chosen.clone(), backend.clone()));
+        calls
+            .destroys
+            .push((chosen.clone(), backend.clone(), choice.clone()));
         return Ok(self.destroy_status);
     }
 

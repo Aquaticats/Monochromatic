@@ -721,15 +721,18 @@ These words are proposed and not decided.
 
 ## Flatpak
 
-Installed from the player's own repository it is updated by `flatpak update`:
+Installed from the player's own repository or from the released single file,
+it is updated by `flatpak update`:
 
 ```sh
 flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref
+flatpak install --user dev.monochromatic.musicplayer.flatpak
 ```
 
-A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`.
-It brings no updates:
-install the file of a newer release over it.
+The single file carries the repository's address,
+the runtime repository and the public signing key:
+installing it does not need the repository to answer,
+and `flatpak update` later brings newer releases from it.
 Both start with `flatpak run dev.monochromatic.musicplayer`,
 and the runtime comes from Flathub.
 The installation gives the player the Music folder permission from the start,
@@ -741,9 +744,13 @@ The two description files
 [`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
 [`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
 hold a placeholder where the release step puts the public signing key before the upload.
+The public key the single file trusts,
+and the release step checks the secret against,
+is
+[`flatpak/music-player-release-signing-key.pub.asc`](flatpak/music-player-release-signing-key.pub.asc).
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
-into the unsigned repository folder `dist/flatpak/repo`
+into the repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
 with the license notices inside.
 Uncommitted changes are not built.
@@ -755,6 +762,10 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+The release job also sets `FLATPAK_GPG_PRIVATE_KEY`,
+whose public halves must be the committed key file,
+so the commit in the single file is signed by the repository key;
+without it a local build makes a single file without updates and without an embedded key.
 The task writes the license notices first,
 with `cargo-about` of the repository's tools
 (`pants --no-pantsd run //:chromapm.install`),
@@ -1818,7 +1829,11 @@ the tests resolve what they expect.
 
 ### Continuous integration
 
-On `macos-15` the `music-player-desktop` action runs the whole test suite before the release build,
+On the release's Mac,
+a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`,
+macOS 15 Sequoia;
+[D186](../design/decisions.md)),
+the `music-player-desktop` action runs the whole test suite before the release build,
 and a failure blocks the release.
 
 The `music-player-windows-tests` action in `.github/workflows/music-player-release.yml` builds,
@@ -1834,6 +1849,36 @@ and reads the startup failure message box back through Win32 calls
 (`doc/decision/music-player-windows-gui-subsystem.md`).
 Each job caches the cargo registry,
 the git database and the target directory.
+
+`.github/workflows/music-player-tests-on-windows-and-mac.yml` runs only these Windows x64 (MSVC) tests and the macOS
+suite for a branch on Namespace machines,
+with no release build or package.
+It has a job for each system,
+callable by another workflow (`workflow_call`) or started by hand:
+
+```bash
+gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
+```
+
+Both jobs call the same `music-player-desktop` action with `tests_only`,
+so the Windows tests still go through `music-player-windows-tests` and the macOS tests keep their one set of steps.
+A new run for the same branch cancels the older one.
+The Windows job uses `nscloud-windows-2022-amd64-8x16`:
+it took 7.87 job minutes where the machine with 16 processors took 7.23 for twice the units,
+in one measurement each
+(**Written by Claude**,
+workflow comment and `doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md`),
+and the macOS job uses the release's Namespace Mac.
+Each cache key names the machine kind,
+as the release's Mac cache does,
+so an entry built on one kind of machine never reaches another.
+A second run with the cache hit saved about 29 s of the Windows tests step and 32 s of the macOS tests step.
+Branch runs restore and save none;
+main saves,
+as `doc/decision/ci-caching.md` requires.
+The workflow reads `contents` only and uses no secret.
+Which push-check paths would start it is proposed in
+[the planning record](../../../doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md).
 
 ## Taskbar progress
 
@@ -2597,6 +2642,93 @@ and holds an ignored measurement of the times.
 The timing tests print the median with the minimum and maximum of five runs in release builds.
 Run them with `--release` and `--no-capture` to read the numbers.
 
+The release workflow's `speed` job calls `.github/workflows/music-player-speed.yml` (D184).
+Its `limits` job builds this package's tests in a release build without fat LTO on `ubuntu-24.04`
+and runs only the tests that call `hold_to_the_limit`,
+one at a time with `--no-capture`;
+a passed limit fails the job.
+The nextest profile `limits` in `.config/nextest.toml` selects those tests,
+and `hold_to_the_limit` checks every test's `NEXTEST_TEST_NAME` against that filter in every build,
+so a caller missing from it fails the ordinary suite.
+Run the limits by hand from this folder:
+
+```bash
+# package/music-player/desktop-app
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
+  cargo nextest run --profile limits --release --locked --no-capture
+```
+
+## Speed
+
+`tests/how_fast_the_desktop_player_is.rs` times what a person waits for with the build under test and with the last
+release taking turns on one machine,
+and fails when the new build takes more than both one frame of a 60 Hz screen (1000 / 60 ms) and a quarter more than
+the last release.
+A difference of at most one frame is fine whatever the ratio says,
+and the control's two arms may differ by at most one frame before a run says nothing;
+the printed line says which bound decided.
+It is ignored in an ordinary run because consistent times need a machine that does nothing else;
+`music-player-release.yml` runs it in its `turns` job on GitHub's runners.
+The test makes a few thousand short WAV songs in its own throwaway folder,
+starts every turn in a fresh `HOME` under one headless nested compositor with the software renderer,
+and reads only what both versions have:
+the compositor's control protocol and window list,
+and the log lines both versions print when the first songs are put into the window and when the player says it
+plays (D184).
+The songs folder is a folder the player knows,
+so the newer build may use its kept list beside the songs after the
+warm-up turns while the older release walks it each time.
+No sound device is needed:
+a player without one still shows its songs,
+says it plays,
+and ends when its window closes.
+
+The three times are:
+
+- from starting the player on the folder until its list is in the window and the window has drawn a frame;
+- from a click on the first song until the player's `ui_state` line says it plays;
+- from closing the window until the process is gone.
+
+Run it by hand in a release build with the other player's path in `MUSIC_PLAYER_SPEED_BASELINE`:
+
+```sh
+# package/music-player/desktop-app
+MUSIC_PLAYER_SPEED_BASELINE=/path/to/older/music-player \
+  cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture \
+  --test how_fast_the_desktop_player_is
+```
+
+The test needs the nested compositor built at `package/nested-wayland-session/cli/target/release/`,
+Mesa's software
+renderer,
+and `dbus-daemon`.
+Tried on a rented machine with eight processors on 2026-12-26,
+with one shader cache folder for all turns and a 250 ms pause before the click and before the close:
+
+- a build against itself:
+  first songs 1.063 times the control (151.53 ms against 142.49 ms,
+  control arms 1.97 ms apart),
+  click 0.999 times the control (5.60 ms against 5.61 ms,
+  control arms 0.05 ms apart),
+  closing 0.999 times the control (39.38 ms against 39.43 ms,
+  control arms 1.09 ms apart),
+  all within by the one-frame allowance;
+- a build whose list waits two seconds on purpose is refused on the first songs,
+  14.586 times the control (2134.11 ms against 146.31 ms,
+  control arms 4.15 ms apart),
+  over both bounds;
+- against 0.1.21 the first songs are within by the one-frame allowance,
+  0.647 times the control (151.57 ms against 234.24 ms,
+  control arms 3.09 ms apart),
+  and the click is within by the one-frame allowance,
+  0.472 times the control (8.84 ms against 18.75 ms,
+  control arms 0.23 ms apart);
+  closing is refused over both bounds,
+  2.040 times the control (39.47 ms against 19.35 ms,
+  control arms about 1.0 ms apart),
+  which is known while 0.1.21 is the older baseline.
+
 ## Keyboard
 
 The keyboard map and the focus model are decision D106 (extending D102) in `package/music-player/design/decisions.md`.
@@ -3228,7 +3360,9 @@ the player closes its files there,
 ends the FFmpeg that decodes a track there,
 reads no further folder of that drive,
 and answers once nothing is open;
-a folder being read counts as open.
+a folder being read counts as open,
+and so does a look at a file's metadata,
+which is waited for and refused while the drive is leaving.
 A called-off eject goes on where it stood.
 
 Once the drive or folder is gone:
@@ -3255,12 +3389,15 @@ Once the drive or folder is gone:
    because that record is the newer one;
    the music folder's record stays as it was until the player next writes a place.
 
-The folder is waited for as at a start with a missing folder,
-under the same path only.
+The folder is waited for as at a start with a missing folder.
+When its drive is mounted under another path,
+the folder is found there
+([how the drive is found](#the-saved-folder-is-found-by-its-drive-not-by-its-path-alone)),
+with its list,
+its selected track and the place in the song.
 Once it answers,
 the list is compared with it,
 and a file whose size and modified time are unchanged is not measured again.
-A folder found under another path is not looked for.
 
 The folder's own entry is looked at (`folder_presence.rs`,
 on a thread of its own) when something hints at a loss:
@@ -3455,6 +3592,8 @@ when it begins,
 and taken back when it ends and when the player quits.
 A quit waits half a second at most for the server,
 so one that is slower then keeps the notification.
+On Windows the player clears every standing toast of its own id while it quits.
+On Windows a click on a notification body while another window covers the player asks the taskbar button for attention instead of bringing the player forward.
 A dismissed one does not come back until the state has ended and begun anew.
 It is posted without expiry,
 as `resident` when the server offers buttons,

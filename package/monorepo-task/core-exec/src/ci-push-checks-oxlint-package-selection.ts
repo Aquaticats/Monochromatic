@@ -6,32 +6,14 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import type {
-  CommitTextReader,
-  CommitTextsReader,
-} from './ci-push-checks-package-tests-check.ts';
 import type { LockImpact, } from './ci-push-checks-per-package-lock-impact.ts';
+import { OXLINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-oxlint-record-state.ts';
 import {
-  OXLINT_PACKAGES_CHECK_ID,
-  OXLINT_SHARED_INPUT_PATTERNS,
-} from './ci-push-checks-oxlint-record-state.ts';
-import {
-  oxlintLockImpactOfRange,
-  oxlintToolLockChangeOfRange,
   PNPM_LOCK_PATH,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-oxlint-shared-inputs.ts';
+import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import {
-  jobFilesOfRange,
-  sharedPatternsWithJobFiles,
-  type JobFilesReader,
-} from './ci-push-checks-job-files-as-shared-inputs.ts';
-import {
-  decidePackageCheck,
-  type PackageDecision,
-} from './ci-push-checks-per-package-decision.ts';
-import {
-  everyLintedPackage,
   keptRedPackagesOf,
   type LintableFolders,
 } from './ci-push-checks-oxlint-lintable-packages.ts';
@@ -46,22 +28,20 @@ import {
   namedListOf,
   sharedInputsChangedOf,
 } from './ci-push-checks-reason-lists.ts';
+import {
+  CORE_EXEC_PACKAGE_FOLDER,
+  selectionWithSampleOf,
+} from './ci-push-checks-package-tests-sample.ts';
 import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
-  type RecordState,
 } from './ci-push-checks-types.ts';
-import {
-  pathsForWorkflowJobOf,
-  workflowJobChangeOfRange,
-} from './ci-push-checks-what-a-workflow-change-reaches.ts';
-import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
+import { pathsForWorkflowJobOf, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
+import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import {
   pathsForSharedInputsOf,
-  rootBuildOfRange,
   type RootBuildImpact,
-  type RootBuildImpactReader,
 } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
 export { dependentFoldersOf, } from './ci-push-checks-per-package-selection.ts';
@@ -142,20 +122,30 @@ export function selectOxlintPackages({
   readonly versionOnlyManifestPaths?: ReadonlySet<string>;
 },): OxlintSelection {
   /**
-   The changed paths the Oxlint check can have changed, in the order the range listed them, leaving out a manifest whose
-   only change is its version when the range read it by content.
+   The changed paths the Oxlint check can have changed, in the order the range listed them, leaving out a changelog and a
+   manifest whose only change is its version when the range read it by content.
    */
-  const paths = [...changed.paths,].filter(function isNotVersionOnly(path: string,): boolean {
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    if (isChangelogPath(path,)) return false;
     return !(versionOnlyManifestPaths
       ?.has(path,)
       ?? false);
   },);
+  /**
+   The changed files among the files the job runs, ordered.
+   */
+  const changedJobFiles = jobFiles === undefined
+    ? []
+    : orderedFoldersOf(jobFiles.filter(function isChanged(path: string,): boolean {
+      return paths.includes(path,);
+    },),);
   /**
    The inputs that select every package.
    */
   const shared = sharedPatternsWithJobFiles({
     patterns: OXLINT_SHARED_INPUT_PATTERNS,
     ...(jobFiles === undefined ? {} : { jobFiles, }),
+    includeJobFiles: false,
   },);
   if (changed.start === WHOLE_TREE_START) {
     return {
@@ -238,170 +228,31 @@ export function selectOxlintPackages({
     ],
     graph,
   },);
-  return {
-    all: false,
-    packages: orderedFoldersOf([
-      ...keptRedPackagesOf({
-        redPackages,
-        ...(lintable === undefined ? {} : { lintable, }),
-      },),
-      ...[
-        ...reached,
-        ...(rootBuild?.listed ?? []),
-      ].filter(function canBeLinted(folder: string,): boolean {
-        return lintable?.linted
-          .has(folder,)
-          ?? true;
-      },),
+  /**
+   The packages the push reaches and keeps red, before the sample.
+   */
+  const reachedPackages = orderedFoldersOf([
+    ...keptRedPackagesOf({
+      redPackages,
+      ...(lintable === undefined ? {} : { lintable, }),
+    },),
+    ...[
+      ...reached,
+      ...(rootBuild?.listed ?? []),
+    ].filter(function canBeLinted(folder: string,): boolean {
+      return lintable?.linted
+        .has(folder,)
+        ?? true;
+    },),
+  ],);
+  return selectionWithSampleOf({
+    reachedPackages,
+    changedJobFiles,
+    ...(lintable?.sample === undefined ? {} : { profile: lintable.sample, }),
+    candidates: lintable?.linted ?? new Set([
+      ...reachedPackages,
+      CORE_EXEC_PACKAGE_FOLDER,
     ],),
-  };
-}
-
-/**
- The plan's decision for the Oxlint package check on one run.
-
- The linter reads every package when its record cannot be read, because a commit that was not linted would otherwise
- stay unlinted until it changes again.
-
- @param record - what the record store answered for this check
-
- @param kind - the kind of run being decided
-
- @param requestChanged - the request's cumulative range, or no range when it has none
-
- @param changedPathsFrom - reads the range from one commit to this head, at most once per commit
-
- @param graph - the dependency graph of the commit under test
-
- @param lintable - what can be linted, or nothing to select by folders alone
-
- @param rootImpactFrom - reads what the root `BUILD`'s change reaches from one commit, or nothing to keep that file a
-   shared input
-
- @param jobFilesFrom - reads the files the job runs, or nothing to keep all of the task folder a shared input
-
- @param headCommit - the commit under test, for reading the lock files' and manifests' changes
-
- @param textAt - reads one file at one commit, for reading the lock files' and manifests' changes
-
- @returns the check's decision, with its package list when it runs
-
- @example
- ```ts
- await decideOxlintCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, graph });
- ```
- */
-export async function decideOxlintCheck({
-  record,
-  kind,
-  requestChanged,
-  changedPathsFrom,
-  graph,
-  lintable,
-  rootImpactFrom,
-  jobFilesFrom,
-  headCommit,
-  textAt,
-  textsAt,
-}: {
-  readonly record: RecordState;
-  readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
-  readonly requestChanged: ChangedPaths;
-  readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
-  readonly graph: DependencyGraph;
-  readonly lintable?: LintableFolders;
-  readonly rootImpactFrom?: RootBuildImpactReader;
-  readonly jobFilesFrom?: JobFilesReader;
-  readonly headCommit?: string;
-  readonly textAt?: CommitTextReader;
-  readonly textsAt?: CommitTextsReader;
-},): Promise<PackageDecision> {
-  return await decidePackageCheck({
-    check: {
-      id: OXLINT_PACKAGES_CHECK_ID,
-      words: {
-        does: 'lints',
-        reads: 'lint reads',
-      },
-      everyPackage: function everyPackageOfLint(redPackages: readonly string[],): string {
-        return everyLintedPackage({
-          redPackages,
-          ...(lintable === undefined ? {} : { lintable, }),
-        },);
-      },
-      unreadableStore: 'runs-every-package',
-      select: async function selectForLint({
-        changed,
-        redPackages,
-      }: {
-        readonly changed: ChangedPaths;
-        readonly redPackages: readonly string[];
-      },): Promise<OxlintSelection> {
-        /**
-         What the workspace lock's change reaches, read only when the range has both ends.
-         */
-        const lockImpact = (headCommit === undefined) || (textAt === undefined)
-          ? undefined
-          : await oxlintLockImpactOfRange({
-            changed,
-            headCommit,
-            textAt,
-          },);
-        /**
-         What the tool lock change did to the rows that run the lint, read only when the range has both ends.
-         */
-        const toolLockChange = (headCommit === undefined) || (textAt === undefined)
-          ? undefined
-          : await oxlintToolLockChangeOfRange({
-            changed,
-            headCommit,
-            textAt,
-          },);
-        /**
-         The workflow's part, read only when the range has both ends.
-         */
-        const workflowJob = ((headCommit === undefined) || (textAt === undefined))
-          ? {}
-          : await workflowJobChangeOfRange({
-            changed,
-            checkId: OXLINT_PACKAGES_CHECK_ID,
-            headCommit,
-            textAt,
-          },);
-        /**
-         The changed manifests whose two texts differ only in `version`, read only when the range has both ends.
-         */
-        const versionOnlyManifestPaths = (headCommit === undefined) || (textAt === undefined)
-          ? undefined
-          : await versionOnlyPackageManifestPathsOfRange({
-            changed,
-            headCommit,
-            textAt,
-            ...(textsAt === undefined ? {} : { textsAt, }),
-          },);
-        return selectOxlintPackages({
-          changed,
-          graph,
-          redPackages,
-          ...(lintable === undefined ? {} : { lintable, }),
-          ...(await rootBuildOfRange({
-            changed,
-            ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),
-          },)),
-          ...(await jobFilesOfRange({
-            changed,
-            ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
-          },)),
-          ...workflowJob,
-          ...(lockImpact === undefined ? {} : { lockImpact, }),
-          ...(toolLockChange === undefined ? {} : { toolLockChange, }),
-          ...(versionOnlyManifestPaths === undefined ? {} : { versionOnlyManifestPaths, }),
-        },);
-      },
-    },
-    record,
-    kind,
-    requestChanged,
-    changedPathsFrom,
+    runs: 'lint',
   },);
 }

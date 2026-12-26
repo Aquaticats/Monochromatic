@@ -25,7 +25,7 @@
 //! await runAwaiting(git, repository, args, input); importStream(scratch, old, batch, amendedParents); commitsFromMarks(text, count)
 //! ```
 
-use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_git_questions::classify;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_git_questions::classify;
 use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_answer_of_one_git_step_of_a_side_reference::{
     StepAnswer,
     answering,

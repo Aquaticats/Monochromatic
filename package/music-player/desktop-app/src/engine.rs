@@ -170,6 +170,20 @@ mod command_sender;
 /// shared by the worker and every sender.
 #[path = "engine_update_relay.rs"]
 mod update_relay;
+/// What:
+///     `send_and_wake` is the helper in `engine_command_sender.rs` that notes what wait a
+///     command ends,
+///     queues it,
+///     reports a failed send,
+///     and unparks the worker.
+/// Why:
+///     `Engine::send` delegates to it directly so the window thread and every
+///     `CommandSender` share the same order of ending a wait then waking the worker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sendAndWake } from './engine_command_sender';
+/// ```
 use self::command_sender::send_and_wake;
 /// What:
 ///      `use self::update_relay::UpdateRelay;` brings the shared callback into scope.

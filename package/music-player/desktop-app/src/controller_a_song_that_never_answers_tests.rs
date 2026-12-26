@@ -592,7 +592,7 @@ fn open_b_then_next_sent_together_plays_the_next_song() {
         play: false,
     });
     let mut told_notice = false;
-    let end = Instant::now() + Duration::from_secs(5);
+    let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
     loop {
         let left = end.saturating_duration_since(Instant::now());
         let ready = updates.recv_timeout(left).expect("the list arrives");
@@ -803,7 +803,7 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
             },
         );
         next_hung.release();
-        let end = Instant::now() + Duration::from_secs(5);
+        let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
         loop {
             let left = end.saturating_duration_since(Instant::now());
             let update = updates

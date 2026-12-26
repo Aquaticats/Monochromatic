@@ -166,15 +166,24 @@ fn recovery_waits_for_another_programs_index_lock() {
 fn only_a_lock_that_is_free_or_left_by_a_gone_process_lets_the_merge_be_written() {
     let second: std::time::Duration = std::time::Duration::from_secs(1);
     let world: World = world("merge-recovery-may-install");
-    assert!(may_install(world.git_dir.as_path(), IndexWait::NotHeld));
+    // What the decision says to the person, kept as bytes.
+    let mut said: Vec<u8> = Vec::new();
     assert!(may_install(
         world.git_dir.as_path(),
-        IndexWait::Released(second)
+        IndexWait::NotHeld,
+        &mut said
+    ));
+    assert!(may_install(
+        world.git_dir.as_path(),
+        IndexWait::Released(second),
+        &mut said
     ));
     assert!(!may_install(
         world.git_dir.as_path(),
-        IndexWait::GaveUp(second)
+        IndexWait::GaveUp(second),
+        &mut said
     ));
+    assert!(said.is_empty(), "no lock was removed, so nothing is said");
 
     // A lock whose PID file names a process that no longer runs is nobody's to release, so it is removed.
     let dead: PathBuf = world.git_dir.join("index.lock");
@@ -185,10 +194,19 @@ fn only_a_lock_that_is_free_or_left_by_a_gone_process_lets_the_merge_be_written(
     )
     .expect("the PID file of a process that is gone");
     assert!(
-        may_install(world.git_dir.as_path(), IndexWait::OwnerGone(second)),
+        may_install(
+            world.git_dir.as_path(),
+            IndexWait::OwnerGone(second),
+            &mut said
+        ),
         "a dead Git's lock is cleared and the merge goes on"
     );
     assert!(!dead.exists(), "the lock of a Git nothing runs was removed");
+    assert!(
+        String::from_utf8_lossy(said.as_slice()).contains("removed the empty index lock"),
+        "the removal is told"
+    );
+    said.clear();
 
     // A lock a program that lives holds is not the recovery's to remove.
     std::fs::write(dead.as_path(), b"").expect("a program holds the index");
@@ -198,9 +216,14 @@ fn only_a_lock_that_is_free_or_left_by_a_gone_process_lets_the_merge_be_written(
     )
     .expect("the PID file names this process, which runs");
     assert!(
-        !may_install(world.git_dir.as_path(), IndexWait::OwnerGone(second)),
+        !may_install(
+            world.git_dir.as_path(),
+            IndexWait::OwnerGone(second),
+            &mut said
+        ),
         "a live holder's lock stays"
     );
+    assert!(said.is_empty(), "a lock that stays is not said to be gone");
     assert!(dead.exists(), "the live holder's lock is not removed");
     remove(world.parent.as_path());
 }

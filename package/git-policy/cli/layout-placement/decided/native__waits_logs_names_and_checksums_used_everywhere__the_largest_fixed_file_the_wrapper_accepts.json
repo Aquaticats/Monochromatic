@@ -1,0 +1,8 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/the_largest_fixed_file_the_wrapper_accepts/max_fixed_bytes.rs": {
+    "crate": "cli",
+    "folder": "the_largest_fixed_file_the_wrapper_accepts",
+    "file": "max_fixed_bytes",
+    "why": "It holds the largest fixed file one lint fix may return, which the markdown fix and the plain file reads bound themselves by."
+  }
+}

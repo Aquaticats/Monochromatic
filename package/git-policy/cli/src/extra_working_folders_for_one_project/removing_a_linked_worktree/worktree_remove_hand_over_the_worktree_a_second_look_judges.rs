@@ -18,7 +18,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const worktree = theWorktreeASecondLookJudges(given, item, sight); // throws Verdict
+//! const worktree = theWorktreeASecondLookJudges(given, item, procRoot); // throws Verdict
 //! ```
 
 // What:     `use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;`
@@ -103,15 +103,6 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     KeptCommits,
     keep_held_commits,
 };
-// What:     `use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;`
-//           imports the service's sight of every program.
-// Why:      Finishing a cut-short removal asks whether a process works in the folder, through that sight.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { SightOfEveryProgram } from './whether_this_service_sees_every_program';
-// ```
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_a_landed_commit_is_compared_in::OwnedLanding;`
 //           imports the branch a landing named and the commit that landed, as owned text.
 // Why:      The queued landing is read here and lent to the second look.
@@ -218,7 +209,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 // ```ts
 // import type { PathBuf } from '../paths';
 // ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The facts of one worktree that a service removal goes on with to its second look.
@@ -272,12 +266,12 @@ pub(crate) struct AWorktreeForTheSecondLook {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theWorktreeASecondLookJudges(given: GitContext | undefined, item: WorkItem, sight: SightOfEveryProgram): AWorktreeForTheSecondLook
+/// function theWorktreeASecondLookJudges(given: GitContext | undefined, item: WorkItem, procRoot: string): AWorktreeForTheSecondLook
 /// ```
 pub(crate) fn the_worktree_a_second_look_judges(
     given: Option<&GitContext>,
     item: &WorkItem,
-    sight: &SightOfEveryProgram,
+    proc_root: &Path,
 ) -> Result<AWorktreeForTheSecondLook, Verdict> {
     let target: PathBuf = PathBuf::from(item.parent.as_str());
     if !target.is_absolute() {
@@ -311,7 +305,7 @@ pub(crate) fn the_worktree_a_second_look_judges(
     // A release build reads neither stall variable (`service_fault.rs`).
     // A removal killed after Git ended the registration is finished before the registration is asked for again.
     if let Some(ending) =
-        finish_the_cut_short_removal(item.git_dir.as_path(), target.as_path(), sight)
+        finish_the_cut_short_removal(item.git_dir.as_path(), target.as_path(), proc_root)
     {
         return Err(match ending {
             Verdict::Done => finished_removing(item, None, "a head with no branch"),

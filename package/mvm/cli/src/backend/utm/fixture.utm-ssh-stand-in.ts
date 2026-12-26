@@ -39,9 +39,22 @@ const HELPER_STAND_IN = join(
 );
 
 /**
+ Stand-in for the built Windows guest starter, run by the clang stand-in's output.
+ */
+const WINDOWS_STARTER_STAND_IN = join(
+  import.meta.dirname,
+  'fixture.windows-guest-starter-stand-in.ts',
+);
+
+/**
  Milliseconds a silent host never answers.
  */
 const SILENT_HOLD_MS = 86_400_000;
+
+/**
+ Longest a paused call waits for its release file, in milliseconds.
+ */
+const PAUSE_RELEASE_TIMEOUT_MS = 30_000;
 
 /**
  Options taking the following word.
@@ -390,7 +403,27 @@ fs.writeFileSync(out, script, { mode: 0o755 })
 `,
     { mode: 0o755, },
   );
-  // codesign logs its call and checks the virtualization entitlement was named.
+  // clang writes the qemu-img helper stand-in for the base build, or the Windows starter stand-in otherwise.
+  await writeFile(
+    join(
+      bin,
+      'clang',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+const out = args[args.indexOf('-o') + 1]
+fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'clang-calls.jsonl'), JSON.stringify(args) + '\\n')
+const newline = String.fromCharCode(10)
+const script = args.includes('qemu-img-helper.c')
+  ? ['#!/bin/sh', 'for last; do :; done', 'mkdir -p "$(dirname "$last")"', 'printf disk > "$last"'].join(newline) + newline
+  : ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(WINDOWS_STARTER_STAND_IN)}) + ' "$@"'].join(newline) + newline
+fs.writeFileSync(out, script, { mode: 0o755 })
+`,
+    { mode: 0o755, },
+  );
+  // codesign logs its call and the entitlements file it was handed.
   await writeFile(
     join(
       bin,
@@ -401,7 +434,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const args = process.argv.slice(2)
 fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'codesign-calls.jsonl'), JSON.stringify(args) + '\\n')
-if (!args.includes('--entitlements')) { process.stderr.write('no entitlements named\\n'); process.exitCode = 1 }
+if (!args.includes('--entitlements')) { process.stderr.write('no entitlements named\\n'); process.exitCode = 1 } else { const file = args[args.indexOf('--entitlements') + 1]; if (file && fs.existsSync(file)) fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'codesign-entitlements.jsonl'), fs.readFileSync(file, 'utf8') + '\\n') }
 `,
     { mode: 0o755, },
   );
@@ -535,7 +568,12 @@ async function main(): Promise<number> {
   /**
    Alias world's mode.
    */
-  const world = await (async function readWorld(): Promise<{ mode?: string; }> {
+  const world = await (async function readWorld(): Promise<{
+    mode?: string;
+    pauseContains?: string;
+    pauseReached?: string;
+    pauseRelease?: string;
+  }> {
     try {
       /**
        Parsed JSON of the alias world file.
@@ -547,7 +585,14 @@ async function main(): Promise<number> {
         ),
         'utf8',
       ),);
-      return ((typeof parsed) === 'object') && (parsed !== null) ? parsed as { mode?: string; } : {};
+      return ((typeof parsed) === 'object') && (parsed !== null)
+        ? parsed as {
+          mode?: string;
+          pauseContains?: string;
+          pauseReached?: string;
+          pauseRelease?: string;
+        }
+        : {};
     }
     catch (error: unknown) {
       if (!Error.isError(error,))
@@ -558,6 +603,63 @@ async function main(): Promise<number> {
   if (world.mode === 'silent') {
     await delay(SILENT_HOLD_MS,);
     return 0;
+  }
+  /**
+   Pause marker when the world names one, empty text otherwise.
+   */
+  const pauseContains = world.pauseContains ?? '';
+  /**
+   Remote words after the alias joined for the pause check.
+   */
+  const remoteText = collected.remoteWords
+    .slice(1,)
+    .join(' ',);
+  if ((pauseContains !== '') && remoteText.includes(pauseContains,)) {
+    /**
+     Whether this gate was already reached by another call.
+     */
+    let gateReached = false;
+    if ((world.pauseReached ?? '') !== '') {
+      try {
+        await readFile(
+          world.pauseReached ?? '',
+        );
+        gateReached = true;
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+    }
+    if (!gateReached) {
+      if ((world.pauseReached !== undefined) && (world.pauseReached !== '')) {
+        await writeFile(
+          world.pauseReached,
+          'reached',
+        );
+      }
+      /**
+       Longest this paused call waits for its release file.
+       */
+      const pauseStartedAt = Date.now();
+      while ((Date.now() - pauseStartedAt) < PAUSE_RELEASE_TIMEOUT_MS) {
+        if ((world.pauseRelease ?? '') !== '') {
+          try {
+            // oxlint-disable-next-line no-await-in-loop -- one look for the release file per wait step
+            await readFile(
+              world.pauseRelease ?? '',
+            );
+            break;
+          }
+          catch (error: unknown) {
+            if (!Error.isError(error,))
+              throw error;
+          }
+        }
+        // oxlint-disable-next-line no-await-in-loop -- waiting for the release file the test writes
+        await delay(10,);
+      }
+    }
   }
   /**
    Alias's throwaway home.
@@ -604,6 +706,19 @@ async function main(): Promise<number> {
       '/Volumes/MacData',
       state,
     );
+    /**
+     Whether this is the odd-word control script.
+     */
+    const oddWord = world.mode === 'odd-word';
+    /**
+     Whether the script asks a two-word question.
+     */
+    const twoWords = hostScript.includes('printf YES') || hostScript.includes('printf ALIVE');
+    if (oddWord && twoWords) {
+      process.stdout
+        .write('MAYBE',);
+      return 0;
+    }
     /**
      Stand-in programs folder.
      */

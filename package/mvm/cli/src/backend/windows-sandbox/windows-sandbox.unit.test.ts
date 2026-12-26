@@ -224,8 +224,8 @@ await describe({
             words: ['cmd.exe', '/c', 'exit', '7',],
           },);
           expect(result.exitCode,).toBe(7,);
-          expect(result.stdout,).toBe('mvm-sbx-stdout-line',);
-          expect(result.stderr,).toBe('mvm-sbx-stderr-line',);
+          expect(result.stdout,).toBe('mvm-sbx-stdout-line\n',);
+          expect(result.stderr,).toBe('mvm-sbx-stderr-line\n',);
           const hostIn = join(root, 'input.bin',);
           const bytes = Buffer.from([0, 1, 2, 255, 254, 13, 10,],);
           await writeFile(hostIn, bytes,);
@@ -254,6 +254,73 @@ await describe({
           await windowsSandboxBackend.destroy({ word: 'sb-1', },);
           expect(await sandboxIds(state,),).toEqual([],);
           expect(await readHostNotes({ alias: 'win-host', os: 'windows', },),).toHaveLength(0,);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'returns each stream byte for byte, including a byte that is not UTF-8 text, no last newline and nothing at all',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        /**
+         Bytes standard output carries: UTF-8 letters, then a byte that is no
+         UTF-8 text, with no last newline.
+         */
+        const stdoutBytes = Buffer.concat([
+          Buffer.from('é ü € 漢', 'utf8',),
+          Buffer.from([0xFF,],),
+        ],);
+        /**
+         Bytes standard error carries: UTF-8 letters with no last newline.
+         */
+        const stderrBytes = Buffer.from('é ü € 漢', 'utf8',);
+        await setWorld({
+          state,
+          world: {
+            execStderrBase64: stderrBytes.toString('base64',),
+            execStatus: 0,
+            execStdoutBase64: stdoutBytes.toString('base64',),
+            mode: 'ok',
+          },
+        },);
+        await withEnv(envOf({ root, state, },), async () => {
+          await windowsSandboxBackend.create({
+            host: 'win-host',
+            memoryGiB: 1,
+            name: 'sb-1',
+          },);
+          const result = await windowsSandboxBackend.exec({
+            name: 'sb-1',
+            standardInput: 'end',
+            words: ['cmd.exe', '/c', 'type', 'payload.bin',],
+          },);
+          expect(result.stdoutBytes?.equals(stdoutBytes,),).toBe(true,);
+          expect(result.stderrBytes?.equals(stderrBytes,),).toBe(true,);
+          expect(result.stdout,).toBe('é ü € 漢\uFFFD',);
+          expect(result.stderr,).toBe('é ü € 漢',);
+          await setWorld({
+            state,
+            world: {
+              execStderrBase64: '',
+              execStatus: 0,
+              execStdoutBase64: '',
+              mode: 'ok',
+            },
+          },);
+          const empty = await windowsSandboxBackend.exec({
+            name: 'sb-1',
+            standardInput: 'end',
+            words: ['cmd.exe', '/c', 'rem',],
+          },);
+          /**
+           No bytes at all.
+           */
+          const noBytes = Buffer.alloc(0,);
+          expect(empty.stdoutBytes?.equals(noBytes,),).toBe(true,);
+          expect(empty.stderrBytes?.equals(noBytes,),).toBe(true,);
+          expect(empty.stdout,).toBe('',);
+          expect(empty.stderr,).toBe('',);
+          await windowsSandboxBackend.destroy({ word: 'sb-1', },);
         },);
       },
       timeout: 120_000,

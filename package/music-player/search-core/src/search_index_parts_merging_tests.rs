@@ -27,6 +27,11 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 /// Imports the thread scope that spawns the concurrent reader and writer threads.
 use std::thread;
+/// Imports the length and the point of time the writer's wait for the readers ends by.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Imports the merging module's append rule and merge set size.
 use super::*;
@@ -46,6 +51,10 @@ use crate::search_results::oracle::oracle_search_library;
 use crate::track::Track;
 /// Imports the kept project files of the generated names' moves.
 use crate::track_entries::file_name_of;
+
+/// How long a writer waits for the readers to see what the test asks for,
+/// before the test says what they did not see.
+const READERS_TURN: Duration = Duration::from_secs(20);
 
 /// What:
 /// `merged_buffers_are_exact` reports whether every merged text arena,
@@ -821,19 +830,18 @@ fn searches_from_other_threads_run_while_merges_publish() {
             let reader_barrier: &Barrier = &barrier;
             let handle = scope.spawn(move || {
                 reader_barrier.wait();
-                let mut first_snapshot: Option<usize> = None;
-                for iteration in 0..1_500_usize {
-                    if reader_stop.load(Ordering::Acquire) {
-                        break;
-                    }
+                // Held, so no later snapshot can stand at its address.
+                let mut first_snapshot: Option<Arc<IndexSnapshot>> = None;
+                let mut iteration: usize = 0;
+                while !reader_stop.load(Ordering::Acquire) {
                     let query: &str = queries[(reader_index + iteration) % queries.len()];
+                    iteration += 1;
                     // Load one snapshot and check its answers equal a fresh recomputation from its own parts.
                     let snapshot: Arc<IndexSnapshot> =
                         Arc::clone(&*reader_parts.snapshot.load());
-                    let snapshot_id: usize = Arc::as_ptr(&snapshot) as usize;
-                    match first_snapshot {
-                        None => first_snapshot = Some(snapshot_id),
-                        Some(first) if first != snapshot_id => {
+                    match &first_snapshot {
+                        None => first_snapshot = Some(Arc::clone(&snapshot)),
+                        Some(first) if !Arc::ptr_eq(first, &snapshot) => {
                             reader_saw_many.store(true, Ordering::Release);
                         }
                         _ => {}
@@ -859,7 +867,7 @@ fn searches_from_other_threads_run_while_merges_publish() {
                         known.contains(&state),
                         "a concurrent reader's search answer is one a published whole index gives for {query:?}"
                     );
-                    let _count: usize = reader_searches.fetch_add(1, Ordering::Relaxed);
+                    let _count: usize = reader_searches.fetch_add(1, Ordering::Release);
                 }
             });
             handles.push(handle);
@@ -869,8 +877,23 @@ fn searches_from_other_threads_run_while_merges_publish() {
         let writer_batches: &Arc<Vec<Vec<String>>> = &batches_shared;
         let writer_stop: &AtomicBool = &stop;
         let writer_barrier: &Barrier = &barrier;
+        let writer_searches: &AtomicUsize = &searches;
+        let writer_saw_merged: &AtomicBool = &saw_merged;
+        let writer_saw_many: &AtomicBool = &saw_more_than_one_snapshot;
         let writer = scope.spawn(move || {
             writer_barrier.wait();
+            let deadline: Instant = Instant::now() + READERS_TURN;
+            // What:     the writer waits until a reader has searched the empty index.
+            // Why:      otherwise it can append everything before any reader ran once,
+            //           and no reader sees two snapshots (GitHub, run 51922414241, 2026-12-26).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // while (searches === 0 && performance.now() < deadline) await turn();
+            // ```
+            while writer_searches.load(Ordering::Acquire) == 0 && Instant::now() < deadline {
+                thread::yield_now();
+            }
             let mut position: usize = 0;
             for batch in writer_batches.iter() {
                 assert!(
@@ -878,7 +901,14 @@ fn searches_from_other_threads_run_while_merges_publish() {
                     "the writer's append at {position} is accepted"
                 );
                 position += batch.len();
-                std::thread::yield_now();
+                thread::yield_now();
+            }
+            // The last snapshot holds merged parts too: a reader that gets its turn only now still sees one.
+            while !(writer_saw_merged.load(Ordering::Acquire)
+                && writer_saw_many.load(Ordering::Acquire))
+                && Instant::now() < deadline
+            {
+                thread::yield_now();
             }
             writer_stop.store(true, Ordering::Release);
         });

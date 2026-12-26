@@ -13,10 +13,8 @@ import type { DestroyTarget, } from '../types.ts';
 import {
   hostsForBackend,
 } from '../hosts/config.ts';
-import {
-  removeHostNote,
-  type HostNote,
-} from '../hosts/host-note.ts';
+import { removeHostNote, } from '../hosts/host-note.ts';
+import type { HostNote, } from '../hosts/host-note-json.ts';
 import {
   powerShellSingleQuoted,
 } from './maker-identity.ts';
@@ -193,15 +191,10 @@ export async function endOneNotedMachine({
   if (left !== NO_DESTROY_LEFTOVER) {
     throw new Error(`ending machine ${note.name} on host ${alias} left ${left}; its note stays, and run mvm --backend hyper-v destroy ${note.name} again`,);
   }
-  /**
-   Notes as they stand before this note goes.
-   */
-  const notes = await readHyperVNotes(alias,);
   await removeHostNote({
     alias,
     attempt: note.attempt,
     name: note.name,
-    notes,
     os: 'windows',
   },);
   rl.info(`ended machine ${note.name} on host ${alias}`,);

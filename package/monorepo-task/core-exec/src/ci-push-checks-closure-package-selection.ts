@@ -12,8 +12,16 @@ import { CLOSURE_RUST_SHARED_INPUT_PATTERNS, } from './ci-push-checks-closure-ru
 import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
-import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import {
+  sharedPatternsWithJobFiles,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
+import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
 import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
+import {
+  changedJobFilesOf,
+  selectionWithSampleOf,
+} from './ci-push-checks-package-tests-sample.ts';
+import { closureSampleOf, } from './ci-push-checks-rust-sample.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   isAmongSharedPaths,
@@ -137,6 +145,10 @@ export type ClosureSelection = {
    Why every package is selected, when it is not a changed shared input.
    */
   readonly reason?: string;
+  /**
+   The note a reason line carries when a changed job program added the crate sample.
+   */
+  readonly note?: string;
 };
 
 /**
@@ -185,6 +197,8 @@ export function allClosurePackages({ cargoFolders, }: {
 
  @param listChanges - the changed list modules read by their entries, when they were read
 
+ @param ignoredPaths - the range's version-only manifests and changelogs, when they were read
+
  @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read,
    which leaves that file a shared input
 
@@ -212,6 +226,8 @@ export function selectClosurePackages({
   toolLockChange,
   toolLockChanged,
   listChanges,
+  ignoredPaths,
+  preparedFolders,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -226,6 +242,8 @@ export function selectClosurePackages({
   };
   readonly toolLockChanged?: boolean;
   readonly listChanges?: PackageListChanges;
+  readonly ignoredPaths?: ReadonlySet<string>;
+  readonly preparedFolders?: ReadonlySet<string>;
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -234,26 +252,38 @@ export function selectClosurePackages({
     };
   }
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without a changelog or an ignored path.
    */
-  const paths = [...changed.paths,];
+  const paths = [...changed.paths,].filter(function isRead(path: string,): boolean {
+    return (!isChangelogPath(path,)) && (ignoredPaths?.has(path,) !== true);
+  },);
+  /**
+   The changed paths with a workflow ignored when its closure job lines did not change.
+   */
+  const workflowPaths = pathsForWorkflowJobOf({
+    paths,
+    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+  },);
   /**
    The inputs that select every package.
    */
-  const shared = sharedPatternsWithJobFiles({
-    patterns: CLOSURE_SHARED_READ_PATTERNS,
-    ...(jobFiles === undefined ? {} : { jobFiles, }),
-  },);
+  const shared = jobFiles === undefined
+    ? CLOSURE_SHARED_READ_PATTERNS
+    : sharedPatternsWithJobFiles({
+      patterns: CLOSURE_RUST_SHARED_INPUT_PATTERNS.filter(function isNoJobPath(pattern: string,): boolean {
+        return (pattern !== '.github/workflows/push-checks.yml')
+          && (pattern !== '.github/actions/repo-tools-setup/');
+      },),
+      jobFiles,
+      includeJobFiles: false,
+    },);
   /**
    The changed paths that matched the shared inputs of every Rust package's closure check.
    */
   const sharedChanged = sharedPathsAmong({
-    paths: pathsForWorkflowJobOf({
-      paths: pathsForSharedInputsOf({
-        paths,
-        rootBuildWasRead: rootBuild !== undefined,
-      },),
-      ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+    paths: pathsForSharedInputsOf({
+      paths: workflowPaths,
+      rootBuildWasRead: rootBuild !== undefined,
     },),
     patterns: shared,
   },)
@@ -327,15 +357,36 @@ export function selectClosurePackages({
   ].filter(function isOwn(folder: string,): boolean {
     return cargoFolders.has(folder,) && isClosurePackageFolder(folder,);
   },);
-  return {
-    all: false,
-    packages: orderedCrateFoldersOf([
-      ...new Set([
-        ...selected,
-        ...listed,
-      ],),
+  /**
+   The crates selected before the sample.
+   */
+  const beforeSample = orderedCrateFoldersOf([
+    ...new Set([
+      ...selected,
+      ...listed,
     ],),
-  };
+  ],);
+  /**
+   The changed job files of the closure job that are no list read by its entries.
+   */
+  const changedJobFiles = changedJobFilesOf({
+    paths: workflowPaths,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+  },)
+    .filter(function isNoList(path: string,): boolean {
+      return !(listChanges?.readPaths
+        .has(path,)
+        ?? false);
+    },);
+  return selectionWithSampleOf({
+    reachedPackages: beforeSample,
+    changedJobFiles,
+    profile: closureSampleOf({
+      folders: allClosurePackages({ cargoFolders, },),
+      ...(preparedFolders === undefined ? {} : { preparedFolders, }),
+    },),
+  },);
 }
 
 //endregion Selecting the packages one push checks

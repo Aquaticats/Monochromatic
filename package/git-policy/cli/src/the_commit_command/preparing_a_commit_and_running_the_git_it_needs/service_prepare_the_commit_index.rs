@@ -230,7 +230,7 @@ pub(crate) fn the_commit_index(
     //  (`owed_index_repair.rs`, `doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`). An explicit-path commit names
     //  its own selection, so only the notice is given for it.
     let (excluded, unreadable_note): (Vec<String>, Option<String>) =
-        crate::the_background_commit_helper::landing_commits::owed_index_update::exclude_or_stop(
+        crate::the_background_commit_helper::landing_commits::owed_index_exclude_or_stop::exclude_or_stop(
             context,
             capture,
             indexes,

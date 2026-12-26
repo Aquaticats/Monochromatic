@@ -329,9 +329,13 @@ export async function jobProgramFilesOf({
     jobText,
   },);
   /**
+   Each composite action the job's judging steps use.
+   */
+  const actionFiles = actionFilesUsedBy(judgedText,);
+  /**
    The text of every composite action the job's judging steps use.
    */
-  const actions = await textsOf(actionFilesUsedBy(judgedText,),);
+  const actions = await textsOf(actionFiles,);
   /**
    Each `BUILD` file's targets, read once.
    */
@@ -342,6 +346,7 @@ export async function jobProgramFilesOf({
   const linkTarget = (await textsOf([PANTS_LINK_PATH,],)).get(PANTS_LINK_PATH,);
   return await importClosureOf({
     entries: [
+      ...actionFiles,
       ...(linkTarget === undefined
         ? []
         : [

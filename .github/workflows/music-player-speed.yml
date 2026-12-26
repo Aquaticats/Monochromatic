@@ -1,0 +1,105 @@
+# Holds the desktop player's time limits on a GitHub runner, where the load is predictable,
+# and fails when a test passes its bar. Decision D184 says a time decides nothing in the ordinary suite
+# and that the speed checks are jobs of the release workflow, as async-prompt's are.
+# music-player-release.yml calls this workflow as a job of its own, and publishes only after it passed.
+# What is held and how much is allowed: package/music-player/desktop-app/src/time_limits_for_tests.rs
+# and the test modules that call it. The nextest profile `limits` in the desktop app's `.config/nextest.toml`
+# names the tests; hold_to_the_limit fails any test that calls it and is missing from that filter.
+name: music-player-speed
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  limits:
+    runs-on: ubuntu-24.04
+    # Measured by dispatching this workflow on 2026-12-26 (run 51926706346): 9m44s for the run, 9m41s for this job,
+    # of which the desktop player's release build took 6m53s and its 13 limits 59.7s.
+    timeout-minutes: 30
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # Ubuntu equivalents of the desktop app's build packages, plus the private D-Bus daemon and a font its tests need.
+      - name: Install the system libraries
+        env:
+          LIBRARIES: clang libclang-dev cmake libpipewire-0.3-dev libspa-0.2-dev libfontconfig1-dev libfreetype-dev dbus fonts-dejavu-core
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+      - name: Install the Rust toolchain chromapm.lock.json names
+        uses: ./.github/actions/rust-toolchain-setup
+
+      - name: Install cargo-nextest
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: nextest
+
+      - name: Show the machine
+        run: lscpu
+
+      # Fat LTO makes the release build of the tests slow. Optimized code without LTO still holds the limits,
+      # as the dispatch above showed with every TIME line under its bar.
+      - name: Hold the desktop player's time limits
+        working-directory: package/music-player/desktop-app
+        env:
+          CARGO_PROFILE_RELEASE_LTO: 'false'
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+          SLINT_EMIT_DEBUG_INFO: '1'
+          SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
+        run: cargo nextest run --profile limits --release --locked --no-capture --no-fail-fast
+
+  turns:
+    runs-on: ubuntu-24.04
+    # Measured by dispatching this workflow on 2026-12-26 (run 51958432781): 13m49s, of which the build of the player and
+    # its turns took 9m40s and the nested compositor 2m43s. The two arms of one build differed by 1 to 8 percent there.
+    timeout-minutes: 40
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # Ubuntu equivalents of the desktop app's build packages, the nested compositor's build packages, and the
+      # private D-Bus daemon, Mesa's software renderer (llvmpipe) and a font the speed test draws with.
+      - name: Install the system libraries
+        env:
+          LIBRARIES: clang libclang-dev cmake libpipewire-0.3-dev libspa-0.2-dev libfontconfig1-dev libfreetype-dev dbus fonts-dejavu-core libwayland-dev libxkbcommon-dev libdrm-dev libegl1-mesa-dev libgl1-mesa-dev libgl1-mesa-dri libegl-mesa0 libgl1 libegl1
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+      - name: Install the Rust toolchain chromapm.lock.json names
+        uses: ./.github/actions/rust-toolchain-setup
+
+      - name: Install cargo-nextest
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: nextest
+
+      - name: Get the last released player
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node package/monorepo-task/core-exec/src/music-player-speed-baseline.ts
+
+      - name: Build the nested compositor
+        working-directory: package/nested-wayland-session/cli
+        run: cargo build --release --locked
+
+      - name: Show the machine
+        run: lscpu
+
+      # Fat LTO stays on, because the released player the test compares against was built with it.
+      - name: Time the desktop player against the last release
+        working-directory: package/music-player/desktop-app
+        env:
+          MUSIC_PLAYER_SPEED_BASELINE: ${{ steps.baseline.outputs.program }}
+          SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
+        run: cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture --test how_fast_the_desktop_player_is

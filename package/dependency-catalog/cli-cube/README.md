@@ -177,6 +177,18 @@ leaf flag,
 or download count;
 a failed downloads request leaves only the download count unknown.
 
+## Dependencies that no source file imports
+
+`package.json` lists two packages only because others require them from whoever uses them (peer dependencies),
+and pnpm does not add such packages by itself here:
+
+- `@loaders.gl/core`,
+  required by `@deck.gl/layers`.
+- `@luma.gl/shaders`,
+  required by `@luma.gl/engine` and `@deck.gl/mesh-layers`.
+
+Remove one only when `pnpm-lock.yaml` shows no package that requires it.
+
 ## Verification checklist (manual)
 
 1. Run `deps-cube`;

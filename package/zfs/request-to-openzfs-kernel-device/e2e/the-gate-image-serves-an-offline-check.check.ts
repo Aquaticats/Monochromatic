@@ -14,7 +14,8 @@
 //        is absent; that arm is the positive control for the first (`AGENTS.md` rule `QPC`).
 //
 // Usage: node e2e/the-gate-image-serves-an-offline-check.check.ts [--image <reference>]
-//        The package's `test:tooling` task builds the image first (`depends = ["build:gate-image"]`).
+//        The package's `test:gate-image` task runs it after `_dependency_build.gate-image` built the image;
+//        `test:tooling` runs the other host-side checks and builds no image.
 
 import { spawnSync, } from 'node:child_process';
 import {

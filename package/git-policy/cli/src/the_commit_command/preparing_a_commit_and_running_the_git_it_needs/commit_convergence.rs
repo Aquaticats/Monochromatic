@@ -386,10 +386,11 @@ fn stage_from_the_pack(
     let format = pack.format();
     let mut blobs: Vec<String> = Vec::with_capacity(corrections.len());
     for correction in corrections {
-        let name: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(
-            correction.after.as_ref(),
-            format,
-        );
+        let name: Vec<u8> =
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::blob_name::blob_name(
+                correction.after.as_ref(),
+                format,
+            );
         blobs.push(crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(
             name.as_slice(),
         ));

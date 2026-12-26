@@ -232,4 +232,48 @@ class MusicFolderOpeningPlaceTest {
         assertEquals(chosen.uri, controller.loadedUriSnapshot())
         owner.follow { null }
     }
+
+    @Test(timeout = 10_000L)
+    fun theLastSongStandsWithTheFirstSongsAfterOneRunOfRows() = runBlocking {
+        /** Facade whose runs the case hands over one at a time. */
+        val facade = SteppedFacade()
+        /** Owner under test. */
+        val owner: MusicFolderOwner = ownerOf(facade)
+        /** Engine that records every load. */
+        val engine = ReportingAudioEngine()
+        /** Controller whose list is still growing. */
+        val controller = PlayerController(engine)
+        controller.beginLoad()
+        /** The first song the growing list holds. */
+        val first = Track(uri = "uri:first", displayPath = "first.flac")
+        controller.reconcileLibrary(listOf(first), feedSearch = false)
+        /** The folder's place asked for before any run arrived. */
+        val place = owner.lastPlaceOf(FOLDER)
+        /** Request count at the start of the load. */
+        val requestAtStart: Int = controller.requestNumber
+        /** Runs of rows handed over so far. */
+        var runs = 0
+        facade.hand(run(first = true, last = false))
+        runs += 1
+        FolderPlaceRestore(
+            controller = controller,
+            keeper = LastPlaceKeeper({ _, _, _, _ -> }, { 0L }, { _, _ -> }, {}),
+            walkEnded = { false },
+        ).apply(
+            FolderPlaceQuestion(
+                folder = FOLDER,
+                read = StoredSessionRead(session = Session(), sealedSelection = null),
+                answer = place,
+                openNow = { SelectionOpen.Unusable },
+                awaitOpen = { SelectionOpen.Unusable },
+                requestNumber = requestAtStart,
+            ),
+        )
+        assertEquals("one run of rows was enough", 1, runs)
+        assertEquals("only the first song stands in the list", 1, controller.uiState.queueSize)
+        assertEquals("the last song loads with the first songs", listOf("uri:$PLACE_PATH" to false), engine.loads)
+        assertEquals("uri:$PLACE_PATH", controller.loadedUriSnapshot())
+        assertEquals(listOf(4.0), engine.seeks)
+        owner.follow { null }
+    }
 }

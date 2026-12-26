@@ -32,9 +32,9 @@ runs:
           ~/.cargo/registry/cache
           ~/.cargo/git/db
           package/music-player/desktop-app/target
-        key: mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ inputs.rust }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/music-player/search-core/Cargo.lock', 'package/music-player/truepeak-core/Cargo.lock') }}
+        key: mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ fromJSON(inputs.platform).runner }}-${{ inputs.rust }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/music-player/search-core/Cargo.lock', 'package/music-player/truepeak-core/Cargo.lock') }}
         restore-keys: |
-          mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ inputs.rust }}-
+          mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ fromJSON(inputs.platform).runner }}-${{ inputs.rust }}-
 
     - name: Report the cache restore
       env:
@@ -51,14 +51,14 @@ runs:
       shell: bash
       run: cargo nextest run --locked --target "$TARGET" --no-run
 
-    - name: Build the binary
-      id: build-binary
-      working-directory: package/music-player/desktop-app
-      shell: bash
-      run: cargo build --locked --target "$TARGET"
+    # One cargo rustc builds the debug binary and prints the linker command it runs (the step program writes
+    # link-args.txt and checks it), so the binary is linked once: rustc's --print link-args goes on linking.
+    # The build as a separate cargo build before this relinked the same crate a second time (0.50 minutes for
+    # MSVC, 0.64 for GNU, run 51922051945).
     # rustc prints the exact linker command it runs. The first word is the linker program: link.exe for
     # MSVC, gcc (with -fuse-ld=bfd, so GNU ld) for GNU. lld-link or ld.lld here would be a defect.
-    - name: Print the linker rustc ran
+    - name: Build the binary and print the linker rustc ran
+      id: build-binary
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts print-linker
 
