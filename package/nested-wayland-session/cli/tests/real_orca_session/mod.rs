@@ -387,7 +387,9 @@ impl RealOrcaSession {
             }
             std::thread::sleep(POLL_INTERVAL);
         }
-        let _ = fs::remove_dir_all(&self.test_directory);
+        if std::env::var_os("NWS_KEEP_ORCA_RUNTIME").is_none() {
+            let _ = fs::remove_dir_all(&self.test_directory);
+        }
         return Ok(());
     }
 }
@@ -398,6 +400,9 @@ impl Drop for RealOrcaSession {
         if let Ok(None) = self.child.try_wait() {
             let _ = self.child.kill();
             let _ = self.child.wait();
+        }
+        if std::env::var_os("NWS_KEEP_ORCA_RUNTIME").is_some() {
+            return;
         }
         let _ = fs::remove_file(&self.socket);
         remove_runtime_entries_for_process(&self.runtime_directory, self.process_id);
