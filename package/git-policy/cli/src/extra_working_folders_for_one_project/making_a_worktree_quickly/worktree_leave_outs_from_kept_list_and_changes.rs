@@ -23,7 +23,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     Reconciler,
     drop_removed_subtrees,
     inside_left_out,
-    is_at_or_below,
     is_below,
     parent_of,
     present_list_entries,
@@ -51,9 +50,7 @@ fn any_at_or_below(
     path: &[u8],
     ancestors: &[Vec<u8>],
 ) -> bool {
-    return ancestors
-        .iter()
-        .any(|ancestor| return is_at_or_below(path, ancestor.as_slice()));
+    return any_below(path, ancestors) || touched_by(path, ancestors);
 }
 
 /// Whether `path` lies strictly below one of `ancestors`.

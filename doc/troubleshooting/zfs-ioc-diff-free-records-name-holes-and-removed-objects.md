@@ -32,8 +32,7 @@ record type=4 first=0 last=18446744073709551615
 records=7 range_objects=36028797018963936
 ```
 
-The same pair through `zfs diff -H` printed only
-`M /zpool/src/keep`,
+The same pair through `zfs diff -H` printed only `M /zpool/src/keep`,
 `R /zpool/src/keep/a /zpool/src/keep/b`
 and `+ /zpool/src/keep/new.txt`.
 `zpool/src@s2` to `zpool/src@s3` with no change wrote no records at all.

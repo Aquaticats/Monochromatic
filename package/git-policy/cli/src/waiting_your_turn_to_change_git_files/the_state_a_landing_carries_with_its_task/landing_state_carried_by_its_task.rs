@@ -384,6 +384,19 @@ fn forget_every_commit_read(
     state.commits_read.borrow_mut().clear();
 }
 
+/// What:
+///  Keeps the sentence of a step the system refused,
+///  for the line the landing logs before it answers `unavailable`.
+/// Why:
+///  The steps answer only a failure code,
+///  and without the sentence nothing says which step failed or what the system answered.
+pub(crate) fn keep_the_words_of_a_failed_step(
+    state: &LandingState,
+    sentence: String,
+) {
+    *state.ceiling_step.borrow_mut() = Some(sentence);
+}
+
 /// Whether the caller runs inside a landing's scope.
 pub fn inside_a_landing() -> bool {
     return LANDING.try_with(ignore_the_state).is_ok();

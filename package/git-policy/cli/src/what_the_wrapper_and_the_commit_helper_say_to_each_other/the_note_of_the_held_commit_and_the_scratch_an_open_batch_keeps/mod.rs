@@ -32,6 +32,10 @@
 //!   what the wrapper says about a commit that a reference lock keeps off its branch.
 //! - `service_scratch_renewal.rs`:
 //!   the renewal that keeps a commit's scratch tree from aging out while the command that owns it lives.
+//! - `unreachable_git_dir_proven_gone_path_look.rs`:
+//!   what one question about a path answered,
+//!   the nearest directory above a path that is there,
+//!   and whether a directory holds nothing at all.
 //! - `unreachable_git_dir_proven_gone.rs`:
 //!   what the filesystem proves about a Git directory the service can no longer resolve.
 //!
@@ -44,6 +48,11 @@ pub mod scan_awaited_under_a_ceiling;
 
 /// The renewal that keeps a commit's scratch tree from aging out while the command that owns it lives.
 pub mod service_scratch_renewal;
+
+/// What one question about a path answered,
+/// the nearest directory above a path that is there,
+/// and whether a directory holds nothing at all.
+mod unreachable_git_dir_proven_gone_path_look;
 
 /// What the filesystem proves about a Git directory the service can no longer resolve.
 pub mod unreachable_git_dir_proven_gone;

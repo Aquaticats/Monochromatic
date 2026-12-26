@@ -367,7 +367,7 @@ fn an_untracked_only_source_is_cloned() {
     let created: Observed = run_wrapped_verbose(
         &fixture,
         repo.as_path(),
-        &["worktree", "add", "-b", "topic", ".claude/worktrees/topic"],
+        &["worktree", "add", "-b", "topic", "../topic"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     let topic: PathBuf = fixture.root.join("topic");
