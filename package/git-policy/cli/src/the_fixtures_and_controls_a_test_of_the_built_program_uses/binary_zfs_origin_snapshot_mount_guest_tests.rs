@@ -107,6 +107,13 @@ const POLL: Duration = Duration::from_millis(100);
 /// How long one sweep's receipt or mount row is waited for.
 const WAIT: Duration = Duration::from_secs(60);
 
+/// The other filesystem the finding's link points at.
+const OTHER_MOUNT: &str = "/root/origin-snapshot-other-mount";
+
+/// The folder where the exchange helpers write their trigger,
+/// readiness and answer files.
+const EXCHANGE_FOLDER: &str = "/run/origin-snapshot-exchange";
+
 /// Whether this run is inside the guest,
 /// or a skip line on every other machine.
 fn guest() -> bool {
@@ -201,6 +208,199 @@ fn zfs_ignored(
     arguments: &[&str],
 ) {
     let _answer: (bool, String, String) = zfs(sbin, arguments);
+}
+
+/// Wait until one file exists and answer its bytes.
+fn wait_for_file(path: &Path) -> String {
+    let started: Instant = Instant::now();
+    while started.elapsed() < WAIT {
+        if let Ok(text) = std::fs::read_to_string(path) {
+            return text;
+        }
+        std::thread::sleep(POLL);
+    }
+    panic!("the file {} was never written", path.display());
+}
+
+/// Write the exchange helper script and answer its path.
+fn write_exchange_helper_script(folder: &Path) -> PathBuf {
+    let script: PathBuf = folder.join("exchange.sh");
+    let text: &str = "#!/bin/sh\nprintf '%s\\n' \"$$\" > \"$5.pid\"\n: > \"$5.ready\"\nn=0\nwhile [ ! -e \"$4\" ] && [ \"$n\" -lt 1200 ]; do sleep 0.05; n=$((n + 1)); done\nif [ ! -e \"$4\" ]; then exit 7; fi\nif mv \"$1\" \"$2\" 2>\"$5.err\"; then\n  if ln -s \"$3\" \"$1\" 2>>\"$5.err\"; then\n    printf 'exchange=done\\n' > \"$5\"\n  else\n    printf 'exchange=symlink-refused\\n' > \"$5\"\n    cat \"$5.err\" >> \"$5\"\n  fi\nelse\n  printf 'exchange=rename-refused\\n' > \"$5\"\n  cat \"$5.err\" >> \"$5\"\nfi\n";
+    std::fs::write(script.as_path(), text.as_bytes())
+        .expect("the exchange helper script is written");
+    std::fs::set_permissions(script.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the exchange helper script holds its mode");
+    return script;
+}
+
+/// Start one helper in a mount namespace made before the snapshot mount lands.
+/// Why:
+///  The kernel refuses a rename of a mount point only in the caller's own mount namespace
+///  (`is_local_mountpoint` in `fs/namei.c`),
+/// so a helper whose namespace was made earlier and made private
+///  sees no mount at the name,
+/// may rename the folder,
+/// and a standing mount in this arm's namespace goes with it.
+fn start_exchange_helper(
+    script: &Path,
+    private: &Path,
+    moved: &Path,
+    trigger: &Path,
+    result: &Path,
+    kind: &str,
+    uid: u32,
+    gid: u32,
+    account_makes_namespace: bool,
+) -> Child {
+    let mut command: Command = match kind {
+        "root" => {
+            let mut c: Command = Command::new("unshare");
+            c.args(["--mount", "--propagation", "private", "sh"])
+                .arg(script)
+                .arg(private)
+                .arg(moved)
+                .arg(OTHER_MOUNT)
+                .arg(trigger)
+                .arg(result);
+            c
+        }
+        _ if account_makes_namespace => {
+            /// The shell words the account's own namespace helper runs.
+            let inner: String = format!(
+                "unshare --user --map-root-user --mount --propagation private sh {} {} {} {} {} {}",
+                script.display(),
+                private.display(),
+                moved.display(),
+                OTHER_MOUNT,
+                trigger.display(),
+                result.display()
+            );
+            let mut c: Command = Command::new("su");
+            c.args(["-s", "/bin/sh", READING_ACCOUNT, "-c", inner.as_str()]);
+            c
+        }
+        _ => {
+            let mut c: Command = Command::new("unshare");
+            /// The command that makes the namespace as root and then becomes the account.
+            let inner: String = format!(
+                "exec setpriv --reuid={uid} --regid={gid} --clear-groups sh {} {} {} {} {} {}",
+                script.display(),
+                private.display(),
+                moved.display(),
+                OTHER_MOUNT,
+                trigger.display(),
+                result.display()
+            );
+            c.args([
+                "--mount",
+                "--propagation",
+                "private",
+                "sh",
+                "-c",
+                inner.as_str(),
+            ]);
+            c
+        }
+    };
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    return spawn_owned(&mut command).expect("the exchange helper starts");
+}
+
+/// Give the arm's fixture back:
+/// unmount what the arm mounted,
+/// remove its folders and destroy its dataset.
+/// Why:
+///  A failed run leaves the snapshot mount,
+/// the other mount and the private folders behind;
+///  the next run on the same guest starts from a clean fixture only if the failed run cleaned them too.
+fn clean_fixture(
+    sbin: &str,
+    base: &str,
+    checkout: &Path,
+) {
+    if let Ok(listed) = std::fs::read_dir(EXCHANGE_FOLDER) {
+        for entry in listed.flatten() {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            if name.ends_with(".pid")
+                && let Ok(text) = std::fs::read_to_string(entry.path())
+                && let Ok(pid) = text.trim().parse::<libc::pid_t>()
+            {
+                let _killed: libc::c_int = unsafe { libc::kill(pid, libc::SIGKILL) };
+            }
+        }
+    }
+    let other: String = String::from(OTHER_MOUNT);
+    let checkout_text: String = checkout.display().to_string();
+    let table: String = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
+    let mut points: Vec<String> = Vec::new();
+    for line in table.lines() {
+        let Some(point) = line.split(' ').nth(4) else {
+            continue;
+        };
+        if point.starts_with(MOUNTS_FOLDER) || point == other || point == checkout_text {
+            points.push(String::from(point));
+        }
+    }
+    points.sort_by_key(|point| return std::cmp::Reverse(point.len()));
+    for point in points {
+        if let Ok(named) = std::ffi::CString::new(point.as_str()) {
+            let _taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), libc::MNT_DETACH) };
+        }
+    }
+    for folder in [
+        "/run/git-worktree-clone-mount-sweeps",
+        EXCHANGE_FOLDER,
+        "/etc/monochromatic-git-policy-cli",
+        "/run/git-worktree-clone-mount-probe",
+        "/var/lib/monochromatic-git-policy-cli",
+        "/run/git-worktree-origin-snapshot-mount-results",
+        OTHER_MOUNT,
+    ] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+    let _ = std::fs::remove_dir_all(checkout);
+    zfs_ignored(sbin, &["destroy", "-r", "-f", base]);
+}
+
+/// Cleans the fixture when a run ends,
+/// by its own end or by a panic.
+struct OriginFixtureCleanup {
+    sbin: String,
+    base: String,
+    checkout: PathBuf,
+}
+
+impl Drop for OriginFixtureCleanup {
+    fn drop(&mut self) {
+        clean_fixture(
+            self.sbin.as_str(),
+            self.base.as_str(),
+            self.checkout.as_path(),
+        );
+    }
+}
+
+/// Let one helper act,
+/// and answer whether its exchange happened and what it said.
+fn finish_exchange_helper(
+    mut child: Child,
+    trigger: &Path,
+    result: &Path,
+) -> (bool, String) {
+    let _ = std::fs::write(trigger, b"go\n");
+    let status: std::process::ExitStatus =
+        wait_within(child, COMMAND_CEILING).expect("the exchange helper ends under the ceiling");
+    let said: String = std::fs::read_to_string(result).unwrap_or_default();
+    return (status.success() && said.starts_with("exchange=done"), said);
+}
+
+/// Stop one helper that the run does not need.
+fn stop_exchange_helper(mut child: Child) {
+    let _ = child.kill();
+    let _ = wait_within(child, COMMAND_CEILING);
 }
 
 fn run_as(
@@ -360,7 +560,12 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
     let base: String = format!("{pool}/origin-snapshot");
     let checkout_dataset: String = format!("{base}/checkout");
     let container: String = format!("{base}/{CONTAINER_LEAF}");
-    zfs_ignored(&sbin, &["destroy", "-r", "-f", base.as_str()]);
+    clean_fixture(sbin.as_str(), base.as_str(), checkout.as_path());
+    let _cleanup: OriginFixtureCleanup = OriginFixtureCleanup {
+        sbin: sbin.clone(),
+        base: base.clone(),
+        checkout: checkout.clone(),
+    };
     zfs_ok(
         &sbin,
         &["create", "-p", "-o", "mountpoint=none", base.as_str()],
@@ -436,8 +641,65 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         Some(checkout_dataset.as_str()),
     );
 
-    let owner: Owner = Owner::started();
+    let account_userns: Output = run_as(
+        READING_ACCOUNT,
+        "unshare --user --map-root-user --mount --propagation private true",
+    );
+    let account_makes_namespace: bool = account_userns.status.success();
+    if account_makes_namespace {
+        println!(
+            "ORIGIN-SNAPSHOT helper-namespace=account-user the account makes its own user and mount namespace"
+        );
+    } else {
+        println!(
+            "ORIGIN-SNAPSHOT helper-namespace=root-made-private-mount-namespace the account's own user namespace was refused: {}",
+            String::from_utf8_lossy(account_userns.stderr.as_slice()).trim()
+        );
+    }
+    let _ = std::fs::remove_dir_all(EXCHANGE_FOLDER);
+    std::fs::create_dir_all(EXCHANGE_FOLDER).expect("the exchange helper folder is made");
+    std::fs::set_permissions(EXCHANGE_FOLDER, std::fs::Permissions::from_mode(0o777))
+        .expect("the exchange helper folder is writable by the account");
+    let exchange_script: PathBuf = write_exchange_helper_script(Path::new(EXCHANGE_FOLDER));
     let nonce: &str = "0123456789abcdef0123456789abcdef";
+    let private: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce).join("snapshot");
+    let nonce_folder: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce);
+    let moved: PathBuf = nonce_folder.join("moved");
+    let other_mount: PathBuf = PathBuf::from(OTHER_MOUNT);
+    let account_trigger: PathBuf = Path::new(EXCHANGE_FOLDER).join("account.trigger");
+    let account_result: PathBuf = Path::new(EXCHANGE_FOLDER).join("account.result");
+    let root_trigger: PathBuf = Path::new(EXCHANGE_FOLDER).join("root.trigger");
+    let root_result: PathBuf = Path::new(EXCHANGE_FOLDER).join("root.result");
+    let account_gid: u32 = std::fs::metadata(parent_text.as_str())
+        .unwrap_or_else(|error| panic!("{parent_text} cannot be read: {error}"))
+        .gid();
+    let account_helper: Child = start_exchange_helper(
+        exchange_script.as_path(),
+        private.as_path(),
+        moved.as_path(),
+        account_trigger.as_path(),
+        account_result.as_path(),
+        "account",
+        reading_uid,
+        account_gid,
+        account_makes_namespace,
+    );
+    let root_helper: Child = start_exchange_helper(
+        exchange_script.as_path(),
+        private.as_path(),
+        moved.as_path(),
+        root_trigger.as_path(),
+        root_result.as_path(),
+        "root",
+        0,
+        0,
+        account_makes_namespace,
+    );
+    let account_ready: PathBuf = PathBuf::from(format!("{}.ready", account_result.display()));
+    let root_ready: PathBuf = PathBuf::from(format!("{}.ready", root_result.display()));
+    let _account_ready: String = wait_for_file(account_ready.as_path());
+    let _root_ready: String = wait_for_file(root_ready.as_path());
+    let owner: Owner = Owner::started();
     let mount_value: String = request_text(
         "mount",
         nonce,
@@ -456,7 +718,6 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the handler sweep exits successfully: {}",
         first.said
     );
-    let private: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce).join("snapshot");
     let row: String = wait_for_mount_row(private.as_path()).unwrap_or_else(|| {
         panic!(
             "the snapshot mount is not in the real mount table at {}",
@@ -539,7 +800,6 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         !other.status.success(),
         "another account is refused the private snapshot mount"
     );
-    let nonce_folder: PathBuf = Path::new(MOUNTS_FOLDER).join(nonce);
     let other_nonce: Output = run_as(
         OTHER_ACCOUNT,
         format!("ls {}", nonce_folder.display()).as_str(),
@@ -561,7 +821,6 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
     );
 
     // Another mount stands beside the wrapper's own, and the mount point is exchanged for a link to it.
-    let other_mount: PathBuf = PathBuf::from("/root/origin-snapshot-other-mount");
     let _made_other: std::io::Result<()> = std::fs::create_dir_all(other_mount.as_path());
     let mounted_other: Output = output_of_command(
         Command::new("mount")
@@ -573,60 +832,53 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the other mount stands: {}",
         String::from_utf8_lossy(mounted_other.stderr.as_slice())
     );
-    // The account must not be able to write into the root's private folder.
-    let account_wrote: Output = run_as(
-        READING_ACCOUNT,
-        format!("touch {}/planted", nonce_folder.display()).as_str(),
+    // The account tries first, as the finding's steps do: it renames the mount point inside its helper namespace.
+    let (account_exchanged, account_said): (bool, String) = finish_exchange_helper(
+        account_helper,
+        account_trigger.as_path(),
+        account_result.as_path(),
     );
-    let account_could_write: bool = account_wrote.status.success();
-    let moved: PathBuf = nonce_folder.join("moved");
-    // The account tries first, as the finding's steps do: it renames the mount point inside the folder.
-    let account_moved: Output = run_as(
-        READING_ACCOUNT,
-        format!("mv {} {}", private.display(), moved.display()).as_str(),
+    println!(
+        "ORIGIN-SNAPSHOT account-exchange={} said={}",
+        if account_exchanged {
+            "succeeded"
+        } else {
+            "refused"
+        },
+        account_said.trim()
     );
-    if account_moved.status.success() {
-        assert!(
-            mount_row(moved.as_path()).is_some(),
-            "the account's rename carried the wrapper's own mount"
+    if !account_exchanged {
+        // The account was refused the exchange, so root does the same exchange through its own helper.
+        let (root_exchanged, root_said): (bool, String) =
+            finish_exchange_helper(root_helper, root_trigger.as_path(), root_result.as_path());
+        println!(
+            "ORIGIN-SNAPSHOT root-exchange={} said={}",
+            if root_exchanged {
+                "succeeded"
+            } else {
+                "refused"
+            },
+            root_said.trim()
         );
-        let linked: Output = run_as(
-            READING_ACCOUNT,
-            format!("ln -s {} {}", other_mount.display(), private.display()).as_str(),
-        );
         assert!(
-            linked.status.success(),
-            "the link to the other mount: {}",
-            String::from_utf8_lossy(linked.stderr.as_slice())
+            root_exchanged,
+            "the root's exchange through a private mount namespace succeeds: {root_said}"
         );
     } else {
-        // The mount resides under the guest's shared /run, so the arm makes that mount private to move it.
-        let private_propagation: Output = output_of_command(
-            Command::new("mount")
-                .args(["--make-private"])
-                .arg(MOUNTS_FOLDER),
-        );
-        assert!(
-            private_propagation.status.success(),
-            "the mount holding the private folder is made private: {}",
-            String::from_utf8_lossy(private_propagation.stderr.as_slice())
-        );
-        std::fs::create_dir_all(moved.as_path()).expect("the moved folder");
-        let moved_mount: Output = output_of_command(
-            Command::new("mount")
-                .args(["--move"])
-                .arg(private.as_path())
-                .arg(moved.as_path()),
-        );
-        assert!(
-            moved_mount.status.success(),
-            "the wrapper's own mount moves: {}",
-            String::from_utf8_lossy(moved_mount.stderr.as_slice())
-        );
-        let _removed_plain: std::io::Result<()> = std::fs::remove_dir(private.as_path());
-        std::os::unix::fs::symlink(other_mount.as_path(), private.as_path())
-            .expect("the link to the other mount");
+        stop_exchange_helper(root_helper);
     }
+    assert!(
+        mount_row(moved.as_path()).is_some(),
+        "the wrapper's own mount followed the rename to {}: no mount row",
+        moved.display()
+    );
+    assert!(
+        std::fs::symlink_metadata(private.as_path())
+            .map(|meta| return meta.file_type().is_symlink())
+            .unwrap_or(false),
+        "the link to the other mount stands at {}",
+        private.display()
+    );
     let unmount_value: String = request_text(
         "unmount",
         nonce,
@@ -645,9 +897,12 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the unmount sweep exits successfully: {}",
         unmounting.said
     );
+    let other_row: Option<String> = mount_row(other_mount.as_path());
     assert!(
-        mount_row(other_mount.as_path()).is_some(),
-        "the other mount still stands: the unmount never followed the link"
+        other_row.is_some(),
+        "the other mount is gone after the unmount request: the unmount followed the link at {}; handler said: {}",
+        other_mount.display(),
+        unmounting.said
     );
     assert!(
         mount_row(moved.as_path()).is_none(),
@@ -658,8 +913,8 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the private folder is removed after the unmount"
     );
     assert!(
-        !account_could_write,
-        "the checkout's account cannot write into the root's private folder"
+        !account_exchanged,
+        "the account's exchange is refused: {account_said}"
     );
     let unmounted_other: Output =
         output_of_command(Command::new("umount").arg(other_mount.as_path()));
