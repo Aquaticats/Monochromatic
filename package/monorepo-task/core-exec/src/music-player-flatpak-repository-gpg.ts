@@ -10,6 +10,10 @@ import { spawn, } from 'node:child_process';
 import { mkdir, } from 'node:fs/promises';
 
 import { runProgram, } from './github-actions-step-support.ts';
+import {
+  assertReleaseKeysMatchRepositoryPublicKey,
+  RELEASE_SIGNING_PUBLIC_KEY_PATH,
+} from './music-player-flatpak-repository-signing-key.ts';
 
 /**
  Header of one armored private key block.
@@ -356,6 +360,36 @@ export async function publicKeyFingerprintsOfFile({
     throw new Error(`The Flatpak repository public key file ${publicKeyPath} holds no public key that gpg can read. Renew ${publicKeyPath} from the encrypted backup of MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY and rerun the release.`,);
   }
   return fingerprints;
+}
+
+/**
+ Check that the release secret's public halves are the committed public key file the single file embeds.
+
+ @param gnupgHome - throwaway GnuPG home holding the imported release keys
+
+ @param releaseKeyFingerprints - fingerprints of the private keys in the secret
+
+ @throws {@link Error} When the secret and the committed public key file hold different keys
+
+ @example
+ ```ts
+ await assertReleaseKeysMatchRepositoryPublicKeyFile({ gnupgHome, releaseKeyFingerprints: keys.fingerprints });
+ ```
+ */
+export async function assertReleaseKeysMatchRepositoryPublicKeyFile({
+  gnupgHome,
+  releaseKeyFingerprints,
+}: {
+  readonly gnupgHome: string;
+  readonly releaseKeyFingerprints: readonly string[];
+}): Promise<void> {
+  assertReleaseKeysMatchRepositoryPublicKey({
+    releaseKeyFingerprints,
+    repositoryKeyFingerprints: await publicKeyFingerprintsOfFile({
+      gnupgHome,
+      publicKeyPath: RELEASE_SIGNING_PUBLIC_KEY_PATH,
+    },),
+  },);
 }
 
 /**

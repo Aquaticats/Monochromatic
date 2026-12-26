@@ -241,21 +241,35 @@ Imports the armored private keys that sign the bundle's commit and lists their p
 
 @returns primary secret key fingerprints to sign with
 */
-function importSigningKeys({ armoredKeys, gnupgHome, }: Readonly<{ armoredKeys: string; gnupgHome: string; }>,): readonly string[] {
+function importSigningKeys({
+  armoredKeys,
+  gnupgHome,
+}: Readonly<{
+  armoredKeys: string;
+  gnupgHome: string;
+}>,): readonly string[] {
   mkdirSync(gnupgHome, { recursive: true, mode: 0o700, },);
-  execFileSync('gpg', ['--homedir', gnupgHome, '--batch', '--import',], {
-    encoding: 'utf8',
-    input: `${armoredKeys.trim()}\n`,
-  },);
+  try {
+    execFileSync('gpg', ['--homedir', gnupgHome, '--batch', '--import',], {
+      encoding: 'utf8',
+      input: `${armoredKeys.trim()}\n`,
+    },);
+  }
+  catch (error) {
+    throw new Error(`The FLATPAK_GPG_PRIVATE_KEY secret could not be imported by gpg (${String(error,)}). Restore the full armored private key from the encrypted backup.`,);
+  }
   const listing = execFileSync('gpg', ['--homedir', gnupgHome, '--batch', '--with-colons', '--list-secret-keys',], { encoding: 'utf8', },);
   const lines = listing.split('\n',);
-  return lines.flatMap(function fingerprintOf(line: string, index: number,): readonly string[] {
+  const fingerprints = lines.flatMap(function fingerprintOf(line: string, index: number,): readonly string[] {
     if (!line.startsWith('fpr:',)) return [];
     const previous = lines[index - 1] ?? '';
     if ((!previous.startsWith('sec:')) && (!previous.startsWith('sec#:'))) return [];
     const fingerprint = line.split(':',)[FINGERPRINT_COLUMN] ?? '';
     return fingerprint === '' ? [] : [fingerprint];
   },);
+  if (fingerprints.length === 0)
+    throw new Error('The FLATPAK_GPG_PRIVATE_KEY secret holds no secret signing key. Import the armored private key, not only the public key.',);
+  return fingerprints;
 }
 
 /**
@@ -276,6 +290,9 @@ function main(): void {
   const publicKey = join(packageFolder, 'flatpak', RELEASE_SIGNING_PUBLIC_KEY,);
   const gnupgHome = join(work, 'gnupg',);
   const armoredKeys = (process.env['FLATPAK_GPG_PRIVATE_KEY'] ?? '').trim();
+  const signingFingerprints = armoredKeys === '' ? [] : importSigningKeys({ armoredKeys, gnupgHome, },);
+  // Keep the private key out of every child this script starts, including flatpak-builder and its cargo build scripts.
+  delete process.env['FLATPAK_GPG_PRIVATE_KEY'];
   const repositoryOrigin = (process.env['FLATPAK_REPOSITORY_URL'] ?? DEFAULT_FLATPAK_REPOSITORY_URL)
     .replace(/\/+$/u, '',);
 
@@ -295,9 +312,8 @@ function main(): void {
   writeFileSync(join(work, 'cargo-sources.json',), JSON.stringify(cargoSources(lockedCrates(lockText,),),),);
 
   const env = { FLATPAK_USER_DIR: process.env['FLATPAK_USER_DIR'] ?? join(work, 'installation',), };
-  const signingFingerprints = armoredKeys === '' ? [] : importSigningKeys({ armoredKeys, gnupgHome, },);
   if (armoredKeys === '')
-    process.stderr.write('FLATPAK_GPG_PRIVATE_KEY is unset: the single file will carry the committed public key but its commit will be unsigned, so installing it with signature checking fails.\n',);
+    process.stderr.write('FLATPAK_GPG_PRIVATE_KEY is unset: this build makes a single file without updates and without an embedded signing key.\n',);
   run({ program: 'flatpak', args: ['remote-add', '--user', '--if-not-exists', 'flathub', FLATPAK_RUNTIME_REPOSITORY_URL,], env, },);
   try {
     run({
@@ -313,23 +329,32 @@ function main(): void {
         `--default-branch=${BRANCH}`,
         `--state-dir=${join(work, 'state',)}`,
         `--repo=${repository}`,
-        ...signingFingerprints.map(function signWith(fingerprint: string,): string {
-          return `--gpg-sign=${fingerprint}`;
-        },),
-        ...(signingFingerprints.length === 0 ? [] : [`--gpg-homedir=${gnupgHome}`,]),
         `--subject=commit ${commit}`,
         join(work, 'build',),
         manifest,
       ],
       env,
     },);
+    if (signingFingerprints.length > 0) {
+      run({
+        program: 'flatpak',
+        args: [
+          'build-sign',
+          ...signingFingerprints.map(function signWith(fingerprint: string,): string {
+            return `--gpg-sign=${fingerprint}`;
+          },),
+          `--gpg-homedir=${gnupgHome}`,
+          repository,
+        ],
+        env,
+      },);
+    }
     run({
       program: 'flatpak',
       args: [
         'build-bundle',
-        `--repo-url=${repositoryOrigin}/repo/`,
+        ...(signingFingerprints.length === 0 ? [] : [`--repo-url=${repositoryOrigin}/repo/`, `--gpg-keys=${publicKey}`,]),
         `--runtime-repo=${FLATPAK_RUNTIME_REPOSITORY_URL}`,
-        `--gpg-keys=${publicKey}`,
         repository,
         singleFile,
         APPLICATION_ID,
@@ -343,8 +368,8 @@ function main(): void {
       try {
         execFileSync('gpgconf', ['--homedir', gnupgHome, '--kill', 'gpg-agent',], { stdio: 'ignore', },);
       }
-      catch {
-        // The agent was never started or already ended; the temporary home still goes.
+      catch (error) {
+        process.stderr.write(`gpgconf could not stop the throwaway gpg-agent (${String(error,)}).\n`,);
       }
     }
     rmSync(gnupgHome, { recursive: true, force: true, },);

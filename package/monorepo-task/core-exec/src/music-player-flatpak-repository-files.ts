@@ -34,6 +34,11 @@ export const FLATPAKREPO_FILE_NAME = 'music-player.flatpakrepo';
 export const FLATPAKREF_FILE_NAME = 'music-player.flatpakref';
 
 /**
+ Text in the application template replaced with the Flathub runtime repository address.
+ */
+export const RUNTIME_REPOSITORY_PLACEHOLDER = '@MUSIC_PLAYER_FLATPAK_RUNTIME_REPOSITORY@';
+
+/**
  Text in both templates replaced with the base64 encoded public signing keys.
  */
 export const GPG_KEY_PLACEHOLDER = '@MUSIC_PLAYER_FLATPAK_GPG_KEY@';
@@ -206,7 +211,8 @@ export async function localRepositoryFiles({
 
  @param repositoryUrl - Worker origin with no trailing slash
 
- @returns template text with {@link GPG_KEY_PLACEHOLDER} replaced
+ @returns template text with {@link GPG_KEY_PLACEHOLDER}, {@link REPOSITORY_URL_PLACEHOLDER} and
+   {@link RUNTIME_REPOSITORY_PLACEHOLDER} replaced
 
  @throws {@link Error} When the template does not contain the placeholder
 
@@ -241,6 +247,10 @@ export async function renderedTemplate({
     .replaceAll(
     REPOSITORY_URL_PLACEHOLDER,
     repositoryUrl,
+    )
+    .replaceAll(
+    RUNTIME_REPOSITORY_PLACEHOLDER,
+    FLATPAK_RUNTIME_REPOSITORY_URL,
     );
 }
 

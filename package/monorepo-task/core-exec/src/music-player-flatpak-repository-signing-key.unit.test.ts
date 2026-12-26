@@ -61,7 +61,7 @@ await describe({
           error = caught;
         }
         expect(error,).toBeInstanceOf(Error,);
-        const message = (error as Error).message;
+        const { message, } = error as Error;
         expect(message,).toContain(SECRET_KEY,);
         expect(message,).toContain(OTHER_KEY,);
         expect(message,).toContain(`Renew ${RELEASE_SIGNING_PUBLIC_KEY_PATH}`,);
@@ -86,7 +86,8 @@ await describe({
             error = caught;
           }
           expect(error,).toBeInstanceOf(Error,);
-          expect((error as Error).message,).toContain(`Renew ${RELEASE_SIGNING_PUBLIC_KEY_PATH}`,);
+          const { message, } = error as Error;
+          expect(message,).toContain(`Renew ${RELEASE_SIGNING_PUBLIC_KEY_PATH}`,);
         }
       },
     },),
@@ -106,7 +107,8 @@ await describe({
           error = caught;
         }
         expect(error,).toBeInstanceOf(Error,);
-        expect((error as Error).message,).toContain(`Renew ${publicKeyPath}`,);
+        const { message, } = error as Error;
+        expect(message,).toContain(`Renew ${publicKeyPath}`,);
       },
     },),
   ],

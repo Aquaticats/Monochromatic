@@ -202,7 +202,7 @@ server.listen(8788, '127.0.0.1');
 `;
   const log = join(ROOT, 'server.log',);
   writeFileSync(log, '',);
-  return spawn(process.execPath, ['--input-type=module', '-e', script,], { detached: true, stdio: ['ignore', 'ignore', 'ignore',], },);
+  return spawn(process.execPath, ['-e', script,], { detached: true, stdio: ['ignore', 'ignore', 'ignore',], },);
 }
 
 async function waitForServer(): Promise<void> {

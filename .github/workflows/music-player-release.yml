@@ -331,7 +331,7 @@ jobs:
     # a screen the built program is started on.
     - name: Install Flatpak, its builder and a headless compositor
       env:
-        LIBRARIES: flatpak flatpak-builder librsvg2-common appstream-compose weston
+        LIBRARIES: flatpak flatpak-builder librsvg2-common appstream-compose weston gnupg
       run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
 
     - name: Build the Flatpak

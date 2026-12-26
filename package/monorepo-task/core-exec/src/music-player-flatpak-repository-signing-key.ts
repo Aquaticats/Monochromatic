@@ -73,14 +73,21 @@ export function assertReleaseKeysMatchRepositoryPublicKey({
    Whether both lists hold the same fingerprints in the same order.
    */
   const matches = (release.length === repository.length)
-    && release.every(function sameAt(fingerprint: string, index: number,): boolean {
+    && release.every(function sameAt(
+      fingerprint: string,
+      index: number,
+    ): boolean {
       return fingerprint === repository[index];
     },);
   if (matches) return;
-  throw new Error(
-    `The Flatpak repository public key file ${publicKeyPath} does not match the signing keys in the `
-    + `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY secret (secret keys: ${release.join(', ') || 'none'}; `
-    + `file keys: ${repository.join(', ') || 'none'}). Nothing was uploaded. `
-    + `Renew ${publicKeyPath} so it holds the public halves of the keys in that secret, then rebuild the single file.`,
-  );
+  /**
+   The refusal text, naming the file to renew last.
+   */
+  const message = [
+    `The Flatpak repository public key file ${publicKeyPath} does not match the signing keys in the`,
+    `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY secret (secret keys: ${release.join(', ',) || 'none'};`,
+    `file keys: ${repository.join(', ',) || 'none'}). Nothing was uploaded.`,
+    `Renew ${publicKeyPath} so it holds the public halves of the keys in that secret, then rebuild the single file.`,
+  ].join(' ',);
+  throw new Error(message,);
 }

@@ -56,14 +56,10 @@ import {
   renderedTemplate,
 } from './music-player-flatpak-repository-files.ts';
 import {
+  assertReleaseKeysMatchRepositoryPublicKeyFile,
   importReleaseKeys,
   prepareGnupgHome,
-  publicKeyFingerprintsOfFile,
 } from './music-player-flatpak-repository-gpg.ts';
-import {
-  assertReleaseKeysMatchRepositoryPublicKey,
-  RELEASE_SIGNING_PUBLIC_KEY_PATH,
-} from './music-player-flatpak-repository-signing-key.ts';
 import {
   PUBLISHED_FILE_ABSENT,
   pullRepository,
@@ -208,14 +204,10 @@ async function publishFlatpakRepository(): Promise<void> {
       gnupgHome,
       armoredKeys,
     },);
-    // The single file embeds the committed public key file as the key its future updates trust. Refuse before any
-    // read or upload when the secret's keys are not exactly those public halves.
-    assertReleaseKeysMatchRepositoryPublicKey({
+    // Refuse before any read or upload when the secret is not the committed public key the single file embeds.
+    await assertReleaseKeysMatchRepositoryPublicKeyFile({
+      gnupgHome,
       releaseKeyFingerprints: keys.fingerprints,
-      repositoryKeyFingerprints: await publicKeyFingerprintsOfFile({
-        gnupgHome,
-        publicKeyPath: RELEASE_SIGNING_PUBLIC_KEY_PATH,
-      },),
     },);
     /**
      One public key file per signing key, for `--gpg-import`.

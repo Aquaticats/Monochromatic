@@ -702,7 +702,8 @@ It needs `flatpak`,
 compiling has no network.
 The release job also sets `FLATPAK_GPG_PRIVATE_KEY`,
 whose public halves must be the committed key file,
-so the commit in the single file is signed by the repository key.
+so the commit in the single file is signed by the repository key;
+without it a local build makes a single file without updates and without an embedded key.
 The task writes the license notices first,
 with `cargo-about` of the repository's tools
 (`pants --no-pantsd run //:chromapm.install`),
