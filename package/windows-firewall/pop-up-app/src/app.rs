@@ -134,6 +134,23 @@ use wfwc_rule_core::pop_up_text;
 /// ```
 use crate::prompt_state::PromptState;
 
+/// Import the display text builders used in the window title.
+/// What:
+///     `crate::display_text` holds `clean_display_text` and `message_sentence`,
+///     which turn the question's name and connection into the words a person reads.
+/// Why:
+///     The title carries the question's words so a test can read what the window shows
+///     through Windows' own list of windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { clean_display_text, message_sentence } from './display_text';
+/// ```
+use crate::display_text::{
+    clean_display_text,
+    message_sentence,
+};
+
 /// Import the shared screen margin for the main placement retry.
 /// What:
 ///     `crate::layout::SCREEN_MARGIN` is the logical gap from work-area edges.
@@ -315,6 +332,9 @@ const READINESS_TICK_MS: u64 = 50;
 /// function runPopup(question: Question): Answer
 /// ```
 pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
+    // TEMP PHASES: record elapsed microseconds at each start step, printed after the loop ends.
+    let phase_started = std::time::Instant::now();
+    let mut phases: Vec<(&'static str, u128)> = Vec::new();
     // What: Tell Windows this process works in real physical pixels.
     // Why: The corner position and scale factor must be exact at 100, 150 and
     //      200 percent scaling.
@@ -378,6 +398,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```
         return Err(AppError::new(&reason));
     }
+    phases.push(("backend", phase_started.elapsed().as_micros()));
     // What: Build the unique window titles from this process number.
     // Why: Win32 placement finds each window by a title no other instance shares.
     //
@@ -395,7 +416,11 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```ts
     // const popupTitle = `wfwc ${processNumber}`;
     // ```
-    let popup_title = format!("wfwc {process_number}");
+    let popup_title = format!(
+        "wfwc {process_number} | {} | {}",
+        clean_display_text(&question.name),
+        message_sentence(&question.connection),
+    );
     // What: Name the choice list window uniquely for this process.
     // Why: Both windows need different handles for separate placement.
     //
@@ -454,6 +479,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```ts
     // popup.windowTitle = popupTitle;
     // ```
+    phases.push(("component", phase_started.elapsed().as_micros()));
     popup.set_window_title(popup_title.clone().into());
     // What: Create the initial prompt state from the question.
     // Why: Every default choice and the countdown live in the state machine.
@@ -471,6 +497,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // const dark = systemDarkMode();
     // ```
     let dark = system_dark_mode();
+    phases.push(("theme", phase_started.elapsed().as_micros()));
     // What: Build the shared record used by all callbacks.
     // Why: Callbacks, list windows and the timer need one shared state.
     //
@@ -492,6 +519,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```ts
     // publishInitial(shared);
     // ```
+    phases.push(("shared", phase_started.elapsed().as_micros()));
     props::publish_initial(&shared);
     // What: Apply the initial light or dark setting to the window.
     // Why: The markup reads this flag before the first paint.
@@ -501,6 +529,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // publishTheme(shared);
     // ```
     props::publish_theme(&shared);
+    phases.push(("props", phase_started.elapsed().as_micros()));
     // What: Attach the click and close callbacks to the window.
     // Why: Input must reach the state machine as soon as the window appears.
     //
@@ -509,6 +538,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // attach(shared);
     // ```
     callbacks::attach(&shared);
+    phases.push(("callbacks", phase_started.elapsed().as_micros()));
     // What: Compute the bottom-right corner before Slint creates the window.
     // Why: Winit applies a stored position at creation, so there is no flash at
     //      another corner.
@@ -545,6 +575,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```ts
     // popup.show();
     // ```
+    phases.push(("position", phase_started.elapsed().as_micros()));
     if let Err(error) = popup.show() {
         // What: Format the show failure.
         // Why: The caller reports a window-failed exit code.
@@ -571,6 +602,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```ts
     // publishTheme(shared);
     // ```
+    phases.push(("shown", phase_started.elapsed().as_micros()));
     props::publish_theme(&shared);
     // What: Convert the logical screen margin to physical pixels.
     // Why: The after-creation placement works in physical screen pixels.
@@ -666,6 +698,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```ts
     // runEventLoopUntilQuit();
     // ```
+    phases.push(("before_loop", phase_started.elapsed().as_micros()));
     if let Err(error) = slint::run_event_loop_until_quit() {
         // What: Format the event-loop failure.
         // Why: A broken event loop cannot produce an answer.
@@ -692,6 +725,8 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
     // ```ts
     // const failure = shared.startupFailure();
     // ```
+    phases.push(("loop_end", phase_started.elapsed().as_micros()));
+    eprintln!("PHASES {phases:?}");
     if let Some(message) = shared.startup_failure() {
         // What: Return the stored start-up failure.
         // Why: The caller prints it and exits with the window-failed code.
