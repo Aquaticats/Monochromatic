@@ -97,7 +97,7 @@ use std::time::{
     SystemTime,
 };
 
-pub use super::claim_expiry_and_temporary_names::{
+use super::claim_expiry_and_temporary_names::{
     STRAY_TEMPORARY_AGE,
     TEMPORARY_SUFFIX,
 };
@@ -230,8 +230,6 @@ pub(crate) fn requeue_claims_matching_at_start(
     }
     return moved;
 }
-
-pub use super::claim_expiry_and_temporary_names::next_claim_expiry;
 
 /// What:
 ///  Take each claim whose reading `expired` accepts,

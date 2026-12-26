@@ -40,10 +40,10 @@ use std::time::{
 /// Kept as the coordinator's pick under the owner's delegation,
 /// open to the owner's veto (`doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Sizes and ages of the service's own housekeeping").
-pub const STRAY_TEMPORARY_AGE: Duration = Duration::from_secs(24 * 60 * 60);
+pub(crate) const STRAY_TEMPORARY_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// The end of the name of a recovery's temporary file.
-pub const TEMPORARY_SUFFIX: &str = ".retry";
+pub(crate) const TEMPORARY_SUFFIX: &str = ".retry";
 
 /// What:
 ///  How long until the first claim that is still held runs out its lease,
@@ -58,7 +58,7 @@ pub const TEMPORARY_SUFFIX: &str = ".retry";
 /// ```ts
 /// Math.min(...claimed.map((c) => lease - now.elapsedSince(c.stamp)))
 /// ```
-pub fn next_claim_expiry(
+pub(crate) fn next_claim_expiry(
     work_dir: &Path,
     now: &ClaimTime,
     lease: Duration,
