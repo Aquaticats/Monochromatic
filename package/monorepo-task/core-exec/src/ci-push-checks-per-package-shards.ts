@@ -253,6 +253,20 @@ export function shardMatrixOf({ shards, }: { readonly shards: number; },): strin
   ),);
 }
 
+/**
+ The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
+
+ @returns the matrix
+
+ @example
+ ```ts
+ oneShardMatrix();
+ ```
+ */
+export function oneShardMatrix(): string {
+  return shardMatrixOf({ shards: 1, },);
+}
+
 //endregion Sizing the shards
 
 //region Assigning the packages

@@ -178,11 +178,75 @@ A macOS machine takes at most 4 processors and 6 GiB of memory;
 `--network none` is refused,
 because it removes SSH and no serial agent exists yet.
 Not built yet for macOS machines:
-`--image` other than `macos` or `ubuntu`,
+`--image` other than `macos`,
+`windows` or `ubuntu`,
 `clone`,
 `run`,
 `shell`,
 `update` and `sizes` (which still describe only the Ubuntu base).
+### Windows for Arm machines on the Mac
+
+With the `utm` backend on a Mac,
+`create --image windows` makes a Windows for Arm machine as a copy of the kept Windows base on the Mac's external drive,
+and `list`,
+`exec`,
+`push`,
+`pull`,
+`destroy`,
+`destroy --all`,
+`leftovers` and `--delete-after` work for it.
+The kept base is the bundle `MVM_UTM_WINDOWS_BASE_BUNDLE` names
+(default `/Volumes/MacData/mvm-probe-windows/machines/mvm-probe-win11.utm`);
+without it,
+`create` names the missing path and the host it looked on.
+Each machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid>/`;
+the machine's key is installed through the base key kept in its bundle,
+and neither key nor password is printed.
+The starter is a small C program mvm writes to and builds and ad-hoc signs on the Mac
+below `/Volumes/MacData/mvm/windows-starter`,
+rebuilt when its source is newer than the binary;
+it loads UTM's own `qemu-aarch64-softmmu` framework,
+copies the base's UTM UUID,
+name,
+hardware address,
+size and disk serial into the copy,
+uses the copy's own firmware variable store and lock file,
+and forwards a loopback port to the guest's SSH.
+It starts the machine without a UTM window,
+ends it from inside first at its `--delete-after` deadline,
+and removes its attempt folder when the deadline stops it while this computer is off.
+`mvm destroy` asks Windows to shut down from inside with a bound,
+ends the recorded starter process,
+removes the attempt folder and proves both are gone;
+a cut-off create is cleared by the next `create` of its name.
+`exec` runs PowerShell over SSH with encoded commands,
+keeping both streams,
+the status,
+and words with quotes,
+spaces,
+dollar signs and umlauts;
+`push` and `pull` carry base64 over SSH.
+mvm activates nothing in Windows.
+A Windows machine takes at most 4 processors and 6 GiB of memory;
+`--network none` is refused.
+The real run on the Mac succeeded on 2026-12-26:
+`create` answered in 31 s,
+`list` in 1.6 s,
+`exec` with both streams and exit code 7 in 2.5 s,
+`push` in 2.3 s,
+`pull` in 2.2 s with equal checksums,
+and `destroy` in 8.6 s;
+a machine created with `--delete-after 2m` ended by itself and left no process or folder.
+The starter copies UTM's firmware file from the app bundle into the attempt folder
+before starting QEMU because the bundle's copy carries the APFS compressed flag
+and QEMU's pflash mapping reads zeros from it.
+The stand-in tests cover create,
+exec,
+push,
+pull,
+destroy,
+`--delete-after` and cut-off clean-up.
+Making a machine on the other host backends is not built yet:
 The `hyper-v` backend still refuses making a machine:
 `create` refuses after reading the hosts file,
 the files hold the note written before a machine,

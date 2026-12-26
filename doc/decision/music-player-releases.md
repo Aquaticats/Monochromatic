@@ -125,7 +125,7 @@ It skips attestation and creates no tag and no release.
 
 Amended 2026-12-06:
 a dry run dispatched from a branch builds only the platforms its `platforms` input names,
-because a full proof run bills about 200 minutes,
+because a full dry run bills about 200 minutes,
 part of it on Windows and macOS
 (owner's answer "Touched only",
 `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
@@ -276,7 +276,10 @@ with `<version>` filled in:
    and `+crt-static` is not used.
 - macOS:
    `music-player-<version>-macos-arm64.dmg`,
-   a native build on `macos-15`.
+   a native build on `nscloud-macos-sequoia-arm64-6x14`,
+   a Namespace machine with macOS 15 Sequoia
+   (D186 in [`package/music-player/design/decisions.md`](../../package/music-player/design/decisions.md);
+   before 2026-12-26 it was GitHub's `macos-15`).
   macOS x64 is not built:
    the owner decided on 2026-10-14 that the release ships Apple silicon only.
   Since 2026-12-17 the repository supports no Intel Mac at all ([No Intel Macs](no-intel-mac.md)),
@@ -616,14 +619,15 @@ with the job's steps in a throwaway workflow on a probe branch:
 Every uploaded file,
 including `SHA256SUMS`,
 is attested with `actions/attest-build-provenance` on the exact bytes uploaded.
-Since 2026-12-25 the `checksums` job attests all of them,
-once the `proof` job succeeded,
+Since 2026-12-26 the `checksums` job attests all of them,
+once the `tests` job succeeded,
 so that nothing is attested or released from a commit whose suites have not passed
-([a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md));
+([a product release runs its own tests](a-product-release-runs-its-own-tests.md));
 before that each job attested what it built.
 Only the `checksums` job holds `id-token: write` and `attestations: write`.
-The release job holds `contents: write` to publish,
-and the `proof` job holds it for the short-lived branch a test run may need.
+The release job holds `contents: write` to publish;
+no other job holds a write permission,
+and no job waits for another run.
 The release notes say how to run `gh attestation verify`.
 
 ### Android signing
@@ -659,7 +663,10 @@ the build fails.
 
 The workflow reads the secrets in one step of the Android job,
 and only for runs on `main`.
-It writes the keystore to `RUNNER_TEMP` and deletes it in a step that always runs.
+The job needs the `tests` job of the player's Rust crates
+and the `android-checks` job of the Android app's host checks (`music-player-android-app`).
+So no APK is signed with the release key before the tests passed.
+The job writes the keystore to `RUNNER_TEMP` and deletes it in a step that always runs.
 Every other ref signs with a throwaway key generated for that run,
 with a masked random password.
 On a real release the job also fails unless the APK's certificate SHA-256 equals the fingerprint written in the
@@ -841,6 +848,142 @@ the Alpine jobs and the Windows GNU job ran cold):
   which the daily toolchain lock bumps,
   so every release run on a new day misses it,
   and the release compile never restores one.
+
+### The Namespace Mac trials (2026-12-26, **Written by Claude**)
+
+D186's trial ran the release Mac job as one temporary workflow (`temporary-macos-release-machine-trial.yml`,
+deleted before the change landed) that called `./.github/actions/music-player-desktop` with the release Mac inputs,
+dry run,
+`contents: read`.
+The runner was `nscloud-macos-sequoia-arm64-6x14`:
+macOS 15.8.5,
+Apple M5 Pro (Virtual),
+6 cores,
+16 GB,
+Xcode 26.3 (clang 17.0.0,
+SDK 26.2),
+rustc nightly-2026-12-26.
+
+- The machine came in 27 to 28 s in each of the four runs (51941046441,
+  51942009134,
+  51943360251,
+  51944407318):
+  run created to job started.
+  Free disk at the start:
+  218 to 222 GiB available on `/` and `/System/Volumes/Data` (715 GiB size,
+  69% used);
+  217 GiB at the end.
+- Run 51943360251 was the finished trial:
+  total job 6m40s (11:49:02Z to 11:55:42Z;
+  the job then failed only in a trial-only count step whose `TARGET` was unset).
+  Checkout 38 s;
+  notices 0.5 s;
+  the desktop action 5m53s:
+  node and task CLI 4.0 s,
+  Rust toolchain 3.4 s,
+  cargo-nextest 0.35 s,
+  macOS tests 2m44s (2,459 passed,
+  16 skipped,
+  0 failed;
+  test run 1m54s),
+  cache key step 0.04 s,
+  cache restore 0.18 s (miss),
+  release binary 2m51.3 s,
+  smoke test 0.13 s,
+  disk image 4.6 s,
+  cache save 2.9 s (343 MB),
+  artifact upload 1.2 s.
+  The file is 14,179,266 bytes,
+  sha256 `843d1fb972d9e5634e83e049faf436a58a3ca74214d25b24393a4c79b7dee9b6`.
+- Run 51942009134 read the four folders seven times:
+  the test `an_opened_folder_is_read_once_also_with_the_watcher` failed on a late FSEvents report of the fixture folders made just before the stream began;
+  the controller rightly read them again.
+  The test now drops a macOS `Change::Paths` that names only what the fixture itself made before the open;
+  `Change::Everything` and any other path still reach the controller.
+  The 30-run counts of the old and mended test were not measured before this run ended (the trial's count step failed because `TARGET` was unset in it);
+  run 51943360251 had the mended test green in the full suite.
+- Cache:
+  the old key (`runner.os`/`runner.arch` only) returned GitHub's macOS entry to the Namespace Mac in 3.0 s (343 MB),
+  but the build then failed in `opusic-sys`:
+  the cached CMakeCache named `/opt/homebrew/bin/ninja`,
+  which GitHub's image has and Namespace's does not (run 51941046441).
+  The macOS key and its restore prefix now name the platform's runner label,
+  so an entry of one kind of machine never reaches the other.
+  With that key,
+  run 51943360251 missed (save 2.9 s) and run 51944407318 restored its entry exactly in 3.2 s (359,472,874 bytes at 196.5 MB/s);
+  the release build step took 2m02s against 2m51s cold,
+  so the cache saves about 49 s for 3.2 s of restore (and 2.9 s of save when it saves).
+- Comparison with the file GitHub's Mac built:
+  release `music-player-v0.1.21` (`music-player-0.1.21-macos-arm64.dmg`,
+  sha256 `66eb26bc3abecaf9b4b7b0373ae0d78b71fea1fc449beb952e257d1116d64cd9`,
+  12,663,870 bytes) was mounted inside run 51943360251 beside the trial file.
+  Same DMG top level (`Applications` link,
+  `LICENSE.txt`,
+  `THIRD-PARTY-LICENSES.txt`,
+  `Music Player.app`) and the same 10 bundle paths;
+  `lipo -archs` and `file` report arm64 only for both;
+  `LC_BUILD_VERSION` minos 11.0 and Info.plist `LSMinimumSystemVersion` 11.0 for both;
+  `codesign -dv` says `Signature=adhoc`,
+  `flags=0x2(adhoc)`,
+  `TeamIdentifier=not set`,
+  sealed resources 2 rules 13 files 2 for both,
+  and `codesign --verify --deep --strict` passes for both.
+  Differences:
+  version 0.2.0 against 0.1.21;
+  Info.plist of 0.2.0 adds `CFBundleDocumentTypes`;
+  the binary links seven more system frameworks (MediaPlayer,
+  AVFoundation,
+  DiskArbitration,
+  CoreData,
+  CoreImage,
+  CloudKit,
+  UserNotifications),
+  all under `/System/Library` and `/usr/lib`,
+  from features added since 0.1.21;
+  SDK 26.2 (Xcode 26.3) against SDK 15.5 (Xcode 16.x),
+  so `otool -L` current versions and linker version 1230.1 against 1167.5 differ,
+  while every compatibility version is the same.
+  To a person installing:
+  same ad-hoc signature and Gatekeeper prompt,
+  same arm64 and macOS 11 floor.
+- Window check (runs 51947929156,
+  51949556841,
+  51950362206 and
+  51950926721 of one temporary workflow,
+  deleted before this change landed;
+  each on `nscloud-macos-tahoe-arm64-6x14` (macOS 26.7.5) and `nscloud-macos-sequoia-arm64-6x14` (macOS 15.8.5)):
+  each job copied both apps out of their images into its own folder,
+  started each with a folder of four invented WAV songs,
+  and took pictures with `screencapture -x`,
+  full screen and per window,
+  which needed no permission question because Namespace's `/opt/namespace/vmguest` already held ScreenCapture,
+  Accessibility and PostEvent.
+  On macOS 26 the 0.2.0 window takes the new style:
+  title bar 32 px against 28 px,
+  larger rounded corners,
+  traffic lights 14 px against 12 px and spaced wider,
+  title left beside them instead of centered,
+  and window 480 by 632 against 480 by 628;
+  all 600 px of content stay whole with nothing covered or cut.
+  On macOS 15 the two windows look the same (480 by 628,
+  28 px title bar),
+  and in light and dark,
+  the in-window folder picker and the system folder dialog open,
+  a click on a row logs `now playing emitted name=Alder Lantern.wav` with playing true,
+  and Command+Q ends the program with no new file in `~/Library/Logs/DiagnosticReports`.
+  At an outer 400 by 360 window the 4 px taller title bar leaves the content 328 px against 332,
+  just under the app's own short-window limit,
+  so the deck becomes its round button (D162);
+  on a Mac where 0.1.21 had already run,
+  0.2.0 raised macOS's keychain password prompt for the existing `dev.monochromatic.music-player` item
+  (different ad-hoc signature),
+  and Escape let it run.
+  **Written by Claude:**
+  keep SDK 26.2.
+  The older SDK is on both machines too (`/Applications/Xcode_16.4.app`,
+  `MacOSX15.5.sdk`);
+  choosing it would need only `DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer` on the Mac release job.
+  macOS 11 to 14 were not run.
 
 ## Consequences
 

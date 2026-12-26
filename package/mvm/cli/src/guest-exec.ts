@@ -46,6 +46,16 @@ export type ExecResult = {
   stdout: string;
   stderr: string;
   exitCode: number;
+  /**
+   Exact bytes standard output carried, when a backend keeps them apart from
+   the UTF-8 text of {@link stdout}.
+   */
+  stdoutBytes?: Buffer;
+  /**
+   Exact bytes standard error carried, when a backend keeps them apart from
+   the UTF-8 text of {@link stderr}.
+   */
+  stderrBytes?: Buffer;
 };
 
 /**

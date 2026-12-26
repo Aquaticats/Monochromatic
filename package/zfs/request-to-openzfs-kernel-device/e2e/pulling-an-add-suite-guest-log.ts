@@ -1,0 +1,238 @@
+// Running one guest's assigned tests or account arm and pulling its nextest log back.
+
+import {
+  readFile,
+} from 'node:fs/promises';
+import {
+  join,
+} from 'node:path';
+
+import {
+  asAccount,
+} from './fixture.run-the-zfs-worktree-add-tests.ts';
+import {
+  host,
+} from './host-commands.ts';
+import {
+  guest,
+} from './running-a-command-on-the-guest.ts';
+import {
+  shellQuote,
+} from './the-command-a-guest-is-sent.ts';
+import {
+  step10Environment,
+  step10TestRunOf,
+} from './the-step-10-arm-paths.ts';
+import {
+  ADD_SUITE_NO_PROGRESS_SECONDS,
+  ADD_SUITE_TRANSPORT_LIMIT_MS,
+} from './the-add-suite-split-across-guests.ts';
+import {
+  secondsSince,
+} from './the-add-suite-step-seconds.ts';
+import type {
+  Options,
+} from './the-options-a-guest-run-names.ts';
+
+//region Constants
+
+/**
+ Milliseconds one guest log pull may take.
+ */
+const LOG_PULL_TIMEOUT_MS = 300_000;
+
+/**
+ The pulled guest log read after host pull.
+
+ @param path - local path of the pulled log
+
+ @returns the pulled log text
+ */
+async function readPulledLog(path: string,): Promise<string> {
+  return await readFile(
+    path,
+    'utf8',
+  );
+}
+
+//endregion Constants
+
+//region Sharing and pulling one log
+
+/**
+ Run this guest's assigned tests and pull the guest log back.
+
+ @param guestOptions - options for this guest attempt
+
+ @param filterset - the exact nextest filterset for this guest's share
+
+ @param timings - timing lines the run records
+
+ @returns the guest log text and whether its no-progress bound cut it off
+
+ @example
+ ```ts
+ await runSuiteShare({ guestOptions, filterset: 'test(=zfs_add_guest::example)', timings: [] });
+ ```
+ */
+export async function runSuiteShare({
+  guestOptions,
+  filterset,
+  timings,
+}: {
+  readonly guestOptions: Options;
+  readonly filterset: string;
+  readonly timings: string[];
+}): Promise<{
+  readonly text: string;
+  readonly cutOff: boolean;
+}> {
+  /**
+   Where this guest's nextest run enters, its environment and its runner.
+   */
+  const run = step10TestRunOf(guestOptions,);
+  /**
+   When this guest's suite share started.
+   */
+  const suiteStart = Date.now();
+  await guest({
+    options: guestOptions,
+    script: [
+      'set -eu',
+      `cd ${run.directory}`,
+      'export HOME=/root',
+      `export ${run.environment}`,
+      `export ${step10Environment(guestOptions)}`,
+      'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT CLI_GIT_ZFS_ADD_ACCOUNT_ARM',
+      'log=/root/step10-suite.log',
+      'marker=/root/step10-suite-cut-off',
+      'rm --force "$marker" "$log"',
+      `setsid ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1 &`,
+      'pid=$!',
+      'last=""',
+      'stalled=0',
+      'while kill -0 "$pid" 2>/dev/null; do',
+      '  current="$(stat --format="%s %Y" "$log" 2>/dev/null || printf "0 0")"',
+      '  if test "$current" = "$last"; then stalled=$((stalled + 10)); else stalled=0; last="$current"; fi',
+      `  if test "$stalled" -ge ${ADD_SUITE_NO_PROGRESS_SECONDS}; then`,
+      '    kill -TERM -- "-$pid" 2>/dev/null || true',
+      '    sleep 2',
+      '    kill -KILL -- "-$pid" 2>/dev/null || true',
+      `    printf 'CUT OFF BY THE LIMIT after %s s with no progress in the log; the bound is three times the slowest measured add test (94.4 s)\\n' '${ADD_SUITE_NO_PROGRESS_SECONDS}' > "$marker"`,
+      '    break',
+      '  fi',
+      '  sleep 10',
+      'done',
+      'if wait "$pid"; then status=0; else status=$?; fi',
+      'if test -f "$marker"; then cat "$marker" >> "$log"; fi',
+      'tail --lines=100 "$log"',
+      'exit 0',
+    ].join('\n',),
+    log: 'step10-suite-command.log',
+    timeout: ADD_SUITE_TRANSPORT_LIMIT_MS,
+  },);
+  timings.push(`${guestOptions.name} attempt suite ${String(secondsSince(suiteStart,),)} s`,);
+  /**
+   The local path this guest's log is pulled to.
+   */
+  const localSuiteLog = join(
+    guestOptions.logDir,
+    'step10-suite.log',
+  );
+  host({
+    options: guestOptions,
+    command: 'mvm',
+    args: [
+      ...guestOptions.backend
+        .mvmArgumentWords,
+      'pull',
+      guestOptions.name,
+      '/root/step10-suite.log',
+      localSuiteLog,
+    ],
+    log: 'step10-host-pull-step10-suite.log',
+    timeoutMs: LOG_PULL_TIMEOUT_MS,
+  },);
+  /**
+   The guest's own nextest log, read before teardown and destroy.
+   */
+  const suiteText = await readPulledLog(localSuiteLog,);
+  return {
+    text: suiteText,
+    cutOff: suiteText.includes('CUT OFF BY THE LIMIT',),
+  };
+}
+
+/**
+ Run the delegated account arm on this guest and pull its log back.
+
+ @param guestOptions - options for this guest attempt
+
+ @param timings - timing lines the run records
+
+ @returns the account log text
+
+ @example
+ ```ts
+ await runAccountArm({ guestOptions, timings: [] });
+ ```
+ */
+export async function runAccountArm({
+  guestOptions,
+  timings,
+}: {
+  readonly guestOptions: Options;
+  readonly timings: string[];
+}): Promise<string> {
+  /**
+   Where this guest's nextest run enters, its environment and its runner.
+   */
+  const run = step10TestRunOf(guestOptions,);
+  /**
+   When the account arm started.
+   */
+  const accountStart = Date.now();
+  await guest({
+    options: guestOptions,
+    script: [
+      'set -eu',
+      `cd ${run.directory}`,
+      'export HOME=/root',
+      `export ${run.environment}`,
+      `export ${step10Environment(guestOptions)}`,
+      'export CLI_GIT_ZFS_ADD_ACCOUNT_ARM=1',
+      'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT',
+      'log=/root/step10-account.log',
+      `if ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(`test(=zfs_add_guest::${asAccount})`,)} > "$log" 2>&1; then status=0; else status=$?; fi`,
+      'tail --lines=100 "$log"',
+      'exit 0',
+    ].join('\n',),
+    log: 'step10-account-command.log',
+    timeout: ADD_SUITE_TRANSPORT_LIMIT_MS,
+  },);
+  timings.push(`${guestOptions.name} attempt account ${String(secondsSince(accountStart,),)} s`,);
+  /**
+   The local path the account log is pulled to.
+   */
+  const localAccountLog = join(
+    guestOptions.logDir,
+    'step10-account.log',
+  );
+  host({
+    options: guestOptions,
+    command: 'mvm',
+    args: [
+      ...guestOptions.backend
+        .mvmArgumentWords,
+      'pull',
+      guestOptions.name,
+      '/root/step10-account.log',
+      localAccountLog,
+    ],
+    log: 'step10-host-pull-step10-account.log',
+    timeoutMs: LOG_PULL_TIMEOUT_MS,
+  },);
+  return await readPulledLog(localAccountLog,);
+}
+
+//endregion Sharing and pulling one log

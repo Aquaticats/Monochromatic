@@ -410,7 +410,7 @@ await describe({
             expect(desktop,).toContain(`runs-on: \${{ matrix.runner }}`,);
             expect(PLAN.legs.map(function runnerOf(leg,) {
               return leg.runner;
-            },),).toContain('macos-15',);
+            },),).toContain('nscloud-macos-sequoia-arm64-6x14',);
           },
         },),
       ],
@@ -427,7 +427,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'proof', 'speed', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
+        },),).toEqual(['detect', 'tests', 'speed', 'android-checks', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
       },
     },),
 
@@ -458,6 +458,42 @@ await describe({
         expect(nativeBuild,).toContain('CARGO_HOME',);
         expect(nativeBuild.indexOf('gnuCargoHome({ app, },)',),)
           .toBeLessThan(nativeBuild.indexOf("file: 'cargo'",),);
+      },
+    },),
+
+    it({
+      name: 'names the macOS machine in the desktop cache key and restore prefix, so entries of two kinds of machine never mix',
+      fn: async function macCacheMachine() {
+        const native = await readFile(
+          new URL('../../../../.github/actions/music-player-desktop/action.yml', import.meta.url,),
+          'utf8',
+        );
+        const lines = native.split('\n',);
+        const kindIndex = lines.findIndex(function isKindStep(line: string,): boolean {
+          return line.trim() === 'id: cache-machine';
+        },);
+        expect(kindIndex,).toBeGreaterThan(-1,);
+        const kindStep = lines.slice(kindIndex - 2, kindIndex + 4,)
+          .join('\n',);
+        expect(kindStep,).toContain(`if: \${{ runner.os == 'macOS' }}`,);
+        expect(kindStep,).toContain(`suffix=-\${{ fromJSON(inputs.platform).runner }}`,);
+        const keyIndex = lines.findIndex(function isCacheKey(line: string,): boolean {
+          return line.trim()
+            .startsWith('key: music-player-desktop-v1-',);
+        },);
+        expect(keyIndex,).toBeGreaterThan(kindIndex,);
+        const cacheKey = lines[keyIndex] ?? '';
+        expect(cacheKey,).toContain(
+          `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
+        );
+        // The restore prefix stands on a line of its own; the file's first restore-keys belongs to the MSYS2 cache.
+        const restoreLine = lines.find(function isRestorePrefix(line: string,): boolean {
+          return line.trim()
+            .startsWith('music-player-desktop-v1-',);
+        },) ?? '';
+        expect(restoreLine,).toContain(
+          `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
+        );
       },
     },),
 
@@ -520,8 +556,8 @@ await describe({
           fn: async function checksumsWired() {
             const checksums = flattened('checksums',);
             expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
-            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
-            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('needs: [detect, tests, android-checks, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.tests.result == 'success'",);
             expect(checksums,).toContain('!cancelled()',);
             expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
           },
@@ -568,7 +604,7 @@ await describe({
           name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
           fn: async function platformTestsGatePublication() {
             const release = flattened('release',);
-            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('needs: [detect, tests, android-checks, checksums, build-desktop, build-flatpak, speed]',);
             expect(release,).toContain('!cancelled() && !failure()',);
             expect(release,).toContain(
               "needs.detect.outputs.dry_run == 'true' || " +
@@ -583,7 +619,7 @@ await describe({
             expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
             expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
             expect(flattened('release',),).toContain(
-              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+              'needs: [detect, tests, android-checks, checksums, build-desktop, build-flatpak, speed]',
             );
           },
         },),
@@ -641,19 +677,30 @@ await describe({
           },
         },),
         it({
-          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
-          fn: async function proofLeftOut() {
-            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
-            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
-            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
-            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+          name: 'leaves out the tests, the Android checks and the speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function testsLeftOut() {
+            for (const id of ['tests', 'android-checks', 'speed',]) {
+              expect(flattened(id,),).toContain("needs.detect.outputs.alpha != 'true'",);
+              expect(flattened(id,),).toContain("needs.detect.outputs.should_build == 'true'",);
+            }
+            // Skipped is accepted for an alpha alone: a release whose tests did not run has to stop.
+            for (const id of ['build-android', 'checksums', 'release',]) {
+              for (const needed of ['tests', 'android-checks',]) {
+                expect(flattened(id,),)
+                  .toContain(`(needs.${needed}.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.${needed}.result == 'skipped'))`,);
+              }
+            }
             expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
-            expect(flattened('checksums',),)
-              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
-            expect(flattened('release',),)
-              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
             expect(flattened('release',),)
               .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'still repeats the Android build on a fresh runner when it asks for one',
+          fn: async function freshRunnerForAnAlpha() {
+            // Without a status function GitHub would skip the job, because the tests before it were skipped.
+            expect(flattened('android-fresh-runner',),)
+              .toContain("!cancelled() && needs.build-android.result == 'success' && needs.build-android.outputs.fresh_runner == 'true'",);
           },
         },),
         it({

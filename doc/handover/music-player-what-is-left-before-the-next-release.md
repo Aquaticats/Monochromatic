@@ -8,75 +8,49 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 needs a new run
+## Release 0.2.0 is out
 
-Three runs published nothing:
-[51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737)
-and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945)
-met the faults in [the release runbook](../runbook/release-the-music-player.md),
-"Failure modes a previous run met",
-which are mended.
-In [51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706)
-everything was green but the Mac file,
-for which GitHub had no machine in three tries;
-it was stopped at 06:25.
-The owner wants no Mac of GitHub's for the player's releases any more
-([D186](../../package/music-player/design/decisions.md)).
+[Published](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.0) on 2026-12-26 at 08:58
+by run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237).
+All files match `SHA256SUMS` and their attestations,
+the Linux program says its version,
+and the Flatpak repository and the pages answer.
+The download page leads to it.
 
-The next run is started from main,
-by one dispatch,
-as soon as:
+Left of it:
 
-- the trial on `ci/music-player-the-mac-file-of-a-release-comes-from-a-namespace-machine`
-  has built the Mac file on a Namespace machine with a green test suite,
-  and its change of the runner is on main;
-- `package/music-player/changelog/0.2.0.md` names what came to main since 05:30.
-
-A change that is ready by then comes along;
-none is waited for.
-
-When the run has ended:
-
-- the public downloads and their attestations,
-  as the runbook says;
-- the Flatpak installed from the repository of our own on a rented machine
-  ([its runbook](../runbook/music-player-flatpak-repository.md));
-- the address of the help page that the app opens;
-- `package/music-player/README.md` names 0.2.0 instead of 0.1.21;
-- the release's record in the runbook;
-- the released file on the owner's phone.
+- The Flatpak installed from our own repository
+  ([its runbook](../runbook/music-player-flatpak-repository.md)):
+  the job `verify-published` stopped at the runner's old node,
+  and with the pinned one it stands still;
+  `fix/music-player-release-the-check-of-the-public-files-runs-on-our-node`.
+- The release's record in the runbook.
+- The released file on the owner's phone.
 
 ## Running
 
 The session reads the whole difference of a branch before it lands.
 
-Finished and on main since 05:30,
-so they come with 0.2.0:
+On main since 0.2.0,
+so it is in the next release and belongs into its changelog:
 
-- Windows notifications that are clicked.
-- The last song among a million on Android.
-- The single Flatpak file updates itself too.
-- The release tries its own public files
-  (job `verify-published`),
-  and the player's time limits are a job of the release
-  ([D184](../../package/music-player/design/decisions.md)).
-- The place in the song when a stick comes back under another letter,
-  and the USB stick cases that nobody had tried.
-- The two Windows builds of a release take less time
-  ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
-  the next release that is not an alpha shows how much.
-- Alphas of the player come out of the release workflow
-  ([D185](../../package/music-player/design/decisions.md),
-  [the runbook's section](../runbook/release-the-music-player.md#an-alpha-release));
-  no alpha has tried it yet.
+- Windows ejects a stick at the first try,
+  also while its songs are measured.
 
 Still being worked on,
 each on its own branch:
 
-- The release times the new version against the last one,
-  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
-- Why Windows refuses to eject a stick while its songs are measured,
-  `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
+- macOS asks for the keychain password at the first start after an update,
+  because every release has another signature,
+  `fix/music-player-desktop-app-an-update-on-the-mac-asks-for-no-keychain-password`.
+- A release times itself against the last one,
+  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`:
+  proven on GitHub,
+  its last checks run.
+
+A change to the desktop player runs on Windows and the Mac before it lands:
+`gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
+([proposal for the push checks](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
 
 ## On the owner's phone
 

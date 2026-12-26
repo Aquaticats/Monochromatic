@@ -208,7 +208,9 @@ the others that of 2026-12-25 13:20.
     Found by reading;
     no attack has shown it.
   - `perf/git-policy-cli-build-folders-are-filled-soon-after-the-add` (task 121):
-    half of 340 fillings settled 388 s or later after the add.
+    of 348 fillings the median waited 367 s,
+    behind housekeeping claimed before them.
+    They get a lane of their own and one line each in the timing log.
   - `fix/git-policy-cli-a-file-older-than-its-worktree-always-keeps-it` (task 276):
     an older folder moved into a worktree while its add still runs counts as brought by the add.
     No real case is known.
@@ -251,15 +253,12 @@ the others that of 2026-12-25 13:20.
   7310,
   7313,
   7315 and 7316.
-- **A destroy of the rented gate ends only the round it names** (task 273).
-  On `fix/git-policy-cli-container-tests-destroy-ends-only-the-named-machine`;
-  tried at Google while another round of the prefix ran.
-  Lands when the whole package suite is green.
-  Until then `mvm --backend gcloud destroy <name>` ends one machine,
-  since the task on `main` ends every machine of the prefix.
 - **The ZFS suite in a quarter of an hour** (task 272),
-  on its own branch;
-  it lands on `main` before the parts of the next release are joined.
+  on `perf/zfs-e2e-the-add-suite-in-a-quarter-of-an-hour`.
+  It runs over two guests and one for the account arm in 991.8 s;
+  its author lets the guests be made beside each other
+  and refuses a wrong guest count before anything is rented.
+  It lands on `main` before the parts of the next release run their suite.
 - **Mend what the reviews of alpha.143 found** (task 134).
   Left:
   the command's own pass still shares 8,192 entries over its roots;
@@ -423,17 +422,23 @@ the others that of 2026-12-25 13:20.
 - **Build machines on the Mac** (task 171).
   Linux machines through UTM are on `main` since 2026-12-26 02:23,
   macOS machines since 02:32.
-  Windows for Arm answers for real on `feat/mvm-cli-windows-for-arm-machines-on-the-mac`:
-  making 31 s,
-  a command 2.5 s,
-  a file 2.3 s,
-  ending 8.6 s.
-  Its tests and lint are being finished.
+  Windows for Arm machines since 2026-12-26 09:25 (`cb8ab41fa6e`):
+  making 32 s,
+  a command 2.1 s,
+  ending 6.4 s.
+  Left:
+  its base without a click,
+  screenshots and a machine without network,
+  the dev tools in the bases,
+  and `auto`.
   UTM may be closed and opened again when it hangs and no machine runs.
-- **The output of a Windows Sandbox** is read as text and changes on the way (task 274),
-  found by reading.
-  An author shows it on the real computer
-  and reads the bytes.
+- **A stopped run at Google can hang for two minutes** in its teardown tests and leave a disk (task 280).
+  Met in two of four whole runs on 2026-12-26;
+  an author looks for the cause.
+  Until it is known,
+  a landing check of `mvm` that meets it is repeated,
+  and the root half of alpha.147 waits,
+  since the installed release is one of the things that changed on the test machine.
 - **A wait for room says its reason once and then nothing** (task 267):
   a run waited 40 minutes for Google while the project's 128 processors were taken.
   An author gives it a line every few minutes.

@@ -9,7 +9,7 @@
  branch that is behind `main` therefore counts main's own changes as its own, which can only widen a run to every
  platform, never narrow it.
 
- Every failure ends the step. A proof run never guesses a subset: a fetch or a diff the machine cannot make fails the run
+ Every failure ends the step. A dry run never guesses a subset: a fetch or a diff the machine cannot make fails the run
  with a message naming the command, and the run is dispatched again.
 
  @module

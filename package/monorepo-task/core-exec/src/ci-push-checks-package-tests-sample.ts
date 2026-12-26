@@ -16,7 +16,10 @@ import {
   runnerNeedWayOf,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
-import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
+import type {
+  PackageTestTarget,
+  SampleProfile,
+} from './ci-push-checks-package-tests-targets.ts';
 import {
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
@@ -24,8 +27,13 @@ import {
   DEFAULT_TESTED_PACKAGE_MILLISECONDS,
   TESTED_PACKAGE_MILLISECONDS,
 } from './ci-push-checks-tested-package-times.data.ts';
-import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
+import {
+  orderedFoldersOf,
+  type PackageSelection,
+} from './ci-push-checks-per-package-selection.ts';
 import { namedListOf, } from './ci-push-checks-reason-lists.ts';
+
+export type { SampleProfile, } from './ci-push-checks-package-tests-targets.ts';
 
 //region Constants
 
@@ -116,6 +124,20 @@ function measuredMillisecondsOf(folder: string,): number {
 }
 
 /**
+ The one way a package is linted, for a check that tells its packages apart by nothing else.
+
+ @returns the name of that way alone
+
+ @example
+ ```ts
+ waysOfALintedPackage(); // ['linted']
+ ```
+ */
+function waysOfALintedPackage(): readonly string[] {
+  return ['linted',];
+}
+
+/**
  The packages to try for one commit: for each way the tests run, the tested package of that way with the least measured
  time, ties going to the earlier folder path.
 
@@ -124,6 +146,8 @@ function measuredMillisecondsOf(folder: string,): number {
  @param needs - what the packages need of the runner before their tests
 
  @param millisecondsOf - reads one package's measured time
+
+ @param profile - ways and cost when another check chooses its own job sample
 
  @returns the chosen package by way, the missing ways and the sample folders
 
@@ -136,20 +160,22 @@ export function sampleTestRunWaysOf({
   tested,
   needs = PACKAGE_TEST_RUNNER_NEEDS,
   millisecondsOf = measuredMillisecondsOf,
+  profile,
 }: {
-  readonly tested: ReadonlyMap<string, PackageTestTarget>;
+  readonly tested?: ReadonlyMap<string, PackageTestTarget>;
   readonly needs?: readonly PackageRunnerNeed[];
   readonly millisecondsOf?: (folder: string,) => number;
+  readonly profile?: SampleProfile;
 },): TestRunSample {
   /**
    Every way a package can fill.
    */
-  const allWays = [
+  const allWays = profile?.allWays ?? (tested === undefined ? waysOfALintedPackage() : [
     ...PACKAGE_TEST_RUN_WAYS.map(function nameOf(entry,): string {
       return entry.way;
     },),
     ...allRunnerNeedWays(),
-  ];
+  ]);
   /**
    The needs of one package, each once.
    */
@@ -165,50 +191,55 @@ export function sampleTestRunWaysOf({
     );
   }
   /**
+   The ways one package fills.
+   */
+  const waysOf = profile?.waysOf ?? (tested === undefined
+    ? waysOfALintedPackage
+    : function waysOfFolder(folder: string,): readonly string[] {
+      /**
+       The package target of this folder.
+       */
+      const target = tested.get(folder,);
+      if (target === undefined) return [];
+      return [
+        ...PACKAGE_TEST_RUN_WAYS
+          .filter(function fills(entry,): boolean {
+            return entry.has(target,);
+          },)
+          .map(function nameOf(entry,): string {
+            return entry.way;
+          },),
+        ...(needsByFolder.get(folder,)
+          ?? []).map(function wayOfNeed(word: string,): string {
+            return runnerNeedWayOf(word,);
+          },),
+      ];
+    });
+  /**
    The chosen package of each way so far.
    */
   const chosen = new Map<string, {
     readonly folder: string;
-    readonly milliseconds: number
+    readonly cost: number
   }>();
-  for (const [folder, target,] of tested) {
-    /**
-     The ways this package fills.
-     */
-    const packageWays = new Set(PACKAGE_TEST_RUN_WAYS
-      .filter(function fills(entry,): boolean {
-        return entry.has(target,);
-      },)
-      .map(function nameOf(entry,): string {
-        return entry.way;
-      },),);
-    for (const word of needsByFolder.get(folder,)
-      ?? []) packageWays.add(runnerNeedWayOf(word,),);
-    /**
-     This package's measured time.
-     */
-    const milliseconds = millisecondsOf(folder,);
-    for (const way of packageWays) {
+  for (const folder of profile?.candidates ?? tested?.keys()
+    ?? []) {
+    for (const way of new Set(waysOf(folder,),)) {
       /**
        The package chosen for this way so far.
        */
       const held = chosen.get(way,);
-      if (held !== undefined) {
-        /**
-         The folder and measured time the chosen package holds.
-         */
-        const {
-          folder: heldFolder,
-          milliseconds: heldMilliseconds,
-        } = held;
-        if ((heldMilliseconds < milliseconds)
-          || ((heldMilliseconds === milliseconds) && (heldFolder.localeCompare(folder,) <= 0))) continue;
-      }
+      if ((held !== undefined)
+        && ((held.cost < (profile?.costOf ?? millisecondsOf)(folder,))
+          || ((held.cost === (profile?.costOf ?? millisecondsOf)(folder,))
+            && (held.folder
+              .localeCompare(folder,)
+              <= 0)))) continue;
       chosen.set(
         way,
         {
           folder,
-          milliseconds,
+          cost: (profile?.costOf ?? millisecondsOf)(folder,),
         },
       );
     }
@@ -219,7 +250,7 @@ export function sampleTestRunWaysOf({
     },)
       .map(function chosenEntryOf(way: string,): readonly [
         string,
-        string,
+        string
       ] {
         return [
           way,
@@ -239,103 +270,132 @@ export function sampleTestRunWaysOf({
 }
 
 /**
- The sentence a plan's reason line carries when a program that runs the tests changed.
+ The changed files of a job: its job files and, when the job's workflow lines changed, the workflow itself.
 
- @param changedJobFiles - the changed files among the files the job runs, ordered
+ @param paths - the changed paths of the range
 
- @param added - how many packages the sample adds beyond what the push reaches
+ @param jobFiles - the files the job runs, when they were read
 
- @returns the sentence
+ @param workflowJobChanged - whether the workflow's part for this job changed
+
+ @returns the changed job files, ordered
 
  @example
  ```ts
- jobProgramNoteOf({ changedJobFiles: ['package/a/b/src/run.ts'], added: 2 });
+ changedJobFilesOf({ paths: ['package/a/b/src/run.ts'], jobFiles: ['package/a/b/src/run.ts'], workflowJobChanged: false });
  ```
  */
-export function jobProgramNoteOf({
-  changedJobFiles,
-  added,
+export function changedJobFilesOf({
+  paths,
+  jobFiles,
+  workflowJobChanged = false,
 }: {
-  readonly changedJobFiles: readonly string[];
-  readonly added: number;
-},): string {
-  return `a program that runs the tests changed: ${namedListOf(changedJobFiles,)}; the sample adds ${String(added,)} package(s)`;
+  readonly paths: readonly string[];
+  readonly jobFiles?: readonly string[];
+  readonly workflowJobChanged?: boolean;
+},): readonly string[] {
+  if (jobFiles === undefined) return [];
+  /**
+   The job's files.
+   */
+  const jobSet = new Set(jobFiles,);
+  return orderedFoldersOf(paths.filter(function isJobFile(path: string,): boolean {
+    return jobSet.has(path,)
+      || ((path === '.github/workflows/push-checks.yml') && workflowJobChanged);
+  },),);
 }
 
 /**
- The packages a push tests when a program that runs the tests changed: what the push reaches, the package that holds the
- job's programs when it is tested, and the sample, with the note a reason line carries.
+ The packages a check selects when its job's files changed: what the push reaches, the packages every run needs and the
+ sample, with the note a reason line carries.
 
- @param reachedPackages - the packages the push reaches and keeps red
-
- @param changedJobFiles - the changed files among the files the job runs, ordered
-
- @param tested - the packages the check can test in the commit under test
-
- @param needs - what the packages need of the runner before their tests
-
- @param millisecondsOf - reads one package's measured time
+ @param request - the reached packages, changed job files, sample, candidates, always-selected packages and job name
 
  @returns the selected packages and the note
 
  @example
- ```ts
- selectionWithTestSampleOf({ reachedPackages: [], changedJobFiles: ['package/a/b/src/run.ts'], tested });
- ```
+ selectionWithSampleOf({ reachedPackages: [], changedJobFiles: ['package/a/b/src/run.ts'], profile: { allWays: ['linted'] } });
  */
-export function selectionWithTestSampleOf({
-  reachedPackages,
-  changedJobFiles,
-  tested,
-  needs = PACKAGE_TEST_RUNNER_NEEDS,
-  millisecondsOf = measuredMillisecondsOf,
-}: {
+export function selectionWithSampleOf(request: {
   readonly reachedPackages: readonly string[];
   readonly changedJobFiles: readonly string[];
-  readonly tested: ReadonlyMap<string, PackageTestTarget>;
-  readonly needs?: readonly PackageRunnerNeed[];
-  readonly millisecondsOf?: (folder: string,) => number;
-},): {
-  readonly packages: readonly string[];
-  readonly note: string
-} {
+  readonly profile?: SampleProfile;
+  readonly tested?: ReadonlyMap<string, PackageTestTarget>;
+  readonly always?: readonly string[];
+  readonly runs?: string;
+  readonly candidates?: Iterable<string>;
+},): PackageSelection {
   /**
-   The packages selected before the sample, with the package holding the job's programs when it is tested.
+   The changed files of the job, and the packages the push reaches without them.
+   */
+  const {
+    changedJobFiles,
+    reachedPackages,
+  } = request;
+  if (changedJobFiles.length === 0) {
+    return {
+      all: false,
+      packages: reachedPackages,
+    };
+  }
+  /**
+   The packages the check can pick the sample from.
+   */
+  const candidates = new Set(request.candidates
+    ?? request.profile
+      ?.candidates
+    ?? request.tested
+      ?.keys(),);
+  /**
+   The sample of ways in the commit under test.
+   */
+  const sample = sampleTestRunWaysOf({
+    ...(request.tested === undefined ? {} : { tested: request.tested, }),
+    profile: {
+      ...request.profile,
+      candidates,
+    },
+  },);
+  /**
+   The packages selected before the sample.
    */
   const beforeSample = orderedFoldersOf([
     ...reachedPackages,
-    ...(tested.has(CORE_EXEC_PACKAGE_FOLDER,)
-      ? [CORE_EXEC_PACKAGE_FOLDER,]
-      : []),
+    ...(request.always ?? [CORE_EXEC_PACKAGE_FOLDER,]).filter(function isCandidate(folder: string,): boolean {
+      return candidates.has(folder,);
+    },),
   ],);
   /**
-   One tested package for each way the tests run in the commit under test.
-   */
-  const sample = sampleTestRunWaysOf({
-    tested,
-    needs,
-    millisecondsOf,
-  },);
-  /**
-   What the sample adds beyond the packages the push reaches.
+   The packages selected before the sample, for looking one up.
    */
   const alreadySelected = new Set(beforeSample,);
   /**
-   The sample packages the packages before the sample did not already hold.
+   What the sample adds beyond the packages before it.
    */
-  const sampleAdded = sample.sample
+  const added = sample.sample
     .filter(function isAdded(folder: string,): boolean {
       return !alreadySelected.has(folder,);
     },);
+  /**
+   What the changed program runs, in the words of the plan's note.
+   */
+  const runs = request.runs
+    ?? request.profile
+      ?.runs
+    ?? 'tests';
+  /**
+   What the note calls one item of the sample.
+   */
+  const counted = request.profile
+    ?.counted
+    ?? 'package';
   return {
+    all: false,
     packages: orderedFoldersOf([
       ...beforeSample,
       ...sample.sample,
     ],),
-    note: jobProgramNoteOf({
-      changedJobFiles,
-      added: sampleAdded.length,
-    },),
+    note: `a program that runs the ${runs} changed: ${namedListOf(changedJobFiles,)}; the sample adds ${String(added.length,)} ${counted}(s)`,
   };
 }
 

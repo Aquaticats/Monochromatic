@@ -157,11 +157,13 @@ async function decisionAfter({
     rust: 'nightly-1',
     other: '2',
   },),
+  jobFiles,
 }: {
   readonly paths: readonly string[];
   readonly state?: string;
   readonly lockBefore?: string;
   readonly lockAfter?: string;
+  readonly jobFiles?: readonly string[];
 },) {
   return await decideRustLintCheck({
     record: {
@@ -187,6 +189,13 @@ async function decisionAfter({
     textAt: async function textAt({ commit, }: { readonly commit: string; },): Promise<string> {
       return commit === HEAD ? lockAfter : lockBefore;
     },
+    ...(jobFiles === undefined
+      ? {}
+      : {
+        jobFilesFrom: async function jobFilesOfLint(): Promise<readonly string[]> {
+          return jobFiles;
+        },
+      }),
   },);
 }
 
@@ -501,20 +510,30 @@ await describe({
           },
         },),
         it({
-          name: 'lints every crate when a setting every crate reads or the job\'s own program changed',
+          name: 'lints every crate when a setting every crate reads changed, and the sample when the job\'s own program changed',
           fn: async () => {
             for (const path of [
               '.cargo/config.toml',
               'clippy.toml',
               'rustfmt.toml',
               '.github/actions/rust-toolchain-setup/action.yml',
-              'package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-run.ts',
               'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts',
             ]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- one case at a time names the failing path.
               const decision = await decisionAfter({ paths: [path,], },);
               expect(decision.packages,).toBe(EVERY_CRATE,);
             }
+            const jobProgram = 'package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-run.ts';
+            const sampled = await decisionAfter({
+              paths: [jobProgram,],
+              jobFiles: [jobProgram,],
+            },);
+            expect(sampled.run,).toBe(true,);
+            expect(sampled.packages,).not.toBe(EVERY_CRATE,);
+            expect(sampled.packages,).toContain(LIBRARY,);
+            expect(sampled.reason,).toContain('a program that runs the Rust lint check changed');
+            expect(sampled.reason,).toContain(jobProgram,);
+            expect(sampled.reason,).toContain('; the sample adds ',);
           },
         },),
         it({

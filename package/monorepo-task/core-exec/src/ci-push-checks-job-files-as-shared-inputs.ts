@@ -34,6 +34,8 @@ export type JobFilesReader = () => Promise<readonly string[]>;
  @param jobFiles - the files its job runs, left out when they were not read; none leaves the inputs as they are, so that a
    job that could not be read never narrows anything
 
+ @param includeJobFiles - whether the job's files select everything, true unless the check samples them
+
  @returns the inputs that select everything
 
  @example
@@ -45,19 +47,21 @@ export type JobFilesReader = () => Promise<readonly string[]>;
 export function sharedPatternsWithJobFiles({
   patterns,
   jobFiles,
+  includeJobFiles = true,
 }: {
   readonly patterns: readonly string[];
   readonly jobFiles?: readonly string[];
+  readonly includeJobFiles?: boolean;
 },): readonly string[] {
   if ((jobFiles === undefined) || (jobFiles.length === 0)) return patterns;
   return [
     ...patterns.filter(function isAnother(pattern: string,): boolean {
       return pattern !== MONOREPO_TASK_FOLDER;
     },),
-    ...jobFiles.filter(function isOfTasks(path: string,): boolean {
+    ...(includeJobFiles ? jobFiles.filter(function isOfTasks(path: string,): boolean {
       return path.startsWith(MONOREPO_TASK_FOLDER,) && (!path.endsWith('/',))
         && (path !== CHECK_CATALOGUE_DATA_PATH);
-    },),
+    },) : []),
   ];
 }
 
@@ -85,7 +89,7 @@ export async function jobFilesOfRange({
 },): Promise<{ readonly jobFiles?: readonly string[]; }> {
   if ((jobFilesFrom === undefined) || (changed.start === WHOLE_TREE_START)) return {};
   if (![...changed.paths,].some(function isOfTasks(path: string,): boolean {
-    return path.startsWith(MONOREPO_TASK_FOLDER,);
+    return path.startsWith(MONOREPO_TASK_FOLDER,) || path.startsWith('.github/',);
   },)) return {};
   return { jobFiles: await jobFilesFrom(), };
 }

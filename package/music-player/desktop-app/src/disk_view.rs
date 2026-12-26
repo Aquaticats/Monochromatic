@@ -544,6 +544,13 @@ impl Disk for RealDisk {
         if crate::trash_folders::lies_in_a_trash_folder(path, &self.opened) {
             return EntryKind::Other;
         }
+        // What: count this look and treat a refused look as unanswered.
+        // Why: a called-off eject must not read a refusal as the path being gone.
+        let Ok(_open_while_looking) =
+            crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp()
+        else {
+            return EntryKind::Unanswered;
+        };
         return match std::fs::symlink_metadata(path) {
             // What:     `Ok(metadata) => kind_of(path, metadata.file_type()),` is the success arm: it names the metadata
             //           and the arm's value is the classification of its file type. `.file_type()` reads the type out of
@@ -597,6 +604,17 @@ impl Disk for RealDisk {
         &self,
         folder: &Path,
     ) -> Entries {
+        // What: count this listing and remember the folder as unanswered when it is refused.
+        // Why: a changed folder on a leaving drive must not look empty or gone.
+        let Some(_listing_open) =
+            crate::files_on_the_drive::OpenOnTheDrive::unless_held_still(folder)
+        else {
+            return Entries {
+                found: Vec::new(),
+                unanswered: vec![folder.to_path_buf()],
+                held_something: false,
+            };
+        };
         // What:     `match std::fs::read_dir(folder) { Ok(listing) => listing, Err(error) => { ...; return read; } }`
         //           takes the listing out of a successful read; a failed one ends the method early.
         // Why:      A folder that is gone is empty; a silent or a denied one is remembered.

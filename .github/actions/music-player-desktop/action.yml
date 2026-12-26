@@ -13,6 +13,10 @@ inputs:
   alpha:
     description: Whether this run releases an alpha, which leaves out the test steps.
     required: true
+  tests_only:
+    description: Run only the target's tests, with no release build or package.
+    required: false
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -88,11 +92,27 @@ runs:
 
     # Keep debug dependencies out of the release cache and free the ephemeral runner's disk space.
     - name: Clear the Windows test target directory
-      if: ${{ fromJSON(inputs.platform).os == 'windows' && inputs.alpha != 'true' }}
+      if: ${{ fromJSON(inputs.platform).os == 'windows' && inputs.alpha != 'true' && inputs.tests_only != 'true' }}
       shell: bash
       run: rm --recursive --force -- package/music-player/desktop-app/target
     # The whole test suite on the macOS runner, before the release build, as the Windows targets have theirs. A failure
     # blocks the release. The shortcuts, the drive errors and the scheduling of background threads differ on macOS.
+    # A tests-only run caches the test-profile target under its own family and names the machine's runner label, so a
+    # cached build script's tools always belong to that machine kind, as the release cache does.
+    - name: Restore the macOS test cache
+      id: mac-tests-cache
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.tests_only == 'true' }}
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: mp-mac-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}-${{ fromJSON(inputs.platform).runner }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/music-player/search-core/Cargo.lock', 'package/music-player/truepeak-core/Cargo.lock') }}
+        restore-keys: |
+          mp-mac-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}-${{ fromJSON(inputs.platform).runner }}-${{ env.RUSTUP_TOOLCHAIN }}-
+
     - name: Install cargo-nextest (macOS)
       if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' }}
       shell: bash
@@ -115,19 +135,42 @@ runs:
       if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' && !cancelled() }}
       shell: bash
       run: test ! -e "$HOME/Library/Application Support/dev.monochromatic.musicplayer"
+    - name: Prune this package's own artifacts from the macOS test cache
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.tests_only == 'true' && inputs.save_cache == 'true' && steps.mac-tests-cache.outputs.cache-hit != 'true' }}
+      shell: bash
+      run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts prune
+    - name: Save the macOS test cache
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.tests_only == 'true' && inputs.save_cache == 'true' && steps.mac-tests-cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: ${{ steps.mac-tests-cache.outputs.cache-primary-key }}
     # Keep debug dependencies out of the release cache.
     - name: Clear the macOS test target directory
-      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' }}
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' && inputs.tests_only != 'true' }}
       shell: bash
       run: rm -rf -- package/music-player/desktop-app/target
 
     # Registry downloads and compiled dependencies. The key names the runner, target, toolchain and lock file;
     # the restore key drops the lock file hash, so a changed lock file starts from the previous dependencies
     # and cargo rebuilds only the crates whose version changed (cargo-publish.yml's exact-key cache rebuilds all).
+    # A macOS key also names the machine's runner label: a cached build script's CMakeCache names tools of the machine
+    # that built it (`/opt/homebrew/bin/ninja` on GitHub's Mac, absent on Namespace's), so an entry of one kind of
+    # machine must never reach the other (run 51941046441; doc/decision/music-player-releases.md).
     # The Windows GNU job skips this restore, the report, the trim and the save: doc/decision/music-player-releases.md.
+    - name: Name the machine in the macOS cache key
+      id: cache-machine
+      if: ${{ runner.os == 'macOS' }}
+      shell: bash
+      run: echo "suffix=-${{ fromJSON(inputs.platform).runner }}" >> "$GITHUB_OUTPUT"
+
     - name: Restore the cargo and target caches
       id: cache
-      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' }}
+      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' && inputs.tests_only != 'true' }}
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -135,12 +178,12 @@ runs:
           ~/.cargo/registry/cache
           ~/.cargo/git/db
           package/music-player/desktop-app/target
-        key: music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+        key: music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}${{ steps.cache-machine.outputs.suffix }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
         restore-keys: |
-          music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}-${{ env.RUSTUP_TOOLCHAIN }}-
+          music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).target }}${{ steps.cache-machine.outputs.suffix }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
     - name: Report the cache restore
-      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' }}
+      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' && inputs.tests_only != 'true' }}
       shell: bash
       env:
         PRIMARY_KEY: ${{ steps.cache.outputs.cache-primary-key }}
@@ -152,7 +195,7 @@ runs:
     # pipewire (the audio backend, bindgen needs libclang), fontconfig and freetype (Slint fonts).
     # Windowing (Wayland, X11, xkbcommon) and GL are loaded at run time and need no headers.
     - name: Install system libraries (Linux)
-      if: ${{ fromJSON(inputs.platform).os == 'linux' }}
+      if: ${{ fromJSON(inputs.platform).os == 'linux' && inputs.tests_only != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts system-libraries
 
@@ -162,6 +205,7 @@ runs:
     # Windows linkers: .cargo/config.toml sets no linker for the MSVC targets, so rustc runs Visual Studio's link.exe;
     # the GNU target is linked by gcc with GNU ld (-fuse-ld=bfd): doc/decision/music-player-windows-linkers.md.
     - name: Build the desktop binary
+      if: ${{ inputs.tests_only != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts build-binary
 
@@ -169,25 +213,25 @@ runs:
     # .cargo/config.toml once pinned left the dynamic C runtime in the x64 exe), GNU ld through gcc for the GNU one.
     # The first quoted word of the printed command that is not part of an environment assignment is the program.
     - name: Check the linker rustc ran (Windows)
-      if: ${{ fromJSON(inputs.platform).os == 'windows' }}
+      if: ${{ fromJSON(inputs.platform).os == 'windows' && inputs.tests_only != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts check-linker
     - name: Smoke test the binary (--version)
-      if: ${{ inputs.alpha != 'true' }}
+      if: ${{ inputs.alpha != 'true' && inputs.tests_only != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts smoke-test
     - name: Package (Linux tarball)
-      if: ${{ fromJSON(inputs.platform).os == 'linux' }}
+      if: ${{ fromJSON(inputs.platform).os == 'linux' && inputs.tests_only != 'true' }}
       id: pkg-linux
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts package-linux
     - name: Package (Windows executable and setup)
-      if: ${{ fromJSON(inputs.platform).os == 'windows' }}
+      if: ${{ fromJSON(inputs.platform).os == 'windows' && inputs.tests_only != 'true' }}
       id: pkg-windows
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts package-windows
     - name: Package (macOS disk image)
-      if: ${{ fromJSON(inputs.platform).os == 'macos' }}
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.tests_only != 'true' }}
       id: pkg-macos
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts package-macos
@@ -196,11 +240,11 @@ runs:
     # dependency's, the final binary and the incremental directory are rebuilt every run anyway, so saving
     # them would only grow the entry. Everything is already copied into dist/ above.
     - name: Trim the target directory before caching
-      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' && inputs.save_cache == 'true' && steps.cache.outputs.cache-hit != 'true' }}
+      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' && inputs.tests_only != 'true' && inputs.save_cache == 'true' && steps.cache.outputs.cache-hit != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts trim-target
     - name: Save the cargo and target caches
-      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' && inputs.save_cache == 'true' && steps.cache.outputs.cache-hit != 'true' }}
+      if: ${{ fromJSON(inputs.platform).target != 'x86_64-pc-windows-gnu' && inputs.tests_only != 'true' && inputs.save_cache == 'true' && steps.cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -212,13 +256,14 @@ runs:
 
     # Keep the GNU tool downloads separate from the release build.
     - name: Save the MSYS2 package cache
-      if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' && inputs.save_cache == 'true' && steps.msys2-cache.outputs.cache-hit != 'true' }}
+      if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' && inputs.tests_only != 'true' && inputs.save_cache == 'true' && steps.msys2-cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: C:\msys64\var\cache\pacman\pkg
         key: ${{ steps.msys2-cache.outputs.cache-primary-key }}
 
     - name: Upload asset as workflow artifact
+      if: ${{ inputs.tests_only != 'true' }}
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
         overwrite: true
@@ -229,6 +274,6 @@ runs:
 
     # A second compiler on this runner must start with its own target directory.
     - name: Release the build directory after archiving the binary
-      if: ${{ runner.os != 'macOS' }}
+      if: ${{ runner.os != 'macOS' && inputs.tests_only != 'true' }}
       shell: bash
       run: rm --recursive --force -- package/music-player/desktop-app/target

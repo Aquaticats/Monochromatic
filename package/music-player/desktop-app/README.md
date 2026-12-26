@@ -1829,7 +1829,11 @@ the tests resolve what they expect.
 
 ### Continuous integration
 
-On `macos-15` the `music-player-desktop` action runs the whole test suite before the release build,
+On the release's Mac,
+a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`,
+macOS 15 Sequoia;
+[D186](../design/decisions.md)),
+the `music-player-desktop` action runs the whole test suite before the release build,
 and a failure blocks the release.
 
 The `music-player-windows-tests` action in `.github/workflows/music-player-release.yml` builds,
@@ -1845,6 +1849,36 @@ and reads the startup failure message box back through Win32 calls
 (`doc/decision/music-player-windows-gui-subsystem.md`).
 Each job caches the cargo registry,
 the git database and the target directory.
+
+`.github/workflows/music-player-tests-on-windows-and-mac.yml` runs only these Windows x64 (MSVC) tests and the macOS
+suite for a branch on Namespace machines,
+with no release build or package.
+It has a job for each system,
+callable by another workflow (`workflow_call`) or started by hand:
+
+```bash
+gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
+```
+
+Both jobs call the same `music-player-desktop` action with `tests_only`,
+so the Windows tests still go through `music-player-windows-tests` and the macOS tests keep their one set of steps.
+A new run for the same branch cancels the older one.
+The Windows job uses `nscloud-windows-2022-amd64-8x16`:
+it took 7.87 job minutes where the machine with 16 processors took 7.23 for twice the units,
+in one measurement each
+(**Written by Claude**,
+workflow comment and `doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md`),
+and the macOS job uses the release's Namespace Mac.
+Each cache key names the machine kind,
+as the release's Mac cache does,
+so an entry built on one kind of machine never reaches another.
+A second run with the cache hit saved about 29 s of the Windows tests step and 32 s of the macOS tests step.
+Branch runs restore and save none;
+main saves,
+as `doc/decision/ci-caching.md` requires.
+The workflow reads `contents` only and uses no secret.
+Which push-check paths would start it is proposed in
+[the planning record](../../../doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md).
 
 ## Taskbar progress
 
@@ -3256,7 +3290,9 @@ the player closes its files there,
 ends the FFmpeg that decodes a track there,
 reads no further folder of that drive,
 and answers once nothing is open;
-a folder being read counts as open.
+a folder being read counts as open,
+and so does a look at a file's metadata,
+which is waited for and refused while the drive is leaving.
 A called-off eject goes on where it stood.
 
 Once the drive or folder is gone:

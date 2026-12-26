@@ -1,0 +1,141 @@
+# The desktop tests on Windows and macOS for a branch
+
+Built:
+
+- `.github/workflows/music-player-tests-on-windows-and-mac.yml`,
+  callable by another workflow
+  (`workflow_call`) or started by hand for any branch (`workflow_dispatch`).
+- Two jobs side by side:
+  Windows x64 MSVC on Namespace and macOS arm64 on Namespace.
+- Both call `.github/actions/music-player-desktop` with the new `tests_only` input.
+- Three new tests on main had failed the Windows job of release 0.2.0 first,
+  in run 51948335447.
+
+## Measurements on 2026-12-26
+
+Unit rates come from `doc/planning/music-player-release-builds-on-namespace-measured-2026-12-26.md`
+and `package/music-player/design/decisions.md` (Windows 32 units a minute for 16x32 and 16 for 8x16;
+macOS 60 units a minute).
+Job minutes run from the job's start to its finish,
+checkout included.
+**Written by Claude**.
+
+- Windows 16x32,
+  cold cache,
+  run 51953435451:
+  job 7.23 minutes (434 s),
+  232 units;
+  the desktop action 6.01 minutes (360.7 s),
+  of which build tests 63.5 s,
+  build binary 15.5 s and tests 161.9 s.
+- Windows 8x16,
+  cold cache,
+  run 51954487630:
+  job 7.87 minutes (472 s),
+  126 units;
+  the desktop action 6.60 minutes (396.2 s),
+  of which build tests 81.6 s,
+  build binary 19.1 s and tests 174.4 s.
+  8x16 was 0.63 minutes slower for half the units,
+  so the workflow uses 8x16
+  (**Written by Claude**).
+- macOS 6x14,
+  cold cache,
+  run 51953435451:
+  job 3.60 minutes (216 s),
+  216 units;
+  the desktop action 161.5 s in its macOS tests step.
+- macOS 6x14,
+  warm cache,
+  run 51954487630:
+  job 3.03 minutes (182 s);
+  macOS tests step 128.1 s,
+  saving 33.3 s.
+- Windows 16x32,
+  warm cache,
+  run 51955560253 (red run):
+  action 327.9 s against 360.7 s cold,
+  saving 32.7 s;
+  build tests 34.7 s against 63.5 s.
+- Windows 16x32,
+  warm cache,
+  run 51956509192 (green):
+  job 6.82 minutes (409 s),
+  action 331.9 s,
+  saving 28.7 s against run 51953435451;
+  build tests 39.9 s,
+  build binary 16.7 s and tests 156.4 s.
+- macOS 6x14,
+  warm cache,
+  run 51956509192 (green):
+  job 3.05 minutes (183 s),
+  macOS tests step 129.8 s,
+  saving 31.7 s against run 51953435451.
+- Cache restore:
+  3.6 s for 534 MB on Windows and 3.2 s for 401 MB on macOS.
+- Red once on purpose:
+  run 51955560253 failed on each system with its planted failing test
+  (`planted_failing_test_on_windows`,
+  `planted_failing_test_on_macos`),
+  then run 51956509192 passed with them taken out.
+
+## Caches and the migration of keys
+
+- Windows tests (`mp-win-v1`) and macOS tests (`mp-mac-v1`) both name the machine's runner label in key and restore
+  prefix,
+  as the release Mac cache does;
+  an entry of one kind of machine never reaches another.
+- `mp-mac-v1` is in the `FAMILIES` list of `package/monorepo-task/core-exec/src/cache-prune-rules.ts`.
+- Branch runs restore and save none;
+  only `main` saves (`doc/decision/ci-caching.md`).
+
+## Proposal: which push-check paths would start it
+
+Not built.
+The push checks belong to another session.
+**Written by Claude.**
+
+A check in `.github/workflows/push-checks.yml` would call this workflow as a job of its own with
+`uses: ./.github/workflows/music-player-tests-on-windows-and-mac.yml`.
+Its path list would start it when a push changes anything the desktop tests read:
+
+- `package/music-player/desktop-app/` and the shared player libraries in
+  `package/monorepo-task/core-exec/src/music-player-release-platform-inputs.ts` (`PLAYER_LIBRARIES`):
+  - `package/file-read-ahead/core-rust/`
+  - `package/music-player/paired-text/`
+  - `package/music-player/search-core/`
+  - `package/music-player/sound-output-recovery/`
+  - `package/music-player/truepeak-core/`
+  - `package/sound-engine/core-rust/`
+- The other paths of `DESKTOP_INPUTS` in the same file:
+  - `package/debounced-folder-watch/core-rust/`
+  - `package/drive-answer/core-rust/`
+  - `package/desktop-notification/core-rust/`
+  - `package/drive-unmount-notice/core-rust/`
+  - `package/fs-id/core-rust/`
+  - `package/media-controls/core-rust/`
+  - `package/mounted-volumes/core-rust/`
+  - `package/common-folder/core-rust/`
+  - `package/disk-stored-names/core-rust/`
+  - `package/opened-files/core-rust/`
+  - `package/trash-and-put-back/core-rust/`
+- The workflow and the composite actions and step programs it runs:
+  - `.github/workflows/music-player-tests-on-windows-and-mac.yml`
+  - `.github/actions/music-player-desktop/`
+  - `.github/actions/music-player-windows-tests/`
+  - `.github/actions/pants-setup/`
+  - `package/monorepo-task/core-exec/src/music-player-desktop-action*.ts`
+  - `package/monorepo-task/core-exec/src/music-player-windows-tests-action*.ts`
+  - `package/monorepo-task/core-exec/src/music-player-nextest-download.ts`
+  - `package/monorepo-task/core-exec/src/music-player-release-action-support.ts`
+  - `package/monorepo-task/core-exec/src/windows-nextest-install.ts`
+  - `package/monorepo-task/core-exec/src/pants-setup.ts`
+  - `package/monorepo-task/core-exec/src/github-actions-step-support*.ts`
+  - `package/monorepo-task/core-exec/src/load-download-retry.ts`
+- The toolchain and Cargo inputs:
+  - `chromapm.lock.json`
+  - `.cargo/config.toml`
+
+The same list is what `music-player-release-plan.ts` widens a branch dry run with when a shared input changes.
+A change to this file itself would not start the tests;
+the workflow change belongs to a push to `main`.
