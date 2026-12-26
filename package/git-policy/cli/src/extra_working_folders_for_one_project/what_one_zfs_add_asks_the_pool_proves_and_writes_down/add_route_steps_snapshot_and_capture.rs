@@ -30,6 +30,7 @@ use super::add_route_steps_facts_and_refusal::Steps;
 use super::add_route_steps_facts_and_refusal::say_falling_back_to_the_older_way;
 use super::add_route_steps_facts_and_refusal::write_the_record;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentityReading;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::Capture;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::CaptureInput;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::capture_the_source;
@@ -120,8 +121,11 @@ pub(super) fn snapshot_and_inventory(
         .hold("before-snapshot")
         .map_err(StepRefusal::refused)?;
     let recorded: Option<ObjectIdentity> = match record.origin_snapshot_guid {
-        Some(guid) => match steps.device.identity_of(record.origin_snapshot.as_str()) {
-            Ok(live) => {
+        Some(guid) => match steps
+            .device
+            .identity_reading(record.origin_snapshot.as_str())
+        {
+            ObjectIdentityReading::Present(live) => {
                 if live.guid != guid || Some(live.createtxg) != record.origin_snapshot_createtxg {
                     return Err(StepRefusal::refused(format!(
                         "the snapshot {} answers GUID {} at transaction group {}, and the record names {} at {}; Ways forward: inspect the snapshot, then run the add again or remove the records by hand",
@@ -138,17 +142,20 @@ pub(super) fn snapshot_and_inventory(
                 Some(live)
             }
             // Below phase `mounted`, the pool's ENOENT means the snapshot is not made yet.
-            Err(reason)
-                if record.phase.order() < Phase::Mounted.order()
-                    && super::add_route_steps_facts_and_refusal::the_pool_says_the_object_is_not_there(reason.as_str()) =>
-            {
+            ObjectIdentityReading::Absent(_) if record.phase.order() < Phase::Mounted.order() => {
+                // What: the origin inventory of a snapshot the pool no longer holds goes before a new snapshot is taken.
+                // Why:  a new snapshot must never stand beside the old snapshot's inventory,
+                //  because the removal proof compares that inventory with the record's new snapshot GUID.
+                clear_the_origin_inventory(steps)?;
                 record.origin_snapshot_guid = None;
                 record.origin_snapshot_createtxg = None;
                 record.origin_dataset = None;
                 record.origin_dataset_guid = None;
                 None
             }
-            Err(reason) => return Err(StepRefusal::refused(reason)),
+            ObjectIdentityReading::Absent(reason) | ObjectIdentityReading::Refused(reason) => {
+                return Err(StepRefusal::refused(reason));
+            }
         },
         None => None,
     };
@@ -184,7 +191,26 @@ pub(super) fn snapshot_and_inventory(
         steps.route.slot.as_str(),
         InventoryKind::Origin,
     ) {
-        Ok(_recorded) => {}
+        Ok(published) => {
+            // What: an inventory whose bound is another snapshot is replaced for this add's current snapshot.
+            // Why:  records left by an earlier release can hold the old snapshot's inventory,
+            //  and a removal later refuses while the inventory names another GUID.
+            let names_another_snapshot: bool = published.bounds_guid != origin.guid
+                || published.bounds_createtxg != origin.createtxg;
+            if names_another_snapshot {
+                clear_the_origin_inventory(steps)?;
+                if let Err(error) = publish_inventory(
+                    steps.home,
+                    steps.route.slot.as_str(),
+                    InventoryKind::Origin,
+                    &inventory,
+                ) {
+                    return Err(StepRefusal::refused(format!(
+                        "the origin inventory cannot be published ({error}); the snapshot stands and its name is recorded, and running the add again resumes it"
+                    )));
+                }
+            }
+        }
         Err(RecordRefusalAtTheFile::Missing) => {
             if let Err(error) = publish_inventory(
                 steps.home,
@@ -300,6 +326,26 @@ pub(super) fn write_the_capture(
     }
     steps.stops.hold("capture").map_err(StepRefusal::refused)?;
     return Ok(false);
+}
+
+/// What:
+///  Remove the origin inventory an earlier snapshot left for this slot,
+///  when one stands.
+/// Why:
+///  A new snapshot must never stand beside the old snapshot's inventory,
+///  so the stale file goes before the pool writes the new snapshot.
+fn clear_the_origin_inventory(steps: &Steps<'_>) -> Result<(), StepRefusal> {
+    let path: PathBuf = steps
+        .home_path
+        .join(origin_inventory_name(steps.route.slot.as_str()));
+    return match std::fs::remove_file(path.as_path()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(StepRefusal::refused(format!(
+            "the old origin inventory {} cannot be removed ({error}), so a new snapshot was not taken",
+            path.display()
+        ))),
+    };
 }
 
 /// The object name length's format word.

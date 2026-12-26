@@ -1126,6 +1126,284 @@ fn a_worktree_removed_after_the_add_destroys_its_origin_snapshot_with_no_mount_h
     _restore.forget();
 }
 
+/// What:
+///  A kill at the snapshot followed by one `git status`,
+///  the service's try by its event,
+///  the same add again and a removal ends with nothing left.
+/// Why:
+///  The rollback destroyed the origin snapshot and then refused on the standing registration,
+///  and the same add kept the old inventory beside its new snapshot,
+///  so the worktree could never be removed.
+#[test]
+fn a_kill_at_the_snapshot_settled_by_the_service_then_added_and_removed_ends_clean() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    let name: &str = "kill-at-snapshot-service";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("snapshot"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at the snapshot: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let killed_record: BindingRecord = fixture.binding(name).expect("the killed add's binding");
+    assert_eq!(
+        killed_record.phase,
+        Phase::Snapshotted,
+        "the kill left the record at snapshotted"
+    );
+    assert!(
+        fixture.snapshot_stands(killed_record.origin_snapshot.as_str()),
+        "the kill left the origin snapshot standing"
+    );
+    assert!(
+        fixture
+            .home()
+            .join(format!("{name}.origin-inventory"))
+            .is_file(),
+        "the kill left the old origin inventory standing"
+    );
+    fixture.select_recovery_program();
+    let status: Output = fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status"]);
+    assert!(
+        status.status.success(),
+        "one git status in the main checkout succeeds: {}",
+        String::from_utf8_lossy(status.stderr.as_slice())
+    );
+    fixture.serve_the_real_handler_until("the service's try", &|| {
+        let attempt: String = fixture.the_try_of(name);
+        return attempt.contains("state=done") || attempt.contains("state=stays");
+    });
+    assert!(
+        fixture.the_try_of(name).contains("state=done"),
+        "the service's try finished: {}",
+        fixture.the_try_of(name)
+    );
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after the service's try ends in a worktree: {said}"
+    );
+    let finished: BindingRecord = assert_good_worktree(&fixture, name);
+    remove_and_assert_nothing_left(&fixture, name, finished.origin_snapshot.as_str());
+    assert!(
+        fixture.binding(name).is_none(),
+        "the removal closed the add's binding"
+    );
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// What:
+///  The state release alpha.147's rollback left:
+///  the record and old origin inventory stand while the origin snapshot is gone,
+///  then the same add again and the removal end with nothing left.
+/// Why:
+///  A record alpha.147 left must not keep the old inventory beside the new snapshot,
+///  because the removal proof compares that inventory with the record's new GUID.
+#[test]
+fn a_record_as_alpha_147_left_it_is_added_again_and_removed_clean() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "record-as-alpha-147";
+    let _old_root_half = root_half_without_the_request(&fixture);
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("snapshot"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at the snapshot: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let old_record: BindingRecord = fixture.binding(name).expect("the killed add's binding");
+    assert_eq!(old_record.phase, Phase::Snapshotted);
+    // What: alpha.147's rollback destroyed the origin snapshot and then refused on the registration.
+    // Why:  the record and the old origin inventory stay while the snapshot is gone, as release alpha.147 left them.
+    fixture.zfs_ok(&["destroy", old_record.origin_snapshot.as_str()]);
+    assert!(!fixture.snapshot_stands(old_record.origin_snapshot.as_str()));
+    assert!(
+        fixture
+            .home()
+            .join(format!("{name}.origin-inventory"))
+            .is_file(),
+        "the old origin inventory stands before the same add"
+    );
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after alpha.147's state ends in a worktree: {said}"
+    );
+    let finished: BindingRecord = assert_good_worktree(&fixture, name);
+    assert_ne!(
+        finished.origin_snapshot_guid, old_record.origin_snapshot_guid,
+        "the same add took a new origin snapshot"
+    );
+    remove_and_assert_nothing_left(&fixture, name, finished.origin_snapshot.as_str());
+    assert!(
+        fixture.binding(name).is_none(),
+        "the removal closed the add's binding"
+    );
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// What:
+///  Stop one retry settle between its write of `snapshotted` without clone fields
+///  and its write of `registered`.
+/// Why:
+///  Both the add-again and the removal controls start from this exact state,
+///  whose record the parser reads and whose next write used to refuse.
+fn leave_a_retry_settle_stopped_between_its_writes(
+    fixture: &Fixture,
+    name: &str,
+) -> BindingRecord {
+    let release: PathBuf = PathBuf::from(format!("/root/zfs-add-retry-stop-{name}-release"));
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let mut first: Command = fixture.add_command(name, None);
+    first
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let mut child: Child = spawn_owned(&mut first).expect("the held add starts");
+    let _held: String =
+        wait_for_the_capture_hold_serving_the_handler(fixture, &child, release.as_path());
+    let _killed: std::io::Result<()> = child.kill();
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the control killed the held add before its snapshot: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    fixture.save_and_commit_the_proof_retry_file(
+        format!("written for {name}\n").as_bytes(),
+        format!("write for {name}").as_str(),
+    );
+    let mut second: Command = fixture.add_command(name, Some("retry-clone-forgotten"));
+    let resumed_child: Child = spawn_owned(&mut second).expect("the resumed add starts");
+    fixture.serve_the_real_handler_until_end(&resumed_child);
+    let stopped: Output = output_of_the_started_child(resumed_child);
+    assert_eq!(
+        stopped.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch stopped the add between the retry writes: {}",
+        String::from_utf8_lossy(stopped.stderr.as_slice())
+    );
+    let record: BindingRecord = fixture.binding(name).expect("the stopped add's binding");
+    assert_eq!(
+        record.phase,
+        Phase::Snapshotted,
+        "the stop left the record at snapshotted"
+    );
+    assert!(
+        record.clone_guid.is_none(),
+        "the stop left no clone fields in the record"
+    );
+    assert!(
+        record.origin_snapshot_guid.is_some(),
+        "the stop left the origin snapshot named"
+    );
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the retry settle destroyed the clone before its write of snapshotted"
+    );
+    assert!(
+        fixture.snapshot_stands(record.origin_snapshot.as_str()),
+        "the origin snapshot stands before its destroy"
+    );
+    let marker: String = std::fs::read_to_string(fixture.home().join(format!("{name}.settle")))
+        .expect("the retry settle marker stands");
+    assert!(
+        marker.contains("next=retry"),
+        "the settle marker names the retry: {marker}"
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    return record;
+}
+
+/// What:
+///  A retry settle stopped between its writes is finished by the same add,
+///  which ends with a whole worktree.
+/// Why:
+///  The next add used to write `settling` without a clone GUID and be refused every time.
+#[test]
+fn a_retry_settle_stopped_between_its_writes_is_finished_by_the_next_add() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "retry-stop-next-add";
+    let _old_root_half = root_half_without_the_request(&fixture);
+    let _restore = fixture.shared_restore(Some(name));
+    let _stopped: BindingRecord = leave_a_retry_settle_stopped_between_its_writes(&fixture, name);
+    let resumed: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
+    assert!(
+        resumed.status.success(),
+        "the same add after the stopped retry settle finishes: {said}"
+    );
+    let finished: BindingRecord = assert_good_worktree(&fixture, name);
+    assert_eq!(finished.phase, Phase::Filled);
+    remove_and_assert_nothing_left(&fixture, name, finished.origin_snapshot.as_str());
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    _restore.forget();
+}
+
+/// What:
+///  A retry settle stopped between its writes is cleared by `git worktree remove`,
+///  leaving no snapshot,
+///  clone,
+///  mount,
+///  record or registration behind.
+/// Why:
+///  The refusal beside the stopped settle names this removal,
+///  and it used to go to plain Git,
+///  which refuses the add's locked registration with one force.
+#[test]
+fn a_retry_settle_stopped_between_its_writes_is_removed_by_git_worktree_remove() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "retry-stop-remove";
+    let _old_root_half = root_half_without_the_request(&fixture);
+    let _restore = fixture.shared_restore(Some(name));
+    let stopped: BindingRecord = leave_a_retry_settle_stopped_between_its_writes(&fixture, name);
+    remove_and_assert_nothing_left(&fixture, name, stopped.origin_snapshot.as_str());
+    assert!(
+        fixture.binding(name).is_none(),
+        "the removal closed the add's binding"
+    );
+    assert!(
+        !fixture.common().join("worktrees").join(name).exists(),
+        "the removal cleared the add's registration"
+    );
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    _restore.forget();
+}
+
 /// Run one real Git command in a slot and answer its standard output.
 fn git_in_slot(
     fixture: &Fixture,

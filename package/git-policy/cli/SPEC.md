@@ -6628,6 +6628,8 @@ and every step reads the state a kill at the step before it leaves:
   The snapshot's GUID and creation transaction group are read back,
   the origin inventory of snapsets and bookmarks at or below that group is published,
   and the phase becomes `snapshotted`.
+  An origin inventory of another snapshot GUID or creation transaction group is cleared before a new snapshot stands,
+  and a record below `mounted` whose snapshot is absent clears the snapshot fields and origin inventory it kept.
 - The origin snapshot is cloned as `<container>/<slot>` with no property at all:
   a clone inherits its parent's `mountpoint`,
   which is the clone container and not the origin,
@@ -7181,6 +7183,8 @@ unmounting a clone at the slot through the handler only when its proof accepts t
 destroying the clone and its origin snapshot by the identities the record names,
 clearing the managed lock,
 the registration and the empty underlay,
+only when a standing registration's live inode and birth match the record's registration identity;
+a different registration refuses the rollback before any destroy and changes nothing,
 and removing the add's records and claim.
 A changed clone,
 a damaged or different proof record,
@@ -7207,6 +7211,17 @@ the add syncs the pool and writes what the clone counts as written since the ori
 with the add's nonce and the clone's GUID and creation transaction group.
 The value need not be zero
 ([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+A record at `snapshotted` with no clone GUID that stands after a tried add's cleanup
+is a retry settle that starts again:
+it clears the clone fields,
+destroys the origin snapshot,
+returns the record to `registered`
+and removes the add's records.
+Whether the pool holds a named object is decided by the error number (`ENOENT`),
+never by words of an error message.
+A typed removal whose settle rolls the add back prints that the add was removed and ends successfully without starting Git;
+when the rollback fails,
+its line is printed and the removal goes on to Git as before.
 A retry settle,
 a fallback,
 the rollback of a killed add and the settle of a clone whose worktree is gone throw the clone away
