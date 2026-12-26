@@ -276,14 +276,16 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
 }
 
 /// What:
-///  A command meeting a saved merge of a dead owner while another merge record's owner still runs
-///  leaves every record alone and goes on,
-///  and the next command after that owner's record goes finishes the saved merge.
+///  A record whose owner still runs and which nobody works on any more does not keep another saved merge from landing:
+///  a command settles the dead owner's saved merge,
+///  lands it,
+///  and leaves the living owner's record where it is.
 /// Why:
-///  The service's fast-forward writes a record whose owner lives and then moves the branch without the install mark;
-///  recovery that settles a dead saved merge beside it reads its writes as another merge's partial work and fails the person's command.
+///  One leftover record must block nothing else;
+///  the service's fast-forward takes the install mark while it writes and moves,
+///  so a living record that is nobody's write now holds no record back.
 #[test]
-fn a_command_leaves_saved_merges_alone_while_another_merge_owner_runs() {
+fn a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landing() {
     use git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
         MergeIntent,
         write_merge_intent,
@@ -399,36 +401,22 @@ fn a_command_leaves_saved_merges_alone_while_another_merge_owner_runs() {
     assert_eq!(
         output.status.code(),
         Some(0),
-        "the command goes on beside the live merge: {said}\n{}",
+        "the command goes on and settles the dead owner's saved merge: {said}\n{}",
         evidence(&fixture, repo.as_path())
     );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
-        old,
-        "no saved merge is landed while another merge owner runs: {said}"
+        merged,
+        "the saved merge lands beside the leftover living record: {said}"
     );
     assert!(
-        saved_record.exists(),
-        "the saved merge record stays: {said}"
+        !saved_record.exists(),
+        "the settled merge's record goes: {said}"
     );
-    assert!(live_record.exists(), "the live merge record stays: {said}");
-    std::fs::remove_file(live_record.as_path()).expect("the live record goes");
-    let after: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
-        b"",
+    assert!(
+        live_record.exists(),
+        "the leftover living owner's record stays: {said}"
     );
-    let after_said: String = String::from_utf8_lossy(&after.stderr).into_owned();
-    assert_eq!(
-        after.code,
-        Some(0),
-        "the next command settles the saved merge: {after_said}"
-    );
-    assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
-        merged,
-        "the saved merge lands once the live owner's record is gone: {after_said}"
-    );
-    assert!(!saved_record.exists(), "the saved merge record goes");
     remove_settled(&fixture);
 }
 

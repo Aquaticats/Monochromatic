@@ -115,6 +115,74 @@ impl crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_
     }
 }
 
+/// A short wait ceiling a control of the install-mark wait uses.
+const INSTALL_MARK_WAIT_TEST_CEILING: Duration = Duration::from_millis(250);
+/// The least time a timed wait at that ceiling must last to have really waited.
+const INSTALL_MARK_WAIT_TEST_MINIMUM: Duration = Duration::from_millis(125);
+/// How long a control holds the install mark before releasing it for a waiting fast-forward.
+const INSTALL_MARK_RELEASE_DELAY: Duration = Duration::from_millis(120);
+
+/// A fast-forward's move that first runs the command settling a dead saved merge while the fast-forward
+/// stands between its record and its move,
+/// then moves the branch as the shipped step does.
+struct CheckingWhileMarked {
+    /// The worktree whose Git directory holds the records and mark.
+    local: PathBuf,
+    /// The Git directory of that worktree.
+    git_dir: PathBuf,
+    /// The dead owner's saved merge record.
+    saved_record: PathBuf,
+    /// What the settling command answered:
+    /// recovery succeeded,
+    /// it settled nothing,
+    /// and the saved record stayed.
+    seen: std::sync::Arc<std::sync::Mutex<Option<(bool, bool, bool)>>>,
+}
+
+impl crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::BranchMove for CheckingWhileMarked {
+    fn move_branch<'a>(
+        &'a self,
+        git_ref: &'a PushGit,
+        branch_ref: &'a str,
+        local: &'a str,
+        merge_oid: &'a str,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<Output = Result<Result<(), String>, SingleFlightError>>
+                + Send
+                + 'a,
+        >,
+    > {
+        return Box::pin(async move {
+            let place = crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace {
+                git: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
+                    real_git: git_ref.real_git.clone(),
+                    overlay: git_ref.environment.clone(),
+                    global_prefix: Vec::new(),
+                    common_dir: Some(self.git_dir.clone()),
+                    step_record: crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
+                },
+                cwd: self.local.clone(),
+                common_dir: self.git_dir.clone(),
+                git_dir: self.git_dir.clone(),
+            };
+            let mut out: Vec<u8> = Vec::new();
+            let recovered = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges_awaiting(&place, self.git_dir.as_path(), &mut out).await;
+            let observed: (bool, bool, bool) = (
+                recovered.is_ok(),
+                recovered.map(|outcomes| outcomes.is_empty()).unwrap_or(false),
+                self.saved_record.exists(),
+            );
+            if let Ok(mut slot) = self.seen.lock() {
+                *slot = Some(observed);
+            }
+            return crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE
+                .move_branch(git_ref, branch_ref, local, merge_oid)
+                .await;
+        });
+    }
+}
+
 /// A bare remote,
 /// the repository under test,
 /// and a second clone that stands for another worktree's work.
@@ -3958,6 +4026,276 @@ fn a_commit_that_lands_after_the_reading_is_not_published_by_the_reconcile() {
         text_of(&s.local, &["rev-parse", "refs/heads/main"]),
         racing,
         "the branch that moved is left where it is"
+    );
+    remove(&s.root);
+}
+
+/// What:
+///  A fast-forward that meets a live install mark waits,
+///  bounded,
+///  off the runtime's workers,
+///  leaves the branch and worktree as they were when the bound passes,
+///  and answers with a reason naming the process and path that held it.
+/// Why:
+///  A merge installing in the worktree owns the checkout until its mark goes;
+///  the wait really waits and really ends,
+///  and its refusal names what held it as the other refusals do.
+#[test]
+fn a_fast_forward_waits_bounded_for_a_live_install_mark_and_names_its_holder() {
+    use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
+        TakeOutcome,
+        install_guard_path,
+        take_install_guard,
+    };
+    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    let s = scenario("ar-ff-install-mark-bound");
+    advance_remote(&s, "a.txt", "remote\n");
+    let target = fetched_remote_tip(&s);
+    let tip = text_of(&s.local, &["rev-parse", "refs/heads/main"]);
+    let git_dir = s.local.join(".git");
+    let owner = current_transaction_owner(
+        "11111111-0000-4000-8000-0000000000a1",
+        "2026-12-26T00:00:00.000Z",
+    )
+    .expect("a live owner");
+    let guard = match take_install_guard(git_dir.as_path(), &owner).expect("a take") {
+        TakeOutcome::Took(held) => held,
+        TakeOutcome::HeldBy(pid) => panic!("nothing held the mark, and {pid} was named"),
+    };
+    let began = std::time::Instant::now();
+    let moved: Result<bool, String> = await_it(
+        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving_waiting_at_most(
+            &push_git(&s.local),
+            "refs/heads/main",
+            &tip,
+            &target,
+            &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
+            Some(INSTALL_MARK_WAIT_TEST_CEILING),
+        ),
+    )
+    .expect("git");
+    let waited = began.elapsed();
+    assert!(
+        waited >= INSTALL_MARK_WAIT_TEST_MINIMUM,
+        "the fast-forward waited {waited:?} for the mark, not the ceiling it was given: {moved:?}"
+    );
+    let Err(reason) = moved else {
+        panic!("the mark stayed, so the fast-forward had to refuse, and it answered {moved:?}")
+    };
+    assert!(reason.contains("install mark"), "{reason}");
+    assert!(
+        reason.contains(&format!("process {}", std::process::id())),
+        "the reason names the process that held the mark: {reason}"
+    );
+    assert!(
+        reason.contains(
+            install_guard_path(git_dir.as_path())
+                .to_string_lossy()
+                .as_ref()
+        ),
+        "the reason names the mark's path: {reason}"
+    );
+    assert_eq!(text_of(&s.local, &["rev-parse", "refs/heads/main"]), tip);
+    assert_eq!(text_of(&s.local, &["status", "--porcelain=v1"]), "");
+    assert!(install_guard_path(git_dir.as_path()).exists());
+    drop(guard);
+    let moved: Result<bool, String> = await_it(
+        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+            &push_git(&s.local),
+            "refs/heads/main",
+            &tip,
+            &target,
+        ),
+    )
+    .expect("git");
+    assert_eq!(moved, Ok(false));
+    assert_eq!(text_of(&s.local, &["rev-parse", "refs/heads/main"]), target);
+    remove(&s.root);
+}
+
+/// What:
+///  A fast-forward that meets a live install mark waits for it off the runtime's workers,
+///  and after the mark goes it reads the branch and status anew and moves the branch.
+/// Why:
+///  A merge installing in the worktree can move the branch and checkout while the fast-forward waits;
+///  the fast-forward must not move anything before the mark goes,
+///  and must still move after it does.
+#[test]
+fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
+    use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
+        TakeOutcome,
+        take_install_guard,
+    };
+    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    let s = scenario("ar-ff-install-mark-waits");
+    advance_remote(&s, "a.txt", "remote\n");
+    let target = fetched_remote_tip(&s);
+    let tip = text_of(&s.local, &["rev-parse", "refs/heads/main"]);
+    let git_dir = s.local.join(".git");
+    let owner = current_transaction_owner(
+        "22222222-0000-4000-8000-0000000000a2",
+        "2026-12-26T00:00:00.000Z",
+    )
+    .expect("a live owner");
+    let guard = match take_install_guard(git_dir.as_path(), &owner).expect("a take") {
+        TakeOutcome::Took(held) => held,
+        TakeOutcome::HeldBy(pid) => panic!("nothing held the mark, and {pid} was named"),
+    };
+    let local_for_check = s.local.clone();
+    let tip_for_check = tip.clone();
+    let moved: Result<bool, String> = await_it(async move {
+        let dropper = tokio::spawn(async move {
+            tokio::time::sleep(INSTALL_MARK_RELEASE_DELAY).await;
+            let branch_before_release = text_of(&local_for_check, &["rev-parse", "refs/heads/main"]);
+            drop(guard);
+            return branch_before_release == tip_for_check;
+        });
+        let moved = crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+            &push_git(&s.local),
+            "refs/heads/main",
+            &tip,
+            &target,
+        )
+        .await
+        .expect("git");
+        let untouched = dropper.await.expect("the releaser ends");
+        assert!(
+            untouched,
+            "the fast-forward moved the branch while the install mark was held"
+        );
+        return moved;
+    })
+    .expect("git");
+    assert_eq!(moved, Ok(false));
+    assert_eq!(text_of(&s.local, &["rev-parse", "refs/heads/main"]), target);
+    assert_eq!(text_of(&s.local, &["status", "--porcelain=v1"]), "");
+    remove(&s.root);
+}
+
+/// What:
+///  A command that settles a dead owner's saved merge while the service's fast-forward stands between its record and its
+///  move goes on with exit 0,
+///  leaves the saved merge for afterwards,
+///  and the saved merge lands after the fast-forward.
+/// Why:
+///  The fast-forward holds the worktree's install mark across its record and move;
+///  recovery that settled the saved merge beside it would read the fast-forward's files as another merge's partial work.
+#[test]
+fn a_saved_merge_settles_beside_a_fast_forward_between_its_record_and_its_move() {
+    use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
+        MergeIntent,
+        write_merge_intent,
+    };
+    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    let s = scenario("ar-ff-beside-saved-merge");
+    advance_remote(&s, "a.txt", "remote\n");
+    let target = fetched_remote_tip(&s);
+    let old = text_of(&s.local, &["rev-parse", "refs/heads/main"]);
+    git(&s.local, &["switch", "--quiet", "--create", "feature"]);
+    std::fs::write(s.local.join("b.txt"), "saved feature\n").expect("feature file");
+    git(&s.local, &["add", "b.txt"]);
+    git(&s.local, &["commit", "--quiet", "-m", "feature change"]);
+    let feature = text_of(&s.local, &["rev-parse", "HEAD"]);
+    git(&s.local, &["switch", "--quiet", "main"]);
+    let tree = text_of(
+        &s.local,
+        &["merge-tree", "--write-tree", old.as_str(), feature.as_str()],
+    );
+    let merged = text_of(
+        &s.local,
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            old.as_str(),
+            "-p",
+            feature.as_str(),
+            "-m",
+            "saved pull merge",
+        ],
+    );
+    let side_ref = "refs/cli-git/kept/1";
+    git(&s.local, &["update-ref", side_ref, merged.as_str()]);
+    let mut dead_owner = current_transaction_owner(
+        "33333333-0000-4000-8000-0000000000a3",
+        "2026-12-26T00:00:00.000Z",
+    )
+    .expect("a dead owner");
+    dead_owner.owner_identity = String::from("linux:1");
+    let saved_intent = MergeIntent {
+        owner: dead_owner,
+        repository_root: s.local.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: old.clone(),
+        new_oid: merged.clone(),
+        side_ref: Some(String::from(side_ref)),
+        carried: None,
+        typed_ref: Some(String::from("refs/heads/feature")),
+        saved_behind_index_lock: false,
+        conflict_paths: None,
+    };
+    let saved_record = write_merge_intent(s.local.join(".git").as_path(), &saved_intent)
+        .expect("the saved merge record");
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let checking = CheckingWhileMarked {
+        local: s.local.clone(),
+        git_dir: s.local.join(".git"),
+        saved_record: saved_record.clone(),
+        seen: std::sync::Arc::clone(&seen),
+    };
+    let moved: Result<bool, String> = await_it(
+        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+            &push_git(&s.local),
+            "refs/heads/main",
+            &old,
+            &target,
+            &checking,
+        ),
+    )
+    .expect("git");
+    assert_eq!(moved, Ok(false));
+    let observed = seen.lock().expect("seen").expect("the command ran");
+    assert!(observed.0, "the command settling the saved merge exited 0");
+    assert!(
+        observed.1,
+        "the command settled nothing beside the fast-forward's mark"
+    );
+    assert!(
+        observed.2,
+        "the saved merge record stayed while the fast-forward held its mark"
+    );
+    assert_eq!(text_of(&s.local, &["rev-parse", "refs/heads/main"]), target);
+    let place = crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace {
+        git: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
+            real_git: push_git(&s.local).real_git,
+            overlay: fixture_environment(),
+            global_prefix: Vec::new(),
+            common_dir: Some(s.local.join(".git")),
+            step_record: crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
+        },
+        cwd: s.local.clone(),
+        common_dir: s.local.join(".git"),
+        git_dir: s.local.join(".git"),
+    };
+    let mut out: Vec<u8> = Vec::new();
+    let settled = await_it(
+        crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges_awaiting(&place, s.local.join(".git").as_path(), &mut out),
+    )
+    .expect("git");
+    assert!(settled.is_ok(), "the saved merge lands afterwards: {out:?}");
+    assert!(
+        !saved_record.exists(),
+        "the saved merge record goes after it lands"
+    );
+    assert_eq!(
+        std::fs::read_to_string(s.local.join("b.txt")).expect("b.txt"),
+        "saved feature\n",
+        "the saved merge's file is in the checkout"
+    );
+    assert_eq!(
+        text_of(&s.local, &["rev-list", "--merges", "--count", "HEAD"]),
+        "1",
+        "the saved merge landed"
     );
     remove(&s.root);
 }

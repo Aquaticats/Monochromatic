@@ -7829,10 +7829,17 @@ While a live mark stands no saved merge is settled,
 so a command arriving beside the installing merge leaves it alone,
 never calls the merge at work interrupted,
 and the next command after the install ends lands what was saved.
-A merge record whose owner still runs holds the checkout the same way even when it carries no mark,
-as the service's fast-forward does while it moves the branch:
-no saved merge is settled beside it,
-and the command goes on and leaves the records to the next command after that owner's merge ends.
+The service's fast-forward takes the same mark before it checks the branch and status and holds it until its record is removed or settled,
+so it and a command settling saved merges never work in one worktree at once:
+a command settling a dead owner's saved merge while the fast-forward stands between its record and its move goes on and leaves it to land afterwards.
+A fast-forward that meets a live mark waits for it,
+bounded by `MERGE_LOCK_CEILING`,
+off the runtime's workers,
+reads the branch and status again after the wait,
+and moves the branch;
+at the bound it refuses with a reason naming the holder.
+A record whose owner still runs and which nobody works on any more holds nothing back:
+a dead owner's saved merge is settled beside it and lands.
 A command that settles the records of merges whose process is gone holds the same mark,
 so of two commands started at once one finishes the merge and the other goes on without it.
 

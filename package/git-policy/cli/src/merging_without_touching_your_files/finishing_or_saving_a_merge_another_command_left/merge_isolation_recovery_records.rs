@@ -336,41 +336,6 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     {
         return Err(RecoveryError(format!("{error}")));
     }
-    // What: a merge whose owner still runs owns the checkout, so no record is settled here.
-    // Why:  a live merge need not hold the install mark (the service's fast-forward writes its record and then
-    //       moves the branch); settling a dead record beside it reads the live merge's writes as another merge's
-    //       partial work and refuses the person's command for files the live merge is still writing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const live = planned.find(([, , liveness]) => liveness === 'alive');
-    // if (live) { debug('recoverInterruptedMerges', `the owner of ${live[0]} still runs`); return []; }
-    // ```
-    let mut live: Vec<(PathBuf, MergeIntent, OwnerLiveness)> = Vec::new();
-    for (record, intent, liveness) in &planned {
-        if *liveness == OwnerLiveness::Alive {
-            live.push((record.clone(), intent.clone(), *liveness));
-        }
-    }
-    if let Some((record, _, _)) = live.first() {
-        debug(
-            "recoverInterruptedMerges",
-            format!(
-                "the owner of {} still runs, so no record is settled here",
-                record.display()
-            )
-            .as_str(),
-        );
-        let mut outcomes: Vec<MergeRecoveryOutcome> = Vec::new();
-        for (record, intent, _) in &live {
-            outcomes.push(the_outcome_of(
-                record.clone(),
-                intent,
-                MergeRecoveryAction::OwnerActive,
-            ));
-        }
-        return Ok(outcomes);
-    }
     sweep_kept_copies_awaiting(place, running.as_slice(), out).await;
     // What: the worktree's one install mark, held while the records of dead merges are settled.
     // Why:  two commands that both read one dead record would both write the merge: one then reported it unfinished
