@@ -17,6 +17,9 @@ Nothing is adopted or built.
 - The meaning search uses Voyage,
   with a key the owner will supply.
   "please don't use that key yet" was said of the key slopo uses.
+- The new key is kept by the `secret` command as `DUPLICATE_PROSE_VOYAGE_API_KEY`,
+  and this search is the first real trial of that command.
+  The owner makes the first run.
 - Costs are tracked,
   although the owner's Voyage limits are almost unlimited.
 
