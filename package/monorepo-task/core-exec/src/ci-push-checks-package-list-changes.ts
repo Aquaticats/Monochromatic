@@ -352,11 +352,7 @@ export async function packageListChangesAmongShared({
    */
   const changedLists = paths.filter(function isLoadedList(path: string,): boolean {
     return isReadList(path,)
-      && (jobFiles.includes(path,)
-        || isAmongSharedPaths({
-          path,
-          patterns: sharedPatterns,
-        },));
+      && (jobFiles.includes(path,) || sharedPatterns.includes(path,));
   },);
   /**
    What each of them names, or nothing for one that could not be followed.
