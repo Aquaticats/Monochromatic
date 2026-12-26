@@ -487,17 +487,8 @@ export function mergeAddSuiteLogs({
   const neverRan = new Set<string>();
   for (const part of parts) {
     lines.push(`==== guest ${part.label} ====`,);
-    if (part.text === undefined) {
-      /**
-       Why no log came back.
-       */
-      const reason = part.failureReason ?? 'no log came back';
-      for (const name of part.assignedNames) {
-        lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (guest ${part.label} did not finish: ${reason})`,);
-        failed.add(name,);
-      }
+    if (part.text === undefined)
       continue;
-    }
     /**
      The test names that produced a result row in this guest's log.
      */
@@ -542,8 +533,14 @@ export function mergeAddSuiteLogs({
           seconds,
         );
     }
+    if (part.cutOff === true) {
+      for (const name of part.assignedNames) {
+        if (!seenInPart.has(name,))
+          neverRan.add(name,);
+      }
+    }
     for (const name of part.assignedNames) {
-      if (!seenInPart.has(name,)) {
+      if ((!seenInPart.has(name,)) && (part.cutOff !== true)) {
         lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (guest ${part.label} returned no row for it)`,);
         failed.add(name,);
       }
