@@ -707,6 +707,7 @@ await describe({
               'heavy-linux-scanner-and-linter',
               'host-evidence-linux',
               'music-player-android-app',
+              'music-player-desktop-tests',
               'oxlint-packages',
               'package-tests',
               'rust-lint',

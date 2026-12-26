@@ -347,7 +347,7 @@ await describe({
               expect(namespace,).toBeDefined();
               expect(github,).not.toBe(namespace,);
               expect(job.lines.join('\n',),).toContain(
-                `runs-on: \${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
+                `runs-on: \${{ (inputs.machines == 'github') && '${github}' || '${namespace}' }}`,
               );
               expect(job.lines.join('\n',),).toContain('timeout-minutes: 45',);
             }
@@ -377,11 +377,11 @@ await describe({
               const namespace = NAMESPACE_RUNNER_OF_JOB.get(job.id,) ?? '';
               const template = platformTemplateOf(job,);
               expect(template,).toContain(
-                `\${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
+                `\${{ (inputs.machines == 'github') && '${github}' || '${namespace}' }}`,
               );
               for (const runner of [namespace, github,]) {
                 const handed = JSON.parse(template.replace(
-                  `\${{ inputs.machines == 'github' && '${github}' || '${namespace}' }}`,
+                  `\${{ (inputs.machines == 'github') && '${github}' || '${namespace}' }}`,
                   runner,
                 ),) as Readonly<Record<string, string>>;
                 expect(handed.runner,).toBe(runner,);
