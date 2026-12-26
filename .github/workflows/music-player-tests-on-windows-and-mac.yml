@@ -54,7 +54,7 @@ jobs:
         with:
           platform: '{"os":"windows","arch":"x64","target":"x86_64-pc-windows-msvc","name":"msvc-x64","runner":"nscloud-windows-2022-amd64-16x32","flavor":"msvc","nextest-target":"x86_64-pc-windows-msvc","nextest-sha256":"bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15"}'
           dry_run: 'true'
-          save_cache: 'true'
+          save_cache: ${{ github.ref == 'refs/heads/main' }}
           alpha: 'false'
           tests_only: 'true'
         env:
@@ -77,7 +77,7 @@ jobs:
         with:
           platform: '{"os":"macos","arch":"arm64","target":"aarch64-apple-darwin","runner":"nscloud-macos-sequoia-arm64-6x14"}'
           dry_run: 'true'
-          save_cache: 'true'
+          save_cache: ${{ github.ref == 'refs/heads/main' }}
           alpha: 'false'
           tests_only: 'true'
         env:
