@@ -1,0 +1,355 @@
+/**
+ The Windows Sandbox backend against a stand-in for the host's connection: one
+ sandbox made, a command run with both streams and status, a file copied in and
+ out, the sandbox ended, an open sandbox refused untouched, and a cut-off create
+ cleaned up by ending exactly the sandbox it chose.
+
+ @module
+ */
+
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  HOST_ROOT_FOLDER_ENV,
+  HOSTS_FILE_ENV,
+  readHostNotes,
+  windowsSandboxBackend,
+} from '../../../dist/final/node/index.mjs';
+
+//region Fixtures
+
+/**
+ Stand-in ssh program path.
+ */
+const SSH_STAND_IN = join(
+  import.meta.dirname,
+  '..',
+  'hosts',
+  'fixture.ssh-stand-in.ts',
+);
+
+/**
+ Short runtime folder a hold socket path fits in.
+ */
+await mkdir(join(homedir(), 'temp', 'agent',), { recursive: true, },);
+const SHORT_RUNTIME = await mkdtemp(join(homedir(), 'temp', 'agent', 'ws-',),);
+
+/**
+ Builds stand-in environment for one throwaway host root and state.
+ */
+function envOf({
+  root,
+  state,
+}: {
+  readonly root: string;
+  readonly state: string;
+},): Readonly<Record<string, string>> {
+  return {
+    MVM_FAKE_HOST_ALIAS: 'win-host',
+    MVM_FAKE_SSH_DIR: state,
+    [HOST_ROOT_FOLDER_ENV]: root,
+    [HOSTS_FILE_ENV]: join(state, 'hosts.jsonc',),
+    MVM_HOST_COMMAND_TIMEOUT_MS: '5000',
+    MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
+    MVM_HOST_CONNECTION_PROBE_MS: '500',
+    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    XDG_RUNTIME_DIR: SHORT_RUNTIME,
+  };
+}
+
+/**
+ Installs environment variables for the callback and restores them after.
+ */
+async function withEnv<T>(
+  env: Readonly<Record<string, string>>,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const prior = new Map<string, string>();
+  for (const [key, value,] of Object.entries(env,)) {
+    prior.set(key, process.env[key] ?? '',);
+    process.env[key] = value;
+  }
+  using _restore = {
+    [Symbol.dispose]() {
+      for (const [key, value,] of prior) {
+        if (value === '')
+          Reflect.deleteProperty(process.env, key,);
+        else
+          process.env[key] = value;
+      }
+    },
+  };
+  return await fn();
+}
+
+/**
+ A throwaway host root, ssh state folder and hosts file naming the one host.
+ */
+async function sandboxWorld(): Promise<{
+  readonly root: string;
+  readonly state: string;
+}> {
+  const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'ws-test-',),);
+  const root = join(folder, 'host-root',);
+  const state = join(folder, 'ssh-state',);
+  await mkdir(root, { recursive: true, },);
+  await mkdir(state, { recursive: true, },);
+  await writeFile(join(state, 'win-host.json',), JSON.stringify({ mode: 'ok', },),);
+  await writeFile(
+    join(state, 'hosts.jsonc',),
+    JSON.stringify({
+      hosts: {
+        'win-host': { backends: ['windows-sandbox',], },
+      },
+    },),
+  );
+  return { root, state, };
+}
+
+/**
+ Reads the open sandbox identifiers the stand-in host holds.
+ */
+async function sandboxIds(state: string,): Promise<readonly string[]> {
+  try {
+    /**
+     Parsed list.
+     */
+    const parsed: unknown = JSON.parse(await readFile(join(state, 'win-host', 'sandboxes.json',), 'utf8',),);
+    return Array.isArray(parsed,) ? parsed as string[] : [];
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return [];
+  }
+}
+
+/**
+ Writes the stand-in host's world for one alias.
+ */
+async function setWorld({
+  state,
+  world,
+}: {
+  readonly state: string;
+  readonly world: Record<string, unknown>;
+},): Promise<void> {
+  await writeFile(join(state, 'win-host.json',), JSON.stringify(world,),);
+}
+
+//endregion Fixtures
+
+await describe({
+  name: 'windows sandbox backend against the host stand-in',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'makes a sandbox, runs a command with both streams and status, copies a file both ways and ends it',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await setWorld({
+          state,
+          world: {
+            execStatus: 7,
+            execStderr: 'mvm-sbx-stderr-line\n',
+            execStdout: 'mvm-sbx-stdout-line\n',
+            mode: 'ok',
+          },
+        },);
+        await withEnv(envOf({ root, state, },), async () => {
+          const created = await windowsSandboxBackend.create({
+            host: 'win-host',
+            memoryGiB: 1,
+            name: 'sb-1',
+          },);
+          expect(created.sizeLine,).toContain('Windows Sandbox',);
+          const notes = await readHostNotes({ alias: 'win-host', os: 'windows', },);
+          expect(notes,).toHaveLength(1,);
+          expect(notes[0]?.state,).toBe('ready',);
+          const machineId = notes[0]?.state === 'ready' ? notes[0].machineId : '';
+          expect(machineId,).not.toBe('',);
+          expect(await sandboxIds(state,),).toEqual([machineId,],);
+          const result = await windowsSandboxBackend.exec({
+            name: 'sb-1',
+            standardInput: 'end',
+            words: ['cmd.exe', '/c', 'exit', '7',],
+          },);
+          expect(result.exitCode,).toBe(7,);
+          expect(result.stdout,).toBe('mvm-sbx-stdout-line\n',);
+          expect(result.stderr,).toBe('mvm-sbx-stderr-line\n',);
+          const hostIn = join(root, 'input.bin',);
+          const bytes = Buffer.from([0, 1, 2, 255, 254, 13, 10,],);
+          await writeFile(hostIn, bytes,);
+          const guestPath = await windowsSandboxBackend.pushFile({
+            guestPath: 'mvm-sbx-both.bin',
+            hostPath: hostIn,
+            name: 'sb-1',
+          },);
+          expect(guestPath,).toBe('mvm-sbx-both.bin',);
+          const pulled = await windowsSandboxBackend.pullFile({
+            guestPath: 'mvm-sbx-both.bin',
+            name: 'sb-1',
+          },);
+          expect(pulled.equals(bytes,),).toBe(true,);
+          const calls = (await readFile(join(state, 'win-host', 'winapp-calls.jsonl',), 'utf8',))
+            .split('\n',)
+            .filter(Boolean,)
+            .map(function line(entry,) {
+              return JSON.parse(entry,) as { readonly kind: string; readonly sandboxId: string; };
+            },);
+          expect(calls.map(function kind(call,) {
+            return call.kind;
+          },),).toEqual(['exec', 'push', 'pull',],);
+          for (const call of calls)
+            expect(call.sandboxId,).toBe(machineId,);
+          await windowsSandboxBackend.destroy({ word: 'sb-1', },);
+          expect(await sandboxIds(state,),).toEqual([],);
+          expect(await readHostNotes({ alias: 'win-host', os: 'windows', },),).toHaveLength(0,);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'refuses a create when a sandbox is open already and touches nothing',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await mkdir(join(state, 'win-host',), { recursive: true, },);
+        await writeFile(
+          join(state, 'win-host', 'sandboxes.json',),
+          JSON.stringify(['11111111-1111-1111-1111-111111111111',],),
+        );
+        await withEnv(envOf({ root, state, },), async () => {
+          let refused: unknown;
+          try {
+            await windowsSandboxBackend.create({
+              host: 'win-host',
+              memoryGiB: 1,
+              name: 'sb-1',
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('already open',);
+          expect(String(refused,),).toContain('touches nothing',);
+          expect(await sandboxIds(state,),).toEqual(['11111111-1111-1111-1111-111111111111',],);
+          expect(await readHostNotes({ alias: 'win-host', os: 'windows', },),).toHaveLength(0,);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'ends exactly the sandbox a cut-off create left, and refuses to touch another open one',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await setWorld({
+          state,
+          world: {
+            cutOffOnStart: true,
+            mode: 'ok',
+          },
+        },);
+        await withEnv(envOf({ root, state, },), async () => {
+          let refused: unknown;
+          try {
+            await windowsSandboxBackend.create({
+              host: 'win-host',
+              memoryGiB: 1,
+              name: 'sb-1',
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('timed out',);
+          const left = await readHostNotes({ alias: 'win-host', os: 'windows', },);
+          expect(left,).toHaveLength(1,);
+          expect(left[0]?.state,).toBe('making',);
+          const leftIds = await sandboxIds(state,);
+          expect(leftIds,).toHaveLength(1,);
+          /**
+           Identifier the cut-off create chose.
+           */
+          const cutOffId = leftIds[0] ?? '';
+          await setWorld({ state, world: { mode: 'ok', }, },);
+          /**
+           Another sandbox open beside the cut-off one makes the next create refuse
+           touching either.
+           */
+          await writeFile(
+            join(state, 'win-host', 'sandboxes.json',),
+            JSON.stringify([cutOffId, '22222222-2222-2222-2222-222222222222',],),
+          );
+          let refusedBeside: unknown;
+          try {
+            await windowsSandboxBackend.create({
+              host: 'win-host',
+              memoryGiB: 1,
+              name: 'sb-1',
+            },);
+          }
+          catch (error: unknown) {
+            refusedBeside = error;
+          }
+          expect(String(refusedBeside,),).toContain('already open',);
+          expect(await sandboxIds(state,),).toEqual([cutOffId, '22222222-2222-2222-2222-222222222222',],);
+          await writeFile(
+            join(state, 'win-host', 'sandboxes.json',),
+            JSON.stringify([cutOffId,],),
+          );
+          /**
+           Next create cleans the cut-off sandbox and makes a fresh one.
+           */
+          await windowsSandboxBackend.create({
+            host: 'win-host',
+            memoryGiB: 1,
+            name: 'sb-1',
+          },);
+          const notes = await readHostNotes({ alias: 'win-host', os: 'windows', },);
+          expect(notes,).toHaveLength(1,);
+          expect(notes[0]?.state,).toBe('ready',);
+          /**
+           Identifier of the fresh sandbox.
+           */
+          const newId = notes[0]?.state === 'ready' ? notes[0].machineId : '';
+          expect(newId,).not.toBe(cutOffId,);
+          expect(await sandboxIds(state,),).toEqual([newId,],);
+          /**
+           Temporary tasks the stand-in host held.
+           */
+          const tasks = await (async function taskNames(): Promise<readonly string[]> {
+            try {
+              /**
+               Parsed task map.
+               */
+              const parsed: unknown = JSON.parse(await readFile(join(state, 'win-host', 'tasks.json',), 'utf8',),);
+              return ((typeof parsed === 'object') && (parsed !== null)) ? Object.keys(parsed,) : [];
+            }
+            catch (error: unknown) {
+              if (!Error.isError(error,))
+                throw error;
+              return [];
+            }
+          })();
+          expect(tasks,).toEqual([],);
+          await windowsSandboxBackend.destroy({ word: 'sb-1', },);
+          expect(await sandboxIds(state,),).toEqual([],);
+        },);
+      },
+      timeout: 120_000,
+    },),
+  ],
+},);

@@ -139,12 +139,7 @@ export const hyperVBackend: Backend = hostBackend({ backend: 'hyper-v', },);
  The UTM host backend.
  */
 export const utmBackend: Backend = hostBackend({ backend: 'utm', },);
-/**
- The Windows Sandbox host backend.
- */
-/**
- The Windows Sandbox host backend.
- */
-export const windowsSandboxBackend: Backend = hostBackend({ backend: 'windows-sandbox', },);
-export { parser, } from '../../index-parsers.ts';
-export * from '../hyper-v/index.ts';
+export {
+  windowsSandboxBackend,
+} from '../windows-sandbox/index.ts';
+export * from '../windows-sandbox/index.ts';

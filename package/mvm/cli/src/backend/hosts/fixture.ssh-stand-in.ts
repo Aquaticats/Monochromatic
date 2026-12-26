@@ -18,6 +18,7 @@ import {
   mkdir,
   readFile,
   readdir,
+  rm,
   stat,
   unlink,
   writeFile,
@@ -198,8 +199,14 @@ async function writeMessage({
  A parsed alias world.
  */
 type AliasWorld = {
+  readonly cutOffOnStart?: boolean;
   readonly delayMs?: number;
+  readonly execStatus?: number;
+  readonly execStderr?: string;
+  readonly execStdout?: string;
   readonly mode?: string;
+  readonly startFails?: string;
+  readonly tasksLeftOnCutOff?: boolean;
 };
 
 /**
@@ -262,8 +269,14 @@ async function readWorld({
      */
     const mode = ((typeof parsed.mode) === 'string') ? parsed.mode : undefined;
     return {
+      ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
+      ...(typeof parsed.execStatus === 'number' ? { execStatus: parsed.execStatus, } : {}),
+      ...(typeof parsed.execStderr === 'string' ? { execStderr: parsed.execStderr, } : {}),
+      ...(typeof parsed.execStdout === 'string' ? { execStdout: parsed.execStdout, } : {}),
       ...(mode === undefined ? {} : { mode, }),
+      ...(typeof parsed.startFails === 'string' ? { startFails: parsed.startFails, } : {}),
+      ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
     };
   }
   catch (error: unknown) {
@@ -369,6 +382,345 @@ function quotedAfter({
 }
 
 /**
+ Reads the base64 JSON payload on a marker line of a script.
+
+ @param marker - line prefix naming the request
+
+ @param script - script text
+
+ @returns parsed payload
+
+ @example
+ ```ts
+ linePayload({ marker: '# x ', script: '# x e30=' }); // {}
+ ```
+ */
+function linePayload({
+  marker,
+  script,
+}: {
+  readonly marker: string;
+  readonly script: string;
+},): Record<string, unknown> {
+  /**
+   Line carrying the marker.
+   */
+  const line = script.split('\n',)
+    .find(function marked(entry,) {
+      return entry.startsWith(marker,);
+    },);
+  if (line === undefined)
+    return {};
+  try {
+    /**
+     Parsed request object.
+     */
+    const parsed: unknown = JSON.parse(Buffer.from(line.slice(marker.length,), 'base64',).toString('utf8',),);
+    return isJsonValue(parsed,) ? parsed : {};
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return {};
+  }
+}
+
+/**
+ Reads the sandbox identifiers the stand-in host has open.
+
+ @param stateFile - file holding the list
+
+ @returns identifiers
+ */
+async function readSandboxes(stateFile: string,): Promise<string[]> {
+  try {
+    /**
+     Parsed list value.
+     */
+    const parsed: unknown = JSON.parse(await readFile(stateFile, 'utf8',),);
+    return Array.isArray(parsed,)
+      ? parsed.filter(function id(entry,): entry is string {
+        return typeof entry === 'string';
+      },)
+      : [];
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return [];
+  }
+}
+
+/**
+ Records the stand-in host's open sandbox identifiers.
+
+ @param stateFile - file holding the list
+
+ @param ids - identifiers to write
+ */
+async function writeSandboxes(stateFile: string, ids: readonly string[],): Promise<void> {
+  await mkdir(stateFile.slice(0, stateFile.lastIndexOf('/',),), { recursive: true, },);
+  await writeFile(stateFile, JSON.stringify(ids,),);
+}
+
+/**
+ Removes one temporary task name from the stand-in task map.
+
+ @param tasksFile - file mapping task names to their records
+
+ @param taskName - task name to remove
+ */
+async function removeTask(tasksFile: string, taskName: string,): Promise<void> {
+  try {
+    /**
+     Parsed task map.
+     */
+    const parsed: unknown = JSON.parse(await readFile(tasksFile, 'utf8',),);
+    if (!isJsonValue(parsed,))
+      return;
+    Reflect.deleteProperty(parsed, taskName,);
+    await writeFile(tasksFile, JSON.stringify(parsed,),);
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+  }
+}
+
+/**
+ Records one task name in the stand-in task map.
+
+ @param tasksFile - file mapping task names to their records
+
+ @param taskName - task name to add
+ */
+async function recordTask(tasksFile: string, taskName: string,): Promise<void> {
+  /**
+   Map as it stands.
+   */
+  const map: Record<string, unknown> = await (async function readMap(): Promise<Record<string, unknown>> {
+    try {
+      /**
+       Parsed map.
+       */
+      const parsed: unknown = JSON.parse(await readFile(tasksFile, 'utf8',),);
+      return isJsonValue(parsed,) ? parsed : {};
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {};
+    }
+  })();
+  map[taskName] = { at: Date.now(), };
+  await mkdir(tasksFile.slice(0, tasksFile.lastIndexOf('/',),), { recursive: true, },);
+  await writeFile(tasksFile, JSON.stringify(map,),);
+}
+
+/**
+ Emulates one Windows Sandbox operation the host task asks for.
+
+ @param script - script text holding the base64 request
+
+ @returns exit status and both streams
+ */
+async function runSandboxRequest({ script, }: { readonly script: string; },): Promise<{
+  readonly status: number;
+  readonly stderr: string;
+  readonly stdout: string;
+}> {
+  /**
+   Request payload.
+   */
+  const payload = linePayload({ marker: '# mvm-sandbox-request ', script, },);
+  /**
+   Alias this call reaches.
+   */
+  const alias = process.env.MVM_FAKE_HOST_ALIAS ?? '';
+  /**
+   World of this alias.
+   */
+  const world = await readWorld({ alias, root: state, },);
+  /**
+   File holding the open sandbox identifiers.
+   */
+  const sandboxesFile = join(state, alias, 'sandboxes.json',);
+  /**
+   File mapping temporary task names to records.
+   */
+  const tasksFile = join(state, alias, 'tasks.json',);
+  /**
+   Operation asked.
+   */
+  const operation = isJsonValue(payload.operation,) ? payload.operation : {};
+  /**
+   Kind of operation.
+   */
+  const kind = String(operation.kind ?? '',);
+  /**
+   Operation's sandbox identity, when it names one.
+   */
+  const sandboxId = String(operation.sandboxId ?? '',);
+  /**
+   Temporary task name of this call.
+   */
+  const taskName = String(payload.taskName ?? '',);
+  /**
+   Paths this call writes its streams and status to.
+   */
+  const paths = isJsonValue(payload.paths,) ? payload.paths : {};
+  /**
+   Writes the call's streams and status files.
+   */
+  const finish = async function finish(status: number, stdout: string, stderr: string,): Promise<{
+    readonly status: number;
+    readonly stderr: string;
+    readonly stdout: string;
+  }> {
+    /**
+     Output path the script names.
+     */
+    const statusPath = String(paths.statusPath ?? '',);
+    /**
+     Output path the script names.
+     */
+    const stdoutPath = String(paths.stdoutPath ?? '',);
+    /**
+     Output path the script names.
+     */
+    const stderrPath = String(paths.stderrPath ?? '',);
+    for (const path of [stdoutPath, stderrPath, statusPath,]) {
+      if (path === '')
+        continue;
+      await mkdir(path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf(String.raw`\`,),),), { recursive: true, },);
+    }
+    if (stdoutPath !== '')
+      await writeFile(stdoutPath, stdout,);
+    if (stderrPath !== '')
+      await writeFile(stderrPath, stderr,);
+    if (statusPath !== '')
+      await writeFile(statusPath, String(status,),);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_DONE\n',
+    };
+  };
+  if (kind === 'list') {
+    /**
+     Open identifiers.
+     */
+    const ids = await readSandboxes(sandboxesFile,);
+    return await finish(0, JSON.stringify({ WindowsSandboxEnvironments: ids, },), '',);
+  }
+  if (kind === 'start') {
+    /**
+     Attempt folder the start writes its identity files into.
+     */
+    const folder = String(operation.folder ?? payload.folder ?? '',);
+    await mkdir(folder, { recursive: true, },);
+    await writeFile(join(folder, 'maker.json',), JSON.stringify({
+      pid: process.pid,
+      startTime: '2026-12-25T00:00:00.0000000Z',
+    },),);
+    await writeFile(join(folder, 'sandbox-id',), sandboxId,);
+    await recordTask(tasksFile, taskName,);
+    if (world.cutOffOnStart === true) {
+      /**
+       Open identifiers before this start.
+       */
+      const ids = await readSandboxes(sandboxesFile,);
+      if ((!ids.includes(sandboxId,)) && world.startFails === undefined)
+        ids.push(sandboxId,);
+      await writeSandboxes(sandboxesFile, ids,);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'TASK_TIMEOUT\n',
+      };
+    }
+    if (world.startFails !== undefined) {
+      await removeTask(tasksFile, taskName,);
+      return await finish(1, '', world.startFails,);
+    }
+    /**
+     Open identifiers before this start.
+     */
+    const ids = await readSandboxes(sandboxesFile,);
+    if (ids.length > 0 && (!ids.includes(sandboxId,))) {
+      await removeTask(tasksFile, taskName,);
+      return await finish(1, '', 'Application cannot be run more than once (0x800401F6 (CO_E_APPSINGLEUSE))',);
+    }
+    if (!ids.includes(sandboxId,))
+      ids.push(sandboxId,);
+    await writeSandboxes(sandboxesFile, ids,);
+    await removeTask(tasksFile, taskName,);
+    return await finish(0, JSON.stringify({ Id: sandboxId, },), '',);
+  }
+  if (kind === 'stop') {
+    /**
+     Open identifiers.
+     */
+    const ids = await readSandboxes(sandboxesFile,);
+    await writeSandboxes(sandboxesFile, ids.filter(function keep(id,) {
+      return id !== sandboxId;
+    },),);
+    await removeTask(tasksFile, taskName,);
+    return await finish(0, JSON.stringify({ Stopped: true, },), '',);
+  }
+  if (kind === 'exec' || kind === 'push' || kind === 'pull') {
+    /**
+     Log file naming every winapp call.
+     */
+    const callsFile = join(state, alias, 'winapp-calls.jsonl',);
+    await mkdir(join(state, alias,), { recursive: true, },);
+    await appendFile(callsFile, `${JSON.stringify({ kind, sandboxId, taskName, },)}\n`,);
+    if (kind === 'exec') {
+      return await finish(
+        world.execStatus ?? 0,
+        world.execStdout ?? '',
+        world.execStderr ?? '',
+      );
+    }
+    /**
+     Folder in which the stand-in keeps guest files.
+     */
+    const guestRoot = join(state, alias, 'guest',);
+    /**
+     Guest path the operation names.
+     */
+    const guestPath = String(operation.guestPath ?? '',);
+    /**
+     Host path the operation names.
+     */
+    const hostPath = String(operation.hostPath ?? '',);
+    if (kind === 'push') {
+      await mkdir(guestRoot, { recursive: true, },);
+      await writeFile(join(guestRoot, guestPath.replaceAll(String.raw`\`, '/'),), await readFile(hostPath,),);
+    }
+    else {
+      /**
+       Guest file.
+       */
+      const guestFile = join(guestRoot, guestPath.replaceAll(String.raw`\`, '/'),);
+      await mkdir(hostPath.slice(0, Math.max(hostPath.lastIndexOf('/'), hostPath.lastIndexOf(String.raw`\`,),),), { recursive: true, },);
+      try {
+        await writeFile(hostPath, await readFile(guestFile,),);
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+        await removeTask(tasksFile, taskName,);
+        return await finish(1, '', `cannot find ${guestPath} in the sandbox`,);
+      }
+    }
+    await removeTask(tasksFile, taskName,);
+    return await finish(0, '', '',);
+  }
+  return await finish(1, '', `unknown sandbox operation ${kind}`,);
+}
+
+/**
  Emulates the PowerShell commands the host files use.
 
  @param home - throwaway alias home
@@ -393,6 +745,89 @@ async function runPowerShellScript({
   readonly stderr: string;
   readonly stdout: string;
 }> {
+  if (script.includes('# mvm-sandbox-request ',)) {
+    return await runSandboxRequest({ script, });
+  }
+  if (script.includes('# mvm-sandbox-end-maker ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({ marker: '# mvm-sandbox-end-maker ', script, },);
+    /**
+     Attempt folder the request names.
+     */
+    const folder = String(payload.folder ?? '',);
+    /**
+     Temporary task name the request names.
+     */
+    const taskName = String(payload.taskName ?? '',);
+    await rm(join(folder, 'maker.json',), { force: true, },);
+    await removeTask(join(state, process.env.MVM_FAKE_HOST_ALIAS ?? '', 'tasks.json',), taskName,);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'MAKER_GONE\n',
+    };
+  }
+  if (script.includes('# mvm-sandbox-remove-folder ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({ marker: '# mvm-sandbox-remove-folder ', script, },);
+    /**
+     Attempt folder the request names.
+     */
+    const folder = String(payload.folder ?? '',);
+    await rm(folder, { force: true, recursive: true, },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'FOLDER_GONE\n',
+    };
+  }
+  if (script.includes('# mvm-sandbox-write-binary ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({ marker: '# mvm-sandbox-write-binary ', script, },);
+    /**
+     Destination path.
+     */
+    const path = String(payload.path ?? '',);
+    await mkdir(join(path, '..',), { recursive: true, },);
+    await writeFile(path, Buffer.from(String(payload.base64 ?? '',), 'base64',),);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
+    };
+  }
+  if (script.includes('# mvm-sandbox-read-binary ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({ marker: '# mvm-sandbox-read-binary ', script, },);
+    /**
+     Source path.
+     */
+    const path = String(payload.path ?? '',);
+    try {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: (await readFile(path,)).toString('base64',),
+      };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
+  }
   if (script.includes('# mvm-base-inspect',)) {
     /**
      Base disk path the script names.
