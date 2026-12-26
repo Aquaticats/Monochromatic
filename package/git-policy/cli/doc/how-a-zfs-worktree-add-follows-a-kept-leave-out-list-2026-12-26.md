@@ -24,7 +24,7 @@ foreign,
 other-rules or gone list falls through to the next newest,
 at most three tries.
 A refused `diff` permission walks silently and adds one timing note naming the
-`zfs allow -l -u <account> diff <dataset>` command.
+`zfs allow -d -u <account> diff <the main checkout's dataset>` command.
 The slot's lists are removed with its binding record.
 The doctor reports the missing `diff` permission as a hint carrying the same command.
 Its check name is `diff-permission`.
@@ -186,8 +186,8 @@ A removed object is in a free range and its earlier snapshot answer names its ol
 An object with the same path and change time in both snapshots is skipped.
 So the pool answers object numbers first and needs one request per object in the ranges,
 two for an in-use object.
-The module checks the number of objects in the ranges before asking about any object:
-at or above the `folders_walked` count of the list it answers walk with no object requests.
+The module asks about objects only while the time spent asking stays under a quarter of the walk time the kept list recorded;
+it sets no bound on the count of objects in the ranges against the list's folder count.
 
 The measured counts in `worktree_leave_out_pool_changes_tests.rs`:
 
@@ -198,9 +198,11 @@ The measured counts in `worktree_leave_out_pool_changes_tests.rs`:
   one diff request with one in-use record and two object requests for that object.
 - A folder made with 100,000 files:
   the in-use ranges name 100,001 objects,
-  so one diff request and its records answer walk with zero object requests.
+  so one diff request and its records,
+  with the asking time past the quarter-of-the-walk budget,
+  answer walk with zero object requests.
 - A folder removed with 100,000 files:
-  free ranges are walked with `ZFS_IOC_NEXT_OBJ` on the earlier snapshot until the count reaches the list's folder count,
+  free ranges are walked with `ZFS_IOC_NEXT_OBJ` on the earlier snapshot until the time budget is spent,
   then walk,
   with no `OBJ_TO_STATS` requests for the removed objects.
 
@@ -208,9 +210,9 @@ The real OpenZFS 2.4.4 guest controls in `binary_zfs_leave_out_pool_guest_tests.
 changed file at 64 pool requests:
 a rewritten meta-dnode block reports its unchanged neighbours in the in-use ranges,
 so each reported neighbour costs its two `ZFS_IOC_OBJ_TO_STATS` requests beside the changed object's two.
-Two snapshots far apart,
+The old object-count threshold chose the walk after one diff request for two snapshots far apart
 whose in-use ranges named 183 objects against 108 folders of the kept list,
-chose the walk after the one diff request and asked no object.
+asking no object.
 A non-bogus free range with no removed object costs one `ZFS_IOC_NEXT_OBJ` request and no `ZFS_IOC_OBJ_TO_STATS`;
 the bogus full-space free record from OpenZFS 2.4 is skipped and costs no request.
 The quirk is in [the troubleshooting note](../../../../doc/troubleshooting/zfs-ioc-diff-free-records-name-holes-and-removed-objects.md).

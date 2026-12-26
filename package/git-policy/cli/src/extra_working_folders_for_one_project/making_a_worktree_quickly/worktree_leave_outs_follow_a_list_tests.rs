@@ -45,6 +45,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::delegation_reply::{
+    DelegationFacts,
     Grant,
     Inheritance,
     Who,
@@ -604,7 +605,7 @@ fn the_doctor_hints_the_missing_diff_permission_with_its_command() {
     else {
         panic!("missing diff is a hint, not an error: {outcome:?}");
     };
-    assert!(detail.contains("zfs allow -l -u"), "{detail}");
+    assert!(detail.contains("zfs allow -d -u"), "{detail}");
     assert!(detail.contains(facts.checkout_dataset.as_str()), "{detail}");
     facts.grants.push(Grant {
         carried_by: facts.checkout_dataset.clone(),
@@ -612,10 +613,54 @@ fn the_doctor_hints_the_missing_diff_permission_with_its_command() {
         who: Who::User(facts.account),
         inheritance: Inheritance::Local,
     });
+    assert!(
+        matches!(check_diff_permission(&facts), CheckOutcome::Hint { .. }),
+        "a local grant does not reach the snapshots"
+    );
+    facts.grants.push(Grant {
+        carried_by: facts.checkout_dataset.clone(),
+        permission: String::from("diff"),
+        who: Who::User(facts.account),
+        inheritance: Inheritance::Descendants,
+    });
     assert!(matches!(
         check_diff_permission(&facts),
         CheckOutcome::Pass { .. }
     ));
+}
+
+/// A descendant grant on an ancestor reaches the checkout snapshots,
+/// and so does the descendant entry a no-flag `zfs allow` writes.
+#[test]
+fn a_descendant_grant_on_an_ancestor_and_a_grant_with_neither_scope_both_reach_the_snapshots() {
+    let mut ancestor: DelegationFacts = healthy_delegation();
+    let above: String = ancestor
+        .checkout_dataset
+        .rsplit_once('/')
+        .expect("a dataset below its pool")
+        .0
+        .to_string();
+    ancestor.grants.push(Grant {
+        carried_by: above,
+        permission: String::from("diff"),
+        who: Who::User(ancestor.account),
+        inheritance: Inheritance::Descendants,
+    });
+    assert!(
+        matches!(check_diff_permission(&ancestor), CheckOutcome::Pass { .. }),
+        "an ancestor's descendant grant reaches the checkout snapshots"
+    );
+    let mut no_scope: DelegationFacts = healthy_delegation();
+    no_scope.grants.push(Grant {
+        carried_by: no_scope.checkout_dataset.clone(),
+        permission: String::from("diff"),
+        who: Who::User(no_scope.account),
+        inheritance: Inheritance::NotApplicable,
+    });
+    assert!(
+        matches!(check_diff_permission(&no_scope), CheckOutcome::Pass { .. }),
+        "a grant whose who key carries neither -l nor -d counts"
+    );
 }
 
 /// A newest list with another tracked-folder digest is skipped for an older list that fits,

@@ -19,6 +19,13 @@ use std::path::Path;
 /// followed by the snapshot's GUID and creation transaction group.
 pub(crate) const LEAVE_OUT_LIST_SUFFIX: &str = ".leave-out-list";
 
+/// The prefix of the temporary file a kept-list write fills before its rename,
+/// followed by 32 lowercase hexadecimal characters.
+pub(crate) const LEAVE_OUT_LIST_TEMP_PREFIX: &str = ".cli-git-leave-out-list-";
+
+/// The number of lowercase hexadecimal characters in a temporary list's name.
+const LEAVE_OUT_LIST_TEMP_HEX_DIGITS: usize = 32;
+
 /// The identity of the snapshot a list was made from.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SnapshotIdentity {
@@ -57,6 +64,19 @@ pub(crate) fn list_file_owner(name: &str) -> Option<(String, SnapshotIdentity)> 
             creation_txg,
         },
     ));
+}
+
+/// Whether one name is the temporary file a kept-list write fills before its rename.
+pub(crate) fn is_leave_out_list_temp_name(name: &str) -> bool {
+    let Some(hex) = name.strip_prefix(LEAVE_OUT_LIST_TEMP_PREFIX) else {
+        return false;
+    };
+    if hex.len() != LEAVE_OUT_LIST_TEMP_HEX_DIGITS {
+        return false;
+    }
+    return hex
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
 }
 
 /// Remove every kept leave-out list in `home` that belongs to one slot,

@@ -181,6 +181,11 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
         capture_name,
     };
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::FORCED_ACTS_FOLDER;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+        LEAVE_OUT_LIST_TEMP_PREFIX,
+        SnapshotIdentity,
+        leave_out_list_file_name,
+    };
     let fixture = TheFixturesReaders::made("doctor-written-entries");
     let common = common_directory_in(&fixture.checkout);
     let home = home_folder(&common);
@@ -196,6 +201,14 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
         capture_name("two"),
         String::from("three.retired"),
         format!("four{SWEPT_CUT_OFF_ADD_SUFFIX}"),
+        leave_out_list_file_name(
+            "five",
+            SnapshotIdentity {
+                guid: 11,
+                creation_txg: 22,
+            },
+        ),
+        format!("{LEAVE_OUT_LIST_TEMP_PREFIX}0123456789abcdef0123456789abcdef"),
         String::from("stranger.txt"),
     ] {
         std::fs::write(home.join(name), []).expect("plant an entry");
@@ -214,7 +227,7 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
             .other_records
             .iter()
             .map(String::as_str)
-            .eq(["one", "two"])
+            .eq(["five", "one", "two"])
     );
     assert!(listed.captured.iter().map(String::as_str).eq(["two"]));
     assert!(listed.retired.iter().map(String::as_str).eq(["three"]));

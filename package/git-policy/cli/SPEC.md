@@ -7013,6 +7013,15 @@ the second clone's record at `<slot>.compare-clone` while a recovery compares th
 and the second clone's destruction plan under the clone's GUID while its unmount is requested and until it is destroyed,
 and the proof settle's `<slot>.settle` marker beside them while a settle is running,
 whose `next=fill` names a clone kept mounted for the worktree after another mount namespace held its unmount.
+A kept leave-out list of an earlier add sits beside its slot's binding record at `<slot>.leave-out-list.<guid>.<txg>`,
+keyed by the origin snapshot's GUID and creation transaction group.
+It records the folders the earlier full leave-out walk left out,
+how many folders it walked and how long it took.
+A later add follows the newest matching list while the time spent asking the pool about changed objects stays under a quarter of the recorded walk time;
+a refused `diff` permission makes it walk every folder and print one timing note.
+Asking needs the `diff` permission on the snapshots of the checkout dataset,
+granted with `zfs allow -d -u <account> diff <dataset>`;
+`doctor` reports it as the hint `diff-permission` when the device opens and the nine decided grants stand.
 A record this release cannot read,
 a record of another add at this slot,
 and a record whose phase is ahead of the live facts all refuse and change nothing.
