@@ -177,5 +177,10 @@ fn a_typed_add_takes_the_claim_from_a_held_try_and_finishes() {
         std::fs::symlink_metadata(fixture.home().join(format!("{name}.give-way"))).is_err(),
         "the word to give way is gone afterwards"
     );
+    assert!(
+        !fixture.the_try_of(name).contains("state=stays"),
+        "the try that gave way is not remembered as failed: {}",
+        fixture.the_try_of(name)
+    );
     fixture.clear_the_slot(name);
 }

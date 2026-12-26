@@ -543,72 +543,63 @@ fn a_cut_off_add_nudges_a_sweep_and_a_live_add_does_not() {
     remove(root.as_path());
 }
 
-/// A try that gave way to an add is not remembered as a failed try,
-/// and no try starts again while the add holds the slot.
+/// A try that met a command's word after it took the slot's claim gives the claim back
+/// and says it gave way,
+/// rather than counting the add as failed.
 #[test]
-fn a_try_gives_way_to_an_add_without_staying_and_waits_while_the_add_runs() {
+fn a_try_that_was_asked_gives_way_after_it_takes_the_claim() {
     let (root, common, _slot) =
-        a_repository_beside_an_add_that_cannot_finish("unfinished-add-gives-way-to-add");
+        a_repository_beside_an_add_that_cannot_finish("try-asked-after-claim");
     let home: PathBuf = home_folder(common.as_path());
-    let release: PathBuf = root.join("release");
-    let step_variable = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::HOLD_STEP_VARIABLE;
-    let until_variable = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::HOLD_UNTIL_VARIABLE;
-    unsafe {
-        std::env::set_var(step_variable, "unfinished-attempt");
-        std::env::set_var(until_variable, release.as_path().as_os_str());
-    }
-    let common_for_try: PathBuf = common.clone();
-    let service = std::thread::spawn(move || {
-        let mut nudges: Vec<String> = Vec::new();
-        let lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
-            common_for_try.as_path(),
-            Path::new("/nonexistent-real-git"),
-            &mut |clone: &str| {
-                nudges.push(String::from(clone));
-                return Ok(());
-            },
-        );
-        return (lines, nudges);
-    });
-    let waiting: PathBuf = release.with_extension("waiting");
-    let began: std::time::Instant = std::time::Instant::now();
-    while !waiting.exists() {
-        assert!(
-            began.elapsed() < std::time::Duration::from_secs(10),
-            "the try reaches its hold"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    let taken = super::super::add_route_claim::take_the_claim(home.as_path(), "topic");
-    if taken.is_err() {
-        let _released: std::io::Result<()> = std::fs::write(release.as_path(), b"release\n");
-    }
-    let (lines, nudges) = service.join().expect("the service try ends");
-    unsafe {
-        std::env::remove_var(step_variable);
-        std::env::remove_var(until_variable);
-    }
-    let mut claim = match taken {
-        Ok(claim) => claim,
-        Err(refusal) => panic!("the add takes the claim: {}", refusal.message),
-    };
-    assert_eq!(
-        lines,
-        Vec::<String>::new(),
-        "a try that gave way says no failure line"
+    let record: BindingRecord = read_binding(home.as_path(), "topic").expect("the record reads");
+    std::fs::write(home.join("topic.give-way").as_path(), b"asked\n").expect("the word writes");
+    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::watch_for_the_word(
+        Some((home.as_path(), "topic")),
     );
-    assert!(
-        nudges.is_empty(),
-        "the add's live claim is not nudged: {nudges:?}"
+    let meeting = Meeting {
+        common_dir: common.as_path(),
+        slot: "topic",
+        record: &record,
+    };
+    let settled: Result<Option<String>, String> = settle_one(
+        &meeting,
+        None,
+        None,
+        None,
+        Path::new("/nonexistent-real-git"),
+        &[],
+    );
+    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::watch_for_the_word(None);
+    let reason: String = settled.expect_err("the try gives way to the command");
+    assert_eq!(
+        reason,
+        crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::GAVE_WAY
     );
     assert!(
         read_attempt(home.as_path(), "topic", Some(NONCE)).is_none(),
-        "the try that gave way is not remembered as a failed try"
+        "the try that gave way wrote no failure record"
     );
     assert!(
-        std::fs::symlink_metadata(home.join("topic.give-way")).is_err(),
-        "the word to give way is gone"
+        crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
+            home.as_path(),
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix("topic").as_os_str(),
+        )
+        .expect("the claim folder answers")
+        .is_none(),
+        "the try gave the claim back"
     );
+    remove(root.as_path());
+}
+
+/// While an add holds the slot's claim no try starts and a record an earlier try left is whole.
+#[test]
+fn a_try_waits_while_an_add_holds_the_claim_and_leaves_its_record_alone() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("try-waits-while-add-holds");
+    let home: PathBuf = home_folder(common.as_path());
+    let mut add_claim =
+        super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
+            .expect("the add takes the claim");
     let done = Attempt {
         state: AttemptState::Done,
         pid: 1,
@@ -617,28 +608,22 @@ fn a_try_gives_way_to_an_add_without_staying_and_waits_while_the_add_runs() {
         tries: 0,
     };
     write_attempt(home.as_path(), "topic", NONCE, &done).expect("an earlier try's line is written");
-    let mut second_nudges: Vec<String> = Vec::new();
-    let second: Vec<String> = settle_the_unfinished_adds_with_nudge(
+    let mut nudges: Vec<String> = Vec::new();
+    let lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
         common.as_path(),
         Path::new("/nonexistent-real-git"),
         &mut |clone: &str| {
-            second_nudges.push(String::from(clone));
+            nudges.push(String::from(clone));
             return Ok(());
         },
     );
-    assert!(
-        second.is_empty(),
-        "no try starts while the add holds the claim: {second:?}"
-    );
-    assert!(
-        second_nudges.is_empty(),
-        "a running add is not nudged: {second_nudges:?}"
-    );
+    assert_eq!(lines, Vec::<String>::new(), "no try runs beside the add");
+    assert!(nudges.is_empty(), "the add's live claim is not nudged: {nudges:?}");
     assert_eq!(
         read_attempt(home.as_path(), "topic", Some(NONCE)),
         Some(done),
         "the running add left the earlier line whole"
     );
-    claim.release().expect("the add finishes");
+    add_claim.release().expect("the add finishes");
     remove(root.as_path());
 }
