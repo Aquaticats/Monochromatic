@@ -57,19 +57,23 @@ export {
   NO_HOST_SOCKET_FOLDER,
 } from './socket.ts';
 export {
-  describeGiB,
+  createHostFileExclusively,
   HOST_ROOT_FOLDER_ENV,
-  hostAvailableMemoryBytes,
   hostHoldPath,
   hostNotesPath,
   hostRootFolder,
   listHostFolder,
-  parseMacVmStat,
-  parseWindowsMemory,
   readHostText,
   removeHostFile,
+  removeHostFileIfMatches,
   writeHostText,
 } from './host-files.ts';
+export {
+  describeGiB,
+  hostAvailableMemoryBytes,
+  parseMacVmStat,
+  parseWindowsMemory,
+} from './host-memory.ts';
 export {
   parseHostNotes,
   readHostNotes,
@@ -79,10 +83,7 @@ export {
 } from './host-note.ts';
 export {
   acquireHostHold,
-  HOST_HOLDS_DIR_ENV,
   HOST_HOLD_WAIT_ENV,
-  hostHoldFile,
-  hostHoldsFolder,
   releaseHostHold,
   withHostHold,
 } from './host-hold.ts';
@@ -126,3 +127,4 @@ export const utmBackend: Backend = hostBackend('utm',);
  The Windows Sandbox host backend.
  */
 export const windowsSandboxBackend: Backend = hostBackend('windows-sandbox',);
+export { parser, } from '../../index-parsers.ts';

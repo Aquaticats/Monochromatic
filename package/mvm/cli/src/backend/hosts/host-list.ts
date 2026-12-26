@@ -1,4 +1,3 @@
-/* oxlint-disable tsdoc/require-example, tsdoc/check-param-names -- the host listing helpers are exercised by hosts.unit.test.ts */
 /**
  `list` and `leftovers` for the backends that make machines on a host computer.
 
@@ -40,11 +39,18 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Lists the machines recorded by notes on one host.
 
- @param args - host entry and backend asked
+ @param entry - host entry to ask
+
+ @param backend - backend asked
 
  @returns rows for every note
 
  @throws Error when the notes or folder cannot be read
+ 
+ @example
+ ```ts
+ const rows = await listMachinesOnHost({ backend: 'utm', entry });
+ ```
  */
 export async function listMachinesOnHost({
   entry,
@@ -79,11 +85,18 @@ export async function listMachinesOnHost({
  Names what lies in mvm's own folder on one host without a note, and removes
  nothing.
 
- @param args - host entry and backend asked
+ @param entry - host entry to ask
+
+ @param backend - backend asked
 
  @returns leftover entries
 
  @throws Error when the notes or folder cannot be read
+ 
+ @example
+ ```ts
+ const left = await hostLeftoversOnHost({ backend: 'utm', entry });
+ ```
  */
 export async function hostLeftoversOnHost({
   entry,
@@ -152,7 +165,9 @@ export async function hostLeftoversOnHost({
  Asks every host the file names for this backend, keeping each host's failure
  apart.
 
- @param args - backend asked and optional host alias
+ @param backend - backend asked
+
+ @param host - host alias the call named, or absent
 
  @param ask - what to ask one host
 
@@ -174,6 +189,7 @@ async function askEveryHost<T>({
    Hosts to ask.
    */
   const hosts = await hostsForBackend({
+    askAll: true,
     backend,
     ...(host === undefined ? {} : { host, }),
   },);
@@ -228,11 +244,18 @@ async function askEveryHost<T>({
 /**
  Lists the machines on every host the file names for a backend.
 
- @param args - backend asked and optional host alias
+ @param backend - backend asked
+
+ @param host - host alias the call named, or absent
 
  @returns every machine's row
 
  @throws Error when no host answered
+ 
+ @example
+ ```ts
+ const rows = await listOnHosts({ backend: 'utm' });
+ ```
  */
 export async function listOnHosts({
   backend,
@@ -262,11 +285,18 @@ export async function listOnHosts({
 /**
  Lists the leftovers on every host the file names for a backend.
 
- @param args - backend asked and optional host alias
+ @param backend - backend asked
+
+ @param host - host alias the call named, or absent
 
  @returns every leftover entry
 
  @throws Error when no host answered
+ 
+ @example
+ ```ts
+ const left = await leftoversOnHosts({ backend: 'utm' });
+ ```
  */
 export async function leftoversOnHosts({
   backend,

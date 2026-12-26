@@ -25,7 +25,6 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 import {
   acquireHostHold,
   beginHostMachine,
-  HOST_HOLDS_DIR_ENV,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   hostSshCommand,
@@ -76,10 +75,6 @@ function standInEnv({
     MVM_HOST_COMMAND_TIMEOUT_MS: '800',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
-    MVM_HOST_HOLDS_DIR: join(
-      state,
-      'holds',
-    ),
     MVM_HOST_SSH_COMMAND: JSON.stringify([
       process.execPath,
       SSH_STAND_IN,
@@ -124,18 +119,26 @@ async function prepareHost({
   /**
    Entries already in the file, or none.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-function-root-let -- read then add one entry
-  let existing: { hosts: Record<string, { backends: string[] }>; } = { hosts: {}, };
-  try {
-    existing = JSON.parse(await readFile(
-      hostsPath,
-      'utf8',
-    ),) as typeof existing;
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error))
-      throw error;
-  }
+  const existing = await (async function readHosts(): Promise<{ hosts: Record<string, { backends: string[] }>; }> {
+    try {
+      const parsed: unknown = JSON.parse(await readFile(
+        hostsPath,
+        'utf8',
+      ),);
+      if (((typeof parsed) === 'object') && (parsed !== null) && ('hosts' in parsed)) {
+        const {hosts} = parsed;
+        if (((typeof hosts) === 'object') && (hosts !== null) && (!Array.isArray(hosts,))) {
+          return { hosts: hosts as Record<string, { backends: string[] }>, };
+        }
+      }
+      return { hosts: {}, };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error))
+        throw error;
+      return { hosts: {}, };
+    }
+  })();
   existing.hosts[alias] = { backends: [...backends,], };
   await writeFile(
     hostsPath,
@@ -441,9 +444,10 @@ await describe({
         expect(listed.exitCode,).toBe(0,);
         expect(listed.stdout,).toContain('awake-machine',);
         /**
-         Asking the whole backend when both hosts offer it refuses naming both.
+         Listing the whole backend asks every host offering it: the silent host is
+         named and the awake host's row still stands.
          */
-        const ambiguous = await runCli({
+        const both = await runCli({
           args: ['list',],
           backendWords: ['--backend', 'utm',],
           env: standInEnv({
@@ -453,8 +457,10 @@ await describe({
           },),
           sandbox,
         },);
-        expect(ambiguous.exitCode,).toBe(1,);
-        expect(ambiguous.stderr,).toContain('--host',);
+        expect(both.exitCode,).toBe(0,);
+        expect(both.stdout,).toContain('awake-machine',);
+        expect(both.stderr,).toContain('silent-host',);
+        expect(both.stderr,).toContain('did not answer within 800 ms',);
         /**
          Only the silent host offers the other backend.
          */
@@ -541,29 +547,58 @@ await describe({
       fn: async () => {
         await using folder = await usingTempDirectory({ prefix: 'mvm-hosts-hold-', },);
         /**
-         Hold folder.
+         Host root stand-in.
          */
-        const holds = join(
+        const root = join(
           folder.path,
-          'holds',
+          'host-root',
+        );
+        await mkdir(
+          root,
+          { recursive: true, },
         );
         /**
-         Prior hold folder setting, restored after.
+         State folder of the stand-in ssh.
          */
-        const prior = process.env[HOST_HOLDS_DIR_ENV];
-        process.env[HOST_HOLDS_DIR_ENV] = holds;
+        const state = join(
+          folder.path,
+          'ssh-state',
+        );
+        await mkdir(
+          state,
+          { recursive: true, },
+        );
+        await prepareHost({
+          alias: 'mac-host',
+          backends: ['utm',],
+          state,
+        },);
+        /**
+         Environment set for this case, restored after.
+         */
+        const env = standInEnv({
+          alias: 'mac-host',
+          root,
+          state,
+        },);
+        const prior = new Map<string, string>();
+        for (const [key, value,] of Object.entries(env,)) {
+          prior.set(key, process.env[key] ?? '',);
+          process.env[key] = value;
+        }
         using _restore = {
           [Symbol.dispose]() {
-            if (prior === undefined) {
-              Reflect.deleteProperty(process.env, HOST_HOLDS_DIR_ENV,);
-            }
-            else {
-              process.env[HOST_HOLDS_DIR_ENV] = prior;
+            for (const [key, value,] of prior) {
+              if (value === '')
+                Reflect.deleteProperty(process.env, key,);
+              else
+                process.env[key] = value;
             }
           },
         };
         await acquireHostHold({
-          alias: 'held-host',
+          alias: 'mac-host',
+          os: 'macos',
           waitMs: 1_000,
         },);
         /**
@@ -572,16 +607,20 @@ await describe({
         let busy: unknown;
         try {
           await acquireHostHold({
-            alias: 'held-host',
+            alias: 'mac-host',
+            os: 'macos',
             waitMs: 200,
           },);
         }
         catch (error: unknown) {
           busy = error;
         }
-        expect(String(busy,),).toContain('held-host',);
+        expect(String(busy,),).toContain('mac-host',);
         expect(String(busy,),).toContain('held by another maker',);
-        await releaseHostHold({ alias: 'held-host', },);
+        await releaseHostHold({
+          alias: 'mac-host',
+          os: 'macos',
+        },);
         /**
          Child that takes the hold and is killed while holding it.
          */
@@ -600,26 +639,24 @@ await describe({
               'node',
               'index.mjs',
             ).replaceAll('\\', String.raw`\\`,)}';
-const lock = '${holds.replaceAll('\\', String.raw`\\`,)}';
-const alias = 'killed-host';
-process.env[${JSON.stringify(HOST_HOLDS_DIR_ENV,)}] = lock;
-await acquireHostHold({ alias, waitMs: 1000 });
+await acquireHostHold({ alias: 'mac-host', os: 'macos', waitMs: 1000 });
 process.kill(process.pid, 'SIGKILL');`,
           ],
           {
             encoding: 'utf8',
-            env: {
-              ...process.env,
-              [HOST_HOLDS_DIR_ENV]: holds,
-            },
+            env: process.env,
           },
         );
         expect(child.signal,).toBe('SIGKILL',);
         await acquireHostHold({
-          alias: 'killed-host',
+          alias: 'mac-host',
+          os: 'macos',
           waitMs: 1_000,
         },);
-        await releaseHostHold({ alias: 'killed-host', },);
+        await releaseHostHold({
+          alias: 'mac-host',
+          os: 'macos',
+        },);
       },
     },),
     it({
@@ -661,7 +698,6 @@ process.kill(process.pid, 'SIGKILL');`,
           HOSTS_FILE_ENV,
           HOST_ROOT_FOLDER_ENV,
           'MVM_HOST_SSH_COMMAND',
-          HOST_HOLDS_DIR_ENV,
         ] as const;
         /**
          Prior values of those variables.

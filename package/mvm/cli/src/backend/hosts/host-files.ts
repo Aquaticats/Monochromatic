@@ -1,9 +1,8 @@
-/* oxlint-disable stylistic/indentation, stylistic/chain-per-line, stylistic/array-element-per-line, tsdoc/require-example, no-restricted-syntax/no-function-root-let, no-restricted-syntax/no-regex, no-magic-numbers -- the host folder helpers parse one fixed vm_stat format */
 /**
- Reading and writing `mvm`'s own folder on a host computer, and reading the
- memory a machine could have there.
+ Reading and writing files in `mvm`'s own folder on a host computer.
 
- Only `mvm`'s folder is touched. Nothing outside it is listed, read or removed.
+ Only `mvm`'s folder is touched. Nothing outside it is listed, read, removed or
+ overwritten.
 
  @module
  */
@@ -25,8 +24,13 @@ export const HOST_ROOT_FOLDER_ENV = 'MVM_HOST_ROOT_FOLDER';
  @param os - host operating system
 
  @returns the folder path as the host's shell reads it
+
+ @example
+ ```ts
+ defaultRootFolder('macos'); // '/Volumes/MacData/mvm'
+ ```
  */
-function defaultHostRootFolder(os: HostOs,): string {
+function defaultRootFolder(os: HostOs,): string {
   return (os === 'macos') ? '/Volumes/MacData/mvm' : String.raw`C:\ProgramData\mvm`;
 }
 
@@ -47,7 +51,7 @@ export function hostRootFolder(os: HostOs,): string {
    Override the environment names, empty text when unset.
    */
   const override = (process.env[HOST_ROOT_FOLDER_ENV] ?? '').trim();
-  return (override === '') ? defaultHostRootFolder(os,) : override;
+  return (override === '') ? defaultRootFolder(os,) : override;
 }
 
 /**
@@ -56,9 +60,18 @@ export function hostRootFolder(os: HostOs,): string {
  @param os - host operating system
 
  @returns the notes file path
+
+ @example
+ ```ts
+ hostNotesPath('macos'); // '/Volumes/MacData/mvm/notes.json'
+ ```
  */
 export function hostNotesPath(os: HostOs,): string {
-  return (os === 'macos') ? `${hostRootFolder(os,)}/notes.json` : `${hostRootFolder(os,)}\\notes.json`;
+  /**
+   Root folder of the host.
+   */
+  const root = hostRootFolder(os,);
+  return (os === 'macos') ? `${root}/notes.json` : `${root}\\notes.json`;
 }
 
 /**
@@ -67,9 +80,18 @@ export function hostNotesPath(os: HostOs,): string {
  @param os - host operating system
 
  @returns the hold file path
+
+ @example
+ ```ts
+ hostHoldPath('macos'); // '/Volumes/MacData/mvm/hold.json'
+ ```
  */
 export function hostHoldPath(os: HostOs,): string {
-  return (os === 'macos') ? `${hostRootFolder(os,)}/hold.json` : `${hostRootFolder(os,)}\\hold.json`;
+  /**
+   Root folder of the host.
+   */
+  const root = hostRootFolder(os,);
+  return (os === 'macos') ? `${root}/hold.json` : `${root}\\hold.json`;
 }
 
 //endregion Paths
@@ -82,6 +104,11 @@ export function hostHoldPath(os: HostOs,): string {
  @param text - text to quote
 
  @returns the quoted word
+
+ @example
+ ```ts
+ posixQuote('a b'); // "'a b'"
+ ```
  */
 function posixQuote(text: string,): string {
   return `'${text.replaceAll(
@@ -96,12 +123,39 @@ function posixQuote(text: string,): string {
  @param text - text to quote
 
  @returns the quoted string
+
+ @example
+ ```ts
+ powerShellQuote('a b'); // "'a b'"
+ ```
  */
 function powerShellQuote(text: string,): string {
   return `'${text.replaceAll(
     "'",
     "''",
   )}'`;
+}
+
+/**
+ Folder part of a path, for making a directory before a write.
+
+ @param path - file path
+
+ @returns its folder
+
+ @example
+ ```ts
+ folderOf('/a/b/c'); // '/a/b'
+ ```
+ */
+function folderOf(path: string,): string {
+  return path.slice(
+    0,
+    Math.max(
+      path.lastIndexOf('/',),
+      path.lastIndexOf('\\',),
+    ),
+  );
 }
 
 /**
@@ -114,30 +168,43 @@ function powerShellQuote(text: string,): string {
  @param windowsScript - script for PowerShell
 
  @returns command words
+
+ @example
+ ```ts
+ const words = scriptWords({ os: 'macos', macScript: 'true', windowsScript: 'exit 0' });
+ ```
  */
 function scriptWords({
-  os,
   macScript,
+  os,
   windowsScript,
 }: {
-  readonly os: HostOs;
   readonly macScript: string;
+  readonly os: HostOs;
   readonly windowsScript: string;
 },): readonly string[] {
-  if (os === 'macos')
+  if (os === 'macos') {
     return [
-    'sh',
-    '-c',
-    posixQuote(macScript,),
-  ];
+      'sh',
+      '-c',
+      posixQuote(macScript,),
+    ];
+  }
   /**
    Script encoded for PowerShell, so no remote shell parses its quotes.
    */
   const encoded = Buffer.from(
     windowsScript,
     'utf16le',
-  ).toString('base64',);
-  return ['powershell', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded,];
+  )
+    .toString('base64',);
+  return [
+    'powershell',
+    '-NoProfile',
+    '-NonInteractive',
+    '-EncodedCommand',
+    encoded,
+  ];
 }
 
 //endregion Shell quoting
@@ -154,6 +221,11 @@ function scriptWords({
  @param path - file path
 
  @returns file content, or empty text when absent
+
+ @example
+ ```ts
+ const text = await readHostText({ alias: 'a-host', os: 'macos', path: '/a/notes.json' });
+ ```
  */
 export async function readHostText({
   alias,
@@ -176,8 +248,7 @@ export async function readHostText({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
-      .trim()}`,);
+    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
   }
   return answer.stdout;
 }
@@ -192,6 +263,11 @@ export async function readHostText({
  @param path - file path
 
  @param text - content to write
+
+ @example
+ ```ts
+ await writeHostText({ alias: 'a-host', os: 'macos', path: '/a/x', text: '{}' });
+ ```
  */
 export async function writeHostText({
   alias,
@@ -215,13 +291,7 @@ export async function writeHostText({
   /**
    Folder holding the file.
    */
-  const folder = path.slice(
-    0,
-    Math.max(
-      path.lastIndexOf('/',),
-      path.lastIndexOf('\\',),
-    ),
-  );
+  const folder = folderOf(path,);
   /**
    What the write answered.
    */
@@ -234,9 +304,125 @@ export async function writeHostText({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
-      .trim()}`,);
+    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
   }
+}
+
+/**
+ Creates a text file on the host only when it does not stand there yet.
+
+ @param alias - SSH alias of the host
+
+ @param os - host operating system
+
+ @param path - file path
+
+ @param text - content to write
+
+ @returns whether this call created the file
+
+ @example
+ ```ts
+ const created = await createHostFileExclusively({ alias: 'a-host', os: 'macos', path: '/a/hold.json', text: '{}' });
+ ```
+ */
+export async function createHostFileExclusively({
+  alias,
+  os,
+  path,
+  text,
+}: {
+  readonly alias: string;
+  readonly os: HostOs;
+  readonly path: string;
+  readonly text: string;
+},): Promise<boolean> {
+  /**
+   Content as base64.
+   */
+  const encoded = Buffer.from(
+    text,
+    'utf8',
+  )
+    .toString('base64',);
+  /**
+   Folder holding the file.
+   */
+  const folder = folderOf(path,);
+  /**
+   What the exclusive create answered.
+   */
+  const answer = await runOnHost({
+    alias,
+    words: scriptWords({
+      macScript: `mkdir -p ${posixQuote(folder,)} && value=$(printf %s ${posixQuote(encoded,)} | base64 -d) && if (set -C; printf %s "$value" > ${posixQuote(path,)}) 2>/dev/null; then printf CREATED; else printf EXISTS; fi`,
+      os,
+      windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; $b = [Convert]::FromBase64String(${powerShellQuote(encoded,)}); try { $fs = [IO.File]::Open(${powerShellQuote(path,)}, 'CreateNew', 'Write', 'None'); $fs.Write($b, 0, $b.Length); $fs.Close(); Write-Output 'CREATED' } catch { Write-Output 'EXISTS' }`,
+    },),
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`creating ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+  }
+  return answer.stdout
+    .trim()
+    === 'CREATED';
+}
+
+/**
+ Removes a text file on the host only when its content is exactly the expected
+ text.
+
+ @param alias - SSH alias of the host
+
+ @param os - host operating system
+
+ @param path - file path
+
+ @param text - expected exact content
+
+ @returns whether this call removed the file
+
+ @example
+ ```ts
+ const removed = await removeHostFileIfMatches({ alias: 'a-host', os: 'macos', path: '/a/hold.json', text: '{}' });
+ ```
+ */
+export async function removeHostFileIfMatches({
+  alias,
+  os,
+  path,
+  text,
+}: {
+  readonly alias: string;
+  readonly os: HostOs;
+  readonly path: string;
+  readonly text: string;
+},): Promise<boolean> {
+  /**
+   Expected content as base64.
+   */
+  const encoded = Buffer.from(
+    text,
+    'utf8',
+  )
+    .toString('base64',);
+  /**
+   What the conditional removal answered.
+   */
+  const answer = await runOnHost({
+    alias,
+    words: scriptWords({
+      macScript: `if [ -f ${posixQuote(path,)} ] && [ "$(cat -- ${posixQuote(path,)})" = "$(printf %s ${posixQuote(encoded,)} | base64 -d)" ]; then rm -f -- ${posixQuote(path,)}; printf REMOVED; else printf KEPT; fi`,
+      os,
+      windowsScript: `$expected = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(${powerShellQuote(encoded,)})); if ((Test-Path -LiteralPath ${powerShellQuote(path,)}) -and ([IO.File]::ReadAllText(${powerShellQuote(path,)}) -eq $expected)) { Remove-Item -LiteralPath ${powerShellQuote(path,)} -Force; Write-Output 'REMOVED' } else { Write-Output 'KEPT' }`,
+    },),
+  },);
+  if (answer.status !== 0) {
+    throw new Error(`removing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+  }
+  return answer.stdout
+    .trim()
+    === 'REMOVED';
 }
 
 /**
@@ -247,6 +433,11 @@ export async function writeHostText({
  @param os - host operating system
 
  @param path - file path
+
+ @example
+ ```ts
+ await removeHostFile({ alias: 'a-host', os: 'macos', path: '/a/x' });
+ ```
  */
 export async function removeHostFile({
   alias,
@@ -269,8 +460,7 @@ export async function removeHostFile({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`removing ${path} on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
-      .trim()}`,);
+    throw new Error(`removing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
   }
 }
 
@@ -285,6 +475,11 @@ export async function removeHostFile({
  @param path - folder path
 
  @returns entry names
+
+ @example
+ ```ts
+ const entries = await listHostFolder({ alias: 'a-host', os: 'macos', path: '/a/mvm' });
+ ```
  */
 export async function listHostFolder({
   alias,
@@ -307,8 +502,7 @@ export async function listHostFolder({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`listing ${path} on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
-      .trim()}`,);
+    throw new Error(`listing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
   }
   return answer.stdout
     .split('\n',)
@@ -321,180 +515,3 @@ export async function listHostFolder({
 }
 
 //endregion Files
-
-//region Memory
-
-/**
- What a host says about the memory programs could have: free, plus what the
- system would give back.
-
- @param alias - SSH alias of the host
-
- @param os - host operating system
-
- @returns bytes programs could have
- */
-export async function hostAvailableMemoryBytes({
-  alias,
-  os,
-}: {
-  readonly alias: string;
-  readonly os: HostOs;
-},): Promise<number> {
-  /**
-   What the memory read answered.
-   */
-  const answer = await runOnHost({
-    alias,
-    words: scriptWords({
-      macScript: 'vm_stat',
-      os,
-      windowsScript: '$o = Get-CimInstance Win32_OperatingSystem; Write-Output ("{0} {1}" -f $o.FreePhysicalMemory, $o.TotalVisibleMemorySize)',
-    },),
-  },);
-  if (answer.status !== 0) {
-    throw new Error(`reading the memory of host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
-      .trim()}`,);
-  }
-  return (os === 'macos')
-    ? parseMacVmStat(answer.stdout,)
-    : parseWindowsMemory(answer.stdout,);
-}
-
-/**
- Parses `vm_stat` output into available bytes: free, inactive and speculative
- pages at the page size the output names.
-
- @param text - `vm_stat` output
-
- @returns bytes
-
- @throws Error when the output lacks a page count
- */
-export function parseMacVmStat(text: string,): number {
-  /**
-   Page size in bytes, 4096 when the output names none.
-   */
-  let pageSize = 4_096;
-  /**
-   Counts named by the output.
-   */
-  const counts = new Map<string, number>();
-  for (const line of text.split('\n',)) {
-    /**
-     Trimmed line.
-     */
-    const trimmed = line.trim();
-    /**
-     Match of the page-size line.
-     */
-    const sizeMatch = /page size of (?<bytes>\d+) bytes/iu.exec(trimmed);
-    if (sizeMatch?.[1] !== undefined) {
-      pageSize = Number(sizeMatch[1],);
-      continue;
-    }
-    /**
-     Colon separating a counter's name and value.
-     */
-    const colon = trimmed.indexOf(':',);
-    if (colon === (-1))
-      continue;
-    /**
-     Counter name.
-     */
-    const name = trimmed.slice(
-      0,
-      colon,
-    );
-    /**
-     Counted pages, or nothing when the value is not a number.
-     */
-    const count = Number(trimmed.slice(colon + 1,)
-      .replace(
-      '.',
-      '',
-      )
-      .trim(),);
-    if (Number.isFinite(count,))
-      counts.set(
-        name,
-        count,
-      );
-  }
-  /**
-   Counters added for available memory.
-   */
-  const availableNames = [
-    'Pages free',
-    'Pages inactive',
-    'Pages speculative',
-  ];
-  /**
-   Available pages summed.
-   */
-  let pages = 0;
-  /**
-   Whether any counter was found.
-   */
-  let found = false;
-  for (const name of availableNames) {
-    /**
-     Count of this counter.
-     */
-    const count = counts.get(name,);
-    if (count !== undefined) {
-      found = true;
-      pages += count;
-    }
-  }
-  if (!found) {
-    throw new Error('the host\'s vm_stat output named no free, inactive or speculative page count',);
-  }
-  return pages * pageSize;
-}
-
-/**
- Formats bytes for a message: gibibytes with one decimal place.
-
- @param bytes - byte count
-
- @returns text such as `12.3 GiB`
- */
-export function describeGiB(bytes: number,): string {
-  /**
-   Bytes in one gibibyte.
-   */
-  const bytesPerGiB = 1_073_741_824;
-  return `${(bytes / bytesPerGiB).toFixed(1,)} GiB`;
-}
-
-/**
- Parses Windows memory output: `FreePhysicalMemory` and `TotalVisibleMemorySize`
- in kibibytes, space separated.
-
- @param text - output of the memory command
-
- @returns available bytes
-
- @throws Error when the output names no free memory
- */
-export function parseWindowsMemory(text: string,): number {
-  /**
-   Whitespace-separated numbers.
-   */
-  const parts = text.trim()
-    .split(/\s+/u,)
-    .filter(function nonEmpty(part,) {
-      return part !== '';
-    },);
-  /**
-   Free physical memory in kibibytes.
-   */
-  const freeKiB = Number(parts[0],);
-  if (!Number.isFinite(freeKiB,)) {
-    throw new Error('the host\'s memory output named no free physical memory',);
-  }
-  return freeKiB * 1_024;
-}
-
-//endregion Memory

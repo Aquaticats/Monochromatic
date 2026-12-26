@@ -1,4 +1,3 @@
-/* oxlint-disable tsdoc/require-example, tsdoc/check-param-names, no-restricted-syntax/no-function-root-let, no-restricted-syntax/prefer-error-is-error, eslint/init-declarations, eslint/no-shadow, eslint/preserve-caught-error, stylistic/chain-per-line -- the hosts file reader is a small pure module exercised by hosts.unit.test.ts */
 /**
  The file naming the computers `mvm` reaches over SSH as hosts, and which of the
  host backends each may be used for.
@@ -11,11 +10,19 @@
  */
 
 import { readFile, } from 'node:fs/promises';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { homedir, } from 'node:os';
 import {
   join,
   resolve,
 } from 'node:path';
+
+import {
+  HOST_BACKEND_KINDS,
+  isHostBackendKind,
+  type HostBackendKind,
+} from '../host-backend-kind.ts';
 
 //region Constants
 
@@ -28,16 +35,12 @@ export const HOSTS_FILE_ENV = 'MVM_HOSTS_FILE';
 /**
  The three backends that make machines on a host computer.
  */
-export const HOST_BACKEND_KINDS = [
-  'hyper-v',
-  'utm',
-  'windows-sandbox',
-] as const;
-
-/**
- Name of one backend that uses a host.
- */
-export type HostBackendKind = (typeof HOST_BACKEND_KINDS)[number];
+export {
+  HOST_BACKEND_KINDS,
+  hostAliasForKind,
+  isHostBackendKind,
+  type HostBackendKind,
+} from '../host-backend-kind.ts';
 
 /**
  Operating system a host runs, which decides the language its commands use.
@@ -64,24 +67,6 @@ const HOSTS_FILE_EXAMPLE = `{
 //endregion Constants
 
 //region Parsing the file
-
-/**
- Says whether a value names one of the host backends.
-
- @param value - candidate word
-
- @returns whether it is a host backend kind
-
- @example
- ```ts
- isHostBackendKind('utm'); // true
- ```
- */
-export function isHostBackendKind(value: string,): value is HostBackendKind {
-  return HOST_BACKEND_KINDS.some(function same(kind,) {
-    return kind === value;
-  },);
-}
 
 /**
  Removes JSON comments from JSONC text, keeping strings intact.
@@ -230,29 +215,6 @@ function hostEntryOf({
 }
 
 /**
- The host alias a command asks for, refusing --host on a backend that is not
- reached through a host.
-
- @param args - backend kind and host alias the command line named
-
- @returns the alias, empty when none was named
-
- @throws Error when --host names a backend that is not a host backend
- */
-export function hostAliasForKind({
-  hostValue,
-  kind,
-}: {
-  readonly hostValue: string;
-  readonly kind: string;
-},): string {
-  if ((hostValue !== '') && (!isHostBackendKind(kind,))) {
-    throw new Error(`--host names a host computer only for the host backends (hyper-v, utm, windows-sandbox); the ${kind} backend does not use one`,);
-  }
-  return hostValue;
-}
-
-/**
  Parses the hosts file's text.
 
  @param text - file content
@@ -260,21 +222,27 @@ export function hostAliasForKind({
  @returns hosts by alias, sorted
 
  @throws Error when the text is not a valid hosts file
+
+ @example
+ ```ts
+ parseHostsFile('{ "hosts": {} }'); // []
+ ```
  */
 export function parseHostsFile(text: string,): readonly HostEntry[] {
   /**
    Parsed JSON value.
    */
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(withoutComments(text,),);
-  }
-  catch (error: unknown) {
-    throw new Error(
-      `the hosts file is damaged: ${error instanceof Error ? error.message : String(error,)}`,
-      { cause: error },
-    );
-  }
+  const parsed: unknown = (function parse(): unknown {
+    try {
+      return JSON.parse(withoutComments(text,),);
+    }
+    catch (error: unknown) {
+      throw new Error(
+        `the hosts file is damaged: ${caughtValueText(error,)}`,
+        { cause: error },
+      );
+    }
+  })();
   if (((typeof parsed) !== 'object') || (parsed === null)) {
     throw new Error('the hosts file must be an object with a hosts field',);
   }
@@ -301,7 +269,9 @@ export function parseHostsFile(text: string,): readonly HostEntry[] {
     right,
   ) {
     return left.alias
-      .localeCompare(right.alias,);
+      .localeCompare(
+      right.alias,
+      );
   },);
 }
 
@@ -354,28 +324,34 @@ export async function readHostsFile(): Promise<readonly HostEntry[]> {
   /**
    Text of the file.
    */
-  let text: string;
-  try {
-    text = await readFile(
-      path,
-      'utf8',
-    );
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')) {
+  const text = await (async function readText(): Promise<string> {
+    try {
+      return await readFile(
+        path,
+        'utf8',
+      );
+    }
+    catch (error: unknown) {
+      if (Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')) {
+        throw new Error(
+          `no hosts file at ${path}: write it naming your SSH aliases and the backends each may be used for, for example:\n${HOSTS_FILE_EXAMPLE}`,
+          { cause: error },
+        );
+      }
       throw new Error(
-        `no hosts file at ${path}: write it naming your SSH aliases and the backends each may be used for, for example:\n${HOSTS_FILE_EXAMPLE}`,
+        `the hosts file at ${path} could not be read`,
         { cause: error },
       );
     }
-    throw new Error(`the hosts file at ${path} could not be read`,);
-  }
+  })();
   try {
     return parseHostsFile(text,);
   }
   catch (error: unknown) {
     throw new Error(
-      `${path}: ${error instanceof Error ? error.message : String(error,)}`,
+      `${path}: ${caughtValueText(error,)}`,
       { cause: error },
     );
   }
@@ -385,16 +361,27 @@ export async function readHostsFile(): Promise<readonly HostEntry[]> {
  Picks the hosts one call asks: the alias it named, or the one host offering the
  backend when the file has only one.
 
- @param args - backend asked and optional host alias
+ @param backend - backend asked
+
+ @param host - host alias the call named, or absent
+
+ @param askAll - whether every host offering the backend may be asked when none was named
 
  @returns the hosts to ask
 
  @throws Error when no hosts file stands, when the named host is unknown or does not offer the backend, or when several hosts offer it and none was named
+
+ @example
+ ```ts
+ const hosts = await hostsForBackend({ backend: 'utm' });
+ ```
  */
 export async function hostsForBackend({
+  askAll = false,
   backend,
   host,
 }: {
+  readonly askAll?: boolean;
   readonly backend: HostBackendKind;
   readonly host?: string;
 },): Promise<readonly HostEntry[]> {
@@ -406,12 +393,12 @@ export async function hostsForBackend({
     /**
      Host entry with that alias, when the file names it.
      */
-    const entry = hosts.find(function same(entry,) {
-      return entry.alias === host;
+    const entry = hosts.find(function same(item,) {
+      return item.alias === host;
     },);
     if (entry === undefined) {
-      throw new Error(`the hosts file names no host "${host}"; it names: ${hosts.map(function alias(entry,) {
-        return entry.alias;
+      throw new Error(`the hosts file names no host "${host}"; it names: ${hosts.map(function aliasOf(item,) {
+        return item.alias;
       },)
         .join(', ',)
         || 'no host'}`,);
@@ -434,8 +421,10 @@ export async function hostsForBackend({
     throw new Error(`no host in the hosts file offers the ${backend} backend`,);
   }
   if (offering.length > 1) {
-    throw new Error(`several hosts offer the ${backend} backend; name one with --host: ${offering.map(function alias(entry,) {
-      return entry.alias;
+    if (askAll)
+      return offering;
+    throw new Error(`several hosts offer the ${backend} backend; name one with --host: ${offering.map(function aliasOf(item,) {
+      return item.alias;
     },)
       .join(', ',)}`,);
   }
@@ -448,6 +437,11 @@ export async function hostsForBackend({
  @param backend - host backend being used
 
  @returns the host's operating system
+
+ @example
+ ```ts
+ hostOsFor('utm'); // 'macos'
+ ```
  */
 export function hostOsFor(backend: HostBackendKind,): HostOs {
   return (backend === 'utm') ? 'macos' : 'windows';

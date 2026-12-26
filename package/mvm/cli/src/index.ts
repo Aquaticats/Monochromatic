@@ -13,6 +13,7 @@
  */
 
 export * from './agent-command.ts';
+export * from './backend/hosts/index.ts';
 /**
  Hetzner API paging and action reads, exposed for built-artifact verification.
 
@@ -425,7 +426,6 @@ export * from './reactos-template-removal.ts';
 export * from './machine-disks-and-their-backing-files.ts';
 export * from './screen-mode.ts';
 export * from './reactos-device-slots.ts';
-export { parser, } from './index-parsers.ts';
 export * from './screenshot.ts';
 export {
   createExecMarker,

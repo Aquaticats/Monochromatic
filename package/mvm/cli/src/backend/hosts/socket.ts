@@ -1,4 +1,3 @@
-/* oxlint-disable tsdoc/require-example, no-restricted-syntax/no-low-information-symbol-description -- the socket folder check is a small helper */
 /**
  Where the socket of a kept SSH connection to a host stands, and whether that
  place may be used.
@@ -128,6 +127,11 @@ async function sshConfigurationText(): Promise<string> {
  @param alias - SSH alias as the hosts file spells it
 
  @returns the prefix, ending in a hyphen
+ 
+ @example
+ ```ts
+ hostSocketNamePrefix('a-host');
+ ```
  */
 export function hostSocketNamePrefix(alias: string,): string {
   return `${shortHash(alias,)}-`;
@@ -140,13 +144,18 @@ export function hostSocketNamePrefix(alias: string,): string {
 /**
  Returned when no folder can hold a socket.
  */
-export const NO_HOST_SOCKET_FOLDER: unique symbol = Symbol('no folder can hold a kept connection socket to a host',);
+export const NO_HOST_SOCKET_FOLDER: unique symbol = Symbol('a kept connection needs an absolute XDG_RUNTIME_DIR folder',);
 
 /**
  The folder the sockets stand in, made when it is missing, or nothing when no
  folder can be used.
 
  @returns the folder, or {@link NO_HOST_SOCKET_FOLDER}
+ 
+ @example
+ ```ts
+ const folder = await hostSocketFolder();
+ ```
  */
 export async function hostSocketFolder(): Promise<string | typeof NO_HOST_SOCKET_FOLDER> {
   /**
@@ -219,6 +228,11 @@ export async function hostSocketFolder(): Promise<string | typeof NO_HOST_SOCKET
  @param alias - SSH alias as the hosts file spells it
 
  @returns the socket's path
+ 
+ @example
+ ```ts
+ const socket = await hostSocketPath({ alias: 'a-host', folder: '/run/user/1000/mvm-host-ssh' });
+ ```
  */
 export async function hostSocketPath({
   alias,

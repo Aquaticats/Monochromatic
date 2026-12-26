@@ -1,4 +1,3 @@
-/* oxlint-disable tsdoc/require-example, eslint/init-declarations, no-restricted-syntax/prefer-error-is-error -- the note reader reports its own damaged-file error */
 /**
  The note the host keeps before a machine is made, naming the machine and whose
  it is, so a connection that breaks in the middle leaves a note with half a
@@ -9,6 +8,7 @@
 
 import { randomUUID, } from 'node:crypto';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { computerMark, } from '../computer-mark.ts';
@@ -98,6 +98,11 @@ function isHostNote(value: unknown,): value is HostNote {
  @returns notes
 
  @throws Error when the text is damaged
+ 
+ @example
+ ```ts
+ parseHostNotes('[]'); // []
+ ```
  */
 export function parseHostNotes(text: string,): readonly HostNote[] {
   if (text.trim() === '')
@@ -105,16 +110,17 @@ export function parseHostNotes(text: string,): readonly HostNote[] {
   /**
    Parsed file value.
    */
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text,);
-  }
-  catch (error: unknown) {
-    throw new Error(
-      `the notes file is damaged: ${error instanceof Error ? error.message : String(error,)}`,
-      { cause: error },
-    );
-  }
+  const parsed: unknown = (function parse(): unknown {
+    try {
+      return JSON.parse(text,);
+    }
+    catch (error: unknown) {
+      throw new Error(
+        `the notes file is damaged: ${caughtValueText(error,)}`,
+        { cause: error },
+      );
+    }
+  })();
   if (!Array.isArray(parsed,)) {
     throw new Error('the notes file must hold an array of notes',);
   }
@@ -156,6 +162,11 @@ function notesText(notes: readonly HostNote[],): string {
  @returns notes
 
  @throws Error when a note cannot be read or the file is damaged
+ 
+ @example
+ ```ts
+ const notes = await readHostNotes({ alias: 'a-host', os: 'macos' });
+ ```
  */
 export async function readHostNotes({
   alias,
@@ -177,7 +188,7 @@ export async function readHostNotes({
   }
   catch (error: unknown) {
     throw new Error(
-      `host ${alias}: ${error instanceof Error ? error.message : String(error,)}`,
+      `host ${alias}: ${caughtValueText(error,)}`,
       { cause: error },
     );
   }
@@ -223,6 +234,11 @@ async function writeHostNotes({
  @param notes - notes already on the host, when the caller just read them
 
  @returns the note written
+ 
+ @example
+ ```ts
+ await writeHostNoteBeforeMachine({ alias: 'a-host', backend: 'utm', name: 'm1', os: 'macos' });
+ ```
  */
 export async function writeHostNoteBeforeMachine({
   alias,
@@ -280,6 +296,11 @@ export async function writeHostNoteBeforeMachine({
  @param name - machine name
 
  @param notes - notes already on the host, when the caller just read them
+ 
+ @example
+ ```ts
+ await removeHostNote({ alias: 'a-host', name: 'm1', os: 'macos' });
+ ```
  */
 export async function removeHostNote({
   alias,

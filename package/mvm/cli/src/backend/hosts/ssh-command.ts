@@ -1,4 +1,3 @@
-/* oxlint-disable tsdoc/require-example -- the tunables are simple readers */
 /**
  The command mvm runs for `ssh`, and the tunables of a host's kept connection.
 
@@ -142,6 +141,11 @@ function positiveNumber({
  Seconds a kept connection stays open with no call on it.
 
  @returns the seconds
+ 
+ @example
+ ```ts
+ hostConnectionIdleSeconds(); // 60
+ ```
  */
 export function hostConnectionIdleSeconds(): number {
   return positiveNumber({
@@ -154,6 +158,11 @@ export function hostConnectionIdleSeconds(): number {
  Longest one call on a host may take.
 
  @returns milliseconds
+ 
+ @example
+ ```ts
+ hostCommandTimeoutMs(); // 15000
+ ```
  */
 export function hostCommandTimeoutMs(): number {
   return positiveNumber({
@@ -166,6 +175,11 @@ export function hostCommandTimeoutMs(): number {
  Longest the probe showing a kept connection alive may take.
 
  @returns milliseconds
+ 
+ @example
+ ```ts
+ hostProbeTimeoutMs(); // 5000
+ ```
  */
 export function hostProbeTimeoutMs(): number {
   return positiveNumber({

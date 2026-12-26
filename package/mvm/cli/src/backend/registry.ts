@@ -11,7 +11,7 @@
 
 import { loadBackendCredentials, } from './credentials-from-the-store.ts';
 import { refusingDeleteAfter, } from './delete-after.ts';
-import { isHostBackendKind, } from './hosts/config.ts';
+import { isHostBackendKind, } from './host-backend-kind.ts';
 import { refusingWhatOnlyThisMachineMakes, } from './rented-machine-refusals.ts';
 import {
   AUTO_BACKEND_KIND,

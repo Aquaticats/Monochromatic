@@ -1,4 +1,3 @@
-/* oxlint-disable tsdoc/require-example -- the ssh runner keeps its cleanup guard on one scope */
 /**
  Running `ssh` for the host backends: captured streams, a deadline, and the
  client's own messages kept apart from the remote command's.
@@ -51,6 +50,11 @@ export type HostSshAnswer = {
  @param program - ssh program to run
 
  @returns status, streams, and the client's own messages
+ 
+ @example
+ ```ts
+ const answer = await runHostSsh({ args: ['-V'], deadlineMs: 5000, folder: '/a' });
+ ```
  */
 export async function runHostSsh({
   program = 'ssh',
@@ -171,6 +175,11 @@ const NEVER_SENT_MARKERS: readonly string[] = [
  @param messages - client messages
 
  @returns whether it did not
+ 
+ @example
+ ```ts
+ hostWasNeverSent('Control socket connect(x)'); // true
+ ```
  */
 export function hostWasNeverSent(messages: string,): boolean {
   return NEVER_SENT_MARKERS.some(function said(marker,) {
@@ -195,6 +204,11 @@ const BROKEN_MARKERS: readonly string[] = [
  @param messages - client messages
 
  @returns whether it broke
+ 
+ @example
+ ```ts
+ hostConnectionBroke('Connection closed by x'); // true
+ ```
  */
 export function hostConnectionBroke(messages: string,): boolean {
   return BROKEN_MARKERS.some(function said(marker,) {

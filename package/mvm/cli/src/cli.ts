@@ -8,7 +8,7 @@ import { message, } from '@optique/core/message';
 import { runSync, } from '@optique/run';
 
 import { declareThatThisProgramRunsItsOwnWorkers, } from './backend/background-process.ts';
-import { hostAliasForKind, } from './backend/hosts/config.ts';
+import { hostAliasForKind, } from './backend/host-backend-kind.ts';
 import {
   BACKEND_FLAG,
   resolveBackendKind,
@@ -181,8 +181,10 @@ async function dispatch(): Promise<void> {
   /**
    Host alias the command named.
    */
-  // oxlint-disable-next-line stylistic/object-property-per-line -- one short alias object
-  const host = hostAliasForKind({ hostValue, kind, },);
+  const host = hostAliasForKind({
+    hostValue,
+    kind,
+  },);
   if ((kind !== 'libvirt') && (kind !== AUTO_BACKEND_KIND)
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({
@@ -281,11 +283,9 @@ async function dispatch(): Promise<void> {
       console.log(line,);
     }
   }
-  else if (args.cmd
-    === 'shell')
+  else if (args.cmd === 'shell')
     await backend.shell({ name: args.name, },);
-  else if (args.cmd
-    === 'list') {
+  else if (args.cmd === 'list') {
     await printListing({
       backend,
       ...(host === '' ? {} : { host, }),

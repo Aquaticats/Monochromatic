@@ -1,4 +1,3 @@
-/* oxlint-disable tsdoc/require-example -- the host SSH runner is exercised by the CLI tests */
 /**
  One command on a host computer, over the kept SSH connection when there is one.
 
@@ -259,6 +258,11 @@ export async function runOnHost({
  @param alias - SSH alias of the host
 
  @returns `alive`; `full` when the server would open no more sessions; `dead` when no answer came
+ 
+ @example
+ ```ts
+ const state = await askHostConnection({ alias: 'a-host' });
+ ```
  */
 export async function askHostConnection({ alias, }: { readonly alias: string; },): Promise<'alive' | 'dead' | 'full'> {
   /**
@@ -299,6 +303,11 @@ export async function askHostConnection({ alias, }: { readonly alias: string; },
  @param alias - SSH alias of the host
 
  @param operation - `stop` lets running calls finish; `exit` ends them too
+ 
+ @example
+ ```ts
+ await endHostConnection({ alias: 'a-host', operation: 'exit' });
+ ```
  */
 export async function endHostConnection({
   alias,

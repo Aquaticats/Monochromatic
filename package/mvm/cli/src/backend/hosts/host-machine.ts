@@ -1,4 +1,3 @@
-/* oxlint-disable tsdoc/require-example, tsdoc/check-param-names -- the step before a machine is exercised by hosts.unit.test.ts */
 /**
  The step before a machine is made on a host: hold the host, check that the
  machine would not take more than half of the memory programs could have, clear
@@ -24,7 +23,7 @@ import {
 import {
   describeGiB,
   hostAvailableMemoryBytes,
-} from './host-files.ts';
+} from './host-memory.ts';
 import {
   readHostNotes,
   removeHostNote,
@@ -60,6 +59,9 @@ const BYTES_PER_GIB = 1_073_741_824;
  @param memoryGiB - memory the machine would take
 
  @throws Error when the machine would take more than half
+
+ @example
+ 
  */
 export function refuseMachineOverHalfMemory({
   alias,
@@ -98,11 +100,24 @@ export type HostMachinePlace = {
  calls the maker. The note stays when the maker fails or is killed; the next
  create of that name clears it first.
 
- @param args - backend, optional host alias, machine name, memory, and maker
+ @param backend - host backend making the machine
+
+ @param host - host alias the call named, or absent
+
+ @param name - machine name
+
+ @param memoryGiB - memory the machine would take
+
+ @param maker - work that makes the machine once the host is held and the note stands
 
  @returns what the maker answered
 
  @throws Error when the machine would take more than half the host's memory, or the maker fails
+
+ @example
+ ```ts
+ await beginHostMachine({ backend: 'utm', name: 'mac-1', maker: async () => made });
+ ```
  */
 export async function beginHostMachine({
   backend,
@@ -204,6 +219,7 @@ export async function beginHostMachine({
       },);
       return made;
     },
+    os,
   },);
 }
 

@@ -1,4 +1,3 @@
-/* oxlint-disable tsdoc/require-example -- the host backend assembly is exercised by the CLI tests */
 /**
  The three backends that make machines on a host computer: `windows-sandbox`,
  `hyper-v` and `utm`.
@@ -42,6 +41,11 @@ import {
  @param host - host alias the call named, when any
 
  @throws Error always
+ 
+ @example
+ ```ts
+ refuseHostBackendOperation({ backend: 'utm', what: 'make a machine' });
+ ```
  */
 export function refuseHostBackendOperation({
   backend,
