@@ -4609,7 +4609,7 @@ and where that is not the checkout of the branch the work landed on,
 why that folder was taken.
 
 One kind of difference keeps nothing:
-a file of a ZFS clone that stands as the add put it there
+a file of a ZFS clone or an ordinary add's worktree that stands as the add put it there
 (`src/extra_working_folders_for_one_project/reading_the_ignored_files_and_stage_containers_standing_in_the_tree/an_ignored_file_unchanged_since_a_second.rs`).
 The usual way to such a difference is a change of the compared checkout's own file after the add copied it.
 A file or link that differs is left out of the files that keep the worktree only when every one of these holds,
@@ -4620,6 +4620,9 @@ and keeps it as before when any one is not proved.
   Without one the worktree's copy can be the last.
 - The worktree is a ZFS clone a ZFS add made,
   or an ordinary add whose record beside the registration reads.
+  A btrfs snapshot add's worktree root is a btrfs subvolume that is a snapshot of its source,
+  told from a fresh subvolume the wrapper made for Git to fill by its nonzero parent UUID,
+  and it is judged with the ordinary add's record but without the ordinary add's younger-birth rule.
 - For a ZFS clone the pool answers for the clone under the recorded GUID,
   the clone names the add's snapshot as its origin,
   and that snapshot answers under its recorded GUID with a creation time.
@@ -4630,6 +4633,14 @@ and keeps it as before when any one is not proved.
 - For an ordinary add the moment is the modification time of the record the add writes after its ignored-file copy,
   to the nanosecond;
   a record that cannot be read dates nothing and keeps the worktree.
+- For an ordinary add other than a btrfs snapshot add,
+  a file born before the registration folder is never unchanged,
+  whatever the folders above it say.
+  This holds where the file system reports both birth times.
+  Where the file system reports no birth time for the file or for the registration folder,
+  today's rule stays:
+  the file and every folder above it must have change times before that moment,
+  unless a changed folder is settled by the birth proof below.
 - The change time (`ctime`) of the file is before that moment.
   A write,
   also through `mmap`,
@@ -4643,16 +4654,25 @@ and keeps it as before when any one is not proved.
   The file's birth time (`statx` `btime`) settles it:
   for an ordinary add,
   including the btrfs add whose empty subvolume Git fills before the ignored-file copy,
-  the registration folder is made before Git fills the worktree and before the copy,
-  so a copied file was born not before that folder and keeps the source's older modification time,
-  copied on the clone and on the plain byte path and carried by the hard link into the worktree;
-  a note written elsewhere during a long add was born after that folder but has a modification time newer than it,
-  so it keeps the worktree;
-  for a ZFS clone,
+  the registration folder is made before Git fills the worktree and before the copy.
+  A file copied into a stage with a reflink or a plain byte copy is a new inode born after that folder,
+  and keeps the source's older modification time;
+  the install's hard link into the worktree shares that staged inode,
+  and its copy fallback makes another new inode born after that folder;
+  the service's build-folder filling copies the source build files into a staging folder after the record
+  and renames that whole folder into the worktree,
+  so those files too were born after the registration folder.
+  A note written elsewhere during a long add was born after that folder but has a modification time newer than it,
+  so it keeps the worktree.
+  A file of an older folder a person moved in was born before the registration folder in an ordinary add
+  and keeps the worktree whatever the folders' change times say.
+  For a btrfs snapshot add the root is a snapshot subvolume,
+  so the source's files keep their birth times before the registration folder;
+  the snapshot route keeps the folder rule for them without the ordinary add's younger-birth rule.
+  For a ZFS clone,
   what came with the clone was born before the origin snapshot,
   and a file moved in from outside the dataset is a copy whose change time is new.
-  A file of an older folder a person moved in was born before the registration folder in an ordinary add and keeps the worktree;
-  a file system with no birth time for the file or for the registration folder keeps the worktree on a changed folder.
+  A file system with no birth time for the file or for the registration folder keeps the worktree on a changed folder.
   A folder that changed without that proof keeps the worktree,
   since it may hold a file older than the add moved into place;
   a folder that did not change keeps the age proof for every file below it;
@@ -12570,7 +12590,11 @@ The pass does five things in the design's order
   the slot as its mount point and the slot's folder's mount as its parent.
   A slot another handler already holds is therefore never proved here:
   it is left to that handler and its line says so.
-- It unmounts from the held descriptor with no force and no lazy detach.
+- It unmounts from the held descriptor with no force and no lazy detach,
+  and with `UMOUNT_NOFOLLOW` so a symbolic link the account puts at the slot's name is not followed:
+  the link stays,
+  the kernel answers `EINVAL` because the link is not a mount root,
+  and no other filesystem is unmounted.
   A mount the kernel answers `EBUSY` for stays exactly as it was,
   and the all-namespace holder scan names the namespaces that hold it,
   with the reads that could not be completed.
@@ -13076,8 +13100,22 @@ The turn then holds the `.claude/worktrees` folder by the no-crossing walk,
 drops the slot descriptor so the clone is not held busy,
 reads the mount table,
 requires the topmost mount at the canonical slot to be the clone's own mount by mount ID and source,
-and unmounts the clone at its slot with `umount2("/proc/self/fd/<parent descriptor>/<slot>", 0)`.
+and unmounts the clone at its slot with `umount2("/proc/self/fd/<parent descriptor>/<slot>", UMOUNT_NOFOLLOW)`.
 No force and no lazy detach are passed.
+`UMOUNT_NOFOLLOW` keeps the kernel from following a symbolic link at the last component:
+with the flag a link at the slot is not followed,
+the call answers `EINVAL` because the link is not a mount root (`fs/namespace.c` `ksys_umount`,
+`path_mounted`),
+and nothing is unmounted.
+A refused unmount names the errno,
+says nothing was unmounted,
+says what stands at the slot (a symbolic link and its target,
+a folder or another entry),
+and says where the clone's mount now stands in the table.
+A folder that is no link but put at the slot by the account,
+with the clone moved away or another mount on it,
+ends in that refusal or in the check after the call,
+never in `done` for another mount:
 It reads the table again and reports `done` only when the clone's mount ID is absent and no mount stands at the slot.
 A holder with an open file or a working directory in the clone or in a copy that follows the
 host's shared mounts makes the call answer `EBUSY`;
