@@ -52,7 +52,7 @@ path = "src/lib.rs"
 service = ["dep:arc-swap", "dep:aes-gcm", "dep:getrandom", "dep:sha2", "dep:sysinfo", "dep:twox-hash"]
 fingerprint = ["dep:twox-hash"]
 
-[target.'cfg(unix)'.dev-dependencies]
+[dev-dependencies]
 # The measurement of one facts write at two sizes of waiting levels (`src/music_folder_library/waiting_levels_write_tests.rs`).
 monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 
