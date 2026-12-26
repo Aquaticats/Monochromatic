@@ -283,19 +283,6 @@ pub mod output;
 pub mod output;
 
 /// What:
-///      `pub mod audio_meter;` the underrun and late-callback counters (`src/audio_meter.rs`)
-///           that the realtime output writes and the engine thread reports once a second.
-/// Why:
-///       Stutter must be measurable;
-/// the counters live apart from PipeWire so they compile on every platform.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as audioMeter from "./audioMeter";
-/// ```
-pub mod audio_meter;
-
-/// What:
 ///      `pub mod sound_output;` what the controller asks of an output (`src/sound_output.rs`).
 /// Why:
 ///       The controller holds any output,
