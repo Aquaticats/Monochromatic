@@ -1,0 +1,194 @@
+/**
+ Controls for running one command with its output kept byte for byte: both
+ streams keep a trailing newline and never gain one, a large input to a command
+ that never reads it does not crash the caller, a missing executable refuses,
+ the deadline kills with the signal or default, an abort without a deadline
+ reaches a command trapping SIGTERM, and UTF-8 split between chunks stays whole.
+ */
+
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  isMissingExecutable,
+  runCommandKeepingItsOutput,
+} from '../../dist/final/node/index.mjs';
+import { it, } from '../fixture.test-limits.ts';
+
+//region Fixtures
+
+/**
+ Bytes the input control writes past the pipe buffer to a command that exits
+ without reading.
+ */
+const UNREAD_INPUT_BYTES = 1_048_576;
+
+/**
+ Milliseconds a command may run before the deadline control stops it.
+ */
+const DEADLINE_MS = 500;
+
+/**
+ Milliseconds before the abort control aborts its command, after its trap is
+ installed.
+ */
+const ABORT_AFTER_MS = 500;
+
+/**
+ The executable name no machine holds.
+ */
+const NO_SUCH_EXECUTABLE = 'mvm-test-no-such-executable-for-output-keeping';
+
+//endregion Fixtures
+
+await describe({
+  name: runCommandKeepingItsOutput.name,
+  concurrency: 1,
+  children: [
+    it({
+      name: 'keeps the last newline each stream wrote',
+      fn: async () => {
+        /**
+         What the command wrote on both streams with newlines at their ends.
+         */
+        const answer = await runCommandKeepingItsOutput({
+          args: [
+            '-e',
+            String.raw`process.stdout.write('out\n'); process.stderr.write('err\n')`,
+          ],
+          executable: process.execPath,
+        },);
+        expect(answer.status,).toBe(0,);
+        expect(answer.stdout,).toBe('out\n',);
+        expect(answer.stderr,).toBe('err\n',);
+      },
+    },),
+    it({
+      name: 'adds no newline to either stream',
+      fn: async () => {
+        /**
+         What the command wrote on both streams with no newline at their ends.
+         */
+        const answer = await runCommandKeepingItsOutput({
+          args: [
+            '-e',
+            "process.stdout.write('out'); process.stderr.write('err')",
+          ],
+          executable: process.execPath,
+        },);
+        expect(answer.status,).toBe(0,);
+        expect(answer.stdout,).toBe('out',);
+        expect(answer.stderr,).toBe('err',);
+      },
+    },),
+    it({
+      name: 'takes the broken pipe of a large input a command never reads',
+      fn: async () => {
+        /**
+         What the command answered after exiting before its input was read.
+         */
+        const answer = await runCommandKeepingItsOutput({
+          args: [
+            '-e',
+            'process.exit(0)',
+          ],
+          executable: process.execPath,
+          input: 'x'.repeat(UNREAD_INPUT_BYTES,),
+        },);
+        expect(answer.status,).toBe(0,);
+        expect(answer.stdout,).toBe('',);
+        expect(answer.stderr,).toBe('',);
+      },
+    },),
+    it({
+      name: 'refuses when the executable does not exist',
+      fn: async () => {
+        /**
+         Failure thrown for the absent executable.
+         */
+        let failure: unknown;
+        try {
+          await runCommandKeepingItsOutput({
+            args: [],
+            executable: NO_SUCH_EXECUTABLE,
+          },);
+        }
+        catch (error: unknown) {
+          failure = error;
+        }
+        expect(isMissingExecutable(failure,),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'stops a command at its deadline with SIGTERM and names it',
+      fn: async () => {
+        /**
+         What the command answered when its deadline passed.
+         */
+        const answer = await runCommandKeepingItsOutput({
+          args: [
+            '-e',
+            String.raw`process.stdout.write('began\n'); setInterval(() => {}, 1000)`,
+          ],
+          executable: process.execPath,
+          timeoutMs: DEADLINE_MS,
+        },);
+        expect(answer.timedOut,).toBe(true,);
+        expect(answer.signalName,).toBe('SIGTERM',);
+        expect(answer.status,).toBeUndefined();
+        expect(answer.stdout,).toBe('began\n',);
+      },
+    },),
+    it({
+      name: 'delivers an abort without a deadline as SIGTERM to a command that traps it',
+      fn: async () => {
+        /**
+         Abort signal handed to the command.
+         */
+        const stopping = new AbortController();
+        /**
+         Timer that aborts the command after its trap is installed.
+         */
+        const timer = setTimeout(
+          function stopNow() {
+            stopping.abort();
+          },
+          ABORT_AFTER_MS,
+        );
+        /**
+         What the command answered when SIGTERM reached its trap.
+         */
+        const answer = await runCommandKeepingItsOutput({
+          args: [
+            '-e',
+            String.raw`process.on('SIGTERM', () => { process.stdout.write('caught-term\n'); process.exit(0); }); process.stdout.write('ready\n'); setInterval(() => {}, 1000)`,
+          ],
+          executable: process.execPath,
+          signal: stopping.signal,
+        },);
+        clearTimeout(timer,);
+        expect(answer.status,).toBe(0,);
+        expect(answer.stdout,).toBe('ready\ncaught-term\n',);
+      },
+    },),
+    it({
+      name: 'keeps a UTF-8 character split between two chunks whole',
+      fn: async () => {
+        /**
+         What the command wrote as an ASCII letter, a split e-acute and a newline.
+         */
+        const answer = await runCommandKeepingItsOutput({
+          args: [
+            '-e',
+            'process.stdout.write(Buffer.from([0x61, 0xc3])); setTimeout(() => process.stdout.write(Buffer.from([0xa9, 0x0a])), 50)',
+          ],
+          executable: process.execPath,
+        },);
+        expect(answer.status,).toBe(0,);
+        expect(answer.stdout,).toBe('a\u00E9\n',);
+      },
+    },),
+  ],
+},);

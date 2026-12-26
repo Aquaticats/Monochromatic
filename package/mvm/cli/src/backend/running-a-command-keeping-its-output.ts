@@ -9,6 +9,14 @@ import {
 } from 'node:child_process';
 import { once, } from 'node:events';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
 //region Types
 
 /**
@@ -74,7 +82,7 @@ export type RunCommandOptions = {
   /**
    Text handed to standard input, which the command then reads instead of this process's own.
    */
-  readonly input?: string;
+  readonly input?: string | Uint8Array;
   /**
    Signal sent when the deadline passes or the abort signal fires.
    */
@@ -87,6 +95,10 @@ export type RunCommandOptions = {
    Milliseconds the command may run before it is stopped.
    */
   readonly timeoutMs?: number;
+  /**
+   Folder the command runs in, or this process's own when absent.
+   */
+  readonly cwd?: string;
 };
 
 //endregion Types
@@ -136,6 +148,8 @@ async function textOfStream(stream: NodeJS.ReadableStream,): Promise<string> {
 
  @param args - words after the executable's own
 
+ @param cwd - folder the command runs in, or this process's own when absent
+
  @param detached - whether the command stands in a process group of its own
 
  @param env - environment handed to the command, or this process's own when absent
@@ -144,7 +158,7 @@ async function textOfStream(stream: NodeJS.ReadableStream,): Promise<string> {
 
  @param forwardStdin - whether the command reads this process's own standard input
 
- @param input - text handed to standard input, which the command then reads instead of this process's own
+ @param input - text or bytes handed to standard input, which the command then reads instead of this process's own
 
  @param killSignal - signal sent when the deadline passes or the abort signal fires
 
@@ -163,12 +177,13 @@ async function textOfStream(stream: NodeJS.ReadableStream,): Promise<string> {
  */
 export async function runCommandKeepingItsOutput({
   args,
+  cwd,
   detached = false,
   env,
   executable,
   forwardStdin = false,
   input,
-  killSignal = 'SIGKILL',
+  killSignal = 'SIGTERM',
   signal,
   timeoutMs,
 }: RunCommandOptions,): Promise<CommandRunAnswer> {
@@ -186,6 +201,7 @@ export async function runCommandKeepingItsOutput({
     args,
     {
       detached,
+      ...(cwd === undefined ? {} : { cwd, }),
       ...(env === undefined ? {} : { env, }),
       stdio: [
         stdinMode,
@@ -243,9 +259,24 @@ export async function runCommandKeepingItsOutput({
       );
     },
   };
-  if ((input !== undefined) && (child.stdin !== null))
+  /**
+   Logger scoped to this call so an input pipe error is attributable.
+   */
+  const rl = tagged({
+    tag: runCommandKeepingItsOutput.name,
+    l,
+  },);
+  if ((input !== undefined) && (child.stdin !== null)) {
+    child.stdin
+      .on(
+      'error',
+      function inputClosed(error: unknown,): void {
+        rl.debug(`the command's input closed before it was written: ${caughtValueText(error,)}`,);
+      },
+      );
     child.stdin
       .end(input,);
+  }
   /**
    Both streams, read to their ends alongside the close event.
    */
