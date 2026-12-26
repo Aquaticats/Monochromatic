@@ -34,6 +34,30 @@ const ASSUMED_LINK_BITS_PER_SECOND: u64 = 10_000_000;
 const WAIT_PER_UPLOAD_TIME: u64 = 10;
 
 /// What:
+///     `const MIN_WAIT_BETWEEN_WRITES: Duration` is the shortest wait the time rule allows,
+///     half a minute.
+/// Why:
+///     Measured on the owner's Pixel 6 on 2026-12-25 while measuring ran
+///     (`/home/user/temp/agent/music-player-start-level-integration-2026-12-22/keep/phone-2026-12-25/measure-9.out`):
+///     with one measuring thread 42 songs a minute and 70 scans a minute with Android's media service at 76% of a
+///     core;
+///     with four threads 113 songs a minute and 76 scans a minute at 114% of a core.
+///     A scan costs about half a second of a core,
+///     so eight scans every six seconds take about 56% of a core for
+///     nothing,
+///     and one scan a write leaves about 7%.
+///     Even with one opening per write,
+///     writing sooner than every half minute would ask for a scan too often;
+///     a player killed then loses at most half a minute's measured songs,
+///     which are measured again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MIN_WAIT_BETWEEN_WRITES = 30_000;
+/// ```
+pub const MIN_WAIT_BETWEEN_WRITES: Duration = Duration::from_secs(30);
+
+/// What:
 ///     `const WRITE_AFTER_WAITING_LEVELS: usize` is the most measured levels that wait for one write.
 ///     `usize` is the unsigned integer wide enough to count items in memory on this platform
 ///     (its siblings are `u32` and `u64`,
@@ -82,8 +106,10 @@ pub const WAIT_AFTER_A_FAILED_WRITE: Duration = Duration::from_secs(5 * 60);
 ///     `u64` is an unsigned 64-bit whole number (not `u32`,
 ///     which ends at 4 GB).
 /// Why:
-///     Small libraries write every few seconds,
-///     a million songs about every half hour.
+///     Small libraries would write every few seconds,
+///     which on a phone asks for a media scan on every write;
+///     the wait never falls below `MIN_WAIT_BETWEEN_WRITES`,
+///     while a million songs wait about half an hour.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,13 +126,15 @@ pub fn wait_between_writes(file_bytes: u64) -> Duration {
     // ```
     let micros: u64 = file_bytes.saturating_mul(8 * WAIT_PER_UPLOAD_TIME * 1_000_000)
         / ASSUMED_LINK_BITS_PER_SECOND;
-    // What:     `return` hands the value back to the caller.
+    // What:     `Duration::from_micros(micros).max(MIN_WAIT_BETWEEN_WRITES)` keeps the larger of the computed wait
+    //           and half a minute.
+    // Why:      One scan per write still costs half a second of a core, so small libraries wait at least that long.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return micros / 1000;
+    // return Math.max(micros / 1000, MIN_WAIT_BETWEEN_WRITES);
     // ```
-    return Duration::from_micros(micros);
+    return Duration::from_micros(micros).max(MIN_WAIT_BETWEEN_WRITES);
 }
 
 /// What:

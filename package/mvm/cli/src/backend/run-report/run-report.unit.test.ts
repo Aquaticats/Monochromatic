@@ -26,11 +26,14 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
+import { installGuestSyncStandIn, } from '../../fixture.guest-sync-stand-in.ts';
+
 import {
   COMMIT_PLACEHOLDER,
   GUEST_METRICS_VERSION,
   LARGER_SIZE_AVERAGE_SHARE,
   MACHINE_PLACEHOLDER,
+  AFTER_COMMAND_NOTABLE_SECONDS,
   RUN_METRICS_MARK_ENV,
   RUN_RECORDS_KEPT_PER_JOB,
   RUN_RECORD_VERSION,
@@ -120,6 +123,7 @@ const SYNTHETIC_READING: GuestMetricsReading = {
  Usage made up for summary and advice cases, not a real measurement.
  */
 function syntheticUsage(overrides: {
+  readonly afterCommandSeconds?: number;
   readonly averageProcessors?: number;
   readonly checkoutSeconds?: number;
   readonly commandSeconds?: number;
@@ -160,6 +164,28 @@ function quotedShellWord(word: string,): string {
     "'",
     `'\\''`,
   )}'`;
+}
+
+/**
+ Environment for a guest shell in one disposable home, with the stand-in
+ `sync` on PATH and ``HOME`` set.
+
+ @param home - disposable home
+
+ @param extra - further environment entries
+
+ @returns environment entries
+ */
+async function guestShellEnv(home: string, extra: Record<string, string> = {},): Promise<Record<string, string>> {
+  /**
+   Installed stand-in `sync`.
+   */
+  const standIn = await installGuestSyncStandIn({ home, });
+  return {
+    HOME: home,
+    PATH: `${standIn.directory}:${process.env.PATH ?? ''}`,
+    ...extra,
+  };
 }
 
 /**
@@ -211,10 +237,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(home.path,),
                 timeout: 30_000,
               },
             );
@@ -251,12 +274,10 @@ await describe({
               ['-c', runOneShotGuestScript('printf out; printf err >&2; exit 9'),],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
+                env: await guestShellEnv(home.path, {
                   MVM_RUN_METRICS_CGROUP: empty.path,
                   MVM_RUN_METRICS_PROC: empty.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                },),
                 timeout: 30_000,
               },
             );
@@ -291,10 +312,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: folder.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(folder.path,),
                 timeout: 30_000,
               },
             );
@@ -318,11 +336,9 @@ await describe({
                 ['-c', runOneShotGuestScript(command,),],
                 {
                   encoding: 'utf8',
-                  env: {
-                    HOME: home.path,
+                  env: await guestShellEnv(home.path, {
                     MVM_RUN_METRICS_SAMPLE_SECONDS: '1',
-                    PATH: process.env.PATH ?? '',
-                  },
+                  },),
                   timeout: 30_000,
                 },
               );
@@ -350,10 +366,7 @@ await describe({
               ['-c', runOneShotGuestScript('printf out; kill -KILL $$'),],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(home.path,),
                 timeout: 30_000,
               },
             );
@@ -400,10 +413,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: folder.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(folder.path,),
                 timeout: 30_000,
               },
             );
@@ -475,10 +485,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(home.path,),
                 timeout: 30_000,
               },
             );
@@ -560,10 +567,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(home.path,),
                 timeout: 30_000,
               },
             );
@@ -649,12 +653,10 @@ await describe({
               ['-c', commandScript,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
+                env: await guestShellEnv(home.path, {
                   [RUN_METRICS_CHECKOUT_ENV]: checkoutPath,
                   [RUN_METRICS_MARK_ENV]: markPath,
-                  PATH: process.env.PATH ?? '',
-                },
+                },),
                 timeout: 30_000,
               },
             );
@@ -669,12 +671,10 @@ await describe({
               ['-c', runOneShotGuestScript(commandLine,),],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: home.path,
+                env: await guestShellEnv(home.path, {
                   [RUN_METRICS_CHECKOUT_ENV]: checkoutPath,
                   [RUN_METRICS_MARK_ENV]: markPath,
-                  PATH: process.env.PATH ?? '',
-                },
+                },),
                 timeout: 30_000,
               },
             );
@@ -727,10 +727,7 @@ await describe({
               ['-c', wrapper,],
               {
                 encoding: 'utf8',
-                env: {
-                  HOME: folder.path,
-                  PATH: process.env.PATH ?? '',
-                },
+                env: await guestShellEnv(folder.path,),
                 timeout: 30_000,
               },
             );
@@ -747,6 +744,197 @@ await describe({
             const reading = guestReadingOf(parseGuestMetrics(metrics,),);
             if (reading.markUptimeSeconds !== undefined)
               expect(reading.markUptimeSeconds,).toBeGreaterThanOrEqual(reading.startUptimeSeconds,);
+          },
+        },),
+        it({
+          name: 'keeps a slow sync after the command out of the command span and reports it as after-command seconds',
+          fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-commit-sync-',),);
+            /**
+             Stand-in `sync` that stands in for a slow one.
+             */
+            const standIn = await installGuestSyncStandIn({
+              home: home.path,
+              sleepSeconds: 1,
+            },);
+            /**
+             Metrics file path inside the test's disposable folder.
+             */
+            const metricsPath = join(
+              home.path,
+              'metrics',
+            );
+            /**
+             Command start mark path inside the test's disposable folder.
+             */
+            const markPath = join(
+              home.path,
+              'mark',
+            );
+            /**
+             Command phase script the wrapper runs, marking its start and its own end.
+             */
+            const commandScript = runCommitCommandScriptOf({
+              flush: true,
+              gitConfigPath: join(
+                home.path,
+                'gitconfig',
+              ),
+              home: home.path,
+              repositoryDir: home.path,
+              words: ['true',],
+            },);
+            /**
+             Wrapper the test runs in a POSIX shell.
+             */
+            const wrapper = runCommitGuestScript({
+              checkoutMarkPath: join(
+                home.path,
+                'checkout',
+              ),
+              markPath,
+              metricsPath,
+              script: commandScript,
+            },);
+            /**
+             Result of running the wrapper.
+             */
+            const ran = spawnSync(
+              'sh',
+              ['-c', wrapper,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: home.path,
+                  PATH: `${standIn.directory}:${process.env.PATH ?? ''}`,
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(0,);
+            /**
+             Metrics text the wrapper wrote.
+             */
+            const metrics = await readFile(
+              metricsPath,
+              'utf8',
+            );
+            /**
+             Parsed metrics the wrapper wrote.
+             */
+            const reading = guestReadingOf(parseGuestMetrics(metrics,),);
+            /**
+             Usage the reading gives.
+             */
+            const usage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading,
+            },);
+            expect(await readFile(standIn.callsFile, 'utf8',),).toContain('called',);
+            expect(reading.commandEndUptimeSeconds,).toBeDefined();
+            expect(reading.syncEndUptimeSeconds,).toBeDefined();
+            expect(usage.commandSeconds,).toBeLessThan(0.5,);
+            expect(usage.syncSeconds,).toBeGreaterThanOrEqual(0.9,);
+            expect(usage.afterCommandSeconds,).toBeGreaterThanOrEqual(usage.syncSeconds ?? Number.POSITIVE_INFINITY,);
+            /**
+             Summary line naming the flush before the template save.
+             */
+            const line = buildRunSummaryLine({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 2, },
+                sizeLine: '',
+              },
+              provider: 'beam',
+              usage,
+            },);
+            expect(line,).toContain('sync before template save ',);
+          },
+        },),
+        it({
+          name: 'completes command end from the end mark and names after-command seconds only when notable',
+          fn: async () => {
+            /**
+             Synthetic metrics whose command ended two seconds before the wrapper finish.
+             */
+            const text = [
+              `version=${String(GUEST_METRICS_VERSION,)}`,
+              'start_uptime=100.00',
+              'mark_uptime=105.00',
+              'command_end_uptime=135.00',
+              'end_uptime=137.00',
+            ].join('\n',);
+            /**
+             Parsed synthetic reading.
+             */
+            const reading = guestReadingOf(parseGuestMetrics(text,),);
+            /**
+             Usage the reading gives.
+             */
+            const usage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 5,
+              reading,
+            },);
+            expect(usage.commandSeconds,).toBe(30,);
+            expect(usage.afterCommandSeconds,).toBe(2,);
+            /**
+             Summary line naming the after-command span.
+             */
+            const line = buildRunSummaryLine({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 2, },
+                sizeLine: '',
+              },
+              provider: 'beam',
+              usage,
+            },);
+            expect(line,).toContain('command 30.00 s; after command 2.00 s;',);
+            /**
+             Synthetic metrics whose flush before a template save took four seconds.
+             */
+            const flushedText = [
+              `version=${String(GUEST_METRICS_VERSION,)}`,
+              'start_uptime=100.00',
+              'mark_uptime=105.00',
+              'command_end_uptime=135.00',
+              'sync_end_uptime=139.00',
+              'end_uptime=139.05',
+            ].join('\n',);
+            /**
+             Usage with that flush mark.
+             */
+            const flushedUsage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading: guestReadingOf(parseGuestMetrics(flushedText,),),
+            },);
+            expect(flushedUsage.syncSeconds,).toBe(4,);
+            /**
+             Summary line naming the flush as what it is.
+             */
+            const flushedLine = buildRunSummaryLine({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 2, },
+                sizeLine: '',
+              },
+              provider: 'gcloud',
+              usage: flushedUsage,
+            },);
+            expect(flushedLine,).toContain('command 30.00 s; sync before template save 4.00 s;',);
+            /**
+             Summary line of a run whose after-command span is under the notable threshold.
+             */
+            const short = buildRunSummaryLine({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 2, },
+                sizeLine: '',
+              },
+              provider: 'beam',
+              usage: syntheticUsage({ afterCommandSeconds: AFTER_COMMAND_NOTABLE_SECONDS / 2, },),
+            },);
+            expect(short,).not.toContain('after command',);
           },
         },),
       ],

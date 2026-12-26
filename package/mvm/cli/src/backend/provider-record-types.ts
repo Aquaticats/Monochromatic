@@ -151,6 +151,10 @@ export type ProviderRecord = {
    */
   readonly computer?: string;
   /**
+   Worktree words that named the machine, so a listing can say what made it.
+   */
+  readonly worktree?: string;
+  /**
    Whether a create is in progress, finished, or left a refusal note.
    */
   readonly state: ProviderRecordState;
@@ -402,6 +406,9 @@ export function isProviderRecord(value: unknown,): value is ProviderRecord {
   if (('computer' in value) && ((typeof value.computer) !== 'string')) {
     return false;
   }
+  if (('worktree' in value) && ((typeof value.worktree) !== 'string')) {
+    return false;
+  }
   if (
     (value.state !== 'creating') && (value.state !== 'ready')
       && (value.state !== 'refused')
@@ -458,6 +465,8 @@ export function recordText(record: ProviderRecord,): string {
     plain.owner = record.owner;
   if (record.computer !== undefined)
     plain.computer = record.computer;
+  if (record.worktree !== undefined)
+    plain.worktree = record.worktree;
   return `${JSON.stringify(
     plain,
     null,

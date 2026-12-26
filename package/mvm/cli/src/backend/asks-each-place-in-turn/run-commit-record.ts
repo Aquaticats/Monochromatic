@@ -39,8 +39,6 @@ const l = tagged({ tag: 'mvm', },);
 
  @param ctx - virtual context
 
- @param machineName - ephemeral machine name without mvm's prefix
-
  @param port - underlying provider port
 
  @param provider - provider the port reaches
@@ -49,17 +47,15 @@ const l = tagged({ tag: 'mvm', },);
 
  @example
  ```ts
- const port = recordedRunCommitPort({ ctx, machineName: 'wt-e1a2b3c4', port: gcloudPort, provider: 'gcloud' });
+ const port = recordedRunCommitPort({ ctx, port: gcloudPort, provider: 'gcloud' });
  ```
  */
 export function recordedRunCommitPort({
   ctx,
-  machineName,
   port,
   provider,
 }: {
   readonly ctx: VirtualContext;
-  readonly machineName: string;
   readonly port: RunCommitPort;
   readonly provider: ProviderName;
 },): RunCommitPort {
@@ -98,7 +94,7 @@ export function recordedRunCommitPort({
        */
       const creating = await newRecord({
         ctx,
-        name: machineName,
+        name: request.name,
         owner: 'run',
         provider,
         state: 'creating',
@@ -121,7 +117,7 @@ export function recordedRunCommitPort({
         creating,
         ...(created.project === undefined ? {} : { project: created.project, }),
         ...(created.providerName === undefined
-          ? { providerName: `${VM_PREFIX}${machineName}`, }
+          ? { providerName: `${VM_PREFIX}${request.name}`, }
           : { providerName: created.providerName, }),
         ...(created.zone === undefined ? {} : { zone: created.zone, }),
       },);
@@ -138,7 +134,7 @@ export function recordedRunCommitPort({
         await port.destroyMachine(input,);
       },);
       await ctx.records
-        .remove(machineName,);
+        .remove(input.name,);
     },
     async listTemplates(): Promise<readonly string[]> {
       return await port.listTemplates();

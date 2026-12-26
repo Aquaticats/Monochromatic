@@ -70,6 +70,18 @@ keeping those changes out is a separate task that stays open.
 A template the listing names while its disk is gone is reported in one line
 and replaced by a new template disk in the run's own zone,
 without asking other zones for it.
+The kept disk is chosen after the leftover machine takeover,
+from the disks
+that stand after a gone run's machine and disks are removed,
+and no extra disk
+listing is made for it.
+A kept disk that goes away after that choice and before the instance create is
+reported in one line as gone,
+and the run goes on with the stored dev-tools
+image;
+only that refusal for that disk falls back,
+and every other refusal still
+ends the run.
 The guest command also gets its own empty global Git configuration file under
 `/root/.mvm/gitconfig`,
 created by setup for each run,

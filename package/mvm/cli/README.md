@@ -850,8 +850,8 @@ mvm --backend beam run-commit -- uname -a
 # Keep the job on a virtual machine when a virtual-machine need is declared
 mvm --backend auto run-commit --needs-vm kernel-modules -- uname -a
 
-# Give the worktree's template and fresh machine a round's two-letter prefix
-mvm --backend beam run-commit --prefix qd -- pnpm test
+# Name the worktree's template and fresh machine with words that say the work
+mvm --backend beam run-commit --prefix fix-lint -- pnpm test
 
 # Name the worktree's template explicitly
 mvm --backend beam run-commit --name build-box -- pnpm test
@@ -874,6 +874,8 @@ After a measured run on `run` or `run-commit`,
 `mvm` prints one line on standard error naming the machine kind and size,
 setup and command time,
 cost at the create's hourly price,
+and a named after-command span when the guest wrapper took at least one second after the command ended,
+or a named `sync before template save` span when a kept template's flush took at least one second,
 and average and highest processors used of the rented vCPUs,
 with an optional second line suggesting a larger or smaller size and saying one run is no proof.
 When the kernel ended a process of the command because the machine ran out of memory,
@@ -953,23 +955,97 @@ The template is a cache,
 never a place to keep results:
 a run that finds no room in one zone starts fresh in another.
 Bring files back with `--pull`.
-A run without `--name` derives the template name from the canonical path of the worktree:
-the same worktree finds its warm template again and another worktree never does,
-and the name is a twelve-character hash under `wt-` (or the two lowercase letters given with `--prefix`),
-showing no account or folder path.
-Every run makes a fresh ephemeral machine named under the same prefix with a random suffix and destroys it when the run ends,
+A run without `--name` derives words from the worktree's branch (or its folder name when the branch names none):
+whole words,
+with the leading branch kind (`feat`,
+`fix`,
+`chore` and their siblings),
+the package scope that follows (while it names a folder under `package/` and more words follow),
+and small words (`a`,
+`an`,
+`the`,
+`of`,
+`for`,
+`with` and their siblings) left out,
+cut at a word boundary to each place's own name limit,
+then a short hash of the canonical path,
+so the same worktree finds its warm template again and another worktree never does,
+and the name shows no account,
+folder path,
+address or e-mail address.
+The name is built separately for each place from that place's own limit:
+Beam allows at most 24 lowercase letters,
+digits and hyphens for a machine name with `mvm-` included and the same 24 for a template name passed as it stands,
+and its console shows the words in the machine's metadata and the template's description;
+Google Compute Engine allows at most 63,
+Amazon 51 after `mvm-`,
+and the local backends take the same shape.
+A machine name puts the words first and then `-e` and the place's own random hexadecimal digits:
+4 for Beam where 20 characters remain,
+8 for Google Cloud and the rest,
+so two runs started at once collide with chance 1 in 65,536 on Beam and 1 in 4,294,967,296 elsewhere,
+and mvm asks again with fresh digits when a name is taken.
+`--name` names both the kept template and the fresh machine:
+the machine carries the words of `--name` cut to the place's limit with its random digits,
+and the template keeps the exact name when it fits that place;
+a name too long for a place is shortened there before anything is made from whole words at the front and a digest of the full name,
+so two long names with one beginning stay apart and the same name finds its template again,
+and one line says the name it is kept under.
+`--prefix` takes words of your own,
+or a round's two lowercase letters as before,
+to name the ephemeral machine;
+it wins the machine's words when both `--name` and `--prefix` are given,
+while `--name` still names the template;
+caller words come first and are not thinned,
+and a prefix with no letter or digit is refused with what is allowed.
+A newer mvm still finds a warm template an older mvm named with `wt-` or two letters and a hash,
+and an older mvm beside it does not remove a template the newer one made.
+Every run makes a fresh ephemeral machine named with the same words and a random suffix and destroys it when the run ends,
 on success,
 failure or a signal,
 so no machine stays alive between runs.
+Ten real worktrees this naming was tried on get these names (the random suffix changes per run):
+
+```text
+# package/mvm/cli/README.md: names ten worktrees get
+worktree | Beam machine | Beam template | Google machine | Google template
+feat-mvm-cli-the-memory-of-a-rented-machine-follows-its-processors | mvm-memory-rented-e6026 | memory-rented-0e03e855 | mvm-memory-rented-machine-follows-processors-e94140cd2 | mvm-memory-rented-machine-follows-processors-0e03e855
+fix-git-policy-cli-a-push-that-waits-for-another-says-so | mvm-push-waits-e36b5 | push-waits-bbf42ae7 | mvm-push-waits-another-says-so-efc609aa1 | mvm-push-waits-another-says-so-bbf42ae7
+feat-windows-firewall-joined-wfwc | mvm-joined-wfwc-eb371 | joined-wfwc-6fee6f21 | mvm-joined-wfwc-e2898ae3c | mvm-joined-wfwc-6fee6f21
+music-player-android-a-million-songs-are-read-back-once-after-a-restart | mvm-million-songs-ec102 | million-songs-89867bfa | mvm-million-songs-read-back-once-after-restart-e17cdafce | mvm-million-songs-read-back-once-after-restart-89867bfa
+music-player-desktop-headphones-and-a-usb-stick-in-a-windows-guest | mvm-headphones-usb-e8100 | headphones-usb-1b0ef9de | mvm-headphones-usb-stick-windows-guest-eeb8f1412 | mvm-headphones-usb-stick-windows-guest-1b0ef9de
+perf-mcp-mvm-a-backend-is-loaded-at-its-first-use | mvm-disk-busy-half-ea9d0 | disk-busy-half-b41ec08e | mvm-disk-busy-half-time-sends-work-away-e366f20dc | mvm-disk-busy-half-time-sends-work-away-b41ec08e
+test-pi-shared-subagent-driver-the-tests-pass-on-a-github-runner | mvm-tests-pass-ebd7f | tests-pass-fc04bfd9 | mvm-tests-pass-github-runner-e56712780 | mvm-tests-pass-github-runner-fc04bfd9
+fix-mvm-cli-a-run-keeps-its-own-time-marks | mvm-run-keeps-own-ea859 | run-keeps-own-e13a700f | mvm-run-keeps-own-time-marks-e474fda07 | mvm-run-keeps-own-time-marks-e13a700f
+ci-release-takes-a-commit-the-push-checks-passed | mvm-push-checks-e8207 | push-checks-69a50483 | mvm-push-checks-closure-rule-looks-crates-change-e3edf27e1 | mvm-push-checks-closure-rule-looks-crates-change-69a50483
+refactor-mvm-cli-uses-the-shared-gradle-switch-of-libraries | mvm-uses-shared-ef512 | uses-shared-2dcc0f3e | mvm-uses-shared-gradle-switch-libraries-e2eee704a | mvm-uses-shared-gradle-switch-libraries-2dcc0f3e
+```
+
 The template holds the pinned toolchain and the checkout:
 a run boots from the template when it exists.
 On Beam and Google Cloud the run executes setup as one guest phase and the
 typed command as the next.
-When the worktree has no template yet,
-the template is saved after setup and before the command starts,
+On Google Cloud,
+when the worktree has no template yet,
+the template disk is labelled after setup and before the command starts,
 so a first command that fails still leaves a warm setup;
 otherwise the template is saved after the command,
 when the command ended without an interruption or a lost connection.
+On Beam the snapshot template is saved once,
+after the command ended without an interruption or a lost connection,
+never before the command,
+so saving it neither delays the command nor freezes a machine while the command runs.
+Beam's template keeps files written but not flushed,
+so its guest scripts never run `sync`.
+Google Cloud keeps the machine's boot disk as the template,
+so its command phase flushes the disk only when the run keeps a template,
+after the command and before the save,
+never in the setup phase,
+and lowers `vm.dirty_background_bytes` at the start of setup so writeback
+starts early;
+a run that keeps no new template flushes nothing.
+The measurements and the exact flush rules are in
+[what flushing a guest disk costs](doc/what-flushing-a-guest-disk-costs-and-when-it-runs.md).
 A setup phase that fails,
 or a run whose connection is lost,
 saves no template.
@@ -993,6 +1069,17 @@ and the next run sees an empty `/tmp`;
 a provider whose template boots afresh gets an empty `/tmp` from boot.
 A listed template whose disk is gone is replaced in one line and the run makes
 a new one without asking other zones for it.
+On Google Cloud the kept template disk is chosen after the leftover machine
+takeover,
+from the disks that remain after a gone run's machine and disks are
+removed,
+and no extra disk listing is made for it.
+A kept disk that goes away between that choice and the instance create is said
+in one line to be gone,
+and the run goes on with the stored dev-tools image;
+only that missing-disk refusal for that kept disk falls back,
+and every other
+refusal still ends the run.
 The guest command's global Git configuration is an empty file under
 `/root/.mvm/gitconfig` of its own run,
 which `git config --global` may write,
@@ -1855,6 +1942,8 @@ no image starts one detached bake in `mvm-gcloud-stored-image-bake`.
 In its own zone a kept template disk still wins over any image.
 When that zone has no machine to rent,
 the machine in another zone starts from the stored image and builds no tools again.
+A kept disk that disappears before its instance create is reported in one line,
+and the fresh disk then boots from the stored image.
 The guest preparation skips every component the image manifest names with the
 same release and install-line digest (Git,
 Node,

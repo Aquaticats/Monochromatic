@@ -38,10 +38,11 @@ import {
 } from './create-size.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
-  findGcloudRunCommitTemplateDisk,
+  findRunCommitTemplateDiskAmong,
   NO_RUN_COMMIT_TEMPLATE_DISK,
   templateDiskNameOf,
 } from './run-commit-templates.ts';
+import { takeOverLeftoverDisks, } from './run-commit-leftover-disks.ts';
 import { runCommitHostMark, } from './run-commit-disk-owner.ts';
 import { startGcloudGoneRunMachineSweep, } from './gone-run-machine-sweep-worker.ts';
 import { readGcloudPublicKey, } from './ssh-key.ts';
@@ -66,8 +67,27 @@ export type GcloudRunCommitSetup = {
   readonly route: GcloudNetworkRoute;
   readonly publicKey: string;
   readonly plan: GcloudCreatePlan;
-  readonly keptDisk: GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK;
-  readonly ordered: readonly GcloudCreateOption[];
+  /**
+   Kept template disk this run boots, or its sentinel when none stands after
+   the leftover takeover.
+   */
+  keptDisk: GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK;
+  /**
+   Options this create tries, with the kept disk's zone first when one stands.
+   */
+  ordered: readonly GcloudCreateOption[];
+  /**
+   Options this create tries once no kept disk stands, in standing NAT and price order.
+   */
+  orderedWithoutKeptDisk: readonly GcloudCreateOption[];
+  /**
+   Zones in which another disk already has the name this run would create.
+   */
+  readonly takenZones: ReadonlySet<string>;
+  /**
+   Every disk the zones held when the leftover takeover ended.
+   */
+  readonly listedDisks: readonly GcloudDisk[];
   readonly hostMark: string;
   /**
    Stored image the fresh candidate disk boots, when one is chosen.
@@ -82,9 +102,17 @@ export type GcloudRunCommitSetup = {
    */
   readonly candidateDiskSizeGb: number;
   /**
+   Lines the stored-image choice prints when a fresh candidate disk stands.
+   */
+  readonly imageNotes: readonly string[];
+  /**
+   Whether a dev-tools image bake starts when no kept template disk stands.
+   */
+  readonly startImageBakeWithoutKeptDisk: boolean;
+  /**
    Whether a dev-tools image bake starts once this create has made its machine.
    */
-  readonly startImageBake: boolean;
+  startImageBake: boolean;
 };
 
 //endregion Shapes
@@ -210,16 +238,6 @@ export async function resolveGcloudRunCommitSetup({
     zones,
   },);
   /**
-   The kept template disk, when the worktree already has one.
-   */
-  const keptDisk = (request.templatePresent)
-    ? await findGcloudRunCommitTemplateDisk({
-      project,
-      templateName: request.templateName,
-      zones,
-    },)
-    : NO_RUN_COMMIT_TEMPLATE_DISK;
-  /**
    Which image a fresh candidate disk boots and whether a bake starts beside
    this create. It is chosen beside a kept template disk too: a kept disk serves
    its own zone alone, and a machine in another zone starts from a fresh disk.
@@ -234,11 +252,6 @@ export async function resolveGcloudRunCommitSetup({
     nowMs,
     project,
   },);
-  if (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) {
-    for (const note of imageChoice.notes) {
-      rl.info(note,);
-    }
-  }
   /**
    Stored image the candidate disk boots, when one was chosen.
    */
@@ -254,6 +267,41 @@ export async function resolveGcloudRunCommitSetup({
   const candidateDiskSizeGb = (storedImage === undefined)
     ? GCLOUD_RUN_COMMIT_DISK_SIZE_GB
     : GCLOUD_BOOT_DISK_SIZE_GB;
+  /**
+   Mark of this data folder, planted for the sweep and the labels below.
+   */
+  const hostMark = await runCommitHostMark();
+  await startGcloudGoneRunMachineSweep({
+    hostMark,
+    zones,
+  },);
+  /**
+   Leftover disks the zones held after any machine of a gone run was removed
+   with them, so the kept disk is chosen from what still stands.
+   */
+  const takeover = await takeOverLeftoverDisks({
+    diskName: templateDiskName,
+    hostMark,
+    project,
+    rl,
+    runName: request.templateName,
+    zones,
+  },);
+  /**
+   The kept template disk, when the worktree already has one that still stands.
+   */
+  const keptDisk = (request.templatePresent)
+    ? findRunCommitTemplateDiskAmong({
+      disks: takeover.disks,
+      templateName: request.templateName,
+      zones,
+    },)
+    : NO_RUN_COMMIT_TEMPLATE_DISK;
+  if (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) {
+    for (const note of imageChoice.notes) {
+      rl.info(note,);
+    }
+  }
   if ((request.templatePresent) && (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)) {
     rl.info(`the worktree template ${request.templateName} was listed but its disk is gone; making a new template disk`);
   }
@@ -285,29 +333,66 @@ export async function resolveGcloudRunCommitSetup({
             !== keptDisk.zone;
         },),
     ];
-  /**
-   Mark of this data folder, planted for the sweep and the labels below.
-   */
-  const hostMark = await runCommitHostMark();
-  await startGcloudGoneRunMachineSweep({
-    hostMark,
-    zones,
-  },);
   return {
     candidateDiskSizeGb,
     fullName,
     hostMark,
+    imageNotes: imageChoice.notes,
     keptDisk,
+    listedDisks: takeover.disks,
     ordered,
+    orderedWithoutKeptDisk: plan.options,
     plan,
     project,
     publicKey,
     route,
     ...((storedImage === undefined) ? {} : { storedImage, }),
     startImageBake: (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) && imageChoice.startBake,
+    startImageBakeWithoutKeptDisk: imageChoice.startBake,
+    takenZones: takeover.takenZones,
     templateDiskName,
     zones,
   };
+}
+
+/**
+ Drops a kept template disk whose create said it cannot be found, says in one
+ line that it is gone, and switches this setup to a fresh candidate disk from
+ the stored image.
+
+ @param rl - logger
+
+ @param setup - resolved setup to switch
+
+ @example
+ ```ts
+ forgetGcloudRunCommitKeptDisk({ rl, setup });
+ ```
+ */
+export function forgetGcloudRunCommitKeptDisk({
+  rl,
+  setup,
+}: {
+  readonly rl: GcloudLog;
+  readonly setup: GcloudRunCommitSetup;
+},): void {
+  if (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    return;
+  /**
+   The kept template disk that is gone.
+   */
+  const gone = setup.keptDisk;
+  setup.keptDisk = NO_RUN_COMMIT_TEMPLATE_DISK;
+  setup.ordered = setup.orderedWithoutKeptDisk;
+  setup.startImageBake = setup.startImageBakeWithoutKeptDisk;
+  rl.info(`the kept template disk ${gone.name} in ${gone.zone} is gone; ${
+    (setup.storedImage === undefined)
+      ? 'making a new template disk'
+      : `making a new template disk from the stored dev-tools image ${setup.storedImage
+        .name}`
+  }`,);
+  for (const note of setup.imageNotes)
+    rl.info(note,);
 }
 
 //endregion Setup

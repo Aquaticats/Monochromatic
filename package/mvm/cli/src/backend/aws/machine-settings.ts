@@ -103,9 +103,12 @@ export const AWS_DISK_GIB: number = DEFAULT_LINUX_DISK_GIB;
 export const AWS_DEFAULT_DELETE_AFTER: string = GCLOUD_ONE_COMMAND_DELETE_AFTER;
 
 /**
- Longest a machine's name may be: a schedule's name holds at most 64
- characters, of which `mvm-`, a hyphen and eight characters of the machine's id
- take thirteen.
+ Longest a machine's name may be after `mvm-`: lowercase letters, digits and
+ hyphens, at most 51 characters, because Amazon EventBridge Scheduler limits a
+ schedule name to 64 characters and `mvm-`, a hyphen and eight characters of
+ the machine's id take thirteen
+ (`https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html`,
+ read on 2026-12-25).
  */
 export const AWS_MAX_NAME_LENGTH = 51;
 

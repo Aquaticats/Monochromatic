@@ -156,7 +156,10 @@ export function formatBeamHour(usd: number,): string {
 
 //region Name validation
 
-export { validateBeamName, } from './machine-name-rules.ts';
+export {
+  validateBeamName,
+  validateBeamTemplateName,
+} from './machine-name-rules.ts';
 
 //endregion Name validation
 

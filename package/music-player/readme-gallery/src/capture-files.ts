@@ -106,7 +106,7 @@ export async function makeDirectory(directory: string,): Promise<void> {
 
 /**
  Crops a device screenshot to the app's own rectangle and strips its metadata: what the Android gallery keeps, with the
- status bar, the display cutout and the navigation bar outside the kept rectangle.
+ status bar and the navigation bar outside the kept rectangle.
 
  @param input - the device's own PNG of the whole display
 
