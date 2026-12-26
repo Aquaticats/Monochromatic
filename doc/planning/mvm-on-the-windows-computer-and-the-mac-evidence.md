@@ -1871,49 +1871,16 @@ branch feat/mvm-cli-windows-sandbox-on-the-windows-computer.
 Before the start the host reported 21.8 GiB of memory programs could have and
 no mvm-* temporary scheduled task.
 
-### Firewall rule for winapp
+### winapp on the host
 
 winapp 0.9.0 (x64 release zip,
 SHA-256 matching the Microsoft release) and
-its four runtime DLLs were copied into C:\ProgramData\mvm\winapp.
-wfwc allow --yes with the exact path C:\ProgramData\mvm\winapp\winapp.exe
-first answered that the background part of wfwc did not answer,
-then that
-there was nothing at the path before the binary stood there;
-wfwc doctor had
-reported the service healthy.
-Once the binary stood there,
-wfwc allow --yes printed winapp.exe will be able
-to use the internet,
-named the path,
-said it is signed by Microsoft and this
-also covers its updates,
-and done.
-The rule is one outbound Allow rule of Windows Firewall for that one program
-path (wfwc 1a2b0877f5224a81 allow winapp.exe,
-Outbound,
-Allow,
-enabled,
-all
-networks);
+its four runtime DLLs stand in C:\ProgramData\mvm\winapp.
+winapp needs outgoing connections for its own program file,
+C:\ProgramData\mvm\winapp\winapp.exe,
+so a firewall that asks must allow that one program to use the network;
 no port,
-folder or default was changed.
-When winapp first ran,
-wfwc recorded an unanswered pop-up countdown block
-answer (popup-22) for the same path,
-which hid the stored allow and left no
-Allow rule;
-wfwc rules winapp listed it under the unanswered group,
-and
-deleting that stored answer with wfwc rules --yes (line 2,
-d,
-y) made wfwc
-write the Allow rule.
-It is taken away again with wfwc rules choosing the allowed winapp.exe line
-and d,
-or with wfwc block for the same path;
-wfwc rules removes the stored
-answer and its Windows Firewall rule.
+folder or other setting is needed.
 
 ### Create, copy, run and end
 
@@ -1961,4 +1928,4 @@ the existing notes.json and a folder of another run;
 the temporary attempt
 folder and the sandbox were gone,
 and no mvm-* scheduled task remained.
-The firewall rule above and the winapp installation stay for the later tasks.
+The winapp installation stays for the later tasks.
