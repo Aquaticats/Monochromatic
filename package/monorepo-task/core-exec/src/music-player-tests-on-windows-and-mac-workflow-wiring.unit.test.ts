@@ -266,7 +266,7 @@ await describe({
         it({
           name: 'ends an older run of the same branch when a new one starts',
           fn: async function concurrency() {
-            expect(WORKFLOW,).toContain('  group: music-player-tests-on-windows-and-mac-${{ github.ref }}',);
+            expect(WORKFLOW,).toContain(`  group: music-player-tests-on-windows-and-mac-\${{ github.ref }}`,);
             expect(WORKFLOW,).toContain('  cancel-in-progress: true',);
           },
         },),
@@ -385,12 +385,12 @@ await describe({
               return line.trim()
                 .startsWith('key: mp-win-v1-',);
             },) ?? '';
-            expect(key,).toContain('${{ fromJSON(inputs.platform).runner }}',);
+            expect(key,).toContain(`\${{ fromJSON(inputs.platform).runner }}`,);
             const restore = lines.find(function isRestore(line: string,): boolean {
               return line.trim()
                 .startsWith('mp-win-v1-',);
             },) ?? '';
-            expect(restore,).toContain('${{ fromJSON(inputs.platform).runner }}',);
+            expect(restore,).toContain(`\${{ fromJSON(inputs.platform).runner }}`,);
           },
         },),
         it({
@@ -401,12 +401,12 @@ await describe({
               return line.trim()
                 .startsWith('key: mp-mac-v1-',);
             },) ?? '';
-            expect(key,).toContain('${{ fromJSON(inputs.platform).runner }}',);
+            expect(key,).toContain(`\${{ fromJSON(inputs.platform).runner }}`,);
             const restore = lines.find(function isRestore(line: string,): boolean {
               return line.trim()
                 .startsWith('mp-mac-v1-',);
             },) ?? '';
-            expect(restore,).toContain('${{ fromJSON(inputs.platform).runner }}',);
+            expect(restore,).toContain(`\${{ fromJSON(inputs.platform).runner }}`,);
           },
         },),
       ],
