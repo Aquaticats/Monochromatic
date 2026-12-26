@@ -800,6 +800,23 @@ published nothing either
   A folder that the player's tests read and no `Cargo.toml` names belongs into `sourceFolders`
   in `bin/build-flatpak-from-the-commit.ts`.
 
+The third run,
+51931393706 of 2026-12-26,
+published nothing:
+every job was green but the Mac's,
+for which GitHub had no machine in three tries.
+The Mac file is built on a Namespace machine since
+([D186](../../package/music-player/design/decisions.md)).
+
+Before the fourth run the push checks of main were red for faults that no release job shows
+(a file over the line limit,
+a package's unexplained dependency,
+a program without the shared retry flags),
+and the job `proof` would have stopped the run after its builds.
+Look at the last push run of main first,
+by the command named with the second run
+(**Written by Claude**).
+
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 
 The owner requested "Publish 0.1.16 after the checks pass".

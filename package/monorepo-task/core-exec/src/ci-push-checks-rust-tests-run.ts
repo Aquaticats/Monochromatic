@@ -20,6 +20,10 @@ import {
   prerequisiteTasksOf,
 } from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
+  neededStepsMetOnce,
+  type NeededStepRunner,
+} from './ci-push-checks-needed-steps-met-once.ts';
+import {
   stepsNeededBy,
   type NeededStep,
   type PackageRunnerNeed,
@@ -72,15 +76,6 @@ export type CrateFetcher = (request: {
   readonly folder: string;
   readonly cwd: string;
 },) => Promise<ProgramResult>;
-
-/**
- Meets one step a crate's tests need before they start.
- */
-export type NeededStepRunner = (request: {
-  readonly step: NeededStep;
-  readonly cwd: string;
-  readonly limitMilliseconds?: number;
-},) => Promise<PackageTestRun>;
 
 /**
  Runs one crate's test task.
@@ -433,51 +428,9 @@ export async function testCrates({
    */
   const outcomes: CrateTestOutcome[] = [];
   /**
-   The steps already met, so a step two crates need runs once.
+   Meets a step two crates need once.
    */
-  const met = new Map<string, Promise<PackageTestRun>>();
-  /**
-   Meets one step, or answers with what meeting it left before.
-
-   @param request - the step and the checkout root
-
-   @returns what it left
-
-   @example
-   ```ts
-   await runOnce({ step: { kind: 'task', target: '//package/a/core:build' }, cwd: process.cwd() });
-   ```
-   */
-  function runOnce(request: {
-    readonly step: NeededStep;
-    readonly cwd: string;
-  },): Promise<PackageTestRun> {
-    /**
-     The step's kind and target, which name it.
-     */
-    const {
-      kind,
-      target,
-    } = request.step;
-    /**
-     What names the step.
-     */
-    const key = `${kind}:${target}`;
-    /**
-     The run an earlier crate asked for.
-     */
-    const held = met.get(key,);
-    if (held !== undefined) return held;
-    /**
-     This step's own run.
-     */
-    const run = runNeeded(request,);
-    met.set(
-      key,
-      run,
-    );
-    return run;
-  }
+  const runOnce = neededStepsMetOnce(runNeeded,);
   /* oxlint-disable eslint/no-await-in-loop -- the crates share the runner's processors and disk, so they are tested one after another. */
   for (const [at, folder,] of folders.entries()) {
     if (now() >= deadline) {
