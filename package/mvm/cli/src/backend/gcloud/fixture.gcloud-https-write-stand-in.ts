@@ -164,6 +164,24 @@ const SET_LABELS_FIELDS: ReadonlySet<string> = new Set([
 ],);
 
 /**
+ Fields the body of one POST may carry, by what its path asks for.
+
+ @param path - API path below the root
+
+ @returns the allowed top-level fields
+
+ @example
+ ```ts
+ allowedFieldsOf('/projects/p/zones/z/disks/d/setLabels'); // labelFingerprint, labels
+ ```
+ */
+function allowedFieldsOf(path: string,): ReadonlySet<string> {
+  if (path.endsWith('/setLabels',))
+    return SET_LABELS_FIELDS;
+  return path.includes('/disks',) ? DISK_INSERT_FIELDS : INSTANCE_INSERT_FIELDS;
+}
+
+/**
  UUID shape Compute Engine accepts for a request id: eight, four, four, four,
  twelve hexadecimal digits.
  */
@@ -1021,7 +1039,7 @@ export function createGcloudHttpsWriteStandIn({
         /**
          Fields this collection accepts.
          */
-        const allowed = (path.includes('/disks',)) ? DISK_INSERT_FIELDS : INSTANCE_INSERT_FIELDS;
+        const allowed = allowedFieldsOf(path,);
         /**
          Unknown top-level field, or empty text.
          */
