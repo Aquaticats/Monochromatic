@@ -791,8 +791,7 @@ Written by Claude,
 2026-12-26;
 unapproved and non-final.
 
-- **Every read the direct path knows** goes over HTTPS through
-  `src/backend/aws/read-aws.ts`:
+- **Every read the direct path knows** goes over HTTPS through `src/backend/aws/read-aws.ts`:
   `ec2 describe-regions`,
   `ec2 describe-instance-types`,
   `ec2 describe-spot-price-history`,
@@ -809,8 +808,7 @@ unapproved and non-final.
   `describe-vpcs`,
   `describe-images`,
   `describe-launch-templates`,
-  `scheduler list-schedules`)
-  goes to the program without a word,
+  `scheduler list-schedules`) goes to the program without a word,
   because a rental makes several of them each time and nobody can act on it.
 - **The way back** to the program,
   with one warn line naming the read and why,
@@ -827,8 +825,7 @@ unapproved and non-final.
 - **Bounds**:
   the program line keeps six at once;
   the direct reads have their own line of 24 signed requests at once,
-  derived from the trial's 259,412 KiB peak for 23 regions at once
-  against the about 650 MiB six programs take.
+  derived from the trial's 259,412 KiB peak for 23 regions at once against the about 650 MiB six programs take.
 - **Kept files** keep their form and shape (`KEPT_OFFERS_SHAPE` stays 1):
   a kept file written before this change is read,
   and the file written now carries the CLI's `+00:00` time spelling.
@@ -841,34 +838,25 @@ unapproved and non-final.
   run from source with `node`,
   medians:
   `list` went from 8.7 s,
-  24 programs and 544 MiB
-  to 2.9 s,
+  24 programs and 544 MiB to 2.9 s,
   one program and 105 MiB;
   `sizes` went from 49.9 s,
-  94 programs and 660 MiB
-  to 35.8 s,
+  94 programs and 660 MiB to 35.8 s,
   one program and 332 MiB.
-  The direct `sizes` took longer than the 2026-12-26 trial's 6.4 s because of
-  the price list:
+  The direct `sizes` took longer than the 2026-12-26 trial's 6.4 s because of the price list:
   a cold listing asks 207 price list pages (nine per region,
   100 products each,
   152.8 MB of answers,
   19,199 products in the kept file),
-  whose 668 s of summed waiting across the 24 places make about 30 s of wall
-  time.
-  The trial's script asked one page per region and did not follow
-  `NextToken`,
+  whose 668 s of summed waiting across the 24 places make about 30 s of wall time.
+  The trial's script asked one page per region and did not follow `NextToken`,
   so its 2,300 products were 100 per region,
-  not the complete
-  list;
-  the old `aws` path also fetched all 207 pages (the before kept file held
-  the same 19,199 products).
-  Our side added two 1 s throttling pauses in that
-  run;
+  not the complete list;
+  the old `aws` path also fetched all 207 pages (the before kept file held the same 19,199 products).
+  Our side added two 1 s throttling pauses in that run;
   the 24-place line waited 24.5 s summed,
   not on the critical path.
-  A test with the local server counts the pages and the pause of one cold
-  `sizes`.
+  A test with the local server counts the pages and the pause of one cold `sizes`.
 - **Not done here**:
   no machine was made at Amazon,
   and the writes of steps 4 and 5 were not moved.
@@ -907,8 +895,7 @@ unapproved and non-final.
   Step 3 fixed the CLI's `+00:00` form (with microseconds only when the instant
   has them) as the one the direct reader writes,
   pinned in its tests;
-  the kept file accepts either spelling of a time and a file written before
-  the change is read,
+  the kept file accepts either spelling of a time and a file written before the change is read,
   and the file written now carries the old form.
 - **Session Manager**:
   `aws ssm start-session` stays the way SSH and SCP reach a machine;
