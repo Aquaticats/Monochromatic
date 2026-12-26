@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 // ```ts
 // import { signal } from "@reactive/core"; // mutableStateOf(x) ~ signal(x)
 // ```
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 
 // What:     `import androidx.compose.runtime.setValue` imports the `setValue` OPERATOR
@@ -444,6 +445,17 @@ class PlayerController(
         // ```ts
         // private set uiState(v: PlayerUiState) { this._uiState.value = v; }
         // ```
+        private set
+
+    // What:     `var playbackTurn: Int by mutableIntStateOf(0)` counts seeks and loads that move the playhead.
+    // Why:      The progress reader keys on it so a seek or a new song reads the new place at once, even while paused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let playbackTurn = signal(0);
+    // ```
+    /** Counts seeks and loads that move the playhead, so the progress reader refreshes its shown place at once. */
+    var playbackTurn: Int by mutableIntStateOf(0)
         private set
 
     // What:     `var onStateChanged: (() -> Unit)? = null` declares a public, reassignable
@@ -2781,6 +2793,7 @@ class PlayerController(
         if (heldForVolume == null) {
             engine.seekTo(positionSec)
         }
+        playbackTurn += 1
         // What:     `onStateChanged?.invoke()` tells the `MediaSession` projection that the playhead moved.
         // Why:      The scrubber, the seek buttons and restart call this method directly, so nothing else announced a
         //           seek: while paused, the session kept the position from before the seek (26 s behind the app in an
@@ -3403,6 +3416,7 @@ class PlayerController(
         heldForVolume = null
         reloading = null
         loadedUri = uri
+        playbackTurn += 1
         // What:     `detachedDisplayPath = displayPath` stores the name to show, or null for a track the library lists.
         // Why:      The media session names the loaded track from this field while the queue has no current track, so
         //           every load either sets the name it was given or clears the one a resume left.

@@ -36,6 +36,10 @@ class ReportingAudioEngine : AudioEngine {
     /** Length of the loaded track in seconds, which a case sets when the end of a track matters; 0 means unknown. */
     var durationSecValue: Double = 0.0
 
+    /** How many times the player asked the engine for its playhead, so a case can count those questions. */
+    var positionReads: Int = 0
+        private set
+
     /** Whether the engine is playing now, which the controller learns only through its callback. */
     var playing: Boolean = false
         private set
@@ -106,8 +110,11 @@ class ReportingAudioEngine : AudioEngine {
     override fun setVolume(volume: Float) {
     }
 
-    /** Reports the playhead the engine holds now. */
-    override fun positionSec(): Double = positionSecValue
+    /** Reports the playhead the engine holds now and counts the question. */
+    override fun positionSec(): Double {
+        positionReads += 1
+        return positionSecValue
+    }
 
     /** Handler told when a missing output opened again, or null before the controller registers one. */
     private var onOutputReturned: (() -> Unit)? = null
