@@ -20,6 +20,9 @@
 //!   the dropping of the ref that kept a capture,
 //!   the dropping of a side ref and then of the record,
 //!   and the refusal that carries whether it began.
+//! - `merge_isolation_moved_head_entries.rs`:
+//!   what the moved head holds for the merge's paths,
+//!   and the ending of a merge that left nothing of itself in the checkout.
 //! - `merge_isolation_moved.rs`:
 //!   the settling of an isolated merge whose branch moved while it was prepared or applied.
 //! - `merge_isolation_recovery_carry.rs`:
@@ -90,6 +93,10 @@
 //! ```ts
 //! // finishing_or_saving_a_merge_another_command_left/index.ts: one `export * from './file'` per module below.
 //! ```
+/// What the moved head holds for the merge's paths,
+/// and the ending of a merge that left nothing of itself in the checkout.
+pub mod merge_isolation_moved_head_entries;
+
 /// The settling of an isolated merge whose branch moved while it was prepared or applied.
 pub mod merge_isolation_moved;
 

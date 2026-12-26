@@ -58,6 +58,11 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     Judged,
     Standing,
 };
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_moved_head_entries::{
+    holds_the_merge,
+    moved_head_holds_its_own_entry,
+    only_the_record_goes,
+};
 /// The fail-closed recovery failure,
 /// and the refusal that says whether the merge began.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
@@ -376,58 +381,4 @@ fn partly_installed(error: RecoveryError) -> MergeRefusal {
         error,
         began: true,
     };
-}
-
-/// Whether one judgement holds the merge's content,
-/// which is the evidence that Git wrote that path.
-fn holds_the_merge(judged: &Judged) -> bool {
-    return judged.standing == Standing::New;
-}
-
-/// What:
-///  Whether the moved head holds an entry of its own for one path,
-///  rather than the merge's own entry there.
-/// Why:
-///   Where the moved head left a path alone,
-/// it holds the merge's entry and so its content,
-/// and a file holding
-///  that content is explained by the head without an install;
-/// an entry of its own is what makes the file evidence that the merge wrote it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function movedHeadHoldsItsOwnEntry(beyond, path): boolean; // beyond.has(path)
-/// ```
-fn moved_head_holds_its_own_entry(
-    beyond: &HashMap<&[u8], &Change>,
-    path: &[u8],
-) -> bool {
-    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
-    return beyond.contains_key(path);
-}
-
-/// What:
-///  Drop the record of a merge that left nothing of itself in the checkout,
-///  and say the branch moved.
-/// Why:
-///   The record is the only thing of such a merge,
-/// so it goes and nothing else is written;
-/// a record that cannot be removed is reported with what the caller knows of the install.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function onlyTheRecordGoes(record, began): 'branch-moved'; // rm(record)
-/// ```
-fn only_the_record_goes(
-    record: &Path,
-    began: bool,
-    keep_record: bool,
-) -> Result<MergeRecoveryAction, MergeRefusal> {
-    if !keep_record && let Err(error) = remove_record(record) {
-        return Err(MergeRefusal {
-            error,
-            began,
-        });
-    }
-    return Ok(MergeRecoveryAction::BranchMoved);
 }
