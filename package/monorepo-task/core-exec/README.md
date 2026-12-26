@@ -2128,7 +2128,8 @@ no reviewer from another vendor has read it.
   that every value naming a runner value is an expression,
   each heavy job's `if`,
   the status job's own inputs and that it has no annotation token.
-- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs each heavy Linux job's loop program that has loop tasks and the comparison program
+- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program of each heavy Linux job that has loop tasks
+  and the comparison program
   on one set of outputs,
   resolving each job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
