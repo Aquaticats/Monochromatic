@@ -41,8 +41,10 @@ name: music-player-release
 #   Entry sizes and hit rates are recorded in doc/decision/music-player-releases.md.
 #   The Alpine (musl) jobs cache their test and debug steps, while their release binary is built in fresh
 #   RUNNER_TEMP/cargo and RUNNER_TEMP/target directories, so every shipped Alpine file comes from a cold build.
-#   The Windows GNU job caches no cargo or target directory: every run builds it cold, and the decision
-#   document says why; it caches only the MSYS2 package downloads. The
+#   The Windows GNU job's release compile restores no cargo registry or target directory and saves none: it
+#   starts with an empty CARGO_HOME and builds cold, and the decision document says why. The Windows test step
+#   of both Windows targets restores and saves the test-profile target and registry (mp-win-v1), and the job
+#   caches the MSYS2 package downloads. The
 #   Flatpak job caches nothing: the SDK and the runtime are larger than one cache entry may be
 #   (doc/decision/ci-caching.md).
 # - Flatpak: one x86_64 job builds the single file from the checked-out commit inside the freedesktop SDK, runs the
@@ -93,8 +95,10 @@ env:
 
 # Serialize runs so a second version bump landing while a release is still building does not race
 # the first. cancel-in-progress=false keeps the running release alive; the second run queues.
+# A branch run gets a queue of its own, keyed by its run id: only main publishes, and a dry run on a
+# branch must not stand in the release's way in the one shared group.
 concurrency:
-  group: music-player-release
+  group: ${{ github.ref == 'refs/heads/main' && 'music-player-release' || format('music-player-release-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:

@@ -145,7 +145,7 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 /// The lock's metadata and its identity without following a link.
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::read_lock_metadata;
 #[cfg(not(target_os = "linux"))]
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 /// The one reason a removal may act through:
 /// another account owns the process whose descriptors the kernel refused.
 #[cfg(not(target_os = "linux"))]
@@ -785,7 +785,8 @@ fn nothing_can_write_into(
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let scanned: HolderEvidence = the_bounded_holder_scan(lock, device, inode);
+        let scanned: HolderEvidence =
+            the_bounded_holder_scan_where_only_a_writer_counts(lock, device, inode);
         if !scanned.holders.is_empty() || !scanned.unresolvable.is_empty() {
             return None;
         }

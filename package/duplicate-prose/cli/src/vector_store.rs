@@ -160,20 +160,24 @@ ALTER TABLE vectors_v2 RENAME TO vectors;";
 const JOURNAL_PRAGMAS: &str = "PRAGMA synchronous = NORMAL";
 
 /// What:
-///     Builds the absolute database path at the repository root.
+///     Builds the absolute database path in the main checkout.
 /// Why:
-///     Every command that reads or writes vectors must find the same `.duplicate-prose.local.dir/index.sqlite`.
+///     Every command that reads or writes vectors must find the same `.duplicate-prose.local.dir/index.sqlite`,
+///     from every worktree of the repository,
+///     so that nothing is paid for twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function databasePath(): string {
-///   return path.join(repositoryRoot(), DATABASE_DIRECTORY, DATABASE_FILE_NAME);
+///   return path.join(mainCheckoutOf(repositoryRoot()), DATABASE_DIRECTORY, DATABASE_FILE_NAME);
 /// }
 /// ```
 pub(crate) fn database_path() -> Result<PathBuf, String> {
-    // `root.join(...)` appends the folder and file names with the platform separator.
-    let root: PathBuf = crate::tracked_files::repository_root()?;
-    return Ok(root.join(DATABASE_DIRECTORY).join(DATABASE_FILE_NAME));
+    let checkout: PathBuf = crate::tracked_files::repository_root()?;
+    // `.as_path()` lends the path, because the lookup only reads it.
+    let main: PathBuf = crate::tracked_files::main_checkout_of(checkout.as_path())?;
+    // `main.join(...)` appends the folder and file names with the platform separator.
+    return Ok(main.join(DATABASE_DIRECTORY).join(DATABASE_FILE_NAME));
 }
 
 /// What:

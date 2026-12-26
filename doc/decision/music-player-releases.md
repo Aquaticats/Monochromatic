@@ -542,7 +542,7 @@ with the job's steps in a throwaway workflow on a probe branch:
   and `package/monorepo-task/core-exec/src/cache-prune-rules.ts` needs a matching `FAMILIES` pattern,
   because the Alpine guard's pattern
   (`music-player-alpine-<arch>-rustc_`) does not match that prefix.
-- The Windows GNU job caches no cargo registry or target directory,
+- The Windows GNU job's release compile caches no cargo registry or target directory,
    decided on 2026-10-15 under `doc/decision/ci-caching.md` (the owner asked for caching in general,
    so this is a deviation the owner may veto).
   The repository's cache usage was 11.4 GB against the 10 GB cap when the dry run finished,
@@ -823,6 +823,28 @@ the Alpine jobs and the Windows GNU job ran cold):
  and both passed the import check.
 - All nine files passed `sha256sum --check` against `SHA256SUMS` after download,
    and the `release` job's printed `gh release create` command listed all nine files and `SHA256SUMS`.
+- Windows x64 on `windows-2025`,
+  split by step from the job logs of three runs
+  (51922051945 on 2026-12-26,
+  51723983874 on 2026-12-25 and 50404431969 on 2026-12-18):
+  the MinGW step took 34.1,
+  32.7 and 20.3 minutes and the MSVC step 25.0,
+  27.3 and 17.3 minutes.
+  In 51922051945 the MinGW step spent 14.1 minutes in the release compile,
+  9.2 in the suite,
+  6.5 in the test compile and 1.9 in the debug binary checks;
+  the MSVC step spent 10.5 in the release compile,
+  9.1 in the suite and 1.4 in the test compile
+  (an exact cache hit on an entry a push run of the same day had saved).
+  The full split,
+  the causes and the mends are in
+  [the measurement record](../planning/music-player-windows-second-build-measured-2026-12-26.md).
+  The Windows test step caches its test-profile target and registry for the GNU target too,
+  under `mp-win-v1`;
+  its key carries the dated nightly,
+  which the daily toolchain lock bumps,
+  so every release run on a new day misses it,
+  and the release compile never restores one.
 
 ## Consequences
 

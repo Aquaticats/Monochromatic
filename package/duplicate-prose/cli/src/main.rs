@@ -36,6 +36,7 @@ use clap::Parser;
 use monochromatic_duplicate_prose::{
     embed_passages,
     list_passages,
+    report_passages,
     score_passages,
 };
 /// Import the standard stream handles and the write macros.
@@ -91,6 +92,13 @@ fn main() -> ExitCode {
             threads,
             requests_at_once,
         } => run_score(estimate, threads, requests_at_once),
+        command_line::Command::Report {
+            json,
+            from,
+            all,
+            limit,
+            paths,
+        } => run_report(from, json, all, limit, paths.as_slice()),
     };
 }
 
@@ -169,6 +177,39 @@ fn run_score(
     // `score_passages` prints the estimate and stores missing rerank scores, returning the first failure.
     if let Err(message) = score_passages(&mut output, estimate, threads, requests_at_once) {
         // `io::stderr()` gives the diagnostic stream, kept separate from the summary.
+        let stderr = io::stderr();
+        // `lock()` borrows the diagnostic stream for the one message.
+        let mut errors = stderr.lock();
+        // Writing the diagnostic may itself fail when stderr is closed; the exit code still reports failure.
+        let _ = writeln!(errors, "duplicate-prose: {message}");
+        return ExitCode::FAILURE;
+    }
+    return ExitCode::SUCCESS;
+}
+
+/// What:
+///     Runs the `report` command with standard output and standard error.
+/// Why:
+///     Keeping the stream handling beside the error reporting makes failures plain and keeps stdout clean.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runReport(from: number, json: boolean, all: boolean, limit: number | undefined, paths: string[]): number { try { reportPassages(stdout, from, json, all, limit, paths); return 0 } catch (error) { stderr.write(...); return 1 } }
+/// ```
+fn run_report(
+    from: f64,
+    json: bool,
+    all: bool,
+    limit: Option<usize>,
+    paths: &[String],
+) -> ExitCode {
+    // `io::stdout()` gives the process's standard output handle.
+    let stdout = io::stdout();
+    // `lock()` borrows the handle for the whole report.
+    let mut output = stdout.lock();
+    // `report_passages` prints the report or returns the first failure as a message.
+    if let Err(message) = report_passages(&mut output, from, json, all, limit, paths) {
+        // `io::stderr()` gives the diagnostic stream, kept separate from the report lines.
         let stderr = io::stderr();
         // `lock()` borrows the diagnostic stream for the one message.
         let mut errors = stderr.lock();

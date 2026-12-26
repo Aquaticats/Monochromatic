@@ -51,6 +51,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     SYSTEM,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
 use std::os::unix::fs::{
     MetadataExt,
     OpenOptionsExt,
@@ -322,7 +323,8 @@ pub(crate) fn open_to_judge(lock: &Path) -> std::io::Result<std::fs::File> {
 }
 
 /// Whether the name `lock` refers to the very file `file` has open:
-/// the same device and the same inode,
+/// the same device,
+/// inode and birth time,
 /// so a replaced file whose inode number was reused cannot pass while `file` keeps the old one alive.
 pub(crate) fn same_file(
     lock: &Path,
@@ -330,7 +332,9 @@ pub(crate) fn same_file(
 ) -> std::io::Result<bool> {
     let named = std::fs::symlink_metadata(lock)?;
     let open = file.metadata()?;
-    return Ok(named.dev() == open.dev() && named.ino() == open.ino());
+    return Ok(named.dev() == open.dev()
+        && named.ino() == open.ino()
+        && birth_ns_of(&named) == birth_ns_of(&open));
 }
 
 /// What:

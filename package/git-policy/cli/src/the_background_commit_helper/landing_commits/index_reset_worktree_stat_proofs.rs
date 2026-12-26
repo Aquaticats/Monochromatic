@@ -14,7 +14,6 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const name = hash(`blob ${data.length}\0`, data);
 //! const same = (a, b) => a.ino === b.ino && a.mtimeNs === b.mtimeNs && ...;
 //! const agrees = mode === 0o100644 || mode === 0o100755 ? held.isFile() && bitsAgree : false;
 //! ```
@@ -31,13 +30,6 @@ use super::index_reset_worktree_stat_request::{
 };
 /// The stat fields an index entry records.
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData;
-/// The object hash the entry's name is compared in.
-use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
-/// The SHA-1 and SHA-256 the object name is computed with.
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
-    sha1,
-    sha256,
-};
 /// The bytes this landing has read so far,
 /// which the bounded read charges every chunk to.
 use std::cell::Cell;
@@ -101,29 +93,6 @@ fn note_content_read(taken: u64) {
         count.set((files + 1, bytes + taken));
     });
 }
-/// What:
-///  The object name of `data` read as a blob.
-/// Why:
-///   An entry's object name is the hash of the blob header and the bytes,
-/// so comparing with it proves the bytes are the committed ones,
-///  and every reader that names bytes without asking Git uses this one place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const name = hash(`blob ${data.length}\0`, data); // sha1 or sha256
-/// ```
-pub(crate) fn blob_name(
-    data: &[u8],
-    format: ObjectFormat,
-) -> Vec<u8> {
-    let mut framed: Vec<u8> = format!("blob {}\0", data.len()).into_bytes();
-    framed.extend_from_slice(data);
-    return match format {
-        ObjectFormat::Sha1 => sha1(framed.as_slice()).to_vec(),
-        ObjectFormat::Sha256 => sha256(framed.as_slice()).to_vec(),
-    };
-}
-
 /// What:
 ///  Whether two examinations describe one unchanged file:
 /// the same object,
