@@ -37,6 +37,11 @@ const SSH_PROBE_PAUSE_MS = 1_000;
 const SSH_PROBE_BOUND_MS = 12_000;
 
 /**
+ Milliseconds a probe bound never shrinks below.
+ */
+const MIN_PROBE_BOUND_MS = 1_000;
+
+/**
  Logger for the Windows SSH commands.
  */
 const l = tagged({ tag: 'mvm', },);
@@ -321,34 +326,63 @@ export async function waitForWindowsGuestSsh({
      */
     const remaining = deadlineMs - (Date.now() - startedAt);
     /**
+     Bound of this probe, never below the minimum or the deadline.
+     */
+    const probeBound = Math.max(MIN_PROBE_BOUND_MS, remaining,);
+    /**
+     Bound of this probe capped at the probe bound.
+     */
+    const probeLimit = Math.min(SSH_PROBE_BOUND_MS, probeBound,);
+    /**
      Answer of one SSH probe.
      */
     // oxlint-disable-next-line no-await-in-loop -- one probe at a time, ending at the deadline
     const probe = await runWindowsGuestScript({
       address,
       alias,
-      deadlineMs: Math.min(SSH_PROBE_BOUND_MS, Math.max(1_000, remaining,),),
+      deadlineMs: probeLimit,
       keyPath,
       port,
       script: "Write-Output 'MVM_READY'",
     },);
-    if ((probe.exitCode === 0) && probe.stdout.includes('MVM_READY',))
+    /**
+     Whether the probe answered ready.
+     */
+    const ready = probe.stdout.includes('MVM_READY',);
+    if ((probe.exitCode === 0) && ready)
       return;
     /**
      Probe streams joined and trimmed, to know whether it said anything.
      */
     const probeText = `${probe.stderr}\n${probe.stdout}`.trim();
-    if (probeText !== '')
+    if (probeText !== '') {
       state.probe = probe;
-    else if ((remaining <= SSH_PROBE_BOUND_MS) && (state.probe.stderr === '') && (state.probe.stdout === ''))
-      state.probe = probe;
+    }
+    else if (remaining <= SSH_PROBE_BOUND_MS) {
+      /**
+       Previous probe answer.
+       */
+      const last = state.probe;
+      /**
+       Whether the previous probe was quiet.
+       */
+      const lastStderrEmpty = last.stderr === '';
+      /**
+       Whether the previous probe printed nothing.
+       */
+      const lastStdoutEmpty = last.stdout === '';
+      if (lastStderrEmpty && lastStdoutEmpty)
+        state.probe = probe;
+    }
     /**
      Milliseconds remaining after the probe.
      */
     const afterProbe = deadlineMs - (Date.now() - startedAt);
     if (afterProbe > 0) {
       // oxlint-disable-next-line no-await-in-loop -- wait between probes
-      await delay(Math.min(SSH_PROBE_PAUSE_MS, afterProbe,),);
+      await delay(
+        Math.min(SSH_PROBE_PAUSE_MS, afterProbe,),
+      );
     }
   }
   /**

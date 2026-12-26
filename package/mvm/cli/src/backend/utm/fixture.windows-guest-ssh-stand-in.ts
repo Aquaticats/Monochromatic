@@ -137,13 +137,19 @@ else {
   /**
    Where the try body ends before the exit status check.
    */
-  const tryEnd = script.indexOf('\nif ($null -ne $LASTEXITCODE)', tryStart + 6,);
+  const tryEnd = script.indexOf(
+    '\nif ($null -ne $LASTEXITCODE)',
+    tryStart + 6,
+  );
   /**
    Command body inside the script's try block.
    */
-  const tryBody = ((tryStart === -1) || (tryEnd === -1))
+  const tryBody = (tryStart === -1)
     ? ''
-    : script.slice(tryStart + 6, tryEnd,);
+    : script.slice(
+      tryStart + 6,
+      tryEnd,
+    );
   /**
    First explicit whole-line exit status the command body carries, when one does.
    */
@@ -161,10 +167,17 @@ else {
      */
     const exitDigits = exitLine.slice(5,)
       .trim();
-    if ((exitDigits.length > 0) && Array.from(exitDigits,)
-      .every(function isDigit(digit,) {
-        return (digit >= '0') && (digit <= '9');
-      },))
+    /**
+     Characters of the exit status digits.
+     */
+    const digits = Array.from(exitDigits,);
+    /**
+     Whether every character is a decimal digit.
+     */
+    const allDigits = digits.every(function isDigit(digit,) {
+      return (digit >= '0') && (digit <= '9');
+    },);
+    if ((exitDigits.length > 0) && allDigits)
       process.exitCode = Number(exitDigits,);
   }
 }

@@ -106,6 +106,11 @@ export function macMachineSize({
  @returns the size to make
 
  @throws Error when the size is over the limit
+
+ @example
+ ```ts
+ macosMachineSize({ memoryGiB: 4, vcpus: 2 });
+ ```
  */
 export function macosMachineSize({
   memoryGiB,

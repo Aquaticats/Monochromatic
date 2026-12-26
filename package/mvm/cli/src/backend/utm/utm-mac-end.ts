@@ -356,6 +356,11 @@ export async function endMacMachine({
  @param note - host note
 
  @returns proof nothing remains, or what is left
+
+ @example
+ ```ts
+ await endMacosMachine({ alias: 'm1', note });
+ ```
  */
 export async function endMacosMachine({
   alias,

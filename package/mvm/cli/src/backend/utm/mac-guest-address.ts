@@ -44,6 +44,12 @@ const WINDOWS_FORWARD_PORT_MIN = 20_000;
 const WINDOWS_FORWARD_PORT_SPAN = 10_000;
 
 /**
+ Multiplier turning the first digest byte into the high byte of the port
+ choice.
+ */
+const WINDOWS_PORT_DIGEST_STRIDE = 256;
+
+/**
  Loopback address of the Mac on which QEMU forwards a Windows guest's SSH.
  */
 const WINDOWS_GUEST_LOOPBACK = '127.0.0.1';
@@ -208,9 +214,17 @@ export function windowsGuestPortFor(uuid: string,): number {
     .update(uuid,)
     .digest();
   /**
+   High digest byte.
+   */
+  const high = digest[0] ?? 0;
+  /**
+   Low digest byte.
+   */
+  const low = digest[1] ?? 0;
+  /**
    Two digest bytes as a number.
    */
-  const choice = ((digest[0] ?? 0) << 8) | (digest[1] ?? 0);
+  const choice = (high * WINDOWS_PORT_DIGEST_STRIDE) + low;
   return WINDOWS_FORWARD_PORT_MIN + (choice % WINDOWS_FORWARD_PORT_SPAN);
 }
 

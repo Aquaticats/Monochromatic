@@ -462,6 +462,11 @@ export async function ensureMacMachineKey({ uuid, }: { readonly uuid: string; },
  @param uuid - machine UTM identifier
 
  @returns private key path and public key line
+
+ @example
+ ```ts
+ await ensureMacosMachineKey({ uuid: 'A4677F4C-4705-4B34-ABF3-E8FBE2F5377B' });
+ ```
  */
 export async function ensureMacosMachineKey({ uuid, }: { readonly uuid: string; },): Promise<{
   readonly privateKeyPath: string;
@@ -495,6 +500,11 @@ export function macMachineKeyPath({ uuid, }: { readonly uuid: string; },): strin
  @param uuid - machine UTM identifier
 
  @returns private key path
+
+ @example
+ ```ts
+ macosMachineKeyPath({ uuid: 'A4677F4C-4705-4B34-ABF3-E8FBE2F5377B' });
+ ```
  */
 export function macosMachineKeyPath({ uuid, }: { readonly uuid: string; },): string {
   return macMachineKeyPath({ uuid, },);

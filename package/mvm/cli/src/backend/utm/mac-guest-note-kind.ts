@@ -98,6 +98,11 @@ export function isMacosNote(note: { readonly folder: string; },): boolean {
  @param note - host note
 
  @returns whether it is a Windows machine's note
+
+ @example
+ ```ts
+ isWindowsNote({ folder: '/Volumes/MacData/mvm/windows-win-1-abc' }); // true
+ ```
  */
 export function isWindowsNote(note: { readonly folder: string; },): boolean {
   return macGuestKindOfNote(note,) === 'windows';
@@ -110,6 +115,11 @@ export function isWindowsNote(note: { readonly folder: string; },): boolean {
  @param note - host note
 
  @returns whether it is a macOS or Windows for Arm machine's note
+
+ @example
+ ```ts
+ isMacStarterNote({ folder: '/Volumes/MacData/mvm/windows-win-1-abc' }); // true
+ ```
  */
 export function isMacStarterNote(note: { readonly folder: string; },): boolean {
   return macGuestKindOfNote(note,) !== 'none';

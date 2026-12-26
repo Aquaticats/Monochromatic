@@ -235,7 +235,8 @@ export async function clearGoneMacNotes({
 
  @param args - Mac alias and notes
 
- * @example
+
+ @example
  ```ts
  await clearGoneMacosNotes({ alias: 'm1', notes });
  ```
@@ -254,6 +255,11 @@ export async function clearGoneMacosNotes(args: {
  @param args - Mac alias and notes
 
  @returns one answer per noted machine
+
+ @example
+ ```ts
+ await askUtmAndMacosMachineStates({ alias: 'm1', notes });
+ ```
  */
 export async function askUtmAndMacosMachineStates(args: {
   readonly alias: string;

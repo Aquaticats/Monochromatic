@@ -271,6 +271,11 @@ fi`;
  @param alias - SSH alias of the Mac
 
  @returns path of the helper binary on the Mac
+
+ @example
+ ```ts
+ await ensureMacosGuestHelper({ alias: 'm1' });
+ ```
  */
 export async function ensureMacosGuestHelper({ alias, }: {
   readonly alias: string;
@@ -287,6 +292,11 @@ export async function ensureMacosGuestHelper({ alias, }: {
  @param alias - SSH alias of the Mac
 
  @returns path of the starter binary on the Mac
+
+ @example
+ ```ts
+ await ensureWindowsGuestStarter({ alias: 'm1' });
+ ```
  */
 export async function ensureWindowsGuestStarter({ alias, }: {
   readonly alias: string;

@@ -341,16 +341,16 @@ await describe({
           const localFile = join(world.state, 'push-me.txt',);
           await writeFile(localFile, 'x',);
           const pushed = await utmBackend.pushFile({
-            guestPath: 'C:\\mvm\\pushed.txt',
+            guestPath: String.raw`C:\mvm\pushed.txt`,
             hostPath: localFile,
             name: 'win-1',
           },);
-          expect(pushed,).toBe('C:\\mvm\\pushed.txt',);
+          expect(pushed,).toBe(String.raw`C:\mvm\pushed.txt`,);
           expect(await readFile(join(world.state, 'guest-ssh-last-input.txt',), 'utf8'),)
             .toBe(Buffer.from('x',)
               .toString('base64',),);
           const pulled = await utmBackend.pullFile({
-            guestPath: 'C:\\mvm\\from-guest.txt',
+            guestPath: String.raw`C:\mvm\from-guest.txt`,
             name: 'win-1',
           },);
           expect(pulled.toString('utf8',),).toBe('pulled',);
@@ -360,7 +360,8 @@ await describe({
           expect(allGuestCalls.some(function shutdown(line,) {
             return line.includes('shutdown');
           },),).toBe(true,);
-          expect(await pathStands(join(world.state, 'utm-data', 'keys', notes[0]?.machineId ?? '',),),).toBe(false,);
+          const keyFolder = join(world.state, 'utm-data', 'keys', notes[0]?.machineId ?? '',);
+          expect(await pathStands(keyFolder,),).toBe(false,);
           expect(await readFile(world.baseConfig, 'utf8',),).toBe('BASE-CONFIG\n',);
           expect(await readFile(world.baseData, 'utf8',),).toBe('BASE-DISK\n',);
           expect(await readFile(world.baseEfi, 'utf8',),).toBe('BASE-EFI\n',);
@@ -443,7 +444,7 @@ await describe({
           expect(windowsBaseBundle(),).toBe(world.baseBundle,);
           // A create cut off after its starter started leaves a making note and a live starter.
           const notesPath = join(world.root, 'notes.json',);
-          const raw = JSON.parse(await readFile(notesPath, 'utf8',),) as Array<Record<string, unknown>>;
+          const raw = JSON.parse(await readFile(notesPath, 'utf8',),) as Record<string, unknown>[];
           for (const entry of raw) {
             if (entry.attempt === notes[0]?.attempt)
               entry.state = 'making';
@@ -451,7 +452,8 @@ await describe({
           await writeFile(notesPath, JSON.stringify(raw,),);
           await createMachine({ name: 'win-cut', world, },);
           expect(await pathStands(firstFolder,),).toBe(false,);
-          expect(await pathStands(join(world.state, 'utm-data', 'keys', firstMachineId,),),).toBe(false,);
+          const firstKeyFolder = join(world.state, 'utm-data', 'keys', firstMachineId,);
+          expect(await pathStands(firstKeyFolder,),).toBe(false,);
           notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes,).toHaveLength(1,);
           expect(notes[0]?.state,).toBe('ready',);
@@ -498,6 +500,7 @@ await describe({
             },
           ] as const;
           for (const testCase of cases) {
+            // oxlint-disable-next-line no-await-in-loop -- one mode at a time
             await writeFile(join(world.state, 'ssh-mode',), testCase.mode,);
             let caught: unknown;
             try {
@@ -508,7 +511,7 @@ await describe({
                 deadlineMs: 250,
                 folder,
                 keyPath: '/nonexistent-key',
-                port: 2222,
+                port: 2_222,
               },);
             }
             catch (error: unknown) {
