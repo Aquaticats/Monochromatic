@@ -44,6 +44,7 @@ import {
   MACOS_MAX_VCPUS,
   readHostNotes,
   utmBackend,
+  utmScreenshot,
 } from '../../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -411,7 +412,7 @@ await describe({
           const out = join(world.state, 'mac-shot.png',);
           let shot: unknown;
           try {
-            await utmBackend.screenshot({ file: out, name: 'mac-shot', },);
+            await utmScreenshot({ file: out, name: 'mac-shot', },);
           }
           catch (error: unknown) {
             shot = error;

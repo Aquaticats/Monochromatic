@@ -38,6 +38,7 @@ import {
   UtmNoAnswerError,
   utmAgentPlist,
   utmBackend,
+  utmScreenshot,
   utmBaseBuildScript,
   utmCopyMakerScript,
   runUtmctl,
@@ -1324,7 +1325,7 @@ await describe({
           const out = join(world.state, 'linux-shot.png',);
           let shot: unknown;
           try {
-            await utmBackend.screenshot({ file: out, name: 'linux-shot', },);
+            await utmScreenshot({ file: out, name: 'linux-shot', },);
           }
           catch (error: unknown) {
             shot = error;

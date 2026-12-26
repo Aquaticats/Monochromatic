@@ -41,6 +41,7 @@ import {
   readHostNotes,
   recordedProcessAlive,
   utmBackend,
+  utmScreenshot,
   WINDOWS_BASE_BUNDLE_ENV,
   WINDOWS_GUEST_QEMU_STARTER_C_SOURCE,
   WINDOWS_GUEST_QEMU_STARTER_ENTITLEMENTS,
@@ -626,14 +627,14 @@ await describe({
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           const folder = notes[0]?.folder ?? '';
           const out = join(world.state, 'win-shot.png',);
-          expect(await utmBackend.screenshot({ file: out, name: 'win-shot', },),).toBe(out,);
+          expect(await utmScreenshot({ file: out, name: 'win-shot', },),).toBe(out,);
           const bytes = await readFile(out,);
           expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
           await writeFile(join(world.state, 'screen.json',), JSON.stringify({ mode: 'black', },),);
           const refused = join(world.state, 'refused.png',);
           let black: unknown;
           try {
-            await utmBackend.screenshot({ file: refused, name: 'win-shot', },);
+            await utmScreenshot({ file: refused, name: 'win-shot', },);
           }
           catch (error: unknown) {
             black = error;
@@ -643,7 +644,7 @@ await describe({
           await writeFile(join(world.state, 'screen.json',), JSON.stringify({ mode: 'inactive', },),);
           let inactive: unknown;
           try {
-            await utmBackend.screenshot({ file: refused, name: 'win-shot', },);
+            await utmScreenshot({ file: refused, name: 'win-shot', },);
           }
           catch (error: unknown) {
             inactive = error;
@@ -652,7 +653,7 @@ await describe({
           await rm(join(folder, 'monitor.sock',), { force: true, },);
           let noSocket: unknown;
           try {
-            await utmBackend.screenshot({ file: refused, name: 'win-shot', },);
+            await utmScreenshot({ file: refused, name: 'win-shot', },);
           }
           catch (error: unknown) {
             noSocket = error;
