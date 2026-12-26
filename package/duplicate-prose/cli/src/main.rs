@@ -1,6 +1,6 @@
 //! What:
 //!     Starts the `duplicate-prose` command,
-//!     runs the `passages` scan,
+//!     runs the `passages` scan or the `embed` step,
 //!     and reports failures on standard error with a nonzero exit status.
 //! Why:
 //!     The binary stays a thin shell around the library so every rule is testable without process startup.
@@ -24,12 +24,16 @@ mod command_line;
 /// Why:
 ///     The subcommand enum is parsed through this trait.
 use clap::Parser;
-/// Import the library function that runs the passage scan.
+/// Import the library functions that run the passage scan and the embedding step.
 /// What:
-///     `list_passages` checks settings and tracked files and writes JSON lines to any writer.
+///     `list_passages` checks settings and tracked files and writes JSON lines to any writer,
+///     and `embed_passages` prints the embed summary and stores missing Voyage vectors.
 /// Why:
-///     The binary supplies standard output as the writer and prints its error text to standard error.
-use monochromatic_duplicate_prose::list_passages;
+///     The binary supplies standard output as the writer and prints each error text to standard error.
+use monochromatic_duplicate_prose::{
+    embed_passages,
+    list_passages,
+};
 /// Import the standard stream handles and the write macros.
 /// What:
 ///     `io::stdout` and `io::stderr` return handles to the process streams,
@@ -72,9 +76,12 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     // `Cli::parse` reads the process arguments and handles `--help` and `--version`.
     let cli = command_line::Cli::parse();
-    // `match` runs the one subcommand this version accepts.
+    // `match` runs the chosen subcommand.
     return match cli.command {
         command_line::Command::Passages => run_passages(),
+        command_line::Command::Embed {
+            estimate,
+        } => run_embed(estimate),
     };
 }
 
@@ -95,6 +102,33 @@ fn run_passages() -> ExitCode {
     // `list_passages` returns the first failure as a message naming the file and the fix.
     if let Err(message) = list_passages(&mut output) {
         // `io::stderr()` gives the diagnostic stream, kept separate from the JSON lines.
+        let stderr = io::stderr();
+        // `lock()` borrows the diagnostic stream for the one message.
+        let mut errors = stderr.lock();
+        // Writing the diagnostic may itself fail when stderr is closed; the exit code still reports failure.
+        let _ = writeln!(errors, "duplicate-prose: {message}");
+        return ExitCode::FAILURE;
+    }
+    return ExitCode::SUCCESS;
+}
+
+/// What:
+///     Runs the `embed` step with standard output and standard error.
+/// Why:
+///     Keeping the stream handling beside the error reporting makes failures plain and keeps the key off stdout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runEmbed(estimate: boolean): number { try { embedPassages(stdout, estimate); return 0 } catch (error) { stderr.write(...); return 1 } }
+/// ```
+fn run_embed(estimate: bool) -> ExitCode {
+    // `io::stdout()` gives the process's standard output handle.
+    let stdout = io::stdout();
+    // `lock()` borrows the handle for the command's summary lines.
+    let mut output = stdout.lock();
+    // `embed_passages` prints the estimate and stores missing vectors, returning the first failure.
+    if let Err(message) = embed_passages(&mut output, estimate) {
+        // `io::stderr()` gives the diagnostic stream, kept separate from the summary.
         let stderr = io::stderr();
         // `lock()` borrows the diagnostic stream for the one message.
         let mut errors = stderr.lock();

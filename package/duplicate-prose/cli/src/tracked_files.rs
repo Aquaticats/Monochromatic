@@ -93,9 +93,23 @@ pub(crate) fn repository_root() -> Result<PathBuf, String> {
             "cannot read the current folder: {error}; run duplicate-prose from inside the repository's Git checkout, then run it again"
         );
     })?;
+    return repository_root_above(current.as_path());
+}
+
+/// What:
+///     Walks upward from one folder to the nearest folder holding a `.git` entry.
+/// Why:
+///     A main checkout holds a `.git` folder and a linked worktree holds a `.git` file,
+///     and a test can check both from a made-up folder without changing the folder the process runs in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repositoryRootAbove(start: string): string // throws when no parent holds .git
+/// ```
+pub(crate) fn repository_root_above(start: &Path) -> Result<PathBuf, String> {
     // `let mut` lets the loop replace each candidate with its parent folder.
-    // `.clone()` copies the starting folder's path so the error message can still name it after the walk.
-    let mut candidate: PathBuf = current.clone();
+    // `.to_path_buf()` makes a path of our own from the borrowed one, so the error message can still name `start`.
+    let mut candidate: PathBuf = start.to_path_buf();
     loop {
         // `join` builds the path of the `.git` entry in this candidate folder.
         let git_entry: PathBuf = candidate.join(".git");
@@ -125,7 +139,7 @@ pub(crate) fn repository_root() -> Result<PathBuf, String> {
             None => {
                 return Err(format!(
                     "not inside a Git checkout: no .git entry was found at or above {}; run duplicate-prose from inside the repository's Git checkout, then run it again",
-                    current.display()
+                    start.display()
                 ));
             }
         }
