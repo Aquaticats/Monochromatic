@@ -236,10 +236,16 @@ function passed(name: string,): string {
  everyTestIsNamedAndRan();
  ```
  */
-function everyTestIsNamedAndRan(
-  names: readonly string[],
-  allowed: readonly { readonly name: string; readonly step: string }[],
-): string {
+function everyTestIsNamedAndRan({
+  names,
+  allowed,
+}: {
+  readonly names: readonly string[];
+  readonly allowed: readonly {
+    readonly name: string;
+    readonly step: string;
+  }[];
+},): string {
   /**
    Every test this run names, padded so that a whole name is matched and never a part of one.
    */
@@ -283,7 +289,10 @@ function everyTestIsNamedAndRan(
 export function checkOriginSnapshotLog(): readonly string[] {
   return [
     passed(ORIGIN_SNAPSHOT_ARM,),
-    everyTestIsNamedAndRan([ORIGIN_SNAPSHOT_ARM,], [],),
+    everyTestIsNamedAndRan({
+      names: [ORIGIN_SNAPSHOT_ARM,],
+      allowed: [],
+    },),
   ];
 }
 
@@ -302,14 +311,22 @@ export function checkOriginSnapshotLog(): readonly string[] {
  ```
  */
 export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
+  /**
+   Every test the run names so an unnamed test is refused.
+   */
   const names: readonly string[] = role === 'account'
     ? [asAccount,]
     : [
       ORIGIN_SNAPSHOT_ARM,
       ...asRoot,
-      ...splitArms.map(({ name, },) => name),
+      ...splitArms.map(function nameOf({ name, }: { readonly name: string; },): string {
+        return name;
+      },),
       asAccount,
     ];
+  /**
+   The tests another step runs, which may print a skip line here.
+   */
   const allowed = role === 'account' ? [] : allowedNotRun;
   return [
     ...((role === 'account')
@@ -319,10 +336,15 @@ export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
       : [
         ...asRoot.map(passed,),
         passed(ORIGIN_SNAPSHOT_ARM,),
-        ...splitArms.map(({ unrun, },) => `grep --quiet "^${unrun}" "$log"`),
+        ...splitArms.map(function unrunRow({ unrun, }: { readonly unrun: string; },): string {
+          return `grep --quiet "^${unrun}" "$log"`;
+        },),
         'grep --quiet "^UNRUN the delegated account arm" "$log"',
       ]),
-    everyTestIsNamedAndRan(names, allowed,),
+    everyTestIsNamedAndRan({
+      names,
+      allowed,
+    },),
   ];
 }
 
