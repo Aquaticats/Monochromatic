@@ -16,7 +16,7 @@
 //!  driving the source lives in the service.
 
 /// What:
-///      `pub fn window_frames(window_seconds: f64, rate: u32) -> u64`.
+///      `pub(crate) fn window_frames(window_seconds: f64, rate: u32) -> u64`.
 ///  The number of per-channel frames in one probe window:
 ///  `floor(window_seconds * rate)`,
 ///           never below 1.
@@ -31,7 +31,7 @@
 ///   return Math.max(1, Math.floor(windowSeconds * rate));
 /// }
 /// ```
-pub fn window_frames(
+pub(crate) fn window_frames(
     window_seconds: f64,
     rate: u32,
 ) -> u64 {
