@@ -18,7 +18,69 @@ import {
 } from './steps.ts';
 
 /**
- The steps of the Settings page: open it from the header, wait for its first row, shoot it, and close it.
+ The steps of the Permissions page: open Settings, open Permissions, wait for the first entry's title, shoot it, and go
+ back to the player.
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ permissionsSteps();
+ ```
+ */
+export function permissionsSteps(): readonly AndroidStep[] {
+  return [
+    {
+      does: 'tap',
+      label: description('Settings',),
+    },
+    {
+      does: 'waitFor',
+      label: text('Auto-play on select',),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+    {
+      does: 'tap',
+      label: text('Permissions',),
+    },
+    {
+      does: 'waitFor',
+      label: text('Music on this device',),
+      timeoutMs: LABEL_WAIT_MS,
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
+      does: 'shot',
+      view: 'permissions',
+    },
+    {
+      does: 'key',
+      key: 'KEYCODE_BACK',
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
+      does: 'key',
+      key: 'KEYCODE_BACK',
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+  ];
+}
+
+/**
+ The steps of the Settings page: wait for a measured track level in the list, open Settings from the header, wait for
+ its first row, shoot it, and close it.
+
+ The level wait sits before the Settings tap because the Settings page covers the track list on the cover layout, so
+ the measured `dBTP` label is only visible on the page the tap leaves.
 
  @returns the steps, in order
 
@@ -29,6 +91,11 @@ import {
  */
 export function settingsSteps(): readonly AndroidStep[] {
   return [
+    {
+      does: 'waitFor',
+      label: textContaining('dBTP',),
+      timeoutMs: LABEL_WAIT_MS,
+    },
     {
       does: 'tap',
       label: description('Settings',),
@@ -122,6 +189,15 @@ export function licensesSteps(wide = false,): readonly AndroidStep[] {
       does: 'waitFor',
       label: text('Auto-play on select',),
       timeoutMs: LABEL_WAIT_MS,
+    },
+    {
+      does: 'swipeUp',
+      fromYFraction: 0.72,
+      toYFraction: 0.42,
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
     },
     {
       does: 'tap',
