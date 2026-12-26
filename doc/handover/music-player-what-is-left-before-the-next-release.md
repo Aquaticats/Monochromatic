@@ -13,9 +13,8 @@ the steps in [the release runbook](../runbook/release-the-music-player.md).
 Run [51948335447](https://github.com/Aquaticats/Monochromatic/actions/runs/51948335447),
 started from main at 07:33 on 2026-12-26 (**Written by Claude**).
 Before it publishes,
-two looks can still stop it with `gh run cancel`:
-Clippy for the player's Windows code,
-and pictures of the Mac window,
+one look can still stop it with `gh run cancel`:
+pictures of the Mac window,
 which is built with a newer Apple SDK now.
 
 The runs before it published nothing;
@@ -74,8 +73,6 @@ each on its own branch:
 - How long the long release builds take on bigger Namespace machines,
   a proposal for the owner,
   `ci/music-player-the-long-release-builds-on-bigger-namespace-machines`.
-- Clippy for the player's Windows code in the push checks,
-  `fix/music-player-desktop-app-clippy-for-windows`.
 
 ## On the owner's phone
 
