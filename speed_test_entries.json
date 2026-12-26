@@ -494,9 +494,6 @@
   "package/upstream-fork/pify": {
     "nothing-takes-time": "it returns one proxy around a function or module, and each member read checks the selection rules and each call forwards once to the wrapped function and settles one promise with its callback, so no work of its own grows with an input's size."
   },
-  "package/windows-firewall/pop-up-app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/windows-firewall/windows-access-rust": {
     "covered-by": {
       "package": "package/windows-firewall/service-app",
