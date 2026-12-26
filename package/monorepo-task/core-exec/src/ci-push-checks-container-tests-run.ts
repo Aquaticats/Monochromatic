@@ -20,6 +20,11 @@ import {
   type ContainerTestNeed,
 } from './ci-push-checks-container-tests.data.ts';
 import {
+  CONTAINER_TEST_MILLISECONDS,
+  DEFAULT_CONTAINER_TEST_MILLISECONDS,
+} from './ci-push-checks-container-tests-times.data.ts';
+import { farLongerThanListedWarning, } from './ci-push-checks-measured-time-warning.ts';
+import {
   CACHYOS_IMAGE_NEED,
   CRATES_NEED,
   stepsBeforeTask,
@@ -351,6 +356,9 @@ export async function runContainerTasks({
   runTask = runContainerTask,
   freeSpace = freeGibibytesOf,
   timeLineName = 'container-test-time',
+  listedMillisecondsOf = function listedOfAddress(address: string,): number {
+    return CONTAINER_TEST_MILLISECONDS[address] ?? DEFAULT_CONTAINER_TEST_MILLISECONDS;
+  },
   failingLines = containerFailingLinesOf,
   print = say,
   printError = sayOnStandardError,
@@ -365,6 +373,7 @@ export async function runContainerTasks({
   readonly runTask?: ContainerTaskRunner;
   readonly freeSpace?: (cwd: string,) => Promise<string>;
   readonly timeLineName?: string;
+  readonly listedMillisecondsOf?: (address: string,) => number;
   readonly failingLines?: FailingLinesReader;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
@@ -477,6 +486,15 @@ export async function runContainerTasks({
      How long it took.
      */
     const milliseconds = now() - startedAt;
+    /**
+     The warning when the task took far longer than its list said.
+     */
+    const warning = farLongerThanListedWarning({
+      item: address,
+      listedMilliseconds: listedMillisecondsOf(address,),
+      measuredMilliseconds: milliseconds,
+    },);
+    if (warning !== '') printError(warning,);
     /**
      The time in seconds, for the run's line.
      */

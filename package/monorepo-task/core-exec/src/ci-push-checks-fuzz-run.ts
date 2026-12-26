@@ -22,6 +22,10 @@ import {
 } from './ci-push-checks-package-tests-task.ts';
 import { withoutColorCodes, } from './ci-push-checks-rust-tests-task.ts';
 import type { ContainerTestNeed, } from './ci-push-checks-container-tests.data.ts';
+import {
+  DEFAULT_FUZZ_TASK_MILLISECONDS,
+  FUZZ_TASK_MILLISECONDS,
+} from './ci-push-checks-fuzz-task-times.data.ts';
 
 //region Constants
 
@@ -162,6 +166,9 @@ export async function runFuzzTasks({
     ...(print === undefined ? {} : { print, }),
     ...(printError === undefined ? {} : { printError, }),
     timeLineName: 'fuzz-task-time',
+    listedMillisecondsOf: function listedOfTask(address: string,): number {
+      return FUZZ_TASK_MILLISECONDS[address] ?? DEFAULT_FUZZ_TASK_MILLISECONDS;
+    },
     failingLines: fuzzFailingLinesOf,
   },);
 }

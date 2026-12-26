@@ -14,6 +14,7 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import { withoutMeasuredTimesPaths, } from './ci-push-checks-measured-times-paths.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
@@ -297,9 +298,9 @@ export async function selectRustLintCrates({
   readonly textAt: ToolLockReader;
 },): Promise<PackageSelection> {
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without the lists of measured times.
    */
-  const paths = [...changed.paths,];
+  const paths = withoutMeasuredTimesPaths(changed.paths,);
   if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
@@ -376,7 +377,10 @@ export async function selectRustLintCrates({
   return {
     all: false,
     packages: reachedCratesOf({
-      changed,
+      changed: {
+        start: changed.start,
+        paths: new Set(paths,),
+      },
       graph,
       cargoFolders,
       // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,

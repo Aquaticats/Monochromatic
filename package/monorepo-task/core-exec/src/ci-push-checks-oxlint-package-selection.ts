@@ -6,6 +6,7 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import { withoutMeasuredTimesPaths, } from './ci-push-checks-measured-times-paths.ts';
 import type {
   CommitTextReader,
   CommitTextsReader,
@@ -145,11 +146,11 @@ export function selectOxlintPackages({
    The changed paths the Oxlint check can have changed, in the order the range listed them, leaving out a manifest whose
    only change is its version when the range read it by content.
    */
-  const paths = [...changed.paths,].filter(function isNotVersionOnly(path: string,): boolean {
+  const paths = withoutMeasuredTimesPaths([...changed.paths,].filter(function isNotVersionOnly(path: string,): boolean {
     return !(versionOnlyManifestPaths
       ?.has(path,)
       ?? false);
-  },);
+  },),);
   /**
    The inputs that select every package.
    */

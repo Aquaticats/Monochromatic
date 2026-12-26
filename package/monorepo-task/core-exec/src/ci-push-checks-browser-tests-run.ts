@@ -45,6 +45,11 @@ import {
   say,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
+import { farLongerThanListedWarning, } from './ci-push-checks-measured-time-warning.ts';
+import {
+  BROWSER_SUITE_MILLISECONDS,
+  DEFAULT_BROWSER_SUITE_MILLISECONDS,
+} from './ci-push-checks-browser-tests-times.data.ts';
 
 //region Constants
 
@@ -248,6 +253,15 @@ export async function testBrowserSuites({
      How long it took.
      */
     const milliseconds = now() - startedAt;
+    /**
+     The warning when the suite took far longer than its list said.
+     */
+    const warning = farLongerThanListedWarning({
+      item: folder,
+      listedMilliseconds: BROWSER_SUITE_MILLISECONDS.get(folder,) ?? DEFAULT_BROWSER_SUITE_MILLISECONDS,
+      measuredMilliseconds: milliseconds,
+    },);
+    if (warning !== '') printError(warning,);
     /**
      The time in seconds, for the run's line.
      */

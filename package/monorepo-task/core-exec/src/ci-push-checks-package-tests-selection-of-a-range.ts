@@ -8,6 +8,7 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import { withoutMeasuredTimesPaths, } from './ci-push-checks-measured-times-paths.ts';
 import { packageListChangesAmongShared, } from './ci-push-checks-package-list-changes.ts';
 import { contentInputsImpactOfRange, } from './ci-push-checks-package-tests-content-inputs.ts';
 import {
@@ -122,9 +123,9 @@ export async function selectTestedPackages({
   readonly everyPackageAction?: string;
 },): Promise<PackageSelection> {
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without the lists of measured times.
    */
-  const paths = [...changed.paths,];
+  const paths = withoutMeasuredTimesPaths(changed.paths,);
   /**
    What a change of the check catalogue reaches, when the range changed it and it was read by content.
    */

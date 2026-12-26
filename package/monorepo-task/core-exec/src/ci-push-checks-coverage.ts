@@ -14,6 +14,7 @@ import {
   type DependencyGraph,
 } from './ci-push-checks-manifests.ts';
 import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
+import { withoutMeasuredTimesPaths, } from './ci-push-checks-measured-times-paths.ts';
 import {
   anyPathMatches,
   folderOfPattern,
@@ -237,16 +238,21 @@ export function coverageOf({
     graph,
   },);
   /**
+   The changed paths that can judge this check: a list of measured times judges no package, so a check that does not
+   read the whole tree leaves those paths out.
+   */
+  const paths = check.wholeTree ? [...changed.paths,] : withoutMeasuredTimesPaths(changed.paths,);
+  /**
    The changed paths the shared inputs still judge.
    */
   const sharedPaths = new Set(pathsForWorkflowJobOf({
-    paths: [...changed.paths,],
+    paths,
     ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
   },),);
   /**
    Every changed path this check reads, in the order the range listed them.
    */
-  const reads = [...changed.paths,].filter(function isRead(path: string,): boolean {
+  const reads = paths.filter(function isRead(path: string,): boolean {
     if (check.wholeTree) return true;
     if (anyPathMatches({
       path,

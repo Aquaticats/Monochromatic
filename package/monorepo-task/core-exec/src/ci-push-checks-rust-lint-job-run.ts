@@ -41,6 +41,11 @@ import {
   type RustJobPrerequisite,
 } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import {
+  DEFAULT_RUST_LINT_MILLISECONDS,
+  RUST_LINT_MILLISECONDS,
+} from './ci-push-checks-rust-lint-times.data.ts';
+import { farLongerThanListedWarning, } from './ci-push-checks-measured-time-warning.ts';
+import {
   runProgram,
   say,
   sayOnStandardError,
@@ -484,6 +489,15 @@ export async function lintCrates({
      How long it took.
      */
     const milliseconds = now() - startedAt;
+    /**
+     The warning when the crate took far longer than its list said.
+     */
+    const warning = farLongerThanListedWarning({
+      item: folder,
+      listedMilliseconds: RUST_LINT_MILLISECONDS[folder] ?? DEFAULT_RUST_LINT_MILLISECONDS,
+      measuredMilliseconds: milliseconds,
+    },);
+    if (warning !== '') printError(warning,);
     outcomes.push({
       ...outcome,
       milliseconds,

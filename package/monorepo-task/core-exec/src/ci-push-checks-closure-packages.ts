@@ -27,6 +27,8 @@ import {
   type CargoProgramRunner,
 } from './cargo-fetch-locked-package.ts';
 import { closureShardFoldersOf, } from './ci-push-checks-closure-shards.ts';
+import { closurePackageMillisecondsOf, } from './ci-push-checks-closure-package-times.ts';
+import { farLongerThanListedWarning, } from './ci-push-checks-measured-time-warning.ts';
 import type { OxlintShard, } from './ci-push-checks-oxlint-shards.ts';
 import {
   say,
@@ -381,6 +383,7 @@ export async function closureChangedPackages({
   print = say,
   printError = sayOnStandardError,
   onRecord,
+  now = Date.now,
 }: {
   readonly packages: string;
   readonly shard?: OxlintShard;
@@ -389,6 +392,7 @@ export async function closureChangedPackages({
   readonly print?: ClosureCheckPrinter;
   readonly printError?: ClosureCheckPrinter;
   readonly onRecord?: (request: { readonly redPackages: readonly string[] }) => Promise<void>;
+  readonly now?: () => number;
 },): Promise<number> {
   /**
    This shard's folders, in their sorted order.
@@ -412,6 +416,10 @@ export async function closureChangedPackages({
   /* oxlint-disable eslint/no-await-in-loop -- the packages share one Cargo cache and one Dylint build folder, so their runs are ordered. */
   for (const folder of folders) {
     /**
+     When this package's fetch and check started.
+     */
+    const startedAt = now();
+    /**
      What fetching this package's locked Cargo dependencies left.
      */
     const fetched = await fetchLockedPackage({
@@ -420,6 +428,15 @@ export async function closureChangedPackages({
       run,
     },);
     if (fetched.status !== 0) {
+      /**
+       The warning when the failed package still took far longer than its list said.
+       */
+      const warning = farLongerThanListedWarning({
+        item: folder,
+        listedMilliseconds: closurePackageMillisecondsOf({ folder, },),
+        measuredMilliseconds: now() - startedAt,
+      },);
+      if (warning !== '') printError(warning,);
       redPackages.push(folder,);
       printError(`::error::${folder} could not fetch its Cargo dependencies before the closure rule check (status ${String(fetched.status,)}); the package cannot be built`,);
       sayLinterOutput({
@@ -437,6 +454,19 @@ export async function closureChangedPackages({
       args: [folder,],
       cwd,
     },);
+    /**
+     How long this package took.
+     */
+    const milliseconds = now() - startedAt;
+    /**
+     The warning when the package took far longer than its list said.
+     */
+    const warning = farLongerThanListedWarning({
+      item: folder,
+      listedMilliseconds: closurePackageMillisecondsOf({ folder, },),
+      measuredMilliseconds: milliseconds,
+    },);
+    if (warning !== '') printError(warning,);
     /**
      This package's red reason and closure warning count.
      */

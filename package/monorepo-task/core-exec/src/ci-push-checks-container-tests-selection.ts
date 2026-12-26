@@ -21,6 +21,7 @@ import {
   type TestableContainerTasks,
 } from './ci-push-checks-container-tests-targets.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import { withoutMeasuredTimesPaths, } from './ci-push-checks-measured-times-paths.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   PNPM_LOCK_PATH,
@@ -372,9 +373,9 @@ export async function selectContainerTests({
   readonly needs?: readonly ContainerTestNeed[];
 },): Promise<PackageSelection> {
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without the lists of measured times.
    */
-  const paths = [...changed.paths,];
+  const paths = withoutMeasuredTimesPaths(changed.paths,);
   if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,

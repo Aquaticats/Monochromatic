@@ -28,6 +28,7 @@ import {
   summaryLinesOf,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
+import { farLongerThanListedWarning, } from './ci-push-checks-measured-time-warning.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   publishRedState,
@@ -37,7 +38,10 @@ import {
   testCrates,
   type CrateTestOutcome,
 } from './ci-push-checks-rust-tests-run.ts';
-import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
+import {
+  crateTestMillisecondsOf,
+  rustTestsShardFoldersOf,
+} from './ci-push-checks-rust-tests-shards.ts';
 import { crateTestTaskIn, } from './ci-push-checks-rust-tests-task.ts';
 import { testCrateWindows, } from './ci-push-checks-rust-tests-window.ts';
 import { withWindowOutcomes, } from './ci-push-checks-rust-tests-window-outcomes.ts';
@@ -51,6 +55,7 @@ import {
   requiredEnvironment,
   runStep,
   say,
+  sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
 import { pantsCommandLineOf, } from './pants-task-invocation.ts';
@@ -203,6 +208,17 @@ async function runRustTestsStep(): Promise<void> {
     outcomes: tested,
     windows,
   },);
+  for (const outcome of outcomes) {
+    /**
+     The warning when the crate took far longer than its list said.
+     */
+    const warning = farLongerThanListedWarning({
+      item: outcome.folder,
+      listedMilliseconds: crateTestMillisecondsOf(outcome.folder,),
+      measuredMilliseconds: outcome.milliseconds,
+    },);
+    if (warning !== '') sayOnStandardError(warning,);
+  }
   for (const line of summaryLinesOf({ outcomes, },)) say(line,);
   /**
    The crates the next push must test again.

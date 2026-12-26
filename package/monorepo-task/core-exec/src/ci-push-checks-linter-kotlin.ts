@@ -25,6 +25,8 @@ import {
   LINTER_KOTLIN_TEST_FOLDER,
   linterKotlinReportOf,
 } from './ci-push-checks-linter-kotlin-logic.ts';
+import { ANDROID_APP_LINTER_KOTLIN_MILLISECONDS, } from './ci-push-checks-android-app-times.data.ts';
+import { farLongerThanListedWarning, } from './ci-push-checks-measured-time-warning.ts';
 import {
   appendToRunnerFile,
   runStep,
@@ -43,6 +45,10 @@ await runStep(async function linterKotlinTests(): Promise<void> {
    */
   const checkout = process.cwd();
   /**
+   When the task started.
+   */
+  const startedAt = performance.now();
+  /**
    What the task left.
    */
   const {
@@ -55,6 +61,10 @@ await runStep(async function linterKotlinTests(): Promise<void> {
     cwd: checkout,
   },);
   /**
+   How long the task took.
+   */
+  const elapsedMilliseconds = performance.now() - startedAt;
+  /**
    What the run came to.
    */
   const report = linterKotlinReportOf({
@@ -66,6 +76,15 @@ await runStep(async function linterKotlinTests(): Promise<void> {
     ),),
   },);
   for (const line of report.lines) say(line,);
+  /**
+   The warning when the task took far longer than its list said.
+   */
+  const warning = farLongerThanListedWarning({
+    item: LINTER_KOTLIN_TASK,
+    listedMilliseconds: ANDROID_APP_LINTER_KOTLIN_MILLISECONDS,
+    measuredMilliseconds: elapsedMilliseconds,
+  },);
+  if (warning !== '') say(warning,);
   for (const notice of report.notices) say(notice,);
   await appendToRunnerFile({
     variable: 'GITHUB_STEP_SUMMARY',

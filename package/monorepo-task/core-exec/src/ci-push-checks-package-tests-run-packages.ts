@@ -14,6 +14,7 @@
  */
 
 import { oxlintBuildNeeds, } from './ci-push-checks-oxlint-build-needs.ts';
+import { farLongerThanListedWarning, } from './ci-push-checks-measured-time-warning.ts';
 import {
   runBuildTask,
   type OxlintTaskRunner,
@@ -267,6 +268,15 @@ export async function testPackages({
      How long it took.
      */
     const milliseconds = now() - startedAt;
+    /**
+     The warning when the package or part took far longer than its list said.
+     */
+    const warning = farLongerThanListedWarning({
+      item: `${folder}${partLabel}`,
+      listedMilliseconds: work.milliseconds,
+      measuredMilliseconds: milliseconds,
+    },);
+    if (warning !== '') printError(warning,);
     /**
      The time in seconds, for the run's line.
      */

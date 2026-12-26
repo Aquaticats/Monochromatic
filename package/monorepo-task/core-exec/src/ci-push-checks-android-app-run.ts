@@ -25,6 +25,8 @@ import {
   clearBefore,
   type AndroidAppTask,
 } from './ci-push-checks-android-app-tasks.ts';
+import { androidAppMillisecondsOf, } from './ci-push-checks-android-app-shards.ts';
+import { farLongerThanListedWarning, } from './ci-push-checks-measured-time-warning.ts';
 
 //region Running one task
 
@@ -451,7 +453,17 @@ export async function checkAndroidApp({
     /**
      How long it took.
      */
-    const seconds = Math.round((performance.now() - startedAt) / MILLISECONDS_PER_SECOND,);
+    const elapsedMilliseconds = performance.now() - startedAt;
+    const seconds = Math.round(elapsedMilliseconds / MILLISECONDS_PER_SECOND,);
+    /**
+     The warning when the task took far longer than its list said.
+     */
+    const warning = farLongerThanListedWarning({
+      item: task.task,
+      listedMilliseconds: androidAppMillisecondsOf({ task: task.task, },),
+      measuredMilliseconds: elapsedMilliseconds,
+    },);
+    if (warning !== '') say(warning,);
     say(`${result.verdict
       .toUpperCase()}: ${task.task} in ${String(seconds,)} s`,);
     for (const notice of result.notices) say(notice,);

@@ -15,6 +15,7 @@ import {
 import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import { withoutMeasuredTimesPaths, } from './ci-push-checks-measured-times-paths.ts';
 import {
   isAmongSharedPaths,
   sharedPathsAmong,
@@ -234,9 +235,9 @@ export function selectClosurePackages({
     };
   }
   /**
-   The changed paths, in the order the range listed them.
+   The changed paths, in the order the range listed them, without the lists of measured times.
    */
-  const paths = [...changed.paths,];
+  const paths = withoutMeasuredTimesPaths(changed.paths,);
   /**
    The inputs that select every package.
    */
