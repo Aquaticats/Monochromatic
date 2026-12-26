@@ -3188,7 +3188,7 @@ and an unknown `types` entry).
 Only the type check reported an error in a file under a folder Oxlint ignores (`src/logs/`),
 and no tracked source file lay in such a folder that day.
 What the type check adds is therefore:
-packages with a `lint.types` target and no `lint.oxlint` one,
+packages with a `lint.types` target and no Oxlint task,
 files Oxlint ignores,
 diagnostics a dependency's source gets under its consumer's compiler options,
 and the package's own declared check run as it declares it.

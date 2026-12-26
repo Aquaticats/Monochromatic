@@ -96,8 +96,8 @@ function addressesOf({
 }
 
 /**
- The addresses the package tests job runs for one folder: its type check, its unit tests and its other test tasks, its
- builds, and the tasks its needs name.
+ The addresses the package tests job runs for one folder: its type check, its unit tests, its other test tasks, its
+ other lint tasks, its builds, and the tasks its needs name.
 
  @param folder - the package folder
 
@@ -127,6 +127,7 @@ export function packageTestStartsOf({
       tested?.typeCheckTask ?? '',
       tested?.unitTestTask ?? '',
       ...(tested?.testTasks ?? []),
+      ...(tested?.lintTasks ?? []),
     ].filter(function isRun(task: string,): boolean {
       return task !== '';
     },)
@@ -155,18 +156,26 @@ export function packageTestStartsOf({
 
  @param folder - the package folder
 
+ @param buildTextOf - the text of one folder's `BUILD` file, empty for none
+
  @returns each address
 
  @example
  ```ts
- lintStartsOf('package/a/b');
+ lintStartsOf({ folder: 'package/a/b', buildTextOf });
  ```
  */
-function lintStartsOf(folder: string,): readonly string[] {
+function lintStartsOf({
+  folder,
+  buildTextOf,
+}: {
+  readonly folder: string;
+  readonly buildTextOf: (folder: string,) => string;
+},): readonly string[] {
   return addressesOf({
     folder,
     names: [
-      'lint.oxlint',
+      ...oxlintTaskNamesOf({ targets: targetsIn(buildTextOf(folder,),), },),
       ...BUILD_TARGETS,
     ],
   },);
@@ -436,7 +445,12 @@ export function rootImpactReadersOf({
       OXLINT_PACKAGES_CHECK_ID,
       readerOf({
         job: OXLINT_PACKAGES_CHECK_ID,
-        startsOf: lintStartsOf,
+        startsOf: function startsOfLint(folder: string,): readonly string[] {
+          return lintStartsOf({
+            folder,
+            buildTextOf,
+          },);
+        },
       },),
     ],
     [
