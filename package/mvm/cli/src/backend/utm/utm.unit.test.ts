@@ -301,17 +301,24 @@ async function writeBaseReady(world: World,): Promise<void> {
 }
 
 /**
+ Path of one machine's key folder on this computer.
+ */
+function machineKeyFolderPath(uuid: string,): string {
+  return join(
+    utmDataDir(),
+    'keys',
+    uuid,
+  );
+}
+
+/**
  Writes a machine key folder on this computer.
  */
 async function writeMachineKeyFolder({ uuid, }: { readonly uuid: string; },): Promise<void> {
   /**
    Folder holding this machine's keypair.
    */
-  const dir = join(
-    utmDataDir(),
-    'keys',
-    uuid,
-  );
+  const dir = machineKeyFolderPath(uuid,);
   await mkdir(dir, { recursive: true, },);
   await writeFile(join(dir, 'id_ed25519',), 'private',);
 }
@@ -957,7 +964,8 @@ await describe({
           await utmBackend.list({ host: world.alias, },);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes,).toHaveLength(0,);
-          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-GONE',)),).toBe(false,);
+          const goneKey = await pathStands(machineKeyFolderPath('UUID-GONE',),);
+          expect(goneKey,).toBe(false,);
         },);
       },
     },),
@@ -988,7 +996,8 @@ await describe({
             state: world.state,
           },);
           await utmBackend.destroy({ by: 'name', word: 'mac-1', },);
-          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-DESTROY',)),).toBe(false,);
+          const goneKey = await pathStands(machineKeyFolderPath('UUID-DESTROY',),);
+          expect(goneKey,).toBe(false,);
         },);
       },
     },),
@@ -1027,7 +1036,8 @@ await describe({
             refused = error;
           }
           expect(String(refused,),).toContain('the note stays',);
-          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-1',)),).toBe(true,);
+          const keptKey = await pathStands(machineKeyFolderPath('UUID-1',),);
+          expect(keptKey,).toBe(true,);
         },);
       },
     },),
@@ -1065,9 +1075,12 @@ await describe({
             new Date(0,),
           );
           await utmBackend.list({ host: world.alias, },);
-          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-OLD',)),).toBe(false,);
-          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-NEW',)),).toBe(true,);
-          expect(await pathStands(join(utmDataDir(), 'keys', 'UUID-NAMED',)),).toBe(true,);
+          const oldKey = await pathStands(machineKeyFolderPath('UUID-OLD',),);
+          const newKey = await pathStands(machineKeyFolderPath('UUID-NEW',),);
+          const namedKey = await pathStands(machineKeyFolderPath('UUID-NAMED',),);
+          expect(oldKey,).toBe(false,);
+          expect(newKey,).toBe(true,);
+          expect(namedKey,).toBe(true,);
         },);
       },
     },),

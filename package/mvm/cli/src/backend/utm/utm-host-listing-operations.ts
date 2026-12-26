@@ -251,7 +251,10 @@ export async function list(args?: { readonly host?: string; },): Promise<readonl
    Answers of the Macs that answered, in the hosts file's order, and the names
    of any Mac that did not.
    */
-  const { failures, values, } = await askEveryHost({
+  const {
+    failures,
+    values,
+  } = await askEveryHost({
     ask: listOneMac,
     backend: 'utm',
     ...(args?.host === undefined ? {} : { host: args.host, }),
@@ -262,34 +265,41 @@ export async function list(args?: { readonly host?: string; },): Promise<readonl
   const rows = values.flatMap(function rowsOf(hostListing,) {
     return hostListing.rows;
   },);
-  /**
-   Identifiers every Mac's notes name, absent when some Mac did not answer and
-   its notes are unknown.
-   */
-  let namedIds: readonly string[] | undefined;
   if (args?.host === undefined) {
     if (failures.length === 0) {
-      namedIds = values.flatMap(function idsOf(hostListing,) {
+      /**
+       Identifiers every Mac's notes name.
+       */
+      const ids = values.flatMap(function idsOf(hostListing,) {
         return hostListing.machineIds;
       },);
+      await clearOrphanMachineKeyFolders({ namedIds: new Set(ids,), },);
     }
+    return rows;
   }
-  else {
+  /**
+   What every Mac the hosts file names answered for its notes.
+   */
+  const everywhere = await askEveryHost({
+    ask: machineIdsOnOneMac,
+    backend: 'utm',
+  },);
+  /**
+   Failures the hosts that did not answer reported.
+   */
+  const everywhereFailures = everywhere.failures;
+  /**
+   Identifiers of the notes each Mac answered with.
+   */
+  const everywhereValues = everywhere.values;
+  if (everywhereFailures.length === 0) {
     /**
-     What every Mac the hosts file names answered for its notes.
+     Identifiers every Mac's notes name.
      */
-    const everywhere = await askEveryHost({
-      ask: machineIdsOnOneMac,
-      backend: 'utm',
+    const ids = everywhereValues.flatMap(function idsOf(oneMacIds,) {
+      return oneMacIds;
     },);
-    if (everywhere.failures.length === 0) {
-      namedIds = everywhere.values.flatMap(function idsOf(ids,) {
-        return ids;
-      },);
-    }
-  }
-  if (namedIds !== undefined) {
-    await clearOrphanMachineKeyFolders({ namedIds: new Set(namedIds,), },);
+    await clearOrphanMachineKeyFolders({ namedIds: new Set(ids,), },);
   }
   return rows;
 }

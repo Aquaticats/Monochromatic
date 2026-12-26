@@ -445,7 +445,10 @@ async function main(): Promise<number> {
      Script with the Mac's external drive path pointed at the state folder, so
      the base's drive check passes on this computer.
      */
-    const hostScript = script.replaceAll('/Volumes/MacData', state);
+    const hostScript = script.replaceAll(
+      '/Volumes/MacData',
+      state,
+    );
     /**
      Stand-in programs folder.
      */

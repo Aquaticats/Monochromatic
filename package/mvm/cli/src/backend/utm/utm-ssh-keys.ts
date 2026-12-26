@@ -196,7 +196,10 @@ export async function ensureKeypair({ dir, }: { readonly dir: string; },): Promi
 export async function removeMachineKeyFolder({ uuid, }: { readonly uuid: string; },): Promise<void> {
   await rm(
     machineKeyDir({ uuid, },),
-    { force: true, recursive: true, },
+    {
+      force: true,
+      recursive: true,
+    },
   );
 }
 
@@ -268,7 +271,7 @@ export async function clearOrphanMachineKeyFolders({
   /**
    Unnamed folders older than any create can take.
    */
-  const old = (await Promise.all(unnamed.map(async function age(entry,): Promise<string | undefined> {
+  const old = (await Promise.all(unnamed.map(async function age(entry,): Promise<readonly string[]> {
     /**
      Full path of the key folder.
      */
@@ -280,14 +283,15 @@ export async function clearOrphanMachineKeyFolders({
      Folder's own modification time.
      */
     const info = await stat(folder,);
-    return ((now - info.mtimeMs) > MACHINE_KEY_FOLDER_GRACE_MS) ? folder : undefined;
-  },))).filter(function oldFolder(folder,): folder is string {
-    return folder !== undefined;
-  },);
+    return ((now - info.mtimeMs) > MACHINE_KEY_FOLDER_GRACE_MS) ? [folder,] : [];
+  },))).flat();
   await Promise.all(old.map(function remove(folder,) {
     return rm(
       folder,
-      { force: true, recursive: true, },
+      {
+        force: true,
+        recursive: true,
+      },
     );
   },),);
 }
