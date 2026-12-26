@@ -47,9 +47,12 @@ const MODULE_PATH = fileURLToPath(new URL('test-fixtures/qml-modules', import.me
 
 /**
  Most the helper's fastest turn may take of the same panel without it, as a
- multiple of the control. The bound is set from measurements on unchanged code.
+ multiple of the control. The bound is one and a half times the highest ratio
+ measured on unchanged code, rounded up to a half: five Google Cloud runs on
+ 2026-12-26 on a c3-highcpu-4 (4 vCPUs, 8 GiB) measured 1.03 to 1.07, the
+ helper's fastest turn 25.3 to 28.4 ms against the control's 23.9 to 26.9 ms.
  */
-const MOST_TIMES_CONTROL = 3;
+const MOST_TIMES_CONTROL = 2;
 
 /**
  Longest one hidden QML run may take before the test stops it.
