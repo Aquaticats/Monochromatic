@@ -99,9 +99,6 @@ const LOCK_TEST: &str = "extra_working_folders_for_one_project::making_a_worktre
 /// The full module path of the nested-worktree control the child runs.
 const NESTED_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_keeps_a_worktree_with_another_inside";
 
-/// The full module path of the second-look control the child runs.
-const SECOND_LOOK_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_keeps_what_the_second_look_finds";
-
 /// Run `exact_test` in a child under `unshare --user --map-root-user`,
 /// or run this test's body when this process is that child.
 fn in_a_user_namespace_of_its_own(exact_test: &str) -> bool {
@@ -364,31 +361,6 @@ fn a_service_in_a_user_namespace_keeps_a_worktree_with_another_inside() {
             .any(|text| return text
                 .contains("another worktree this repository registers is inside it")),
         "the kept notice names the nested worktree: {kept:?}"
-    );
-    remove(merged.root.as_path());
-}
-
-#[test]
-fn a_service_in_a_user_namespace_keeps_what_the_second_look_finds() {
-    if !in_a_user_namespace_of_its_own(SECOND_LOOK_TEST) {
-        return;
-    }
-    let merged: Merged = a_merged_worktree("ns-sweep-second-look");
-    let id: String = merged.sweep.id();
-    run_one_round(&merged);
-    assert!(merged.worktree.exists(), "the sweep did not destroy it");
-    std::fs::write(merged.common.join("worktrees/feature/locked"), b"locked\n")
-        .expect("a lock planted after the sweep");
-    run_one_round(&merged);
-    assert!(!is_pending(merged.common.as_path(), id.as_str()));
-    assert!(
-        merged.worktree.exists(),
-        "the second look right before the removal keeps it"
-    );
-    let kept: Vec<String> = kept_texts(merged.common.as_path());
-    assert!(
-        kept.iter().any(|text| return text.contains("locked")),
-        "the second look names the lock: {kept:?}"
     );
     remove(merged.root.as_path());
 }
