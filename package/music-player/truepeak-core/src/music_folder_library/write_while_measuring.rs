@@ -3,52 +3,17 @@
 //! how long ago the last write was,
 //! and the write itself when `when_a_write_is_due` says so.
 
-/// Import the frame encoding,
-/// so that the waiting records can be counted in bytes.
+/// Import the library the methods belong to.
 /// What:
-///     `encode_frame` turns one record into the bytes the file holds for it.
+///     `MusicFolderLibrary` holds one opened folder.
 /// Why:
-///     The size the file will have is its size now plus the bytes of what waits.
+///     `impl` adds methods to it from this file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { encodeFrame } from "../appended_records";
+/// import { MusicFolderLibrary } from "../music_folder_library";
 /// ```
-use crate::appended_records::encode_frame;
-/// Import the enum of record kinds.
-/// What:
-///     `Record` wraps a fact or a listening state.
-/// Why:
-///     The encoder takes a `Record` and the waiting facts are bare facts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { type Record } from "../appended_records";
-/// ```
-use crate::appended_records::Record;
-/// Import the clock point type.
-/// What:
-///     `Instant` is a point on a clock that only runs forward.
-/// Why:
-///     A wall clock set back would hold every write off.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: performance.now()
-/// ```
-use std::time::Instant;
-/// Import the rule.
-/// What:
-///     `write_is_due` answers from a size,
-/// a time passed and whether the last write failed.
-/// Why:
-///     The rule is tested without a library.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeIsDue } from "./when_a_write_is_due";
-/// ```
-use super::when_a_write_is_due::write_is_due;
+use super::MusicFolderLibrary;
 /// Import the answer of a write.
 /// What:
 ///     `FlushResult` lists what was written,
@@ -61,17 +26,54 @@ use super::when_a_write_is_due::write_is_due;
 /// import { type FlushResult } from "./types";
 /// ```
 use super::types::FlushResult;
-/// Import the library the methods belong to.
+/// Import the rule.
 /// What:
-///     `MusicFolderLibrary` holds one opened folder.
+///     `write_is_due` answers from a size,
+/// a time passed,
+/// whether the last write failed,
+/// and how many levels wait.
 /// Why:
-///     `impl` adds methods to it from this file.
+///     The rule is tested without a library.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MusicFolderLibrary } from "../music_folder_library";
+/// import { writeIsDue } from "./when_a_write_is_due";
 /// ```
-use super::MusicFolderLibrary;
+use super::when_a_write_is_due::write_is_due;
+/// Import the enum of record kinds.
+/// What:
+///     `Record` wraps a fact or a listening state.
+/// Why:
+///     The encoder takes a `Record` and the waiting facts are bare facts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Record } from "../appended_records";
+/// ```
+use crate::appended_records::Record;
+/// Import the frame encoding,
+/// so that the waiting records can be counted in bytes.
+/// What:
+///     `encode_frame` turns one record into the bytes the file holds for it.
+/// Why:
+///     The size the file will have is its size now plus the bytes of what waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { encodeFrame } from "../appended_records";
+/// ```
+use crate::appended_records::encode_frame;
+/// Import the clock point type.
+/// What:
+///     `Instant` is a point on a clock that only runs forward.
+/// Why:
+///     A wall clock set back would hold every write off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: performance.now()
+/// ```
+use std::time::Instant;
 
 /// What the library remembers about its facts writes,
 /// to say when the next one is due.
@@ -131,7 +133,10 @@ impl MusicFolderLibrary {
     /// ```ts
     /// setClock(clock: () => number): void
     /// ```
-    pub fn set_clock(&mut self, clock: Box<dyn Fn() -> Instant + Send>) {
+    pub fn set_clock(
+        &mut self,
+        clock: Box<dyn Fn() -> Instant + Send>,
+    ) {
         self.pace.clock = clock;
     }
 
@@ -176,9 +181,17 @@ impl MusicFolderLibrary {
         // const since = triedAt === undefined ? undefined : Math.max(0, clock() - triedAt);
         // ```
         let now: Instant = (self.pace.clock)();
-        let since = self.pace.tried_at.map(|at| return now.saturating_duration_since(at));
+        let since = self
+            .pace
+            .tried_at
+            .map(|at| return now.saturating_duration_since(at));
         let file_bytes: u64 = self.facts_slot.length + self.pace.waiting_bytes;
-        if !write_is_due(file_bytes, since, self.pace.failed) {
+        if !write_is_due(
+            file_bytes,
+            since,
+            self.pace.failed,
+            self.pending_facts.len(),
+        ) {
             return None;
         }
         // What:     `Some(...)` wraps the answer as present.
@@ -196,7 +209,10 @@ impl MusicFolderLibrary {
     /// Why:
     ///     The wait starts when the write ends,
     ///     whoever asked for it.
-    pub(crate) fn note_a_facts_write(&mut self, failed: bool) {
+    pub(crate) fn note_a_facts_write(
+        &mut self,
+        failed: bool,
+    ) {
         self.pace.tried_at = Some((self.pace.clock)());
         self.pace.failed = failed;
         // A write that worked emptied the waiting list; a failed one left it as counted.
@@ -211,3 +227,8 @@ impl MusicFolderLibrary {
 #[cfg(test)]
 #[path = "write_while_measuring_tests.rs"]
 mod tests;
+
+/// What one facts write of waiting levels costs on a million-song file.
+#[cfg(test)]
+#[path = "waiting_levels_write_tests.rs"]
+mod waiting_levels_write_tests;

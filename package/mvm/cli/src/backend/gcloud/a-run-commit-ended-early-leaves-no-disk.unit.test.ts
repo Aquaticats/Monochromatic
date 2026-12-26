@@ -507,6 +507,11 @@ await describe({
         },);
         (await creating.nodeChildProcess).kill('SIGTERM',);
         expect((await finishedInTime({ running: creating, },)).stdout,).toContain('failure kind: interrupted',);
+        // The child is no `mvm` command, so mvm's code starts no copy of it beside it as a background worker.
+        expect((await gcloudCalls({ state: prepared.state, },)).filter(function createsADisk(call,) {
+          return call.join(' ',)
+            .startsWith('compute disks create',);
+        },),).toHaveLength(1,);
         expect(await disksOf(prepared.state,),).toEqual([],);
       },
     },),

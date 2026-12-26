@@ -31,10 +31,10 @@ import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
 import { recordsOfRun, } from './ci-push-checks-run-records.ts';
 import { manifestGraphOf, } from './ci-push-checks-manifests.ts';
 import {
-  outputLinesOf,
   planOf,
   runKindOf,
 } from './ci-push-checks-plan.ts';
+import { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 import { comparisonOf, } from './ci-push-checks-comparison.ts';
 import {
   RUNS_READ_LIMIT,

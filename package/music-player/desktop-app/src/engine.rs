@@ -111,9 +111,19 @@ use crate::command::{
 /// ```ts
 /// import { Controller } from "./controller";
 /// ```
-use crate::audio_meter::MeterReporter;
-/// Imports the controller that the worker thread owns.
 use crate::controller::Controller;
+/// What:
+///      `use monochromatic_sound_engine::MeterReporter;` brings the once-a-second reporter
+///      for the output's underrun counters from the sound engine crate
+///      (`package/sound-engine/core-rust`).
+/// Why:
+///      `run` owns one reporter and asks it once per turn of the loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MeterReporter } from "monochromatic-sound-engine";
+/// ```
+use monochromatic_sound_engine::MeterReporter;
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
 ///  The synchronous handle to the peak-cache actor.
@@ -129,7 +139,7 @@ use crate::peakcache::CacheHandle;
 
 /// What the controller asks of an output,
 /// and how one is opened.
-use crate::sound_output::OpenSoundOutput;
+use monochromatic_sound_engine::OpenSoundOutput;
 
 /// The player's error type,
 /// named by the test constructor.
@@ -590,7 +600,7 @@ impl Engine {
     ) -> Engine
     where
         F: Fn(Update) + Send + 'static,
-        A: FnOnce(Thread) -> Result<Box<dyn crate::sound_output::SoundOutput>, PlayerError> + Send + 'static,
+        A: FnOnce(Thread) -> Result<Box<dyn monochromatic_sound_engine::SoundOutput>, PlayerError> + Send + 'static,
     {
         let setup_audio: AudioSetup = sound_output_setup::answering_once(audio_setup);
         let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));

@@ -361,7 +361,9 @@ pub fn may_show(id: &str) -> Result<(), NotificationError> {
     // `match` with `x if ...` picks the case by comparing; `_` is every other value.
     let why = match setting {
         value if value == NotificationSetting::Enabled => return Ok(()),
-        value if value == NotificationSetting::DisabledForApplication => "switched off for this app",
+        value if value == NotificationSetting::DisabledForApplication => {
+            "switched off for this app"
+        }
         value if value == NotificationSetting::DisabledForUser => "switched off for this person",
         value if value == NotificationSetting::DisabledByGroupPolicy => "switched off by policy",
         _ => "switched off by the app's manifest or another rule",
@@ -624,7 +626,11 @@ impl Poster {
             // ```ts
             // list.map(f)
             // ```
-            let keys: Vec<String> = notice.buttons.iter().map(|button| return button.key.clone()).collect();
+            let keys: Vec<String> = notice
+                .buttons
+                .iter()
+                .map(|button| return button.key.clone())
+                .collect();
             let toast = PostedToast::new(
                 id,
                 tag.to_string(),

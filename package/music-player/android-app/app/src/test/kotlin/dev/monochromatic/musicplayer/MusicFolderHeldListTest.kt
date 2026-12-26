@@ -211,6 +211,11 @@ private class Silent : MusicFolderFacade {
         asked.poll(5L, TimeUnit.SECONDS)
         asked.put(Unit)
     }
+
+    /** Puts one answer in the queue without waiting for the owner to ask for it. */
+    fun send(answer: MusicFolderAnswer) {
+        answers.put(answer)
+    }
 }
 
 /** Held lists kept in memory, counting the writes. */
@@ -221,6 +226,9 @@ private class Memory : MusicFolderHeldLists {
     override fun keeps(folder: String): Boolean = true
 
     override fun read(folder: String): HeldList = HeldList(lists[folder] ?: emptyList(), sealed = false)
+
+    override fun stamp(folder: String): HeldListStamp? =
+        lists[folder]?.let { list -> HeldListStamp(digest = digestOf(list), sealed = false) }
 
     override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean {
         writes += 1
@@ -317,6 +325,16 @@ class MusicFolderHeldListTest {
         unseal: (ByteArray) -> ByteArray? = ::unscramble,
     ): MusicFolderHeldListFiles = MusicFolderHeldListFiles(directory, seal, unseal)
 
+    /** Waits up to five seconds until [condition] holds, failing the case when it does not. */
+    private fun awaitThat(what: String, condition: () -> Boolean) {
+        /** When the wait ends, in nanoseconds. */
+        val end: Long = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L)
+        while (!condition()) {
+            check(System.nanoTime() < end) { "$what did not happen" }
+            Thread.sleep(5L)
+        }
+    }
+
     /** The folder of another provider hangs, and its list still comes up, through the call the launch makes. */
     @Test(timeout = 10_000L)
     fun aHangingFolderOfAnotherProviderShowsTheHeldList() {
@@ -393,11 +411,11 @@ class MusicFolderHeldListTest {
         owner.follow { OTHER_FOLDER }
         facades[0].named = false
         val level = MusicFolderLevel(path = "a.flac", gain = 0.5f, kind = 2)
-        facades[0].answer(MusicFolderAnswer.Opened(paths = listOf("a.flac"), levels = listOf(level)))
+        facades[0].send(MusicFolderAnswer.Opened(paths = listOf("a.flac"), levels = listOf(level)))
         assertEquals(emptyList<String>(), levels)
         waiting.toList().forEach(Runnable::run)
+        awaitThat("the opening's level is known") { owner.known.trackOf("uri:a.flac")?.gain == 0.5f }
         assertEquals(listOf("uri:a.flac"), levels)
-        assertEquals(0.5f, owner.known.trackOf("uri:a.flac")?.gain)
     }
 
     /** The first list is built from them, and then they do not stay in memory beside it. */
@@ -418,9 +436,10 @@ class MusicFolderHeldListTest {
         memory.lists[OTHER_FOLDER] = HELD
         heldAtOnce = false
         val list = owner.listOf(OTHER_FOLDER)
-        facades[0].answer(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList()))
+        facades[0].send(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList()))
         assertFalse(list.isCompleted)
         waiting.toList().forEach(Runnable::run)
+        awaitThat("the held list answers") { list.isCompleted }
         assertEquals(HELD, list.getCompleted())
     }
 
@@ -431,12 +450,11 @@ class MusicFolderHeldListTest {
         heldAtOnce = false
         owner.follow { OTHER_FOLDER }
         val old = MusicFolderLevel(path = "a.flac", gain = 0.5f, kind = 2)
-        facades[0].answer(MusicFolderAnswer.Opened(paths = listOf("a.flac"), levels = listOf(old)))
+        facades[0].send(MusicFolderAnswer.Opened(paths = listOf("a.flac"), levels = listOf(old)))
         val newer = MusicFolderLevel(path = "a.flac", gain = 0.9f, kind = 2)
-        facades[0].answer(MusicFolderAnswer.Written(listOf(newer), emptyList(), 1, null, paths = listOf("a.flac")))
-        levels.clear()
+        facades[0].send(MusicFolderAnswer.Written(listOf(newer), emptyList(), 1, null, paths = listOf("a.flac")))
         waiting.toList().forEach(Runnable::run)
-        assertEquals(emptyList<String>(), levels)
+        awaitThat("the later answer's level stands") { owner.known.trackOf("uri:a.flac")?.gain == 0.9f }
         assertEquals(0.9f, owner.known.trackOf("uri:a.flac")?.gain)
     }
 
@@ -651,6 +669,21 @@ class MusicFolderHeldListTest {
             emptyList<Pair<String, String>>(),
             files(directory, unseal = { _ -> null }).read(OTHER_FOLDER).tracks,
         )
+    }
+
+    /** A key store that answers only later: the read it refused is not kept, so the next one gives the list. */
+    @Test
+    fun aReadTheKeyStoreRefusedIsDoneAgain() {
+        /** Folder the sealed file lies in. */
+        val directory: File = scratch.newFolder()
+        assertTrue(files(directory).write(OTHER_FOLDER, HELD, sealed = true))
+        /** Whether the key store answers by now. */
+        var answers = false
+        /** The lists of one process. */
+        val lists = files(directory, unseal = { sealed -> if (answers) unscramble(sealed) else null })
+        assertEquals(emptyList<Pair<String, String>>(), lists.read(OTHER_FOLDER).tracks)
+        answers = true
+        assertEquals(HELD, lists.read(OTHER_FOLDER).tracks)
     }
 
     @Test

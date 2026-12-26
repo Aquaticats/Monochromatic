@@ -48,19 +48,30 @@ pub trait RecordFile {
     /// `fn read_exact_at(&self, buffer: &mut [u8], offset: u64) -> io::Result<()>` fills `buffer` from `offset`.
     /// Why:
     /// the reader scans with positioned reads and never moves a shared cursor.
-    fn read_exact_at(&self, buffer: &mut [u8], offset: u64) -> io::Result<()>;
+    fn read_exact_at(
+        &self,
+        buffer: &mut [u8],
+        offset: u64,
+    ) -> io::Result<()>;
 
     /// What:
     /// `fn write_all_at(&self, bytes: &[u8], offset: u64) -> io::Result<()>` writes every byte at `offset`.
     /// Why:
     /// appends and new files share one positioned write without depending on a cursor.
-    fn write_all_at(&self, bytes: &[u8], offset: u64) -> io::Result<()>;
+    fn write_all_at(
+        &self,
+        bytes: &[u8],
+        offset: u64,
+    ) -> io::Result<()>;
 
     /// What:
     /// `fn set_len(&self, length: u64) -> io::Result<()>` truncates or extends the file to `length` bytes.
     /// Why:
     /// a new file is emptied before its header and records are written.
-    fn set_len(&self, length: u64) -> io::Result<()>;
+    fn set_len(
+        &self,
+        length: u64,
+    ) -> io::Result<()>;
 
     /// What:
     /// `fn sync_all(&self) -> io::Result<()>` forces the file's bytes to the storage device.

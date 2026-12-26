@@ -41,7 +41,9 @@ pub(crate) struct FolderClaim {
 impl Drop for FolderClaim {
     /// Free the key and wake the owners waiting for it.
     fn drop(&mut self) {
-        HELD.lock().unwrap_or_else(PoisonError::into_inner).remove(&self.key);
+        HELD.lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&self.key);
         FREED.notify_all();
     }
 }
@@ -66,7 +68,9 @@ pub(crate) fn claim(
         }
         // What:     `insert` answers true only when the key was not there yet.
         if held.insert(key.to_owned()) {
-            return Some(FolderClaim { key: key.to_owned() });
+            return Some(FolderClaim {
+                key: key.to_owned(),
+            });
         }
         tracing::info!("waiting for the music folder's earlier owner to finish");
         held = FREED.wait(held).unwrap_or_else(PoisonError::into_inner);

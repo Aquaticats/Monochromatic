@@ -43,11 +43,7 @@ fn adding_a_name_twice_keeps_only_the_later_pair() {
 
 #[test]
 fn a_lookup_answers_the_last_pair_even_without_the_flag() {
-    let mut list: NvList = NvList {
-        version: 0,
-        nvflag: 0,
-        pairs: Vec::new(),
-    };
+    let mut list: NvList = NvList::from_parts(0, 0, Vec::new());
     list.push(
         "k",
         NvData::Uint64 {

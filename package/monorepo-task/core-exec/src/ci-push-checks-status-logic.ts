@@ -18,11 +18,11 @@
  waits: a job whose result is anything other than `success` or `skipped` is the run's own failure, and no annotation read
  can turn it green.
 
- The entry beside this module, `ci-push-checks-status.ts`, reads `PLAN`, the quick job's own outputs as JSON, and, per
- job, `<JOB>_RESULT` and `<JOB>_OUTPUTS`, both as the workflow's `env` writes them from `needs`. The quick job is
- compared like every other job: its checks report through `PLAN`, so its own result is the only part of it that says a
- step of that job failed. `verdictOf` reads nothing from the environment, so a case drives the comparison with the plan
- and the jobs it writes down.
+ The entry beside this module, `ci-push-checks-status.ts`, reads `PLAN`, the plan job's own outputs as JSON, and, per
+ job, `<JOB>_RESULT` and `<JOB>_OUTPUTS`, both as the workflow's `env` writes them from `needs`. The plan job and the
+ quick job are compared like every other job: the plan's answers report through `PLAN`, and each job's own conclusion
+ and outputs say whether its steps carried their checks through. `verdictOf` reads nothing from the environment, so a
+ case drives the comparison with the plan and the jobs it writes down.
 
  @module
  */
@@ -81,10 +81,18 @@ const OUTCOME_KEY_TAIL = '-outcome';
 const MATRIX_KEY_TAIL = '-matrix';
 
 /**
- The job that holds the plan and the quick checks, as `jobs.<id>` spells it.
+ The job that holds the plan, as `jobs.<id>` spells it.
 
- Its own conclusion is the one part of a run no check's outcome carries: a setup step of that job that failed ends it
- red without any check step reporting a failure, so the comparison reads it like any other job's result.
+ Its own conclusion is the one part of a run no check's outcome carries: a step of that job that failed ends it red
+ without any check step reporting a failure, so the comparison reads it like any other job's result.
+ */
+export const PLAN_JOB = 'plan';
+
+/**
+ The job that holds the quick checks, as `jobs.<id>` spells it.
+
+ Its own conclusion is read like the plan job's: a step of that job that failed ends it red without any check step
+ reporting a failure. Its outputs hold the quick checks' own step outcomes.
  */
 export const QUICK_JOB = 'quick';
 
@@ -120,11 +128,11 @@ export type JobAnswer = {
  */
 export type StatusInput = {
   /**
-   The quick job's outputs, which hold the plan's answers and the quick checks' own outcomes.
+   The plan job's outputs, which hold the plan's answers.
    */
   readonly plan: Readonly<Record<string, string>>;
   /**
-   Every job except the quick one and this one.
+   Every job except the plan one, the quick one and this one.
    */
   readonly jobs: readonly JobAnswer[];
 };
@@ -264,7 +272,6 @@ function outcomeOf({
   readonly input: StatusInput;
   readonly check: PushCheck;
 },): string {
-  if (check.job === QUICK_JOB) return input.plan[`${check.id}${OUTCOME_KEY_TAIL}`] ?? '';
   for (const job of input.jobs) {
     if (job.job !== check.job) continue;
     return job.outputs[`${check.id}${OUTCOME_KEY_TAIL}`] ?? '';
@@ -456,7 +463,7 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
       && (failedJobs.length === 0),
     problem: planRead
       ? ''
-      : 'The plan step wrote no checks-run line, so nothing says what this run had to prove. Read the quick job\'s log.',
+      : 'The plan step wrote no checks-run line, so nothing says what this run had to prove. Read the plan job\'s log.',
   };
 }
 

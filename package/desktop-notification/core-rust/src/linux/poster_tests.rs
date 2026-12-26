@@ -12,15 +12,15 @@ use crate::linux::creating_a_channel::of_a_test::{
     quiet,
 };
 use crate::linux::dbus_step_bound::METHOD_TIMEOUT;
-use crate::what_every_system_shares::notice::{
-    Button,
-    Sound,
-    Urgency,
-};
 use crate::linux::recording_server::{
     Behavior,
     Call,
     PrivateBus,
+};
+use crate::what_every_system_shares::notice::{
+    Button,
+    Sound,
+    Urgency,
 };
 
 /// A short bound for a server that never answers in time.
@@ -130,7 +130,9 @@ fn ended(shown: &Shown) -> bool {
 fn a_plain_notification_carries_the_identity_and_the_two_hints_and_asks_nothing_first() {
     let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
-    let shown = poster(&bus, METHOD_TIMEOUT).post(&plain(), None).expect("posted");
+    let shown = poster(&bus, METHOD_TIMEOUT)
+        .post(&plain(), None)
+        .expect("posted");
     assert_eq!(shown.id(), 1);
     assert_eq!(shown.listener_finished(), None);
     assert_eq!(
@@ -186,7 +188,10 @@ fn a_button_that_goes_calls_back_once_for_our_notification_only() {
     let shown = poster(&bus, METHOD_TIMEOUT)
         .post(&with_button(AfterPress::Goes), Some(on_press))
         .expect("posted");
-    assert_eq!(calls.lock().expect("not poisoned")[0].actions, vec!["open", "Open"]);
+    assert_eq!(
+        calls.lock().expect("not poisoned")[0].actions,
+        vec!["open", "Open"]
+    );
     press(&service, shown.id() + 1, "open");
     press(&service, shown.id(), "other");
     press(&service, shown.id(), "open");
@@ -222,7 +227,10 @@ fn a_replacement_keeps_its_button_and_one_listener() {
     let mut shown = line.post(&notice, Some(on_press)).expect("posted");
     let first = shown.id();
     line.replace(&mut shown, &notice).expect("replaced");
-    assert_eq!(calls.lock().expect("not poisoned")[1].actions, vec!["open", "Open"]);
+    assert_eq!(
+        calls.lock().expect("not poisoned")[1].actions,
+        vec!["open", "Open"]
+    );
     // The recording service answers a replacement with a new id, as a server may.
     assert_ne!(shown.id(), first);
     press(&service, shown.id(), "open");
@@ -250,10 +258,15 @@ fn each_notification_names_its_own_channel_and_one_without_a_channel_names_none(
     let seen = calls.lock().expect("not poisoned").clone();
     // `.as_deref()` looks at each recorded name as a borrowed text, to compare it with the literals.
     assert_eq!(
-        seen.iter().map(|call| return call.channel.as_deref()).collect::<Vec<_>>(),
+        seen.iter()
+            .map(|call| return call.channel.as_deref())
+            .collect::<Vec<_>>(),
         vec![Some("example-downloads"), Some("example-messages"), None]
     );
-    assert_eq!(seen[0].hint_names, vec!["desktop-entry", "urgency", "x-kde-appname"]);
+    assert_eq!(
+        seen[0].hint_names,
+        vec!["desktop-entry", "urgency", "x-kde-appname"]
+    );
     assert_eq!(seen[2].hint_names, vec!["desktop-entry", "urgency"]);
 }
 
@@ -265,14 +278,17 @@ fn a_critical_notification_is_sent_as_the_urgency_byte_two() {
         urgency: Urgency::Critical,
         ..plain()
     };
-    poster(&bus, METHOD_TIMEOUT).post(&notice, None).expect("posted");
+    poster(&bus, METHOD_TIMEOUT)
+        .post(&notice, None)
+        .expect("posted");
     assert_eq!(calls.lock().expect("not poisoned")[0].urgency, Some(2));
 }
 
 #[test]
 fn a_server_without_buttons_gets_the_text_alone() {
     let bus = PrivateBus::start();
-    let (_service, calls) = bus.serve_notifications_with_capabilities(Behavior::default(), &["body"]);
+    let (_service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["body"]);
     let (on_press, _pressed) = recorder();
     let shown = poster(&bus, METHOD_TIMEOUT)
         .post(&with_button(AfterPress::Stays), Some(on_press))
@@ -289,7 +305,10 @@ fn the_capabilities_are_the_servers_own_list() {
     let (_service, _calls) =
         bus.serve_notifications_with_capabilities(Behavior::default(), &["actions", "body"]);
     let client = bus.connect(METHOD_TIMEOUT).expect("connects");
-    assert_eq!(capabilities(&client).expect("answers"), vec!["actions", "body"]);
+    assert_eq!(
+        capabilities(&client).expect("answers"),
+        vec!["actions", "body"]
+    );
 }
 
 #[test]
@@ -314,7 +333,11 @@ fn a_missing_a_refusing_and_a_silent_server_are_errors_within_the_bound() {
             panic!("this server takes nothing");
         };
         assert!(is_the_reason(&error), "{error:?}");
-        assert!(started.elapsed() < SHORT_BOUND * 10, "took {:?}", started.elapsed());
+        assert!(
+            started.elapsed() < SHORT_BOUND * 10,
+            "took {:?}",
+            started.elapsed()
+        );
         assert!(!line.connected(), "the next post connects anew");
     }
 }

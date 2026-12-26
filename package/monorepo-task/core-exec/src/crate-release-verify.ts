@@ -42,7 +42,7 @@ import {
 /**
  License texts an archive of a licensed entry must hold, the two files of the LGPL-3.0-or-later grant.
  */
-const REQUIRED_LICENSES = [
+export const REQUIRED_LICENSES = [
   'LICENSES/LGPL-3.0-or-later.txt',
   'LICENSES/GPL-3.0-or-later.txt',
 ] as const;

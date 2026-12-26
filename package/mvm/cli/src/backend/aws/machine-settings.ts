@@ -10,7 +10,7 @@
  */
 
 import { parseToolCommand, } from '../../libvirt-tools.ts';
-import { GCLOUD_ONE_COMMAND_DELETE_AFTER, } from '../gcloud/one-command-end.ts';
+import { GCLOUD_ONE_COMMAND_DELETE_AFTER, } from '../one-command-delete-after.ts';
 import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 
 //region Names in the account

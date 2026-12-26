@@ -53,8 +53,11 @@ const RELEASE_FILES = [
   'music-player-0.1.15-linux-musl-x64.tar.gz',
   'music-player-0.1.15-linux-x64.tar.gz',
   'music-player-0.1.15-macos-arm64.dmg',
+  'music-player-0.1.15-windows-arm64-setup.exe',
   'music-player-0.1.15-windows-arm64.exe',
+  'music-player-0.1.15-windows-x64-gnu-setup.exe',
   'music-player-0.1.15-windows-x64-gnu.exe',
+  'music-player-0.1.15-windows-x64-setup.exe',
   'music-player-0.1.15-windows-x64.exe',
 ];
 

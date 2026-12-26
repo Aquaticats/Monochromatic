@@ -28,6 +28,10 @@ mod command_dispatch;
 #[path = "controller_restore.rs"]
 pub(crate) mod controller_restore;
 
+/// Declares the playing-flag and track-change module in the sibling file.
+#[path = "controller_playing_flag.rs"]
+mod playing_flag;
+
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -137,16 +141,17 @@ use crate::sweep_report::{
 use std::sync::Arc;
 
 /// What:
-///      `use crate::sound_output::SoundOutput;`.
-///  What the controller asks of an output.
+///      `use monochromatic_sound_engine::SoundOutput;`.
+///  What the controller asks of an output,
+///  from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       The `output` field and `new`'s parameter name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { SoundOutput } from "./sound_output";
+/// import type { SoundOutput } from "monochromatic-sound-engine";
 /// ```
-use crate::sound_output::SoundOutput;
+use monochromatic_sound_engine::SoundOutput;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
@@ -181,16 +186,17 @@ use crate::peak_swap::{
 use truepeak_core::LateGainChange;
 
 /// What:
-///      `use crate::playback_clock::PlaybackClock;`.
-///  The audible-position counters.
+///      `use monochromatic_sound_engine::PlaybackClock;`.
+///  The audible-position counters,
+///  from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///       The `clock` field and `Controller::new` name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlaybackClock } from "./playbackClock";
+/// import { PlaybackClock } from "monochromatic-sound-engine";
 /// ```
-use crate::playback_clock::PlaybackClock;
+use monochromatic_sound_engine::PlaybackClock;
 
 /// What:
 ///      `use crate::controller_audio::StagedTrack;`.
@@ -246,21 +252,17 @@ pub(crate) struct Controller {
     /// ```
     pub(crate) on_update: Box<dyn Fn(Update) + Send>,
     /// What:
-    ///      `output: Option<Output>`.
-    ///  The PipeWire output,
-    ///  or `None` in silent mode.
+    ///      `keeper: OutputKeeper`.
+    ///  The sound output and the state to open it again,
+    ///  from the sound engine crate (`package/sound-engine/core-rust/src/output_keeper.rs`).
     /// Why:
-    ///       Reconfigured per track;
-    ///  absent if audio init failed.
+    ///       The controller reads the output through the keeper and asks it to reopen it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// output: Output | null;
+    /// keeper: OutputKeeper;
     /// ```
-    pub(crate) output: Option<Box<dyn SoundOutput>>,
-
-    /// What it takes to open an output again (`controller_lost_output.rs`).
-    pub(crate) keeper: crate::controller_lost_output::OutputKeeper,
+    pub(crate) keeper: monochromatic_sound_engine::OutputKeeper,
     /// What:
     ///      `queue: Queue`.
     ///  The play-queue model.
@@ -673,14 +675,13 @@ impl Controller {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { onUpdate, output, queue: new Queue(), source: null, producer: null,
+        // return { onUpdate, keeper: OutputKeeper.new(output), queue: new Queue(), source: null, producer: null,
         //          spec: null, playing: false, trackGain: 1, peaks,
         //          clock: new PlaybackClock(), staged: null, pending: [], pendingPos: 0 };
         // ```
         return Controller {
             on_update,
-            output,
-            keeper: Default::default(),
+            keeper: monochromatic_sound_engine::OutputKeeper::new(output),
             queue: Queue::new(),
             source_root: None,
             source_is_opened_songs: false,
@@ -1033,162 +1034,6 @@ impl Controller {
         return self.handle_peak_status(status) || published_start_decision;
     }
 
-    /// What:
-    ///      `fn set_playing(&mut self, on: bool)`.
-    ///  Set the flag and tell the UI.
-    /// Why:
-    ///       Keep the play/pause button in sync.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setPlaying(on: boolean): void { ... }
-    /// ```
-    pub(crate) fn set_playing(
-        &mut self,
-        on: bool,
-    ) {
-        // What:     No wait before marking playback on. A pending true-peak measurement
-        //           keeps the fallback gain, and the engine loop swaps the exact gain in later.
-        // Why:      Play from pause must not add up to a second of silence while the
-        //           measurement runs, since the ring buffer is empty at that point.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // no wait: the fallback gain is already in place
-        // ```
-        // What:     `self.playing = on;`. Update the gate.
-        // Why:      Pump respects it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.playing = on;
-        // ```
-        let was_playing: bool = self.playing;
-        self.playing = on;
-        // Nothing is waited for when playback stops.
-        if !on {
-            self.heard_until_sound = None;
-        }
-        if was_playing && !on {
-            self.flush_listening_state_now();
-        }
-        // What:     `if let Some(output) = self.output.as_ref() { output.set_playing(on); }`.
-        //           Tell the audio output (no-op in silent mode). `.as_ref()` borrows the
-        //           `Option<Output>` as `Option<&Output>`.
-        // Why:      The realtime callback reacts instantly: on pause it stops draining the
-        //           ring buffer and emits silence, so buffered audio does not keep playing
-        //           (the pause-delay bug).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.output?.setPlaying(on);
-        // ```
-        if let Some(output) = self.output.as_ref() {
-            output.set_playing(on);
-        }
-        // What:     `self.emit(Update::Playing(on));`. Mirror to the UI.
-        // Why:      Visual state.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.emit({ kind: "playing", on });
-        // ```
-        self.emit(Update::Playing(on));
-    }
-
-    /// What:
-    ///      `fn emit_no_track(&self)`.
-    ///  Tell the UI that NOTHING is current:
-    ///  a cleared now-playing label and a reset seek bar.
-    ///  `&self` is a SHARED (read-only) borrow
-    ///           (we only send messages,
-    ///  never mutate state here).
-    /// Why:
-    ///       The desktop's `current-index` and `track-name` UI properties change ONLY via a `NowPlaying` emit,
-    ///  so clearing the queue cursor is not enough;
-    ///  we must also push the "nothing playing" view on a normal open or a no-selection restore.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// emitNoTrack(): void {
-    ///   this.emit({ kind: "nowPlaying", index: null, name: "", duration: 0 });
-    ///   this.emit({ kind: "position", secs: 0 });
-    /// }
-    /// ```
-    pub(crate) fn emit_no_track(&self) {
-        // What:     `self.emit(Update::NowPlaying { index: None, name: String::new(), duration: 0.0 });`.
-        //           Struct-variant literal: `index: None` is the absent `Option<usize>` (the UI
-        //           maps it to its -1 "no highlight" sentinel); `String::new()` builds a fresh
-        //           empty OWNED `String` (sibling: a borrowed `&str`; the field is owned); and
-        //           `0.0` is an `f64` zero duration.
-        // Why:      Blank the now-playing label (the window title then falls back to "Music
-        //           Player") and drop any row highlight.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.emit({ kind: "nowPlaying", index: null, name: "", duration: 0 });
-        // ```
-        self.emit(Update::NowPlaying {
-            index: None,
-            name: String::new(),
-            duration: 0.0,
-        });
-        // What:     `self.emit(Update::Position(0.0));`. Tuple-variant carrying an `f64` `0.0`.
-        // Why:      Snap the seek bar to the start so no stale position lingers.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.emit({ kind: "position", secs: 0 });
-        // ```
-        self.emit(Update::Position(0.0));
-    }
-
-
-    /// What:
-    ///      `pub(crate) fn after_move(&mut self, moved: Option<usize>)`.
-    ///  Shared follow-up for Next/Prev/natural-end:
-    ///  load the new current track,
-    ///  or stop at the end.
-    ///  `pub(crate)` so `on_track_end` (in `controller_audio.rs`) can call it.
-    /// Why:
-    ///       Avoid duplicating the load-or-stop logic.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// afterMove(moved: number | null): void { ... }
-    /// ```
-    pub(crate) fn after_move(
-        &mut self,
-        moved: Option<usize>,
-    ) {
-        // What:     `match moved { ... }`. `Some` = a track to load; `None` = end.
-        // Why:      Two outcomes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (moved != null) { ... } else { ... }
-        // ```
-        match moved {
-            // What:     `Some(_) => { if !self.load_current() { self.set_playing(false); } }`.
-            //           Load it; stop if loading failed. `_` ignores the index.
-            // Why:      Keep the current playing state when a track loads.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!this.loadCurrent()) this.setPlaying(false);
-            // ```
-            Some(_) => self.load_after_a_move(),
-            // What:     `None => self.stop_at_scope_end()`. Nothing follows: stop, and put the cursor back on the first
-            //           track of the scope, loaded and paused.
-            // Why:      D2: In order stops at the end of the folder. Play then starts the folder again from the top.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // else this.stopAtScopeEnd();
-            // ```
-            None => self.stop_at_scope_end(),
-        }
-    }
 }
 
 /// What:

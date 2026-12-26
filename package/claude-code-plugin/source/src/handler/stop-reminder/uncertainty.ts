@@ -14,6 +14,7 @@ import {
   PHRASE_NOT_FOUND,
 } from '@monochromatic-dev/agent-harness-shared-text-scan/ts';
 import { lineHasCitation, } from './uncertainty-citations.ts';
+import { withoutOtherSenses, } from './uncertainty-hedge-sense.ts';
 import {
   ADMITTED_GAP_PHRASES,
   containsErThanMost,
@@ -80,7 +81,8 @@ const NO_MATCH: unique symbol = Symbol('stop-reminders/prose-detector-match-abse
 /**
  Scans prose text for the first uncertainty marker match.
  
- Tries {@link HEDGE_PHRASES} across the whole prose first, then
+ Tries {@link HEDGE_PHRASES} across the whole prose first, without the uses that
+ {@link withoutOtherSenses} finds to be the reader's doubt or a rule, then
  {@link ADMITTED_GAP_PHRASES} on lines without a citation, because an admitted gap on a line that
  cites its reason is allowed to pass. If no literal phrase matches, falls back to
  {@link containsErThanMost} for the comparative `<word>er than most` shape.
@@ -100,7 +102,7 @@ function findUncertainty(prose: string,): UncertaintyMatch | typeof NO_MATCH {
    First word-bounded hedge hit; `PHRASE_NOT_FOUND` when no hedge fires.
    */
   const hedgeHit = containsAnyOfWordBounded({
-    haystack: normaliseApostrophes(prose,),
+    haystack: withoutOtherSenses(normaliseApostrophes(prose,),),
     phrases: HEDGE_PHRASES,
   },);
   if (hedgeHit !== PHRASE_NOT_FOUND) {

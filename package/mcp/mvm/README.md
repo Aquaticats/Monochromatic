@@ -17,8 +17,8 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    `kernel-modules`,
    `kvm`,
    `nested-podman` or `container-kernel-missing-system-call`;
-   under `auto` the cheapest offer of that kind wins,
-   and container offers never include a virtual machine
+   under `auto` the cheapest offer wins,
+   and a job without a need may get a virtual machine where one costs less than every container
    (image plus,
    for hetzner,
    `server_type`/`location`),
@@ -30,11 +30,11 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    On gcloud it takes the cheapest fitting machine type by the spot or standard
    rate read from Google Cloud's Cloud Billing Catalog price list at the choice,
    and under `auto` the virtual provider tries this workstation
-   first while its room allows it and then asks the fitting offers in order:
-   for a job that needs no virtual machine a container that costs no more than the machine it replaces,
-   then the cheapest virtual machine,
-   and for a job that needs one the cheapest virtual machine on libvirt,
-   Beam or Google Cloud Compute Engine that meets the need,
+   first while its room allows it and then asks the fitting offers,
+   cheapest first:
+   for a job that needs no virtual machine containers and virtual machines alike,
+   a container before a machine of the same price,
+   and for a job that needs one the virtual machines that meet the need,
    moving to the next offer
    after a capacity or quota refusal and naming every choice's price,
    region and price-list read date,
@@ -133,7 +133,10 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    `network`,
    `image` and `screen` arguments as `create_vm`,
    so `network: none` runs the command in a guest with no network device at all,
-   and `none` beside `from` is refused the same way
+   and `none` beside `from` is refused the same way;
+   the answer names the machine's size and notes,
+   such as commands that are not root there,
+   above the command's output
 - **screenshot_vm**:
    saves a PNG of a libvirt guest's screen and returns the picture,
    to `file` on the host,
@@ -237,9 +240,10 @@ all with the same `backend` argument on every follow-up call.
 - **auto**:
    the virtual provider that tries this workstation first while its room admits
    the work,
-   then every fitting offer in every region by the prices of each provider's own list:
-   a container while it costs no more than the machine it replaces,
-   and otherwise the cheapest virtual machine that meets the job's needs;
+   then every fitting offer in every region by the prices of each provider's own list,
+   the cheapest first,
+   container or virtual machine,
+   and virtual machines alone for a job that declares a need for one;
    a capacity or quota refusal moves to the next offer,
    and this workstation is tried again at the end if only its load sent the job away;
    and the all-full notification fires only when every offer refused.

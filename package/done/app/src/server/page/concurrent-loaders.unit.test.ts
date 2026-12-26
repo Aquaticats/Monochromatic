@@ -121,14 +121,14 @@ await describe({
       },
     },),
     it({
-      name: `${searchPage.name} starts search and tag queries together`,
+      name: `${searchPage.name} starts search and tag queries together on the empty-query screen`,
       fn: async () => {
         /**
          Observed read order.
          */
         const order = await observeConcurrentPair(async (search, listTags) =>
           searchPage({
-            url: new URL('http://localhost/search?q=milk',),
+            url: new URL('http://localhost/search',),
             basePath: '',
             readers: { search, listTags, },
           },),
@@ -138,6 +138,33 @@ await describe({
           'second started',
           'first finished',
         ],);
+      },
+    },),
+    it({
+      name: `${searchPage.name} reads no tags when a query asks for results`,
+      fn: async () => {
+        /**
+         Whether the tag reader was asked for a query's results.
+         */
+        let tagsRead = false;
+        /**
+         Response to the query's search page.
+         */
+        const response = await searchPage({
+          url: new URL('http://localhost/search?q=milk',),
+          basePath: '',
+          readers: {
+            search: async function results() {
+              return [];
+            },
+            listTags: async function tags() {
+              tagsRead = true;
+              return [];
+            },
+          },
+        },);
+        expect(response,).toBeInstanceOf(Response,);
+        expect(tagsRead,).toBe(false,);
       },
     },),
     it({

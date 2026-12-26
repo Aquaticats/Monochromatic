@@ -91,11 +91,11 @@ export {
   type KnownRedOxlintPackage,
 } from './known-red-oxlint-packages.ts';
 export {
-  outputLinesOf,
   planOf,
   runKindOf,
   type PlanInput,
 } from './ci-push-checks-plan.ts';
+export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';
 export { RUN_LIST_PAGE_SIZE, } from './ci-push-checks-records-runs.ts';
 export { RECORDING_CONCLUSIONS, } from './ci-push-checks-records-run-list.ts';
@@ -222,6 +222,7 @@ export {
   type DriftCommand,
 } from './ci-push-checks-drift-check-logic.ts';
 export {
+  PLAN_JOB,
   QUICK_JOB,
   reportOf,
   verdictOf,
@@ -235,6 +236,7 @@ export {
   allJobs,
   inputOf,
   jobVariableOf,
+  linterKotlinOutcomeIn,
   recordOf,
 } from './ci-push-checks-status-input.ts';
 export {
@@ -263,34 +265,10 @@ export {
   HISTORY_MARGIN_MILLISECONDS,
   type HistoryDeepening,
 } from './ci-push-checks-history.ts';
-export {
-  checkCommittedPluginBundles,
-  type PluginBundleCheckOptions,
-  type PluginBundleCheckOptionsWithRange,
-  type PluginBundleProgramAnswer,
-  type PluginBundleProgramRequest,
-  type PluginBundleProgramRunner,
-} from './ci-push-checks-plugin-bundles.ts';
-export {
-  committedPluginBundlesOf,
-  pluginBuildCommandOf,
-  pluginBuildTaskOf,
-  pluginNameOf,
-  type CommittedPluginBundle,
-} from './ci-push-checks-plugin-bundles-discovery.ts';
-export {
-  pathsOfNullSeparatedListing,
-  statusEntriesOf,
-  type GitStatusEntry,
-} from './ci-push-checks-plugin-bundles-git.ts';
-export {
-  BUILD_ROOT_INPUTS,
-  buildsAffectedByChangedPaths,
-  trackedManifestsOf,
-} from './ci-push-checks-plugin-bundles-range.ts';
 export * from './ci-push-checks-workflow-rules-testing.ts';
 export * from './ci-push-checks-container-tests-testing.ts';
 export * from './ci-push-checks-fuzz-testing.ts';
+export * from './ci-push-checks-plugin-bundles-testing.ts';
 export {
   type Absence,
   type Ancestry,

@@ -678,6 +678,10 @@ fn a_refresh_asked_while_a_drive_answers_runs_once_when_it_ends() {
     rig.turn_until("the wanted refresh did not drop the gone song", |controller| {
         return controller.queue.names().to_vec() == vec!["b.flac".to_string()];
     });
+    // The song leaves with the answer of its own drive.
+    // The other drive is asked on a thread of its own,
+    // which may not have begun by then.
+    rig.settle_opened_asks();
     let seen = asked.lock().expect("asked log").clone();
     let a_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("one/a.flac")).count();
     let b_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("two/b.flac")).count();
@@ -959,6 +963,19 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
     // On the other drive than song a: two songs of one folder would open that folder, which keeps levels in its own file.
     put_song(&tree.path("two"), "d.flac");
     let song_d: PathBuf = tree.path("two/d.flac");
+    // Windows copies keep the fixture's size and modification time, so the cache would answer
+    // this new file from the same stat record; give it a time of its own so it must be measured.
+    let new_song = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&song_d)
+        .expect("the new song opens");
+    let later = new_song
+        .metadata()
+        .expect("the new song's time")
+        .modified()
+        .expect("a modified time")
+        + Duration::from_secs(1);
+    new_song.set_modified(later).expect("the new song's time is set");
     second.named_paths_how = Some(HowToLook {
         mount_points: vec![tree.path("one"), tree.path("two")],
         ask: Arc::new(crate::named_paths::kind_of) as Ask,
@@ -979,11 +996,16 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
     {
         assert!(
             Instant::now() < second_deadline,
-            "the saved level was not found under another list: opened as a list {}, songs {}, level there {}, measured {:?}",
+            "the saved level was not found under another list: opened as a list {}, songs {}, level there {}, measured {:?}, current {:?}, song_d level {}, sweep started {}, measurement wanted {}, known facts {}",
             second.source_is_opened_songs,
             second.queue.len(),
             second.peaks.get_path(&song_a).is_some(),
-            measured_anew.lock().expect("measured")
+            measured_anew.lock().expect("measured"),
+            second.queue.current_path(),
+            second.peaks.get_path(&song_d).is_some(),
+            second.music_folder_start.sweep_started,
+            second.music_folder_start.measurement_wanted,
+            second.music_folder_start.known_facts.lock().expect("known facts").len()
         );
         drain_reports(&mut second, &second_reports);
         second.poll_folder_wait();

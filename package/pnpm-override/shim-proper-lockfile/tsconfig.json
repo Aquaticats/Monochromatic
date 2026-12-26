@@ -2,5 +2,5 @@
   "extends": "@monochromatic-dev/config-typescript/dom",
   "compilerOptions": {
   },
-  "include": ["index.d.cts", "index.unit.test.ts"],
+  "include": ["index.d.cts", "index.unit.test.ts", "how-fast-a-lock-is-taken.unit.test.ts"],
 }

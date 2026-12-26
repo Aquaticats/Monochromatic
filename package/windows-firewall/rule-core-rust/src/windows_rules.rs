@@ -27,17 +27,20 @@
 /// ```
 use crate::answer_name::windows_rule_name;
 /// What:
-///     `crate::answer_replacement::is_hidden_by_ending` says whether an active answer with an end
-///     hides a lasting answer for the same thing.
+///     `crate::answer_replacement::{ active_ending_rules, is_hidden_by_active_ending }` collect the active answers with an end
+///     and say whether one of them hides a lasting answer for the same thing.
 /// Why:
 ///     An active port answer with an end must hide the lasting port answer,
 ///     so Windows gets one rule and no conflict between the two.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isHiddenByEnding } from './answer_replacement.ts';
+/// import { activeEndingRules, isHiddenByActiveEnding } from './answer_replacement.ts';
 /// ```
-use crate::answer_replacement::is_hidden_by_ending;
+use crate::answer_replacement::{
+    active_ending_rules,
+    is_hidden_by_active_ending,
+};
 /// What:
 ///     `crate::precedence::{ ProgramPlace, answers_for_program }` are a place where a program is found
 ///     and the function that returns every stored rule that applies to a program with all its places.
@@ -366,12 +369,13 @@ pub fn compute_windows_rules(
             desired.extend(windows_rules_for_file(real_path, candidate));
         }
     }
+    let active_endings: Vec<&Rule> = active_ending_rules(rules, now_unix_seconds, current_boot_id);
     for rule in rules {
         if !rule.is_active(now_unix_seconds, current_boot_id) {
             continue;
         }
         // An active answer with an end hides the lasting answer for the same port and protocol.
-        if is_hidden_by_ending(rules, rule, now_unix_seconds, current_boot_id) {
+        if is_hidden_by_active_ending(active_endings.as_slice(), rule) {
             continue;
         }
         if let Some(windows_rule) = windows_rule_for_port(rule) {

@@ -1,0 +1,41 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/config-sudo-request-notice",
+  "description": "Shows which command is asking for sudo while sudo waits for a security key touch or a password.",
+  "type": "module",
+  "files": [
+    "dist/final",
+    "LICENSES"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/async-time-core": "workspace:*",
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/desktop-notification-core": "workspace:*",
+    "@monochromatic-dev/logger-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "version": "0.0.7",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/config/sudo-request-notice"
+  },
+  "private": true,
+  "sideEffects": true,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/config/sudo-request-notice",
+  "main": "src/index.ts",
+  "module": "dist/final/node/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  }
+}

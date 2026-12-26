@@ -19,6 +19,7 @@ import {
   allJobs,
   CHECK_CATALOGUE,
   jobVariableOf,
+  PLAN_JOB,
   QUICK_JOB,
   recordOf,
   reportOf,
@@ -119,7 +120,8 @@ function idOf({ id, }: { readonly id: string; },): string {
 }
 
 /**
- The plan's own answers for a run, as the quick job's outputs would hold them.
+ The plan's own answers for a run, as the plan job's outputs would hold them, with the quick job's outcomes kept on the
+ side for `inputOf2` to put in the quick job's outputs.
 
  @param options - the checks the plan runs, the checks whose records could not be read, the outcomes the quick job
    published, and the checks the plan split into shards
@@ -200,10 +202,12 @@ function jobOf2({
 }
 
 /**
- Every job the fixture does not name: the quick job concluded green, as it does when no check of it failed, and every
- other job concluded without running. The workflow hands the last job an answer for each of them.
+ Every job the fixture does not name: the plan and quick jobs concluded green, as they do when no check of either
+ failed, and every other job concluded without running. The workflow hands the last job an answer for each of them.
 
  @param named - the jobs the fixture gave an answer of its own
+
+ @param quickOutputs - the quick job's outputs, which hold its checks' own step outcomes
 
  @returns one answer per other job
 
@@ -212,18 +216,22 @@ function jobOf2({
  otherJobsOf([jobOf2({ job: 'heavy-linux', result: 'success' })]);
  ```
  */
-function otherJobsOf(named: readonly JobAnswer[],): readonly JobAnswer[] {
-  return [QUICK_JOB, ...allJobs(),]
+function otherJobsOf(
+  named: readonly JobAnswer[],
+  quickOutputs: Readonly<Record<string, string>> = {},
+): readonly JobAnswer[] {
+  return [PLAN_JOB, QUICK_JOB, ...allJobs(),]
     .filter(function isNotNamed(job: string,): boolean {
       return !named.some(function isNamed(candidate: JobAnswer,): boolean {
         return candidate.job === job;
       },);
     },)
     .map(function answered(job: string,): JobAnswer {
-      return jobOf2({
+      return {
         job,
-        result: job === QUICK_JOB ? SUCCEEDED : 'skipped',
-      },);
+        result: ((job === PLAN_JOB) || (job === QUICK_JOB)) ? SUCCEEDED : 'skipped',
+        outputs: job === QUICK_JOB ? quickOutputs : {},
+      };
     },);
 }
 
@@ -246,9 +254,44 @@ function inputOf2({
   readonly plan: Readonly<Record<string, string>>;
   readonly named: readonly JobAnswer[];
 },): StatusInput {
+  /**
+   The plan's answers without the outcomes that now belong to the quick job.
+   */
+  const planOnly: Record<string, string> = {};
+  /**
+   The quick job's outputs, as the plan fixture's outcomes name them.
+   */
+  const quickOutputs: Record<string, string> = {};
+  for (const [key, value,] of Object.entries(plan,)) {
+    if (key.endsWith('-outcome',)) quickOutputs[key] = value;
+    else planOnly[key] = value;
+  }
+  /**
+   The named jobs with the quick job's outputs merged into its own answer when it is named.
+   */
+  const namedMerged = named.map(function withQuickOutputs(answer: JobAnswer,): JobAnswer {
+    return answer.job === QUICK_JOB
+      ? {
+        ...answer,
+        outputs: {
+          ...quickOutputs,
+          ...answer.outputs,
+        },
+      }
+      : answer;
+  },);
+  /**
+   Whether the fixture named the quick job itself.
+   */
+  const namesQuick = namedMerged.some(function isQuick(answer: JobAnswer,): boolean {
+    return answer.job === QUICK_JOB;
+  },);
   return {
-    plan,
-    jobs: [...named, ...otherJobsOf(named,),],
+    plan: planOnly,
+    jobs: [
+      ...namedMerged,
+      ...otherJobsOf(namedMerged, namesQuick ? {} : quickOutputs,),
+    ],
   };
 }
 
@@ -405,7 +448,7 @@ await describe({
             expect(verdictOfCheck({ report, id: TOML_FUZZ, },).verdict,).toBe('failed',);
             expect(report.passed,).toBe(false,);
             /**
-             The quick job the same way, whose checks publish through the plan's own answers.
+             The quick job the same way, whose checks publish their outcomes through its own outputs.
              */
             const quick = verdictOf({
               input: inputOf2({
@@ -650,8 +693,8 @@ await describe({
         it({
           name: 'names every job the catalogue\'s checks run in but the quick job, sorted, so the workflow env and this program agree',
           fn: async () => {
-            // The quick job is read outside this list, under `QUICK_RESULT`, because its checks report through `PLAN`
-            // and only its own conclusion tells the comparison that a step of that job failed.
+            // The plan and quick jobs are read outside this list, under `PLAN`, `PLAN_RESULT`, `QUICK_RESULT` and
+            // `QUICK_OUTPUTS`, because the quick job's checks report their outcomes through its own outputs.
             expect(allJobs(),).toStrictEqual([
               'browser-tests',
               'closure-rust',
@@ -717,20 +760,53 @@ await describe({
           name: 'keeps a cancelled quick job red and names both the missing plan and the quick job',
           fn: async () => {
             /**
-             The run's answer for a quick job that never wrote a plan.
+             The run's answer for a plan job that never wrote a plan and a quick job GitHub cancelled.
              */
             const report = verdictOf({
               input: {
                 plan: {},
-                jobs: [jobOf2({
-                  job: 'quick',
-                  result: CANCELLED,
-                },),],
+                jobs: [
+                  jobOf2({
+                    job: PLAN_JOB,
+                    result: CANCELLED,
+                  },),
+                  jobOf2({
+                    job: 'quick',
+                    result: CANCELLED,
+                  },),
+                ],
               },
             },);
             expect(report.passed,).toBe(false,);
             expect(report.problem,).toContain('checks-run',);
-            expect(report.failedJobs,).toStrictEqual([`quick ended "${CANCELLED}"`,],);
+            expect(report.failedJobs,).toStrictEqual([
+              `plan ended "${CANCELLED}"`,
+              `quick ended "${CANCELLED}"`,
+            ],);
+          },
+        },),
+        it({
+          name: 'keeps a failed plan job red even when every planned check passed',
+          fn: async () => {
+            /**
+             The run's answer for a plan job that ended red after writing its answers.
+             */
+            const report = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LINT,],
+                  reported: [],
+                  outcomes: { [LINT]: SUCCEEDED, },
+                },),
+                named: [jobOf2({
+                  job: PLAN_JOB,
+                  result: FAILED,
+                },),],
+              },),
+            },);
+            expect(report.passed,).toBe(false,);
+            expect(report.failedJobs,).toStrictEqual([`plan ended "${FAILED}"`,],);
+            expect(verdictOfCheck({ report, id: LINT, },).verdict,).toBe('passed',);
           },
         },),
       ],

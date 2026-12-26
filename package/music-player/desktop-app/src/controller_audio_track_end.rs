@@ -41,11 +41,11 @@ use crate::decode::AudioSpec;
 /// Imports the decoder trait so the staged return can hand a reopened source back to the controller.
 use crate::decode::Source;
 
-/// Imports the conversion from frames to seconds.
-use crate::playback::frames_to_secs;
+/// Imports the conversion from frames to seconds from the sound engine crate (`package/sound-engine/core-rust`).
+use monochromatic_sound_engine::frames_to_secs;
 
-/// Imports the conversion from samples to frames.
-use crate::playback_clock::frames_of_samples;
+/// Imports the conversion from samples to frames from the sound engine crate (`package/sound-engine/core-rust`).
+use monochromatic_sound_engine::frames_of_samples;
 
 /// What:
 ///      `impl Controller { ... }`.
@@ -125,7 +125,7 @@ impl Controller {
             return;
         }
         // `let ... else` leaves when there is no next track.
-        let Some(index) = self.queue.peek_next_natural() else {
+        let Some(index) = self.queue.peek_worth_reading_ahead() else {
             return;
         };
         // `.get(index)` answers `None` past the end.
@@ -288,7 +288,7 @@ impl Controller {
             return;
         }
         if self.clock.begin_drain() {
-            if let Some(output) = self.output.as_ref() {
+            if let Some(output) = self.keeper.output() {
                 output.set_draining(true);
             }
             tracing::info!(
@@ -322,7 +322,7 @@ impl Controller {
         let Some(previous_spec) = self.spec else {
             return false;
         };
-        let Some(index) = self.queue.peek_next_natural() else {
+        let Some(index) = self.queue.peek_next(true) else {
             return false;
         };
         let Some(path) = self.queue.tracks().get(index).cloned() else {
@@ -582,10 +582,10 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// drainHold(): number { return this.output ? framesToSecs(FILL_FRAMES_FLOOR, rate) : 0; }
+    /// drainHold(): number { return this.keeper.output() ? framesToSecs(FILL_FRAMES_FLOOR, rate) : 0; }
     /// ```
     pub(crate) fn drain_hold(&self) -> Duration {
-        if self.output.is_none() {
+        if self.keeper.output().is_none() {
             return Duration::ZERO;
         }
         let rate = match self.audible_spec() {

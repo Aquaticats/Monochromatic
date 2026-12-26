@@ -895,7 +895,9 @@ pub fn why_there_is_no_center() -> Option<String> {
     let bundle = NSBundle::mainBundle();
     let path = bundle.bundlePath().to_string();
     if bundle.bundleIdentifier().is_none() || !path.ends_with(".app") {
-        return Some(format!("the program does not run from an app bundle: {path}"));
+        return Some(format!(
+            "the program does not run from an app bundle: {path}"
+        ));
     }
     return None;
 }
@@ -964,7 +966,8 @@ fn explain(error: *mut NSError) -> Result<(), NotificationError> {
     };
     let words = failure.localizedDescription().to_string();
     // SAFETY: a constant string the framework defines.
-    let ours = unsafe { UNErrorDomain }.is_some_and(|domain| return failure.domain().to_string() == domain.to_string());
+    let ours = unsafe { UNErrorDomain }
+        .is_some_and(|domain| return failure.domain().to_string() == domain.to_string());
     if ours && failure.code() == UNErrorCode::NotificationsNotAllowed.0 {
         return Err(NotificationError::Refused(words));
     }
@@ -1051,7 +1054,8 @@ impl Center for SystemCenter {
                 tracing::debug!("the permission arrived after the wait was given up");
             }
         });
-        UNUserNotificationCenter::currentNotificationCenter().getNotificationSettingsWithCompletionHandler(&block);
+        UNUserNotificationCenter::currentNotificationCenter()
+            .getNotificationSettingsWithCompletionHandler(&block);
         return answered(&receiver);
     }
 
@@ -1063,11 +1067,12 @@ impl Center for SystemCenter {
                 tracing::debug!("the permission answer arrived after the wait was given up");
             }
         });
-        UNUserNotificationCenter::currentNotificationCenter().requestAuthorizationWithOptions_completionHandler(
-            // `|` joins two flags.
-            UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound,
-            &block,
-        );
+        UNUserNotificationCenter::currentNotificationCenter()
+            .requestAuthorizationWithOptions_completionHandler(
+                // `|` joins two flags.
+                UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound,
+                &block,
+            );
         // The answer is itself a `Result`; `?` takes off the outer one, the wait's.
         return answered(&receiver)?;
     }

@@ -13,9 +13,18 @@ Found while designing meow's HCL front end
 (`doc/planning/monorepo-manager-from-scratch-design.md`,
 "Declarative configuration").
 
-Status 2026-09-17:
-unchanged at upstream `HEAD` `f7b17594f8d738343508f87dc9a24018e7fbeb8d` (2026-09-06),
-reproduced there and in the published crate `hcl-edit` 0.9.7.
+**Fixed on `main`,
+not yet in a release.**
+[martinohmann/hcl-rs#590](https://github.com/martinohmann/hcl-rs/pull/590) was merged on 2026-12-18,
+and the pull request for the release that carries it,
+`hcl-edit` 0.10.2,
+is open ([martinohmann/hcl-rs#600](https://github.com/martinohmann/hcl-rs/pull/600)).
+Checked on 2026-12-25:
+0.10.1,
+the newest release,
+still loses the text of both cases on this page;
+`main` at `36c6e81` prints both unchanged and evaluates the first to the value the reference implementation gives.
+The rest of this page describes 0.9.7.
 
 ## Symptom
 
@@ -485,94 +494,8 @@ The tab difference is left alone on purpose:
 fixing it means storing the stripped prefix instead of a count,
 which is a larger change than the defect this report is about.
 
-### Draft issue
+### Nothing to post
 
-~~~md
-Title: [bug]: `<<-` heredoc with a mid-line interpolation loses characters and changes its value
-
-Labels: bug
-
-### Description of the bug
-
-When an indented heredoc contains an interpolation in the middle of a line, the dedent step picks
-an indent from one literal part and applies it to a literal part that starts at column zero. The
-leading characters of those lines are removed, so both the printed document and the evaluated
-string change.
-
-```rust
-let input = "x = <<-EOT\ntop\n    mid ${\"i\"}\n    deep\nEOT\n";
-let body = hcl_edit::parser::parse_body(input).unwrap();
-println!("{body}");
-// x = <<-EOT
-//
-//     mid ${"i"}
-//     deep
-// EOT
-```
-
-The reference implementation evaluates the input to `"top\n    mid i\n    deep\n"`; hcl-rs 0.19.8
-evaluates the same input to `"\nmid i\ndeep\n"`. A real-world instance is OpenTofu's
-`internal/backend/remote-state/azure/meta-test/ado/main.tf`, where a YAML pipeline inside
-`<<-EOT` loses sixteen characters per line.
-
-A second, milder case: a `<<-` heredoc with no common indent prints as `<<`.
-
-```rust
-let input = "x = <<-EOT\none\n  two\nEOT\n";
-// prints "x = <<EOT\none\n  two\nEOT\n"
-```
-
-### Root cause
-
-`min_leading_whitespace` (crates/hcl-edit/src/util.rs) returns `None` both for "nothing to
-measure" and for "this line starts at column zero". `Template::dedent`
-(crates/hcl-edit/src/template/mod.rs) folds a minimum over the literal parts and skips `None`, so
-a column-zero line in one literal does not pin the minimum to zero when another literal is
-indented. `dedent_by` then removes `n` characters regardless of whether they are whitespace.
-
-For comparison, `hclsyntax`'s `flushHeredocTemplateParts` counts a line that starts with a
-non-space as zero and folds it into the minimum.
-
-### Suggested fix
-
-```diff
---- a/crates/hcl-edit/src/util.rs
-+++ b/crates/hcl-edit/src/util.rs
-@@
-         if line_leading_ws == 0 {
--            return None;
-+            return Some(0);
-         }
---- a/crates/hcl-edit/src/parser/expr.rs
-+++ b/crates/hcl-edit/src/parser/expr.rs
-@@
-         if indented {
-             heredoc.dedent();
-+
-+            // Keep the `<<-` marker on output even when no indent could be stripped.
-+            if heredoc.indent().is_none() {
-+                heredoc.set_indent(0);
-+            }
-         }
-```
-
-Suggested regression cases:
-
-```rust
-// crates/hcl-edit/src/template/tests.rs, dedent_template
-("top\n    mid ${i}\n    deep\n", "top\n    mid ${i}\n    deep\n"),
-// crates/hcl-edit/src/parser/tests.rs, roundtrip_expr
-"<<-EOT\none\n  two\nEOT",
-"<<-EOT\ntop\n    mid ${i}\n    deep\nEOT",
-```
-
-Without the fix those cases fail; with it, `cargo test --workspace` passes, including the
-specsuite runner.
-
-One difference stays after this patch: tab indentation is re-emitted as spaces, because the
-heredoc records a count rather than the stripped prefix. That is value-preserving and looks like a
-separate change.
-
-This report was prepared with AI assistance; the reproduction, the source trace, the patch, and
-the test runs above were executed and checked before filing.
-~~~
+The maintainer has fixed it on `main`,
+so there is no report to file.
+Issue [551](https://github.com/Aquaticats/Monochromatic/issues/551) was closed with that on 2026-12-25.

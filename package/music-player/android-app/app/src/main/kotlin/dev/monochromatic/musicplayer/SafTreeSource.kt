@@ -177,6 +177,28 @@ import kotlinx.coroutines.CancellationException
 // ```
 import kotlinx.coroutines.Dispatchers
 
+// What:     `import kotlinx.coroutines.currentCoroutineContext` pulls in the accessor for the
+//           coroutine context that runs the walk, which holds its job and cancellation state.
+// Why:      Between two folders the walk asks that context whether it was cancelled, so a
+//           superseded walk stops before listing another folder.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { getCurrentContext } from "kotlinx/coroutines";
+// ```
+import kotlinx.coroutines.currentCoroutineContext
+
+// What:     `import kotlinx.coroutines.ensureActive` pulls in the extension that throws a
+//           `CancellationException` when the coroutine's job was cancelled.
+// Why:      A blocking provider query does not check cancellation; checking between folders
+//           stops a cancelled walk at the next folder and keeps it from handing anything over.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // if (signal.aborted) throw new CancellationError();
+// ```
+import kotlinx.coroutines.ensureActive
+
 // What:     `import kotlinx.coroutines.withContext` pulls in `withContext`, the
 //           coroutine function that runs a block on a given dispatcher, suspends the
 //           caller until it finishes, and returns the block's value.
@@ -511,6 +533,16 @@ object SafTreeSource {
         // while (pending.length > 0) { ... }
         // ```
         while (pending.isNotEmpty()) {
+            // What:     `currentCoroutineContext().ensureActive()` throws a `CancellationException` when the
+            //           coroutine that called `query` was cancelled.
+            // Why:      A provider query blocks and never notices cancellation, so without this check a cancelled
+            //           walk reads every remaining folder and then hands its stale result to the folder's library.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (signal.aborted) throw new CancellationError();
+            // ```
+            currentCoroutineContext().ensureActive()
             // What:     `val frame: Frame = pending.removeLast()` declares a read-only `Frame`
             //           local `frame` and POPS it off the stack. `removeLast()` removes and
             //           returns the deque's tail element, making the deque a LIFO stack
@@ -591,6 +623,14 @@ object SafTreeSource {
             }
         }
 
+        // What:     `currentCoroutineContext().ensureActive()` checks cancellation once more after the last folder.
+        // Why:      A walk cancelled while its last folder was being listed must throw and hand nothing over.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (signal.aborted) throw new CancellationError();
+        // ```
+        currentCoroutineContext().ensureActive()
         // What:     `found.handOverRest()` hands over the songs no batch carried yet, and `Log.i(...)` writes an info
         //           log line; `${found.size}` inside the string is interpolation, as in a TS template string.
         // Why:      the batches together carry every song, and on-device verification reads the count back.
