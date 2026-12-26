@@ -109,7 +109,7 @@ fn pauses_for(
 fn a_long_wait_counts_only_the_pause_schedule() {
     let (root, repo, context) = world("held-service-long-wait");
     let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
-    let mut sleeper: Child = start_git_sleeper(root.as_path(), repo.as_path());
+    let sleeper: Child = start_git_sleeper(root.as_path(), repo.as_path());
     let lock: PathBuf = repo.join(".git/index.lock");
     std::fs::write(lock.as_path(), b"").expect("the lock");
     let (sender, _receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
@@ -173,7 +173,7 @@ fn a_long_wait_counts_only_the_pause_schedule() {
 fn the_death_of_a_holder_without_removing_its_lock_is_met_within_the_pause() {
     let (root, repo, context) = world("held-service-holder-death");
     let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
-    let mut sleeper: Child = start_git_sleeper(root.as_path(), repo.as_path());
+    let sleeper: Child = start_git_sleeper(root.as_path(), repo.as_path());
     let lock: PathBuf = repo.join(".git/index.lock");
     std::fs::write(lock.as_path(), b"").expect("the lock");
     let (sender, _work_receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
@@ -220,7 +220,7 @@ fn the_death_of_a_holder_without_removing_its_lock_is_met_within_the_pause() {
 fn look_cost_measurement() {
     let (root, repo, context) = world("held-service-cost");
     let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
-    let mut sleeper: Child = start_git_sleeper(root.as_path(), repo.as_path());
+    let sleeper: Child = start_git_sleeper(root.as_path(), repo.as_path());
     let lock: PathBuf = repo.join(".git/index.lock");
     std::fs::write(lock.as_path(), b"").expect("the lock");
     let mut sleeping: Vec<Child> = Vec::new();

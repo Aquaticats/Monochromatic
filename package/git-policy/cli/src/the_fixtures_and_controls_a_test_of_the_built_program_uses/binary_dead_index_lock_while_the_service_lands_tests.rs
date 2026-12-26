@@ -360,7 +360,7 @@ fn held_records(repo: &Path) -> Vec<PathBuf> {
     };
     let mut found: Vec<PathBuf> = entries
         .flatten()
-        .map(|entry| entry.path())
+        .map(|entry| return entry.path())
         .filter(|path| {
             return path.extension().and_then(OsStr::to_str) == Some(HELD_EXTENSION);
         })
