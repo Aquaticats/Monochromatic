@@ -239,7 +239,7 @@ These things were not good and were changed the same day:
   The owner said:
   "no need.
   Just fix my path order and make it warn on wrong path order".
-  So `secret check` warns,
+  So `secret doctor` warns,
   and `secret` starts `sudo` by its full path.
 - `secret --help` began with notes for programmers.
 
@@ -326,7 +326,7 @@ The part of the program that starts `sudo` cannot be used without that sentence.
   where `sudo` never asks for a password.
   Any program of the person can then read the key as the administrator,
   and stand-ins only help against accidents.
-  The command says so at the installation and in `secret check`.
+  The command says so at the installation and in `secret doctor`.
 - A program misusing a key while it runs on the computer.
 - A declared program that can be made to print its key.
 - Whoever is administrator on the computer.
@@ -362,6 +362,9 @@ not seen by the owner in detail:
 - The file name of a secret says which master key it is locked with,
   such as `GH_TOKEN.with-a-copy.age`.
 - A secret stays with its master key until it is removed.
+
+The owner also renamed `secret check` to `secret doctor` on 2026-12-26.
+Records of trials before that keep the old name.
 
 ### BIOS updates and Secure Boot
 

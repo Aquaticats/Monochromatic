@@ -21,7 +21,9 @@ gh pr list               # works as usual in a new terminal
 ```
 
 - `secret list` shows the names of your secrets and where each may go.
-- `secret check` looks for mistakes in the rules and for secrets that are of no use.
+- `secret doctor` says what is not in order,
+  such as a mistake in the rules or a master key that does not open,
+  and what to do about it.
 - `secret status` says how the service is doing.
 - `secret show NAME`,
   `secret set NAME`,
@@ -90,7 +92,7 @@ Everything works then,
 but whoever gets a copy of the whole disk can open the secrets of `this-computer`.
 With Secure Boot turned off,
 it is locked to the chip alone.
-The installation and `secret check` tell you when it is so.
+The installation and `secret doctor` tell you when it is so.
 If you turn Secure Boot on later,
 type `secret install` afterwards,
 and it asks how tightly.
@@ -125,7 +127,7 @@ type it again.
 Some updates change nothing that matters,
 and then everything works as before.
 Otherwise the secrets of `this-computer` do not open any more.
-`secret check` says so.
+`secret doctor` says so.
 
 - If you changed a setting,
   change it back and start the computer again.
@@ -326,16 +328,16 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
   It is 0 on Ubuntu 24.04.
   A thief got a key that way in a trial,
   and did not with the setting at 1.
-  `secret check` tells you when your rules depend on it.
+  `secret doctor` tells you when your rules depend on it.
 - With SELinux the whole label is compared,
   such as `unconfined_u:unconfined_r:nightly_backup_t:s0(-s0:c0[.]c1023)?`.
 
-## When `secret check` says something about PATH
+## When `secret doctor` says something about PATH
 
 A shell starts the first `secret` that it finds along the folders in `PATH`.
 If a folder comes first in which your programs can write,
 one of them could put a false `secret` there and get what you type.
-`secret check` names the folder,
+`secret doctor` names the folder,
 and the line that puts `/usr/local/bin` in front.
 In a terminal that `secret init` prepared this cannot happen,
 so nothing is said there.
@@ -368,7 +370,7 @@ That line has to stay below every other line that changes `PATH`.
 - Your own programs,
   if `sudo` never asks for your password.
   Any of them can then become the administrator and read the master keys.
-  `secret check` tells you when that is so.
+  `secret doctor` tells you when that is so.
 - The minutes after you confirmed something else with `sudo`.
   In most setups it does not ask again in that terminal for a while,
   and any program running there can then read the master keys.

@@ -597,7 +597,7 @@ pub fn show(typed: &str) -> Result<i32, String> {
 /// Removes one secret.
 /// Why:
 /// Its rule stays,
-/// and `secret check` says so.
+/// and `secret doctor` says so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
