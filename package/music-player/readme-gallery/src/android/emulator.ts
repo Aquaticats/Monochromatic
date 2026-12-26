@@ -10,7 +10,7 @@
  ```ts
  
 
- await using emulator = await startEmulator({ device: 'phone', request },);
+ await using emulator = await startEmulator({ avd: 'phone-360', request },);
  ```
 
  @packageDocumentation
@@ -50,7 +50,7 @@ import type {
   EmulatorRequest,
 } from './emulator-types.ts';
 import { stopUnit, } from './emulator-stop.ts';
-import type { AndroidDevice, } from './setups.ts';
+import type { AndroidAvd, AndroidDevice, } from './setups.ts';
 
 /**
  Starts one emulator as its own systemd user unit, from the private AVD copy, and waits until the guest has booted.
@@ -58,7 +58,7 @@ import type { AndroidDevice, } from './setups.ts';
  The unit's name carries this process's number, so two captures on this machine never collide; its memory is capped at
  the bound the emulator skill records, and its ports are the pair the operating system said was free.
 
- @param device - which device to start
+ @param avd - which private AVD to start
 
  @param request - where its scratch and its log live
 
@@ -69,15 +69,15 @@ import type { AndroidDevice, } from './setups.ts';
 
  @example
  ```ts
- await using emulator = await startEmulator({ device: 'fold', request, },);
+ await using emulator = await startEmulator({ avd: 'fold', request, },);
  ```
  */
 export async function startEmulator(
   {
-    device,
+    avd,
     request,
   }: {
-    readonly device: AndroidDevice;
+    readonly avd: AndroidAvd;
     readonly request: EmulatorRequest;
   },
 ): Promise<Emulator> {
@@ -88,6 +88,10 @@ export async function startEmulator(
     tag: startEmulator.name,
     l: logger,
   },);
+  /**
+   The device the AVD emulates: the Fold's copy is the Fold, and both phone AVDs are the phone.
+   */
+  const device: AndroidDevice = avd === 'fold' ? 'fold' : 'phone';
   /**
    The SDK that holds the emulator and the system images.
    */
@@ -104,7 +108,7 @@ export async function startEmulator(
    */
   const home = join(
     request.androidRoot,
-    `home-${device}`,
+    `home-${avd}`,
   );
   await mkdir(
     home,
@@ -114,8 +118,8 @@ export async function startEmulator(
    The AVD to start.
    */
   const avdName = await prepareAvd({
+    avd,
     avdHome,
-    device,
   },);
   /**
    The free console port, with the adb port beside it.

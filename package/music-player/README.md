@@ -336,7 +336,7 @@ The main Android device is the Fold,
 whose cover display shows every view.
 Its inner display,
 a 360 dp phone,
-that phone in landscape and the Fold half open in tabletop posture each add the player and Search.
+a Pixel 8 phone in landscape and the Fold half open in tabletop posture each add the player and Search.
 
 #### The cover display
 
@@ -492,7 +492,7 @@ with the deck under the track list.
 #### A phone in landscape
 
 Turned on its side,
-the phone is 640 dp wide,
+a Pixel 8 is 914 dp wide and 411 dp high,
 so the app draws its two panes.
 Its height leaves less room than two track rows beside the full deck,
 so the deck becomes a round button over the list.

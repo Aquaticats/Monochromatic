@@ -9,7 +9,7 @@
  ```ts
  import { prepareAvd, } from './avd.ts';
 
- await prepareAvd({ device: 'fold', avdHome },);
+ await prepareAvd({ avd: 'fold', avdHome },);
  ```
 
  @packageDocumentation
@@ -40,7 +40,7 @@ import {
 } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 import { pathExists, } from '@monochromatic-dev/music-player-desktop-e2e/ts/files.ts';
 
-import type { AndroidDevice, } from './setups.ts';
+import type { AndroidAvd, } from './setups.ts';
 
 /**
  The AVD every copy is made from: the one AVD this machine's SDK lists, named in `../README.md`
@@ -67,6 +67,16 @@ export const FOLD_COPY_NAME = 'Pixel9ProFold_GalleryCaptures';
  The name of the 360 dp phone AVD the captures drive.
  */
 export const PHONE_AVD_NAME = 'Nexus5_GalleryCaptures';
+
+/**
+ The device definition the landscape phone is made from, which is 1080 by 2400 at 420 dpi.
+ */
+export const LANDSCAPE_PHONE_DEVICE_DEFINITION = 'Pixel 8';
+
+/**
+ The name of the usual-height phone AVD the landscape captures drive.
+ */
+export const LANDSCAPE_PHONE_AVD_NAME = 'Pixel8_GalleryCaptures';
 
 /**
  Milliseconds one emulator's boot is given. The recorded boot of the Fold AVD took 98 seconds on this machine under
@@ -351,10 +361,10 @@ export async function systemImagePackage(): Promise<string> {
 }
 
 /**
- Makes the private AVD home and the AVD a device runs, copying the owned AVD's two files when the device is the Fold and
- creating the 360 dp phone when it is not.
+ Makes the private AVD home and the AVD a profile runs, copying the owned AVD's two files when the profile is the Fold
+ and creating the Nexus 5 or Pixel 8 phone AVD when it is not.
 
- @param device - which device
+ @param avd - which private AVD profile
 
  @param avdHome - the private AVD home this run owns
 
@@ -364,36 +374,52 @@ export async function systemImagePackage(): Promise<string> {
 
  @example
  ```ts
- await prepareAvd({ device: 'fold', avdHome: '/work/android/avd', },);
+ await prepareAvd({ avd: 'fold', avdHome: '/work/android/avd', },);
  ```
  */
 export async function prepareAvd(
   {
-    device,
+    avd,
     avdHome,
   }: {
+    readonly avd: AndroidAvd;
     readonly avdHome: string;
-    readonly device: AndroidDevice;
   },
 ): Promise<string> {
   await mkdir(
     avdHome,
     { recursive: true, },
   );
-  if (device === 'phone') {
+  if (avd !== 'fold') {
+    /**
+     The phone AVD's own name and device definition.
+     */
+    const own = avd === 'phone-360'
+      ? {
+        definition: PHONE_DEVICE_DEFINITION,
+        name: PHONE_AVD_NAME,
+      }
+      : {
+        definition: LANDSCAPE_PHONE_DEVICE_DEFINITION,
+        name: LANDSCAPE_PHONE_AVD_NAME,
+      };
     /**
      The phone AVD's own directory, which `avdmanager` writes.
      */
     const phoneDirectory = join(
       avdHome,
-      `${PHONE_AVD_NAME}.avd`,
+      `${own.name}.avd`,
     );
     if (!await pathExists(join(
       phoneDirectory,
       'config.ini',
     ),))
-      await createPhoneAvd({ avdHome, },);
-    return PHONE_AVD_NAME;
+      await createPhoneAvd({
+        avdHome,
+        definition: own.definition,
+        name: own.name,
+      },);
+    return own.name;
   }
 
   /**
@@ -458,18 +484,32 @@ export async function prepareAvd(
 }
 
 /**
- Creates the 360 dp phone AVD from the installed system image and the `Nexus 5` device definition.
+ Creates one phone AVD from the installed system image and its device definition.
 
  @param avdHome - the private AVD home
+
+ @param definition - the `avdmanager` device definition id
+
+ @param name - the AVD's own name
 
  @throws CheckFailureError when `avdmanager` fails
 
  @example
  ```ts
- await createPhoneAvd({ avdHome: '/work/android/avd', },);
+ await createPhoneAvd({ avdHome: '/work/android/avd', definition: PHONE_DEVICE_DEFINITION, name: PHONE_AVD_NAME, },);
  ```
  */
-async function createPhoneAvd({ avdHome, }: { readonly avdHome: string },): Promise<void> {
+async function createPhoneAvd(
+  {
+    avdHome,
+    definition,
+    name,
+  }: {
+    readonly avdHome: string;
+    readonly definition: string;
+    readonly name: string;
+  },
+): Promise<void> {
   /**
    The SDK that holds the system images and `avdmanager`.
    */
@@ -493,11 +533,11 @@ async function createPhoneAvd({ avdHome, }: { readonly avdHome: string },): Prom
       'create',
       'avd',
       '--name',
-      PHONE_AVD_NAME,
+      name,
       '--package',
       imagePackage,
       '--device',
-      PHONE_DEVICE_DEFINITION,
+      definition,
       '--force',
     ],
     env: {
@@ -509,7 +549,7 @@ async function createPhoneAvd({ avdHome, }: { readonly avdHome: string },): Prom
   },);
   if (created.status !== 0)
     throw new CheckFailureError(
-      `avdmanager could not create ${PHONE_AVD_NAME}: ${created.stderr}${created.stdout}`,
+      `avdmanager could not create ${name}: ${created.stderr}${created.stdout}`,
     );
 }
 
@@ -521,7 +561,7 @@ async function createPhoneAvd({ avdHome, }: { readonly avdHome: string },): Prom
 
  @param request - where its scratch and its log live
 
- @param device - which device to start
+ @param avd - which private AVD to start
 
  @returns the running emulator, with the adb target that reaches it
 
@@ -530,6 +570,6 @@ async function createPhoneAvd({ avdHome, }: { readonly avdHome: string },): Prom
 
  @example
  ```ts
- const emulator = await startEmulator({ device: 'fold', request, },);
+ const emulator = await startEmulator({ avd: 'fold', request, },);
  ```
  */

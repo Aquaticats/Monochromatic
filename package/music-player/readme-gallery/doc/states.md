@@ -264,7 +264,7 @@ and `library` is the same screen on the main device.
 
 - The cover layout's library with a track playing:
   views `library` (main device) and `player` (the 360 dp phone,
-  the phone in landscape,
+  the Pixel 8 phone in landscape,
   the Fold's inner display and the Fold in tabletop posture).
   On the phone in landscape,
   the gallery's short window,
