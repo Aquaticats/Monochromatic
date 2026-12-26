@@ -98,7 +98,7 @@ pub fn worktree_is_gone(git_dir: &Path) -> bool {
 ///  with the mounted filesystem the Git directory stood on when that was recorded.
 /// Why:
 ///   An empty directory above a missing Git directory may be the mount point of a drive that is not mounted;
-///  when it is on the same mounted filesystem instance the Git directory stood on,
+///  when it is on the same local mounted filesystem instance the Git directory stood on,
 ///  the drive is still there and the repository is gone.
 ///
 /// In TS you'd write (pseudocode):
@@ -173,24 +173,6 @@ pub(crate) fn worktree_is_gone_for(
     let place: Option<FilesystemInstance> =
         place_recorded_beside_socket(folders.runtime_dir, instance);
     return worktree_is_gone_with_place(git_dir, place.as_ref());
-}
-
-/// What:
-///  The mounted filesystem recorded in the note of the instance named by `git_dir`'s hash.
-/// Why:
-///   A retry plan knows only its Git directory;
-///  the note under the session's runtime directory names the same filesystem the service and the sweep ask,
-///  so the plans and the service never disagree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// recordedPlaceOfGitDir(gitDir)
-/// ```
-pub(crate) fn recorded_place_of_git_dir(git_dir: &Path) -> Option<FilesystemInstance> {
-    let runtime_dir: PathBuf =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_this_session()?;
-    let instance: String = instance_of(git_dir);
-    return place_recorded_beside_socket(runtime_dir.as_path(), instance.as_str());
 }
 
 /// What:

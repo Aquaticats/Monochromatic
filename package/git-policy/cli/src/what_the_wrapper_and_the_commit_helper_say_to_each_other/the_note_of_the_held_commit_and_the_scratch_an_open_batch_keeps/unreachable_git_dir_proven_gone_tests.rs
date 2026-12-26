@@ -120,6 +120,35 @@ impl Mounts for EverythingIsMounted {
     ) -> bool {
         return true;
     }
+
+    fn is_local_filesystem(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return true;
+    }
+}
+
+/// What:
+///  A mount table where nothing is a mount point and every filesystem is on a local disk.
+/// Why:
+///  A control of an empty folder on the same filesystem needs the local-disk answer without a mount of its own.
+struct LocalDisksAreMounted;
+
+impl Mounts for LocalDisksAreMounted {
+    fn is_mount_point(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return false;
+    }
+
+    fn is_local_filesystem(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return true;
+    }
 }
 
 /// What:
@@ -173,7 +202,12 @@ fn a_repository_deleted_from_an_empty_folder_is_proven_gone_by_its_remembered_fi
         "without the remembered filesystem an empty folder proves nothing"
     );
     assert_eq!(
-        super::prove_with_place(git_dir.as_path(), None, &NothingIsMounted, Some(&place)),
+        super::prove_with_place(
+            git_dir.as_path(),
+            None,
+            &LocalDisksAreMounted,
+            Some(&place)
+        ),
         Proof::Gone(Gone {
             nearest: holder.clone(),
             because: GoneBecause::SameMountedFilesystem
@@ -189,7 +223,7 @@ fn a_repository_deleted_from_an_empty_folder_is_proven_gone_by_its_remembered_fi
             super::prove_with_place(
                 git_dir.as_path(),
                 None,
-                &NothingIsMounted,
+                &LocalDisksAreMounted,
                 Some(&other_mount)
             ),
             Proof::MayReturn(_)
@@ -205,12 +239,48 @@ fn a_repository_deleted_from_an_empty_folder_is_proven_gone_by_its_remembered_fi
             super::prove_with_place(
                 git_dir.as_path(),
                 None,
-                &NothingIsMounted,
+                &LocalDisksAreMounted,
                 Some(&other_device)
             ),
             Proof::MayReturn(_)
         ),
         "another device with the same mount number does not prove the repository gone"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The same mounted filesystem proves a deleted repository gone only when its mount table type is local disk;
+///  mergerfs,
+///  sshfs and virtiofs keep waiting when their storage goes.
+/// Why:
+///  Those mounts stay mounted while their storage is unreachable,
+///  so the same device and mount number does not mean the
+///  repository was deleted,
+///  and the plan must stay for the storage to come back.
+#[test]
+fn a_same_mount_on_a_remote_filesystem_may_return() {
+    let root: PathBuf = fixture("unreachable-remote-same-mount");
+    let holder: PathBuf = root.join("tmp");
+    let git_dir: PathBuf = holder.join("repository/.git");
+    std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a repository");
+    let place: super::FilesystemInstance = super::FilesystemInstance::of(holder.as_path())
+        .expect("the host reports a filesystem instance");
+    std::fs::remove_dir_all(holder.join("repository").as_path())
+        .expect("the repository folder is gone");
+    for remote in ["mergerfs", "sshfs", "virtiofs"] {
+        assert!(
+            !super::local_file_system_type(remote),
+            "{remote} is a remote or user-space mount type, not a local disk"
+        );
+    }
+    assert!(super::local_file_system_type("ext4"));
+    assert_eq!(
+        super::prove_with_place(git_dir.as_path(), None, &NothingIsMounted, Some(&place)),
+        Proof::MayReturn(super::MayReturn {
+            nearest: holder.clone()
+        }),
+        "the same mount on a remote filesystem keeps waiting"
     );
     remove(root.as_path());
 }

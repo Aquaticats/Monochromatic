@@ -33,8 +33,7 @@ use crate::the_background_commit_helper::landing_commits::service_journal_file_n
 /// ```ts
 /// import { worktreeIsGone } from '../finding/service_unit_folders';
 /// ```
-use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_with_place;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::place_recorded_beside_socket;
+use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone;
 /// What:
 ///  Import the question whether a service of an instance runs or is arriving.
 /// Why:
@@ -144,10 +143,7 @@ pub(crate) fn is_still_unused(owner: &Owner<'_>) -> bool {
     }
     // `match` takes the case apart and names the path it carries.
     return match owner.expected {
-        Expected::ProvenGone(git_dir) => {
-            let place = place_recorded_beside_socket(owner.runtime_dir, owner.instance);
-            worktree_is_gone_with_place(git_dir, place.as_ref())
-        }
+        Expected::ProvenGone(git_dir) => worktree_is_gone(git_dir),
         Expected::Missing(git_dir) => is_missing(git_dir),
         Expected::Unmapped => true,
     };

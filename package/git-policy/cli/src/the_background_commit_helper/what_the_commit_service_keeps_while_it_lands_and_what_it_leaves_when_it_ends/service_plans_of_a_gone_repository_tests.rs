@@ -139,6 +139,85 @@ fn a_plan_of_a_deleted_repository_ends_and_the_plans_of_repositories_that_are_th
 }
 
 /// What:
+///  A repository its owner moved out of a folder it stood alone in keeps its retry plan.
+/// Why:
+///  The new proof ends a service and stops units for a repository deleted from an empty folder on the same local filesystem,
+///  but a plan is work a person may still want:
+///  moving the repository back must bring its push retry back,
+///  so the retry plans keep the old proof and do not end the plan for a folder left empty by a move.
+#[test]
+fn a_plan_of_a_repository_moved_from_a_folder_left_empty_stays() {
+    let runtime: PathBuf = fixture("plans-moved-runtime");
+    let root: PathBuf = fixture("plans-moved-repository");
+    let holder: PathBuf = root.join("tmp");
+    let repository: PathBuf = holder.join("throwaway/repository");
+    let git_dir: PathBuf = repository.join(".git");
+    std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory of a repository");
+    let instance: String =
+        crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::instance_of(
+            git_dir.as_path(),
+        );
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
+        runtime.as_path(),
+        instance.as_str(),
+        git_dir.as_path(),
+    )
+    .expect("the note records the filesystem");
+    let journal: PathBuf = root.join("journal");
+    let plans: PathBuf = journal.join(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY,
+    );
+    save(
+        plans.as_path(),
+        &plan(git_dir.as_path(), repository.as_path(), &commit("aaaa")),
+    )
+    .expect("the plan is kept");
+    let moved: PathBuf = root.join("moved/repository");
+    std::fs::create_dir_all(moved.parent().expect("the moved repository's parent"))
+        .expect("the moved folder");
+    std::fs::rename(repository.as_path(), moved.as_path()).expect("the owner moves the repository");
+    assert!(
+        holder.is_dir() && std::fs::read_dir(holder.as_path()).expect("the holder").next().is_none(),
+        "the folder the repository stood in is empty"
+    );
+    const THE_ROOT_HANDED_IN: &str = "CLI_GIT_TEST_THE_MOVED_REPOSITORY_ROOT";
+    let named: [(&str, &std::ffi::OsStr); 2] = [
+        (
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH,
+            runtime.as_os_str(),
+        ),
+        (THE_ROOT_HANDED_IN, root.as_os_str()),
+    ];
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_plan_of_a_repository_moved_from_a_folder_left_empty_stays",
+        named.as_slice(),
+        &[],
+        || {
+            let root: PathBuf = PathBuf::from(
+                std::env::var_os(THE_ROOT_HANDED_IN).expect("the moved repository root"),
+            );
+            let journal: PathBuf = root.join("journal");
+            let ended: Vec<String> = end_plans_of_gone_repositories(journal.as_path());
+            assert!(
+                ended.is_empty(),
+                "a moved repository's retry plan ended: {ended:?}"
+            );
+            let plans: PathBuf = journal.join(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY,
+            );
+            assert_eq!(
+                load(plans.as_path()).len(),
+                1,
+                "the moved repository's retry plan stays for a move back"
+            );
+        },
+    );
+    remove(root.as_path());
+    remove(runtime.as_path());
+}
+
+/// What:
 ///  A plan of a live repository behind a directory this process may not search stays when the gone plans of the journal end.
 /// Why:
 ///  "never discard user data":

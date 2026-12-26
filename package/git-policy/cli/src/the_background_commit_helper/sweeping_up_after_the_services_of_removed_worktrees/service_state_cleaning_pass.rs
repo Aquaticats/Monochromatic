@@ -27,7 +27,7 @@
 use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     UnitWorktree,
-    worktree_is_gone_for,
+    worktree_is_gone,
     worktree_of,
 };
 /// What:
@@ -406,9 +406,7 @@ fn clean_one(
     let mapped: UnitWorktree = worktree_of(folders, instance);
     // `match` with `if` conditions: the first case that fits gives the value, and `&mapped` only lends the path out.
     let expected: Expected<'_> = match &mapped {
-        UnitWorktree::Known(git_dir)
-            if worktree_is_gone_for(folders, instance, git_dir.as_path()) =>
-        {
+        UnitWorktree::Known(git_dir) if worktree_is_gone(git_dir.as_path()) => {
             Expected::ProvenGone(git_dir.as_path())
         }
         UnitWorktree::Known(git_dir) if is_missing(git_dir.as_path()) => {

@@ -37,9 +37,16 @@
 //! are the two states this reading alone can still confuse,
 //! so the service and the note record the device number and unique mount number of the filesystem the Git directory
 //! stood on:
-//!  an empty directory on that same filesystem instance proves the drive is still there and the repository gone,
+//!  an empty directory on that same local filesystem instance proves the drive is still there and the repository gone,
 //! while a remounted filesystem with another number,
-//!  a reused device number and a bind mount all prove nothing.
+//!  a reused device number,
+//!  a bind mount and a remote or user-space filesystem type (mergerfs,
+//!  sshfs,
+//!  virtiofs) all prove nothing.
+//! The retry plans keep the old proof,
+//!  so a repository its owner moved away from a folder it stood alone in keeps its
+//!  pushes waiting for a try;
+//!  the service and the stop of its units use this new proof.
 //! A question the filesystem does not answer proves nothing,
 //! so the plans it is asked about stay.
 //!  Only a name that is not there is absence:
@@ -59,6 +66,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
     mount_holding,
     parse_mount_table,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
 use std::path::{
     Path,
     PathBuf,
@@ -185,7 +193,7 @@ pub enum GoneBecause {
     /// The nearest existing directory is an ordinary directory that holds other entries,
     /// so the repository was one entry among them and was deleted.
     OrdinaryDirectory,
-    /// The repository stood on this same mounted filesystem instance,
+    /// The repository stood on this same local mounted filesystem instance,
     /// so the empty directory above it is on a drive that is there and the repository was deleted.
     SameMountedFilesystem,
 }
@@ -204,7 +212,7 @@ impl GoneBecause {
             }
             GoneBecause::OrdinaryDirectory => "is a directory that holds other entries",
             GoneBecause::SameMountedFilesystem => {
-                "is on the same mounted filesystem where the repository stood"
+                "is on the same local mounted filesystem where the repository stood"
             }
         };
     }
@@ -255,14 +263,15 @@ pub struct MayReturn {
 }
 
 /// What:
-///  Whether a directory is the root of a mounted filesystem.
+///  Whether a directory is the root of a mounted filesystem,
+///  and whether the filesystem holding it is on a local disk.
 /// Why:
 ///   The proof is a question about the running system,
 /// and a control of the proof must be able to answer it without a mount of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface Mounts { isMountPoint(path: string): boolean }
+/// interface Mounts { isMountPoint(path: string): boolean; isLocalFilesystem(path: string): boolean }
 /// ```
 pub trait Mounts {
     /// Whether `path` is the root of a mounted filesystem.
@@ -270,6 +279,27 @@ pub trait Mounts {
         &self,
         path: &Path,
     ) -> bool;
+    /// Whether the mount holding `path` has a local disk filesystem type.
+    fn is_local_filesystem(
+        &self,
+        path: &Path,
+    ) -> bool;
+}
+
+/// What:
+///  Whether a mount table's filesystem type is one of this machine's local disks and memory.
+/// Why:
+///  One named list says which types count as local;
+///  a mergerfs,
+///  sshfs or virtiofs mount can stay while its storage is gone,
+///  so the same mount number proves nothing for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const localFileSystemType = (type: string) => LOCAL_FILE_SYSTEMS.includes(type);
+/// ```
+pub(crate) fn local_file_system_type(filesystem_type: &str) -> bool {
+    return LOCAL_FILE_SYSTEMS.contains(&filesystem_type);
 }
 
 /// What:
@@ -345,6 +375,24 @@ impl Mounts for TheMountTable {
             return false;
         }
     }
+
+    fn is_local_filesystem(
+        &self,
+        path: &Path,
+    ) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            return match mount_holding(self.table.as_slice(), path) {
+                Some(mount) => local_file_system_type(mount.filesystem_type.as_str()),
+                None => false,
+            };
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _unused: &Path = path;
+            return false;
+        }
+    }
 }
 
 /// What:
@@ -401,6 +449,13 @@ pub struct NothingIsMounted;
 
 impl Mounts for NothingIsMounted {
     fn is_mount_point(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return false;
+    }
+
+    fn is_local_filesystem(
         &self,
         _path: &Path,
     ) -> bool {
@@ -615,10 +670,15 @@ pub(crate) fn prove_with_place(
         // The directory holds nothing. It is proven gone only when it is on the very mounted filesystem the Git directory
         //  stood on; otherwise it may be a mount point waiting for its drive.
         Ok(true) => match place {
-            Some(known) if known.still_holds(nearest.as_path()) => Proof::Gone(Gone {
-                nearest,
-                because: GoneBecause::SameMountedFilesystem,
-            }),
+            Some(known)
+                if known.still_holds(nearest.as_path())
+                    && mounts.is_local_filesystem(nearest.as_path()) =>
+            {
+                Proof::Gone(Gone {
+                    nearest,
+                    because: GoneBecause::SameMountedFilesystem,
+                })
+            }
             _ => Proof::MayReturn(MayReturn {
                 nearest,
             }),
