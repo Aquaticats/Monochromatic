@@ -125,7 +125,8 @@ async function refuseOpenSandbox({
   const foreign = open.filter(function foreignId(id,) {
     return id !== ownId;
   },);
-  if ((ownMaking === undefined) || (foreign.length > 0) || (ownId === '')) {
+  if ((ownMaking === undefined) || (foreign.length > 0)
+    || (ownId === '')) {
     throw new Error(`a Windows Sandbox is already open on host ${alias} (${open.join(', ',)}): it is somebody's, so create of ${name} refuses and touches nothing`,);
   }
 }
@@ -180,7 +181,10 @@ async function makeSandbox({
     throw new Error(`starting Windows Sandbox ${sandboxId} for ${note.name} on host ${context.alias} timed out`,);
   }
   if (started.status !== 0) {
-    throw new Error(`starting Windows Sandbox ${sandboxId} for ${note.name} on host ${context.alias} failed with status ${String(started.status,)}: ${started.stderr.trim() || started.stdout.trim()}`,);
+    throw new Error(`starting Windows Sandbox ${sandboxId} for ${note.name} on host ${context.alias} failed with status ${String(started.status,)}: ${started.stderr
+      .trim()
+      || started.stdout
+        .trim()}`,);
   }
   /**
    Sandboxes the host lists after the start.

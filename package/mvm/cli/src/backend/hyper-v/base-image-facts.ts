@@ -183,7 +183,10 @@ export function hostPath({
     0,
     trimmedLength,
   );
-  return [trimmed, ...parts,].join(separator,);
+  return [
+    trimmed,
+    ...parts,
+  ].join(separator,);
 }
 
 /**
@@ -265,8 +268,8 @@ export function baseFileNameAt(madeAt: Date,): string {
     ISO_DATE_CHARACTERS,
   )
     .replaceAll(
-      '-',
-      '',
+    '-',
+    '',
     );
   /**
    Time part without colons.
@@ -276,8 +279,8 @@ export function baseFileNameAt(madeAt: Date,): string {
     ISO_TIME_END,
   )
     .replaceAll(
-      ':',
-      '',
+    ':',
+    '',
     );
   return `${HYPERV_BASE_FILE_PREFIX}-${day}T${clock}Z${HYPERV_BASE_FILE_SUFFIX}`;
 }

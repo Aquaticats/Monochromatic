@@ -157,7 +157,7 @@ await new Promise<void>(function listen(resolve,) {
  Port the local server listens on.
  */
 const address = server.address();
-const PORT = (typeof address === 'object') && (address !== null) ? address.port : 0;
+const PORT = ((typeof address) === 'object') && (address !== null) ? address.port : 0;
 /**
  Address of the stand-in cloud image.
  */
@@ -446,10 +446,12 @@ await describe({
             'utf8',
           ),);
           expect(typeof record,).toBe('object',);
-          if (typeof record === 'object')
+          if ((typeof record) === 'object')
             expect(record.sha256,).toBe(sha256Of(VHDX_BYTES,),);
           expect((await stat(first,)).mode & 0o222,).toBe(0,);
-          expect(await readdir(baseFolderOf(root,),),).not.toContain(HYPERV_BASE_MAKING_FILE,);
+          expect(
+            await readdir(baseFolderOf(root,),),
+          ).not.toContain(HYPERV_BASE_MAKING_FILE,);
           /**
            Second call's lines.
            */
@@ -778,12 +780,14 @@ await describe({
       fn: async () => {
         expect(parseHyperVBaseRecord('not json',),).toBe(NOT_HYPERV_BASE_RECORD,);
         expect(parseHyperVBaseRecord('{"fileName":"a"}',),).toBe(NOT_HYPERV_BASE_RECORD,);
-        expect(parseHyperVBaseRecord(JSON.stringify({
-          fileName: 'a.vhdx',
-          madeAt: '2026-12-25T22:00:00.000Z',
-          sha256: 'abc',
-          size: 12,
-        },),),).toEqual({
+        expect(
+          parseHyperVBaseRecord(JSON.stringify({
+            fileName: 'a.vhdx',
+            madeAt: '2026-12-25T22:00:00.000Z',
+            sha256: 'abc',
+            size: 12,
+          },),),
+        ).toEqual({
           fileName: 'a.vhdx',
           madeAt: '2026-12-25T22:00:00.000Z',
           sha256: 'abc',

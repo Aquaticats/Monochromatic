@@ -16,27 +16,23 @@ import type {
   HostEndOutcome,
   HostMachineStateAnswer,
 } from '../hosts/host-machine.ts';
-import type { HostNote, } from '../hosts/host-note.ts';
-import type { HostNoteReady, } from '../hosts/host-note.ts';
+import type {
+  HostNote,
+  HostNoteReady
+} from '../hosts/host-note.ts';
 import { runHostPowerShell, } from './host-binary.ts';
 import {
-  hostPathJoin,
-  MAKER_FILE,
-  powerShellSingleQuoted,
-  SANDBOX_END_MAKER_MARKER,
-  SANDBOX_REMOVE_FOLDER_MARKER,
   sandboxIdPath,
   sandboxTaskName,
 } from './power-shell.ts';
+import {
+  endMakerScript,
+  removeFolderScript,
+} from './sandbox-maker-scripts.ts';
 import { runSandboxTask, } from './sandbox-task.ts';
 import { shortRandomId, } from './short-random-id.ts';
 
 //region Constants
-
-/**
- Longest clean-up waits for the maker task's process to end, in milliseconds.
- */
-const MAKER_WAIT_MS = 10_000;
 
 //endregion Constants
 
@@ -50,7 +46,8 @@ const MAKER_WAIT_MS = 10_000;
  @returns whether it is a non-array object
  */
 function isRecordValue(value: unknown,): value is Record<string, unknown> {
-  return (typeof value === 'object') && (value !== null) && (!Array.isArray(value,));
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value,));
 }
 
 /**
@@ -76,7 +73,10 @@ export function parseWindowsSandboxIds(stdout: string,): readonly string[] {
       return JSON.parse(stdout,);
     }
     catch (error: unknown) {
-      throw new Error(`wsb list answered something else than JSON: ${String(error)}`, { cause: error, },);
+      throw new Error(
+        `wsb list answered something else than JSON: ${String(error)}`,
+        { cause: error, },
+      );
     }
   })();
   if (((typeof parsed) !== 'object') || (parsed === null)
@@ -89,18 +89,25 @@ export function parseWindowsSandboxIds(stdout: string,): readonly string[] {
    */
   const ids: string[] = [];
   for (const entry of parsed.WindowsSandboxEnvironments) {
-    if ((typeof entry === 'string') && (entry !== '')) {
+    if (((typeof entry) === 'string') && (entry !== '')) {
       ids.push(entry,);
       continue;
     }
     if (isRecordValue(entry,)) {
-      for (const key of ['Id', 'id', 'Guid', 'guid', 'SandboxId', 'sandboxId',]) {
+      for (const key of [
+        'Id',
+        'id',
+        'Guid',
+        'guid',
+        'SandboxId',
+        'sandboxId',
+      ]) {
         if (key in entry) {
           /**
            Candidate identifier value.
            */
           const value = entry[key];
-          if ((typeof value === 'string') && (value !== '')) {
+          if (((typeof value) === 'string') && (value !== '')) {
             ids.push(value,);
             break;
           }
@@ -160,116 +167,15 @@ export async function listOpenSandboxes({
     winapp,
   },);
   if (result.timedOut || (result.status !== 0)) {
-    throw new Error(`listing the Windows Sandbox sandboxes on host ${alias} failed with status ${String(result.status,)}: ${result.stderr.trim() || result.stdout.trim()}`,);
+    throw new Error(`listing the Windows Sandbox sandboxes on host ${alias} failed with status ${String(result.status,)}: ${result.stderr
+      .trim()
+      || result.stdout
+        .trim()}`,);
   }
   return parseWindowsSandboxIds(result.stdout,);
 }
 
 //endregion Listing sandboxes
-
-//region Ending the maker task
-
-/**
- PowerShell that stops and unregisters the attempt's task, then ends the maker
- process named by `maker.json` or waits until it is gone, matching its start
- time so a reused process number is left alone.
-
- @param folder - attempt folder on the host
-
- @param taskName - temporary task name of the attempt
-
- @returns PowerShell script text
-
- @example
- ```ts
- endMakerScript({
-   folder: String.raw`C:\ProgramData\mvm\sb-1`,
-   taskName: 'mvm-sbx-attempt-1',
- });
- ```
- */
-export function endMakerScript({
-  folder,
-  taskName,
-}: {
-  readonly folder: string;
-  readonly taskName: string;
-},): string {
-  /**
-   Quoted task name.
-   */
-  const name = powerShellSingleQuoted(taskName,);
-  /**
-   Payload line the stand-in connection reads.
-   */
-  const payload = Buffer.from(JSON.stringify({
-    folder,
-    taskName,
-  },),)
-    .toString('base64',);
-  return [
-    `${SANDBOX_END_MAKER_MARKER}${payload}`,
-    "$ProgressPreference = 'SilentlyContinue'",
-    `Stop-ScheduledTask -TaskName ${name} -ErrorAction SilentlyContinue`,
-    `Unregister-ScheduledTask -TaskName ${name} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null`,
-    `$mvmMakerFile = ${powerShellSingleQuoted(hostPathJoin({
-      child: MAKER_FILE,
-      folder,
-    },),)}`,
-    'if (Test-Path -LiteralPath $mvmMakerFile) {',
-    '  $mvmMaker = Get-Content -LiteralPath $mvmMakerFile -Raw | ConvertFrom-Json',
-    `  $mvmDeadline = (Get-Date).AddMilliseconds(${String(MAKER_WAIT_MS,)})`,
-    '  while ($true) {',
-    '    $mvmProcess = Get-Process -Id $mvmMaker.pid -ErrorAction SilentlyContinue',
-    '    if ($null -eq $mvmProcess) { break }',
-    `    $mvmStart = $mvmProcess.StartTime.ToUniversalTime().ToString('o')`,
-    '    if ($mvmStart -ne $mvmMaker.startTime) { break }',
-    '    Stop-Process -Id $mvmMaker.pid -Force -ErrorAction SilentlyContinue',
-    "    if ((Get-Date) -ge $mvmDeadline) { Write-Output 'MAKER_LEFT'; exit 0 }",
-    '    Start-Sleep -Milliseconds 200',
-    '  }',
-    '}',
-    "Write-Output 'MAKER_GONE'",
-  ]
-    .join('\n',);
-}
-
-//endregion Ending the maker task
-
-//region Removing the attempt folder
-
-/**
- PowerShell that removes one attempt folder and reports whether it is gone.
-
- @param folder - folder to remove
-
- @returns PowerShell script text
-
- @example
- ```ts
- removeFolderScript(String.raw`C:\ProgramData\mvm\sb-1`);
- ```
- */
-export function removeFolderScript(folder: string,): string {
-  /**
-   Payload line the stand-in connection reads.
-   */
-  const payload = Buffer.from(JSON.stringify({ folder, },),)
-    .toString('base64',);
-  /**
-   Quoted folder.
-   */
-  const quoted = powerShellSingleQuoted(folder,);
-  return [
-    `${SANDBOX_REMOVE_FOLDER_MARKER}${payload}`,
-    "$ProgressPreference = 'SilentlyContinue'",
-    `if (Test-Path -LiteralPath ${quoted}) { Remove-Item -LiteralPath ${quoted} -Recurse -Force -ErrorAction SilentlyContinue }`,
-    `if (Test-Path -LiteralPath ${quoted}) { Write-Output 'FOLDER_LEFT' } else { Write-Output 'FOLDER_GONE' }`,
-  ]
-    .join('\n',);
-}
-
-//endregion Removing the attempt folder
 
 //region Ending one noted sandbox
 
@@ -364,13 +270,14 @@ export async function endSandbox({
       taskName,
     },),
   },);
-  if ((maker.status !== 0) || (!maker.stdout.includes('MAKER_GONE',))) {
+  if ((maker.status !== 0) || (!maker.stdout
+    .includes('MAKER_GONE',))) {
     return {
       gone: false,
       left: `the maker task of ${note.name} on host ${alias} is still running or could not be ended`,
     };
   }
-  if (typeof sandboxId === 'string') {
+  if ((typeof sandboxId) === 'string') {
     /**
      Sandboxes open before this clean-up looks.
      */
@@ -425,7 +332,8 @@ export async function endSandbox({
     deadlineMs: 15_000,
     script: removeFolderScript(note.folder,),
   },);
-  if ((removed.status !== 0) || (!removed.stdout.includes('FOLDER_GONE',))) {
+  if ((removed.status !== 0) || (!removed.stdout
+    .includes('FOLDER_GONE',))) {
     return {
       gone: false,
       left: `the attempt folder ${note.folder} of ${note.name} on host ${alias} could not be removed`,
@@ -490,7 +398,7 @@ export async function askSandboxStates({
     },);
     return {
       attempt: note.attempt,
-      state: (typeof id === 'string') && open.includes(id,) ? 'running' : 'ended',
+      state: ((typeof id) === 'string') && open.includes(id,) ? 'running' : 'ended',
     };
   },),);
 }

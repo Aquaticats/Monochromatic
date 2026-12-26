@@ -33,8 +33,8 @@ const SHORT_RANDOM_ID_CHARACTERS = 8;
 export function shortRandomId(): string {
   return randomUUID()
     .slice(
-      0,
-      SHORT_RANDOM_ID_CHARACTERS,
+    0,
+    SHORT_RANDOM_ID_CHARACTERS,
     );
 }
 

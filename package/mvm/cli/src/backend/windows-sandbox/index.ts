@@ -68,9 +68,11 @@ export {
   endSandbox,
   listOpenSandboxes,
   askSandboxStates,
+} from './end-sandbox.ts';
+export {
   endMakerScript,
   removeFolderScript,
-} from './end-sandbox.ts';
+} from './sandbox-maker-scripts.ts';
 export {
   argumentString,
   sandboxTaskScript,

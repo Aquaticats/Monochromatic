@@ -162,24 +162,33 @@ export async function destroyAllWindowsSandboxes(): Promise<void> {
         },),
       };
     },),);
-    for (const { note, outcome, } of outcomes) {
+    for (const {
+      note,
+      outcome,
+    } of outcomes) {
       if (!outcome.gone) {
         throw new Error(`ending Windows Sandbox ${note.name} on host ${entry.alias} left something: ${outcome.left}; the note stays`,);
       }
     }
-    await sandboxNotes.reduce(async function removeNext(previous, note,) {
-      await previous;
-      await removeHostNote({
-        alias: entry.alias,
-        attempt: note.attempt,
-        name: note.name,
-        notes: await readHostNotes({
+    await sandboxNotes.reduce(
+      async function removeNext(
+        previous,
+        note,
+      ) {
+        await previous;
+        await removeHostNote({
           alias: entry.alias,
+          attempt: note.attempt,
+          name: note.name,
+          notes: await readHostNotes({
+            alias: entry.alias,
+            os,
+          },),
           os,
-        },),
-        os,
-      },);
-    }, Promise.resolve(),);
+        },);
+      },
+      Promise.resolve(),
+    );
   },),);
 }
 

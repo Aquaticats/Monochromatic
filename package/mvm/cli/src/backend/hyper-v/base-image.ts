@@ -70,18 +70,25 @@ function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBase[] {
     .filter(function wholeOnly(candidate,) {
       return isWholeBase(candidate,);
     },)
-    .toSorted(function newestFirst(left, right,) {
+    .toSorted(function newestFirst(
+      left,
+      right,
+    ) {
       /**
        Moment the left base was made.
        */
       const leftAt = Date.parse(
-        left.record?.madeAt ?? '',
+        left.record
+          ?.madeAt
+          ?? '',
       );
       /**
        Moment the right base was made.
        */
       const rightAt = Date.parse(
-        right.record?.madeAt ?? '',
+        right.record
+          ?.madeAt
+          ?? '',
       );
       return rightAt - leftAt;
     },);

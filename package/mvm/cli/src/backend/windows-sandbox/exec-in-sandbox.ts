@@ -68,7 +68,8 @@ export async function execWindowsSandbox({
     throw new Error(`running the command in Windows Sandbox ${name} on host ${context.alias} timed out`,);
   }
   if (result.status === undefined) {
-    throw new Error(`running the command in Windows Sandbox ${name} on host ${context.alias} answered no exit status: ${result.stderr.trim()}`,);
+    throw new Error(`running the command in Windows Sandbox ${name} on host ${context.alias} answered no exit status: ${result.stderr
+      .trim()}`,);
   }
   return {
     exitCode: result.status,

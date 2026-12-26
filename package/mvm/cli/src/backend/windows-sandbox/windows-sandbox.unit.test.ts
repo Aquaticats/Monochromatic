@@ -374,7 +374,7 @@ await describe({
                Parsed task map.
                */
               const parsed: unknown = JSON.parse(await readFile(join(state, 'win-host', 'tasks.json',), 'utf8',),);
-              return ((typeof parsed === 'object') && (parsed !== null)) ? Object.keys(parsed,) : [];
+              return (((typeof parsed) === 'object') && (parsed !== null)) ? Object.keys(parsed,) : [];
             }
             catch (error: unknown) {
               if (!Error.isError(error,))

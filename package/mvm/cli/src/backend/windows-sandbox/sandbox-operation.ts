@@ -20,11 +20,32 @@ import {
  */
 export type SandboxOperation =
   | { readonly kind: 'list'; }
-  | { readonly kind: 'start'; readonly folder: string; readonly sandboxId: string; }
-  | { readonly kind: 'exec'; readonly command: readonly string[]; readonly sandboxId: string; }
-  | { readonly kind: 'push'; readonly guestPath: string; readonly hostPath: string; readonly sandboxId: string; }
-  | { readonly kind: 'pull'; readonly guestPath: string; readonly hostPath: string; readonly sandboxId: string; }
-  | { readonly kind: 'stop'; readonly sandboxId: string; };
+    | {
+      readonly kind: 'start';
+      readonly folder: string;
+      readonly sandboxId: string
+    }
+    | {
+      readonly kind: 'exec';
+      readonly command: readonly string[];
+      readonly sandboxId: string
+    }
+    | {
+      readonly kind: 'push';
+      readonly guestPath: string;
+      readonly hostPath: string;
+      readonly sandboxId: string
+    }
+    | {
+      readonly kind: 'pull';
+      readonly guestPath: string;
+      readonly hostPath: string;
+      readonly sandboxId: string
+    }
+    | {
+      readonly kind: 'stop';
+      readonly sandboxId: string
+    };
 
 /**
  Paths the task writes its streams and exit status into.
@@ -55,7 +76,8 @@ export type TaskOutputPaths = {
 export function argumentString(words: readonly string[],): string {
   return words
     .map(function quote(word,) {
-      if ((!word.includes(' ',)) && (!word.includes('"',)) && (!word.includes('\t',)))
+      if ((!word.includes(' ',)) && (!word.includes('"',))
+        && (!word.includes('\t',)))
         return word;
       return `"${word.replaceAll(
         '"',
@@ -220,7 +242,10 @@ export function sandboxTaskScript({
       return [
         runMinimizedScript({
           paths,
-          programArguments: ['list', '--raw',],
+          programArguments: [
+            'list',
+            '--raw',
+          ],
           programToken: wsbProgramToken(),
         },),
       ];
@@ -228,13 +253,22 @@ export function sandboxTaskScript({
     /**
      Target options every winapp call carries, naming the sandbox identity.
      */
-    const expect = ['--expect-sandbox', operation.sandboxId,];
+    const expect = [
+      '--expect-sandbox',
+      operation.sandboxId,
+    ];
     if (operation.kind === 'exec') {
       /**
        Command words after the `--` separator.
        */
-      const command = operation.command.length === 1
-        ? ['cmd.exe', '/c', operation.command[0] ?? '',]
+      const command = operation.command
+        .length
+        === 1
+        ? [
+          'cmd.exe',
+          '/c',
+          operation.command[0] ?? '',
+        ]
         : [...operation.command,];
       return [
         runMinimizedScript({

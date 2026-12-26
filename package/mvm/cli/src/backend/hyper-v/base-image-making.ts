@@ -32,8 +32,8 @@ import {
   listBaseCandidates,
   markReadOnlyOnHost,
   removeBase,
-  uploadBaseFile,
 } from './base-image-host.ts';
+import { uploadBaseFile, } from './base-image-upload.ts';
 
 //region Constants
 
@@ -156,7 +156,9 @@ export async function makeBase({
       );
     }
   })();
-  if (hostSha !== converted.sha256.toLowerCase()) {
+  if (hostSha
+    !== converted.sha256
+      .toLowerCase()) {
     await removeBase({
       alias,
       found: {
@@ -206,7 +208,7 @@ export async function makeBase({
    */
   const seconds = ((Date.now() - startedAt) / MILLISECONDS_PER_SECOND)
     .toFixed(
-      1,
+    1,
     );
   onLine(`made the Hyper-V base ${fileName} on host ${alias} in ${seconds} s`,);
   return path;
@@ -262,7 +264,7 @@ export async function clearHalfMade({
     /**
      Base the dead maker named, when its record is readable.
      */
-    const named = (typeof making === 'symbol')
+    const named = ((typeof making) === 'symbol')
       ? undefined
       : candidates.find(function sameName(candidate,) {
         return candidate.fileName === making.fileName;
@@ -274,7 +276,7 @@ export async function clearHalfMade({
       /**
        Time the dead maker started, when its record was readable.
        */
-      const deadAt = (typeof making === 'symbol')
+      const deadAt = ((typeof making) === 'symbol')
         ? 'an unknown time'
         : making.startedAt;
       onLine(`clearing the half-made Hyper-V base ${named.fileName} on host ${alias}: a maker at ${deadAt} died before it finished`,);
@@ -363,20 +365,26 @@ export async function removeOldBases({
     alias,
     root,
   },);
-  await older.reduce(async function removeNext(previous, old,) {
-    await previous;
-    if (old.fileName === fresh)
-      return;
-    if (parents.includes(old.path,)) {
-      onLine(`kept the old Hyper-V base ${old.fileName} on host ${alias}: a child disk still stands on it`,);
-      return;
-    }
-    await removeBase({
-      alias,
-      found: old,
-    },);
-    onLine(`removed the old Hyper-V base ${old.fileName} on host ${alias}`,);
-  }, Promise.resolve(),);
+  await older.reduce(
+    async function removeNext(
+      previous,
+      old,
+    ) {
+      await previous;
+      if (old.fileName === fresh)
+        return;
+      if (parents.includes(old.path,)) {
+        onLine(`kept the old Hyper-V base ${old.fileName} on host ${alias}: a child disk still stands on it`,);
+        return;
+      }
+      await removeBase({
+        alias,
+        found: old,
+      },);
+      onLine(`removed the old Hyper-V base ${old.fileName} on host ${alias}`,);
+    },
+    Promise.resolve(),
+  );
 }
 
 //endregion Making the base

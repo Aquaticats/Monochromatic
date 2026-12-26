@@ -278,11 +278,11 @@ async function readWorld({
     return {
       ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
-      ...(typeof parsed.execStatus === 'number' ? { execStatus: parsed.execStatus, } : {}),
-      ...(typeof parsed.execStderr === 'string' ? { execStderr: parsed.execStderr, } : {}),
-      ...(typeof parsed.execStdout === 'string' ? { execStdout: parsed.execStdout, } : {}),
+      ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
+      ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
+      ...((typeof parsed.execStdout) === 'string' ? { execStdout: parsed.execStdout, } : {}),
       ...(mode === undefined ? {} : { mode, }),
-      ...(typeof parsed.startFails === 'string' ? { startFails: parsed.startFails, } : {}),
+      ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
       ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
     };
   }
@@ -413,7 +413,7 @@ async function readAllStdin(): Promise<string> {
  @returns the text, or empty text
  */
 function textOf(value: unknown,): string {
-  return (typeof value === 'string') ? value : '';
+  return ((typeof value) === 'string') ? value : '';
 }
 
 /**
@@ -450,7 +450,11 @@ function linePayload({
     /**
      Parsed request object.
      */
-    const parsed: unknown = JSON.parse(Buffer.from(line.slice(marker.length,), 'base64',).toString('utf8',),);
+    const parsed: unknown = JSON.parse(Buffer.from(
+      line.slice(marker.length,),
+      'base64',
+    )
+      .toString('utf8',),);
     return isJsonValue(parsed,) ? parsed : {};
   }
   catch (error: unknown) {
@@ -472,10 +476,13 @@ async function readSandboxes(stateFile: string,): Promise<string[]> {
     /**
      Parsed list value.
      */
-    const parsed: unknown = JSON.parse(await readFile(stateFile, 'utf8',),);
+    const parsed: unknown = JSON.parse(await readFile(
+      stateFile,
+      'utf8',
+    ),);
     return Array.isArray(parsed,)
       ? parsed.filter(function id(entry,): entry is string {
-        return typeof entry === 'string';
+        return (typeof entry) === 'string';
       },)
       : [];
   }
@@ -500,8 +507,17 @@ async function writeSandboxes({
   readonly ids: readonly string[];
   readonly stateFile: string;
 },): Promise<void> {
-  await mkdir(stateFile.slice(0, stateFile.lastIndexOf('/',),), { recursive: true, },);
-  await writeFile(stateFile, JSON.stringify(ids,),);
+  await mkdir(
+    stateFile.slice(
+      0,
+      stateFile.lastIndexOf('/',),
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    stateFile,
+    JSON.stringify(ids,),
+  );
 }
 
 /**
@@ -522,11 +538,20 @@ async function removeTask({
     /**
      Parsed task map.
      */
-    const parsed: unknown = JSON.parse(await readFile(tasksFile, 'utf8',),);
+    const parsed: unknown = JSON.parse(await readFile(
+      tasksFile,
+      'utf8',
+    ),);
     if (!isJsonValue(parsed,))
       return;
-    Reflect.deleteProperty(parsed, taskName,);
-    await writeFile(tasksFile, JSON.stringify(parsed,),);
+    Reflect.deleteProperty(
+      parsed,
+      taskName,
+    );
+    await writeFile(
+      tasksFile,
+      JSON.stringify(parsed,),
+    );
   }
   catch (error: unknown) {
     if (!Error.isError(error,))
@@ -556,7 +581,10 @@ async function recordTask({
       /**
        Parsed map.
        */
-      const parsed: unknown = JSON.parse(await readFile(tasksFile, 'utf8',),);
+      const parsed: unknown = JSON.parse(await readFile(
+        tasksFile,
+        'utf8',
+      ),);
       return isJsonValue(parsed,) ? parsed : {};
     }
     catch (error: unknown) {
@@ -566,8 +594,17 @@ async function recordTask({
     }
   })();
   map[taskName] = { at: Date.now(), };
-  await mkdir(tasksFile.slice(0, tasksFile.lastIndexOf('/',),), { recursive: true, },);
-  await writeFile(tasksFile, JSON.stringify(map,),);
+  await mkdir(
+    tasksFile.slice(
+      0,
+      tasksFile.lastIndexOf('/',),
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    tasksFile,
+    JSON.stringify(map,),
+  );
 }
 
 /**
@@ -585,23 +622,39 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
   /**
    Request payload.
    */
-  const payload = linePayload({ marker: '# mvm-sandbox-request ', script, },);
+  const payload = linePayload({
+    marker: '# mvm-sandbox-request ',
+    script,
+  },);
   /**
    Alias this call reaches.
    */
-  const alias = process.env.MVM_FAKE_HOST_ALIAS ?? '';
+  const alias = process.env
+    .MVM_FAKE_HOST_ALIAS
+    ?? '';
   /**
    World of this alias.
    */
-  const world = await readWorld({ alias, root: state, },);
+  const world = await readWorld({
+    alias,
+    root: state,
+  },);
   /**
    File holding the open sandbox identifiers.
    */
-  const sandboxesFile = join(state, alias, 'sandboxes.json',);
+  const sandboxesFile = join(
+    state,
+    alias,
+    'sandboxes.json',
+  );
   /**
    File mapping temporary task names to records.
    */
-  const tasksFile = join(state, alias, 'tasks.json',);
+  const tasksFile = join(
+    state,
+    alias,
+    'tasks.json',
+  );
   /**
    Operation asked.
    */
@@ -658,17 +711,39 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
      Output path the script names.
      */
     const stderrPath = textOf(paths.stderrPath,);
-    await Promise.all([stdoutPath, stderrPath, statusPath,].map(async function makeParent(path,) {
+    await Promise.all([
+      stdoutPath,
+      stderrPath,
+      statusPath,
+    ].map(async function makeParent(path,) {
       if (path === '')
         return;
-      await mkdir(path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\',),),), { recursive: true, },);
+      await mkdir(
+        path.slice(
+          0,
+          Math.max(
+            path.lastIndexOf('/'),
+            path.lastIndexOf('\\',),
+          ),
+        ),
+        { recursive: true, },
+      );
     },),);
     if (stdoutPath !== '')
-      await writeFile(stdoutPath, stdout,);
+      await writeFile(
+        stdoutPath,
+        stdout,
+      );
     if (stderrPath !== '')
-      await writeFile(stderrPath, stderr,);
+      await writeFile(
+        stderrPath,
+        stderr,
+      );
     if (statusPath !== '')
-      await writeFile(statusPath, String(status,),);
+      await writeFile(
+        statusPath,
+        String(status,),
+      );
     return {
       status: 0,
       stderr: '',
@@ -691,12 +766,27 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
      Attempt folder the start writes its identity files into.
      */
     const folder = textOf(operation.folder,) || textOf(payload.folder,);
-    await mkdir(folder, { recursive: true, },);
-    await writeFile(join(folder, 'maker.json',), JSON.stringify({
-      pid: process.pid,
-      startTime: '2026-12-25T00:00:00.0000000Z',
-    },),);
-    await writeFile(join(folder, 'sandbox-id',), sandboxId,);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        folder,
+        'maker.json',
+      ),
+      JSON.stringify({
+        pid: process.pid,
+        startTime: '2026-12-25T00:00:00.0000000Z',
+      },),
+    );
+    await writeFile(
+      join(
+        folder,
+        'sandbox-id',
+      ),
+      sandboxId,
+    );
     await recordTask({
       taskName,
       tasksFile,
@@ -706,7 +796,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
        Open identifiers before this start.
        */
       const ids = await readSandboxes(sandboxesFile,);
-      if ((!ids.includes(sandboxId,)) && world.startFails === undefined)
+      if ((!ids.includes(sandboxId,)) && (world.startFails === undefined))
         ids.push(sandboxId,);
       await writeSandboxes({
         ids,
@@ -733,7 +823,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
      Open identifiers before this start.
      */
     const ids = await readSandboxes(sandboxesFile,);
-    if (ids.length > 0 && (!ids.includes(sandboxId,))) {
+    if ((ids.length > 0) && (!ids.includes(sandboxId,))) {
       await removeTask({
         taskName,
         tasksFile,
@@ -781,13 +871,31 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       stdout: JSON.stringify({ Stopped: true, },),
     },);
   }
-  if (kind === 'exec' || kind === 'push' || kind === 'pull') {
+  if ((kind === 'exec') || (kind === 'push')
+    || (kind === 'pull')) {
     /**
      Log file naming every winapp call.
      */
-    const callsFile = join(state, alias, 'winapp-calls.jsonl',);
-    await mkdir(join(state, alias,), { recursive: true, },);
-    await appendFile(callsFile, `${JSON.stringify({ kind, sandboxId, taskName, },)}\n`,);
+    const callsFile = join(
+      state,
+      alias,
+      'winapp-calls.jsonl',
+    );
+    await mkdir(
+      join(
+        state,
+        alias,
+      ),
+      { recursive: true, },
+    );
+    await appendFile(
+      callsFile,
+      `${JSON.stringify({
+        kind,
+        sandboxId,
+        taskName,
+      },)}\n`,
+    );
     if (kind === 'exec') {
       return await finish({
         status: world.execStatus ?? 0,
@@ -798,7 +906,11 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     /**
      Folder in which the stand-in keeps guest files.
      */
-    const guestRoot = join(state, alias, 'guest',);
+    const guestRoot = join(
+      state,
+      alias,
+      'guest',
+    );
     /**
      Guest path the operation names.
      */
@@ -808,17 +920,47 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
      */
     const hostPath = textOf(operation.hostPath,);
     if (kind === 'push') {
-      await mkdir(guestRoot, { recursive: true, },);
-      await writeFile(join(guestRoot, guestPath.replaceAll('\\', '/'),), await readFile(hostPath,),);
+      await mkdir(
+        guestRoot,
+        { recursive: true, },
+      );
+      await writeFile(
+        join(
+          guestRoot,
+          guestPath.replaceAll(
+            '\\',
+            '/'
+          ),
+        ),
+        await readFile(hostPath,),
+      );
     }
     else {
       /**
        Guest file.
        */
-      const guestFile = join(guestRoot, guestPath.replaceAll('\\', '/'),);
-      await mkdir(hostPath.slice(0, Math.max(hostPath.lastIndexOf('/'), hostPath.lastIndexOf('\\',),),), { recursive: true, },);
+      const guestFile = join(
+        guestRoot,
+        guestPath.replaceAll(
+          '\\',
+          '/'
+        ),
+      );
+      await mkdir(
+        hostPath.slice(
+          0,
+          Math.max(
+            hostPath.lastIndexOf('/'),
+            hostPath.lastIndexOf('\\',),
+          ),
+        ),
+        { recursive: true, },
+      );
       try {
-        await writeFile(hostPath, await readFile(guestFile,),);
+        await writeFile(
+          hostPath,
+          await readFile(guestFile,),
+        );
       }
       catch (error: unknown) {
         if (!Error.isError(error,))
@@ -883,7 +1025,10 @@ async function runPowerShellScript({
     /**
      Request payload line.
      */
-    const payload = linePayload({ marker: '# mvm-sandbox-write-binary ', script, },);
+    const payload = linePayload({
+      marker: '# mvm-sandbox-write-binary ',
+      script,
+    },);
     /**
      Destination path.
      */
@@ -892,8 +1037,23 @@ async function runPowerShellScript({
      Base64 bytes waiting on standard input.
      */
     const bytes = await readAllStdin();
-    await mkdir(path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\',),),), { recursive: true, },);
-    await writeFile(path, Buffer.from(bytes.trim(), 'base64',),);
+    await mkdir(
+      path.slice(
+        0,
+        Math.max(
+          path.lastIndexOf('/'),
+          path.lastIndexOf('\\',),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      path,
+      Buffer.from(
+        bytes.trim(),
+        'base64',
+      ),
+    );
     return {
       status: 0,
       stderr: '',
@@ -904,7 +1064,10 @@ async function runPowerShellScript({
     /**
      Request payload line.
      */
-    const payload = linePayload({ marker: '# mvm-sandbox-end-maker ', script, },);
+    const payload = linePayload({
+      marker: '# mvm-sandbox-end-maker ',
+      script,
+    },);
     /**
      Attempt folder the request names.
      */
@@ -913,10 +1076,22 @@ async function runPowerShellScript({
      Temporary task name the request names.
      */
     const taskName = textOf(payload.taskName,);
-    await rm(join(folder, 'maker.json',), { force: true, },);
+    await rm(
+      join(
+        folder,
+        'maker.json',
+      ),
+      { force: true, },
+    );
     await removeTask({
       taskName,
-      tasksFile: join(state, process.env.MVM_FAKE_HOST_ALIAS ?? '', 'tasks.json',),
+      tasksFile: join(
+        state,
+        process.env
+          .MVM_FAKE_HOST_ALIAS
+          ?? '',
+        'tasks.json',
+      ),
     },);
     return {
       status: 0,
@@ -928,12 +1103,21 @@ async function runPowerShellScript({
     /**
      Request payload line.
      */
-    const payload = linePayload({ marker: '# mvm-sandbox-remove-folder ', script, },);
+    const payload = linePayload({
+      marker: '# mvm-sandbox-remove-folder ',
+      script,
+    },);
     /**
      Attempt folder the request names.
      */
     const folder = textOf(payload.folder,);
-    await rm(folder, { force: true, recursive: true, },);
+    await rm(
+      folder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
     return {
       status: 0,
       stderr: '',
@@ -944,7 +1128,10 @@ async function runPowerShellScript({
     /**
      Request payload line.
      */
-    const payload = linePayload({ marker: '# mvm-sandbox-read-binary ', script, },);
+    const payload = linePayload({
+      marker: '# mvm-sandbox-read-binary ',
+      script,
+    },);
     /**
      Source path.
      */
@@ -1009,7 +1196,7 @@ async function runPowerShellScript({
     /**
      Base disk path the script names.
      */
-     const file = quotedAfter({
+    const file = quotedAfter({
       marker: '$mvmBaseFile = ',
       script,
     },);
@@ -1017,7 +1204,9 @@ async function runPowerShellScript({
      World the call runs in, whose mode may make the hash differ.
      */
     const world = await readWorld({
-      alias: process.env.MVM_FAKE_HOST_ALIAS ?? '',
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
       root: state,
     },);
     if (world.mode === 'wrong-hash') {
@@ -1030,7 +1219,10 @@ async function runPowerShellScript({
     return {
       status: 0,
       stderr: '',
-      stdout: `${createHash('sha256',).update(await readFile(file,)).digest('hex',).toUpperCase()}\n`,
+      stdout: `${createHash('sha256',)
+        .update(await readFile(file,))
+        .digest('hex',)
+        .toUpperCase()}\n`,
     };
   }
   if (script.includes('# mvm-base-readonly',)) {
@@ -1041,7 +1233,10 @@ async function runPowerShellScript({
       marker: '$mvmBaseFile = ',
       script,
     },);
-    await chmod(file, 0o444,);
+    await chmod(
+      file,
+      0o444,
+    );
     return {
       status: 0,
       stderr: '',
@@ -1063,9 +1258,15 @@ async function runPowerShellScript({
       marker: '$mvmBaseMeta = ',
       script,
     },);
-    await Promise.all([file, recordPath,].map(async function removeOne(path,) {
+    await Promise.all([
+      file,
+      recordPath,
+    ].map(async function removeOne(path,) {
       try {
-        await chmod(path, 0o644,);
+        await chmod(
+          path,
+          0o644,
+        );
       }
       catch (error: unknown) {
         if (!Error.isError(error,))
@@ -1107,26 +1308,27 @@ async function runPowerShellScript({
      */
     const found = await Promise.all(entries.filter(function isDisk(entry,) {
       return entry.endsWith('.vhdx',);
-    },).map(async function parentLine(entry,) {
+    },)
+      .map(async function parentLine(entry,) {
       /**
        Path of the child disk.
        */
-      const disk = join(
-        root,
-        entry,
-      );
+        const disk = join(
+          root,
+          entry,
+        );
       /**
        Stand-in sidecar naming the disk's parent, since this stand-in has no
        Hyper-V to ask `Get-VHD`.
        */
-      const sidecar = `${disk}.parent`;
-      if (!await pathStands(sidecar,))
-        return '';
-      return `PARENT ${(await readFile(
+        const sidecar = `${disk}.parent`;
+        if (!await pathStands(sidecar,))
+          return '';
+        return `PARENT ${(await readFile(
         sidecar,
         'utf8',
       )).trim()}`;
-    },),);
+      },),);
     /**
      Lines the script prints, one per child disk whose stand-in sidecar
      names a parent.
@@ -1412,7 +1614,10 @@ async function runPowerShellScript({
       if (!Error.isError(error,))
         throw error;
       try {
-        await chmod(path, 0o644,);
+        await chmod(
+          path,
+          0o644,
+        );
         await unlink(path,);
       }
       catch (secondError: unknown) {
@@ -1604,7 +1809,8 @@ async function main(): Promise<number> {
     /**
      Arguments after the stand-in's own marker.
      */
-    const scpArgs = process.argv.slice(3,);
+    const scpArgs = process.argv
+      .slice(3,);
     /**
      Words that are not the value of a preceding option.
      */
@@ -1614,8 +1820,13 @@ async function main(): Promise<number> {
        Current word.
        */
       const word = scpArgs[index] ?? '';
-      if (word === '-o' || word === '-i' || word === '-F' || word === '-l'
-        || word === '-P' || word === '-S' || word === '-c' || word === '-J') {
+      if ((word === '-o') || (word === '-i')
+        || (word === '-F')
+        || (word === '-l')
+        || (word === '-P')
+        || (word === '-S')
+        || (word === '-c')
+        || (word === '-J')) {
         index += 1;
         continue;
       }
@@ -1638,7 +1849,9 @@ async function main(): Promise<number> {
     /**
      Delay in milliseconds the stand-in scp waits before copying, when set.
      */
-    const delayMs = Number(process.env.MVM_FAKE_SCP_DELAY_MS ?? '0',);
+    const delayMs = Number(process.env
+      .MVM_FAKE_SCP_DELAY_MS
+      ?? '0',);
     if (delayMs > 0)
       await delay(delayMs,);
     /**
@@ -1662,7 +1875,9 @@ async function main(): Promise<number> {
     /**
      Log file naming every copy, when the test names one.
      */
-    const log = process.env.MVM_FAKE_SCP_LOG ?? '';
+    const log = process.env
+      .MVM_FAKE_SCP_LOG
+      ?? '';
     if (log !== '')
       await appendFile(
         log,
@@ -1768,15 +1983,24 @@ async function main(): Promise<number> {
     /**
      Marker saying the one break of this world already happened.
      */
-    const consumed = join(state, `${parsed.alias}.broke-once-consumed`,);
+    const consumed = join(
+      state,
+      `${parsed.alias}.broke-once-consumed`,
+    );
     /**
      Sidecar a broken kept connection leaves beside its socket while it stands.
      */
     const brokenSidecar = `${parsed.controlPath}.broken`;
     if (!await pathStands(consumed,)) {
-      await writeFile(consumed, '1',);
+      await writeFile(
+        consumed,
+        '1',
+      );
       if (hasControlPath)
-        await writeFile(brokenSidecar, 'broken',);
+        await writeFile(
+          brokenSidecar,
+          'broken',
+        );
       await writeMessage({
         message: 'client_loop: send disconnect: Broken pipe',
         messagesFile: parsed.messagesFile,
@@ -1873,7 +2097,8 @@ async function main(): Promise<number> {
     /**
      Full remote command line the host receives.
      */
-    const commandLine = parsed.remoteWords.join(' ',);
+    const commandLine = parsed.remoteWords
+      .join(' ',);
     if (commandLine.length > WINDOWS_COMMAND_LINE_MAX_CHARACTERS) {
       await writeMessage({
         message: 'client_loop: send disconnect: Broken pipe',

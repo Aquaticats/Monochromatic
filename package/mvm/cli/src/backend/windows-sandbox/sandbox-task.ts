@@ -277,9 +277,11 @@ export async function runSandboxTask({
       .join('\n',),
   },);
   if (registered.status !== 0) {
-    throw new Error(`running the ${operation.kind} task on host ${alias} failed with status ${String(registered.status,)}: ${registered.stderr.trim()}`,);
+    throw new Error(`running the ${operation.kind} task on host ${alias} failed with status ${String(registered.status,)}: ${registered.stderr
+      .trim()}`,);
   }
-  state.timedOut = registered.stdout.includes('TASK_TIMEOUT',);
+  state.timedOut = registered.stdout
+    .includes('TASK_TIMEOUT',);
   /**
    Status file content.
    */

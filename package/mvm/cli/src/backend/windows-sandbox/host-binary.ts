@@ -181,7 +181,8 @@ export async function readHostBinary({
   /**
    Trimmed base64 the script printed.
    */
-  const base64 = answer.stdout.trim();
+  const base64 = answer.stdout
+    .trim();
   if (base64 === '') {
     throw new Error(`the file ${path} on host ${alias} stands not there`,);
   }

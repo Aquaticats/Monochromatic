@@ -6,21 +6,8 @@
  @module
  */
 
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
-
-import { parseToolCommand, } from '../../libvirt-tools.ts';
 import { listHostFolder, } from '../hosts/host-files.ts';
-import {
-  hostKeptOptions,
-} from '../hosts/ssh-command.ts';
 import { runOnHost, } from '../hosts/ssh-command-run.ts';
-import {
-  hostSocketFolder,
-  hostSocketPath,
-  NO_HOST_SOCKET_FOLDER,
-} from '../hosts/socket.ts';
 import {
   BASE_ABSENT_WORD,
   BASE_LENGTH_PREFIX,
@@ -33,7 +20,6 @@ import {
   removeBaseScript,
 } from './base-image-scripts.ts';
 import {
-  HOST_SCP_COMMAND_ENV,
   HYPERV_BASE_FILE_SUFFIX,
   HYPERV_BASE_MAX_AGE_DAYS,
   hostPath,
@@ -44,11 +30,6 @@ import {
   type FoundBase,
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
-
-/**
- Logger root for mvm after removing the package log shim.
- */
-const l = tagged({ tag: 'mvm', },);
 
 //region Constants
 
@@ -153,7 +134,10 @@ export async function inspectCandidate({
   /**
    Header word and record text of the answer.
    */
-  const { header, rest, } = inspectPartsOf(answer.stdout,);
+  const {
+    header,
+    rest,
+  } = inspectPartsOf(answer.stdout,);
   if ((header === BASE_ABSENT_WORD) || (header === BASE_WITHOUT_RECORD_WORD)) {
     return {
       fileName,
@@ -179,7 +163,7 @@ export async function inspectCandidate({
     fileName,
     path,
     recordPath,
-    ...(typeof record === 'symbol' ? {} : { record, }),
+    ...((typeof record) === 'symbol' ? {} : { record, }),
     ...(Number.isInteger(size,) ? { size, } : {}),
   };
 }
@@ -200,10 +184,16 @@ export async function inspectCandidate({
 export function isWholeBase(found: FoundBase,): boolean {
   if (found.record === undefined)
     return false;
-  if ((found.record.fileName !== found.fileName)
-    || (found.record.sha256 === ''))
+  if ((found.record
+    .fileName
+    !== found.fileName)
+    || (found.record
+      .sha256
+      === ''))
     return false;
-  return found.size === found.record.size;
+  return found.size
+    === found.record
+      .size;
 }
 
 /**
@@ -304,7 +294,9 @@ export async function removeBase({
       recordPath: found.recordPath,
     },),
   },);
-  if ((answer.status !== 0) || answer.stdout.includes('BASE_LEFT',)) {
+  if ((answer.status !== 0)
+    || answer.stdout
+      .includes('BASE_LEFT',)) {
     throw new Error(`removing the Hyper-V base ${found.fileName} on host ${alias} left it in place`,);
   }
 }
@@ -418,109 +410,3 @@ export async function markReadOnlyOnHost({
 }
 
 //endregion Host commands
-
-//region Copying the converted image to the host
-
-/**
- The command that runs `scp`, as configured or `scp` itself.
-
- @returns executable and its leading arguments
-
- @throws Error when the environment names no usable command
- */
-function hostScpCommand(): readonly [
-  string,
-  ...string[]
-] {
-  /**
-   Value of the variable, empty text when unset.
-   */
-  const value = process.env[HOST_SCP_COMMAND_ENV] ?? '';
-  if (value === '')
-    return ['scp',];
-  return parseToolCommand({
-    example: JSON.stringify(['scp',],),
-    value,
-    variable: HOST_SCP_COMMAND_ENV,
-  },);
-}
-
-/**
- Copies one local file to a path on a host over `scp`.
-
- @param alias - SSH alias of the host
-
- @param localPath - local file path
-
- @param remotePath - destination path on the host
-
- @throws Error when the copy fails
-
- @example
- ```ts
- uploadBaseFile();
- ```
- */
-export async function uploadBaseFile({
-  alias,
-  localPath,
-  remotePath,
-}: {
-  readonly alias: string;
-  readonly localPath: string;
-  readonly remotePath: string;
-},): Promise<void> {
-  /**
-   Folder sockets stand in.
-   */
-  const folder = await hostSocketFolder();
-  if (folder === NO_HOST_SOCKET_FOLDER) {
-    throw new Error('no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path',);
-  }
-  /**
-   Socket of the host's kept connection.
-   */
-  const socket = await hostSocketPath({
-    alias,
-    folder,
-  },);
-  /**
-   Program and leading arguments that run `scp`.
-   */
-  const [program, ...leading] = hostScpCommand();
-  try {
-    await nanoSpawn(
-      program,
-      [
-        ...leading,
-        ...hostKeptOptions(socket,),
-        '-C',
-        localPath,
-        `${alias}:${remotePath.replaceAll('\\', '/',)}`,
-      ],
-      {
-        killSignal: 'SIGKILL',
-        timeout: UPLOAD_TIMEOUT_MS,
-      },
-    );
-  }
-  catch (error: unknown) {
-    tagged({
-      tag: uploadBaseFile.name,
-      l,
-    },)
-      .debug(`scp failed: ${caughtValueText(error,)}`,);
-    if (!(error instanceof SubprocessError))
-      throw error;
-    /**
-     Scp's own standard error without surrounding spaces.
-     */
-    const detail = error.stderr.trim();
-    throw new Error(
-      `copying the Hyper-V base to host ${alias} failed with status ${String(error.exitCode ?? 'none',)}${detail === '' ? '' : `: ${detail}`}`,
-      { cause: error, },
-    );
-  }
-}
-
-//endregion Copying the converted image to the host
