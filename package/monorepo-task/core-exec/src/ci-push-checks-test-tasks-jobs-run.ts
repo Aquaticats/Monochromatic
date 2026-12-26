@@ -19,7 +19,10 @@ import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.dat
 import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
 import { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
-import { lintTasksOxlintWrapperCovers, } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
+import {
+  lintTasksCompiledByRunTasks,
+  lintTasksOxlintWrapperCovers,
+} from './ci-push-checks-lint-tasks-other-checks-cover.ts';
 import { toolsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import { testableFuzzTasksOf, } from './ci-push-checks-fuzz-targets.ts';
@@ -425,6 +428,11 @@ export function tasksJobsRun({
     cargoFolders,
   },),)
     .union(lintTasksOxlintWrapperCovers({
+      folders: [...packageBuildTexts.keys(),],
+      targetsOf,
+      run,
+    },),)
+    .union(lintTasksCompiledByRunTasks({
       folders: [...packageBuildTexts.keys(),],
       targetsOf,
       run,

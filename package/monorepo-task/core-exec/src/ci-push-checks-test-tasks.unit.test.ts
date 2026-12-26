@@ -23,6 +23,7 @@ import {
   isWorthLooking,
   lintAndInspectTaskNamesOf,
   lintTasksClippyCovers,
+  lintTasksCompiledByRunTasks,
   lintTasksOxlintWrapperCovers,
   oxlintTaskNamesOf,
   plantedTreeOf,
@@ -903,6 +904,86 @@ run_shell_command(
               },
               run: new Set<string>(),
             },).has('//package/demo/tool:lint.scope',),).toBe(false,);
+          },
+        }),
+        it({
+          name: 'counts a package lint task whose only work is Gradle compilation that its running test covers, once its started lint task runs',
+          fn: async () => {
+            /**
+             The Kotlin linter package's three targets.
+             */
+            const targets = targetsIn(buildFileOf([
+              {
+                name: 'lint',
+                runnable: 'sh',
+                args: ['-c', './gradlew compileKotlin compileTestKotlin --no-daemon --console=plain',],
+                after: [':lint.detekt',],
+              },
+              {
+                name: 'lint.detekt',
+                runnable: 'sh',
+                args: ['-c', './gradlew detektCheck --no-daemon --console=plain',],
+              },
+              {
+                name: 'test',
+                runnable: 'sh',
+                args: ['-c', './gradlew test --no-daemon --console=plain',],
+                after: [':lint.detekt',],
+              },
+            ],),);
+            expect(lintTasksCompiledByRunTasks({
+              folders: ['package/demo/kotlin',],
+              targetsOf: function targetsOf() {
+                return targets;
+              },
+              run: new Set([
+                '//package/demo/kotlin:test',
+                '//package/demo/kotlin:lint.detekt',
+              ],),
+            },).has('//package/demo/kotlin:lint',),).toBe(true,);
+            expect(lintTasksCompiledByRunTasks({
+              folders: ['package/demo/kotlin',],
+              targetsOf: function targetsOf() {
+                return targets;
+              },
+              run: new Set(['//package/demo/kotlin:test',],),
+            },).has('//package/demo/kotlin:lint',),).toBe(false,);
+            expect(lintTasksCompiledByRunTasks({
+              folders: ['package/demo/kotlin',],
+              targetsOf: function targetsOf() {
+                return targets;
+              },
+              run: new Set(['//package/demo/kotlin:lint.detekt',],),
+            },).has('//package/demo/kotlin:lint',),).toBe(false,);
+          },
+        }),
+        it({
+          name: 'counts a package lint task compiled through Gradle as run when its test and started lint task a job runs',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                'package/demo/kotlin/BUILD': buildFileOf([
+                  {
+                    name: 'lint',
+                    runnable: 'sh',
+                    args: ['-c', './gradlew compileKotlin compileTestKotlin --no-daemon --console=plain',],
+                    after: [':lint.detekt',],
+                  },
+                  {
+                    name: 'lint.detekt',
+                    runnable: 'sh',
+                    args: ['-c', './gradlew detektCheck --no-daemon --console=plain',],
+                  },
+                  {
+                    name: 'test',
+                    runnable: 'sh',
+                    args: ['-c', './gradlew test --no-daemon --console=plain',],
+                    after: [':lint.detekt',],
+                  },
+                ],),
+                '.github/workflows/checks.yml': workflowOf(['//package/demo/kotlin:test',],),
+              },
+            },),).toStrictEqual([],);
           },
         }),
         it({

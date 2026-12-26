@@ -1,8 +1,8 @@
 /**
  The lint, inspection and other tasks no job runs, one group for each thing that keeps them out.
 
- The group that no job runs yet keeps a `needs` entry for each member saying what it would need to run in a job: its
- tools, and its time where a record gives one.
+ A group whose reason is that no job runs its members yet keeps a `needs` entry for each member saying what it would
+ need to run in a job: its tools, and its time where a record gives one.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 
@@ -28,21 +28,6 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
     tasks: [
       '//:lint.oxlint',
     ],
-  },
-  {
-    reason: 'no job runs it yet',
-    tasks: [
-      '//package/ide/app:inspect.find-reference',
-      '//package/ide/app:inspect.layout-constraints',
-      '//package/ide/app:inspect.search-accessibility',
-      '//package/linter/kotlin:lint',
-    ],
-    needs: {
-      '//package/ide/app:inspect.find-reference': 'agent-browser',
-      '//package/ide/app:inspect.layout-constraints': 'slint-viewer',
-      '//package/ide/app:inspect.search-accessibility': 'slint-viewer',
-      '//package/linter/kotlin:lint': 'JDK and Gradle',
-    },
   },
   {
     reason: 'runs the source navigator\'s bundle checks on a built release executable and runtime, and their window checks need the nested compositor on a Wayland session with a hardware Vulkan GPU',

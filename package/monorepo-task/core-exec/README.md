@@ -4014,6 +4014,11 @@ which the list names with the reason.
 The runner needs of `package/nested-wayland-session/cli` include `slint-viewer` and `wl-clipboard` for its inspections.
 The crate's inspection tasks need its release binary,
 so the first one on a machine with no cached compositor build pays that build once.
+The source navigator's three inspections no test replaces run here too:
+`package/ide/app`'s runner needs already include `slint-viewer` for `inspect.layout-constraints` and
+`inspect.search-accessibility`,
+and include `agent-browser` and `user-namespaces` for `inspect.find-reference`,
+whose Chrome sandbox needs a user namespace.
 
 Run 52021300570 of 2026-12-26 ran all eight of that crate's runnable inspections on a hosted machine with no graphics
 card and no desktop,
@@ -5888,7 +5893,9 @@ which that job's run covers (`ci-push-checks-lint-tasks-clippy-covers.ts`),
 its Clippy runs for the Windows and macOS code
 and its `format.rust.check` checks;
 the package tests job's lint tasks whose every body runs a repository tool the package's runner needs,
-and what the Kotlin linter's test target runs after its `lint.detekt` target;
+what the Kotlin linter's test target runs after its `lint.detekt` target,
+and a package lint task whose own bodies only compile through Gradle and whose lint tasks it starts run,
+when the package's test task runs (`ci-push-checks-lint-tasks-other-checks-cover.ts`);
 the repository linter tasks whose name is `lint.monochromatic-lint`;
 and what the Rust tests job and the container tests job would choose from the `BUILD` files,
 window tests and inspections included,
@@ -5908,7 +5915,8 @@ A member is a Pants address or a glob over addresses
 (`*` does not cross a `/`,
 `{a,b}` is either),
 so a group found by name or folder takes a new task of the same kind without an edit.
-The group `no job runs it yet` keeps a `needs` entry for each member saying what it would need to run in a job:
+A group whose reason is that no job runs its members yet keeps a `needs` entry for each member saying what it would need
+to run in a job:
 its tools,
 and its time where a record gives one.
 The crate test tasks `ci-push-checks-rust-tests-exemptions.data.ts` leaves out count as listed.
