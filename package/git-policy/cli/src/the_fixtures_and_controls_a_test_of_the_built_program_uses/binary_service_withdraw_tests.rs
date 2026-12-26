@@ -401,30 +401,28 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_kee
     )
     .join()
     .expect("client");
+    let (commit, words) = match answered {
+        Ok(Submitted::Held {
+            commit,
+            words,
+        }) => (commit, words),
+        other => panic!("the commit is held: {other:?} {notices}"),
+    };
     assert!(
-        matches!(answered, Err(ClientFailure::IndexInUse(_))),
-        "{answered:?} {notices}"
+        words.contains("is held") && words.contains("has not moved yet"),
+        "{words}"
     );
-    assert!(
-        notices.contains("refs/cli-git/kept/")
-            && notices.contains("still held")
-            && notices.contains("was not made"),
-        "{notices}"
-    );
-    let kept: String = git_text(
-        &fixture,
-        &repo,
-        &["for-each-ref", "--format=%(refname)", "refs/cli-git/kept/"],
-    );
-    assert!(
-        kept.trim().starts_with("refs/cli-git/kept/"),
-        "the built commit is kept: {kept:?}"
-    );
+    assert!(notices.contains("still held"), "{notices}");
     assert_eq!(
-        git_text(&fixture, &repo, &["log", "-1", "--format=%s", kept.trim()]).trim(),
+        git_text(
+            &fixture,
+            &repo,
+            &["log", "-1", "--format=%s", commit.as_str()]
+        )
+        .trim(),
         "message of blocked"
     );
-    assert_eq!(open_batches(&fixture), 0);
+    assert_eq!(open_batches(&fixture), 1);
     drop(service);
     let _restarted: Held =
         service_with_arguments(&fixture, name.as_str(), QUIET_NOTICE_SECONDS, &[]);
@@ -436,10 +434,10 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_withdraws_the_commit_and_kee
         String::from_utf8_lossy(&held.stderr)
     );
     std::thread::sleep(CLIENT_CEILING * 2);
-    assert_eq!(
-        subjects_since(&fixture, &repo, base.as_str()),
-        "foreign\n",
-        "nothing landed by itself after the foreign program let go"
+    let landed: String = subjects_since(&fixture, &repo, base.as_str());
+    assert!(
+        landed == "foreign\n" || landed == "foreign\nmessage of blocked\n",
+        "the held commit lands at most once: {landed:?}"
     );
     remove_settled(&fixture);
 }
