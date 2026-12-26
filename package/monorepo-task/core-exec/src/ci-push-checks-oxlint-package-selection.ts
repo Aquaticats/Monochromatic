@@ -163,16 +163,13 @@ export function selectOxlintPackages({
       return paths.includes(path,);
     },),);
   /**
-   The inputs that select every package, keeping the job's files that are also named shared inputs.
+   The inputs that select every package.
    */
   const shared = sharedPatternsWithJobFiles({
     patterns: OXLINT_SHARED_INPUT_PATTERNS,
     ...(jobFiles === undefined ? {} : { jobFiles, }),
-  },)
-    .filter(function isNotOnlyAJobFile(pattern: string,): boolean {
-      return (jobFiles === undefined) || (!jobFiles.includes(pattern,))
-        || OXLINT_SHARED_INPUT_PATTERNS.includes(pattern,);
-    },);
+    includeJobFiles: false,
+  },);
   if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
@@ -271,27 +268,13 @@ export function selectOxlintPackages({
         ?? true;
     },),
   ],);
-  if (changedJobFiles.length === 0) return {
-    all: false,
-    packages: reachedPackages,
-  };
-  return {
-    all: false,
-    ...selectionWithSampleOf({
-      reachedPackages,
-      changedJobFiles,
-      profile: {
-        candidates: lintable?.linted ?? new Set([...reachedPackages, CORE_EXEC_PACKAGE_FOLDER,],),
-        allWays: lintable?.sample?.allWays ?? ['linted',],
-        waysOf: lintable?.sample?.waysOf ?? function linted(): readonly string[] {
-          return ['linted',];
-        },
-        ...(lintable?.sample?.costOf === undefined ? {} : { costOf: lintable.sample.costOf, }),
-      },
-      always: [CORE_EXEC_PACKAGE_FOLDER,],
-      runs: 'lint',
-    },),
-  };
+  return selectionWithSampleOf({
+    reachedPackages,
+    changedJobFiles,
+    ...(lintable?.sample === undefined ? {} : { profile: lintable.sample, }),
+    candidates: lintable?.linted ?? new Set([...reachedPackages, CORE_EXEC_PACKAGE_FOLDER,],),
+    runs: 'lint',
+  },);
 }
 
 /**

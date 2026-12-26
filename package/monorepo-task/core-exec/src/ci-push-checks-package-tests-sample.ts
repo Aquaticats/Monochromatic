@@ -16,7 +16,9 @@ import {
   runnerNeedWayOf,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
-import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
+import type { PackageTestTarget, SampleProfile, } from './ci-push-checks-package-tests-targets.ts';
+
+export type { SampleProfile, } from './ci-push-checks-package-tests-targets.ts';
 import {
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
@@ -24,7 +26,10 @@ import {
   DEFAULT_TESTED_PACKAGE_MILLISECONDS,
   TESTED_PACKAGE_MILLISECONDS,
 } from './ci-push-checks-tested-package-times.data.ts';
-import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
+import {
+  orderedFoldersOf,
+  type PackageSelection,
+} from './ci-push-checks-per-package-selection.ts';
 import { namedListOf, } from './ci-push-checks-reason-lists.ts';
 
 //region Constants
@@ -99,16 +104,6 @@ export type TestRunSample = {
 };
 
 /**
- What a check knows of the ways its job treats packages, their costs and the packages to choose from.
- */
-export type SampleProfile = {
-  readonly allWays: readonly string[];
-  readonly waysOf: (folder: string,) => readonly string[];
-  readonly costOf?: (folder: string,) => number;
-  readonly candidates?: Iterable<string>;
-};
-
-/**
  The measured time of one package, or the default for a package no run measured.
 
  @param folder - the package folder
@@ -156,12 +151,12 @@ export function sampleTestRunWaysOf({
   /**
    Every way a package can fill.
    */
-  const allWays = profile?.allWays ?? [
+  const allWays = profile?.allWays ?? (tested === undefined ? ['linted',] : [
     ...PACKAGE_TEST_RUN_WAYS.map(function nameOf(entry,): string {
       return entry.way;
     },),
     ...allRunnerNeedWays(),
-  ];
+  ]);
   /**
    The needs of one package, each once.
    */
@@ -179,26 +174,30 @@ export function sampleTestRunWaysOf({
   /**
    The ways one package fills.
    */
-  const waysOf = profile?.waysOf ?? function waysOfFolder(folder: string,): readonly string[] {
-    /**
-     The package target of this folder.
-     */
-    const target = tested?.get(folder,);
-    if (target === undefined) return [];
-    return [
-      ...PACKAGE_TEST_RUN_WAYS
-        .filter(function fills(entry,): boolean {
-          return entry.has(target,);
-        },)
-        .map(function nameOf(entry,): string {
-          return entry.way;
+  const waysOf = profile?.waysOf ?? (tested === undefined
+    ? function linted(): readonly string[] {
+      return ['linted',];
+    }
+    : function waysOfFolder(folder: string,): readonly string[] {
+      /**
+       The package target of this folder.
+       */
+      const target = tested.get(folder,);
+      if (target === undefined) return [];
+      return [
+        ...PACKAGE_TEST_RUN_WAYS
+          .filter(function fills(entry,): boolean {
+            return entry.has(target,);
+          },)
+          .map(function nameOf(entry,): string {
+            return entry.way;
+          },),
+        ...(needsByFolder.get(folder,)
+          ?? []).map(function wayOfNeed(word: string,): string {
+          return runnerNeedWayOf(word,);
         },),
-      ...(needsByFolder.get(folder,)
-        ?? []).map(function wayOfNeed(word: string,): string {
-        return runnerNeedWayOf(word,);
-      },),
-    ];
-  };
+      ];
+    });
   /**
    The chosen package of each way so far.
    */
@@ -265,27 +264,29 @@ export function selectionWithSampleOf(request: {
   readonly tested?: ReadonlyMap<string, PackageTestTarget>;
   readonly always?: readonly string[];
   readonly runs?: string;
-},): {
-  readonly packages: readonly string[];
-  readonly note: string
-} {
+  readonly candidates?: Iterable<string>;
+},): PackageSelection {
+  if (request.changedJobFiles.length === 0) return {
+    all: false,
+    packages: request.reachedPackages,
+  };
+  /**
+   The packages the check can pick the sample from.
+   */
+  const candidates = new Set(request.candidates ?? request.profile?.candidates ?? request.tested?.keys() ?? [],);
   /**
    The sample of ways in the commit under test.
    */
   const sample = sampleTestRunWaysOf({
     ...(request.tested === undefined ? {} : { tested: request.tested, }),
-    ...(request.profile === undefined ? {} : { profile: request.profile, }),
+    profile: { ...request.profile, candidates, },
   },);
-  /**
-   The packages the check can pick the sample from.
-   */
-  const candidates = new Set(request.profile?.candidates ?? request.tested?.keys() ?? [],);
   /**
    The packages selected before the sample.
    */
   const beforeSample = orderedFoldersOf([
     ...request.reachedPackages,
-    ...(request.always ?? []).filter(function isCandidate(folder: string,): boolean {
+    ...(request.always ?? [CORE_EXEC_PACKAGE_FOLDER,]).filter(function isCandidate(folder: string,): boolean {
       return candidates.has(folder,);
     },),
   ],);
@@ -294,8 +295,9 @@ export function selectionWithSampleOf(request: {
    */
   const alreadySelected = new Set(beforeSample,);
   return {
+    all: false,
     packages: orderedFoldersOf([...beforeSample, ...sample.sample,],),
-    note: `a program that runs the ${request.runs ?? 'tests'} changed: ${namedListOf(request.changedJobFiles,)}; the sample adds ${String(sample.sample.filter(function isAdded(folder: string,): boolean {
+    note: `a program that runs the ${request.runs ?? request.profile?.runs ?? 'tests'} changed: ${namedListOf(request.changedJobFiles,)}; the sample adds ${String(sample.sample.filter(function isAdded(folder: string,): boolean {
       return !alreadySelected.has(folder,);
     },).length,)} package(s)`,
   };

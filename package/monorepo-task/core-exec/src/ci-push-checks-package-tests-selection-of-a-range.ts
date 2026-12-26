@@ -33,10 +33,7 @@ import {
   sharedPatternsOfPackageTests,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
-import {
-  CORE_EXEC_PACKAGE_FOLDER,
-  selectionWithSampleOf,
-} from './ci-push-checks-package-tests-sample.ts';
+import { selectionWithSampleOf, } from './ci-push-checks-package-tests-sample.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 import {
@@ -117,8 +114,6 @@ export async function selectTestedPackages({
   rootInputsShared = false,
   importGraph,
   everyPackageAction = 'tests every package',
-  jobFiles = testable.jobFiles,
-  sampleSelectionOf,
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -132,14 +127,6 @@ export async function selectTestedPackages({
   readonly rootInputsShared?: boolean;
   readonly importGraph?: ImportGraph;
   readonly everyPackageAction?: string;
-  readonly jobFiles?: readonly string[];
-  readonly sampleSelectionOf?: (request: {
-    readonly reachedPackages: readonly string[];
-    readonly changedJobFiles: readonly string[];
-  },) => {
-    readonly packages: readonly string[];
-    readonly note: string
-  };
 },): Promise<PackageSelection> {
   /**
    The changed paths, in the order the range listed them.
@@ -156,7 +143,7 @@ export async function selectTestedPackages({
   /**
    The changed files the job itself runs, ordered.
    */
-  const changedJobFiles = orderedFoldersOf(jobFiles
+  const changedJobFiles = orderedFoldersOf(testable.jobFiles
     .filter(function isChanged(path: string,): boolean {
       return paths.includes(path,);
     },),);
@@ -174,7 +161,7 @@ export async function selectTestedPackages({
   const listChanges = await packageListChangesAmongShared({
     paths,
     sharedPatterns: shared,
-    jobFiles,
+    jobFiles: testable.jobFiles,
     start: changed.start,
     headCommit,
     textAt,
@@ -368,7 +355,7 @@ export async function selectTestedPackages({
           },): boolean {
             return !isAmongSharedPaths({
               path: start.program,
-              patterns: jobFiles,
+              patterns: testable.jobFiles,
             },);
           },),
       }),
@@ -398,21 +385,12 @@ export async function selectTestedPackages({
       graph,
     },),
   ],);
-  if (changedJobFiles.length === 0) return {
-    all: false,
-    packages: reachedPackages,
-  };
-  return {
-    all: false,
-    ...(sampleSelectionOf === undefined
-      ? selectionWithSampleOf({
-        reachedPackages,
-        changedJobFiles,
-        tested: testable.tested,
-        always: [CORE_EXEC_PACKAGE_FOLDER,],
-      },)
-      : sampleSelectionOf({ reachedPackages, changedJobFiles, },)),
-  };
+  return selectionWithSampleOf({
+    reachedPackages,
+    changedJobFiles,
+    tested: testable.tested,
+    ...(testable.sampleProfile === undefined ? {} : { profile: testable.sampleProfile, }),
+  },);
 }
 
 //endregion Selecting the packages one range tests

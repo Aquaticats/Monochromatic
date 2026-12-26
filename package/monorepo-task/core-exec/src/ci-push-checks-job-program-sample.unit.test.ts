@@ -36,6 +36,7 @@ import {
  The repository root.
  */
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+process.chdir(REPOSITORY_ROOT,);
 
 /**
  One recorded range whose changed paths are all files the Oxlint and browser jobs run.

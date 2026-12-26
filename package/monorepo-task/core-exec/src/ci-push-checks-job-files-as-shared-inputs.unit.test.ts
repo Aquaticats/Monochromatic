@@ -23,9 +23,7 @@ import { selectClosurePackages, } from '../dist/final/node/ci-push-checks-closur
 import {
   jobFilesOfRange,
   packageInputsOf,
-  sampleTestRunWaysOf,
   selectTestedPackages,
-  selectionWithSampleOf,
   sharedPatternsWithJobFiles,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import {
@@ -619,6 +617,9 @@ await describe({
                 continue;
               }
               if (id === 'oxlint-packages') {
+                /**
+                 What a change to the judging program selects.
+                 */
                 const selected = selectOxlintPackages({
                   changed: rangeOf({ paths: [program,], },),
                   graph,
@@ -643,36 +644,38 @@ await describe({
                 continue;
               }
               if (id === 'browser-tests') {
+                /**
+                 Every way the browser job tells suites apart.
+                 */
                 const allWays = [...new Set([...INPUTS.browserSuites.suiteKinds?.values() ?? [],].flat(),),];
+                /**
+                 The suites the sample chooses from.
+                 */
                 const candidates = new Set(INPUTS.browserSuites.tested.keys(),);
+                /**
+                 What a change to the judging program selects.
+                 */
                 const selected = await selectTestedPackages({
                   changed: rangeOf({ paths: [program,], },),
                   redPackages: [],
                   graph,
-                  testable: INPUTS.browserSuites,
+                  testable: {
+                    ...INPUTS.browserSuites,
+                    jobFiles,
+                    sampleProfile: {
+                      candidates,
+                      allWays,
+                      waysOf: function waysOfSuite(folder: string,): readonly string[] {
+                        return INPUTS.browserSuites.suiteKinds?.get(folder,) ?? allWays;
+                      },
+                      runs: 'browser tests',
+                    },
+                  },
                   headCommit: HEAD,
                   textAt: async function noText() {
                     return '';
                   },
-                  jobFiles,
                   sharedInputPatterns: [],
-                  sampleSelectionOf: function sampleOf({ reachedPackages, changedJobFiles, }) {
-                    return selectionWithSampleOf({
-                      reachedPackages,
-                      changedJobFiles,
-                      sample: sampleTestRunWaysOf({
-                        profile: {
-                          candidates,
-                          allWays,
-                          waysOf: function waysOfSuite(folder: string,): readonly string[] {
-                            return INPUTS.browserSuites.suiteKinds?.get(folder,) ?? allWays;
-                          },
-                        },
-                      },),
-                      candidates,
-                      runs: 'browser tests',
-                    },);
-                  },
                 },);
                 expect(selected.all,).toBe(false,);
                 expect(selected.packages.length,).toBeLessThan(INPUTS.browserSuites.tested.size,);
@@ -682,12 +685,14 @@ await describe({
                   changed: rangeOf({ paths: [readOut,], },),
                   redPackages: [],
                   graph,
-                  testable: INPUTS.browserSuites,
+                  testable: {
+                    ...INPUTS.browserSuites,
+                    jobFiles,
+                  },
                   headCommit: HEAD,
                   textAt: async function noText() {
                     return '';
                   },
-                  jobFiles,
                   sharedInputPatterns: [],
                 },)).all,).toBe(false,);
                 continue;
