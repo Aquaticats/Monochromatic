@@ -48,10 +48,8 @@ import {
   parseChecksumLine,
   sha256File,
 } from './music-player-release-public-release-checksums.ts';
-import type {
-  ReleaseCheckFailure,
-} from './music-player-release-public-result.ts';
 import {
+  type ReleaseCheckFailure,
   shortErrorText,
 } from './music-player-release-public-result.ts';
 import {
@@ -109,72 +107,75 @@ type PublishedRelease = {
   /**
    Whether GitHub marks the release as a prerelease.
    Music player releases before 1.0 are marked prerelease while their tags still carry a plain version,
-   so `chooseLastRelease` reads the tag's plain version and ignores this flag.
+   so `releasesToCompareWith` reads the tag's plain version and ignores this flag.
    */
   readonly isPrerelease: boolean;
   /**
-   When the release was published, or null for an unpublished one.
+   When the release was published. `gh` prints null for a draft, which `releasesToCompareWith` leaves out before it
+   reads this.
    */
-  readonly publishedAt: string | null;
+  readonly publishedAt: string;
 };
 
 /**
- The version text of a music player release tag, when the tag carries a plain `MAJOR.MINOR.PATCH`.
+ Whether a tag belongs to a music player release with a plain `MAJOR.MINOR.PATCH` version, so neither to another
+ product nor to an alpha.
 
  @param tag - Release tag to read
 
- @returns The version, or undefined when the tag is another product's or not a plain version
+ @returns Whether the tag is one
 
  @example
  ```ts
- const version = plainVersionOfTag('music-player-v0.1.21'); // '0.1.21'
+ isPlainPlayerTag('music-player-v0.1.21'); // true
  ```
  */
-export function plainVersionOfTag(tag: string,): string | undefined {
-  if (!tag.startsWith(TAG_PREFIX,)) return undefined;
+function isPlainPlayerTag(tag: string,): boolean {
+  if (!tag.startsWith(TAG_PREFIX,)) return false;
   /**
    The text after the product's tag prefix.
    */
   const version = tag.slice(TAG_PREFIX.length,);
-  return (isProductVersion(version,) && !isAlphaProductVersion(version,)) ? version : undefined;
+  return isProductVersion(version,) && (!isAlphaProductVersion(version,));
 }
 
 /**
- Picks the newest published release of the music player that is not the current commit's version.
- A release is eligible when it is not a draft and its tag carries a plain MAJOR.MINOR.PATCH version other than
- the current one; GitHub's prerelease flag is ignored because pre-1.0 music player releases are marked prerelease.
+ The published plain releases of the music player that are not the current commit's version, newest first.
+ GitHub's prerelease flag is ignored because pre-1.0 music player releases are marked prerelease.
 
  @param releases - Releases `gh release list` printed, in any order
 
- @param currentVersion - Version the desktop manifest of this commit carries
+ @param ownVersion - Version the desktop manifest of this commit carries
 
- @returns The chosen release, or undefined when there is none
+ @returns The releases this build can be compared with; the first one is the last release
 
  @example
  ```ts
- const chosen = chooseLastRelease(releases, '0.2.0');
+ const [lastRelease] = releasesToCompareWith({ releases, ownVersion: '0.2.0', });
  ```
  */
-export function chooseLastRelease(
-  releases: readonly PublishedRelease[],
-  currentVersion: string,
-): PublishedRelease | undefined {
-  /**
-   Published plain-version releases other than the current version, newest first.
-   */
-  const candidates = releases
-    .filter(function isCandidate(release: PublishedRelease,): boolean {
-      if (release.isDraft) return false;
-      /**
-       The release's product version, when its tag is a plain music player version.
-       */
-      const version = plainVersionOfTag(release.tagName,);
-      return (version !== undefined) && (version !== currentVersion);
+function releasesToCompareWith(
+  {
+    releases,
+    ownVersion,
+  }: {
+    readonly releases: readonly PublishedRelease[];
+    readonly ownVersion: string;
+  },
+): readonly PublishedRelease[] {
+  return releases
+    .filter(function canBeCompared(release: PublishedRelease,): boolean {
+      return (!release.isDraft)
+        && isPlainPlayerTag(release.tagName,)
+        && (release.tagName !== `${TAG_PREFIX}${ownVersion}`);
     },)
-    .toSorted(function newestFirst(one: PublishedRelease, other: PublishedRelease,): number {
-      return (other.publishedAt ?? '').localeCompare(one.publishedAt ?? '',);
+    .toSorted(function newestFirst(
+      one: PublishedRelease,
+      other: PublishedRelease,
+    ): number {
+      return other.publishedAt
+        .localeCompare(one.publishedAt,);
     },);
-  return candidates[0];
 }
 
 /**
@@ -223,8 +224,30 @@ async function listReleases(repo: string,): Promise<readonly PublishedRelease[]>
     return parsed as readonly PublishedRelease[];
   }
   catch (error) {
-    failWith({
+    return failWith({
       message: `::error::gh release list --repo ${repo} did not print a JSON release list (${String(error,)}). Check that GH_TOKEN may read releases in ${repo} and that gh release list --json tagName,isDraft,isPrerelease,publishedAt prints a list.`,
+      status: 1,
+    },);
+  }
+}
+
+/**
+ The text of the desktop manifest of this commit.
+
+ @returns The manifest text
+
+ @throws {@link StepExitError} With status 1 when the manifest cannot be read
+ */
+async function desktopManifestText(): Promise<string> {
+  try {
+    return await readFile(
+      DESKTOP_MANIFEST,
+      'utf8',
+    );
+  }
+  catch (error) {
+    return failWith({
+      message: `::error::${DESKTOP_MANIFEST} could not be read from ${process.cwd()} (${String(error,)}). Run this step from the repository root after the checkout step, so that the manifest exists beside it.`,
       status: 1,
     },);
   }
@@ -241,19 +264,7 @@ async function currentVersion(): Promise<string> {
   /**
    The manifest text.
    */
-  let manifest: string;
-  try {
-    manifest = await readFile(
-      DESKTOP_MANIFEST,
-      'utf8',
-    );
-  }
-  catch (error) {
-    failWith({
-      message: `::error::${DESKTOP_MANIFEST} could not be read from ${process.cwd()} (${String(error,)}). Run this step from the repository root after the checkout step, so that the manifest exists beside it.`,
-      status: 1,
-    },);
-  }
+  const manifest = await desktopManifestText();
   /**
    The version in the manifest's `[package]` table.
    */
@@ -288,10 +299,10 @@ async function getLastRelease(): Promise<void> {
   /**
    The release chosen for the baseline.
    */
-  const chosen = chooseLastRelease(
+  const [chosen] = releasesToCompareWith({
     releases,
-    current,
-  );
+    ownVersion: current,
+  },);
   if (chosen === undefined) {
     failWith({
       message: `::error::No published music-player release with a plain MAJOR.MINOR.PATCH version other than this commit's ${current} was found in ${repo}. Publish a music player release first; the turns job compares this build against the last release and cannot run without one.`,
@@ -305,13 +316,7 @@ async function getLastRelease(): Promise<void> {
   /**
    The chosen release's product version.
    */
-  const version = plainVersionOfTag(tag,);
-  if (version === undefined) {
-    failWith({
-      message: `::error::${tag} has no plain music player version, though the release list said it did.`,
-      status: 1,
-    },);
-  }
+  const version = tag.slice(TAG_PREFIX.length,);
   /**
    The archive the job runs as the other player.
    */
@@ -399,26 +404,26 @@ async function getLastRelease(): Promise<void> {
     'utf8',
   );
   /**
-   The digest `SHA256SUMS` records for the archive, when it lists it.
+   The line of `SHA256SUMS` that names the archive, when it lists it.
    */
-  let recorded: string | undefined;
-  for (const line of sumsText.split('\n',)) {
-    if (line === '') continue;
-    /**
-     What the line holds.
-     */
-    const parsed = parseChecksumLine(line,);
-    if ((parsed.problem === undefined) && (parsed.name === archiveName)) {
-      recorded = parsed.digest;
-      break;
-    }
-  }
-  if (recorded === undefined) {
+  const recordedLine = sumsText
+    .split('\n',)
+    .map(function parsedLine(line: string,) {
+      return parseChecksumLine(line,);
+    },)
+    .find(function namesTheArchive(entry,): boolean {
+      return (entry.problem === undefined) && (entry.name === archiveName);
+    },);
+  if (recordedLine === undefined) {
     failWith({
       message: `::error::${CHECKSUMS_RELEASE_FILE} of ${tag} does not list ${archiveName} with a valid SHA-256. The released archive cannot be checked, so the turns job cannot use it.`,
       status: 1,
     },);
   }
+  /**
+   The digest that line records.
+   */
+  const recorded = recordedLine.digest;
   /**
    The digest of the downloaded archive.
    */
