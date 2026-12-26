@@ -44,13 +44,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// import { recordBytes } from './interruptedDestroy';
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_interrupted_destroy::record_bytes;
-/// A sight of every program over a table.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { sightOfAFixtureTable } from './whetherThisServiceSeesEveryProgram';
-/// ```
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::sight_of_a_fixture_table;
 /// The record the commit service queues for one removal.
 ///
 /// In TS you'd write (pseudocode):
@@ -175,7 +168,7 @@ fn finish(planted: &Planted) -> Late {
     return finish_one_late(
         planted.common.as_path(),
         &records[0],
-        &sight_of_a_fixture_table(table.as_path()),
+        table.as_path(),
     );
 }
 
@@ -295,12 +288,11 @@ fn a_program_in_the_folder_keeps_it_and_is_told_of_once() {
     std::os::unix::fs::symlink(planted.target.join("built"), table.join("4242/cwd"))
         .expect("the working folder of the program");
     let common: &Path = planted.common.as_path();
-    let sight = sight_of_a_fixture_table(table.as_path());
-    let first = finish_the_cut_short_removal(common, planted.target.as_path(), &sight);
+    let first = finish_the_cut_short_removal(common, planted.target.as_path(), table.as_path());
     let notices: PathBuf = common.join("monochromatic-git-policy-cli/leftover-removed-notices");
     let told: usize = std::fs::read_dir(notices.as_path()).map_or(0, |found| return found.count());
     std::fs::remove_dir_all(notices.as_path()).expect("the notice is shown and gone");
-    let second = finish_the_cut_short_removal(common, planted.target.as_path(), &sight);
+    let second = finish_the_cut_short_removal(common, planted.target.as_path(), table.as_path());
     assert!(matches!(first, Some(Verdict::Skipped(_))), "{first:?}");
     assert!(matches!(second, Some(Verdict::Skipped(_))), "{second:?}");
     assert!(
@@ -323,7 +315,7 @@ fn the_services_own_removal_finishes_what_a_kill_left() {
     let table: PathBuf = planted.root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
     let verdict: Verdict =
-        remove_the_worktree_of(None, &item, &sight_of_a_fixture_table(table.as_path()));
+        remove_the_worktree_of(None, &item, table.as_path());
     assert!(matches!(verdict, Verdict::Done), "{verdict:?}");
     assert!(!planted.target.exists(), "the folder is gone");
     remove(planted.root.as_path());
@@ -342,15 +334,12 @@ fn register(planted: &Planted) {
 }
 
 #[test]
-fn a_record_whose_registration_stands_is_dropped_and_waits_for_no_sight() {
+fn a_record_whose_registration_stands_is_dropped() {
     let planted: Planted = planted("late-registered", false);
     register(&planted);
     let records = records_a_kill_left(planted.common.as_path());
     let item = item_of(planted.common.as_path(), &records[0]).expect("a queued record");
-    // A process table of another user namespace: a service that cannot see every program.
-    let table: PathBuf = planted.root.join("container-proc");
-    std::fs::create_dir_all(table.join("self/ns")).expect("the namespace folder");
-    std::os::unix::fs::symlink("user:[4026532392]", table.join("self/ns/user")).expect("its link");
+    let table: PathBuf = an_empty_process_table(planted.root.as_path());
     let verdict: Verdict = delete_subvolume_of_with(None, &item, table.as_path());
     assert!(matches!(verdict, Verdict::Done), "{verdict:?}");
     assert!(
