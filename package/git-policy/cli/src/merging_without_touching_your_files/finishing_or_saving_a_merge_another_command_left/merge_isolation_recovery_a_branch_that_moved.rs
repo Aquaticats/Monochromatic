@@ -158,6 +158,50 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
                 began,
             });
         }
+        // A saved merge behind a held commit whose branch moved after the pass ran is made again here when the capture
+        //  holds only bytes of the old or new head, so the command that settled the held commit also lands the merge.
+        if intent.typed_ref.is_some()
+            && let Some(capture) = intent.carried.as_ref()
+        {
+            let mut listings: Vec<Vec<u8>> = Vec::new();
+            let mut read_failed: bool = false;
+            for commit in [intent.old_oid.as_str(), head] {
+                let request: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest =
+                    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest::new(
+                        root,
+                        &["ls-tree", "-r", "-z", "--full-tree", commit],
+                    );
+                match crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting(&place.git, &request).await {
+                    Ok(output) if output.succeeded() => listings.push(output.stdout),
+                    _ => {
+                        read_failed = true;
+                        break;
+                    }
+                }
+            }
+            if !read_failed {
+                let filtered = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_capture::capture_without_entries(
+                    capture,
+                    listings[0].as_slice(),
+                    listings[1].as_slice(),
+                );
+                if filtered
+                    .as_ref()
+                    .is_none_or(|kept| return kept.paths.is_empty())
+                {
+                    let mut without: MergeIntent = intent.clone();
+                    without.carried = None;
+                    if let Some(action) =
+                        crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_saved_merge_made_again::the_saved_merge_made_again_awaiting(
+                            place, root, record, &without, head, out,
+                        )
+                        .await?
+                    {
+                        return Ok(action);
+                    }
+                }
+            }
+        }
         // A merge that a command already reported as saved must not vanish: the record goes, so nothing stops a later
         //  command, and the side ref keeps its commit and is named.
         // What: a saved merge that still names what was typed waits here rather than ending.
