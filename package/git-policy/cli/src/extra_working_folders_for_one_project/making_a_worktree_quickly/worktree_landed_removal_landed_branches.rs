@@ -101,6 +101,10 @@ pub(crate) fn candidates_landed_by_merge(
     // Why:  the listing names branches in full.
     let receiving: String = format!("refs/heads/{landed_branch}");
     let receiving_is_main: bool = lineage.is_main_branch(receiving.as_str());
+    let landed_references: HashSet<&str> = landed
+        .iter()
+        .map(|one| return one.reference.as_str())
+        .collect();
     let mut candidates: Vec<Landing> = Vec::new();
     for one in &landed {
         if earlier.contains(one.reference.as_str()) {
@@ -132,7 +136,9 @@ pub(crate) fn candidates_landed_by_merge(
                     branches_that_contain(context, cwd, one.tip.as_str())?;
                 let mut outside: Vec<Landing> = Vec::new();
                 for other in containing {
-                    if other.reference != receiving {
+                    if other.reference != receiving
+                        && !landed_references.contains(other.reference.as_str())
+                    {
                         outside.push(other);
                     }
                 }
