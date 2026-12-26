@@ -195,7 +195,10 @@ async function run({
       ...pathDependencyVolumeArguments({
         crateFolder: packageDirectory,
         containerCrateFolder: '/work',
-        repositoryRoot: resolve(packageDirectory, '../../..'),
+        repositoryRoot: resolve(
+          packageDirectory,
+          '../../..',
+        ),
       }),
     ],
     command: selectNothing
@@ -222,7 +225,10 @@ async function run({
       ...pathDependencyVolumeArguments({
         crateFolder: packageDirectory,
         containerCrateFolder: '/work',
-        repositoryRoot: resolve(packageDirectory, '../../..'),
+        repositoryRoot: resolve(
+          packageDirectory,
+          '../../..',
+        ),
       }),
       `${hidden  }:/work/.config:ro`
     ],

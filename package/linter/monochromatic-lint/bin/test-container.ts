@@ -126,8 +126,12 @@ async function buildAndRun({
     }),
   );
   const repositoryRoot = resolve(source, '../../..');
-  const repository = diskCrateRepository({ root: repositoryRoot });
-  const crateFolder = relative(repositoryRoot, source).split(sep).join('/');
+  const repository = diskCrateRepository({ root: repositoryRoot, },);
+  const crateFolder = relative(
+    repositoryRoot,
+    source,
+  ).split(sep,)
+    .join('/',);
   const dependencyFiles = [
     'Cargo.toml',
     'Cargo.lock',
@@ -148,14 +152,27 @@ async function buildAndRun({
     if ((dependency === '')
       || (dependency === 'package/linter/monochromatic-lint')
       || (dependency === 'package/jsonc-edit/core-rust')) continue;
-    const dependencySource = join(repositoryRoot, dependency);
+    const dependencySource = join(
+      repositoryRoot,
+      dependency,
+    );
     for (const name of dependencyFiles.filter(function present(file) {
-      return existsSync(join(dependencySource, file));
-    })) {
+      return existsSync(join(
+        dependencySource,
+        file,
+      ),);
+    },)) {
       await cp(
-        join(dependencySource, name),
-        join(context, dependency, name),
-        { recursive: true },
+        join(
+          dependencySource,
+          name,
+        ),
+        join(
+          context,
+          dependency,
+          name,
+        ),
+        { recursive: true, },
       );
     }
     dependencyCopyLines.push(`COPY ${dependency} /work/${dependency}`);
@@ -238,7 +255,7 @@ async function buildAndRun({
     'utf8',
   )).replace(
     '\nWORKDIR ',
-    `${dependencyCopyLines.length === 0 ? '' : `\n${dependencyCopyLines.join(String.fromCharCode(10))}`}\nWORKDIR `,
+    `${dependencyCopyLines.length === 0 ? '' : `\n${dependencyCopyLines.join(String.fromCharCode(10,))}`}\nWORKDIR `,
   );
   refusePinnedBase({
     containerfile: 'test.Containerfile',

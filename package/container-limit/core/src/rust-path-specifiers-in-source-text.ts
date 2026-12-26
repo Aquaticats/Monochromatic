@@ -30,7 +30,10 @@ function rustStringLiteralAt({
 }: {
   readonly text: string;
   readonly at: number;
-},): { readonly value: string; readonly end: number; } | undefined {
+},): {
+  readonly value: string;
+  readonly end: number;
+} | undefined {
   /**
    Where the cursor and collected value stand while the literal is read.
    */
@@ -63,11 +66,20 @@ function rustStringLiteralAt({
     /**
      Index of the closing quote.
      */
-    const closeAt = text.indexOf(closing, state.mark,);
+    const closeAt = text.indexOf(
+      closing,
+      state.mark,
+    );
     if (closeAt === (-1))
-      return { value: text.slice(state.mark,), end: text.length, };
+      return {
+        value: text.slice(state.mark,),
+        end: text.length,
+      };
     return {
-      value: text.slice(state.mark, closeAt,),
+      value: text.slice(
+        state.mark,
+        closeAt,
+      ),
       end: closeAt + closing.length,
     };
   }
@@ -79,7 +91,10 @@ function rustStringLiteralAt({
      */
     const character = text[state.mark];
     if (character === '"')
-      return { value: state.value, end: state.mark + 1, };
+      return {
+        value: state.value,
+        end: state.mark + 1,
+      };
     if (character === '\\') {
       /**
        Escaped character, kept as itself for the path forms in use here.
@@ -92,7 +107,10 @@ function rustStringLiteralAt({
     state.value += character ?? '';
     state.mark += 1;
   }
-  return { value: state.value, end: text.length, };
+  return {
+    value: state.value,
+    end: text.length,
+  };
 }
 
 /**
@@ -112,7 +130,10 @@ function rustApostropheEnd({
   readonly at: number;
 },): number {
   if (text[at + 1] === '\\')
-    return Math.min(at + ESCAPED_CHARACTER_LITERAL_END, text.length,);
+    return Math.min(
+      at + ESCAPED_CHARACTER_LITERAL_END,
+      text.length,
+    );
   if ((text[at + 1] !== undefined) && (text[at + 2] === '\''))
     return at + ONE_CHARACTER_LITERAL_END;
   return at + 1;
@@ -158,7 +179,10 @@ function rustRawStringEnd({
   /**
    Index of the closing quote.
    */
-  const closeAt = text.indexOf(closing, afterOpen,);
+  const closeAt = text.indexOf(
+    closing,
+    afterOpen,
+  );
   return closeAt === (-1)
     ? text.length
     : closeAt + closing.length;
@@ -179,7 +203,10 @@ function wordAt({
 }: {
   readonly text: string;
   readonly at: number;
-},): { readonly word: string; readonly end: number; } {
+},): {
+  readonly word: string;
+  readonly end: number;
+} {
   /**
    Index after the word.
    */
@@ -200,7 +227,10 @@ function wordAt({
     state.end += 1;
   }
   return {
-    word: text.slice(at, state.end,),
+    word: text.slice(
+      at,
+      state.end,
+    ),
     end: state.end,
   };
 }

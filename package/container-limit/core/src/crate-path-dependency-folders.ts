@@ -31,7 +31,10 @@ function quotedManifestValueAt({
 }: {
   readonly text: string;
   readonly at: number;
-},): { readonly value: string; readonly end: number; } | undefined {
+},): {
+  readonly value: string;
+  readonly end: number;
+} | undefined {
   if (text[at] !== '"') return undefined;
   /**
    Value collected so far.
@@ -39,7 +42,11 @@ function quotedManifestValueAt({
   const state = { value: '', };
   for (let index = at + 1; index < text.length; index += 1) {
     const character = text[index] ?? '';
-    if (character === '"') return { value: state.value, end: index + 1, };
+    if (character === '"')
+      return {
+        value: state.value,
+        end: index + 1,
+      };
     if (character === '\\') {
       state.value += text[index + 1] ?? '';
       index += 1;
@@ -47,7 +54,10 @@ function quotedManifestValueAt({
     }
     state.value += character;
   }
-  return { value: state.value, end: text.length, };
+  return {
+    value: state.value,
+    end: text.length,
+  };
 }
 
 /**

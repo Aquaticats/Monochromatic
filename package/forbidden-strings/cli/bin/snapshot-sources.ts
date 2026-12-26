@@ -213,13 +213,19 @@ export async function copySources({
         || dependencyPackages.some(function alreadyCopied(copied) {
           return copied.destination === dependency;
         })) continue;
-      const source = join(repository, dependency);
+      const source = join(
+        repository,
+        dependency,
+      );
       dependencyPackages.push({
         source,
         destination: dependency,
         files: dependencyFiles.filter(function present(name) {
-          return existsSync(join(source, name));
-        }),
+          return existsSync(join(
+            source,
+            name,
+          ),);
+        },),
       });
     }
   }

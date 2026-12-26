@@ -236,7 +236,10 @@ export function pathDependencyVolumeArguments({
   for (const item of missing) {
     argumentsList.push(
       '--volume',
-      `${resolve(repositoryRoot, item.dependency,)}:${item.expectedContainerFolder}:ro`,
+      `${resolve(
+        repositoryRoot,
+        item.dependency,
+      )}:${item.expectedContainerFolder}:ro`,
     );
   }
   return argumentsList;

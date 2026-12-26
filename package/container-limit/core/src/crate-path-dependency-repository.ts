@@ -160,7 +160,10 @@ export function diskCrateRepository({ root, }: { readonly root: string; },): Cra
        */
       const entries = (function entriesOf(): readonly import('node:fs').Dirent[] {
         try {
-          return readdirSync(directory, { withFileTypes: true, },);
+          return readdirSync(
+            directory,
+            { withFileTypes: true, },
+          );
         }
         catch (error: unknown) {
           void String(error,);
@@ -237,7 +240,10 @@ export function inMemoryCrateRepository(
       },);
     },
     hasFile(path: string,): boolean {
-      return Object.hasOwn(normalizedFiles, repositoryPathOf(path,),);
+      return Object.hasOwn(
+        normalizedFiles,
+        repositoryPathOf(path,),
+      );
     },
   };
 }
