@@ -90,36 +90,37 @@ so its early entries describe earlier stages.
 True peak (also called inter-sample peak) is the highest level the analog waveform
 reaches after a converter reconstructs it between the stored samples.
 It can sit above the largest stored sample.
-The meter estimates it by oversampling each channel with a polyphase Kaiser-windowed sinc filter,
-32 taps per phase and 4 phases,
-and tracks the largest magnitude.
+The meter works out three points between every two samples from the forty samples around them
+([`meter_filter.rs`](src/meter_filter.rs) says how and why these numbers),
+and tracks the largest magnitude of samples and points.
+It is the same at every sample rate.
 The same meter drives both full scans and window probes,
 which is what makes their peaks comparable.
-The filter runs at every sample rate because the meter takes no sample rate;
-On 44.1 kHz stereo one minute takes 92.8 ms against 49.8 ms for the old cubic meter in alternating runs on the same rented x86_64 machine (1.86x),
-and 59.5 ms against 39.3 ms on a rented arm64 machine (1.51x);
-the crate time test keeps that ratio bounded.
-On 884 songs measured on 2026-12-25 (every fifth of the library;
-numbers only),
-the old Catmull-Rom meter read below ffmpeg's `ebur128` true peak by median 0.05 dB,
-p90 0.73,
-p99 2.58,
-highest 3.83,
-and 71 of 884 songs still went over 0 dBTP after turning down to -1 dBTP
-(67 of 330 FLAC,
-1 of 510 Opus,
-3 of 30 M4A,
-highest 2.83 dB).
-With the new meter the absolute difference to `ebur128` is median 0.03 dB,
-p90 0.10,
-p99 0.29,
-highest 1.16,
-and no song goes over 0 dBTP after turning down to -1 dBTP.
-For a 997 Hz tone clipped to a square the new meter reads 2.23 dBTP where `ebur128` reads 2.1.
-Against a 32-times windowed-sinc reference over invented signals the error is median 0.026 dB,
-p99 0.184 dB,
-worst 0.184 dB,
-where the old cubic reached 5.9 dB and the ITU-R BS.1770-5 Annex 2 four-phase 48-tap filter reached 1.94 dB.
+
+How exact it is,
+measured on 2026-12-25:
+
+- On every fifth song of a real library (884 songs),
+  beside the true peak `ffmpeg`'s `ebur128` reports with one digit after the point:
+  half of them differ by 0.03 dB or less,
+  99 of 100 by 0.37 dB or less.
+  The meter never read more than 0.1 dB lower,
+  and at most 1.03 dB higher,
+  which is the safe side.
+  After turning down to `-1 dBTP` none of them goes over full level.
+  The meter before this one,
+  which drew a curve through four samples,
+  read up to 3.83 dB too low,
+  and 71 of these songs went over.
+- On invented signals (tones,
+  clipped tones,
+  noise) beside a filter of 129 samples at 32 points:
+  at most 0.23 dB off.
+  [A test](src/meter_reference_tests.rs) keeps it there.
+
+It takes 1.23 times as long as the meter before on an x86_64 computer;
+one minute of stereo at 44.1 kHz takes about 0.03 s of one processor core.
+[A test](src/meter_filter_tests.rs) fails when working on several places at once stops being worth it.
 
 The gain math turns a measured peak into one constant per-track gain that brings the
 track down to a `-1 dBTP` ceiling and never amplifies,

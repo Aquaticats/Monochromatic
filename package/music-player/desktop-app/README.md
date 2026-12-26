@@ -1134,7 +1134,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and other dotfiles) never enter the queue.
 - `src/truepeak.rs`:
    the desktop adapter over the shared `truepeak-core` crate,
-   which owns the eight-phase Kaiser-windowed-sinc oversampling meter,
+   which owns the true-peak meter,
    the measurement policy,
    the attenuate-only normalization gain and the encrypted peak-cache store.
    This file hands the desktop decoder to its two resolvers:

@@ -7,7 +7,7 @@
 //!  it can sit above the largest stored sample.
 //!  The measurement policy (full-scan short tracks,
 //!  probe long ones),
-//!  the eight-phase true-peak meter,
+//!  the true-peak meter,
 //!  the attenuate-only gain,
 //!  the window placement,
 //!  and the decision cache now all live once in the shared `truepeak-core` crate.

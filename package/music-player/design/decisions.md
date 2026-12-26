@@ -6373,3 +6373,25 @@ What was tried and measured is in
 [the page about the Flatpak repository of our own](../../../doc/planning/music-player-desktop-the-flatpak-repository-of-our-own.md).
 The next release does not wait for it,
 because the single file ships either way.
+
+### D182. What lies between two samples is worked out from forty of them (2026-12-25T22:01:53-05:00)
+
+**Written by Claude.**
+
+A song can be mastered so loud that the line a converter draws through its samples goes above full level
+where no sample does.
+The meter drew that line through four samples at a time.
+On 884 songs of a real library it read up to 3.83 dB too low,
+and 71 songs still went above full level after being turned down.
+
+It now uses a filter of the kind the standard for such meters (ITU-R BS.1770) uses,
+from forty samples and at three points between every two.
+No song of the 884 goes above full level any more,
+for a quarter more time in the meter.
+Fifty-two samples would halve the last tenths of a decibel for a fifth more time;
+twelve,
+as the standard's own example has,
+were up to 1.94 dB off on invented signals.
+Because the measuring changed,
+every device measures its library once more.
+The figures stand in [`truepeak-core/README.md`](../truepeak-core/README.md#what-it-measures).
