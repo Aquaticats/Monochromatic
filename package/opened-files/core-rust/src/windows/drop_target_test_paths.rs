@@ -1,7 +1,10 @@
 //! Path fixtures for the drop target tests.
 
 use std::ffi::OsString;
-use std::os::windows::ffi::OsStringExt;
+use std::os::windows::ffi::{
+    OsStrExt,
+    OsStringExt,
+};
 use std::path::{
     Path,
     PathBuf,
