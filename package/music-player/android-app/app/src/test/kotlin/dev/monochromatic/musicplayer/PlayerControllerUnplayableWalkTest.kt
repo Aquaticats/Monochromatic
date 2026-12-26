@@ -41,17 +41,14 @@ class PlayerControllerUnplayableWalkTest {
     private fun shortTracks(count: Int): List<Track> =
         (0 until count).map { number -> Track(uri = "u$number", displayPath = "t$number.mp3") }
 
-    /** URI of the invented track at [index]. */
-    private fun uriAt(index: Int): String = controller.trackAt(index)?.uri ?: error("No track at $index")
-
     /** The natural end onto an unreadable track plays the next one and reports the file, with no in-app message. */
     @Test
     fun aNaturalEndOntoAnUnreadableTrackPlaysTheNextOne() {
         open(4)
         controller.playIndex(0)
-        engine.unreadable += uriAt(1)
+        engine.unreadable += controller.trackUriAt(1)
         controller.handleNaturalEnd()
-        assertEquals(uriAt(2) to true, engine.loads.last())
+        assertEquals(controller.trackUriAt(2) to true, engine.loads.last())
         assertEquals(2, controller.uiState.currentIndex)
         assertTrue(controller.uiState.playing)
         assertNull("a walk is never an in-app message", controller.loadFailure)
@@ -63,9 +60,9 @@ class PlayerControllerUnplayableWalkTest {
     fun twoUnreadableTracksInARowAreReportedTogether() {
         open(4)
         controller.playIndex(0)
-        engine.unreadable += listOf(uriAt(1), uriAt(2))
+        engine.unreadable += listOf(controller.trackUriAt(1), controller.trackUriAt(2))
         controller.handleNaturalEnd()
-        assertEquals(uriAt(3) to true, engine.loads.last())
+        assertEquals(controller.trackUriAt(3) to true, engine.loads.last())
         assertNull(controller.loadFailure)
         assertEquals(listOf("Track 1.mp3", "Track 2.mp3"), reports.last().fileNames)
     }
@@ -75,7 +72,7 @@ class PlayerControllerUnplayableWalkTest {
     fun aQueueOfUnreadableTracksStopsAfterOneTryEach() {
         open(3)
         controller.playIndex(0)
-        engine.unreadable += listOf(uriAt(0), uriAt(1), uriAt(2))
+        engine.unreadable += listOf(controller.trackUriAt(0), controller.trackUriAt(1), controller.trackUriAt(2))
         controller.handleNaturalEnd()
         assertEquals("the first load plus one try for each of the three tracks", 4, engine.loads.size)
         assertFalse(controller.uiState.playing)
@@ -88,9 +85,9 @@ class PlayerControllerUnplayableWalkTest {
     fun theReadiedFirstTrackOfAFolderIsWalkedPastPaused() {
         open(3)
         controller.playIndex(2)
-        engine.unreadable += uriAt(0)
+        engine.unreadable += controller.trackUriAt(0)
         controller.handleNaturalEnd()
-        assertEquals("the readied track must not start playing", uriAt(1) to false, engine.loads.last())
+        assertEquals("the readied track must not start playing", controller.trackUriAt(1) to false, engine.loads.last())
         assertEquals(1, controller.uiState.currentIndex)
         assertFalse(controller.uiState.playing)
         assertNull(controller.loadFailure)
@@ -102,9 +99,13 @@ class PlayerControllerUnplayableWalkTest {
     fun anUnreadableLastTrackOfAnInOrderFolderEndsTheFolder() {
         open(3)
         controller.playIndex(1)
-        engine.unreadable += uriAt(2)
+        engine.unreadable += controller.trackUriAt(2)
         controller.handleNaturalEnd()
-        assertEquals("the folder is readied from its first track, paused", uriAt(0) to false, engine.loads.last())
+        assertEquals(
+            "the folder is readied from its first track, paused",
+            controller.trackUriAt(0) to false,
+            engine.loads.last(),
+        )
         assertFalse(controller.uiState.playing)
         assertEquals(listOf("Track 2.mp3"), reports.last().fileNames)
     }
@@ -114,9 +115,9 @@ class PlayerControllerUnplayableWalkTest {
     fun nextWalksPastAnUnreadableTrack() {
         open(4)
         controller.playIndex(0)
-        engine.unreadable += uriAt(1)
+        engine.unreadable += controller.trackUriAt(1)
         controller.next()
-        assertEquals(uriAt(2) to true, engine.loads.last())
+        assertEquals(controller.trackUriAt(2) to true, engine.loads.last())
         assertNull(controller.loadFailure)
         assertEquals(listOf("Track 1.mp3"), reports.last().fileNames)
     }
@@ -126,9 +127,9 @@ class PlayerControllerUnplayableWalkTest {
     fun previousWalksBackwardPastAnUnreadableTrack() {
         open(4)
         controller.playIndex(3)
-        engine.unreadable += uriAt(2)
+        engine.unreadable += controller.trackUriAt(2)
         controller.prev()
-        assertEquals(uriAt(1) to true, engine.loads.last())
+        assertEquals(controller.trackUriAt(1) to true, engine.loads.last())
         assertNull(controller.loadFailure)
         assertEquals(listOf("Track 2.mp3"), reports.last().fileNames)
     }
@@ -138,9 +139,9 @@ class PlayerControllerUnplayableWalkTest {
     fun aRepeatedUnreadableTrackIsWalkedPast() {
         open(3, PlaybackMode.REPEAT)
         controller.playIndex(1)
-        engine.unreadable += uriAt(1)
+        engine.unreadable += controller.trackUriAt(1)
         controller.handleNaturalEnd()
-        assertEquals(uriAt(2) to true, engine.loads.last())
+        assertEquals(controller.trackUriAt(2) to true, engine.loads.last())
         assertEquals(listOf("Track 1.mp3"), reports.last().fileNames)
     }
 
@@ -148,9 +149,9 @@ class PlayerControllerUnplayableWalkTest {
     @Test
     fun playWithNothingSelectedWalksPastAnUnreadableFirstTrack() {
         open(3)
-        engine.unreadable += uriAt(0)
+        engine.unreadable += controller.trackUriAt(0)
         controller.togglePlay()
-        assertEquals(uriAt(1) to true, engine.loads.last())
+        assertEquals(controller.trackUriAt(1) to true, engine.loads.last())
         assertNull(controller.loadFailure)
         assertEquals(listOf("Track 0.mp3"), reports.last().fileNames)
     }
@@ -166,7 +167,7 @@ class PlayerControllerUnplayableWalkTest {
             },
             session = Session(selected = "content://invented/alpha/1", positionSecs = 42.0),
         )
-        assertEquals(uriAt(2) to false, engine.loads.last())
+        assertEquals(controller.trackUriAt(2) to false, engine.loads.last())
         assertEquals(2, controller.uiState.currentIndex)
         assertFalse(controller.uiState.playing)
         assertNull(controller.loadFailure)
@@ -177,7 +178,7 @@ class PlayerControllerUnplayableWalkTest {
     @Test
     fun aTappedUnreadableTrackKeepsTheInAppMessage() {
         open(3)
-        engine.unreadable += uriAt(1)
+        engine.unreadable += controller.trackUriAt(1)
         controller.activateRow(1, autoPlayOnSelect = true)
         assertNotNull(controller.loadFailure)
         assertEquals(1, controller.uiState.currentIndex)
@@ -190,12 +191,12 @@ class PlayerControllerUnplayableWalkTest {
     fun aTapAfterAWalkKeepsTheInAppMessage() {
         open(4)
         controller.playIndex(0)
-        engine.unreadable += uriAt(1)
+        engine.unreadable += controller.trackUriAt(1)
         controller.handleNaturalEnd()
-        engine.unreadable += uriAt(3)
+        engine.unreadable += controller.trackUriAt(3)
         controller.playIndex(3)
         assertNotNull(controller.loadFailure)
-        assertEquals(uriAt(3), controller.loadFailure?.uri)
+        assertEquals(controller.trackUriAt(3), controller.loadFailure?.uri)
         assertEquals("the tap adds no file to the earlier report", listOf("Track 1.mp3"), reports.last().fileNames)
     }
 
