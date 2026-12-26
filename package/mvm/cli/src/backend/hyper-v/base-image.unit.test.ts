@@ -791,3 +791,5 @@ await describe({
     },),
   ],
 },);
+
+server.close();
