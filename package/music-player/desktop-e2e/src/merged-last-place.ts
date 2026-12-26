@@ -22,7 +22,7 @@ import { expect, } from './errors.ts';
 import { WIDE_POINTS, } from './layout.ts';
 import { launchMerged, } from './merged-launch.ts';
 import { press, } from './press.ts';
-import { quitApp, } from './text-size-session-controls.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 import { SESSION_READY_MS, } from './timing.ts';
 import {
   NO_INDEX,
@@ -129,7 +129,7 @@ async function leaveAPlace(
     until: placeMoved,
     what: 'Alt+Right moving the place',
   },);
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
   return left;
 }
 

@@ -223,49 +223,51 @@ the others that of 2026-12-25 13:20.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
 - **State of the parts of the next release,
-  2026-12-26 at 13:52.**
-  Each is joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
-  only after its own whole suite.
-  Joined:
-  the linter's findings in files nobody else changes (task 285),
-  root claims a clone by one name (task 288),
-  the service of a deleted repository ends within a minute (task 286),
-  and a killed add that went back runs again (task 287),
-  with the first state of the leave-out list it builds on.
-  Last checks running:
-  a filling waits for the relink (task 288,
-  `fix/git-policy-cli-the-filling-waits-for-the-relink` at `206b0059c2a`),
-  the quick way to an add typed in a worktree (task 265,
-  `perf/git-policy-cli-an-add-typed-in-a-worktree-clones-the-main-checkout` at `014e5a36099`),
-  and the leave-out list (task 254,
-  `fix/git-policy-cli-doctor-knows-the-kept-lists` at `686ecf36ae0`,
-  which holds `fix/git-policy-cli-the-kept-list-equals-the-walk`).
-  Its permission is `zfs allow -d`,
+  2026-12-26 at 14:25.**
+  All parts but one are joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
+  (`1e8a66d4a95`),
+  each after its own whole suite.
+  Missing:
+  a repeated add takes its claim from the service (task 282,
+  `fix/git-policy-cli-an-add-takes-its-claim-from-the-service`).
+  A Claude Sonnet reader found on 2026-12-26 at 13:42 four rare interruptions
+  in which it writes over a person's work or never records a finished worktree.
+  All four are mended at `b2f19055bca`;
+  their controls and both suites are still to come.
+  The leave-out list (task 254) needs `zfs allow -d` on the dataset of the main checkout,
   shown on a real pool;
   `-l` grants nothing,
   because ZFS checks a snapshot against descendent grants only.
   Without the permission every add walks,
   so the list is not used on this computer yet.
-  Still being mended:
-  a repeated add takes its claim from the service (task 282).
-  A Claude Sonnet reader found on 2026-12-26 at 13:42 four rare interruptions
-  in which it writes over a person's work or never records a finished worktree
-  (findings 1 to 3b);
-  its author has them.
-  Held commits (task 268) go into the release after this one.
+  Two of its tests on a real pool were wrong themselves and are mended;
+  they run with the ZFS suite of the release.
+  Left to do after the last join:
+  a second person reads tasks 254,
+  282 and 287,
+  then the whole suite,
+  the ZFS suite,
+  the gate,
+  the release and the install.
+- **Held commits** (task 268) go into the release after this one.
   The second merge of one pull is made by the reconcile of the automatic push,
   which did not know a merge the remote holds under another id
   (`auto_push_reconcile_run.rs`);
-  mended at `47b1be41529`,
-  not yet shown red without the change.
-  Left to read by a second person before the release:
-  tasks 254 and 287,
-  and what task 282 changes now.
-- **A landing answered with "unavailable"** in three whole suites of 2026-12-26 (12:56,
-  13:11 and 13:16;
-  task 291),
-  never in real use between 06:55 and 13:21 of that day:
-  `fix/git-policy-cli-a-landing-is-answered-unavailable` looks for the cause.
+  mended,
+  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` at `90a381a57e7`.
+  Its whole suite,
+  ten rounds on three machines and both directions of its controls run since 14:16.
+- **A landing answered with "unavailable"** (task 291) in five whole suites of 2026-12-26 since 12:53,
+  after 257 and 275 landings where the log says it;
+  never in real use between 06:55 and 13:21.
+  The cause is open.
+  A queue of open files in the background sync was suspected,
+  but at the end of the service only one batch of 1 to 6 records waited.
+  `fix/git-policy-cli-a-landing-is-answered-unavailable` bounds that queue and writes the system's words to the log;
+  it is not joined until a run has shown the cause.
+- **Two services of one worktree started 6 ms apart** (task 293) in two whole suites of 2026-12-26 (13:11 and 13:57),
+  and the index did not catch up with a held commit.
+  `fix/git-policy-cli-one-service-starts-for-one-worktree` looks whether a person can meet it.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
@@ -469,9 +471,11 @@ the others that of 2026-12-25 13:20.
   where `aws` is started 94 times today.
   The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md`
   on `feat/mvm-cli-mvm-asks-amazon-directly`.
-  An author builds the keys,
-  the signed request and the readers;
-  the switch of the reads follows,
+  The keys,
+  the signed request and seven readers are built;
+  seven real reads equal the program's answers field for field (2026-12-26 14:12).
+  They land once every check is clean,
+  then the callers are switched,
   then the changes.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
