@@ -255,7 +255,10 @@ impl Queue {
     ///   return this.order[this.pos + 1 < this.order.length ? this.pos + 1 : this.sequentialStart];
     /// }
     /// ```
-    pub fn peek_next(&mut self, natural: bool) -> Option<usize> {
+    pub fn peek_next(
+        &mut self,
+        natural: bool,
+    ) -> Option<usize> {
         let pos = self.pos?;
         if natural && self.mode == PlaybackMode::Repeat {
             return Some(self.order.at(pos));

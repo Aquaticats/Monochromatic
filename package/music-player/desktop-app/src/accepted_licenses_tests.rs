@@ -69,10 +69,7 @@ process.stdout.write(JSON.stringify(acceptedLicenses(input)));";
 /// const nodeIsAvailable = (): boolean => { try { spawnSync('node', ['--version']); return true; } catch { return false; } };
 /// ```
 fn node_is_available() -> bool {
-    return Command::new("node")
-        .arg("--version")
-        .output()
-        .is_ok();
+    return Command::new("node").arg("--version").output().is_ok();
 }
 
 /// What:
@@ -100,7 +97,10 @@ fn parse_with_node(config: &str) -> Result<String, String> {
         .spawn()
         .expect("node should spawn after the availability check");
     {
-        let mut stdin = child.stdin.take().expect("the child should have a stdin pipe");
+        let mut stdin = child
+            .stdin
+            .take()
+            .expect("the child should have a stdin pipe");
         stdin
             .write_all(config.as_bytes())
             .expect("the about.toml text should fit the pipe");
@@ -147,10 +147,9 @@ fn the_accepted_list_holds_no_target_triples() {
     if !node_is_available() {
         return;
     }
-    let about: String = std::fs::read_to_string(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("about.toml"),
-    )
-    .expect("about.toml should be readable");
+    let about: String =
+        std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("about.toml"))
+            .expect("about.toml should be readable");
     let parsed: String = parse_with_node(&about).expect("the current about.toml should parse");
     assert!(
         parsed.contains("\"MIT\"") && parsed.contains("\"LicenseRef-Slint-Royalty-free-2.0\""),
@@ -180,10 +179,9 @@ targets = [\n  \"x86_64-unknown-linux-gnu\"\n]\n";
     let parsed: String =
         parse_with_node(four_spaces).expect("a differently indented list should parse");
     assert_eq!(parsed, "[\"MIT\",\"Apache-2.0\"]");
-    let trailing_comma: &str =
-        "accepted = [\n\t\"MIT\",\n\t\"Apache-2.0\",\n]\n";
-    let parsed_again: String =
-        parse_with_node(trailing_comma).expect("a tab-indented list with a trailing comma should parse");
+    let trailing_comma: &str = "accepted = [\n\t\"MIT\",\n\t\"Apache-2.0\",\n]\n";
+    let parsed_again: String = parse_with_node(trailing_comma)
+        .expect("a tab-indented list with a trailing comma should parse");
     assert_eq!(parsed_again, "[\"MIT\",\"Apache-2.0\"]");
 }
 
@@ -196,7 +194,8 @@ fn a_missing_or_empty_accepted_list_is_an_error() {
     if !node_is_available() {
         return;
     }
-    let missing: Result<String, String> = parse_with_node("targets = [\n  \"x86_64-unknown-linux-gnu\",\n]\n");
+    let missing: Result<String, String> =
+        parse_with_node("targets = [\n  \"x86_64-unknown-linux-gnu\",\n]\n");
     let missing_error: String = missing.expect_err("a missing accepted list should fail");
     assert!(
         missing_error.contains("about.toml has no accepted list"),

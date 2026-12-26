@@ -44,7 +44,10 @@ fn he_aac_plays_seeks_and_measures_through_the_desktop_source() {
     assert!(source.next_chunk().expect("second EOF").is_empty());
     let first_second = usize::try_from(spec.rate).expect("rate") * channels;
     let peak = |values: &[f32]| {
-        return values.iter().map(|sample| return sample.abs()).fold(0.0_f32, f32::max);
+        return values
+            .iter()
+            .map(|sample| return sample.abs())
+            .fold(0.0_f32, f32::max);
     };
     let loud = peak(&samples[first_second..]);
     let quiet = peak(&samples[..first_second / 2]);
@@ -62,10 +65,15 @@ fn he_aac_plays_seeks_and_measures_through_the_desktop_source() {
     assert!(peak(&remaining) > quiet);
     source.seek(0.0).expect("seek back after EOF");
     assert!(!source.next_chunk().expect("read the beginning").is_empty());
-    assert!(source.seek(f64::NAN).is_err(), "a bad seek cannot start a decoder");
+    assert!(
+        source.seek(f64::NAN).is_err(),
+        "a bad seek cannot start a decoder"
+    );
     source.seek(spec.duration_secs).expect("seek to the end");
     assert!(source.next_chunk().expect("end of track").is_empty());
-    source.seek(-1.0).expect("a negative position seeks to the start");
+    source
+        .seek(-1.0)
+        .expect("a negative position seeks to the start");
     assert!(!source.next_chunk().expect("reopened").is_empty());
     drop(source);
     let decision = crate::truepeak::resolve_full(path).expect("background peak measurement");

@@ -43,9 +43,18 @@ fn the_buttons_step_between_powers_of_two() {
     assert_eq!(previous_power_of_two_megabytes(128), Some(64));
     assert_eq!(next_power_of_two_megabytes(1, LARGEST_FOR_TEST), Some(2));
     assert_eq!(next_power_of_two_megabytes(3, LARGEST_FOR_TEST), Some(4));
-    assert_eq!(next_power_of_two_megabytes(100, LARGEST_FOR_TEST), Some(128));
-    assert_eq!(next_power_of_two_megabytes(128, LARGEST_FOR_TEST), Some(256));
-    assert_eq!(next_power_of_two_megabytes(LARGEST_FOR_TEST, LARGEST_FOR_TEST), None);
+    assert_eq!(
+        next_power_of_two_megabytes(100, LARGEST_FOR_TEST),
+        Some(128)
+    );
+    assert_eq!(
+        next_power_of_two_megabytes(128, LARGEST_FOR_TEST),
+        Some(256)
+    );
+    assert_eq!(
+        next_power_of_two_megabytes(LARGEST_FOR_TEST, LARGEST_FOR_TEST),
+        None
+    );
     // A device whose memory is between two powers of two has no larger power that fits.
     assert_eq!(next_power_of_two_megabytes(8192, 12000), None);
     assert_eq!(next_power_of_two_megabytes(4096, 12000), Some(8192));
@@ -68,7 +77,10 @@ fn a_typed_number_is_clamped_to_the_device_range() {
     assert_eq!(clamp_megabytes(0, LARGEST_FOR_TEST), 1);
     assert_eq!(clamp_megabytes(1, LARGEST_FOR_TEST), 1);
     assert_eq!(clamp_megabytes(500, LARGEST_FOR_TEST), 500);
-    assert_eq!(clamp_megabytes(LARGEST_FOR_TEST, LARGEST_FOR_TEST), LARGEST_FOR_TEST);
+    assert_eq!(
+        clamp_megabytes(LARGEST_FOR_TEST, LARGEST_FOR_TEST),
+        LARGEST_FOR_TEST
+    );
     assert_eq!(
         clamp_megabytes(LARGEST_FOR_TEST + 99, LARGEST_FOR_TEST),
         LARGEST_FOR_TEST
@@ -79,7 +91,10 @@ fn a_typed_number_is_clamped_to_the_device_range() {
 #[test]
 fn the_button_descriptions_name_the_size_each_leads_to() {
     assert_eq!(decrease_description(128), "Smaller, to 64 megabytes");
-    assert_eq!(increase_description(128, LARGEST_FOR_TEST), "Larger, to 256 megabytes");
+    assert_eq!(
+        increase_description(128, LARGEST_FOR_TEST),
+        "Larger, to 256 megabytes"
+    );
     assert_eq!(
         decrease_description(1),
         "Smaller, already at the smallest size"

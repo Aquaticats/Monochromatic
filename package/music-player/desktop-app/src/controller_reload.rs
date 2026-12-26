@@ -421,7 +421,8 @@ impl Controller {
     /// in one step for the tests of the reload.
     pub(crate) fn reload_current_when_its_file_changed(&mut self) {
         let looked_at = self.queue.current_path().and_then(|path| {
-            return crate::peakcache::fingerprint(path).map(|version| return (path.clone(), version));
+            return crate::peakcache::fingerprint(path)
+                .map(|version| return (path.clone(), version));
         });
         self.reload_if_replaced(looked_at);
     }

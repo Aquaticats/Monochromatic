@@ -56,10 +56,14 @@ pub(crate) use service::PageLookup;
 /// Convert a `SystemTime` into signed nanoseconds relative to the Unix epoch.
 pub(crate) fn system_time_ns(time: SystemTime) -> i128 {
     match time.duration_since(UNIX_EPOCH) {
-        Ok(duration) => return i128::from(duration.as_secs()) * 1_000_000_000 + i128::from(duration.subsec_nanos()),
+        Ok(duration) => {
+            return i128::from(duration.as_secs()) * 1_000_000_000
+                + i128::from(duration.subsec_nanos());
+        }
         Err(error) => {
             let before = error.duration();
-            return -(i128::from(before.as_secs()) * 1_000_000_000 + i128::from(before.subsec_nanos()));
+            return -(i128::from(before.as_secs()) * 1_000_000_000
+                + i128::from(before.subsec_nanos()));
         }
     }
 }

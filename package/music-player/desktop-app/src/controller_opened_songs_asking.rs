@@ -257,7 +257,9 @@ fn opened_song_asker_for(controller: &Controller) -> Arc<OpenedSongAsker> {
         Some(how) => Some(Arc::clone(&how.ask)),
         None => None,
     };
-    return Arc::new(OpenedSongAsker { lent });
+    return Arc::new(OpenedSongAsker {
+        lent,
+    });
 }
 
 /// The asker one opened-song ask thread uses.
@@ -390,7 +392,10 @@ impl Controller {
     ) {
         if self.opened_songs_refresh.is_none() {
             let (sender, answers) = mpsc::channel::<OpenedSongAnswer>();
-            self.opened_songs_refresh = Some(OpenedSongsRefresh { answers, sender });
+            self.opened_songs_refresh = Some(OpenedSongsRefresh {
+                answers,
+                sender,
+            });
         }
         let Some(refresh) = self.opened_songs_refresh.as_ref() else {
             return;
@@ -406,7 +411,10 @@ impl Controller {
                 continue;
             }
             if self.opened_songs_pending_drives.contains(&drive) {
-                tracing::debug!(?drive, "an opened-song drive is still answering; not asked again yet");
+                tracing::debug!(
+                    ?drive,
+                    "an opened-song drive is still answering; not asked again yet"
+                );
                 if ask_songs {
                     self.opened_songs_refresh_wanted.insert(drive);
                 }
@@ -433,18 +441,32 @@ impl Controller {
                     if ask_songs {
                         for song in songs {
                             let presence: OpenedSongPresence = asker.presence(&song);
-                            if answers.send(OpenedSongAnswer::Song { path: song, presence }).is_err() {
+                            if answers
+                                .send(OpenedSongAnswer::Song {
+                                    path: song,
+                                    presence,
+                                })
+                                .is_err()
+                            {
                                 return;
                             }
                         }
                     }
                     for folder in folders {
                         let writable: bool = folder_may_be_written(&folder);
-                        if answers.send(OpenedSongAnswer::Folder { folder, writable }).is_err() {
+                        if answers
+                            .send(OpenedSongAnswer::Folder {
+                                folder,
+                                writable,
+                            })
+                            .is_err()
+                        {
                             return;
                         }
                     }
-                    let _ = answers.send(OpenedSongAnswer::DriveDone { drive: done_drive });
+                    let _ = answers.send(OpenedSongAnswer::DriveDone {
+                        drive: done_drive,
+                    });
                 });
             if let Err(error) = spawned {
                 self.opened_songs_pending_drives.remove(&drive);

@@ -7,17 +7,37 @@ use super::*;
 /// Applying the drive's answers to the queue.
 impl Controller {
     /// Apply one answer to the queue as it stands now.
-    pub(super) fn apply_folder_answer(&mut self, answer: Answer) {
+    pub(super) fn apply_folder_answer(
+        &mut self,
+        answer: Answer,
+    ) {
         match answer {
-            Answer::Batch { first_index, names, paths, walk_waits } => {
+            Answer::Batch {
+                first_index,
+                names,
+                paths,
+                walk_waits,
+            } => {
                 self.take_walked_batch(first_index, names, paths, walk_waits);
             }
-            Answer::Walked { relisted, observed, chunks, drive } => {
+            Answer::Walked {
+                relisted,
+                observed,
+                chunks,
+                drive,
+            } => {
                 self.folder_questions.in_flight = None;
                 self.apply_walk(relisted, observed, chunks, drive);
                 self.ask_next_folder_question();
             }
-            Answer::Planned { tracks, dirty, plan, list, observed, drive } => {
+            Answer::Planned {
+                tracks,
+                dirty,
+                plan,
+                list,
+                observed,
+                drive,
+            } => {
                 self.folder_questions.in_flight = None;
                 // `Arc::ptr_eq` asks whether both point at the same list,
                 // like `===`.
@@ -31,12 +51,19 @@ impl Controller {
                 } else {
                     // The list made for the old one is freed on another thread.
                     crate::prepared_track_list::free_elsewhere(list);
-                    tracing::debug!("the list changed while the paths were planned; they are asked again");
+                    tracing::debug!(
+                        "the list changed while the paths were planned; they are asked again"
+                    );
                     self.ask_what_changed(Change::Paths(dirty));
                 }
             }
             Answer::Gone => self.folder_went_away(),
-            Answer::Opened { list, observed, gaps, was_folder } => {
+            Answer::Opened {
+                list,
+                observed,
+                gaps,
+                was_folder,
+            } => {
                 let Some(question) = self.folder_questions.in_flight.take() else {
                     return;
                 };
@@ -49,7 +76,11 @@ impl Controller {
                         _ => None,
                     };
                     let play: bool = matches!(then, Some((_, true)));
-                    let look = if was_folder { Some((observed, gaps)) } else { None };
+                    let look = if was_folder {
+                        Some((observed, gaps))
+                    } else {
+                        None
+                    };
                     if pressed.is_some() {
                         self.keep_the_press_in_the_list(list, look);
                     } else {
@@ -63,5 +94,4 @@ impl Controller {
             }
         }
     }
-
 }

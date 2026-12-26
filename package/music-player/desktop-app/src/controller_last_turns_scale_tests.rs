@@ -62,9 +62,7 @@ struct Measured {
 }
 
 /// An update callback that ignores every update.
-fn ignoring_updates(
-    _update: Update,
-) {
+fn ignoring_updates(_update: Update) {
     return;
 }
 
@@ -80,9 +78,11 @@ impl Measured {
             Controller::new(on_update, None, CacheHandle::open_at(state.join("private")));
         controller.folder_questions.answers_are_polled_in_a_test = true;
         controller.music_folder_test_paths = Some((state.join("app"), state.join("home")));
-        let reports: Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> = Arc::new(Mutex::new(Vec::new()));
+        let reports: Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> =
+            Arc::new(Mutex::new(Vec::new()));
         let sink: Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> = Arc::clone(&reports);
-        controller.sweep_sink = Arc::new(move |report| return sink.lock().expect("reports").push(report));
+        controller.sweep_sink =
+            Arc::new(move |report| return sink.lock().expect("reports").push(report));
         return Measured {
             controller,
             reports,
@@ -203,13 +203,18 @@ fn measure_close(
         });
     });
     run.until("the opening", |controller| {
-        return controller.queue.len() == tracks && controller.music_folder_start.integrated_looks >= 1;
+        return controller.queue.len() == tracks
+            && controller.music_folder_start.integrated_looks >= 1;
     });
     let added: PathBuf = root.join("p000000/s000/added.flac");
     if after_rescan {
         std::fs::write(&added, b"").expect("add");
-        run.turn("rescan command", |controller| return controller.handle_command(Command::Rescan));
-        run.until("the rescan list", |controller| return controller.queue.len() == tracks + 1);
+        run.turn("rescan command", |controller| {
+            return controller.handle_command(Command::Rescan);
+        });
+        run.until("the rescan list", |controller| {
+            return controller.queue.len() == tracks + 1;
+        });
     }
     let _ = run.take();
     let slot: Option<Arc<Mutex<&'static str>>> = run
@@ -275,7 +280,8 @@ fn measure_look_plan(
         });
     });
     run.until("the opening", |controller| {
-        return controller.queue.len() == tracks && controller.music_folder_start.integrated_looks >= 1;
+        return controller.queue.len() == tracks
+            && controller.music_folder_start.integrated_looks >= 1;
     });
     let _ = run.take();
     let gate: Arc<(Mutex<Vec<()>>, Condvar)> = Arc::new((Mutex::new(Vec::new()), Condvar::new()));
@@ -298,10 +304,9 @@ fn measure_look_plan(
         let added: PathBuf = root.join(format!("p000000/s000/added{step}.flac"));
         std::fs::write(&added, b"").expect("add");
         run.turn("changed command", |controller| {
-            return controller.handle_command(Command::SourceChanged(Change::Paths(DirtyPaths::single(
-                added.clone(),
-                true,
-            ))));
+            return controller.handle_command(Command::SourceChanged(Change::Paths(
+                DirtyPaths::single(added.clone(), true),
+            )));
         });
         run.until("the plan of the change", |controller| {
             return controller.queue.len() == tracks + step;

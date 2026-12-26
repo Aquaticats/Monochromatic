@@ -33,11 +33,17 @@ use i_slint_core::properties::ChangeTracker;
 /// Slint's own setting for less motion and the way to it.
 use i_slint_core::{
     MotionPreference,
-    context::{SlintContext, with_existing_context},
+    context::{
+        SlintContext,
+        with_existing_context,
+    },
 };
 /// A handle to the window that does not keep it alive,
 /// and the trait that makes one.
-use slint::{ComponentHandle, Weak};
+use slint::{
+    ComponentHandle,
+    Weak,
+};
 
 /// The window that is told.
 use crate::AppWindow;
@@ -96,7 +102,10 @@ fn tell_the_window(
 /// Gives the window the system's answer:
 /// the deck moves,
 /// or it does not.
-pub(crate) fn answered(window: &AppWindow, less: bool) {
+pub(crate) fn answered(
+    window: &AppWindow,
+    less: bool,
+) {
     window.set_reduced_motion(less);
 }
 
