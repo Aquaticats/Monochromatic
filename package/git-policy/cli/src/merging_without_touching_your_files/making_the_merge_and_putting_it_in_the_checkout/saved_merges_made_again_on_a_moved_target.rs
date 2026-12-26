@@ -432,13 +432,9 @@ fn try_again_reading<W: Write + ?Sized>(
     // A merge saved behind a held commit captured the held commit's own bytes as dirty work;
     // after that commit lands only paths that differ from the new head are the person's edits.
     let filtered_capture: Option<crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture> = match intent.carried.as_ref() {
-        Some(capture) => capture_without_head_bytes(session, capture, head.as_str())?,
+        Some(capture) => capture_without_head_bytes(session, capture, intent.old_oid.as_str(), head.as_str())?,
         None => None,
     };
-    eprintln!(
-        "DEBUG try_again head={head} old={} new={} filtered={filtered_capture:?}",
-        intent.old_oid, intent.new_oid
-    );
     let filtered_intent: MergeIntent = MergeIntent {
         carried: filtered_capture,
         ..intent.clone()
@@ -663,33 +659,38 @@ fn try_again_reading<W: Write + ?Sized>(
 fn capture_without_head_bytes(
     session: &Session,
     capture: &crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture,
+    old: &str,
     head: &str,
 ) -> Result<Option<crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture>, GitStartFailure>{
-    let Some(listed): Option<String> =
-        answer(session, &["ls-tree", "-r", "-z", "--full-tree", head])?
-    else {
-        return Ok(Some(capture.clone()));
-    };
-    let mut head_entries: Vec<(Vec<u8>, String, String)> = Vec::new();
-    for (path, before) in crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::records(listed.as_bytes()) {
-        let text: String = String::from_utf8_lossy(before.as_slice()).into_owned();
-        let mut words = text.split_whitespace();
-        let mode: String = words.next().unwrap_or("").to_owned();
-        let _kind: Option<&str> = words.next();
-        let oid: String = words.next().unwrap_or("").to_owned();
-        head_entries.push((path, mode, oid));
+    let mut entries: Vec<(Vec<u8>, String, String)> = Vec::new();
+    for commit in [old, head] {
+        let Some(listed): Option<String> =
+            answer(session, &["ls-tree", "-r", "-z", "--full-tree", commit])?
+        else {
+            return Ok(Some(capture.clone()));
+        };
+        for (path, before) in crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::records(listed.as_bytes()) {
+            let text: String = String::from_utf8_lossy(before.as_slice()).into_owned();
+            let mut words = text.split_whitespace();
+            let mode: String = words.next().unwrap_or("").to_owned();
+            let _kind: Option<&str> = words.next();
+            let oid: String = words.next().unwrap_or("").to_owned();
+            entries.push((path, mode, oid));
+        }
     }
+    let matches = |path: &[u8], mode: &str, oid: &str| -> bool {
+        return entries.iter().any(|(entry_path, entry_mode, entry_oid)| {
+            return entry_path == path && entry_mode == mode && entry_oid == oid;
+        });
+    };
     let mut paths = Vec::new();
     for captured in &capture.paths {
-        let head_entry = head_entries
-            .iter()
-            .find(|(path, _, _)| return *path == captured.path);
-        let worktree = match (&captured.worktree, head_entry) {
-            (Some(file), Some((_, mode, oid))) if file.mode == *mode && file.blob == *oid => None,
+        let worktree = match &captured.worktree {
+            Some(file) if matches(captured.path.as_slice(), &file.mode, &file.blob) => None,
             _ => captured.worktree.clone(),
         };
-        let index = match (&captured.index, head_entry) {
-            (Some(entry), Some((_, mode, oid))) if entry.mode == *mode && entry.oid == *oid => None,
+        let index = match &captured.index {
+            Some(entry) if matches(captured.path.as_slice(), &entry.mode, &entry.oid) => None,
             _ => captured.index.clone(),
         };
         if worktree.is_some() || index.is_some() {
