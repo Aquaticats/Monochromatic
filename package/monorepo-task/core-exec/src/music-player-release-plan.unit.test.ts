@@ -624,7 +624,7 @@ await describe({
               return [leg.runner, Object.keys(leg,).toSorted(),];
             },);
             expect(Object.fromEntries(entries,),).toEqual({
-              'macos-15': ['primary', 'runner',],
+              'nscloud-macos-sequoia-arm64-6x14': ['primary', 'runner',],
               'ubuntu-24.04': ['alpine', 'primary', 'runner',],
               'ubuntu-24.04-arm': ['alpine', 'primary', 'runner',],
               'windows-11-arm': ['primary', 'runner',],

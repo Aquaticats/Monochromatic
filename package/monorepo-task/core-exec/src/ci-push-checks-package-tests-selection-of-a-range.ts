@@ -27,7 +27,7 @@ import {
   PNPM_LOCK_PATH,
   sharedPatternsOfPackageTests,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
-import { selectionWithTestSampleOf, } from './ci-push-checks-package-tests-sample.ts';
+import { selectionWithSampleOf, } from './ci-push-checks-package-tests-sample.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { reasonForEveryPackageOf, } from './ci-push-checks-package-tests-what-calls-for-every-package.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
@@ -323,18 +323,12 @@ export async function selectTestedPackages({
       graph,
     },),
   ],);
-  if (changedJobFiles.length === 0) return {
-    all: false,
-    packages: reachedPackages,
-  };
-  return {
-    all: false,
-    ...selectionWithTestSampleOf({
-      reachedPackages,
-      changedJobFiles,
-      tested: testable.tested,
-    },),
-  };
+  return selectionWithSampleOf({
+    reachedPackages,
+    changedJobFiles,
+    tested: testable.tested,
+    ...(testable.sampleProfile === undefined ? {} : { profile: testable.sampleProfile, }),
+  },);
 }
 
 //endregion Selecting the packages one range tests

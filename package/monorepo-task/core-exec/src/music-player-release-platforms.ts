@@ -137,6 +137,8 @@ export const PLATFORMS: readonly Platform[] = [
     },
   },
   {
+    // The Mac file of a release is built on a Namespace machine, the same macOS 15 Sequoia the GitHub runner had:
+    // D186 of package/music-player/design/decisions.md.
     id: MACOS_PLATFORM_ID,
     family: 'desktop',
     artifact: 'asset-macos-arm64',
@@ -145,7 +147,7 @@ export const PLATFORMS: readonly Platform[] = [
       os: 'macos',
       arch: 'arm64',
       target: 'aarch64-apple-darwin',
-      runner: 'macos-15',
+      runner: 'nscloud-macos-sequoia-arm64-6x14',
     },
   },
   {

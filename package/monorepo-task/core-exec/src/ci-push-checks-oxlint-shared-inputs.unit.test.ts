@@ -373,7 +373,7 @@ await describe({
       name: 'what selects every package',
       children: [
         it({
-          name: 'selects every package for each kept kind of shared input, and for a job program the job runs',
+          name: 'selects every package for each kept kind of shared input, and leaves a job program to the sample',
           fn: async () => {
             for (const path of [
               '.github/workflows/push-checks.yml',
@@ -413,7 +413,7 @@ await describe({
                 selects: true,
               },);
             }
-            expect(selectsEveryPackage('package/monorepo-task/core-exec/src/oxlint-wrapper.ts', ['package/monorepo-task/core-exec/src/oxlint-wrapper.ts',],),).toBe(true,);
+            expect(selectsEveryPackage('package/monorepo-task/core-exec/src/oxlint-wrapper.ts', ['package/monorepo-task/core-exec/src/oxlint-wrapper.ts',],),).toBe(false,);
           },
         },),
         it({

@@ -1382,7 +1382,7 @@
       "expected": {
         "refused": true,
         "errorName": "RentedMachineError",
-        "errorMessage": "'sample' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "errorMessage": "'sample' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {
@@ -1401,7 +1401,7 @@
       "expected": {
         "refused": true,
         "errorName": "RentedMachineError",
-        "errorMessage": "'zb-r' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+        "errorMessage": "'zb-r' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because every machine of a round is matched by those two letters and the hyphen after them, and a name outside it belongs to another round, so this call reached no provider: give the round's own two letters"
       }
     },
     {

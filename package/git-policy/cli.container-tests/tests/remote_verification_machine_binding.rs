@@ -327,16 +327,16 @@ fn remote_verification_machine_orchestrator_uses_production_binding_through_stan
     assert_eq!(
         destroy_report,
         "git-policy rented machine: ending 'zh-r1' on the libvirt backend, which the prefix 'zh-' holds\n\
-git-policy rented machine: ending 'zh-r2' on the libvirt backend, which the prefix 'zh-' holds\n\
-git-policy rented machine: nothing of the prefix 'zh-' is left standing on the libvirt backend: 2 ended, and the listing read again named none\n"
+git-policy rented machine: 'zh-r1-checks' of the round 'zh-r1' is not on the listing of the prefix 'zh-' on the libvirt backend, so it never was or is already gone and counts as done\n\
+git-policy rented machine: nothing of the round 'zh-r1' of the prefix 'zh-' is left standing on the libvirt backend: 1 ended, and the listing read again named none of its machines\n"
     );
     let destroy_calls = read_calls(&destroy_paths);
-    assert_eq!(destroy_calls.len(), 4);
+    assert_eq!(destroy_calls.len(), 3);
     assert_eq!(destroy_calls[0]["program"], "mvm");
     assert_eq!(destroy_calls[1]["program"], "node");
     assert_eq!(destroy_calls[1]["args"][1], "destroy");
-    assert_eq!(destroy_calls[2]["args"][5], "zh-r2");
-    assert_eq!(destroy_calls[3]["program"], "mvm");
+    assert_eq!(destroy_calls[1]["args"][5], "zh-r1");
+    assert_eq!(destroy_calls[2]["program"], "mvm");
 
     // What: `args_of` copies one recorded call's argument array into owned strings.
     // Why: the cases below compare exact `mvm` and `node` words.
@@ -736,7 +736,9 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
     let (_, prefix_report) = prefix_captured.text();
     assert_eq!(
         prefix_report,
-        "git-policy rented machine: nothing of the prefix 'zb-' is left standing on the libvirt backend: 0 ended, and the listing read again named none\n"
+        "git-policy rented machine: 'zb-r1' of the round 'zb-r1' is not on the listing of the prefix 'zb-' on the libvirt backend, so it never was or is already gone and counts as done\n\
+git-policy rented machine: 'zb-r1-checks' of the round 'zb-r1' is not on the listing of the prefix 'zb-' on the libvirt backend, so it never was or is already gone and counts as done\n\
+git-policy rented machine: nothing of the round 'zb-r1' of the prefix 'zb-' is left standing on the libvirt backend: 0 ended, and the listing read again named none of its machines\n"
     );
     let prefix_calls = read_calls(&prefix_paths);
     assert_eq!(prefix_calls.len(), 2);

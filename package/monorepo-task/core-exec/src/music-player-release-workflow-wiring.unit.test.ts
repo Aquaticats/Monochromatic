@@ -410,7 +410,7 @@ await describe({
             expect(desktop,).toContain(`runs-on: \${{ matrix.runner }}`,);
             expect(PLAN.legs.map(function runnerOf(leg,) {
               return leg.runner;
-            },),).toContain('macos-15',);
+            },),).toContain('nscloud-macos-sequoia-arm64-6x14',);
           },
         },),
       ],
@@ -458,6 +458,42 @@ await describe({
         expect(nativeBuild,).toContain('CARGO_HOME',);
         expect(nativeBuild.indexOf('gnuCargoHome({ app, },)',),)
           .toBeLessThan(nativeBuild.indexOf("file: 'cargo'",),);
+      },
+    },),
+
+    it({
+      name: 'names the macOS machine in the desktop cache key and restore prefix, so entries of two kinds of machine never mix',
+      fn: async function macCacheMachine() {
+        const native = await readFile(
+          new URL('../../../../.github/actions/music-player-desktop/action.yml', import.meta.url,),
+          'utf8',
+        );
+        const lines = native.split('\n',);
+        const kindIndex = lines.findIndex(function isKindStep(line: string,): boolean {
+          return line.trim() === 'id: cache-machine';
+        },);
+        expect(kindIndex,).toBeGreaterThan(-1,);
+        const kindStep = lines.slice(kindIndex - 2, kindIndex + 4,)
+          .join('\n',);
+        expect(kindStep,).toContain(`if: \${{ runner.os == 'macOS' }}`,);
+        expect(kindStep,).toContain(`suffix=-\${{ fromJSON(inputs.platform).runner }}`,);
+        const keyIndex = lines.findIndex(function isCacheKey(line: string,): boolean {
+          return line.trim()
+            .startsWith('key: music-player-desktop-v1-',);
+        },);
+        expect(keyIndex,).toBeGreaterThan(kindIndex,);
+        const cacheKey = lines[keyIndex] ?? '';
+        expect(cacheKey,).toContain(
+          `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
+        );
+        // The restore prefix stands on a line of its own; the file's first restore-keys belongs to the MSYS2 cache.
+        const restoreLine = lines.find(function isRestorePrefix(line: string,): boolean {
+          return line.trim()
+            .startsWith('music-player-desktop-v1-',);
+        },) ?? '';
+        expect(restoreLine,).toContain(
+          `\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-`,
+        );
       },
     },),
 
@@ -654,6 +690,14 @@ await describe({
               .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
             expect(flattened('release',),)
               .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
+          },
+        },),
+        it({
+          name: 'still repeats the Android build on a fresh runner when it asks for one',
+          fn: async function freshRunnerForAnAlpha() {
+            // Without a status function GitHub would skip the job, because the tests before it were skipped.
+            expect(flattened('android-fresh-runner',),)
+              .toContain("!cancelled() && needs.build-android.result == 'success' && needs.build-android.outputs.fresh_runner == 'true'",);
           },
         },),
         it({
