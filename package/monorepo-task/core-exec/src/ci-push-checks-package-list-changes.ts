@@ -119,9 +119,15 @@ function pathOfAddress(address: string,): string {
   /**
    Where the address's target part begins, or -1 when it names none.
    */
-  const colon = address.indexOf(':', 2,);
-  if (colon === -1) return address.slice(2,);
-  return address.slice(2, colon,);
+  const colon = address.indexOf(
+    ':',
+    2,
+  );
+  if (colon === (-1)) return address.slice(2,);
+  return address.slice(
+    2,
+    colon,
+  );
 }
 
 /**
@@ -219,22 +225,30 @@ export function changedFoldersOfListTexts({
   if (!earlier.present) return NOTHING_FOUND;
   if (!later.present) return NOTHING_FOUND;
   /**
+   The module read at the start of the range.
+   */
+  const earlierModule = earlier.value;
+  /**
+   The module read under test.
+   */
+  const laterModule = later.value;
+  /**
    The text outside the entries at the start of the range.
    */
-  const earlierSkeleton = earlier.value.skeleton;
+  const earlierSkeleton = earlierModule.skeleton;
   /**
    The text outside the entries under test.
    */
-  const laterSkeleton = later.value.skeleton;
+  const laterSkeleton = laterModule.skeleton;
   if (earlierSkeleton !== laterSkeleton) return NOTHING_FOUND;
   /**
    Each list's entries by their identity.
    */
-  const earlierEntries = entriesByKey(earlier.value.entries,);
+  const earlierEntries = entriesByKey(earlierModule.entries,);
   /**
    The later entries by their identity.
    */
-  const laterEntries = entriesByKey(later.value.entries,);
+  const laterEntries = entriesByKey(laterModule.entries,);
   /**
    Every identity either version holds.
    */
@@ -361,11 +375,19 @@ export function changedFoldersOfJsonListTexts({
   if (!earlier.present) return NOTHING_FOUND;
   if (!later.present) return NOTHING_FOUND;
   /**
+   The record read at the start of the range.
+   */
+  const earlierRecord = earlier.value;
+  /**
+   The record read under test.
+   */
+  const laterRecord = later.value;
+  /**
    Every key either version holds.
    */
   const keys = new Set([
-    ...Object.keys(earlier.value,),
-    ...Object.keys(later.value,),
+    ...Object.keys(earlierRecord,),
+    ...Object.keys(laterRecord,),
   ],);
   /**
    The folders whose entry changed.
@@ -375,11 +397,11 @@ export function changedFoldersOfJsonListTexts({
     /**
      The entry's text at each end.
      */
-    const oldText = JSON.stringify(earlier.value[key],);
+    const oldText = JSON.stringify(earlierRecord[key],);
     /**
      The entry's text under test.
      */
-    const newText = JSON.stringify(later.value[key],);
+    const newText = JSON.stringify(laterRecord[key],);
     if (oldText === newText) continue;
     /**
      The folders this key names.

@@ -186,7 +186,13 @@ export function selectOxlintPackages({
       rootBuildWasRead: rootBuild !== undefined,
     },)
       .some(function isShared(path: string,): boolean {
-        if (listChanges !== undefined && listChanges.readPaths.has(path,)) return false;
+        if (listChanges !== undefined) {
+          /**
+           The list files read by their entries.
+           */
+          const readByEntries = listChanges.readPaths;
+          if (readByEntries.has(path,)) return false;
+        }
         return isAmongSharedPaths({
           path,
           patterns: shared,

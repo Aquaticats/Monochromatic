@@ -234,7 +234,11 @@ export async function selectTestedPackages({
       rootBuildWasRead: rootBuild !== undefined,
     },)
       .some(function isShared(path: string,): boolean {
-        if (listChanges.readPaths.has(path,)) return false;
+        /**
+         The list files read by their entries.
+         */
+        const readByEntries = listChanges.readPaths;
+        if (readByEntries.has(path,)) return false;
         return isAmongSharedPaths({
           path,
           patterns: shared,

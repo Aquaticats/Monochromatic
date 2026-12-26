@@ -139,7 +139,14 @@ export function collapsed(text: string,): string {
    */
   const state = { spacesWaiting: false, };
   for (const character of text) {
-    if ((character === ' ') || (character === '\t') || (character === '\n') || (character === '\r')) {
+    /**
+     Whether this character is whitespace.
+     */
+    const isSpace = (character === ' ')
+      || (character === '\t')
+      || (character === '\n')
+      || (character === '\r');
+    if (isSpace) {
       if (characters.length > 0) state.spacesWaiting = true;
       continue;
     }

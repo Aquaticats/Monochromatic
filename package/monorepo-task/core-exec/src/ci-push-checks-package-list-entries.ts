@@ -126,18 +126,6 @@ type ExportSpan = {
 //region Following brackets, strings and properties
 
 /**
- The properties of one object entry.
-
- @param text - the object's text, braces included
-
- @returns each property, or nothing when the object cannot be read
-
- @example
- ```ts
- propertiesOfEntry("{ folder: 'package/a/core', reason: 'x' }");
- ```
- */
-/**
  Whether one character may stand in a property key.
 
  @param character - one character
@@ -177,6 +165,18 @@ function isKey(text: string,): boolean {
   return true;
 }
 
+/**
+ The properties of one object entry.
+
+ @param text - the object's text, braces included
+
+ @returns each property, or nothing when the object cannot be read
+
+ @example
+ ```ts
+ propertiesOfEntry("{ folder: 'package/a/core', reason: 'x' }");
+ ```
+ */
 function propertiesOfEntry(text: string,): Absence<readonly ListProperty[]> {
   /**
    The object's text without its surrounding spaces.
@@ -291,8 +291,12 @@ function objectEntryOf({
        */
       const values = stringArrayOf(property.value,);
       if (!values.present) return NOTHING_FOUND;
-      if (values.value.length === 0) return NOTHING_FOUND;
-      identities.push(...values.value,);
+      /**
+       The task addresses or globs read.
+       */
+      const valueList = values.value;
+      if (valueList.length === 0) return NOTHING_FOUND;
+      identities.push(...valueList,);
     }
   }
   if (identities.length === 0) return NOTHING_FOUND;
@@ -354,11 +358,14 @@ function exportSpansOf(text: string,): Absence<readonly ExportSpan[]> {
     /**
      Where this line ends.
      */
-    const lineEndAt = text.indexOf('\n', walk.lineStart);
+    const lineEndAt = text.indexOf(
+      '\n',
+      walk.lineStart,
+    );
     /**
      Where this line ends, or the end of the text.
      */
-    const lineEnd = lineEndAt === -1 ? text.length : lineEndAt;
+    const lineEnd = lineEndAt === (-1) ? text.length : lineEndAt;
     /**
      This line's text.
      */
@@ -375,7 +382,7 @@ function exportSpansOf(text: string,): Absence<readonly ExportSpan[]> {
        Where the constant's name ends.
        */
       const nameEnd = { at: nameStart, };
-      while (nameEnd.at < lineEnd && isKeyCharacter(text.charAt(nameEnd.at,),)) nameEnd.at += 1;
+      while ((nameEnd.at < lineEnd) && isKeyCharacter(text.charAt(nameEnd.at,),)) nameEnd.at += 1;
       /**
        The constant's name.
        */
@@ -386,38 +393,50 @@ function exportSpansOf(text: string,): Absence<readonly ExportSpan[]> {
       /**
        Where the equals sign stands on this line, or -1.
        */
-      const equalsAt = text.indexOf('=', nameEnd.at,);
-      if ((name !== '') && (equalsAt >= 0) && (equalsAt < lineEnd)) {
-        /**
-         Where the value begins, after the spaces after the equals sign.
-         */
-        const valueAt = { at: equalsAt + 1, };
-        while (valueAt.at < lineEnd && ((text.charAt(valueAt.at,) === ' ') || (text.charAt(valueAt.at,) === '\t'))) {
-          valueAt.at += 1;
-        }
-        /**
-         The bracket that opens the value.
-         */
-        const open = text.charAt(valueAt.at,);
-        if ((open === '[') || (open === '{')) {
-          /**
-           Where its matching close stands.
-           */
-          const closeAt = matchingCloseAt({
-            text,
-            openAt: valueAt.at,
-          },);
-          if (closeAt < 0) return NOTHING_FOUND;
-          spans.push({
-            name,
-            openAt: valueAt.at,
-            closeAt,
-            open,
-          },);
+      const equalsAt = text.indexOf(
+        '=',
+        nameEnd.at,
+      );
+      if (name !== '') {
+        if (equalsAt !== (-1)) {
+          if (equalsAt < lineEnd) {
+            /**
+             Where the value begins, after the spaces after the equals sign.
+             */
+            const valueAt = { at: equalsAt + 1, };
+            while (valueAt.at < lineEnd) {
+              /**
+               The character before the value.
+               */
+              const before = text.charAt(valueAt.at,);
+              if ((before !== ' ') && (before !== '\t')) break;
+              valueAt.at += 1;
+            }
+            /**
+             The bracket that opens the value.
+             */
+            const open = text.charAt(valueAt.at,);
+            if ((open === '[') || (open === '{')) {
+              /**
+               Where its matching close stands.
+               */
+              const closeAt = matchingCloseAt({
+                text,
+                openAt: valueAt.at,
+              },);
+              if (closeAt < 0) return NOTHING_FOUND;
+              spans.push({
+                name,
+                openAt: valueAt.at,
+                closeAt,
+                open,
+              },);
+            }
+          }
         }
       }
     }
-    walk.lineStart = lineEndAt === -1 ? text.length : lineEndAt + 1;
+    walk.lineStart = lineEndAt === (-1) ? text.length : (lineEndAt + 1);
   }
   if (spans.length === 0) return NOTHING_FOUND;
   return present(spans,);
@@ -512,7 +531,9 @@ export function parsePackageListText(text: string,): Absence<ParsedPackageList> 
     /**
      Whether the value holds record entries.
      */
-    const holdsRecord = (trimmed === '') || trimmed.startsWith('\'',) || trimmed.startsWith('"',);
+    const holdsRecord = (trimmed === '')
+      || trimmed.startsWith('\'',)
+      || trimmed.startsWith('"',);
     if ((span.open === '{') && holdsRecord) {
       /**
        The record's top-level parts.
