@@ -1,14 +1,21 @@
 //! What:
-//! Reads the process's own mount list from `/proc/self/mountinfo`
-//! and decodes the octal escapes the kernel writes in a mount point path.
+//! Reads the process's own mount list from `/proc/self/mountinfo`,
+//! decodes the octal escapes the kernel writes in a mount point path,
+//! and classifies each mount's file-system type as one whose used-byte count describes its own tree
+//! or one that must be walked.
 //! Why:
 //! It finds every file-system root below an operand without walking a folder,
-//! and asks the system rather than naming any path or file-system type of a workstation.
+//! and asks the system rather than naming any path of a workstation;
+//! the type list is the kernel-source-backed guard that keeps a shared-storage file system
+//! (overlay,
+//! FUSE,
+//! Btrfs subvolumes,
+//! unknown types) out of the statvfs answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // mount-list.ts
-//! export function readsMountPoints(): string[] { ... }
+//! export function readsMountPoints(): MountEntry[] { ... }
 //! ```
 
 /// Imports `OsStringExt`,
@@ -27,16 +34,19 @@ use std::path::PathBuf;
 
 /// What:
 /// `pub(crate) struct MountEntry` is one line of the mount list that matters here:
-/// the mount point's path and whether that mount is the root of a file system of its own
+/// the mount point's path,
+/// whether that mount is the root of a file system of its own
 /// (its root field is `/`),
-/// as opposed to a bind mount of a subfolder.
+/// as opposed to a bind mount of a subfolder,
+/// and the kernel's file-system type name from the line's `-` separator.
 /// Why:
-/// Only a whole file system's used bytes may replace a walk,
-/// while a bind mount of a subfolder stays in the walk or makes the shortcut decline.
+/// Only a whole file system whose type counts its own tree may replace a walk;
+/// a bind mount of a subfolder or a type that shares storage with another tree stays in the walk
+/// or makes the shortcut decline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MountEntry = { path: string; wholeFilesystem: boolean };
+/// type MountEntry = { path: string; wholeFilesystem: boolean; filesystemType: string };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MountEntry {
@@ -44,6 +54,82 @@ pub(crate) struct MountEntry {
     pub path: PathBuf,
     /// Whether the mount's own root field is `/`.
     pub whole_filesystem: bool,
+    /// The file-system type field after the line's `-` separator (`tmpfs`,
+    /// `ext4`,
+    /// `zfs`,
+    /// `overlay`, ...).
+    pub filesystem_type: String,
+}
+
+/// What:
+/// `const TYPES_COUNTING_OWN_BLOCKS` names the file-system types whose `f_blocks - f_bfree` counts the bytes
+/// of the mounted tree itself.
+/// Why:
+/// Each type here rests on its kernel source or a measurement recorded in
+/// `doc/du-total-from-the-filesystem.md`;
+/// every type not on either list is walked so a shared-storage file system is never answered from another disk's
+/// used bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TYPES_COUNTING_OWN_BLOCKS = ['ext2', 'ext3', 'ext4', 'xfs', 'zfs', 'tmpfs', 'f2fs', 'vfat', 'exfat', 'ntfs3', 'squashfs', 'erofs', 'udf'];
+/// ```
+const TYPES_COUNTING_OWN_BLOCKS: &[&str] = &[
+    "ext2", "ext3", "ext4", "xfs", "zfs", "tmpfs", "f2fs", "vfat", "exfat", "ntfs3", "squashfs",
+    "erofs", "udf",
+];
+
+/// What:
+/// `const TYPES_WITH_NO_BLOCKS_OF_ITS_OWN` names the virtual file-system types that report zero blocks in `statvfs`
+/// (`simple_statfs` or a kernfs mount),
+/// so their used-byte answer is 0.
+/// Why:
+/// Answering 0 from `statvfs` matches the entries' zero allocated blocks and avoids walking a kernel view;
+/// any type not on either list,
+/// such as `devtmpfs`,
+/// is walked because its block figure is not its tree's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TYPES_WITH_NO_BLOCKS_OF_ITS_OWN = ['proc', 'sysfs', 'cgroup', 'cgroup2', 'devpts', 'securityfs', 'debugfs', 'tracefs', 'configfs', 'pstore', 'bpf', 'fusectl', 'mqueue', 'autofs', 'binfmt_misc'];
+/// ```
+const TYPES_WITH_NO_BLOCKS_OF_ITS_OWN: &[&str] = &[
+    "proc",
+    "sysfs",
+    "cgroup",
+    "cgroup2",
+    "devpts",
+    "securityfs",
+    "debugfs",
+    "tracefs",
+    "configfs",
+    "pstore",
+    "bpf",
+    "fusectl",
+    "mqueue",
+    "autofs",
+    "binfmt_misc",
+];
+
+/// What:
+/// `pub(crate) fn filesystem_counts_its_own_tree(filesystem_type: &str) -> bool` answers whether a mount of that
+/// type may contribute its `statvfs` used bytes instead of a walk.
+/// Why:
+/// One decision serves the root test,
+/// the nested-mount lists and the walk,
+/// so overlay,
+/// FUSE,
+/// Btrfs and every unknown type are walked everywhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function filesystemCountsItsOwnTree(type: string): boolean {
+///   return TYPES_COUNTING_OWN_BLOCKS.includes(type) || TYPES_WITH_NO_BLOCKS_OF_ITS_OWN.includes(type);
+/// }
+/// ```
+pub(crate) fn filesystem_counts_its_own_tree(filesystem_type: &str) -> bool {
+    return TYPES_COUNTING_OWN_BLOCKS.contains(&filesystem_type)
+        || TYPES_WITH_NO_BLOCKS_OF_ITS_OWN.contains(&filesystem_type);
 }
 
 /// What:
@@ -109,9 +195,92 @@ pub(crate) fn decode_mount_path(field: &str) -> PathBuf {
 }
 
 /// What:
+/// `pub(crate) fn parse_mount_points(text: &str) -> Vec<MountEntry>` reads one written `/proc/self/mountinfo` text
+/// into its mount entries,
+/// marking which ones are roots of whole file systems and recording each file-system type.
+/// Why:
+/// Reading the live list and testing a written list go through one parser,
+/// so a mounted case and its written control cannot disagree about a field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function parseMountPoints(text: string): MountEntry[] {
+///   const entries = [];
+///   for (const line of text.split('\n')) { ... }
+///   return entries;
+/// }
+/// ```
+pub(crate) fn parse_mount_points(text: &str) -> Vec<MountEntry> {
+    let mut mount_points: Vec<MountEntry> = Vec::new();
+    for line in text.lines() {
+        // What:     Split on single spaces, because the kernel escapes every space inside a path as `\040`.
+        // Why:      Taking the fifth field then cannot be shifted by a folder name with a space.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fields = line.split(' ');
+        // ```
+        let fields: Vec<&str> = line.split(' ').collect();
+        if fields.len() < 5 {
+            continue;
+        }
+        // What:     Find the `-` separator after the fixed fields and optional fields, then read the type field after it.
+        // Why:      The separator's position moves with the number of optional fields, while the type is always its next
+        //           field.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const separator = fields.indexOf('-', 6);
+        // if (separator < 0 || separator + 1 >= fields.length) continue;
+        // const filesystemType = fields[separator + 1];
+        // ```
+        let mut separator: Option<usize> = None;
+        for (position, field) in fields.iter().enumerate().skip(6) {
+            if *field == "-" {
+                separator = Some(position);
+                break;
+            }
+        }
+        let Some(separator_index) = separator else {
+            continue;
+        };
+        if separator_index + 1 >= fields.len() {
+            continue;
+        }
+        let entry: MountEntry = MountEntry {
+            path: decode_mount_path(fields[4]),
+            whole_filesystem: fields[3] == "/",
+            filesystem_type: fields[separator_index + 1].to_string(),
+        };
+        // What:     A later line at the same mount point is the mount stacked on top of an earlier one.
+        // Why:      The visible file system at that path is the top mount, so keeping the last entry names the type
+        //           the path really shows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const existing = mountPoints.findIndex((e) => e.path === entry.path);
+        // if (existing >= 0) mountPoints.splice(existing, 1);
+        // mountPoints.push(entry);
+        // ```
+        let mut existing_index: Option<usize> = None;
+        for (position, existing) in mount_points.iter().enumerate() {
+            if existing.path == entry.path {
+                existing_index = Some(position);
+                break;
+            }
+        }
+        if let Some(index) = existing_index {
+            mount_points.remove(index);
+        }
+        mount_points.push(entry);
+    }
+    return mount_points;
+}
+
+/// What:
 /// `pub(crate) fn reads_mount_points() -> io::Result<Vec<MountEntry>>` reads every mount point of this process's
 /// mount namespace from `/proc/self/mountinfo`,
-/// marking which ones are roots of whole file systems.
+/// marking which ones are roots of whole file systems and recording each file-system type.
 /// Why:
 /// It finds every file-system root below an operand in one read without walking any folder,
 /// so discovering a nested file-system root never descends into it.
@@ -119,10 +288,7 @@ pub(crate) fn decode_mount_path(field: &str) -> PathBuf {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function readsMountPoints(): MountEntry[] {
-///   return readFileSync('/proc/self/mountinfo', 'utf8').split('\n').map((line) => {
-///     const fields = line.split(' ');
-///     return { path: decodeMountPath(fields[4]), wholeFilesystem: fields[3] === '/' };
-///   });
+///   return parseMountPoints(readFileSync('/proc/self/mountinfo', 'utf8'));
 /// }
 /// ```
 pub(crate) fn reads_mount_points() -> io::Result<Vec<MountEntry>> {
@@ -134,32 +300,12 @@ pub(crate) fn reads_mount_points() -> io::Result<Vec<MountEntry>> {
     // const text = fs.readFileSync('/proc/self/mountinfo', 'utf8');
     // ```
     let text: String = fs::read_to_string("/proc/self/mountinfo")?;
-    let mut mount_points: Vec<MountEntry> = Vec::new();
-    for line in text.lines() {
-        // What:     Split on single spaces, because the kernel escapes every space inside a path as `\040`.
-        // Why:      Taking the fifth field then cannot be shifted by a folder name with a space.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const fields = line.split(' ');
-        // if (fields.length < 5) continue;
-        // ```
-        let fields: Vec<&str> = line.split(' ').collect();
-        if fields.len() < 5 {
-            continue;
-        }
-        // What:     Keep whether the mount's own root is `/`, which tells a whole file system from a bind mount of a
-        //           subfolder.
-        // Why:      Only a whole file system's used bytes may stand for its walk.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // mountPoints.push({ path: decodeMountPath(fields[4]), wholeFilesystem: fields[3] === '/' });
-        // ```
-        mount_points.push(MountEntry {
-            path: decode_mount_path(fields[4]),
-            whole_filesystem: fields[3] == "/",
-        });
-    }
-    return Ok(mount_points);
+    // What:     `Ok(...)` constructs the success value of `Result` around the parsed list.
+    // Why:      The caller's `?` turns a read error into a declined shortcut.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parseMountPoints(text);
+    // ```
+    return Ok(parse_mount_points(text.as_str()));
 }

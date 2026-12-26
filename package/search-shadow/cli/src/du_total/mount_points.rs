@@ -1,11 +1,13 @@
 //! What:
-//! Asks the system two facts about a folder:
-//! whether it is the root of a file system of its own (its device differs from its parent's),
-//! and which mount points lie below it,
+//! Asks the system facts about a folder:
+//! whether it is the mount point of a whole file system whose type counts its own tree,
+//! which countable mount points lie below it,
+//! and whether any mount below it cannot be counted that way,
 //! plus the used byte count of any mounted file system from `statvfs`.
 //! Why:
-//! No path of this workstation and no file-system type name is written into the code:
-//! the kernel's own mount list and device numbers decide,
+//! No path of this workstation is written into the code:
+//! the kernel's own mount list,
+//! its file-system type names and device numbers decide,
 //! so the same code answers on any machine and any file-system type.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,8 +40,11 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the mount-list entry type.
-use crate::du_total::mount_list::MountEntry;
+/// Imports the mount-list entry type and the type classification.
+use crate::du_total::mount_list::{
+    MountEntry,
+    filesystem_counts_its_own_tree,
+};
 
 /// Re-exports the file system's used-byte reader so the walk and the tests reach it through this module.
 pub(crate) use crate::du_total::filesystem_usage::used_bytes;
@@ -93,43 +98,106 @@ pub(crate) fn place_of(operand: &Path) -> io::Result<Place> {
 }
 
 /// What:
-/// `pub(crate) fn is_filesystem_root(place: &Place) -> io::Result<bool>` answers whether the folder is the root of
-/// a file system of its own:
-/// `/` has no parent,
-/// and any other folder is a root when its device differs from its parent folder's.
+/// `fn entry_at<'a>(place, mounts) -> Option<&'a MountEntry>` finds the mount-list entry at the place's own canonical
+/// path.
 /// Why:
-/// The used space of the whole file system is the folder's size only when the folder is that file system's root.
+/// A file-system root must be a real mount point in the kernel's list;
+/// a folder whose device merely differs from its parent's (a Btrfs subvolume) has no entry and is no root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function isFilesystemRoot(place: Place): boolean {
-///   const parent = path.dirname(place.canonical);
-///   if (parent === place.canonical) return true;
-///   return fs.statSync(parent).dev !== place.device;
+/// function entryAt(place: Place, mounts: MountEntry[]): MountEntry | undefined {
+///   return mounts.find((m) => realpathSync(m.path) === place.canonical);
 /// }
 /// ```
-pub(crate) fn is_filesystem_root(place: &Place) -> io::Result<bool> {
-    let parent: Option<&Path> = place.canonical.parent();
-    let parent_path: &Path = match parent {
-        Some(path) => path,
-        None => return Ok(true),
-    };
-    let parent_metadata: fs::Metadata = fs::metadata(parent_path)?;
-    return Ok(parent_metadata.dev() != place.device);
+fn entry_at<'a>(
+    place: &Place,
+    mounts: &'a [MountEntry],
+) -> Option<&'a MountEntry> {
+    for entry in mounts {
+        // What:     Resolve the mount path the same way as the operand before comparing paths.
+        // Why:      A mount point named through a symbolic link still lies at the operand's resolved path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const canonicalMount = fs.realpathSync(entry.path);
+        // ```
+        let canonical_mount: PathBuf = match fs::canonicalize(&entry.path) {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        if canonical_mount == place.canonical {
+            return Some(entry);
+        }
+    }
+    return None;
 }
 
 /// What:
-/// `pub(crate) fn nested_mount_points(place, mounts) -> io::Result<Vec<PathBuf>>` answers the mount points strictly
-/// below the place that live on a different device,
-/// so each is the root of a file system of its own inside the folder.
+/// `pub(crate) fn is_filesystem_root(place, mounts) -> bool` answers whether the folder is the mount point of a whole
+/// file system whose type counts its own tree.
 /// Why:
-/// The shortcut adds each one's file-system used space and skips its walk,
-/// and a mount of the same device is not a separate file system with its own used count.
+/// The used space of the whole file system is the folder's size only at such a mount point;
+/// a Btrfs subvolume is not a mount point even when its device differs from its parent's,
+/// and a bind mount of a subfolder or an overlay mount is on the list with no whole-file-system count of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function nestedMountPoints(place: Place, mounts: string[]): string[] {
-///   return mounts.filter((m) => m !== place.canonical && m.startsWith(place.canonical + '/') && fs.statSync(m).dev !== place.device);
+/// function isFilesystemRoot(place: Place, mounts: MountEntry[]): boolean {
+///   const entry = entryAt(place, mounts);
+///   return entry !== undefined && entry.wholeFilesystem && filesystemCountsItsOwnTree(entry.filesystemType);
+/// }
+/// ```
+pub(crate) fn is_filesystem_root(
+    place: &Place,
+    mounts: &[MountEntry],
+) -> bool {
+    let Some(entry) = entry_at(place, mounts) else {
+        return false;
+    };
+    return entry.whole_filesystem
+        && filesystem_counts_its_own_tree(entry.filesystem_type.as_str());
+}
+
+/// What:
+/// `pub(crate) fn is_whole_mount_of_non_counting_type(place, mounts) -> bool` answers whether the place is the mount
+/// point of a whole file system whose type shares storage with another tree or is unknown.
+/// Why:
+/// Such an operand (a container's overlay `/`) must be left to the real `du` as a whole,
+/// even when countable mounts lie below it,
+/// rather than walked or answered from another disk's used bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isWholeMountOfNonCountingType(place: Place, mounts: MountEntry[]): boolean {
+///   const entry = entryAt(place, mounts);
+///   return entry !== undefined && entry.wholeFilesystem && !filesystemCountsItsOwnTree(entry.filesystemType);
+/// }
+/// ```
+pub(crate) fn is_whole_mount_of_non_counting_type(
+    place: &Place,
+    mounts: &[MountEntry],
+) -> bool {
+    let Some(entry) = entry_at(place, mounts) else {
+        return false;
+    };
+    return entry.whole_filesystem
+        && !filesystem_counts_its_own_tree(entry.filesystem_type.as_str());
+}
+
+/// What:
+/// `pub(crate) fn nested_mount_points(place, mounts) -> io::Result<Vec<PathBuf>>` answers the whole-file-system mount
+/// points strictly below the place whose type counts its own tree and that live on a different device,
+/// so each is a separate countable file system inside the folder.
+/// Why:
+/// The shortcut adds each one's file-system used space and skips its walk;
+/// a mount of the same device is not a separate file system with its own used count,
+/// and a mount of a shared-storage or unknown type is not in this list so the walk enters and counts its tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function nestedMountPoints(place: Place, mounts: MountEntry[]): string[] {
+///   return mounts.filter((m) => m.wholeFilesystem && filesystemCountsItsOwnTree(m.filesystemType) && m.path !== place.canonical && m.path.startsWith(place.canonical + '/') && fs.statSync(m.path).dev !== place.device);
 /// }
 /// ```
 pub(crate) fn nested_mount_points(
@@ -139,6 +207,9 @@ pub(crate) fn nested_mount_points(
     let mut result: Vec<PathBuf> = Vec::new();
     for entry in mounts {
         if !entry.whole_filesystem {
+            continue;
+        }
+        if !filesystem_counts_its_own_tree(entry.filesystem_type.as_str()) {
             continue;
         }
         let mount: &PathBuf = &entry.path;
@@ -175,6 +246,40 @@ pub(crate) fn nested_mount_points(
 }
 
 /// What:
+/// `pub(crate) fn countable_whole_mount_paths(mounts) -> HashSet<PathBuf>` collects the canonical paths of whole mounts
+/// whose type counts its own tree.
+/// Why:
+/// The walk uses this set to decide which child on another device gets its used bytes added and skipped;
+/// an overlay or unknown mount is left out so the walk enters and counts its own entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function countableWholeMountPaths(mounts: MountEntry[]): Set<string> {
+///   const paths = new Set<string>();
+///   for (const entry of mounts) {
+///     if (entry.wholeFilesystem && filesystemCountsItsOwnTree(entry.filesystemType)) {
+///       try { paths.add(realpathSync(entry.path)); } catch {}
+///     }
+///   }
+///   return paths;
+/// }
+/// ```
+pub(crate) fn countable_whole_mount_paths(mounts: &[MountEntry]) -> HashSet<PathBuf> {
+    let mut paths: HashSet<PathBuf> = HashSet::new();
+    for entry in mounts {
+        if !entry.whole_filesystem
+            || !filesystem_counts_its_own_tree(entry.filesystem_type.as_str())
+        {
+            continue;
+        }
+        if let Ok(canonical) = fs::canonicalize(&entry.path) {
+            paths.insert(canonical);
+        }
+    }
+    return paths;
+}
+
+/// What:
 /// `pub(crate) fn is_partial_mount(place, mounts) -> io::Result<bool>` answers whether the place itself is a mount
 /// whose own root is below `/` (a bind mount of a subfolder),
 /// not the root of a whole file system.
@@ -207,38 +312,39 @@ pub(crate) fn is_partial_mount(
 }
 
 /// What:
-/// `pub(crate) fn has_uncounted_partial_mount_below(place, mounts) -> io::Result<bool>` answers whether any bind
-/// mount of a subfolder below the place lies on a file system that is not already one of the whole file systems at
-/// or below the place.
+/// `pub(crate) fn has_uncounted_mount_below(place, mounts) -> io::Result<bool>` answers whether any mount below the
+/// place (a bind mount of a subfolder or a whole mount) lies on a file system that is not already one of the countable
+/// whole file systems at or below the place.
 /// Why:
-/// A root operand is answered from the used bytes of each whole file system under it,
-/// so a bind mount whose own file system is already counted adds no bytes the answer misses;
-/// a bind mount from a file system outside that set would hide its entries from the answer,
-/// and the caller declines to the real `du` when this is true.
+/// A root operand is answered from the used bytes of each countable whole file system under it,
+/// so a mount whose own file system is already counted adds no bytes the answer misses;
+/// a mount from a shared-storage or unknown file system or a bind mount from outside that set would hide its entries
+/// from the answer,
+/// and the caller leaves the whole question to the real `du` when this is true.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function hasUncountedPartialMountBelow(place: Place, mounts: MountEntry[]): boolean {
+/// export function hasUncountedMountBelow(place: Place, mounts: MountEntry[]): boolean {
 ///   const counted = new Set<number>([place.device]);
 ///   for (const entry of mounts) {
-///     if (!entry.wholeFilesystem) continue;
+///     if (!entry.wholeFilesystem || !filesystemCountsItsOwnTree(entry.filesystemType)) continue;
 ///     const path = realpath(entry.path);
 ///     if (path !== place.canonical && path.startsWith(place.canonical + '/')) counted.add(statSync(path).dev);
 ///   }
 ///   return mounts.some((entry) => {
-///     if (entry.wholeFilesystem) return false;
 ///     const path = realpath(entry.path);
 ///     return path !== place.canonical && path.startsWith(place.canonical + '/') && !counted.has(statSync(path).dev);
 ///   });
 /// }
 /// ```
-pub(crate) fn has_uncounted_partial_mount_below(
+pub(crate) fn has_uncounted_mount_below(
     place: &Place,
     mounts: &[MountEntry],
 ) -> io::Result<bool> {
-    // What:     `counted_devices` holds the devices of the place and every whole file system mounted below it.
-    // Why:      A bind mount of a subfolder on one of those file systems is already counted by that file system's
-    //           used bytes, while one from another file system would be missed without a walk.
+    // What:     `counted_devices` holds the devices of the place and every countable whole file system mounted below
+    //           it.
+    // Why:      A mount on one of those file systems is already counted by that file system's used bytes, while one
+    //           from another file system or a shared-storage type would be missed without a walk.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -247,7 +353,9 @@ pub(crate) fn has_uncounted_partial_mount_below(
     let mut counted_devices: HashSet<u64> = HashSet::new();
     counted_devices.insert(place.device);
     for entry in mounts {
-        if !entry.whole_filesystem {
+        if !entry.whole_filesystem
+            || !filesystem_counts_its_own_tree(entry.filesystem_type.as_str())
+        {
             continue;
         }
         let canonical_mount: PathBuf = match fs::canonicalize(&entry.path) {
@@ -264,9 +372,6 @@ pub(crate) fn has_uncounted_partial_mount_below(
     }
 
     for entry in mounts {
-        if entry.whole_filesystem {
-            continue;
-        }
         let canonical_mount: PathBuf = match fs::canonicalize(&entry.path) {
             Ok(value) => value,
             Err(_) => continue,

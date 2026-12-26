@@ -84,16 +84,20 @@ use filesystem_walk::{
 /// root test and nested-root finder.
 use mount_points::{
     Place,
-    has_uncounted_partial_mount_below,
+    countable_whole_mount_paths,
+    has_uncounted_mount_below,
     is_filesystem_root,
     is_partial_mount,
+    is_whole_mount_of_non_counting_type,
     nested_mount_points,
     place_of,
 };
 
-/// Imports the mount-list reader and the mount entry type.
+/// Imports the mount-list reader,
+/// parser and the mount entry type.
 use mount_list::{
     MountEntry,
+    parse_mount_points,
     reads_mount_points,
 };
 
@@ -122,6 +126,78 @@ struct OperandPlan {
     is_root: bool,
     /// The nested file-system roots below it.
     nested: Vec<PathBuf>,
+}
+
+/// What:
+/// `fn shape_operand(place, mounts, one_file_system) -> io::Result<Option<(bool, Vec<PathBuf>)>>` decides whether one
+/// operand may be answered from the shortcut and answers whether it is a root plus its countable nested roots.
+/// Why:
+/// The live command and the written-mount-list control share this one rule,
+/// so a root holding an uncounted overlay below it or a non-counting mount as the operand itself is declined
+/// identically in both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shapeOperand(place: Place, mounts: MountEntry[], oneFileSystem: boolean): { isRoot: boolean; nested: string[] } | undefined {
+///   const isRoot = isFilesystemRoot(place, mounts) && !isPartialMount(place, mounts);
+///   if (isRoot && hasUncountedMountBelow(place, mounts)) return undefined;
+///   if (isWholeMountOfNonCountingType(place, mounts)) return undefined;
+///   const nested = nestedMountPoints(place, mounts);
+///   if (!isRoot && (oneFileSystem || nested.length === 0)) return undefined;
+///   return { isRoot, nested };
+/// }
+/// ```
+fn shape_operand(
+    place: &Place,
+    mounts: &[MountEntry],
+    one_file_system: bool,
+) -> std::io::Result<Option<(bool, Vec<PathBuf>)>> {
+    let is_root: bool = is_filesystem_root(place, mounts) && !is_partial_mount(place, mounts)?;
+    if is_root && has_uncounted_mount_below(place, mounts)? {
+        return Ok(None);
+    }
+    if is_whole_mount_of_non_counting_type(place, mounts) {
+        return Ok(None);
+    }
+    let nested: Vec<PathBuf> = nested_mount_points(place, mounts)?;
+    let eligible: bool = is_root || (!one_file_system && !nested.is_empty());
+    if !eligible {
+        return Ok(None);
+    }
+    return Ok(Some((is_root, nested)));
+}
+
+/// What:
+/// `pub fn shortcut_leaves_operand_to_real_du(operand, mount_list_text, one_file_system) -> bool` answers whether the
+/// shortcut declines one operand under a written `/proc/self/mountinfo` text.
+/// Why:
+/// The built-program test shows a container's mount layout being left to the real `du` from a written list without
+/// mounting anything,
+/// using the same rule the live command runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function shortcutLeavesOperandToRealDu(operand: string, mountListText: string, oneFileSystem: boolean): boolean {
+///   const mounts = parseMountPoints(mountListText);
+///   const place = placeOf(operand);
+///   return shapeOperand(place, mounts, oneFileSystem) === undefined;
+/// }
+/// ```
+pub fn shortcut_leaves_operand_to_real_du(
+    operand: &Path,
+    mount_list_text: &str,
+    one_file_system: bool,
+) -> bool {
+    let mounts: Vec<MountEntry> = parse_mount_points(mount_list_text);
+    let Ok(place) = place_of(operand) else {
+        return true;
+    };
+    let shape: Option<(bool, Vec<PathBuf>)> = match shape_operand(&place, &mounts, one_file_system)
+    {
+        Ok(value) => value,
+        Err(_) => return true,
+    };
+    return shape.is_none();
 }
 
 /// What:
@@ -161,7 +237,6 @@ pub fn answer_du_total(
 
     let mut plans: Vec<OperandPlan> = Vec::new();
     let mut canonical_paths: HashSet<PathBuf> = HashSet::new();
-    let mut any_eligible: bool = false;
     for operand in &options.operands {
         // What:     Require every operand to be an actual directory, not a file or symbolic link.
         // Why:      A file operand or a link has a different `du` answer this shortcut does not reproduce.
@@ -182,17 +257,8 @@ pub fn answer_du_total(
         if !canonical_paths.insert(place.canonical.clone()) {
             return None;
         }
-        let device_root: bool = is_filesystem_root(&place).ok()?;
-        let partial_self: bool = is_partial_mount(&place, &mounts).ok()?;
-        let is_root: bool = device_root && !partial_self;
-        if is_root && has_uncounted_partial_mount_below(&place, &mounts).ok()? {
-            return None;
-        }
-        let nested: Vec<PathBuf> = nested_mount_points(&place, &mounts).ok()?;
-        let eligible: bool = is_root || (!options.one_file_system && !nested.is_empty());
-        if eligible {
-            any_eligible = true;
-        }
+        let (is_root, nested): (bool, Vec<PathBuf>) =
+            shape_operand(&place, &mounts, options.one_file_system).ok()??;
         plans.push(OperandPlan {
             operand: operand.clone(),
             place,
@@ -200,19 +266,8 @@ pub fn answer_du_total(
             nested,
         });
     }
-    if !any_eligible {
-        return None;
-    }
 
-    let mut whole_mounts: HashSet<PathBuf> = HashSet::new();
-    for entry in &mounts {
-        if !entry.whole_filesystem {
-            continue;
-        }
-        if let Ok(canonical) = std::fs::canonicalize(&entry.path) {
-            whole_mounts.insert(canonical);
-        }
-    }
+    let whole_mounts: HashSet<PathBuf> = countable_whole_mount_paths(&mounts);
     let mut seen: SeenObjects = new_seen_objects();
     let mut answers: Vec<(OsString, Total)> = Vec::new();
     for plan in plans {

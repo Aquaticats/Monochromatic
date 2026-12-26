@@ -1,7 +1,9 @@
 # How a `du` total comes from the file system
 
 This page records the capture behind the `du` total shortcut in `src/du_total.rs`,
+the rule for which file systems count their own tree and what each rests on,
 the small-file-system measurement of the two ways to count a folder,
+the overlay probe,
 and the GNU `du` size-text capture the unit tests hold.
 
 Status:
@@ -30,13 +32,152 @@ The shortcut answers `du` only when all of these hold:
   and `-P` / `--no-dereference`;
 - every operand is an existing directory (not a file or a symbolic link),
   and no operand is repeated;
-- at least one operand is the root of a file system of its own (its device differs from its parent's),
+- at least one operand is the mount point of a whole file system whose type counts its own tree,
   or holds such a root below it unless `-x` was asked for;
-- no bind mount of a subfolder below a file-system root operand comes from a file system that is not
-  itself mounted at or below that operand
-  (a bind mount on a file system already counted under the root adds no bytes the root answer misses).
+- no mount below a file-system root operand (a whole mount or a bind mount of a subfolder) lies on a file system that is
+  not itself a counting whole file system at or below that operand.
+
+A folder whose device differs from its parent's but that is no mount point in `/proc/self/mountinfo` is no file-system
+root;
+a Btrfs subvolume is such a folder.
+A mount whose own root field is not `/` is a bind mount of a subfolder and is no file-system root either.
+A root operand that holds an uncounted mount below it is left to the real `du` as a whole;
+it is not walked for that part alone,
+because the root's `statvfs` used count already includes any blocks of the overlaid tree stored on the root's own
+file system and adding a walk of the overlaid tree would count those blocks twice.
+A folder that is no root but holds a counting whole mount below it walks its own entries and the entries of any
+uncounted nested mount,
+and adds only the used bytes of counting nested mounts.
 
 Anything else returns to the real `du` unchanged.
+
+## Which file systems count their own tree
+
+A file system type counts its own tree when its `statvfs` `f_blocks - f_bfree` is the used bytes of the mounted tree,
+not of a larger file system or pool shared with another tree.
+The list in `src/du_total/mount_list.rs` holds only types verified from kernel source or measurement below;
+every other type,
+including `overlay`,
+`fuse` and `fuse.*`,
+`btrfs`,
+`bcachefs` and an unknown type,
+is walked.
+No decision record asks the code to avoid file-system type names;
+the earlier README sentence saying none is written was replaced by this list and its evidence.
+
+Counting their own blocks:
+
+- `tmpfs`:
+  `mm/shmem.c` `shmem_statfs` (Linux v6.12 lines 3531-3553) sets `f_blocks` from the mount's own block limit
+  and `f_bfree` from that minus its own used blocks.
+  Measured on this workstation 2026-12-26:
+  `stat -f` on `/run` (tmpfs) reported 8,083,470 blocks and 8,076,126 free.
+- `ext2`,
+  `ext3`,
+  `ext4`:
+  `fs/ext4/super.c` registers all three (`ext2_fs_type`,
+  `ext3_fs_type`,
+  `ext4_fs_type`)
+  and `ext4_statfs` (lines 6796-6830) takes `f_blocks` from the superblock and `f_bfree` from its free-cluster counters.
+  `fs/ext2/super.c` `ext2_statfs` (line 1410) does the same for ext2.
+- `xfs`:
+  `fs/xfs/xfs_super.c` `xfs_fs_statfs` (lines 819-890) sets `f_blocks` from `sb_dblocks` and `f_bfree` from
+  the mount's `m_fdblocks` counter.
+- `zfs`:
+  OpenZFS `zfs-2.4.5` at commit `443d76f01410fe4e9365039b6950292a6a1d6119`,
+  `module/os/linux/zfs/zfs_vfsops.c` `zfs_statvfs` (lines 983-1038),
+  asks `dmu_objset_space` for the dataset's
+  referenced and available bytes and sets `f_blocks = (refdbytes + availbytes) >> bshift` and
+  `f_bfree = availbytes >> bshift`.
+  `doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md` records the same dataset-scoped
+  `zfs_statvfs`.
+- `f2fs`:
+  `fs/f2fs/super.c` `f2fs_statfs` (line 1790) counts the mount's own segments and free blocks.
+- `vfat`:
+  `fs/fat/inode.c` `fat_statfs` (line 826) sets `f_blocks` from `max_cluster` and `f_bfree` from `free_clusters`;
+  measured on `/boot` 2026-12-26:
+  1,046,526 blocks and 1,010,729 free.
+- `exfat`:
+  `fs/exfat/super.c` `exfat_statfs` (line 64) counts the volume's clusters and used clusters.
+- `ntfs3`:
+  `fs/ntfs3/super.c` `ntfs_statfs` (line 662) reads the volume bitmap's total and free bits.
+- `squashfs`:
+  `fs/squashfs/super.c` `squashfs_statfs` (line 563) reports the image's own `bytes_used` and zero free.
+- `erofs`:
+  `fs/erofs/super.c` `erofs_statfs` (line 923) reports the image's `total_blocks` and zero free.
+- `udf`:
+  `fs/udf/super.c` `udf_statfs` (line 2398) reports the partition length and its free blocks.
+
+Virtual file systems with no blocks of their own (their entries have zero allocated blocks,
+so the answer is 0):
+
+- `proc`:
+  `fs/proc/inode.c` sets `.statfs = simple_statfs`,
+  and `fs/libfs.c` `simple_statfs` (line 43) leaves all block counts zero;
+  measured on `/proc` 2026-12-26:
+  0 blocks and 0 free.
+- `sysfs`,
+  `cgroup`,
+  `cgroup2`:
+  kernfs mounts use `fs/kernfs/mount.c` `kernfs_statfs` (line 51),
+  which calls `simple_statfs`;
+  measured on `/sys`,
+  `/sys/fs/cgroup` and `/sys/fs/cgroup/net_cls`:
+  0 blocks and 0 free.
+- `devpts`,
+  `securityfs`,
+  `debugfs`,
+  `tracefs`,
+  `configfs`,
+  `pstore`,
+  `bpf`,
+  `fusectl`,
+  `mqueue`,
+  `autofs`,
+  `binfmt_misc`:
+  measured on this workstation on 2026-12-26,
+  each reported 0 blocks and 0 free;
+  `fs/autofs/inode.c` line 109 and `fs/binfmt_misc.c` line 962 set `.statfs = simple_statfs`.
+
+The kernel source lines above are from Linus Torvalds's `linux` tree at tag `v6.12` unless named otherwise.
+
+Not counting their own tree:
+
+- `overlay`:
+  `fs/overlayfs/super.c` `ovl_statfs` (lines 240-259) picks the overlay root's real upper or lower path and
+  calls `vfs_statfs` on it,
+  so `statvfs` reports that underlying file system's used bytes,
+  not the merged tree's.
+  Measured in a user and mount namespace on 2026-12-26 (the probe below):
+  a tmpfs holding a 40 MB file and the overlay's lower and upper folders,
+  whose merged tree holds one 1 MB file,
+  made the old shortcut report 41005056 for the merged folder while the real `du -s -B1` reported 1003520.
+- `fuse` and every `fuse.*` type (including `fuse.fuse-overlayfs`):
+  `fs/fuse/inode.c` `fuse_statfs` (line 607) asks the userspace daemon for the `statfs` numbers,
+  so a bind-like or overlay daemon reports its source file system's used bytes;
+  measured on `/run/user/1000/psd/user-chromium` (type `fuse.fuse-overlayfs`) on 2026-12-26:
+  1,616,694 blocks and 1,518,059 free,
+  a source file system's figure,
+  not the merged folder's.
+  Unknown `fuse.*` names never match the list.
+- `btrfs`:
+  `fs/btrfs/super.c` `btrfs_statfs` (lines 1716-1800) takes `f_blocks` from `btrfs_super_total_bytes` and
+  its used bytes from all of the file system's space info,
+  so every subvolume reports the whole file system's blocks.
+  A folder inside a Btrfs subvolume is not a mount point in `/proc/self/mountinfo` even when its device differs from
+  its parent's,
+  so the mount-point test alone excludes it;
+  a mounted subvolume is excluded because `btrfs` is not on the list.
+- `bcachefs`:
+  `fs/bcachefs/fs.c` `bch2_statfs` (lines 1916-1941) takes `f_blocks` and `f_bfree` from the whole `bch_fs` usage,
+  shared by its subvolumes,
+  so it is not on the list.
+- `ramfs`,
+  `devtmpfs`,
+  `efivarfs`,
+  `hugetlbfs` without a spool limit and any other type:
+  not verified as counting the mounted tree itself,
+  so they are walked.
 
 ## Small file system in a container
 
