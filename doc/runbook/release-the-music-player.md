@@ -248,15 +248,21 @@ The product has one version.
 Its single source is the `version` line of the `[package]` table in `package/music-player/desktop-app/Cargo.toml`.
 The Android app reads it at build time:
 `versionName` is the version,
-and `versionCode` is `major * 10000 + minor * 100 + patch` (version `0.1.0` is code `100`,
-`1.2.3` is code `10203`).
+and `versionCode` is `(major * 10000 + minor * 100 + patch) * 100 + suffix`,
+where the suffix is 99 for a plain version and N for `-alpha.N`
+(version `1.2.3` is code `1020399`,
+`1.2.3-alpha.1` is code `1020301`).
+So an alpha installs over the version before it,
+and the plain version installs over its alphas.
 
 The rules the workflow enforces,
 and fails loudly on:
 
-- The version is plain `MAJOR.MINOR.PATCH`,
-  with minor and patch at most 99.
-  A suffix such as `-beta.1` is refused,
+- The version is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`,
+  with minor and patch at most 99 and N at most 98.
+  Any other suffix,
+  such as `-beta.1`,
+  is refused,
   because it would give two versions the same Android code.
 - `package/music-player/android-app/rust/Cargo.toml` carries the same version.
   Bump both files together;
