@@ -246,18 +246,30 @@ export async function verify({
   /**
    The command's whole `PATH`.
    */
-  const programs = join(copy.root, 'programs',);
+  const programs = join(
+    copy.root,
+    'programs',
+  );
   /**
    Record of the stand-ins' starts.
    */
-  const record = join(copy.root, 'asked.jsonl',);
+  const record = join(
+    copy.root,
+    'asked.jsonl',
+  );
   await Promise.all([
     writeInto({
-      path: join(copy.root, 'sysroot/bin/rustc',),
+      path: join(
+        copy.root,
+        'sysroot/bin/rustc',
+      ),
       content: 'stand-in',
     },),
     writeInto({
-      path: join(copy.root, 'sysroot/lib/stand-in.so',),
+      path: join(
+        copy.root,
+        'sysroot/lib/stand-in.so',
+      ),
       content: 'stand-in',
     },),
     writeStandIns({
@@ -301,14 +313,27 @@ export async function evidenceOf(root: string,): Promise<string> {
   /**
    Folder of all evidence folders.
    */
-  const verification = join(root, SCANNER, 'target/verification',);
+  const verification = join(
+    root,
+    SCANNER,
+    'target/verification',
+  );
   /**
    The evidence folders, of which there must be one.
    */
   const [name = '', ...others] = await readdir(verification,);
-  assert.notEqual(name, '',);
-  assert.deepEqual(others, [],);
-  return join(verification, name,);
+  assert.notEqual(
+    name,
+    '',
+  );
+  assert.deepEqual(
+    others,
+    [],
+  );
+  return join(
+    verification,
+    name,
+  );
 }
 
 /**
@@ -324,7 +349,39 @@ export async function evidenceOf(root: string,): Promise<string> {
  ```
  */
 export async function manifestOf(evidence: string,): Promise<Manifest> {
-  return JSON.parse(await readFile(join(evidence, 'manifest.json',), 'utf8',),) as Manifest;
+  /**
+   The parsed manifest text.
+   */
+  const parsed: unknown = JSON.parse(await readFile(
+    join(
+      evidence,
+      'manifest.json',
+    ),
+    'utf8',
+  ),);
+  assert.ok(isManifest(parsed,), 'manifest.json has the manifest shape',);
+  return parsed;
+}
+
+/**
+ Whether a parsed value has every field a manifest holds.
+
+ @param value - parsed `manifest.json`
+
+ @returns whether it is a manifest
+
+ @example
+ ```ts
+ isManifest(JSON.parse(text));
+ ```
+ */
+function isManifest(value: unknown,): value is Manifest {
+  if ((typeof value) !== 'object') return false;
+  if (value === null) return false;
+  return ['command', 'base', 'baseImageId', 'image', 'head', 'version', 'sources', 'tools',]
+    .every(function isHeld(field: string,): boolean {
+      return field in value;
+    },);
 }
 
 /**
@@ -340,5 +397,11 @@ export async function manifestOf(evidence: string,): Promise<Manifest> {
  ```
  */
 export async function exitOf(evidence: string,): Promise<unknown> {
-  return JSON.parse(await readFile(join(evidence, 'exit.json',), 'utf8',),);
+  return JSON.parse(await readFile(
+    join(
+      evidence,
+      'exit.json',
+    ),
+    'utf8',
+  ),);
 }
