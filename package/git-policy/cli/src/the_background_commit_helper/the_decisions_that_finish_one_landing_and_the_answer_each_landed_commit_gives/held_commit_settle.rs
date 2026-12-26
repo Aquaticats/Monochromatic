@@ -334,6 +334,23 @@ fn one_for(
                 another_settlement_won = true;
             }
             Err(said) => {
+                if held.reference.is_head()
+                    && let Some(because) = crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::detached_head_refusal(
+                        git,
+                        held,
+                        current.as_str(),
+                        intent.old.as_str(),
+                    )
+                {
+                    return Settled::Cannot {
+                        commit: held.new.clone(),
+                        because: format!(
+                            "{because}; the commit stays kept at `{}` and `git cherry-pick {}` takes it",
+                            crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq),
+                            held.new
+                        ),
+                    };
+                }
                 // Another settlement may have moved the branch before this refusal: the branch already holds the commit, so
                 //  nothing is forgotten and the outcome is that it is there already.
                 let holds: bool = value_now(git, held).is_some_and(|now| {

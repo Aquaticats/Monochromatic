@@ -890,3 +890,112 @@ fn the_line_about_a_held_commit_names_only_the_locks_that_stand_now() {
         "the line names no lock of another reference: {logged}"
     );
 }
+
+/// The pushed records a batch still holds,
+/// counted by their files.
+fn held_pushes(git_dir: &Path) -> usize {
+    let work_dir: PathBuf =
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir);
+    let held: PathBuf =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+            work_dir.as_path(),
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::HELD,
+        );
+    let Ok(entries) = std::fs::read_dir(held.as_path()) else {
+        return 0;
+    };
+    return entries.count();
+}
+
+/// What:
+///  Two settlements of one record meet between the read of the branch and the write,
+///  once with the first holding the index lock and once with the second holding it:
+///  the loser leaves the owed index record and the held push alone and answers already there.
+/// Why:
+///  The loser used to take back everything the batch owed while the winner still needed it,
+///  and the person's index and push were lost.
+#[test]
+fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs() {
+    /// Where the second settlement runs:
+    /// between the read of the branch and its write.
+    const POINT: &str = "held-before-the-branch-write";
+    for first_holds_the_lock in [true, false] {
+        let name: &str = if first_holds_the_lock {
+            "held-settle-loser-with-lock"
+        } else {
+            "held-settle-loser-without-lock"
+        };
+        let (root, repo, context) = repository(name);
+        let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
+        let planted: PathBuf = held.index.with_extension("lock");
+        if !first_holds_the_lock {
+            std::fs::write(planted.as_path(), "").expect("a lock another program holds for a moment");
+        }
+        let inside: GitContext = context.clone();
+        let record: Held = held.clone();
+        let lock_file: PathBuf = planted.clone();
+        let ran: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::new(std::cell::Cell::new(false));
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+            POINT,
+            std::rc::Rc::new(move || {
+                if ran.replace(true) {
+                    return;
+                }
+                let _removed = std::fs::remove_file(lock_file.as_path());
+                let other: Held = record.clone();
+                let _settled: Settled = one(&inside, &other, Clearing::Never);
+            }),
+        );
+        let settled: Settled = one(&context, &held, Clearing::Never);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+        let owed: PathBuf = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+            held.git_dir.as_path(),
+            held.seq,
+        );
+        assert!(
+            held_pushes(held.git_dir.as_path()) > 0,
+            "the held push the winner needs stays ({first_holds_the_lock}): {settled:?}"
+        );
+        assert_eq!(
+            head_of(repo.as_path()),
+            held.new,
+            "the branch names the commit once ({first_holds_the_lock}): {settled:?}"
+        );
+        if first_holds_the_lock {
+            assert!(
+                owed.exists(),
+                "the loser keeps the owed index record the winner still needs: {settled:?}"
+            );
+            assert_eq!(
+                git_text(repo.as_path(), &["ls-files", "--", EDITED]),
+                "",
+                "the index was not installed by the loser holding the lock"
+            );
+            assert_eq!(
+                settled,
+                Settled::AlreadyThere {
+                    commit: held.new.clone()
+                },
+                "the loser answers that the commit is there already"
+            );
+        } else {
+            assert!(
+                !owed.exists(),
+                "the winner holding the lock installed and settled the index update"
+            );
+            assert_eq!(
+                git_text(repo.as_path(), &["status", "--porcelain=v1"]),
+                "",
+                "the index shows the landed commit"
+            );
+            assert_eq!(
+                settled,
+                Settled::AlreadyThere {
+                    commit: held.new.clone()
+                },
+                "the loser answers that the commit is there already"
+            );
+        }
+        remove(root.as_path());
+    }
+}
