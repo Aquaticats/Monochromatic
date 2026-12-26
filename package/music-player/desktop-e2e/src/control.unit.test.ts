@@ -25,6 +25,7 @@ import {
   createControl,
   keyCommand,
   sendCommand,
+  shotFile,
 } from './control.ts';
 import { ControlReplyTimeoutError, } from './errors.ts';
 
@@ -320,6 +321,12 @@ await describe({
           caught = error;
         }
         expect((caught as Error).message,).toBe('compositor answered "err unknown key: f5" to "key f5 tap"',);
+      },
+    },),
+    it({
+      name: 'names a screenshot file from its directory, label and shot name',
+      fn: async ({ expect, }) => {
+        expect(shotFile({ shotsDir: '/shots', label: 'wide', name: 'ring', },),).toBe('/shots/wide-ring.png',);
       },
     },),
     it({

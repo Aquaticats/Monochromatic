@@ -35,7 +35,7 @@ import {
   waitForMeasuringToEnd,
 } from './music-folder-cache-waits-on-the-app-log.ts';
 import { expectTrackTitles, } from './music-folder-cache-titles.ts';
-import { quitApp, } from './text-size-session-controls.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 
 /**
  How long the facts file may take to list the freshly measured tracks, in milliseconds.
@@ -161,7 +161,7 @@ export async function runPrivateCacheRemearStep(
   await wait(800,);
   titles = await visibleTrackTitles(session,);
   measured = await measuredTrackCount(session,);
-  await quitApp(session,);
+  await quitAndWaitProcessGone(session,);
   /**
    Moment when the wait for the facts file ends.
    */

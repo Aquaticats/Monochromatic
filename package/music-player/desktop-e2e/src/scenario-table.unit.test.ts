@@ -234,8 +234,7 @@ await describe({
       name: 'reaches the session of every id through its group prefix',
       fn: async ({ expect, }) => {
         for (const { id, session, } of await allDeclared())
-          if (id !== 'browse/ctrl-shift-o')
-            expect(sessionsFor({ only: id.split('/',)[0] ?? '', },),).toContain(session,);
+          expect(sessionsFor({ only: id.split('/',)[0] ?? '', },),).toContain(session,);
       },
     },),
     it({
