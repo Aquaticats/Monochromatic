@@ -425,8 +425,9 @@ await describe({
             vcpus: 4,
           },),
           pressWindowsBootKeyScript({
+            diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',
             machineId: '11111111-2222-3333-4444-555555555555',
-            seconds: 20,
+            seconds: 10,
           },),
           waitWindowsDirectScript({
             diskPath: 'C:\\b\\mvm-windows-install\\disk.vhdx',

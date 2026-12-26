@@ -436,11 +436,13 @@ export function finishWindowsBaseScript({
   diskPath,
   finalPath,
   folder,
+  waitScriptPath,
 }: {
   readonly answerIsoPath: string;
   readonly diskPath: string;
   readonly finalPath: string;
   readonly folder: string;
+  readonly waitScriptPath?: string;
 },): string {
   /**
    Quoted attempt folder.
@@ -456,6 +458,7 @@ export function finishWindowsBaseScript({
     '  Remove-VM -VM $mvmOne -Force -ErrorAction SilentlyContinue',
     '}',
     `if (Test-Path -LiteralPath ${powerShellSingleQuoted(answerIsoPath,)}) { Remove-Item -LiteralPath ${powerShellSingleQuoted(answerIsoPath,)} -Force }`,
+    ...(waitScriptPath === undefined ? [] : [`if (Test-Path -LiteralPath ${powerShellSingleQuoted(waitScriptPath,)} -ErrorAction SilentlyContinue) { Remove-Item -LiteralPath ${powerShellSingleQuoted(waitScriptPath,)} -Force }`]),
     `if (Test-Path -LiteralPath ${powerShellSingleQuoted(finalPath,)}) { Remove-Item -LiteralPath ${powerShellSingleQuoted(finalPath,)} -Force }`,
     'for ($mvmTry = 0; $mvmTry -lt 30; $mvmTry += 1) {',
     '  try {',

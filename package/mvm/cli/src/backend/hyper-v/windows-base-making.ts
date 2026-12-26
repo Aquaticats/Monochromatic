@@ -40,6 +40,7 @@ import {
 } from './base-image-host.ts';
 import { runHostPowerShell, } from './operations.ts';
 import { powerShellSingleQuoted, } from './maker-identity.ts';
+import { runOnHost, } from '../hosts/ssh-command-run.ts';
 import {
   downloadWindowsIsoScript,
   finishWindowsBaseScript,
@@ -97,9 +98,13 @@ const WINDOWS_INSTALL_MEMORY_GIB = 4;
 const WINDOWS_INSTALL_VCPUS = 4;
 
 /**
- Seconds the boot key is pressed for, the trial's own span.
+ Seconds the boot key is pressed for at most, once per second, and only while
+ the install disk has not grown. Measured on 2026-12-26: a 20 s loop of
+ Enters pressed Windows Setup's Cancel button after the disc boot prompt had
+ passed and left the machine at the "Are you sure you want to quit?" dialog
+ with its disk at 10% complete.
  */
-const WINDOWS_BOOT_KEY_SECONDS = 20;
+const WINDOWS_BOOT_KEY_SECONDS = 10;
 
 /**
  Seconds the guest may take to shut down cleanly.
@@ -287,8 +292,13 @@ export function parseWindowsStallLines(stdout: string,): WindowsStallLines {
       continue;
     }
     if (trimmed.startsWith('DISCS_RELEASED ',)) {
-      found.discsReleased = trimmed.split(' ',)
+      /**
+       Last word of the line: the boot order the host reached.
+       */
+      const order = trimmed.split(' ',)
         .at(-1,);
+      if (order !== undefined)
+        found.discsReleased = order;
       continue;
     }
     if (trimmed.startsWith('DISCS_FAILED ',)) {
@@ -591,6 +601,7 @@ export async function makeWindowsBase({
     alias,
     deadlineMs: 60_000,
     script: pressWindowsBootKeyScript({
+      diskPath,
       machineId,
       seconds: WINDOWS_BOOT_KEY_SECONDS,
     },),
@@ -601,6 +612,29 @@ export async function makeWindowsBase({
   const stallPicturePath = hostPath({
     parts: [`mvm-windows-stall-${String(now,)}.png`,],
     root: folder,
+  },);
+  /**
+   Path of the wait script on the host, run as a file because its encoded
+   text is longer than the Windows command line accepts.
+   */
+  const waitScriptPath = hostPath({
+    parts: [`mvm-windows-wait-${String(now,)}.ps1`,],
+    root: folder,
+  },);
+  await (await import('./create-local-files.ts',)).writeHostBinary({
+    alias,
+    bytes: new TextEncoder()
+      .encode(
+        waitWindowsDirectScript({
+          diskPath,
+          machineId,
+          picturePath: stallPicturePath,
+          releaseAfterBytes: WINDOWS_DISC_RELEASE_BYTES,
+          stallSeconds: WINDOWS_STALL_SECONDS,
+          waitSeconds: DIRECT_LOOK_MILLISECONDS / MS_PER_SECOND,
+        },),
+      ),
+    path: waitScriptPath,
   },);
   /**
    Moment the stall was reported last, so one stall is named once.
@@ -614,18 +648,19 @@ export async function makeWindowsBase({
       /**
        What one PowerShell Direct look answered.
        */
-      const look = await runHostPowerShell({
+      const look = await runOnHost({
         alias,
         deadlineMs: DIRECT_LOOK_MILLISECONDS + 60_000,
         input: `${password}\n`,
-        script: waitWindowsDirectScript({
-          diskPath,
-          machineId,
-          picturePath: stallPicturePath,
-          releaseAfterBytes: WINDOWS_DISC_RELEASE_BYTES,
-          stallSeconds: WINDOWS_STALL_SECONDS,
-          waitSeconds: DIRECT_LOOK_MILLISECONDS / MS_PER_SECOND,
-        },),
+        words: [
+          'powershell',
+          '-NoProfile',
+          '-NonInteractive',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          powerShellSingleQuoted(waitScriptPath,),
+        ],
       },);
       /**
        The look's kind.
@@ -706,6 +741,7 @@ export async function makeWindowsBase({
       diskPath,
       finalPath,
       folder: installFolder,
+      waitScriptPath,
     },),
   },);
   if (finished.status !== 0) {

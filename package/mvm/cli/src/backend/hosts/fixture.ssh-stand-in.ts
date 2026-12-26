@@ -2728,6 +2728,38 @@ async function main(): Promise<number> {
   }
   if ((parsed.remoteWords[0] === 'powershell')
     && parsed.remoteWords
+      .includes('-File',)) {
+    /**
+     Script file path the command names, quotes read off.
+     */
+    const rawPath = parsed.remoteWords[parsed.remoteWords
+      .indexOf('-File',)
+      + 1] ?? '';
+    const scriptPath = (rawPath.startsWith("'") && rawPath.endsWith("'"))
+      ? rawPath.slice(1, -1,)
+      : rawPath;
+    /**
+     Script text the file holds.
+     */
+    const script = await readFile(
+      scriptPath,
+      'utf8',
+    );
+    /**
+     What the script answered.
+     */
+    const result = await runPowerShellScript({
+      home,
+      script,
+    },);
+    process.stdout
+      .write(result.stdout,);
+    process.stderr
+      .write(result.stderr,);
+    return result.status;
+  }
+  if ((parsed.remoteWords[0] === 'powershell')
+    && parsed.remoteWords
       .includes('-Command',)
     && (parsed.remoteWords[parsed.remoteWords
       .indexOf('-Command',)
