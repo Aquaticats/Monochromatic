@@ -734,7 +734,11 @@ await describe({
         const state = await prepareGcloudWorld({
           sandbox,
           world: {
-            createQuotaRefusals: 1,
+            createQuotaRefusals: 2,
+            instances: [
+              { machineType: 'n4-highcpu-4', name: 'mvm-dev-other', status: 'RUNNING', zone: 'northamerica-northeast1-a', },
+              { machineType: 'n4-highcpu-4', name: 'mvm-other', status: 'RUNNING', zone: 'northamerica-northeast1-a', },
+            ],
             machineTypes: standardMachineTypes(),
             project: 'blue-example-project',
             zones: standardZones(),
@@ -748,21 +752,34 @@ await describe({
           env: {
             ...gcloudEnv({ state, }),
             ...await hostKeyEnv({ sandbox, }),
+            MVM_GCLOUD_QUOTA_RETRY_MS: '1',
           },
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('waiting for room on Google Cloud',);
+        expect(result.stdout,).toContain("Quota 'CPUS_ALL_REGIONS' is full for all regions",);
+        expect(result.stdout,).toContain("mvm's running machines hold 8 vCPUs, 4 of them under the caller's prefix \"dev\"",);
+        expect(result.stdout,).toContain('1 try in',);
         expect(result.stdout,).toContain('use --backend auto',);
+        expect(result.stdout,).toContain('--quota-wait-seconds',);
         expect(result.stdout,).toContain('Google Cloud accepted mvm-dev',);
         expect(result.stdout,).toContain('Google Cloud',);
+        /**
+         Lines saying the write went over HTTPS: one for the first try only,
+         never once per retry of the wait.
+         */
+        const httpsLines = `${result.stdout}${result.stderr}`.split('\n',).filter(function isHttps(line,) {
+          return line.includes('went over HTTPS',);
+        },);
+        expect(httpsLines,).toHaveLength(1,);
         /**
          Create calls the stand-in recorded.
          */
         const calls = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(calls,).toHaveLength(2,);
+        expect(calls,).toHaveLength(3,);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
       },
     },),

@@ -6,13 +6,25 @@
  @module
  */
 
-import { QUOTA_WAIT_WAY_OUT, } from '../quota-wait-way-out.ts';
+import { VM_PREFIX, } from '../../config.ts';
+import {
+  reportQuotaWait,
+  type QuotaWaitHolders,
+  type QuotaWaitReportState,
+} from '../quota-wait-report.ts';
 import {
   accountQuotaRefusalText,
+  callerPrefixOf,
   discardFailedCreate,
 } from './create-failure.ts';
-import { BeamCreateFailureError, } from './failure.ts';
-import type { BeamLog, } from './machine-presence.ts';
+import {
+  BeamCreateFailureError,
+  beamFailureText,
+} from './failure.ts';
+import {
+  listBeamMachines,
+  type BeamLog,
+} from './machine-presence.ts';
 import type { BeamAnswer, } from './runner.ts';
 
 //region Constants
@@ -88,56 +100,63 @@ export function beamQuotaRetryIntervalMs(): number {
  far: when it began, when its caller's deadline passes, and whether it printed
  its one waiting line.
  */
-export type AccountQuotaWaitState = {
-  startedAt?: number;
-  deadlineAt?: number;
-  told: boolean;
-};
+export type AccountQuotaWaitState = QuotaWaitReportState;
+
+/**
+ Reads the processors Beam's running mvm machines hold now, and how many of
+ them carry the caller's prefix.
+
+ @param name - requested machine name without mvm's prefix
+
+ @returns what is known, or why the listing could not be read
+
+ @example
+ ```ts
+ await beamQuotaWaitHolders('dev');
+ ```
+ */
+export async function beamQuotaWaitHolders(name: string,): Promise<QuotaWaitHolders> {
+  /**
+   Caller's machine-name prefix.
+   */
+  const callerPrefix = callerPrefixOf(name,);
+  try {
+    /**
+     Machines Beam's listing holds now.
+     */
+    const machines = await listBeamMachines();
+    /**
+     Running machines, which hold the account's processors.
+     */
+    const running = machines.filter(function isRunning(machine,) {
+      return machine.status === 'running';
+    },);
+    let mvmVcpus = 0;
+    let callerVcpus = 0;
+    for (const machine of running) {
+      mvmVcpus += machine.vcpus;
+      if (machine.fullName.slice(VM_PREFIX.length,).startsWith(callerPrefix,))
+        callerVcpus += machine.vcpus;
+    }
+    return {
+      callerPrefix,
+      callerVcpus,
+      known: true,
+      mvmVcpus,
+    };
+  }
+  catch (error: unknown) {
+    return {
+      callerPrefix,
+      known: false,
+      why: Error.isError(error,) ? error.message : String(error,),
+    };
+  }
+}
 
 //endregion State
 
 //region Lines
-
-/**
- The one line a create prints when it starts waiting for room under the account
- processor quota.
-
- @param deadlineSeconds - caller's wait deadline in seconds, or omitted when none was given
-
- @param fullName - full machine name Beam knows the machine by
-
- @param requestVcpus - virtual CPUs the request needs
-
- @param tier - tier the create keeps retrying
-
- @returns the line naming the account's processors, the request's, how the wait ends and the backend that need not wait
-
- @example
- ```ts
- accountQuotaWaitStartLine({ fullName: 'mvm-dev', requestVcpus: 4, tier: 'spot', deadlineSeconds: 60 });
- ```
- */
-export function accountQuotaWaitStartLine({
-  deadlineSeconds,
-  fullName,
-  requestVcpus,
-  tier,
-}: {
-  readonly deadlineSeconds?: number;
-  readonly fullName: string;
-  readonly requestVcpus: number;
-  readonly tier: string;
-},): string {
-  /**
-   How the wait ends, in words.
-   */
-  const until = (deadlineSeconds === undefined)
-    ? 'the process receives SIGINT or SIGTERM'
-    : `${String(deadlineSeconds,)} seconds pass`;
-  return `waiting for room on Beam for ${fullName} on the ${tier} tier: the account holds ${
-    String(BEAM_ACCOUNT_VCPU_QUOTA,)
-  } vCPUs and this request needs ${String(requestVcpus,)} vCPUs; retrying until Beam accepts it or ${until}; ${QUOTA_WAIT_WAY_OUT}`;
-}
 
 /**
  The one line a create prints when it gets a machine after waiting for room.
@@ -282,11 +301,23 @@ export async function handleAccountQuotaRefusal({
   readonly signal: AbortSignal;
   readonly tier: string;
 },): Promise<'interrupted' | 'retry'> {
+  /**
+   Current moment of this refusal.
+   */
+  const now = Date.now();
+  /**
+   The shared description of this wait's place, quota and refusal words.
+   */
+  const description = {
+    lead: `on Beam for ${fullName} on the ${tier} tier`,
+    quota: `Beam's account processor quota is full: the account holds ${String(BEAM_ACCOUNT_VCPU_QUOTA,)} vCPUs and this request needs ${String(requestVcpus,)} vCPUs`,
+    reason: beamFailureText(answer,),
+  };
   if (quotaWait.startedAt === undefined) {
     /**
      The moment this wait for room began.
      */
-    const startedAt = Date.now();
+    const startedAt = now;
     /**
      When this wait's caller deadline passes, absent when the caller gave none.
      */
@@ -337,14 +368,23 @@ export async function handleAccountQuotaRefusal({
     if (deadlineAt !== undefined)
       quotaWait.deadlineAt = deadlineAt;
     quotaWait.told = true;
-    rl.info(accountQuotaWaitStartLine({
+    quotaWait.tries = 1;
+    await reportQuotaWait({
+      acceptedClause: 'Beam accepts it',
+      callerPrefix: callerPrefixOf(name,),
       ...((quotaWaitSeconds === undefined) ? {} : { deadlineSeconds: quotaWaitSeconds, }),
-      fullName,
-      requestVcpus,
-      tier,
-    },),);
+      description,
+      forced: true,
+      now,
+      readHolders: async function readCurrentHolders() {
+        return await beamQuotaWaitHolders(name,);
+      },
+      rl,
+      state: quotaWait,
+    },);
   }
   else {
+    quotaWait.tries = (quotaWait.tries ?? 1) + 1;
     if ((quotaWait.deadlineAt !== undefined) && (Date.now() >= quotaWait.deadlineAt)) {
       /**
        The refusal message naming the account's processors, both machine counts
@@ -385,11 +425,68 @@ export async function handleAccountQuotaRefusal({
         message,
       },);
     }
+
+    await reportQuotaWait({
+      acceptedClause: 'Beam accepts it',
+      callerPrefix: callerPrefixOf(name,),
+      ...((quotaWaitSeconds === undefined) ? {} : { deadlineSeconds: quotaWaitSeconds, }),
+      description,
+      now,
+      readHolders: async function readCurrentHolders() {
+        return await beamQuotaWaitHolders(name,);
+      },
+      rl,
+      state: quotaWait,
+    },);
   }
   if (signal.aborted)
     return 'interrupted';
   /**
    Milliseconds left before this wait's deadline, or one retry interval when the
+   caller gave no deadline.
+   */
+  const remaining = (quotaWait.deadlineAt === undefined)
+    ? quotaRetryDelayMs
+    : Math.max(
+      0,
+      quotaWait.deadlineAt - Date.now(),
+    );
+  /**
+   How long this retry waits before trying the same request again.
+   */
+  const delayMs = Math.min(
+    quotaRetryDelayMs,
+    remaining,
+  );
+  if (delayMs > 0) {
+    await waitForQuotaRetry({
+      delayMs,
+      signal,
+    },);
+  }
+  if (signal.aborted)
+    return 'interrupted';
+  if ((quotaWait.deadlineAt !== undefined) && (Date.now() >= quotaWait.deadlineAt)) {
+    /**
+     The refusal message naming the account's processors, both machine counts
+     and what became of any machine this refusal left.
+     */
+    const message = await accountQuotaRefusalText({
+      answer,
+      fullName,
+      name,
+      rl,
+    },);
+    throw new BeamCreateFailureError({
+      kind: 'account-quota',
+      message: `${message} It waited ${String(quotaWaitSeconds,)} seconds for room before the deadline passed.`,
+    },);
+  }
+  return 'retry';
+}
+
+//endregion Waiting
+try interval when the
    caller gave no deadline.
    */
   const remaining = (quotaWait.deadlineAt === undefined)

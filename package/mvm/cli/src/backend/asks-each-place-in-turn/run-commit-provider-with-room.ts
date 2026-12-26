@@ -17,7 +17,14 @@ import {
   beamQuotaRetryIntervalMs,
   MILLISECONDS_PER_SECOND,
 } from '../beam/quota-wait.ts';
+import { callerPrefixOf, } from '../gcloud/create-cleanup.ts';
 import { gcloudQuotaRetryIntervalMs, } from '../gcloud/quota-wait.ts';
+import {
+  reportQuotaWait,
+  type QuotaWaitHolders,
+  type QuotaWaitReportState,
+} from '../quota-wait-report.ts';
+import type { VmInfo, } from '../../list.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import type { RunCommitLockHolder, } from '../run-commit/run-commit-locks.ts';
 import { askOffers, } from './run-commit-offer-pass.ts';
@@ -109,10 +116,74 @@ export async function attemptWithRoom({
     offers: readonly RunCommitAttempt[];
     waitingSince?: number;
     ownerTold: boolean;
+    report: QuotaWaitReportState;
   } = {
     offers: unwaiting,
     ownerTold: false,
+    report: { told: false, },
   };
+  /**
+   Reads the processors mvm's running machines hold across the cloud providers
+   this wait asks.
+
+   @returns what is known, or why it could not be read
+
+   @example
+   ```ts
+   await readHolders();
+   ```
+   */
+  async function readHolders(callerPrefix: string,): Promise<QuotaWaitHolders> {
+    /**
+     Cloud providers this wait asks.
+     */
+    const providers = [...new Set(state.offers
+      .map(function providerOf(attempt,) {
+        return attempt.provider;
+      },)
+      .filter(function inACloud(provider,) {
+        return !WORKSTATION_PROVIDERS.has(provider,);
+      },),),];
+    let mvmVcpus = 0;
+    let callerVcpus = 0;
+    for (const provider of providers) {
+      /**
+       Rows that provider's listing holds now.
+       */
+      let rows: readonly VmInfo[];
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one provider's listing at a time
+        rows = await ctx.providers[provider].list();
+      }
+      catch (error: unknown) {
+        return {
+          callerPrefix,
+          known: false,
+          why: `the ${provider} listing could not be read: ${caughtValueText(error,)}`,
+        };
+      }
+      for (const row of rows) {
+        if (row.state.toLowerCase() !== 'running')
+          continue;
+        if (row.vcpus === undefined) {
+          return {
+            callerPrefix,
+            known: false,
+            why: `the processor count of ${row.name} is not known because the ${provider} listing names none`,
+          };
+        }
+        mvmVcpus += row.vcpus;
+        if (row.name.startsWith(callerPrefix,) || row.name.startsWith(`mvm-${callerPrefix}`,))
+          callerVcpus += row.vcpus;
+      }
+    }
+    return {
+      callerPrefix,
+      callerVcpus,
+      known: true,
+      mvmVcpus,
+    };
+  }
   for (;;) {
     /**
      Whether this pass asks again after a wait, when its refusals are not news.
@@ -233,16 +304,30 @@ export async function attemptWithRoom({
     }
     if (!askingAgain) {
       state.waitingSince = Date.now();
-      /**
-       How the wait ends, in words.
-       */
-      const until = (quotaWaitSeconds === undefined)
-        ? 'the process receives SIGINT or SIGTERM'
-        : `${String(quotaWaitSeconds,)} seconds pass`;
-      rl.info(
-        `waiting for room for ${fullName}: ${full.join(' and ',)} refused for a full quota; asking every cloud offer again until one has room or ${until}`,
-      );
+      state.report.startedAt = state.waitingSince;
+      if (quotaWaitSeconds !== undefined)
+        state.report.deadlineAt = state.waitingSince + (quotaWaitSeconds * MILLISECONDS_PER_SECOND);
+      state.report.told = true;
     }
+    state.report.tries = (state.report.tries ?? 0) + 1;
+    // oxlint-disable-next-line no-await-in-loop -- one report line after the pass that found no room
+    await reportQuotaWait({
+      acceptedClause: 'one cloud offer has room',
+      callerPrefix: callerPrefixOf(firstNamed,),
+      ...((quotaWaitSeconds === undefined) ? {} : { deadlineSeconds: quotaWaitSeconds, }),
+      description: {
+        lead: `for ${fullName}: ${full.join(' and ',)} refused for a full quota`,
+        quota: `the quotas of ${full.join(' and ')} are full; each refusal says which quota and where`,
+        reason: pass.refusals.join('; ',),
+      },
+      forced: !askingAgain,
+      now: Date.now(),
+      readHolders: async function readHoldersForThisName() {
+        return await readHolders(callerPrefixOf(firstNamed,),);
+      },
+      rl,
+      state: state.report,
+    },);
     // The record kept for the owner holds the name a next create claims.
     for (const offer of state.offers) {
       if (offer.machineName !== undefined) {

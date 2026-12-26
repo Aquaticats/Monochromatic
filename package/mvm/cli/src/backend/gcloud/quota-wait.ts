@@ -16,12 +16,24 @@
  @module
  */
 
-import { QUOTA_WAIT_WAY_OUT, } from '../quota-wait-way-out.ts';
-import { discardFailedGcloudCreate, } from './create-cleanup.ts';
+import { VM_PREFIX, } from '../../config.ts';
+import {
+  reportQuotaWait,
+  type QuotaWaitHolders,
+  type QuotaWaitReportState,
+} from '../quota-wait-report.ts';
+import {
+  callerPrefixOf,
+  discardFailedGcloudCreate,
+} from './create-cleanup.ts';
 import {
   GcloudCreateFailureError,
-  gcloudFailureText
+  gcloudFailureText,
+  regionNamedInQuotaRefusal,
 } from './failure.ts';
+import { gcloudMachineTypes, } from './kept-machine-types.ts';
+import { listGcloudMachines, } from './machine-presence.ts';
+import { quotaRefOf, } from './quota-read.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { buildQuotaRefusalMessage, } from './quota-refusal.ts';
 import type {
@@ -84,66 +96,201 @@ export const GCLOUD_MILLISECONDS_PER_SECOND = 1_000;
  when it began, when the caller's deadline passes, and whether it printed its
  one waiting line.
  */
-export type GcloudQuotaWaitState = {
-  startedAt?: number;
-  deadlineAt?: number;
-  told: boolean;
-};
+export type GcloudQuotaWaitState = QuotaWaitReportState;
 
 /**
- The one line a create prints when it starts waiting for room.
+ Reads the processors Google Cloud's running mvm machines hold now, and how
+ many of them carry the caller's prefix.
 
- @param deadlineSeconds - caller's wait deadline in seconds, or omitted when none was given
+ @param name - requested machine name without mvm's prefix
+
+ @param project - project the machines stand in
+
+ @param zones - ordered selected zones to list
+
+ @returns what is known, or why the listing or a machine's size could not be read
+
+ @example
+ ```ts
+ await gcloudQuotaWaitHolders({ name: 'dev', project, zones });
+ ```
+ */
+export async function gcloudQuotaWaitHolders({
+  name,
+  project,
+  zones,
+}: {
+  readonly name: string;
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+},): Promise<QuotaWaitHolders> {
+  /**
+   Caller's machine-name prefix.
+   */
+  const callerPrefix = callerPrefixOf(name,);
+  try {
+    /**
+     Machines the selected zones list now.
+     */
+    const machines = await listGcloudMachines({
+      project,
+      zones,
+    },);
+    /**
+     Running machines, which hold the project's processors.
+     */
+    const running = machines.filter(function isRunning(machine,) {
+      return machine.status === 'running';
+    },);
+    if (running.length === 0)
+      return {
+        callerPrefix,
+        callerVcpus: 0,
+        known: true,
+        mvmVcpus: 0,
+      };
+    /**
+     Types of the running machines' sizes, read best effort from the kept
+     answers or the provider.
+     */
+    const types = await gcloudMachineTypes({
+      project,
+      wanted: running.map(function wantedOf(machine,) {
+        return {
+          name: machine.machineType,
+          zone: machine.zone,
+        };
+      },),
+      zones: [...new Set(running.map(function zoneOf(machine,) {
+        return machine.zone;
+      },),),],
+    },);
+    /**
+     Offered type record by zone and name.
+     */
+    const typeByNameAndZone = new Map(types.map(function pair(type,) {
+      return [`${type.zone}\u0000${type.name}`, type,] as const;
+    },),);
+    let mvmVcpus = 0;
+    let callerVcpus = 0;
+    for (const machine of running) {
+      /**
+       Offered type record of this machine's size, when one was read.
+       */
+      const type = typeByNameAndZone.get(`${machine.zone}\u0000${machine.machineType}`,);
+      if (type === undefined) {
+        return {
+          callerPrefix,
+          known: false,
+          why: `the processor count of ${machine.fullName} is not known because its machine type ${machine.machineType} was not offered in ${machine.zone}`,
+        };
+      }
+      mvmVcpus += type.vcpus;
+      if (machine.fullName.slice(VM_PREFIX.length,).startsWith(callerPrefix,))
+        callerVcpus += type.vcpus;
+    }
+    return {
+      callerPrefix,
+      callerVcpus,
+      known: true,
+      mvmVcpus,
+    };
+  }
+  catch (error: unknown) {
+    return {
+      callerPrefix,
+      known: false,
+      why: Error.isError(error,) ? error.message : String(error,),
+    };
+  }
+}
+
+/**
+ The shared description of one Google Cloud quota refusal: where the wait is,
+ which quota is full and the provider's own words.
+
+ @param answer - what the refused create answered
 
  @param fullName - full machine name with mvm's prefix
 
  @param model - provisioning model the wait retries
 
- @param otherOptionsHadNoPlace - whether other options of the pass were refused for capacity or left out
+ @param otherOptionsHadNoPlace - whether other options of the pass had no place
 
- @param reason - Google Cloud's own refusal words, masked
+ @param project - project the commands run in
 
  @param requestVcpus - virtual CPUs the request needs
 
  @param zone - zone the create keeps retrying in
 
- @returns the waiting line
+ @returns the description a wait line prints
 
  @example
  ```ts
- gcloudQuotaWaitStartLine({ fullName: 'mvm-dev', model: 'SPOT', reason: 'Quota exceeded', requestVcpus: 4, zone: 'us-central1-a' });
+ gcloudQuotaWaitDescription({ answer, fullName: 'mvm-dev', model: 'SPOT', project, requestVcpus: 4, zone: 'us-central1-a' });
  ```
  */
-export function gcloudQuotaWaitStartLine({
-  deadlineSeconds,
+export function gcloudQuotaWaitDescription({
+  answer,
   fullName,
   model,
   otherOptionsHadNoPlace,
-  reason,
+  project,
   requestVcpus,
   zone,
 }: {
-  readonly deadlineSeconds?: number;
+  readonly answer: GcloudAnswer;
   readonly fullName: string;
   readonly model: string;
   readonly otherOptionsHadNoPlace?: boolean;
-  readonly reason: string;
+  readonly project: GcloudProject;
   readonly requestVcpus: number;
   readonly zone: string;
-},): string {
+},): {
+  readonly lead: string;
+  readonly quota: string;
+  readonly reason: string;
+} {
   /**
-   How the wait ends, in words.
+   Refusal words of the answer, masked.
    */
-  const until = (deadlineSeconds === undefined)
-    ? 'the process receives SIGINT or SIGTERM'
-    : `${String(deadlineSeconds,)} seconds pass`;
+  const text = `${answer.stderr}${answer.stdout}`;
+  /**
+   Quota name the refusal quoted, empty when it quoted none.
+   */
+  const metric = quotaRefOf(text,);
+  /**
+   Region the refusal named, empty when it named none.
+   */
+  const region = regionNamedInQuotaRefusal(text,);
+  /**
+   Where the full quota stands, in words.
+   */
+  const where = (metric === 'CPUS_ALL_REGIONS')
+    ? 'for all regions'
+    : ((region === '')
+      ? (metric === '')
+        ? 'in no region this refusal named'
+        : 'in a region this refusal did not name'
+      : `in region ${region}`);
+  /**
+   Which quota is full, or what is not known about it.
+   */
+  const quota = (metric === '')
+    ? `Google Cloud's project quota refused ${String(requestVcpus,)} vCPUs, and the quota's name is not known; zone ${zone}`
+    : `Quota '${metric}' is full ${where} for ${String(requestVcpus,)} vCPUs requested in ${zone}`;
   /**
    Note that other options of the pass had no place, when any did.
    */
-  const otherOptionsClause = (otherOptionsHadNoPlace === true)
-    ? '; other options had no place'
-    : '';
-  return `waiting for room on Google Cloud for ${fullName} in ${zone} on the ${model} model: Google Cloud's project quota refused a request for ${String(requestVcpus,)} vCPUs (${reason})${otherOptionsClause}; retrying until Google Cloud accepts it or ${until}; ${QUOTA_WAIT_WAY_OUT}`;
+  const other = (otherOptionsHadNoPlace === true) ? '; other options had no place' : '';
+  return {
+    lead: `on Google Cloud for ${fullName} in ${zone} on the ${model} model${other}`,
+    quota,
+    reason: gcloudFailureText({
+      answer,
+      project: project.id,
+    },),
+  };
 }
 
 /**
@@ -319,11 +466,20 @@ export async function handleGcloudQuotaRefusal({
     },);
   }
   /**
-   Google Cloud's own refusal words, masked, for the waiting line.
+   Current moment of this refusal.
    */
-  const reason = gcloudFailureText({
+  const now = Date.now();
+  /**
+   The shared description of this wait's place, full quota and refusal words.
+   */
+  const description = gcloudQuotaWaitDescription({
     answer,
-    project: project.id,
+    fullName,
+    model,
+    ...((otherOptionsHadNoPlace === undefined) ? {} : { otherOptionsHadNoPlace, }),
+    project,
+    requestVcpus,
+    zone,
   },);
   if (quotaWait.startedAt === undefined) {
     if (quotaWaitSeconds === 0) {
@@ -367,23 +523,33 @@ export async function handleGcloudQuotaRefusal({
     /**
      The moment this wait for room began.
      */
-    const startedAt = Date.now();
+    const startedAt = now;
     quotaWait.startedAt = startedAt;
     if (quotaWaitSeconds !== undefined) {
       quotaWait.deadlineAt = startedAt + (quotaWaitSeconds * GCLOUD_MILLISECONDS_PER_SECOND);
     }
     quotaWait.told = true;
-    rl.info(gcloudQuotaWaitStartLine({
+    quotaWait.tries = 1;
+    await reportQuotaWait({
+      acceptedClause: 'Google Cloud accepts it',
+      callerPrefix: callerPrefixOf(name,),
       ...((quotaWaitSeconds === undefined) ? {} : { deadlineSeconds: quotaWaitSeconds, }),
-      fullName,
-      model,
-      ...((otherOptionsHadNoPlace === undefined) ? {} : { otherOptionsHadNoPlace, }),
-      reason,
-      requestVcpus,
-      zone,
-    },),);
+      description,
+      forced: true,
+      now,
+      readHolders: async function readHolders() {
+        return await gcloudQuotaWaitHolders({
+          name,
+          project,
+          zones,
+        },);
+      },
+      rl,
+      state: quotaWait,
+    },);
   }
   else {
+    quotaWait.tries = (quotaWait.tries ?? 1) + 1;
     if ((quotaWait.deadlineAt !== undefined) && (Date.now() >= quotaWait.deadlineAt)) {
       /**
        What discarding the refusal left came to.
@@ -422,6 +588,22 @@ export async function handleGcloudQuotaRefusal({
         },),
       },);
     }
+    await reportQuotaWait({
+      acceptedClause: 'Google Cloud accepts it',
+      callerPrefix: callerPrefixOf(name,),
+      ...((quotaWaitSeconds === undefined) ? {} : { deadlineSeconds: quotaWaitSeconds, }),
+      description,
+      now,
+      readHolders: async function readHolders() {
+        return await gcloudQuotaWaitHolders({
+          name,
+          project,
+          zones,
+        },);
+      },
+      rl,
+      state: quotaWait,
+    },);
   }
   if (signal.aborted)
     return 'interrupted';
