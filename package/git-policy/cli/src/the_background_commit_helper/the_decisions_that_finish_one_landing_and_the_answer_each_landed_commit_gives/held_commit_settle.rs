@@ -51,7 +51,10 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_the
     intent_of,
     landed_below,
 };
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
+    Clearing,
+    locks_now,
+};
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::readiness;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_what_the_move_owes::{
     finish,
@@ -67,6 +70,32 @@ use std::path::{
 
 /// How many times the settlement reads the branch again when another writer moved it.
 const ATTEMPTS: usize = 3;
+
+/// What:
+///  The answer for a commit that stays kept under its side reference,
+///  with the command that takes it.
+/// Why:
+///   Both places that leave a commit of a detached HEAD where it is say the same words.
+///  The command names the commit by its object id,
+///  so it holds no word a person typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return { cannot: `${because}; the commit stays kept at ${keptReference(held.seq)} and git cherry-pick ${held.new} takes it` };
+/// ```
+fn stays_kept(
+    held: &Held,
+    because: &str,
+) -> Settled {
+    return Settled::Cannot {
+        commit: held.new.clone(),
+        because: format!(
+            "{because}; the commit stays kept at `{}` and `git cherry-pick {}` takes it",
+            crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq),
+            held.new
+        ),
+    };
+}
 
 /// What:
 ///  What a record whose batch has no intent left stands for.
@@ -188,6 +217,29 @@ pub(crate) fn branch_value_now(
     git: &GitContext,
     held: &Held,
 ) -> Option<String> {
+    if let Some(name) = held.reference.text()
+        && name.starts_with("refs/")
+    {
+        let hex_length: usize = if held.old.len() == 64 || held.new.len() == 64 {
+            64
+        } else {
+            40
+        };
+        let refs = crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Refs::new(
+            held.common_dir.as_path(),
+            hex_length,
+        );
+        match refs.lookup(name) {
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(
+                crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::RefValue::Direct(value),
+            ) => return Some(value),
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Missing => {
+                return Some(String::new());
+            }
+            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(_)
+            | crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Unsure => {}
+        }
+    }
     let acting: GitContext = context_of(git, held);
     return value_now(&acting, held);
 }
@@ -218,6 +270,8 @@ fn one_for(
             };
         }
     };
+    // A control stops a second settlement that already passed the readiness look, before it takes the index lock.
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-readiness");
     // The entries are installed under Git's index lock, taken before the branch moves and before the index file is recorded, so
     //  nothing can stage between that look and the installation (`index_lock_of`).
     let mut lock: Option<crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock> =
@@ -225,6 +279,8 @@ fn one_for(
     // A control settles the same record from inside this instant, which is where two commands that read the record and
     //  decide at once are (`held_commit_settle_tests.rs`).
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-before-a-settlement-decides");
+    // Whether this settlement lost the branch write to another settlement: the winner still owns the batch's records.
+    let mut another_settlement_won: bool = false;
     for _attempt in 0..ATTEMPTS {
         let Some(current) = value_now(git, held) else {
             return Settled::Cannot {
@@ -245,7 +301,27 @@ fn one_for(
                 };
             }
         };
+        // A commit made on a detached HEAD belongs to that detached HEAD: a worktree switched to a branch or detached elsewhere
+        //  meanwhile leaves it kept under its side reference, named with how to take it.
+        if held.reference.is_head()
+            && let Some(because) = crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::detached_head_refusal(
+                git,
+                held,
+                current.as_str(),
+                intent.old.as_str(),
+            )
+            && !landed_below(git, held, &intent, current.as_str())
+        {
+            return stays_kept(held, because.as_str());
+        }
         if landed_below(git, held, &intent, current.as_str()) {
+            // A settlement that lost the branch write to another settlement leaves the records the winner still needs alone
+            //  and answers that the commit is there already.
+            if another_settlement_won {
+                return Settled::AlreadyThere {
+                    commit: current,
+                };
+            }
             return finish_a_moved_branch(git, held, &intent, current.as_str(), lock.take());
         }
         let unborn: bool = current.is_empty()
@@ -257,9 +333,26 @@ fn one_for(
         } else {
             match carry(git, held, &intent, current.as_str()) {
                 Ok(found) => found,
+                Err(Settled::AlreadyThere {
+                    commit,
+                }) if !another_settlement_won => {
+                    // The change is already the tip's tree: count the commit as there already, finish the index update, and
+                    //  remove the record.
+                    let mut settled_intent: Intent = intent.clone();
+                    settled_intent.new = commit.clone();
+                    settled_intent.commits = Vec::new();
+                    let waits: bool = finish(git, held, &settled_intent, lock.take());
+                    forget(held.git_dir.as_path(), held.seq);
+                    let _ = waits;
+                    return Settled::AlreadyThere {
+                        commit,
+                    };
+                }
                 Err(settled) => return settled,
             }
         };
+        // A control settles the same record from inside this instant, between the read of the branch and the write.
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-before-the-branch-write");
         match crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::move_the_branch(
             git,
             held,
@@ -284,8 +377,54 @@ fn one_for(
             //  The record this round wrote is read back by the next one, so the decision is made from the branch and the record
             //  as they are then, and the witness recorded under the lock describes the index that is about to be read again;
             //  nothing was staged meanwhile because the lock is still held.
-            Ok(false) => {}
+            Ok(false) => {
+                let locks: Vec<PathBuf> = locks_now(held);
+                let now: Option<String> = value_now(git, held);
+                if now.as_deref() != Some(current.as_str()) {
+                    another_settlement_won = true;
+                    continue;
+                }
+                if !locks.is_empty() {
+                    return Settled::WaitsForLocks(locks);
+                }
+                continue;
+            }
             Err(said) => {
+                if held.reference.is_head()
+                    && let Some(because) = crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::detached_head_refusal(
+                        git,
+                        held,
+                        current.as_str(),
+                        intent.old.as_str(),
+                    )
+                {
+                    return stays_kept(held, because.as_str());
+                }
+                let locks: Vec<PathBuf> = locks_now(held);
+                if !locks.is_empty() {
+                    return Settled::WaitsForLocks(locks);
+                }
+                let now: Option<String> = value_now(git, held);
+                if now.as_deref() != Some(current.as_str()) {
+                    let moved: String = now.unwrap_or_else(|| return current.clone());
+                    let holds: bool = landed_below(git, held, &written, moved.as_str())
+                        || landed_below(git, held, &intent, moved.as_str());
+                    if holds && another_settlement_won {
+                        return Settled::AlreadyThere {
+                            commit: moved,
+                        };
+                    }
+                    if holds {
+                        return finish_a_moved_branch(
+                            git,
+                            held,
+                            &written,
+                            moved.as_str(),
+                            lock.take(),
+                        );
+                    }
+                    continue;
+                }
                 return Settled::Cannot {
                     commit,
                     because: format!(

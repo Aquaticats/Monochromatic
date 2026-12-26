@@ -16,6 +16,7 @@ import {
   type LockFile,
 } from './ci-push-checks-per-package-lock-layout.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
+import { namedListOf, } from './ci-push-checks-reason-lists.ts';
 
 //region Constants
 
@@ -260,6 +261,75 @@ function rootRegistryDependenciesOf(lock: LockFile,): readonly string[] {
 }
 
 /**
+ One lock's root importer registry dependencies by name.
+
+ @param lock - one lock file
+
+ @returns each dependency's resolved value by its name
+
+ @example
+ ```ts
+ rootRegistryDependencyValuesOf(lock); // a map of 'rolldown' to '1.0.0'
+ ```
+ */
+function rootRegistryDependencyValuesOf(lock: LockFile,): ReadonlyMap<string, string> {
+  return new Map((lock.importers
+    .get(ROOT_IMPORTER,)
+    ?.dependencies
+    ?? [])
+    .filter(function isRegistry(dependency,): boolean {
+      return !dependency.value
+        .startsWith('link:',);
+    },)
+    .map(function entryOf(dependency,): readonly [
+      string,
+      string,
+    ] {
+      return [
+        dependency.name,
+        dependency.value,
+      ] as const;
+    },),);
+}
+
+/**
+ The names of the root importer's registry dependencies whose resolved value differs between two lock files.
+
+ @param earlier - the earlier lock file
+
+ @param later - the later lock file
+
+ @returns each changed dependency's name
+
+ @example
+ ```ts
+ changedRootDependencyNamesOf({ earlier, later }); // ['rolldown']
+ ```
+ */
+function changedRootDependencyNamesOf({
+  earlier,
+  later,
+}: {
+  readonly earlier: LockFile;
+  readonly later: LockFile;
+},): readonly string[] {
+  /**
+   The root's registry dependencies at the start of the range.
+   */
+  const before = rootRegistryDependencyValuesOf(earlier,);
+  /**
+   The root's registry dependencies at the head of the range.
+   */
+  const after = rootRegistryDependencyValuesOf(later,);
+  return [...new Set([
+    ...before.keys(),
+    ...after.keys(),
+  ],),].filter(function differs(name: string,): boolean {
+    return before.get(name,) !== after.get(name,);
+  },);
+}
+
+/**
  The package folders a change of the lock can have changed.
 
  @param before - the lock's text where the range starts
@@ -295,7 +365,7 @@ export function lockImpactOf({
       === 0)) {
     return {
       all: true,
-      reason: 'a lock file with no importers could not be read',
+      reason: 'pnpm-lock.yaml could not be read: it names no importers',
     };
   }
   for (const name of new Set([
@@ -311,7 +381,7 @@ export function lockImpactOf({
         .get(name,)) {
       return {
         all: true,
-        reason: `the lock's ${name} section changed, which reaches every package`,
+        reason: `pnpm-lock.yaml changed its ${name} section, which reaches every package`,
       };
     }
   }
@@ -325,9 +395,18 @@ export function lockImpactOf({
       .join(' ',),
   ];
   if (rootDependencies[0] !== rootDependencies[1]) {
+    /**
+     The root dependency names whose resolved value differs.
+     */
+    const names = namedListOf(changedRootDependencyNamesOf({
+      earlier,
+      later,
+    },),);
     return {
       all: true,
-      reason: 'the dependencies of the repository root changed, which every package can reach',
+      reason: names === ''
+        ? 'pnpm-lock.yaml changed the dependencies of the repository root, which every package can reach'
+        : `pnpm-lock.yaml changed the root importer's dependency row(s) ${names}, which every package can reach`,
     };
   }
   /**

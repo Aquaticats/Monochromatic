@@ -69,6 +69,38 @@ pub const GROUP: &str = "secret-store";
 pub const UNITS: &str = "/etc/systemd/system";
 
 /// What:
+/// Where `sudo` can be,
+/// the usual place first.
+/// NixOS has it in the other one.
+/// Why:
+/// A search along PATH could find a program that only has the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLACES_OF_SUDO = ['/usr/bin/sudo', '/run/wrappers/bin/sudo'];
+/// ```
+const PLACES_OF_SUDO: [&str; 2] = ["/usr/bin/sudo", "/run/wrappers/bin/sudo"];
+
+/// What:
+/// The place where `sudo` is on this computer.
+/// Why:
+/// Without any `sudo` it is the usual place,
+/// so that the message about the failed start names one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeOfSudo = () => PLACES_OF_SUDO.find(place => existsSync(place)) ?? PLACES_OF_SUDO[0];
+/// ```
+pub fn place_of_sudo() -> &'static str {
+    for place in PLACES_OF_SUDO {
+        if Path::new(place).exists() {
+            return place;
+        }
+    }
+    return PLACES_OF_SUDO[0];
+}
+
+/// What:
 /// The settings for `sudo`.
 /// Why:
 /// With them it asks for the password every time.

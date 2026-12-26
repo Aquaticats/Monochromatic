@@ -36,8 +36,6 @@ export {
   checkClientRow,
   clientIdFor,
   type ClientIdForParams,
-  constantTimeEqual,
-  type ConstantTimeEqualParams,
   generateClientToken,
   generateIdSuffix,
   HASH_ALGORITHM,
@@ -45,9 +43,6 @@ export {
   type HashClientTokenParams,
   ID_SLUG_MAX_LENGTH,
   ID_SUFFIX_BYTES,
-  type BasicCredentialResult,
-  type ParseBasicCredentialParams,
-  parseBasicCredential,
   slugOfLabel,
   type SlugOfLabelParams,
   TOKEN_BYTES,
@@ -94,6 +89,13 @@ export {
   lfsJson,
   type LfsJsonParams,
 } from './lfs-json.ts';
+export {
+  type BasicCredentialResult,
+  type ConstantTimeEqualParams,
+  constantTimeEqual,
+  type ParseBasicCredentialParams,
+  parseBasicCredential,
+} from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
 // In-memory store for unit tests, exported so tests import it through the
 // built artifact instead of package source.
 /**
@@ -102,7 +104,7 @@ export {
 export {
   createMemoryObjectStore,
   type MemoryObjectStore,
-} from './memory-object-store.ts';
+} from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
 /**
  @internal
  */

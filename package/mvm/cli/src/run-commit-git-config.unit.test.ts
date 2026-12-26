@@ -29,6 +29,7 @@ import {
   runCommitCommandScriptOf,
   runCommitSetupScriptOf,
 } from '../dist/final/node/index.mjs';
+import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import { gitFixture, } from './fixture.pushed-commit.ts';
 import { it, } from './fixture.test-limits.ts';
 
@@ -39,6 +40,7 @@ await describe({
       name: 'gives the command a writable global configuration file and leaves /dev/null a character device after git config --global',
       fn: async () => {
         const fixture = await gitFixture();
+        await installGuestSyncStandIn({ home: fixture.root, });
         const repository = join(
           fixture.root,
           'machine',
@@ -100,6 +102,7 @@ await describe({
       name: 'truncates the run-global configuration on every setup so an earlier command setting does not carry into the template',
       fn: async () => {
         const fixture = await gitFixture();
+        await installGuestSyncStandIn({ home: fixture.root, });
         const repository = join(
           fixture.root,
           'machine',
@@ -147,6 +150,7 @@ await describe({
       name: 'gives its prepared checkout back to the user it runs as and still checks out a new commit when the checkout belonged to another user',
       fn: async () => {
         const fixture = await gitFixture();
+        await installGuestSyncStandIn({ home: fixture.root, });
         const repository = join(
           fixture.root,
           'machine',

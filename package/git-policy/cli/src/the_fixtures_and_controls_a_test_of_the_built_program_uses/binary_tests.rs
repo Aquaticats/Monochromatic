@@ -1173,6 +1173,13 @@ mod service_sweeps_lock_holder_records;
 #[path = "binary_service_reference_lock_tests.rs"]
 mod service_reference_lock;
 
+/// A held commit that lands later keeps what the person did meanwhile:
+/// staged index entries,
+/// a detached HEAD moved away,
+/// and a change already on the branch.
+#[path = "binary_held_settlement_keeps_person_work_tests.rs"]
+mod held_settlement_keeps_person_work;
+
 /// A backup push the service made after a commit returned and the remote refused,
 /// shown by the next wrapper command.
 #[path = "binary_push_failure_tests.rs"]

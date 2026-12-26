@@ -1,8 +1,30 @@
 //! Controls for the service's pause and busy count of held commits.
 use super::*;
 use super::support_tests::*;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
+use crate::the_background_commit_helper::landing_commits::service_journal::mark_done;
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_queue_received_on_the_runtime::Received;
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::Job;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_tasks::HeldTasks;
-
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{
+    AtomicBool,
+    AtomicUsize,
+    Ordering,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+use tokio::sync::mpsc::{
+    UnboundedReceiver,
+    UnboundedSender,
+};
 #[test]
 fn a_conflict_alone_does_not_count_busy_or_wake_by_the_pause() {
     let (root, repo, context) = world("held-service-conflict-idle");
@@ -55,11 +77,7 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
         &busy,
         &Vec::new(),
     );
-    assert_eq!(
-        started_settlements(),
-        1,
-        "the first look tries the settlement"
-    );
+    assert_eq!(started_settlements(), 0, "a standing lock is not settled");
     assert_eq!(busy.load(Ordering::SeqCst), 1);
     let arrived: Received<Job> = tasks.receive(&mut receiver, Duration::from_secs(10));
     assert!(
@@ -74,8 +92,8 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
     tasks.look();
     assert_eq!(
         started_settlements(),
-        1,
-        "the pause tries the settlement once more"
+        0,
+        "the same standing lock is still not settled"
     );
     assert_eq!(busy.load(Ordering::SeqCst), 1);
     hooks::clear();
@@ -104,7 +122,7 @@ fn other_lock_files_in_the_common_directory_start_no_settlement() {
         &Vec::new(),
     );
     let mut tried: usize = started_settlements();
-    assert_eq!(tried, 1);
+    assert_eq!(tried, 0);
     let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let stopper: Arc<AtomicBool> = Arc::clone(&stop);
     let noise_dir: PathBuf = git_dir.clone();

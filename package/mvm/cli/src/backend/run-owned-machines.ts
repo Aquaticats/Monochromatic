@@ -3,9 +3,8 @@
  command for that provider runs: a record names the provider, full machine name,
  owner process with its start time, and creation date, and is written before the
  machine is made and removed only after the provider confirmed its end. A later
- command of the same provider ends a machine whose recorded owner has ended,
- says so in one line, and removes the record; a machine without such a record or
- made by a person's create is never touched.
+ command of the same provider ends a machine whose recorded owner has ended and
+ removes the record; an unrecorded or person-made machine is never touched.
 
  @module
  */
@@ -107,6 +106,7 @@ export function ownedRunRecordPort({
       const creating: ProviderRecord = {
         attempt: randomUUID(),
         ...(identity.computer === undefined ? {} : { computer: identity.computer, }),
+        ...((request.worktree === undefined) ? {} : { worktree: request.worktree, }),
         createdAt: isoWithOffset(new Date(),),
         name: request.name,
         owner: 'run',
@@ -490,13 +490,9 @@ export async function workOnEndedRunMachines({
       // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
       await backend.destroy({ word: record.name, },);
       /**
-       Full name the provider knows the machine by.
-       */
-      const fullName = record.providerName ?? `${VM_PREFIX}${record.name}`;
-      /**
        Line a later command reads on standard error.
        */
-      const text = `ended ${fullName} on the ${record.provider} backend, which a run that ended left behind`;
+      const text = `ended ${record.providerName ?? `${VM_PREFIX}${record.name}`} on the ${record.provider} backend, which a run that ended left behind`;
       rl.info(text,);
       // oxlint-disable-next-line no-await-in-loop -- leave the line before the record goes
       await writeBackgroundMessage({

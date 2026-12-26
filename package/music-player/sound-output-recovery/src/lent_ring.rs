@@ -86,7 +86,10 @@ impl LentRing {
     /// ```
     #[must_use]
     pub fn borrow(home: &RingHome) -> Option<LentRing> {
-        let consumer = home.lock().ok().and_then(|mut slot| return slot.take())?;
+        let Ok(mut slot) = home.lock() else {
+            return None;
+        };
+        let consumer = slot.take()?;
         // What:     `Some(...)` is the "there is one" form of an optional value.
         // Why:      The ring was home and is now lent.
         //

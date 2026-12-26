@@ -1,0 +1,546 @@
+import { Theme } from "theme.slint";
+import { GraphLook, Pointer, Readings } from "readings.slint";
+import { Arranging, Doing } from "arranging.slint";
+
+// The colour, the name and the newest value of one line. The value ends at a fixed place, so nothing moves when it changes.
+component LineLabel inherits Rectangle {
+    in property <int> line;
+    in property <string> name;
+    in property <string> value;
+    // As wide as it has to be to show everything, and to show the value alone.
+    out property <length> whole-width: self.value-width + name-text.preferred-width + 6px;
+    out property <length> value-width: 12px + value-text.preferred-width;
+
+    height: 16px;
+    Rectangle {
+        x: 0px;
+        y: (parent.height - self.height) / 2;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: Theme.line-color(root.line);
+    }
+    name-text := Text {
+        x: 12px;
+        y: 0px;
+        width: max(0px, parent.width - 12px - value-text.width - 4px);
+        height: parent.height;
+        text: root.name;
+        color: Theme.quiet-text;
+        font-size: Theme.text-size;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    value-text := Text {
+        x: parent.width - self.width;
+        y: 0px;
+        width: min(parent.width - 12px, self.preferred-width);
+        height: parent.height;
+        text: root.value;
+        color: Theme.text;
+        font-size: Theme.text-size;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+// The colour, the name and the newest number of one line. The unit stands once behind the last number.
+component BareNumber inherits HorizontalLayout {
+    in property <int> line;
+    in property <string> name;
+    in property <string> number;
+    in property <length> least-width;
+
+    spacing: 4px;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            background: Theme.line-color(root.line);
+        }
+    }
+    Text {
+        text: root.name;
+        color: Theme.quiet-text;
+        font-size: Theme.text-size;
+        vertical-alignment: center;
+    }
+    Text {
+        min-width: max(root.least-width, self.preferred-width);
+        text: root.number;
+        color: Theme.text;
+        font-size: Theme.text-size;
+        vertical-alignment: center;
+    }
+}
+
+component ScaleText inherits Text {
+    color: Theme.quiet-text;
+    font-family: Theme.scale-font;
+    font-size: Theme.small-text-size;
+}
+
+// The three numbers of the scale, each beside its line in the plot and as high as that.
+// The longest of them starts at the left edge, and the others end where it ends.
+component Scale inherits Rectangle {
+    in property <string> top;
+    in property <string> middle;
+    in property <string> bottom;
+
+    property <length> longest: max(top-text.preferred-width, middle-text.preferred-width, bottom-text.preferred-width);
+
+    top-text := ScaleText {
+        x: root.longest - self.width;
+        y: -self.height / 2;
+        text: root.top;
+    }
+    middle-text := ScaleText {
+        x: root.longest - self.width;
+        y: (root.height - self.height) / 2;
+        text: root.middle;
+    }
+    bottom-text := ScaleText {
+        x: root.longest - self.width;
+        y: root.height - self.height / 2;
+        text: root.bottom;
+    }
+}
+
+// One graph. What fits is decided by its size: the numbers at the side go first, then the names of the lines.
+// Its name and its newest value always stay.
+export component Graph inherits Rectangle {
+    in property <GraphLook> look;
+    // The place is counted from the top left corner of the page.
+    callback pointer-event(event: PointerEvent, x: length, y: length);
+
+    // The layout rounds sizes to whole dots, so equal graphs differ by one. What fits must not differ between them.
+    property <length> steady-width: max(self.preferred-width, self.width - 1px);
+    property <length> steady-height: max(self.preferred-height, self.height - 1px);
+
+    property <length> edge: 7px;
+    property <length> inner-width: self.steady-width - 2 * self.edge;
+    property <int> count: self.look.line-names.length;
+    property <bool> is-single: self.count == 1;
+    property <bool> is-narrow: self.steady-width < 200px;
+
+    // A single line shows its value, and lines on top of each other show their sum unless one of them matters more.
+    property <bool> has-one-value: self.is-single || (self.look.is-stacked && self.look.headline < 0);
+
+    property <length> between: 20px;
+    // Names and values beside the title, when all of them fit there.
+    property <length> named-width: max(124px, self.least-named-width);
+    property <bool> has-names-beside: !self.is-single
+        && self.inner-width >= title-text.preferred-width + self.span-width + (self.has-one-value ? 76px : 0px) + self.count * (self.named-width + self.between);
+    // Otherwise they get rows of their own, while enough height is left for the lines.
+    property <bool> has-room-below: !self.is-single && !self.has-names-beside && self.steady-height >= 88px;
+    // Room for the longest name and the longest value, so neither is ever cut.
+    property <length> least-named-width: max(100px, longest-name.preferred-width + 16px + self.look.value-room);
+    property <int> names-in-a-row: clamp(floor((self.inner-width + self.between) / (self.least-named-width + self.between)), 1, max(1, self.count));
+    // Sixty names are no reason to press the lines flat, so names take about a third of the height at most.
+    property <int> most-rows: max(1, floor(min(self.steady-height - 72px, self.steady-height * 0.35) / 16px));
+    property <int> names-that-fit: self.most-rows * self.names-in-a-row;
+    // Names without values, when only those all fit.
+    property <bool> has-only-names: self.has-room-below && self.count <= 8 && self.names-that-fit < self.count && only-names.preferred-width <= self.inner-width;
+    property <bool> has-names-below: self.has-room-below && !self.has-only-names && self.inner-width >= self.least-named-width;
+    property <int> name-rows: self.has-only-names ? 1
+        : self.has-names-below ? min(self.most-rows, ceil(self.count / self.names-in-a-row)) : 0;
+    property <int> names-shown: !self.has-names-below ? 0 : self.names-that-fit >= self.count ? self.count : self.names-that-fit - 1;
+
+    // Without room for a name and a value of each line, a pair like the two directions of a network card shows both
+    // with one unit, and other graphs show their highest line. A colour alone never says which line a number belongs to:
+    // where not even one name fits, the number says what it is of all lines.
+    // The same stands in the title when there is only room for the names below it.
+    property <bool> has-few-values: !self.has-one-value && !self.has-names-beside && (self.name-rows == 0 || self.has-only-names);
+    property <length> few-values-room: self.is-narrow ? self.inner-width
+        : self.inner-width - title-text.preferred-width - self.span-width - 8px;
+    // A mark, a number of three digits and the gaps for each line, and the unit once.
+    property <bool> has-bare-numbers: self.has-few-values && self.look.shows-all-values
+        && joined-names.preferred-width + self.count * 46px + 34px <= self.few-values-room;
+    property <string> newest-unit: self.has-bare-numbers ? Readings.newest-unit(self.look.id, Readings.second) : "";
+    property <bool> has-main-line: self.has-few-values && !self.has-bare-numbers;
+    property <int> main-line: !self.has-main-line ? 0
+        : self.look.headline >= 0 ? self.look.headline : Readings.highest-line(self.look.id, Readings.second);
+    // Where one part of a stack matters most the other parts are there to see, and other lines are counted.
+    property <length> more-width: self.look.headline < 0 ? more-text.preferred-width + 6px : 0px;
+    // The room is that of the longest name and value, so nothing jumps when another line becomes the highest.
+    property <length> room-for-a-name: self.few-values-room - self.more-width - self.look.value-room - 18px;
+    property <bool> has-whole-name: longest-name.preferred-width <= self.room-for-a-name;
+    property <bool> has-main-name: self.has-main-line && (self.has-whole-name || longest-short-name.preferred-width <= self.room-for-a-name);
+    property <bool> has-more: self.has-main-name && self.look.headline < 0;
+
+    property <length> span-width: self.look.own-span != "" ? span-text.preferred-width + 6px : 0px;
+    property <length> title-height: 18px;
+    property <length> values-height: self.is-narrow && (self.has-one-value || self.has-few-values) ? 16px : 0px;
+    // In a narrow graph the names start under its newest value, which has a row of its own there.
+    property <length> names-top: 3px + self.title-height + self.values-height;
+    property <length> plot-top: self.names-top + self.name-rows * 16px + 2px;
+    property <bool> has-scale: self.steady-width >= 300px && self.steady-height - self.plot-top >= 56px;
+    property <bool> has-time: self.has-scale && self.steady-height - self.plot-top >= 110px;
+    // The lines start right behind the numbers of the scale. The room for those has a fixed length for each kind of number,
+    // so the lines stand still when MiB turn into GiB. Only a number that outgrows it makes it longer.
+    property <length> scale-width: self.has-scale ? scale-room.preferred-width + 6px : 0px;
+
+    // The line the pointer is at gets thicker, and its name stands out beside the pointer.
+    property <int> pointed-line: self.is-single || Pointer.graph != self.look.id ? -1
+        : Readings.line-under(self.look.id, Pointer.share, Pointer.down, plot.width, plot.height, Readings.second);
+
+    // What a person is doing with it.
+    property <bool> is-selected: Arranging.is-selected(self.look.id, Arranging.version);
+    property <bool> is-under-the-pointer: touch.has-hover && Arranging.doing == Doing.nothing;
+    property <bool> has-the-keyboard: Arranging.is-keyboard-used && Arranging.current == self.look.id;
+    // The corners that select and resize. The program looks for the pointer in squares of the same size.
+    property <length> corner: 26px;
+    property <bool> is-in-the-lower-part: touch.mouse-y >= self.height - self.corner;
+    property <bool> is-at-the-mark: self.is-under-the-pointer && self.is-in-the-lower-part && touch.mouse-x < self.corner;
+    property <bool> is-at-the-corner: self.is-under-the-pointer && self.is-in-the-lower-part && touch.mouse-x >= self.width - self.corner;
+
+    background: self.is-selected ? Theme.selected : Theme.background;
+    border-width: self.is-selected ? 2px : 1px;
+    border-color: self.is-selected ? Theme.mark : self.is-under-the-pointer ? Theme.quiet-text : Theme.border;
+    border-radius: 4px;
+    clip: true;
+    opacity: self.is-selected && Arranging.doing == Doing.moving ? 0.35 : 1;
+
+    accessible-role: list-item;
+    accessible-item-selectable: true;
+    accessible-item-selected: self.is-selected;
+    accessible-label: self.look.title;
+    accessible-value: self.has-one-value ? Readings.newest-sum-text(self.look.id, Readings.second) : "";
+
+    title-text := Text {
+        x: root.edge;
+        y: 3px;
+        width: min(self.preferred-width, root.inner-width - root.span-width - (root.is-narrow ? 0px
+            : root.has-one-value ? one-value.width + 8px
+            : root.has-bare-numbers ? bare-numbers.width + 8px
+            : root.has-main-line ? 42px + root.look.value-room : 0px));
+        height: root.title-height;
+        text: root.look.title;
+        color: Theme.text;
+        font-size: Theme.text-size;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    longest-name := Text {
+        visible: false;
+        text: root.look.longest-name;
+        font-size: Theme.text-size;
+    }
+    longest-short-name := Text {
+        visible: false;
+        text: root.look.longest-short-name;
+        font-size: Theme.text-size;
+    }
+    joined-names := Text {
+        visible: false;
+        text: root.look.joined-names;
+        font-size: Theme.text-size;
+    }
+
+    one-value := Text {
+        visible: root.has-one-value;
+        x: root.is-narrow ? root.edge : root.width - root.edge - self.width;
+        y: root.is-narrow ? 3px + root.title-height : 3px;
+        // Cut by the edge, 100% would read as 10.
+        width: min(self.preferred-width, root.inner-width);
+        height: root.is-narrow ? 16px : root.title-height;
+        text: root.has-one-value ? Readings.newest-sum-text(root.look.id, Readings.second) : "";
+        color: Theme.text;
+        font-size: Theme.text-size;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    for name[line] in root.has-names-beside ? root.look.line-names : []: LineLabel {
+        x: root.width - root.edge - (root.has-one-value ? 76px : 0px) - (root.count - line) * (root.named-width + root.between) + root.between;
+        y: 4px;
+        width: root.named-width;
+        line: line;
+        name: name;
+        value: Readings.newest-text(root.look.id, line, Readings.second);
+    }
+
+    for line in root.names-shown: LineLabel {
+        x: root.edge + mod(line, root.names-in-a-row) * (self.width + root.between);
+        y: root.names-top + floor(line / root.names-in-a-row) * 16px;
+        width: (root.inner-width + root.between) / root.names-in-a-row - root.between;
+        line: line;
+        name: root.look.line-names[line];
+        value: Readings.newest-text(root.look.id, line, Readings.second);
+    }
+    if root.has-names-below && root.names-shown < root.count: Text {
+        x: root.edge + mod(root.names-shown, root.names-in-a-row) * ((root.inner-width + root.between) / root.names-in-a-row);
+        y: root.names-top + floor(root.names-shown / root.names-in-a-row) * 16px;
+        height: 16px;
+        text: "+ " + (root.count - root.names-shown) + " more";
+        color: Theme.quiet-text;
+        font-size: Theme.text-size;
+        vertical-alignment: center;
+    }
+
+    only-names := HorizontalLayout {
+        visible: root.has-only-names;
+        x: root.edge;
+        y: root.names-top;
+        width: self.preferred-width;
+        height: 16px;
+        spacing: 12px;
+        // Nine names never fit in a row, so more are not even laid out.
+        for name[line] in root.count <= 8 ? root.look.line-names : []: HorizontalLayout {
+            spacing: 4px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 2px;
+                    background: Theme.line-color(line);
+                }
+            }
+            Text {
+                text: name;
+                color: Theme.quiet-text;
+                font-size: Theme.text-size;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    bare-numbers := HorizontalLayout {
+        visible: root.has-bare-numbers;
+        x: root.is-narrow ? root.edge : root.width - root.edge - self.width;
+        y: root.is-narrow ? 3px + root.title-height : 3px;
+        width: root.has-bare-numbers ? self.preferred-width : 0px;
+        height: root.is-narrow ? 16px : root.title-height;
+        spacing: root.is-narrow ? 4px : 6px;
+        for line in root.has-bare-numbers ? root.count : 0: BareNumber {
+            line: line;
+            name: root.look.line-names[line];
+            number: Readings.newest-number(root.look.id, line, Readings.second);
+            // Room for three digits, so the numbers stand still while they change.
+            least-width: root.is-narrow ? 0px : 22px;
+        }
+        Text {
+            text: root.newest-unit;
+            color: Theme.quiet-text;
+            font-size: Theme.text-size;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.has-main-name: LineLabel {
+        x: root.is-narrow ? root.edge : root.width - root.edge - root.more-width - self.width;
+        y: root.is-narrow ? 3px + root.title-height : 4px;
+        width: self.whole-width;
+        line: root.main-line;
+        name: root.has-whole-name ? root.look.line-names[root.main-line] : root.look.short-names[root.main-line];
+        value: Readings.newest-text(root.look.id, root.main-line, Readings.second);
+    }
+    if root.has-main-line && !root.has-main-name: Text {
+        x: root.is-narrow ? root.edge : root.width - root.edge - self.width;
+        y: root.is-narrow ? 3px + root.title-height : 3px;
+        width: min(self.preferred-width, root.inner-width);
+        height: root.is-narrow ? 16px : root.title-height;
+        text: (root.look.headline < 0 ? "up to " : "") + Readings.newest-text(root.look.id, root.main-line, Readings.second);
+        color: Theme.text;
+        font-size: Theme.text-size;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    more-text := Text {
+        visible: root.has-more;
+        x: root.width - root.edge - self.width;
+        y: root.is-narrow ? 3px + root.title-height : 3px;
+        height: root.is-narrow ? 16px : root.title-height;
+        text: "+" + (root.count - 1);
+        color: Theme.quiet-text;
+        font-size: Theme.text-size;
+        vertical-alignment: center;
+    }
+
+    // A graph that shows another stretch of time than the rest says so, always.
+    span-text := Text {
+        visible: root.look.own-span != "";
+        x: title-text.x + title-text.width + 6px;
+        y: 3px;
+        height: root.title-height;
+        text: root.look.own-span;
+        color: Theme.quiet-text;
+        font-size: Theme.small-text-size;
+        vertical-alignment: center;
+    }
+
+    plot := Rectangle {
+        x: root.edge + root.scale-width;
+        y: root.plot-top + (root.has-scale ? 4px : 0px);
+        width: max(1px, root.width - self.x - root.edge);
+        height: max(1px, root.height - self.y - (root.has-time ? 20px : root.has-scale ? 9px : 5px));
+
+        for step in 3: Rectangle {
+            y: step * (parent.height - self.height) / 2;
+            height: 1px;
+            background: Theme.grid-line;
+        }
+
+        // Outlines are written in dots of this very size, so nothing is stretched.
+        // Cuts off what the renderer draws below the zero line in a very narrow valley.
+        // It only does so because the lowest band goes past this edge, see `BELOW_THE_ZERO_LINE` in `drawing.rs`.
+        Rectangle {
+            clip: true;
+            for line in root.look.is-stacked ? root.look.counted : 0: Path {
+                width: 100%;
+                height: 100%;
+                fit: preserve;
+                commands: Readings.band-outline(root.look.id, line, self.width, self.height, Readings.second);
+                fill: Theme.line-color(line).with-alpha(0.4);
+                stroke-width: 0px;
+            }
+        }
+        // The first line is drawn last. Where a part of a stack is nothing, its line lies on the one below it,
+        // and the colour on top is then the one of the band that is really there.
+        for name[behind] in root.look.line-names: Path {
+            property <int> line: root.count - 1 - behind;
+            width: 100%;
+            height: 100%;
+            fit: preserve;
+            commands: Readings.line-outline(root.look.id, line, self.width, self.height, Readings.second);
+            stroke: Theme.line-color(line);
+            stroke-width: line == root.pointed-line ? 3px : 1.5px;
+            // A pointed corner would reach up to ten times half the width past a sharp peak,
+            // which draws the peak higher than it was.
+            stroke-line-join: bevel;
+        }
+
+        if Pointer.graph == root.look.id: Rectangle {
+            x: Pointer.share * parent.width;
+            width: 1px;
+            background: Theme.quiet-text;
+        }
+        for name[line] in Pointer.graph == root.look.id ? root.look.line-names : []: Rectangle {
+            property <length> down: Readings.down-under(root.look.id, line, Pointer.share, plot.width, plot.height, Readings.second);
+            visible: self.down >= 0px;
+            x: Pointer.share * parent.width - self.width / 2;
+            y: self.down - self.height / 2;
+            width: 7px;
+            height: 7px;
+            border-radius: 3.5px;
+            background: Theme.line-color(line);
+            border-width: 1px;
+            border-color: Theme.background;
+        }
+    }
+
+    scale-room := Text {
+        // With a place of its own it has no say in how large the graph has to be, which would go round in a circle.
+        x: 0px;
+        y: 0px;
+        visible: false;
+        text: !root.has-scale ? ""
+            : root.look.can-outgrow-its-room ? Readings.room-for-the-scale(root.look.id, Readings.second)
+            : root.look.room-on-the-scale;
+        font-family: Theme.scale-font;
+        font-size: Theme.small-text-size;
+    }
+    if root.has-scale: Scale {
+        x: root.edge;
+        y: plot.y;
+        width: root.scale-width;
+        height: plot.height;
+        top: Readings.scale-text(root.look.id, 1, plot.width, plot.height, Readings.second);
+        middle: Readings.scale-text(root.look.id, 0.5, plot.width, plot.height, Readings.second);
+        bottom: Readings.scale-text(root.look.id, 0, plot.width, plot.height, Readings.second);
+    }
+    if root.has-time: Text {
+        x: plot.x;
+        y: plot.y + plot.height + 3px;
+        text: Readings.span-text(root.look.id, Readings.second) + " ago";
+        color: Theme.quiet-text;
+        font-size: Theme.small-text-size;
+    }
+    // Under the pointer the corner that resizes stands here instead.
+    if root.has-time && !root.is-under-the-pointer: Text {
+        x: plot.x + plot.width - self.width;
+        y: plot.y + plot.height + 3px;
+        text: "now";
+        color: Theme.quiet-text;
+        font-size: Theme.small-text-size;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: Arranging.doing == Doing.resizing || root.is-at-the-corner ? MouseCursor.nwse-resize
+            : Arranging.doing == Doing.moving ? MouseCursor.grabbing
+            : MouseCursor.default;
+
+        function follow() {
+            Pointer.look = root.look;
+            Pointer.plot-width = plot.width;
+            Pointer.plot-height = plot.height;
+            Pointer.share = clamp((self.mouse-x - plot.x) / plot.width, 0, 1);
+            Pointer.down = self.mouse-y - plot.y;
+            Pointer.x = self.absolute-position.x + self.mouse-x;
+            Pointer.y = self.absolute-position.y + self.mouse-y;
+            Pointer.graph = root.look.id;
+        }
+        changed mouse-x => { if self.has-hover { self.follow(); } }
+        changed mouse-y => { if self.has-hover { self.follow(); } }
+        changed has-hover => {
+            if self.has-hover {
+                self.follow();
+            } else if Pointer.graph == root.look.id {
+                Pointer.graph = -1;
+            }
+        }
+        // A merged graph has other lines than a moment ago.
+        property <GraphLook> look: root.look;
+        changed look => { if self.has-hover { self.follow(); } }
+        pointer-event(event) => { root.pointer-event(event, root.x + self.mouse-x, root.y + self.mouse-y); }
+    }
+
+    // The mark that selects without the keyboard. It fades in under the pointer and stays on selected graphs.
+    if root.is-selected || root.is-under-the-pointer || Arranging.is-selecting: Rectangle {
+        x: 6px;
+        y: root.height - self.height - 6px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: root.is-selected ? Theme.mark : Theme.background;
+        border-width: root.is-at-the-mark ? 2px : 1px;
+        border-color: root.is-selected || root.is-at-the-mark ? Theme.mark : Theme.quiet-text;
+        if root.is-selected: Path {
+            width: 8px;
+            height: 6px;
+            viewbox-width: 8;
+            viewbox-height: 6;
+            commands: "M0.5 3L3 5.5L7.5 0.5";
+            stroke: Theme.on-mark;
+            stroke-width: 1.75px;
+        }
+    }
+    // The corner that resizes.
+    if root.is-under-the-pointer: Path {
+        x: root.width - self.width - 4px;
+        y: root.height - self.height - 4px;
+        width: 10px;
+        height: 10px;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        commands: "M9 1L1 9M9 5L5 9";
+        stroke: root.is-at-the-corner ? Theme.mark : Theme.quiet-text;
+        stroke-width: root.is-at-the-corner ? 2px : 1.25px;
+    }
+    // Where the keyboard is.
+    if root.has-the-keyboard: Rectangle {
+        x: 3px;
+        y: 3px;
+        width: root.width - 6px;
+        height: root.height - 6px;
+        border-width: 1px;
+        border-color: Theme.mark;
+        border-radius: 2px;
+    }
+}

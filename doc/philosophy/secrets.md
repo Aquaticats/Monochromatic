@@ -102,6 +102,10 @@ The retired `MISE_SOPS_AGE_KEY`,
 `MISE_SOPS_AGE_KEY_FILE` and `MISE_CONFIG_DIR` fallbacks are not read.
 `secrets:edit` uses the same resolver,
 so reading and editing never disagree about which key to use.
+That command opens every value in an editor.
+To touch one value and show none,
+follow the runbook for [adding a key](../runbook/add-one-api-key-to-the-encrypted-local-store-without-showing-the-others.md)
+or for [replacing one](../runbook/replace-one-api-key-in-the-encrypted-local-store-without-showing-the-others.md).
 `env-local-json migrate-age-identity` copies the old mise identity to the new path,
 preserving its mode and leaving the old copy in place for rollback;
 the old copy also remains what mise's own `rops` loader reads until Mise leaves this workstation.

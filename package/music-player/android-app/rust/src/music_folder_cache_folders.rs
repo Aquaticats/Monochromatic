@@ -147,84 +147,7 @@ pub(crate) trait FolderOps: Send + Sync {
     fn take_new_writer_number(&self) -> io::Result<u64>;
 }
 
-/// One access mode an `AndroidRecordFile` reopens its descriptor for.
-#[derive(Clone, Copy)]
-enum RecordAccess {
-    /// Read-only access.
-    Read,
-    /// Read-write access for appending records.
-    Append,
-}
-
-/// A record file that opens a descriptor for one positioned read or write and closes it before returning.
-pub(crate) struct AndroidRecordFile {
-    /// Low-level folder operations that open the descriptor.
-    ops: Arc<dyn FolderOps>,
-    /// Exact file name inside the cache folder.
-    name: String,
-    /// Whether each operation opens read-only or read-write.
-    access: RecordAccess,
-}
-
-/// Methods of this implementation.
-impl AndroidRecordFile {
-    /// Open one fresh short-lived handle for this record file's access mode.
-    fn handle(&self) -> io::Result<Box<dyn RecordFile>> {
-        return match self.access {
-            RecordAccess::Read => self.ops.open_read_handle(&self.name),
-            RecordAccess::Append => self.ops.open_append_handle(&self.name),
-        };
-    }
-}
-
-/// Methods of this implementation.
-impl RecordFile for AndroidRecordFile {
-    /// Read the file length through one short-lived descriptor.
-    fn len(&self) -> io::Result<u64> {
-        let handle: Box<dyn RecordFile> = self.handle()?;
-        return handle.len();
-    }
-
-    /// Fill the buffer through one short-lived descriptor and close it afterward.
-    fn read_exact_at(
-        &self,
-        buffer: &mut [u8],
-        offset: u64,
-    ) -> io::Result<()> {
-        let handle: Box<dyn RecordFile> = self.handle()?;
-        return handle.read_exact_at(buffer, offset);
-    }
-
-    /// Write bytes through one short-lived descriptor and close it afterward.
-    fn write_all_at(
-        &self,
-        bytes: &[u8],
-        offset: u64,
-    ) -> io::Result<()> {
-        let handle: Box<dyn RecordFile> = self.handle()?;
-        return handle.write_all_at(bytes, offset);
-    }
-
-    /// Resize the file through one short-lived descriptor.
-    fn set_len(
-        &self,
-        length: u64,
-    ) -> io::Result<()> {
-        let handle: Box<dyn RecordFile> = self.handle()?;
-        return handle.set_len(length);
-    }
-
-    /// Force the file to storage through one short-lived descriptor.
-    /// The shared logic asks this for facts files alone:
-    /// on a full card every write succeeds and only this fails,
-    /// and a file written anew is followed by the deletion of the older one.
-    fn sync_all(&self) -> io::Result<()> {
-        let handle: Box<dyn RecordFile> = self.handle()?;
-        return handle.sync_all();
-    }
-}
-
-/// Cache folder implementation whose descriptors live only for one call.
+/// Cache folder implementation that hands the opened provider handle to the caller.
 pub(crate) struct AndroidCacheFolder {
     /// Provider operations or test stand-in.
     ops: Arc<dyn FolderOps>,
@@ -251,8 +174,8 @@ impl CacheFolder for AndroidCacheFolder {
         return self.ops.list();
     }
 
-    /// Verify the file exists now,
-    /// then return a handle that reopens per read.
+    /// Open one handle for reading and hand it to the caller,
+    /// who drops it when the read ends.
     fn open_for_read(
         &self,
         name: &OsStr,
@@ -263,24 +186,18 @@ impl CacheFolder for AndroidCacheFolder {
                 "the cache file name is not UTF-8",
             ));
         };
-        // What: Open and immediately drop one descriptor so a missing file fails here as the trait expects.
-        // Why: The returned record file keeps no descriptor open while the card could be pulled.
+        // What: Hand the provider's opened read handle straight to the caller.
+        // Why: One open per read asks the provider once and closes it once when the handle drops.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // openHandle(name).close();
+        // return this.ops.openReadHandle(text);
         // ```
-        let probe: Box<dyn RecordFile> = self.ops.open_read_handle(text)?;
-        drop(probe);
-        return Ok(Box::new(AndroidRecordFile {
-            ops: Arc::clone(&self.ops),
-            name: text.to_owned(),
-            access: RecordAccess::Read,
-        }));
+        return self.ops.open_read_handle(text);
     }
 
-    /// Verify the file exists now,
-    /// then return a handle that reopens per write.
+    /// Open one handle for appending and hand it to the caller,
+    /// who drops it when the write ends.
     fn open_for_append(
         &self,
         name: &OsStr,
@@ -291,13 +208,14 @@ impl CacheFolder for AndroidCacheFolder {
                 "the cache file name is not UTF-8",
             ));
         };
-        let probe: Box<dyn RecordFile> = self.ops.open_append_handle(text)?;
-        drop(probe);
-        return Ok(Box::new(AndroidRecordFile {
-            ops: Arc::clone(&self.ops),
-            name: text.to_owned(),
-            access: RecordAccess::Append,
-        }));
+        // What: Hand the provider's opened append handle straight to the caller.
+        // Why: One open per write lets the append, sync and tail read share it and closes it once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.ops.openAppendHandle(text);
+        // ```
+        return self.ops.open_append_handle(text);
     }
 
     /// Write under a temporary name,

@@ -1,0 +1,102 @@
+//! What:
+//!     The controls of `everything.rs`.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! describe('Everything', () => { ... });
+//! ```
+
+/// Everything of the file under test;
+/// `super` is that file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as underTest from './everything.ts';
+/// ```
+use super::*;
+/// A stand-in for the kernel's files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AKernel } from './a_kernel_for_tests.ts';
+/// ```
+use crate::a_kernel_for_tests::{
+    AKernel,
+    value_of,
+};
+
+/// What:
+///     A span of time.
+/// Why:
+///     The speed test has a limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number; // milliseconds
+/// ```
+use std::time::Duration;
+
+/// `#[test]` marks a test.
+/// `assert_eq!` fails when the two differ,
+/// like `expect(a).toEqual(b)`.
+#[test]
+fn this_computer_tells_its_load_and_its_memory() {
+    let mut everything: Everything = Everything::default();
+    everything.read();
+    let sheet: &Sheet = everything.read();
+    for key in ["load/1", "memory/programs", "processor/user"] {
+        // Two looks right after each other can fall into one tick of the processor's clock.
+        assert!(sheet.knows(key) || key == "processor/user", "{key}");
+    }
+    // Every line is there once.
+    let mut keys: Vec<&str> = sheet
+        .lines()
+        .iter()
+        .map(|line| return line.key.as_str())
+        .collect();
+    let count: usize = keys.len();
+    keys.sort_unstable();
+    keys.dedup();
+    assert_eq!(keys.len(), count);
+}
+
+#[test]
+fn what_is_gone_leaves_a_gap() {
+    let kernel: AKernel = AKernel::new();
+    kernel.write("proc/loadavg", "1.00 1.00 1.00 1/1 1\n");
+    let mut everything: Everything = Everything {
+        folders: kernel.folders.clone(),
+        ..Everything::default()
+    };
+    assert_eq!(value_of(everything.read(), "load/1"), Some(1.0));
+    kernel.remove("proc/loadavg");
+    let sheet: &Sheet = everything.read();
+    assert!(sheet.knows("load/1"));
+    assert_eq!(value_of(sheet, "load/1"), None);
+}
+
+/// What:
+///     How long one look at everything may take.
+/// Why:
+///     It happens once a second for as long as the window is open.
+///     Measured on 2026-12-25 on a server with 4 threads,
+///     8 disks and no sensors:
+///     0.7 to 1.1 ms with optimization.
+///     A desktop has about ten times as many threads and sensors,
+///     and a test without optimization on a busy computer takes longer,
+///     so the limit is a tenth of that second.
+const MOST_TIME: Duration = Duration::from_millis(100);
+
+#[test]
+fn a_look_at_everything_is_quick() {
+    let mut everything: Everything = Everything::default();
+    // The first look opens what later ones only read again.
+    everything.read();
+    let start: Instant = Instant::now();
+    everything.read();
+    let taken: Duration = start.elapsed();
+    // `println!` shows the time when the test fails,
+    // or when it is run with `--no-capture`.
+    println!("a look took {taken:?}");
+    assert!(taken < MOST_TIME, "{taken:?}");
+}

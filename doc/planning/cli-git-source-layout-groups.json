@@ -7707,20 +7707,10 @@
         "a_start_that_is_tried_again_and_output_that_outlives_the_command",
         "output_capture"
       ],
-      "owed_index_entries": [
-        "cli",
-        "landing_commits",
-        "owed_index_entries"
-      ],
       "owed_index_repair": [
         "cli",
         "landing_commits",
         "owed_index_repair"
-      ],
-      "owed_index_update": [
-        "cli",
-        "landing_commits",
-        "owed_index_update"
       ],
       "package_repair": [
         "fix-packages-after-copying-a-folder",
@@ -9781,11 +9771,6 @@
         "cli",
         "landing_commits",
         "service_land_follow"
-      ],
-      "service_land_follow_index_reset": [
-        "cli",
-        "landing_commits",
-        "service_land_follow_index_reset"
       ],
       "service_land_git_steps_and_import_stream": [
         "cli",

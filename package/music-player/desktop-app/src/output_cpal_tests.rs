@@ -1,11 +1,14 @@
 //! Which of the reports a stream gets mean that it takes no more samples.
 
 use super::{
+    AudioService,
     DEVICE_NOT_AVAILABLE,
     ROUTE_ENDED,
+    default_output_changed,
     ends_stream,
     note_for,
     pulled_out,
+    service_restarted,
 };
 use cpal::ErrorKind;
 
@@ -33,14 +36,25 @@ fn a_device_the_system_no_longer_lists_was_pulled_out() {
     let present = ["speakers".to_string()];
     for note in [ROUTE_ENDED, DEVICE_NOT_AVAILABLE] {
         assert!(
-            pulled_out(note, false, Some("headphones"), &present),
+            pulled_out(note, false, Some("headphones"), Some(&present)),
             "gone"
         );
         assert!(
-            !pulled_out(note, false, Some("speakers"), &present),
+            !pulled_out(note, false, Some("speakers"), Some(&present)),
             "moved, not gone"
         );
-        assert!(!pulled_out(note, false, None, &present), "unknown name");
+        assert!(
+            !pulled_out(note, false, None, Some(&present)),
+            "unknown name"
+        );
+        assert!(
+            !pulled_out(note, false, Some("headphones"), None),
+            "unreadable list is unknown"
+        );
+        assert!(
+            !pulled_out(note, true, Some("default"), None),
+            "unreadable list is unknown on Linux too"
+        );
     }
 }
 
@@ -50,9 +64,54 @@ fn where_names_outlive_devices_only_an_unavailable_device_was_pulled_out() {
         DEVICE_NOT_AVAILABLE,
         true,
         Some("default"),
-        &["default".to_string()]
+        Some(&["default".to_string()])
     ));
-    assert!(!pulled_out(ROUTE_ENDED, true, Some("default"), &[]));
+    assert!(!pulled_out(ROUTE_ENDED, true, Some("default"), Some(&[])));
+}
+
+#[test]
+fn a_gone_device_while_the_audio_service_restarted_or_stopped_was_not_pulled_out() {
+    let before = Some(AudioService::Running(100));
+    let gone = pulled_out(DEVICE_NOT_AVAILABLE, false, Some("headphones"), Some(&[]));
+    assert!(gone, "the device is gone from the list");
+    assert!(
+        service_restarted(before, Some(AudioService::Running(200))),
+        "another process"
+    );
+    assert!(
+        service_restarted(before, Some(AudioService::NotRunning)),
+        "not running"
+    );
+    assert!(!service_restarted(before, before), "same process");
+    assert!(
+        !service_restarted(before, None),
+        "unreadable service is unknown"
+    );
+    assert!(
+        !service_restarted(None, Some(AudioService::Running(200))),
+        "unreadable opening service is unknown"
+    );
+    assert!(service_restarted(None, Some(AudioService::NotRunning)));
+    assert!(
+        !(gone && !service_restarted(before, Some(AudioService::Running(200)))),
+        "restart means not pulled out"
+    );
+    assert!(
+        !(gone && !service_restarted(before, Some(AudioService::NotRunning))),
+        "stopped means not pulled out"
+    );
+    assert!(
+        gone && !service_restarted(before, before),
+        "same service and device gone is pulled out"
+    );
+}
+
+#[test]
+fn only_a_console_render_default_change_moves_the_sound() {
+    assert!(default_output_changed(true, true));
+    assert!(!default_output_changed(true, false));
+    assert!(!default_output_changed(false, true));
+    assert!(!default_output_changed(false, false));
 }
 
 #[test]

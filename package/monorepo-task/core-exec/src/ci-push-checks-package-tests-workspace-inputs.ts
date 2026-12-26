@@ -9,6 +9,7 @@
 
 import { lockFileOf, } from './ci-push-checks-per-package-lock-layout.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
+import { namedListOf, } from './ci-push-checks-reason-lists.ts';
 import {
   ROOT_IMPORTER,
   type EntryImpact,
@@ -326,7 +327,7 @@ export function workspaceImpactOf({
     const laterLines = laterSections.get(name,) ?? [];
     if (earlierLines.join('\n',) !== laterLines.join('\n',)) return {
       all: true,
-      reason: `pnpm-workspace.yaml changed ${name}, which reaches every package`,
+      reason: `pnpm-workspace.yaml changed its ${name} section, which reaches every package`,
     };
   }
   if ((earlier.catalog === undefined) || (later.catalog === undefined)) return {
@@ -364,7 +365,7 @@ export function workspaceImpactOf({
   const { importers, } = lock;
   if (importers.size === 0) return {
     all: true,
-    reason: 'pnpm-workspace.yaml changed its catalog and pnpm-lock.yaml could not be read to tell which packages declare the changed tools',
+    reason: `pnpm-workspace.yaml changed the catalog entries ${namedListOf(changedTools,)}, and pnpm-lock.yaml could not be read to tell which packages declare them`,
   };
   /**
    The package folders declaring a changed tool from the catalog.
@@ -378,13 +379,21 @@ export function workspaceImpactOf({
     if (!changedTools.some(function isDeclared(tool: string,): boolean {
       return declared.has(tool,);
     },)) continue;
-    if (folder === ROOT_IMPORTER) return {
-      all: true,
-      reason: 'the repository root declares a changed catalog tool, which every package can reach',
-    };
+    if (folder === ROOT_IMPORTER) {
+      /**
+       The changed catalog tools the root importer declares.
+       */
+      const declaredChanged = changedTools.filter(function isDeclared(tool: string,): boolean {
+        return declared.has(tool,);
+      },);
+      return {
+        all: true,
+        reason: `pnpm-workspace.yaml changed the catalog entries ${namedListOf(declaredChanged,)}, which the repository root declares, so every package can reach them`,
+      };
+    }
     if (!isPackageFolder(folder,)) return {
       all: true,
-      reason: `pnpm-lock.yaml names ${folder}, which is no package folder`,
+      reason: `pnpm-workspace.yaml changed the catalog entries ${namedListOf(changedTools,)}, and pnpm-lock.yaml names ${folder}, which is no package folder`,
     };
     folders.push(folder,);
   }

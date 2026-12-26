@@ -27,6 +27,7 @@ import {
   GITHUB_CHECK_IDS,
   type GithubCheckId,
   isAncestorCommit,
+  issueMarker,
   KEPT_LINE_CHARACTERS,
   KEPT_LOG_LINES,
   LISTED_LANDED_COMMITS,
@@ -42,6 +43,7 @@ import {
   fixture,
   FIXTURE_GLOBAL_LOCK,
   type FixtureRun,
+  NOT_SCRIPTED_ANSWER,
 } from './daily-update-checks-fixture.ts';
 import { recordStepOf, } from './daily-update-checks-fixture-github.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
@@ -144,6 +146,14 @@ const BROKEN_RUN: FixtureRun = {
 };
 
 /**
+ The push run of a later commit that passed the package the update broke, with another package still red.
+ */
+const PASSING_RUN: FixtureRun = {
+  commit: LATER,
+  records: records({ rust: OLD_RED_CRATE, },),
+};
+
+/**
  The state an earlier night left: its commit waiting for every check.
  */
 const WAITING: CheckState = {
@@ -179,6 +189,8 @@ function waitingOf(state: CheckState,): readonly Waiting[] {
 
  @param apiRefusal - what every `gh api` call is refused with
 
+ @param api - answers to the `gh api` calls the fixture does not answer itself
+
  @param later - commits pushed after the earlier update, oldest first
 
  @param edits - files the night's update commands change
@@ -190,6 +202,7 @@ async function night({
   checkState = WAITING,
   gh,
   apiRefusal,
+  api,
   later = [],
   edits,
 }: {
@@ -197,6 +210,7 @@ async function night({
   readonly checkState?: CheckState;
   readonly gh?: (request: GhRequest,) => GhResult;
   readonly apiRefusal?: string;
+  readonly api?: Parameters<typeof fixture>[0]['api'];
   readonly later?: readonly string[];
   readonly edits?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 },) {
@@ -207,6 +221,7 @@ async function night({
     checkState,
     ...(gh === undefined ? {} : { gh, }),
     ...(apiRefusal === undefined ? {} : { apiRefusal, }),
+    ...(api === undefined ? {} : { api, }),
     ...(edits === undefined ? {} : { edits, }),
   },);
   world.history
@@ -326,6 +341,131 @@ await describe({
         expect(world.notifications[0]?.body,).toContain(WHERE_CHECKS_RUN,);
         expect(world.notifications[0]?.body,).toContain('issue opened',);
         expect(result.exitCode,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'opens no issue for a package a later finished run passed, and names both runs in the journal',
+      fn: async () => {
+        const { result, world, } = await night({
+          runs: [PASSING_RUN, BROKEN_RUN, BASELINE,],
+          later: [LATER,],
+        },);
+        expect(createdBodies(world.ghCalls,),).toEqual([],);
+        expect(world.ghCalls
+          .filter(call => ['close', 'comment', 'create',].includes(call.args[1] ?? '',)),).toEqual([],);
+        /**
+         The night's journal lines, joined.
+         */
+        const journal = world.logs.join('\n',);
+        expect(journal,).toContain(
+          `package ${BROKEN} (rust-lint) was found red in run 2 at ${UPDATED} and passed in newer run 1 at ${LATER}, so no issue is opened.`,
+        );
+        expect(result.checks.newlyRed,).toEqual([],);
+        expect(waitingOf(world.checkState,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'counts a later record that cannot be read as still red and opens the issue',
+      fn: async () => {
+        const { world, } = await night({
+          runs: [PASSING_RUN, BROKEN_RUN, BASELINE,],
+          later: [LATER,],
+          api: (request,) => {
+            const path = request.args.at(-1,) ?? '';
+            if (path.includes('/actions/runs/1/jobs',))
+              return { exitCode: 1, stdout: '', stderr: 'HTTP 502', };
+            return NOT_SCRIPTED_ANSWER;
+          },
+        },);
+        const bodies = createdBodies(world.ghCalls,);
+        expect(bodies.length,).toBe(1,);
+        expect(bodies[0],).toContain(BROKEN,);
+        expect(world.notifications[0]?.body,).toContain('could not be read',);
+      },
+    },),
+    it({
+      name: 'comments on and closes an open report whose package and check a newer record passes, without a second comment',
+      fn: async () => {
+        const openBody = `an earlier report\n${issueMarker({ package: BROKEN, task: 'rust-lint', cause: 'red-on-github', },)}`;
+        const { world, } = await night({
+          runs: [PASSING_RUN, BROKEN_RUN, BASELINE,],
+          later: [LATER,],
+          gh: request => request.args[1] === 'list'
+            ? {
+              exitCode: 0,
+              stdout: JSON.stringify([{ number: 42, body: openBody, },],),
+              stderr: '',
+            }
+            : answerLikeAnEmptyTracker(request,),
+        },);
+        expect(world.ghCalls.map(call => call.args[1]),).toEqual(['list', 'comment', 'close',],);
+        const comment = world.ghCalls.find(call => call.args[1] === 'comment',);
+        expect(comment?.args,).toEqual(['issue', 'comment', '42', '--body-file', '-',],);
+        expect(comment?.stdin,).toContain(BROKEN,);
+        expect(comment?.stdin,).toContain(`run 1 at \`${LATER}\``,);
+        expect(world.ghCalls.find(call => call.args[1] === 'close',)?.args,).toEqual(['issue', 'close', '42',],);
+        expect(createdBodies(world.ghCalls,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'comments on an open report instead of opening another when no later record passes the package',
+      fn: async () => {
+        const openBody = `an earlier report\n${issueMarker({ package: BROKEN, task: 'rust-lint', cause: 'red-on-github', },)}`;
+        const { world, } = await night({
+          runs: [BROKEN_RUN, BASELINE,],
+          gh: request => request.args[1] === 'list'
+            ? {
+              exitCode: 0,
+              stdout: JSON.stringify([{ number: 42, body: openBody, },],),
+              stderr: '',
+            }
+            : answerLikeAnEmptyTracker(request,),
+        },);
+        expect(world.ghCalls.map(call => call.args[1]),).toEqual(['list', 'comment',],);
+        const comment = world.ghCalls.find(call => call.args[1] === 'comment',);
+        expect(comment?.args,).toEqual(['issue', 'comment', '42', '--body-file', '-',],);
+        expect(comment?.stdin,).toContain('turned red again after a daily update',);
+        expect(createdBodies(world.ghCalls,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'closes only an open report with the update\'s marker for the check that marker names',
+      fn: async () => {
+        const mixedRun: FixtureRun = {
+          commit: LATER,
+          records: records({ rust: OLD_RED_CRATE, types: TWO_RED_CRATES, },),
+        };
+        const reports = [
+          { number: 10, body: '<!-- toolchain-daily-update failed-step group=x step=y -->', },
+          {
+            number: 11,
+            body: `earlier\n${issueMarker({ package: BROKEN, task: 'rust-lint', cause: 'red-on-github', },)}`,
+          },
+          {
+            number: 12,
+            body: `earlier\n${issueMarker({ package: BROKEN, task: 'package-tests', cause: 'red-on-github', },)}`,
+          },
+          {
+            number: 13,
+            body: `earlier\n${issueMarker({ package: BROKEN, task: 'review', cause: 'red-on-github', },)}`,
+          },
+        ];
+        const { world, } = await night({
+          runs: [mixedRun, BROKEN_RUN, BASELINE,],
+          later: [LATER,],
+          gh: request => request.args[1] === 'list'
+            ? {
+              exitCode: 0,
+              stdout: JSON.stringify(reports,),
+              stderr: '',
+            }
+            : answerLikeAnEmptyTracker(request,),
+        },);
+        expect(world.ghCalls.map(call => [call.args[1], call.args[2],]),).toEqual([
+          ['list', '--state',],
+          ['comment', '11',],
+          ['close', '11',],
+        ],);
       },
     },),
     it({

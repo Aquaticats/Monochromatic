@@ -18,6 +18,7 @@ import {
   ackFrame,
   connectUrl,
   dataFrame,
+  GCLOUD_LOCAL_TEST_TOKEN,
   IAP_TUNNEL_MAX_DATA_FRAME,
   createIapTunnel,
   IapTunnelRefusedError,
@@ -25,6 +26,7 @@ import {
   reconnectUrl,
 } from '../../../dist/final/node/index.mjs';
 import { it, } from '../../fixture.test-limits.ts';
+import { untilTheChildHasDone, } from '../../fixture.wait-with-an-end.ts';
 import {
   startIapTunnelServer,
 } from './fixture.iap-tunnel-server.ts';
@@ -229,7 +231,7 @@ await describe({
       fn: async () => {
         await using server = await startIapTunnelServer({
           neverAnswer: true,
-          token: 'test-token',
+          token: GCLOUD_LOCAL_TEST_TOKEN,
         },);
         const child = spawn(
           process.execPath,
@@ -253,11 +255,10 @@ await describe({
             ],
           },
         );
-        await new Promise((resolve,) => {
-          setTimeout(
-            resolve,
-            300,
-          );
+        // The server saw the tunnel process: only then does the kill meet a tunnel, and not a process still starting.
+        await untilTheChildHasDone({
+          child,
+          seen: async () => server.connections() > 0,
         },);
         expect(child.kill('SIGKILL',),).toBe(true,);
         const result = await new Promise<{ code: unknown; signal: unknown }>((resolve,) => {

@@ -24,18 +24,23 @@ import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   PNPM_LOCK_PATH,
-  toolRowsOf,
+  toolLockChangesOf,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import { lockImpactOf, } from './ci-push-checks-per-package-lock-impact.ts';
 import {
   changedFoldersOf,
-  isAmongSharedPaths,
   orderedFoldersOf,
+  sharedPathsAmong,
   withDependentsOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
+import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -174,44 +179,6 @@ function graphWithFuzzTaskEdges({
 }
 
 /**
- Whether some rows of the tool lock differ between two texts of it. A lock that cannot be read counts as a difference.
-
- @param before - the lock at the range's start
-
- @param after - the lock at its head
-
- @param names - the rows' names
-
- @returns whether they differ
-
- @example
- ```ts
- rowsDiffer({ before: '{}', after: '{}', names: ['rust'] }); // true
- ```
- */
-function rowsDiffer({
-  before,
-  after,
-  names,
-}: {
-  readonly before: string;
-  readonly after: string;
-  readonly names: readonly string[];
-},): boolean {
-  /**
-   The rows at the start.
-   */
-  const rowsBefore = toolRowsOf({
-    text: before,
-    names,
-  },);
-  return (rowsBefore === '') || (rowsBefore !== toolRowsOf({
-    text: after,
-    names,
-  },));
-}
-
-/**
  The package folders a range's changes of the two lock files reach: every task, or the folders whose resolved
  dependencies moved.
 
@@ -262,12 +229,18 @@ async function lockReachOf({
         path: TOOL_LOCK_PATH,
       },),
     ],);
-    if (rowsDiffer({
+    /**
+     What the lock change did to the rows every fuzz task runs with.
+     */
+    const everyTaskRows = toolLockChangesOf({
       before,
       after,
       names: TOOLS_EVERY_FUZZ_TASK_RUNS_WITH,
-    },)) return {
-      everyTaskBecause: 'the tool lock changed a tool every fuzz task runs with',
+    },);
+    if (toolLockChangeMovesRows(everyTaskRows,)) return {
+      everyTaskBecause: everyTaskRows.readable
+        ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(everyTaskRows.rows)} every fuzz task runs with`
+        : `${TOOL_LOCK_PATH} could not be read as a tool lock`,
       folders: [],
     };
   }
@@ -383,16 +356,24 @@ export async function selectFuzzTasks({
    The changed paths, in the order the range listed them.
    */
   const paths = [...changed.paths,];
-  if ((changed.start === WHOLE_TREE_START)
-    || paths.some(function isShared(path: string,): boolean {
-      return isAmongSharedPaths({
-        path,
-        patterns: FUZZ_TASKS_SHARED_INPUT_PATTERNS,
-      },);
-    },)) {
+  if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
       packages: [],
+    };
+  }
+  /**
+   The changed paths that matched the shared inputs of every fuzz task.
+   */
+  const sharedChanged = sharedPathsAmong({
+    paths,
+    patterns: FUZZ_TASKS_SHARED_INPUT_PATTERNS,
+  },);
+  if (sharedChanged.length > 0) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${sharedInputsChangedOf(sharedChanged)}, so it runs every task`,
     };
   }
   /**
