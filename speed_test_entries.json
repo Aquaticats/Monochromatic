@@ -125,6 +125,9 @@
   "package/config/lfs-r2-worker": {
     "nothing-takes-time": "it is a Git LFS worker whose time is R2 and the network's, not code of ours that runs on a machine."
   },
+  "package/config/mount-860": {
+    "nothing-takes-time": "it holds a systemd unit and its texts and no program; the unit starts a program of ours only when the drive failed, the post-notification command of package/desktop-notification/core."
+  },
   "package/config/oxlint": {
     "nothing-takes-time": "it exports the shared Oxlint configuration object, whose run is the linter's and has nothing of its own to time."
   },
@@ -400,9 +403,6 @@
   },
   "package/pipe/core": {
     "nothing-takes-time": "it applies at most nine named pipeline steps in order, each once, so its own work is bounded and grows with no input."
-  },
-  "package/plasma/systemtray-two-rows": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/pnpm-override/shim-katex": {
     "nothing-takes-time": "it is a workspace stub for a package no runtime calls, so nothing in it takes time."
