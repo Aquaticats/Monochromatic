@@ -341,6 +341,8 @@ internal enum class BackgroundSweepResult {
  * @param workers how many songs may be measured at once while [several] says so; else one
  * @param several answers, again before each song, whether several may measure now
  * @param turn the turn shared with the foreground service
+ * @param measuredAtInFolder whether the folder's file already holds a whole level for a row of its list; null asks
+ *   [measuredInFolder] by address
  */
 internal class BackgroundSweepRun(
     private val context: Context,
@@ -357,6 +359,7 @@ internal class BackgroundSweepRun(
     private val measuredInFolder: (Context, String) -> Boolean = { appContext, uri ->
         MusicFolderProcessOwner.of(appContext).known.measuredWhole(uri)
     },
+    private val measuredAtInFolder: ((Context, PackedTracks, Int) -> Boolean)? = null,
     private val showFiles: suspend (Context, Uri, List<Track>, () -> Boolean) -> Unit = ::showToFolder,
     private val flushFolder: (Context) -> Unit = { appContext -> MusicFolderProcessOwner.of(appContext).flush() },
     private val registerViews: suspend (Context, List<Track>) -> Unit = { appContext, tracks ->
@@ -477,10 +480,20 @@ internal class BackgroundSweepRun(
             Log.i(BACKGROUND_TAG, "PeakSweepWorker kept the stored ledger because the cache stayed locked")
             return BackgroundSweepResult.LEDGER_LOCKED
         }
+        /**
+         * Whether the row of [rows] at [at] needs no whole measurement, from the folder's columns when they hold it.
+         */
+        val measuredAt: (PackedTracks, Int) -> Boolean = measuredAtInFolder ?: { list, at ->
+            MusicFolderProcessOwner.of(context).known.measuredWhole(list, at)
+        }
         /** The same, without failures for files whose folder's file holds their level by now. */
         val storedLedger: SweepLedger = if (inFile) {
             readBack.record(
-                done = signedSongs(listed, rows) { uri -> measuredInFolder(context, uri) },
+                done = if (rows != null) {
+                    signedSongs(listed, rows, { uri -> measuredInFolder(context, uri) }) { at -> measuredAt(rows, at) }
+                } else {
+                    signedSongs(listed, rows, { uri -> measuredInFolder(context, uri) })
+                },
                 failures = emptyList(),
                 noteSwept = false,
             ).ledger
@@ -493,6 +506,7 @@ internal class BackgroundSweepRun(
             list = rows,
             retryFailed = false,
             measured = { uri -> inFile && measuredInFolder(context, uri) },
+            measuredAt = rows?.let { list -> { at -> inFile && measuredAt(list, at) } },
         )
         if (plan.todo.isEmpty()) {
             // Failures that their folder's file has made good since are forgotten, and their notice with the last.

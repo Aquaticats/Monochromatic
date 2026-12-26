@@ -377,6 +377,69 @@ internal class PackedRows(
         span.nameLength = leafLength(block, row, name)
     }
 
+    /** Whether [left] here has the same folder and leaf bytes as [right] of [other]. */
+    fun pathEquals(other: PackedRows, left: Int, right: Int): Boolean {
+        /** The block holding the left row. */
+        val leftBlock: PackedRowBlock = block(left)
+        /** The left row's element in its block. */
+        val leftRow: Int = left % ROWS_PER_BLOCK
+        /** The block holding the right row. */
+        val rightBlock: PackedRowBlock = other.block(right)
+        /** The right row's element in its block. */
+        val rightRow: Int = right % ROWS_PER_BLOCK
+        /** The left folder's text handle. */
+        val leftFolder: Int = folders[leftBlock.folder[leftRow]]
+        /** The right folder's text handle. */
+        val rightFolder: Int = other.folders[rightBlock.folder[rightRow]]
+        if (!sameStretch(
+                text.block(leftFolder), text.start(leftFolder), text.length(leftFolder),
+                other.text.block(rightFolder), other.text.start(rightFolder), other.text.length(rightFolder),
+            )
+        ) {
+            return false
+        }
+        /** The left name's text handle. */
+        val leftName: Int = leftBlock.name[leftRow]
+        /** The right name's text handle. */
+        val rightName: Int = rightBlock.name[rightRow]
+        return sameStretch(
+            text.block(leftName), text.start(leftName), leafLength(leftBlock, leftRow, leftName),
+            other.text.block(rightName), other.text.start(rightName), other.leafLength(rightBlock, rightRow, rightName),
+        )
+    }
+
+    /** Whether [left] here has the same address as [right] of [other], without making either address. */
+    fun addressEquals(other: PackedRows, left: Int, right: Int): Boolean {
+        /** How the left address is made. */
+        val leftForm: Byte = addressForm(left)
+        /** How the right address is made. */
+        val rightForm: Byte = other.addressForm(right)
+        if (leftForm == rightForm) {
+            return when (leftForm) {
+                ADDRESS_FROM_PATH -> stem(left) == other.stem(right) && pathEquals(other, left, right)
+                ADDRESS_FROM_NUMBER -> stem(left) == other.stem(right) &&
+                    addressValue(left) == other.addressValue(right)
+                ADDRESS_FROM_DOCUMENT_ID -> stem(left) == other.stem(right) && heldEquals(other, left, right)
+                ADDRESS_HELD_WHOLE -> heldEquals(other, left, right)
+                else -> false
+            }
+        }
+        // Two forms of address may still name one address; the rare mixed case is compared as text.
+        return uri(left) == other.uri(right)
+    }
+
+    /** Whether the text held in the address column of [left] equals the one of [right] of [other]. */
+    private fun heldEquals(other: PackedRows, left: Int, right: Int): Boolean {
+        /** The left text handle. */
+        val leftHandle: Int = addressValue(left)
+        /** The right text handle. */
+        val rightHandle: Int = other.addressValue(right)
+        return sameStretch(
+            text.block(leftHandle), text.start(leftHandle), text.length(leftHandle),
+            other.text.block(rightHandle), other.text.start(rightHandle), other.text.length(rightHandle),
+        )
+    }
+
     /** The path of the folder with [number], ending in its slash unless it is the root. */
     fun folder(number: Int): String = held(folders[number])
 
@@ -472,6 +535,22 @@ internal class PackedRows(
             }
         }
         return firstLength - secondLength
+    }
+
+    /** Whether two stretches of bytes have the same length and every byte equal. */
+    private fun sameStretch(
+        first: ByteArray, firstStart: Int, firstLength: Int,
+        second: ByteArray, secondStart: Int, secondLength: Int,
+    ): Boolean {
+        if (firstLength != secondLength) {
+            return false
+        }
+        for (at in 0 until firstLength) {
+            if (first[firstStart + at] != second[secondStart + at]) {
+                return false
+            }
+        }
+        return true
     }
 
     /** The display path of [place]: its folder, which ends in a slash unless empty, then its last part. */

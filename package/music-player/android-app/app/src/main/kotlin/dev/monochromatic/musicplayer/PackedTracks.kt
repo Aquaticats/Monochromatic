@@ -18,6 +18,14 @@ package dev.monochromatic.musicplayer
 // // Built in: decodeURIComponent(tail)
 // ```
 import android.net.Uri
+// What:     `BitSet` is a growable set of small whole numbers, one bit each.
+// Why:      the rows already matched by the opening or the walk are named by number.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const taken = new Set<number>();
+// ```
+import java.util.BitSet
 // What:     the two-question view of a list that the Search intake reads.
 // Why:      this list answers both without making a row.
 //
@@ -205,6 +213,89 @@ internal class PackedTracks(
         /** The row's place. */
         val place: Int = order[position]
         rows.block(place).setKnown(place % ROWS_PER_BLOCK, known)
+    }
+
+    /**
+     * The first position with [path] and [uri] that [taken] does not hold, or -1. The rows are read in place and no
+     * address is made for a row that does not match.
+     */
+    fun unseenPositionOf(path: String, uri: String, taken: BitSet): Int {
+        /** The path looked for. */
+        val wanted = PackedPathSpan()
+        wanted.whole(packText(path))
+        /** The path being compared with it. */
+        val here = PackedPathSpan()
+        /** Start of the part still searched. */
+        var low = 0
+        /** End of the part still searched. */
+        var high: Int = size
+        while (low < high) {
+            /** Halfway. */
+            val middle: Int = (low + high) ushr 1
+            rows.fill(here, order[middle])
+            if (here.compareTo(wanted) < 0) {
+                low = middle + 1
+            } else {
+                high = middle
+            }
+        }
+        /** Where the songs of the path are read from, one after another. */
+        var position: Int = low
+        while (position < size) {
+            rows.fill(here, order[position])
+            if (here.compareTo(wanted) != 0) {
+                break
+            }
+            if (!taken.get(position) && rowHoldsAddress(order[position], path, uri)) {
+                return position
+            }
+            position += 1
+        }
+        return -1
+    }
+
+    /** Whether the row at [place], whose path is [path], has the address [uri], without making its address. */
+    private fun rowHoldsAddress(place: Int, path: String, uri: String): Boolean {
+        /** How the row's address is made. */
+        val form: Byte = rows.addressForm(place)
+        if (form == ADDRESS_FROM_PATH) {
+            /** The row's address stem. */
+            val stem: AddressStem = rows.stem(place)
+            if (!uri.startsWith(stem.base)) {
+                return false
+            }
+            /** Where the address goes on after the stem's id prefix. */
+            val afterPrefix: Int = encodedEnd(uri, stem.base.length, stem.idPrefix)
+            return afterPrefix >= 0 && encodedEnd(uri, afterPrefix, path) == uri.length
+        }
+        /** Where the last part of the address begins. */
+        val cut: Int = uri.lastIndexOf('/') + 1
+        /** What the address begins with. */
+        val base: String = uri.substring(0, cut)
+        /** Its last part. */
+        val tail: String = uri.substring(cut)
+        if (form == ADDRESS_HELD_WHOLE) {
+            return rows.holds(place, packText(uri))
+        }
+        /** The decoded document id, when the address has that shape. */
+        val documentId: String? = documentIdIn(base, tail)
+        if (form == ADDRESS_FROM_NUMBER) {
+            /** The number a row would hold, and what stands before it in the id. */
+            val numbered: NumberedId = numberedIdIn(documentId ?: tail) ?: return false
+            /** The row's address stem. */
+            val stem: AddressStem = rows.stem(place)
+            return stem.base == base && stem.idPrefix == numbered.idPrefix &&
+                rows.addressValue(place) == numbered.number
+        }
+        if (form == ADDRESS_FROM_DOCUMENT_ID) {
+            if (documentId == null) {
+                return false
+            }
+            /** The row's address stem. */
+            val stem: AddressStem = rows.stem(place)
+            return stem.base == base && rows.holds(place, packText(documentId))
+        }
+        return false
     }
 
     /**

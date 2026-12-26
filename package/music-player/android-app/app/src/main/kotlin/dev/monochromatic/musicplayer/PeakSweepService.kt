@@ -653,13 +653,18 @@ class PeakSweepService : Service() {
             }
             /** Whether the deferred retry still has to try earlier failures again. */
             val deferredFailureRetry: Boolean = synchronized(deferredRetryLock) { deferredRetryFailed }
+            /** The packed list behind the addresses, when there is one. */
+            val packedRows: PackedTracks? = (uris as? PackedUris)?.packed
+            /** What is known of the folder's tracks. */
+            val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
             /** What a sweep would analyze now. */
             val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).planOver(
                 uris = uris,
-                list = (uris as? PackedUris)?.packed,
+                list = packedRows,
                 retryFailed = processStart.getAndSet(false) || deferredFailureRetry,
                 unreached = UnreachedTracks::has,
-                measured = { uri -> MusicFolderProcessOwner.of(context).known.measuredWhole(uri) },
+                measured = { uri -> known.measuredWhole(uri) },
+                measuredAt = packedRows?.let { list -> { at -> known.measuredWhole(list, at) } },
             )
             if (!shouldStartAnalysis(sourceReadable = sourceReadable, plan = plan)) {
                 Log.i(TAG, "PeakSweepService not started readable=$sourceReadable work=${plan.todo.size}")

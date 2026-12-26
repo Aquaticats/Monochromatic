@@ -122,12 +122,16 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         retryFailed: Boolean,
         unreached: (String) -> Boolean = { false },
         passedBy: (String) -> Boolean = { false },
+        passedAt: ((Int) -> Boolean)? = null,
     ): SweepPlan {
         /** Tracks the analysis never saw, or saw with another signature. */
         val fresh = Places()
         /** Tracks that failed before with the same signature. */
         val earlierFailures = Places()
-        for (at in uris.indices.asSequence().filterNot { place -> passedBy(uris[place]) }) {
+        for (at in uris.indices) {
+            if (passedAt?.invoke(at) ?: passedBy(uris[at])) {
+                continue
+            }
             /** The track. */
             val uri: String = uris[at]
             /** Key of this track with its current signature. */
