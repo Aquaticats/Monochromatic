@@ -401,6 +401,29 @@ await describe({
       timeout: 60_000,
     },),
     it({
+      name: 'holds every class in every one of many passwords',
+      fn: async () => {
+        /**
+         Passwords drawn: planting a missing class over the only character of
+         another left 321 of 200,000 without it, so this many without a miss
+         is no luck.
+         */
+        const draws = 20_000;
+        for (let draw = 0; draw < draws; draw += 1) {
+          /**
+           Password of this draw.
+           */
+          const password = makeWindowsBasePassword();
+          for (const group of ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz', '0123456789', '-_',]) {
+            expect(password.split('',).some(function inGroup(character,) {
+              return group.includes(character,);
+            },),).toBe(true,);
+          }
+        }
+      },
+      timeout: 60_000,
+    },),
+    it({
       name: 'parses the stored credentials and refuses damaged text',
       fn: async () => {
         expect(parseWindowsCredentials('{"password":"abc"}',),).toBe('abc',);

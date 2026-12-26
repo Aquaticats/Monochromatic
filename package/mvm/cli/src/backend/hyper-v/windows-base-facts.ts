@@ -260,16 +260,8 @@ export function windowsBaseRanOut({
  */
 export function makeWindowsBasePassword(): string {
   /**
-   Characters chosen so far, each in a box so the shuffle reads strings only.
-   */
-  const chosen: { character: string; }[] = [];
-  for (let index = 0; index < PASSWORD_LENGTH; index += 1) {
-    chosen.push({
-      character: PASSWORD_ALPHABET.charAt(randomInt(PASSWORD_ALPHABET.length,),),
-    },);
-  }
-  /**
-   Classes Windows' complexity rule asks for, each with a character to plant.
+   Classes Windows' complexity rule asks for: the first characters take one
+   each, so none can be missing and none can overwrite another.
    */
   const required = [
     'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -277,23 +269,18 @@ export function makeWindowsBasePassword(): string {
     '0123456789',
     '-_',
   ];
-  for (const group of required) {
+  /**
+   Characters chosen so far, each in a box so the shuffle reads strings only.
+   */
+  const chosen: { character: string; }[] = [];
+  for (let index = 0; index < PASSWORD_LENGTH; index += 1) {
     /**
-     Whether the password already holds a character of this class.
+     Characters this position draws from: a class of its own, then any.
      */
-    const holds = chosen.some(function inGroup(box: { readonly character: string; },) {
-      return group.includes(box.character,);
+    const group = required.at(index,) ?? PASSWORD_ALPHABET;
+    chosen.push({
+      character: group.charAt(randomInt(group.length,),),
     },);
-    if (holds)
-      continue;
-    /**
-     Position to plant the missing class at.
-     */
-    const position = randomInt(PASSWORD_LENGTH,);
-    for (const [index, box,] of chosen.entries()) {
-      if (index === position)
-        box.character = group.charAt(randomInt(group.length,),);
-    }
   }
   for (let index = PASSWORD_LENGTH - 1; index > 0; index -= 1) {
     /**
