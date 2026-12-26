@@ -68,11 +68,9 @@ pub fn may_write<W: Write + ?Sized>(
             wait_for_index_release_while_finishing_a_merge(index.as_path(), out),
             out,
         ),
-        false => !the_lock_of_a_merge_that_installed_nothing_stands_in_the_way(
-            git_dir,
-            index.as_path(),
-            out,
-        ),
+        false => {
+            !the_lock_of_a_merge_that_installed_nothing_stands_in_the_way(index.as_path(), out)
+        }
     };
 }
 
@@ -126,7 +124,6 @@ pub fn may_install<W: Write + ?Sized>(
 /// };
 /// ```
 fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Sized>(
-    git_dir: &Path,
     index: &Path,
     out: &mut W,
 ) -> bool {

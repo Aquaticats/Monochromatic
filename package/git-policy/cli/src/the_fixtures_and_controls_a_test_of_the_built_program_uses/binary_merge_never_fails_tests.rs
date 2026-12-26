@@ -1072,18 +1072,34 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch() {
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
     git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base", "--", "f.txt"]);
-    git(&fixture, repo.as_path(), &["switch", "--quiet", "--create", "feature"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base", "--", "f.txt"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
     std::fs::write(repo.join("f.txt"), b"shared change\n").expect("feature file");
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=feature change", "--", "f.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=feature change",
+            "--",
+            "f.txt",
+        ],
+    );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
     let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
     lock_file
-        .set_modified(
-            std::time::SystemTime::now() - std::time::Duration::from_secs(120),
-        )
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
         .expect("the lock's age");
     std::fs::write(repo.join("f.txt"), b"shared change\n").expect("held file");
     let held = run_commit(
@@ -1093,14 +1109,20 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch() {
     );
     let held_said: String = String::from_utf8_lossy(&held.stderr).into_owned();
     assert_eq!(held.code, Some(0), "the held commit is made: {held_said}");
-    assert!(held_said.contains("is held"), "the commit is held: {held_said}");
+    assert!(
+        held_said.contains("is held"),
+        "the commit is held: {held_said}"
+    );
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
     let markers: PathBuf = fixture.root.join("markers");
     std::fs::create_dir(&markers).expect("marker directory");
-    let mut command: Command =
-        wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-ff", "--no-edit", "feature"]);
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
     command.env(
         PHASE_SIGNAL_VARIABLE,
         format!("merge-intent:pause:{}", markers.display()),
@@ -1137,18 +1159,24 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch() {
     );
     let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
-    assert_eq!(status.code, Some(0), "the next command settles both: {status_said}");
+    assert_eq!(
+        status.code,
+        Some(0),
+        "the next command settles both: {status_said}"
+    );
     let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s", "-4"]);
     assert!(
         subjects.contains("held change") && subjects.contains("Merge branch 'feature'"),
         "the held commit and the merge are both in the history: {subjects}"
     );
     assert!(
-        subjects.find("Merge branch 'feature'").is_some_and(|merge_at| {
-            return subjects
-                .find("held change")
-                .is_some_and(|held_at| return merge_at < held_at);
-        }),
+        subjects
+            .find("Merge branch 'feature'")
+            .is_some_and(|merge_at| {
+                return subjects
+                    .find("held change")
+                    .is_some_and(|held_at| return merge_at < held_at);
+            }),
         "the merge sits above the held commit: {subjects}"
     );
     assert_eq!(

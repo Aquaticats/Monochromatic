@@ -67,12 +67,13 @@ fn what_stood_in_the_way(held: &WhatStoodInTheCheckout<'_>) -> String {
         WhatStoodInTheCheckout::AnOpenMerge(merge) => {
             format!("{} has not concluded", the_merge_that_is_open(merge))
         }
-        WhatStoodInTheCheckout::HeldCommit(held) => {
+        WhatStoodInTheCheckout::HeldCommit(held_commit) => {
             format!(
                 "the held commit {} on {} waits for {}",
-                held.new,
-                held.reference.spoken(),
-                held.locks
+                held_commit.new,
+                held_commit.reference.spoken(),
+                held_commit
+                    .locks
                     .iter()
                     .map(|lock| return format!("`{}`", lock.display()))
                     .collect::<Vec<String>>()

@@ -968,7 +968,12 @@ fn a_held_commit_whose_change_is_already_on_the_branch_keeps_its_message_and_aut
     git(repo.as_path(), &["add", "--", EDITED]);
     git(
         repo.as_path(),
-        &["--author=Other <other@example.invalid>", "commit", "--quiet", "--message=another hand"],
+        &[
+            "--author=Other <other@example.invalid>",
+            "commit",
+            "--quiet",
+            "--message=another hand",
+        ],
     );
     let other: String = head_of(repo.as_path());
     let settled: Settled = one(&context, &held, Clearing::Never);

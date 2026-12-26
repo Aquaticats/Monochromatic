@@ -379,7 +379,10 @@ pub(crate) fn save_for_a_later_finish(
     }
     let mut later: MergeIntent = intent.clone();
     // A save behind another program's held index lock makes its merge again from the commit that was typed, never from the branch name it may have moved on to.
-    later.saved_behind_index_lock = matches!(&hold, WhatHeldTheCheckout::TheIndexLock(_) | WhatHeldTheCheckout::HeldCommit(_));
+    later.saved_behind_index_lock = matches!(
+        &hold,
+        WhatHeldTheCheckout::TheIndexLock(_) | WhatHeldTheCheckout::HeldCommit(_)
+    );
     // What: the ref the person typed is kept with every saved merge.
     // Why:  the target can move before a later command finishes this one, behind an index lock as behind an open
     //       merge, and that command needs the name to make the merge again (issue 7290; for the open merge,

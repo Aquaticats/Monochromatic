@@ -496,7 +496,9 @@ fn held_commit_waiting_for_this_branch(
     if !named.succeeded() {
         return None;
     }
-    let branch: String = String::from_utf8_lossy(named.stdout.as_slice()).trim().to_owned();
+    let branch: String = String::from_utf8_lossy(named.stdout.as_slice())
+        .trim()
+        .to_owned();
     let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &session.context,
         git_dir,
