@@ -241,8 +241,7 @@ because those come from the hints.
   as the trial shows,
   and the job's own bar stays empty.
 - Turning it off in the settings.
-  Beside the signal Plasma writes that the task manager
-  "can ignore it if disabled in settings",
+  Beside the signal Plasma writes that the task manager "can ignore it if disabled in settings",
   and marks it with `proxied-for`.
   An earlier version of this record believed that.
   The task manager of 6.8.4 does not read the mark (`smartlauncherbackend.cpp` and `smartlauncheritem.cpp`),
