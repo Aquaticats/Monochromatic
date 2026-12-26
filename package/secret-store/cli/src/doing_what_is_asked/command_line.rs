@@ -21,6 +21,17 @@
 use std::ffi::OsString;
 
 /// What:
+/// Whether a person sees what this program writes.
+/// Why:
+/// A script for a shell is of no use to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `process.stdout.isTTY`.
+/// ```
+use std::io::IsTerminal;
+
+/// What:
 /// A connection within this computer.
 /// Why:
 /// One command opens it before everything else.
@@ -51,8 +62,7 @@ use std::path::{
 /// `Parser` and `Subcommand`,
 /// written above a type,
 /// make commands and options out of its parts.
-/// `CommandFactory` gives the description of all of them,
-/// and `ValueEnum` makes words to choose from.
+/// `CommandFactory` gives the description of all of them.
 /// Why:
 /// A mistyped command gets an answer that says what to type.
 ///
@@ -64,7 +74,6 @@ use clap::{
     CommandFactory,
     Parser,
     Subcommand,
-    ValueEnum,
 };
 
 /// What:
@@ -109,9 +118,12 @@ use crate::doing_what_is_asked::{
     becoming_the_administrator::{
         continue_as_the_administrator,
         is_the_administrator,
+        start_and_wait,
+        through_sudo,
     },
     changing_a_secret::{
         ask_and_hand_over,
+        refuse_a_value_on_the_line,
         remove,
         set,
         show,
@@ -126,6 +138,12 @@ use crate::doing_what_is_asked::{
         list,
         status,
     },
+    offering_to_every_shell::{
+        explain_the_line,
+        offer_to_every_shell,
+        somebody_is_there,
+        take_the_lines_back,
+    },
     running_a_program::{
         Asked,
         ask_about_a_program,
@@ -136,8 +154,9 @@ use crate::doing_what_is_asked::{
         get,
     },
     settling_into_a_terminal::{
-        script_for_fish,
-        settle_into_fish,
+        Shell,
+        script_for,
+        settle_into,
     },
     starting_a_shell::start_a_shell,
 };
@@ -194,22 +213,6 @@ struct CommandLine {
 }
 
 /// What:
-/// The shells that `secret init` knows.
-/// Why:
-/// Each needs a script in its own language.
-/// Any other shell can use `secret shell`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Shell = 'fish';
-/// ```
-#[derive(Clone, Copy, Debug, ValueEnum)]
-enum Shell {
-    /// <https://fishshell.com>
-    Fish,
-}
-
-/// What:
 /// One entry for each command.
 /// Why:
 /// The hidden ones are typed by systemd and by this program itself.
@@ -241,6 +244,9 @@ enum Typed {
         /// Its name,
         /// which is also the name of the variable
         name: String,
+        /// The value does not belong here
+        #[arg(hide = true, trailing_var_arg = true, allow_hyphen_values = true)]
+        more: Vec<OsString>,
     },
     /// Show one secret
     Show {
@@ -276,11 +282,10 @@ enum Typed {
         #[arg(long)]
         remove: bool,
     },
-    /// Give every new terminal stand-ins,
-    /// with one line in the settings of your shell
+    /// Choose the shells that have stand-ins in every new terminal
     Init {
-        /// The shell that reads what this prints
-        shell: Shell,
+        /// Print the script for this shell instead
+        shell: Option<Shell>,
         /// The number of the shell that is already running
         #[arg(long = "for", hide = true)]
         process: Option<u32>,
@@ -389,10 +394,14 @@ fn do_it(
         Typed::Check => check(),
         Typed::Set {
             name,
-        } if is_the_administrator() => set(&name),
-        Typed::Set {
-            name,
-        } => ask_and_hand_over(&name, arguments),
+            more,
+        } => {
+            refuse_a_value_on_the_line(&name, &more)?;
+            if is_the_administrator() {
+                return set(&name);
+            }
+            ask_and_hand_over(&name, arguments)
+        }
         Typed::Show {
             name,
         } => {
@@ -426,23 +435,42 @@ fn do_it(
             change_an_app_password(&name, remove)
         }
         Typed::Init {
-            shell: Shell::Fish,
+            shell: None,
+            ..
+        } => offer_to_every_shell(false),
+        Typed::Init {
+            shell: Some(shell),
+            process: Some(process),
+        } => settle_into(shell, process),
+        // A person who reads this has typed what belongs into a file.
+        Typed::Init {
+            shell: Some(shell),
+            process: None,
+        } if std::io::stdout().is_terminal() => explain_the_line(shell),
+        Typed::Init {
+            shell: Some(shell),
             process: None,
         } => {
-            say(&script_for_fish(&CommandLine::command()));
+            say(&script_for(shell, &CommandLine::command()));
             Ok(0)
         }
-        Typed::Init {
-            shell: Shell::Fish,
-            process: Some(process),
-        } => settle_into_fish(process),
+        Typed::Install if is_the_administrator() => install(&this_program()?),
         Typed::Install => {
-            continue_as_the_administrator(&this_program()?, arguments)?;
-            install(&this_program()?)
+            let is_new: bool = !Path::new(COMMAND).exists();
+            let code: i32 = start_and_wait(&mut through_sudo(&this_program()?, arguments)?)?;
+            if code != 0 || !somebody_is_there() {
+                return Ok(code);
+            }
+            say("");
+            offer_to_every_shell(is_new)
         }
+        Typed::Uninstall if is_the_administrator() => uninstall(),
         Typed::Uninstall => {
-            continue_as_the_administrator(&this_program()?, arguments)?;
-            uninstall()
+            let code: i32 = start_and_wait(&mut through_sudo(&this_program()?, arguments)?)?;
+            if code == 0 {
+                take_the_lines_back()?;
+            }
+            Ok(code)
         }
         Typed::Service {
             files,

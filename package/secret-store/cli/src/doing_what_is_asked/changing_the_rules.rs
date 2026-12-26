@@ -153,15 +153,30 @@ use crate::keeping_secrets_in_files::writing_a_file_in_one_step::{
 };
 
 /// What:
-/// A person.
+/// The secrets that are there.
+/// Why:
+/// A rule can name one that is not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderOfSecrets } from '../keeping_secrets_in_files/one_file_for_each_secret.ts';
+/// ```
+use crate::keeping_secrets_in_files::one_file_for_each_secret::FolderOfSecrets;
+
+/// What:
+/// A person and their folder.
 /// Why:
 /// Everything here is about the secrets of one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Person } from '../places_on_this_computer/a_person.ts';
+/// import { TheFolder } from '../places_on_this_computer/the_folder_of_a_person.ts';
 /// ```
-use crate::places_on_this_computer::a_person::Person;
+use crate::places_on_this_computer::{
+    a_person::Person,
+    the_folder_of_a_person::TheFolder,
+};
 
 /// What:
 /// Where everything is.
@@ -452,10 +467,42 @@ pub fn save_the_rules(copy: &Path) -> Result<i32, String> {
     return match write_in_one_step(&path, &temporary, after.as_bytes(), everyone_may_read) {
         Ok(()) => {
             say("Saved. The new rules count from now on.");
+            for name in without_a_secret(&folder, &after, &person) {
+                say(&format!(
+                    "There is no secret {name} yet. To add it, type: secret set {name}"
+                ));
+            }
             Ok(0)
         }
         Err(problem) => Err(format!("the rules could not be saved: {problem}")),
     };
+}
+
+/// What:
+/// The names in the rules that no secret has.
+/// Why:
+/// Many write the rule first,
+/// and the next step is still missing then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutASecret(folder: TheFolder, rules: string, person: Person): string[]
+/// ```
+fn without_a_secret(
+    folder: &TheFolder,
+    rules: &str,
+    person: &Person,
+) -> Vec<String> {
+    let mut missing: Vec<String> = Vec::new();
+    let there = FolderOfSecrets::at(folder.at(folder_files::SECRETS)).what_is_there();
+    if let (Ok(read), Ok(found)) = (Rules::read(rules, &person.home.to_string_lossy()), there) {
+        for rule in &read.secrets {
+            if !found.names.contains(&rule.name) {
+                missing.push(rule.name.as_text().to_owned());
+            }
+        }
+    }
+    return missing;
 }
 
 /// What:

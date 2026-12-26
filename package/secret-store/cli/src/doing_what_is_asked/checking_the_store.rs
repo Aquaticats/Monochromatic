@@ -291,7 +291,7 @@ fn anyone_may_take_a_label(setting: &Path) -> bool {
 /// ```ts
 /// const isReadWithAPassword = (rules: Rules, name: SecretName) => rules.appPasswords.some(one => anyFits(one.read, name));
 /// ```
-fn is_read_with_a_password(
+pub fn is_read_with_a_password(
     rules: &Rules,
     name: &SecretName,
 ) -> bool {

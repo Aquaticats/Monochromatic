@@ -60,15 +60,29 @@ permissions:
 # workflow; the next run that starts covers its range. No job carries a concurrency group of its own.
 # A run started by hand has a group of its own: it was asked for its own checks, so no newer one covers it, and one that
 # waited for another on its branch was replaced without a word.
+# A newer commit of a pull request ends the older one's run: each of its runs looks at all the request changes against the
+# merge base and leaves no record for a later one, so the older run says nothing the newer does not. Run 51911036648 used
+# 342 machine-minutes for a commit three newer ones had followed within six minutes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# One connection to GitHub can crawl through the whole download of the repository: in run 51904811099 one Rust test
+# machine took 674 seconds for the 228 MB that nine others had in at most 39, about 6 MB each second. Git ends a transfer
+# that stays under this many bytes each second for this many seconds, and the checkout action then starts it again, three
+# times at most. A job whose checkout has `filter` or `sparse-checkout` turns the limit off with a zero.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
   plan:
     name: plan the push checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
+# This checkout asks for the files only after its fetch, and the action tries no such request again.
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     outputs:
       event: ${{ steps.plan.outputs.event }}
       head: ${{ steps.plan.outputs.head }}
@@ -551,6 +565,9 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
+# This checkout asks for the files only after its fetch, and the action tries no such request again.
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     outputs:
       catalog-specifiers-outcome: ${{ steps.catalog-specifiers.outcome }}
       committed-file-drift-outcome: ${{ steps.committed-file-drift.outcome }}
@@ -1113,6 +1130,19 @@ jobs:
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: ${{ steps.needs.outputs.tools }}
+      - name: Restore the nested compositor build
+        id: compositor-cache-restore
+        if: ${{ !cancelled() && needs.plan.outputs.check-rust-tests-runs == 'true' }}
+# The key hashes the compositor's own source and build, its lock file, the locked toolchain and the Cargo config the build
+# reads, so a changed part never matches an older build (doc/decision/ci-caching.md). Linked libraries are left out: a binary
+# whose libraries are missing does not start, and the window tests check that before use. The only path dependency is a
+# dev-dependency absent from the release build; its test fails if that changes. A restore that cannot reach the cache
+# leaves the build to the leg, as a miss does, so the step does not fail the job.
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
+          key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
       - name: Test the crates this push selected
         id: rust-tests
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-tests-runs == 'true' }}
@@ -1122,6 +1152,14 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '50'
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts
+      - name: Save the nested compositor build
+# Only a run of main saves, as doc/decision/ci-caching.md decides: a branch's entry would restore into work main never
+# proved. An exact hit has nothing to add, and the build must have happened in this leg for the binary to be stored.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outcome == 'success' && steps.rust-tests.outputs.compositor-built == 'true' && steps.compositor-cache-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
+          key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
 # As with the package tests check, the record step runs whenever the test step wrote its state, red crates included, and
 # the plan reads the record only when every shard's part is present.
       - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.rust-tests.outputs.record-state }}
@@ -2039,6 +2077,9 @@ jobs:
 # The job took 6 minutes 5 seconds, 5 minutes 22 of them in the test step for all six crates built cold, in run
 # 51689005249 on 2026-12-24.
     timeout-minutes: 30
+# This checkout asks for the files only after its fetch, and the action tries no such request again.
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     outputs:
       windows-firewall-tests-outcome: ${{ steps.windows-firewall-tests.outcome }}
     steps:
@@ -2169,6 +2210,9 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+# This checkout asks for the files only after its fetch, and the action tries no such request again.
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
       - name: Check out the program this step runs
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

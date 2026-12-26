@@ -94,16 +94,31 @@ mod private_bus_to_a_running_player {
         }
     }
 
-    /// Starts a `dbus-daemon` on an abstract socket,
-    /// which leaves no file.
+    /// What a session bus needs to know,
+    /// without any service that starts on demand.
+    /// It is written down here because the Flatpak runtime has the daemon and not the system's own file for it.
+    const BUS_CONFIGURATION: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+"#;
+
+    /// Starts a `dbus-daemon` on an abstract socket.
     fn start_bus() -> PrivateBus {
+        let configuration = scratch("bus").join("bus.conf");
+        std::fs::write(&configuration, BUS_CONFIGURATION)
+            .expect("the bus's configuration is written");
         let mut daemon = ProcessCommand::new("dbus-daemon")
-            .args([
-                "--session",
-                "--nofork",
-                "--print-address",
-                "--address=unix:tmpdir=/tmp",
-            ])
+            .arg(format!("--config-file={}", configuration.display()))
+            .args(["--nofork", "--print-address"])
             .stdout(Stdio::piped())
             .spawn()
             .expect("dbus-daemon starts for the hand-over test");

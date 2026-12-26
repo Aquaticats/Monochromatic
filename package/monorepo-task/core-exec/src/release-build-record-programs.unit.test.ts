@@ -15,7 +15,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { readFile, } from 'node:fs/promises';
+import {
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { createStepFixture, } from './github-actions-step-fixture.ts';
@@ -165,7 +168,8 @@ async function runToolchainStep(
 /**
  Runs the notices step over a stand-in program.
 
- @param options - The first line the program prints and its status
+ @param options - The first line the program prints, its status, the optional prefix check and a notices file to compare
+ with
 
  @returns What the step left and the bytes of the notices file
 
@@ -178,9 +182,13 @@ async function runNoticesStep(
   {
     first,
     status = 0,
+    prefix = 'Monochromatic IDE 1.2.3 carries ',
+    compareWith,
   }: {
     readonly first: string;
     readonly status?: number;
+    readonly prefix?: string;
+    readonly compareWith?: Buffer;
   },
 ) {
   await using fixture = await createStepFixture();
@@ -198,6 +206,19 @@ async function runNoticesStep(
     'ide-assets',
     'notices.txt',
   );
+  /**
+   A notices file the program's output must equal, when one is given.
+   */
+  const compared = compareWith === undefined ? undefined : join(
+    fixture.checkout,
+    'expected-notices.txt',
+  );
+  if ((compared !== undefined) && (compareWith !== undefined)) {
+    await writeFile(
+      compared,
+      compareWith,
+    );
+  }
   const run = await runStepProgram({
     fixture,
     program: 'write-license-notices-of-program.ts',
@@ -208,7 +229,8 @@ async function runNoticesStep(
         'program',
       ),
       NOTICES_FILE: notices,
-      FIRST_LINE_PREFIX: 'Monochromatic IDE 1.2.3 carries ',
+      ...(prefix === '' ? {} : { FIRST_LINE_PREFIX: prefix, }),
+      ...(compared === undefined ? {} : { COMPARE_WITH: compared, }),
     },
   },);
   return {
@@ -361,6 +383,27 @@ await describe({
             const { run, } = await runNoticesStep({ first: 'Monochromatic IDE 1.2.4 carries these 1 license and notice texts.', },);
             expect(run.status,).toBe(1,);
             expect(run.stdout,).toContain('::error::The notices file does not start with the version line.',);
+          },
+        },),
+        it({
+          name: 'accepts notices without a version line and compares them with the embedded notices when asked',
+          fn: async function compares() {
+            const first = 'Monochromatic System Monitor 1.2.3 carries these 1 license and notice texts.';
+            const same = await runNoticesStep({
+              first,
+              prefix: '',
+              compareWith: Buffer.concat([
+                Buffer.from(`${first}\n--licenses\n`,),
+                Buffer.from([255, 254,]),
+              ],),
+            },);
+            expect(same.run.status,).toBe(0,);
+            const other = await runNoticesStep({
+              first,
+              prefix: '',
+              compareWith: Buffer.from('other notices\n',),
+            },);
+            expect(other.run.status,).toBe(1,);
           },
         },),
         it({

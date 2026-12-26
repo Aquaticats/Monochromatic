@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T02:58-05:00.
+as of 2026-12-26T03:45-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -67,16 +67,11 @@ Being worked on:
   from a run in which it was red and stopped early,
   so the longest crate shared its leg with two more and that leg took 33.5 minutes.
   It holds the times of 2026-12-25 since 2026-12-26T00:45-05:00.
-  A writer lets the daily update renew all of them.
-- `perf/push-checks-the-parts-of-a-divided-package-take-about-the-same-time`:
-  since 2026-12-26T00:25-05:00 the test files of a large package are divided over machines,
-  every file in exactly one part,
-  and the package is red when one part is.
-  `mvm/cli` took 15 to 20 minutes in one go
-  and takes 1.5 to 5 minutes in four parts (run 51901013856).
-  The reckoning counts files with a known time in another unit than those without one,
-  so the parts are uneven.
-  A writer mends that.
+  A first way to renew them each night worked and was not taken:
+  4,700 lines beside its tests,
+  because nine jobs print their times in nine forms.
+  A writer lets every job print one form
+  (`feat/monorepo-task-core-exec-measured-times-in-one-form-renewed-each-night`).
 - **A changed program that runs the tests is tried on a sample**,
   as the owner chose on 2026-12-26
   ([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).
@@ -102,10 +97,14 @@ Being worked on:
     342 to 445 machine-minutes in each of four runs,
     because their entries stand in lists that nearly every check names.
     With a writer:
-    `perf/push-checks-a-new-entry-in-a-package-list-starts-only-its-own-checks`.
+    `perf/push-checks-a-new-entry-in-a-package-list-starts-only-its-own-checks`,
+    which also takes `rust-ubuntu-packages.ts`:
+    two lines for one crate there sent Clippy over every crate in run 51912606032,
+    139 machine-minutes,
+    and were one of three reasons for the 61 of the closure rule.
   - the run of an older commit went on beside the newer ones.
-    Mended on `ci/push-checks-a-newer-commit-of-a-pull-request-ends-the-older-run`,
-    which lands with the next change of the CI programs.
+    Mended since 2026-12-26T03:16-05:00:
+    a newer commit ends the older one's run.
 - **Runs started by hand that a newer commit overtook used 669 machine-minutes in the same time**,
   twelve of them.
   Some prove a planted fault beside the mended state and are wanted,
@@ -114,14 +113,18 @@ Being worked on:
 - **Changes of the CI programs land together**,
   because each landing of one sends the next run of `main` over every package,
   235 to 350 machine-minutes.
-- `perf/push-checks-the-test-compositor-is-built-once-for-each-version-of-its-source`:
-  every machine with window tests builds the nested compositor,
-  2 to 3.5 minutes each and four times in run 51897793452.
-  With a writer.
 - `perf/ide-app-its-tests-and-its-window-test-build-the-program-once`:
   25 minutes build the source navigator twice for 73 seconds of tests,
   in the longest job of a run over every crate.
   With a writer.
+
+Since 2026-12-26T03:33-05:00 window tests take the nested compositor from GitHub's cache,
+where each job built it for 2 to 3.5 minutes:
+one job took 138 seconds with it and 377 without.
+
+Since 2026-12-26T03:16-05:00 `mvm/cli` runs its tests in parts of about 165 seconds each,
+where they took 97 to 191 before,
+and a test file no run has measured counts as the average of its package.
 
 Since 2026-12-26T02:16-05:00 the daily update reports a package only while the newest push run still has it red,
 and closes its own open reports once a run passes the package,
@@ -246,19 +249,31 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51912606032 (commit of 2026-12-26T02:00-05:00),
-  of which nine jobs still ran at 02:45:
-  - `git-policy/cli`,
-    three tests of 3,359,
-    and `mvm/cli`,
-    one finding of Oxlint:
-    mended since 02:56.
+  by its run 51918901939 (commit of 2026-12-26T03:00-05:00).
+  It is the first that chose by what a push reaches:
+  5 packages for Oxlint,
+  18 for the TypeScript tests,
+  13 crates for Clippy and 12 for the Rust tests.
+  It took 34 minutes and 242 machine-minutes,
+  where the run before took 59 and 458;
+  54 of the 242 are the closure rule,
+  which went over every crate because a block of `monochromatic-lint.config.jsonc` got another name.
+  Red are:
+  - `music-player/desktop-app`:
+    35 descriptions missing in its new code (`rust/require-rustdoc`),
+    with its session,
+    and one test of the sound loop,
+    mended at 03:29.
+  - `git-policy/cli.container-tests`,
+    one finding of Clippy,
+    and `file-enforcer/core-rust`,
+    two files over the line limit.
+    With their session.
   - `system-monitor/core-rust`,
-    the test that one look at everything is quick:
-    500 ms on GitHub's machine where 100 are allowed.
-    The crate holds no wait of its own,
-    so a read of a kernel file waits there.
-    With the session of the system monitor.
+    mended since 94ad95fed06:
+    some of GitHub's machines have a drive of Amazon that answers its temperature only once each 500 ms
+    ([cause](../troubleshooting/amazon-local-disks-answer-one-temperature-read-every-half-second.md)).
+    A pass on such a machine is still to come.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,
@@ -275,7 +290,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   run 51915183329 shows it with a limit no connection can meet.
   The four jobs that ask for their files only after the fetch have no limit,
   because the action tries that part only once.
-  In its check together with the even parts of divided packages (run 51917259896).
+  On `main` since 2026-12-26T03:16-05:00.
   The same double build in the browser picker was measured and left as it is
   ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
 - **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last

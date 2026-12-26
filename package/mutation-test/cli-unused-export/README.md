@@ -1,6 +1,6 @@
 # @monochromatic-dev/mutation-test-cli-unused-export
 
-Workspace-wide unused-export detection built on yuku-analyzer's cross-file semantic model.
+Workspace-wide unused-export detection built on yuku's cross-file semantic model.
 
 The tool feeds every workspace package's `src/**/*.ts(x)` sources into one `Analyzer`,
 links the module graph,
@@ -78,7 +78,7 @@ Each plain-output line is `<file>:<line>:<column> [type ]<name>`.
 ## Semantics
 
 - A use anywhere in the workspace counts,
-  because yuku-analyzer follows import,
+  because yuku follows import,
   named re-export,
   and `export *` chains back to the defining symbol.
   An export re-exported through `index.ts` and consumed from another package is used;

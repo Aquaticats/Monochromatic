@@ -11,14 +11,11 @@
 
 import {
   type Diagnostic,
-  langFromPath,
   type Node,
   parse,
-} from 'yuku-parser';
-import {
-  is,
   walk,
-} from 'yuku-ast';
+} from 'yuku';
+import { is, } from 'yuku/utils';
 
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
@@ -180,12 +177,16 @@ export function enumerateMutants(options: {
   readonly source: string;
 },): EnumerationResult {
   /**
-   Parse result carrying program, comments, and diagnostics; yuku-parser
+   Parse result carrying program, comments, and diagnostics; yuku
    recovers from syntax errors, so severity filtering decides rejection.
    */
   const parsed = parse(
     options.source,
-    { lang: langFromPath(options.file,), },
+    {
+      path: options.file,
+      // From a `.cts` path alone yuku reads a CommonJS script and refuses `export`, which TypeScript allows there.
+      sourceType: 'module',
+    },
   );
 
   /**
