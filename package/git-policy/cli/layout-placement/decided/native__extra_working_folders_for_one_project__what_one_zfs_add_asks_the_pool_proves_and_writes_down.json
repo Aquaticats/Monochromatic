@@ -11,6 +11,12 @@
     "file": "add_route_origin_snapshot_mount",
     "why": "It asks the root half for the origin snapshot mount, waits for its receipt, and asks for the mount to be taken away."
   },
+  "native/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_route_origin_snapshot_receipts.rs": {
+    "crate": "cli",
+    "folder": "what_one_zfs_add_asks_the_pool_proves_and_writes_down",
+    "file": "add_route_origin_snapshot_receipts",
+    "why": "It waits for the receipt of an add's origin snapshot mount request and checks the installed root half's help text."
+  },
   "native/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_route_origin_snapshot_capture.rs": {
     "crate": "cli",
     "folder": "what_one_zfs_add_asks_the_pool_proves_and_writes_down",
