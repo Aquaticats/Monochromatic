@@ -149,6 +149,7 @@ export async function beamCreate({
   image,
   location,
   memoryGiB,
+  metadata,
   name,
   network,
   overrideFlag,
@@ -164,6 +165,7 @@ export async function beamCreate({
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
+  readonly metadata?: readonly string[];
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
   readonly quotaRetryDelayMs?: number;
@@ -173,7 +175,7 @@ export async function beamCreate({
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   /**
-   Prepared facts this create runs with: allocation, floors, full name, image and price list.
+   Prepared facts this create runs with: allocation, floors, full name, image, metadata and price list.
    */
   const {
     allocation,
@@ -212,8 +214,7 @@ export async function beamCreate({
    */
   const state: BeamCreateRunState = { refusals: [], };
   /**
-   What the account processor quota wait has done so far: when it began, when
-   its caller's deadline passes, and whether it printed its one waiting line.
+   What the account processor quota wait has done so far.
    */
   const quotaWait: AccountQuotaWaitState = { told: false, };
   /**
@@ -231,24 +232,22 @@ export async function beamCreate({
     state.interrupted = signal;
     abort.abort();
   }
-  process.on(
+  for (const signal of [
     'SIGINT',
-    onSignal,
-  );
-  process.on(
     'SIGTERM',
+  ] as const) process.on(
+    signal,
     onSignal,
   );
   /**
    Removes the two signal handlers once this create is done with them.
    */
   function detachSignals(): void {
-    process.removeListener(
+    for (const signal of [
       'SIGINT',
-      onSignal,
-    );
-    process.removeListener(
       'SIGTERM',
+    ] as const) process.removeListener(
+      signal,
       onSignal,
     );
   }
@@ -276,6 +275,7 @@ export async function beamCreate({
           allocation,
           ...((beamImage === undefined) ? {} : { beamImage, }),
           fullName,
+          ...((metadata === undefined) ? {} : { metadata, }),
           template: template ?? bootTemplateState.template,
           tier,
         },),

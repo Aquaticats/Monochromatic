@@ -275,6 +275,22 @@ with the same quiet "no" it answers a commit on another line, so the two are tol
 export type Ancestry = 'ancestor' | 'elsewhere' | 'missing';
 
 /**
+ Reads one file's text at one commit, or an empty string when the commit holds no such file.
+ */
+export type CommitTextReader = (request: {
+  readonly commit: string;
+  readonly path: string;
+},) => Promise<string>;
+
+/**
+ Reads many files' texts at one commit in one answer, leaving out the files that commit does not hold.
+ */
+export type CommitTextsReader = (request: {
+  readonly commit: string;
+  readonly paths: readonly string[];
+},) => Promise<ReadonlyMap<string, string>>;
+
+/**
  What a range between two commits holds.
  */
 export type ChangedPaths = {

@@ -122,6 +122,9 @@
   "package/config/dprint": {
     "nothing-takes-time": "it holds dprint configuration files only, so nothing in it takes time."
   },
+  "package/config/flatpak-r2-worker": {
+    "nothing-takes-time": "it is a Flatpak repository worker whose time is R2 and the network's, not code of ours that runs on a machine."
+  },
   "package/config/lfs-r2-worker": {
     "nothing-takes-time": "it is a Git LFS worker whose time is R2 and the network's, not code of ours that runs on a machine."
   },
@@ -133,6 +136,9 @@
   },
   "package/config/pnpr": {
     "nothing-takes-time": "it holds deployment configuration for the pnpr registry only, so nothing in it takes time."
+  },
+  "package/config/r2-bucket-worker-support": {
+    "nothing-takes-time": "it holds shared Cloudflare Worker helpers whose time is the Workers runtime and tests' own, not code that waits on a machine."
   },
   "package/config/tofu": {
     "nothing-takes-time": "it holds OpenTofu firewall configuration only, so nothing in it takes time."
