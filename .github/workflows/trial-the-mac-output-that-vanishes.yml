@@ -1,0 +1,516 @@
+name: trial-the-mac-output-that-vanishes
+
+# Branch-only trial: build the music player once and keep its bundle as an
+# artifact, then try what happens on a macOS runner when the sound output that
+# plays vanishes and comes back. Remove this file and .github/trial-mac-output
+# in the last commit.
+
+on:
+  push:
+    branches:
+      - test/music-player-desktop-app-an-output-that-vanishes-on-a-mac-runner
+  workflow_dispatch:
+    inputs:
+      reuse_build:
+        description: 'Download the newest music-player-mac-bundle artifact instead of building'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.reuse_build == true) }}
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      TARGET: aarch64-apple-darwin
+      SLINT_ENABLE_EXPERIMENTAL_FEATURES: internal-types
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: always
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Install the pinned Rust toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        RUST_VERSION="$(python3 -c 'import json; print(json.load(open("chromapm.lock.json"))["tools"]["rust"]["version"])')"
+        echo "RUSTUP_TOOLCHAIN=${RUST_VERSION}" >> "$GITHUB_ENV"
+        rustup toolchain install "${RUST_VERSION}" --profile minimal --target "${TARGET}" --no-self-update
+        rustc "+${RUST_VERSION}" -Vv
+
+    - name: Restore cargo and target caches
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.TARGET }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+        restore-keys: |
+          music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.TARGET }}-${{ env.RUSTUP_TOOLCHAIN }}-
+
+    - name: Build the release player with Slint's MCP server
+      shell: bash
+      working-directory: package/music-player/desktop-app
+      env:
+        SLINT_EMIT_DEBUG_INFO: '1'
+      run: |
+        set -euo pipefail
+        cargo build --release --target "${TARGET}" --features slint/mcp
+
+    - name: Assemble the app bundle
+      shell: bash
+      working-directory: package/music-player/desktop-app
+      run: |
+        set -euo pipefail
+        OUT="$RUNNER_TEMP/build-out"
+        mkdir -p "$OUT/bundle" "$OUT/bundle-parts"
+        APP="$OUT/bundle-parts/Music Player.app"
+        mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+        cp "target/${TARGET}/release/music-player" "$APP/Contents/MacOS/music-player"
+        chmod 755 "$APP/Contents/MacOS/music-player"
+        VERSION="$(python3 -c 'import re; s=open("Cargo.toml").read(); m=re.search(r"(?m)^version\s*=\s*\"([^\"]+)\"", s); print(m.group(1))')"
+        python3 - "$VERSION" "$APP/Contents/Info.plist" <<'PY'
+        import sys
+        version, out = sys.argv[1], sys.argv[2]
+        text = open("macos/Info.plist", encoding="utf-8").read().replace("__MP_VERSION__", version)
+        open(out, "w", encoding="utf-8").write(text)
+        PY
+        cp asset/music-player.icns "$APP/Contents/Resources/music-player.icns"
+        codesign --force --deep --sign - "$APP"
+        codesign --verify --deep --strict --verbose=2 "$APP"
+        tar -czf "$OUT/bundle/music-player-mac-bundle.tar.gz" -C "$OUT/bundle-parts" "Music Player.app"
+        ls -lh "$OUT/bundle/music-player-mac-bundle.tar.gz"
+
+    - name: Upload the app bundle artifact
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: music-player-mac-bundle
+        path: ${{ runner.temp }}/build-out/bundle/music-player-mac-bundle.tar.gz
+        if-no-files-found: error
+        retention-days: 3
+
+  trial:
+    needs: build
+    if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Download the app bundle artifact
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        OUT="$RUNNER_TEMP/trial-out"
+        mkdir -p "$OUT/artifact"
+        RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=music-player-mac-bundle&per_page=50" \
+          --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id')"
+        echo "artifact from run ${RUN_ID}" | tee "$OUT/artifact-source.txt"
+        gh run download "${RUN_ID}" --repo "$GITHUB_REPOSITORY" --name music-player-mac-bundle --dir "$OUT/artifact"
+        ls -lh "$OUT/artifact"
+
+    - name: Run the trial scenarios
+      shell: bash
+      run: |
+        set -uo pipefail
+        OUT="$RUNNER_TEMP/trial-out"
+        TOOLS="$RUNNER_TEMP/trial-tools"
+        ART="$OUT/artifact"
+        mkdir -p "$OUT" "$TOOLS"
+        tar -xzf "$ART/music-player-mac-bundle.tar.gz" -C "$OUT"
+        APP="$OUT/Music Player.app"
+        BIN="$APP/Contents/MacOS/music-player"
+        MUSIC="$RUNNER_TEMP/trial-music"
+        mkdir -p "$MUSIC" "$TOOLS" "$RUNNER_TEMP/hidden"
+        REPO="$GITHUB_WORKSPACE/.github/trial-mac-output"
+        say() {
+          local line
+          line="$(python3 -c 'import sys,datetime; print(datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds"), " ".join(sys.argv[1:]))' "$@")"
+          echo "$line"
+          echo "$line" >> "$OUT/actions.log"
+        }
+        say "system"; sw_vers >> "$OUT/actions.log"; uname -m >> "$OUT/actions.log"
+        python3 "$REPO/make_tone.py" "$MUSIC/Tone A.wav"
+        clang -fobjc-arc -framework Foundation -framework CoreAudio -o "$TOOLS/audio_probe" "$REPO/audio_probe.m"
+        clang -fobjc-arc -dynamiclib -framework Foundation -framework MediaPlayer \
+          -o "$TOOLS/now_playing.dylib" "$REPO/now_playing.m"
+        cp "$REPO/harness.py" "$TOOLS/harness.py"
+        cp "$REPO/stamp.py" "$TOOLS/stamp.py"
+        PROBE="$TOOLS/audio_probe"
+        AGG_UID="com.monochromatic.trial.aggregate"
+        AVIO_DRIVER="/System/Library/Audio/Plug-Ins/HAL/AppleVirtIOSound.driver"
+        NULL_DRIVER="/Library/Audio/Plug-Ins/HAL/NullAudio.driver"
+        AVIO_BACKUP="$RUNNER_TEMP/hidden/AppleVirtIOSound.driver"
+        NULL_BACKUP="$RUNNER_TEMP/hidden/NullAudio.driver"
+
+        say "devices at start"
+        "$PROBE" list | tee "$OUT/devices-start.txt"
+        "$PROBE" default | tee -a "$OUT/devices-start.txt"
+
+        say "install blackhole"
+        export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+        brew install --cask blackhole-2ch > "$OUT/blackhole-install.log" 2>&1 || say "brew install failed"
+        sudo -n killall coreaudiod 2>/dev/null || true
+        sleep 4
+        "$PROBE" list | tee "$OUT/devices-blackhole.txt"
+        "$PROBE" default | tee -a "$OUT/devices-blackhole.txt"
+        BH_UID="$("$PROBE" uid-for-name "BlackHole 2ch" || true)"
+        BUILTIN_UID="$("$PROBE" uid-for-name "Apple Virtual Sound Device" || true)"
+        echo "BH_UID='$BH_UID' BUILTIN_UID='$BUILTIN_UID'" | tee -a "$OUT/devices-blackhole.txt"
+
+        say "test aggregate as default"
+        "$PROBE" create "Trial Aggregate" "$AGG_UID" "$BH_UID" > "$OUT/aggregate-test.txt" 2>&1
+        sleep 1
+        "$PROBE" set-default "$AGG_UID" >> "$OUT/aggregate-test.txt" 2>&1
+        sleep 1
+        "$PROBE" default >> "$OUT/aggregate-test.txt" 2>&1
+        AGG_DEFAULT_WORKS=no
+        if [ "$("$PROBE" default-uid || true)" = "$AGG_UID" ]; then AGG_DEFAULT_WORKS=yes; fi
+        echo "AGG_DEFAULT_WORKS=$AGG_DEFAULT_WORKS" | tee -a "$OUT/aggregate-test.txt"
+        "$PROBE" set-default "$BUILTIN_UID" >/dev/null 2>&1 || true
+        "$PROBE" destroy "$AGG_UID" >> "$OUT/aggregate-test.txt" 2>&1 || true
+        sleep 1
+
+        say "test blackhole removal without coreaudiod restart"
+        brew uninstall --cask blackhole-2ch > "$OUT/blackhole-hot-uninstall.log" 2>&1 || true
+        sleep 3
+        "$PROBE" list | tee "$OUT/devices-after-blackhole-uninstall-no-restart.txt"
+        BH_HOT_UNLOAD=no
+        if ! grep -q "BlackHole 2ch" "$OUT/devices-after-blackhole-uninstall-no-restart.txt"; then BH_HOT_UNLOAD=yes; fi
+        echo "BH_HOT_UNLOAD=$BH_HOT_UNLOAD" | tee -a "$OUT/actions.log"
+        brew install --cask blackhole-2ch >> "$OUT/blackhole-hot-uninstall.log" 2>&1 || true
+        sudo -n killall coreaudiod 2>/dev/null || true
+        sleep 4
+
+        say "test whether AppleVirtIOSound and NullAudio drivers can be hidden"
+        sudo -n mount -uw / > "$OUT/mount-uw.log" 2>&1 || true
+        cat "$OUT/mount-uw.log" >> "$OUT/actions.log" 2>/dev/null || true
+        HID_AVIO=no
+        HID_NULL=no
+        if sudo -n mv "$AVIO_DRIVER" "$AVIO_BACKUP" 2>"$OUT/hide-avio.err"; then HID_AVIO=yes; else say "hide AVIO failed: $(cat "$OUT/hide-avio.err")"; fi
+        if sudo -n mv "$NULL_DRIVER" "$NULL_BACKUP" 2>"$OUT/hide-null.err"; then HID_NULL=yes; else say "hide Null failed: $(cat "$OUT/hide-null.err")"; fi
+        sudo -n killall coreaudiod 2>/dev/null || true
+        sleep 4
+        "$PROBE" list | tee "$OUT/devices-hidden-test.txt"
+        CAN_HIDE_AVIO=no
+        if ! grep -q "name='Apple Virtual Sound Device'" "$OUT/devices-hidden-test.txt" && [ "$HID_AVIO" = yes ]; then CAN_HIDE_AVIO=yes; fi
+        if [ "$HID_AVIO" = yes ]; then sudo -n mv "$AVIO_BACKUP" "$AVIO_DRIVER" 2>>"$OUT/hide-avio.err" || true; fi
+        if [ "$HID_NULL" = yes ]; then sudo -n mv "$NULL_BACKUP" "$NULL_DRIVER" 2>>"$OUT/hide-null.err" || true; fi
+        sudo -n killall coreaudiod 2>/dev/null || true
+        sleep 4
+        "$PROBE" list | tee "$OUT/devices-hidden-restored.txt"
+        echo "HID_AVIO=$HID_AVIO HID_NULL=$HID_NULL CAN_HIDE_AVIO=$CAN_HIDE_AVIO" | tee -a "$OUT/actions.log"
+
+        say "test set-default-none"
+        "$PROBE" set-default-none > "$OUT/default-none.txt" 2>&1 || true
+        sleep 1
+        "$PROBE" default >> "$OUT/default-none.txt" 2>&1 || true
+        "$PROBE" list >> "$OUT/default-none.txt" 2>&1 || true
+        "$PROBE" set-default "$BUILTIN_UID" >> "$OUT/default-none.txt" 2>&1 || true
+        sleep 1
+        "$PROBE" default >> "$OUT/default-none.txt" 2>&1 || true
+        if [ -z "$("$PROBE" default-uid || true)" ]; then sudo -n killall coreaudiod 2>/dev/null || true; sleep 4; fi
+
+        PLAYER_LOG=""
+        PLAYER_PID=""
+        launch_player() {
+          local name="$1"
+          local mode="$2"
+          local dir="$OUT/$name"
+          mkdir -p "$dir/home"
+          PLAYER_LOG="$dir/player.log"
+          : > "$PLAYER_LOG"
+          : > "$dir/player.stdout"
+          export PLAYER_LOG
+          env HOME="$dir/home" CFFIXED_USER_HOME="$dir/home" \
+              RUST_LOG="info,music_player=debug,symphonia_format_ogg::demuxer=warn" \
+              SLINT_MCP_PORT=9316 \
+              DYLD_INSERT_LIBRARIES="$TOOLS/now_playing.dylib" \
+              "$BIN" --start-playing "$MUSIC/Tone A.wav" \
+              > "$dir/player.stdout" 2> >(python3 "$TOOLS/stamp.py" "$PLAYER_LOG") &
+          PLAYER_PID=$!
+          say "[$name] launched pid=$PLAYER_PID mode=$mode"
+          if ! python3 "$TOOLS/harness.py" wait-ready 25; then
+            say "[$name] MCP did not answer on the winit backend; retrying with the headless backend"
+            kill -TERM "$PLAYER_PID" 2>/dev/null || true
+            sleep 1
+            env HOME="$dir/home" CFFIXED_USER_HOME="$dir/home" \
+                RUST_LOG="info,music_player=debug,symphonia_format_ogg::demuxer=warn" \
+                SLINT_MCP_PORT=9316 SLINT_BACKEND=headless \
+                DYLD_INSERT_LIBRARIES="$TOOLS/now_playing.dylib" \
+                "$BIN" --start-playing "$MUSIC/Tone A.wav" \
+                > "$dir/player.headless.stdout" 2> >(python3 "$TOOLS/stamp.py" "$PLAYER_LOG") &
+            PLAYER_PID=$!
+            python3 "$TOOLS/harness.py" wait-ready 30
+          fi
+          python3 "$TOOLS/harness.py" wait-state Pause 30
+          python3 "$TOOLS/harness.py" wait-advancing 10
+          if [ "$mode" = "paused" ]; then
+            python3 "$TOOLS/harness.py" click
+            python3 "$TOOLS/harness.py" wait-state Play 10
+            sleep 0.5
+            python3 "$TOOLS/harness.py" position
+          fi
+          record_state "$name" "launched"
+        }
+        stop_player() {
+          local name="$1"
+          if [ -n "${PLAYER_PID}" ]; then
+            kill -TERM "$PLAYER_PID" 2>/dev/null || true
+            for _ in $(seq 1 40); do
+              if ! kill -0 "$PLAYER_PID" 2>/dev/null; then break; fi
+              sleep 0.25
+            done
+            if kill -0 "$PLAYER_PID" 2>/dev/null; then kill -KILL "$PLAYER_PID" 2>/dev/null || true; fi
+            wait "$PLAYER_PID" 2>/dev/null || true
+          fi
+          PLAYER_PID=""
+          say "[$name] stopped"
+        }
+        record_state() {
+          local dir="$1"
+          local label="$2"
+          mkdir -p "$OUT/$dir"
+          {
+            echo "--- $(python3 -c 'import sys,datetime; print(datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds"), sys.argv[1])' "$label") ---"
+            python3 "$TOOLS/harness.py" state || true
+            python3 "$TOOLS/harness.py" position || true
+            "$PROBE" default || true
+          } >> "$OUT/$dir/states.log" 2>&1
+        }
+        take_shot() {
+          local dir="$1"
+          local label="$2"
+          python3 "$TOOLS/harness.py" shot "$OUT/$dir/$label.png" >> "$OUT/$dir/states.log" 2>&1 || say "[$dir] screenshot $label failed"
+        }
+        create_aggregate() {
+          "$PROBE" destroy "$AGG_UID" >/dev/null 2>&1 || true
+          "$PROBE" create "Trial Aggregate" "$AGG_UID" "$BH_UID"
+          sleep 1
+        }
+        hide_others() {
+          HIDDEN_AVIO_NOW=no
+          HIDDEN_NULL_NOW=no
+          if [ "$CAN_HIDE_AVIO" = yes ] && [ -e "$AVIO_DRIVER" ]; then
+            if sudo -n mv "$AVIO_DRIVER" "$AVIO_BACKUP" 2>>"$OUT/hide-avio.err"; then HIDDEN_AVIO_NOW=yes; fi
+          fi
+          if [ -e "$NULL_DRIVER" ]; then
+            if sudo -n mv "$NULL_DRIVER" "$NULL_BACKUP" 2>>"$OUT/hide-null.err"; then HIDDEN_NULL_NOW=yes; fi
+          fi
+          sudo -n killall coreaudiod 2>/dev/null || true
+          sleep 4
+        }
+        restore_others() {
+          if [ "$HIDDEN_AVIO_NOW" = yes ] && [ -e "$AVIO_BACKUP" ]; then sudo -n mv "$AVIO_BACKUP" "$AVIO_DRIVER" 2>>"$OUT/hide-avio.err" || true; fi
+          if [ "$HIDDEN_NULL_NOW" = yes ] && [ -e "$NULL_BACKUP" ]; then sudo -n mv "$NULL_BACKUP" "$NULL_DRIVER" 2>>"$OUT/hide-null.err" || true; fi
+          HIDDEN_AVIO_NOW=no
+          HIDDEN_NULL_NOW=no
+          sudo -n killall coreaudiod 2>/dev/null || true
+          sleep 4
+        }
+        wait_for_open() {
+          local dir="$1"
+          local deadline=$((SECONDS + 75))
+          while (( SECONDS < deadline )); do
+            if grep -q "the sound output is open" "$OUT/$dir/player.log"; then return 0; fi
+            sleep 1
+          done
+          return 1
+        }
+
+        # Case 1: aggregate device playing, another output left, while playing.
+        say "CASE playing-vanishes-another-left"
+        create_aggregate | tee "$OUT/case1-devices.txt"
+        "$PROBE" set-default "$AGG_UID" | tee -a "$OUT/case1-devices.txt"
+        sleep 1
+        "$PROBE" default | tee -a "$OUT/case1-devices.txt"
+        launch_player "case1-playing-vanishes-another-left" playing
+        record_state "case1-playing-vanishes-another-left" "before"
+        say "CASE1 ACTION destroy aggregate while playing"
+        "$PROBE" destroy "$AGG_UID" | tee -a "$OUT/case1-devices.txt"
+        sleep 3
+        record_state "case1-playing-vanishes-another-left" "after"
+        take_shot "case1-playing-vanishes-another-left" "paused-after-vanish"
+        say "CASE1 ACTION play again"
+        python3 "$TOOLS/harness.py" click >> "$OUT/case1-playing-vanishes-another-left/states.log" 2>&1 || true
+        python3 "$TOOLS/harness.py" wait-state Pause 10 >> "$OUT/case1-playing-vanishes-another-left/states.log" 2>&1 || true
+        python3 "$TOOLS/harness.py" wait-advancing 10 >> "$OUT/case1-playing-vanishes-another-left/states.log" 2>&1 || true
+        sleep 1
+        record_state "case1-playing-vanishes-another-left" "played"
+        stop_player "case1-playing-vanishes-another-left"
+
+        # Case 2: aggregate device playing, another output left, while paused.
+        say "CASE paused-vanishes-another-left"
+        create_aggregate | tee "$OUT/case2-devices.txt"
+        "$PROBE" set-default "$AGG_UID" | tee -a "$OUT/case2-devices.txt"
+        sleep 1
+        "$PROBE" default | tee -a "$OUT/case2-devices.txt"
+        launch_player "case2-paused-vanishes-another-left" paused
+        record_state "case2-paused-vanishes-another-left" "before"
+        say "CASE2 ACTION destroy aggregate while paused"
+        "$PROBE" destroy "$AGG_UID" | tee -a "$OUT/case2-devices.txt"
+        sleep 3
+        record_state "case2-paused-vanishes-another-left" "after"
+        take_shot "case2-paused-vanishes-another-left" "paused-after-vanish"
+        say "CASE2 ACTION play again"
+        python3 "$TOOLS/harness.py" click >> "$OUT/case2-paused-vanishes-another-left/states.log" 2>&1 || true
+        python3 "$TOOLS/harness.py" wait-state Pause 10 >> "$OUT/case2-paused-vanishes-another-left/states.log" 2>&1 || true
+        python3 "$TOOLS/harness.py" wait-advancing 10 >> "$OUT/case2-paused-vanishes-another-left/states.log" 2>&1 || true
+        sleep 1
+        record_state "case2-paused-vanishes-another-left" "played"
+        stop_player "case2-paused-vanishes-another-left"
+
+        # Cases 3 and 4: BlackHole plays as the only output; it is removed,
+        # the runner is left with no output for 12 seconds, then it comes back.
+        say "CASE playing-vanishes-none-left-and-comes-back"
+        hide_others
+        "$PROBE" list > "$OUT/case3-devices.txt" 2>&1
+        "$PROBE" set-default "$BH_UID" | tee -a "$OUT/case3-devices.txt"
+        sleep 1
+        "$PROBE" default | tee -a "$OUT/case3-devices.txt"
+        launch_player "case3-playing-vanishes-none-left" playing
+        record_state "case3-playing-vanishes-none-left" "before"
+        say "CASE3 ACTION remove blackhole driver while playing"
+        brew uninstall --cask blackhole-2ch > "$OUT/case3-uninstall.log" 2>&1 || say "brew uninstall failed"
+        if [ "$BH_HOT_UNLOAD" != yes ]; then sudo -n killall coreaudiod 2>/dev/null || true; fi
+        sleep 3
+        "$PROBE" list | tee -a "$OUT/case3-devices.txt"
+        "$PROBE" default | tee -a "$OUT/case3-devices.txt"
+        record_state "case3-playing-vanishes-none-left" "after"
+        take_shot "case3-playing-vanishes-none-left" "paused-after-vanish"
+        say "CASE3 ACTION wait 9 seconds with no output"
+        sleep 9
+        record_state "case3-playing-vanishes-none-left" "still-away"
+        say "CASE3 ACTION bring the output back"
+        brew install --cask blackhole-2ch > "$OUT/case3-reinstall.log" 2>&1 || say "brew reinstall failed"
+        restore_others
+        "$PROBE" list | tee -a "$OUT/case3-devices.txt"
+        "$PROBE" default | tee -a "$OUT/case3-devices.txt"
+        sleep 2
+        record_state "case3-playing-vanishes-none-left" "back"
+        say "CASE3 ACTION wait for the sound output to open again"
+        wait_for_open "case3-playing-vanishes-none-left" || say "case3: no open seen in 75s"
+        sleep 1
+        record_state "case3-playing-vanishes-none-left" "opened"
+        say "CASE3 ACTION play again"
+        python3 "$TOOLS/harness.py" click >> "$OUT/case3-playing-vanishes-none-left/states.log" 2>&1 || true
+        python3 "$TOOLS/harness.py" wait-state Pause 10 >> "$OUT/case3-playing-vanishes-none-left/states.log" 2>&1 || true
+        python3 "$TOOLS/harness.py" wait-advancing 10 >> "$OUT/case3-playing-vanishes-none-left/states.log" 2>&1 || true
+        record_state "case3-playing-vanishes-none-left" "played"
+        stop_player "case3-playing-vanishes-none-left"
+
+        say "CASE paused-vanishes-none-left-and-comes-back"
+        hide_others
+        "$PROBE" set-default "$BH_UID" > "$OUT/case4-devices.txt" 2>&1
+        sleep 1
+        "$PROBE" default >> "$OUT/case4-devices.txt" 2>&1
+        launch_player "case4-paused-vanishes-none-left" paused
+        record_state "case4-paused-vanishes-none-left" "before"
+        say "CASE4 ACTION remove blackhole driver while paused"
+        brew uninstall --cask blackhole-2ch > "$OUT/case4-uninstall.log" 2>&1 || say "brew uninstall failed"
+        if [ "$BH_HOT_UNLOAD" != yes ]; then sudo -n killall coreaudiod 2>/dev/null || true; fi
+        sleep 3
+        "$PROBE" list | tee -a "$OUT/case4-devices.txt"
+        "$PROBE" default | tee -a "$OUT/case4-devices.txt"
+        record_state "case4-paused-vanishes-none-left" "after"
+        take_shot "case4-paused-vanishes-none-left" "paused-after-vanish"
+        say "CASE4 ACTION wait 9 seconds with no output"
+        sleep 9
+        record_state "case4-paused-vanishes-none-left" "still-away"
+        say "CASE4 ACTION bring the output back"
+        brew install --cask blackhole-2ch > "$OUT/case4-reinstall.log" 2>&1 || say "brew reinstall failed"
+        restore_others
+        "$PROBE" default >> "$OUT/case4-devices.txt" 2>&1
+        sleep 2
+        record_state "case4-paused-vanishes-none-left" "back"
+        say "CASE4 ACTION wait for the sound output to open again"
+        wait_for_open "case4-paused-vanishes-none-left" || say "case4: no open seen in 75s"
+        sleep 1
+        record_state "case4-paused-vanishes-none-left" "opened"
+        stop_player "case4-paused-vanishes-none-left"
+
+        # Case 5 and 6: default moves to BlackHole while the built-in device stays.
+        say "CASE playing-default-changes-old-stays"
+        "$PROBE" set-default "$BUILTIN_UID" | tee -a "$OUT/case5-devices.txt"
+        sleep 1
+        "$PROBE" default | tee -a "$OUT/case5-devices.txt"
+        launch_player "case5-playing-default-changes" playing
+        record_state "case5-playing-default-changes" "before"
+        say "CASE5 ACTION switch default to BlackHole while the old device stays"
+        "$PROBE" set-default "$BH_UID" | tee -a "$OUT/case5-devices.txt"
+        sleep 3
+        "$PROBE" default | tee -a "$OUT/case5-devices.txt"
+        record_state "case5-playing-default-changes" "after"
+        take_shot "case5-playing-default-changes" "after-default-change"
+        python3 "$TOOLS/harness.py" wait-advancing 5 >> "$OUT/case5-playing-default-changes/states.log" 2>&1 || true
+        record_state "case5-playing-default-changes" "advancing"
+        stop_player "case5-playing-default-changes"
+
+        say "CASE paused-default-changes-old-stays"
+        "$PROBE" set-default "$BUILTIN_UID" | tee -a "$OUT/case6-devices.txt"
+        sleep 1
+        "$PROBE" default | tee -a "$OUT/case6-devices.txt"
+        launch_player "case6-paused-default-changes" paused
+        record_state "case6-paused-default-changes" "before"
+        say "CASE6 ACTION switch default to BlackHole while the old device stays"
+        "$PROBE" set-default "$BH_UID" | tee -a "$OUT/case6-devices.txt"
+        sleep 3
+        "$PROBE" default | tee -a "$OUT/case6-devices.txt"
+        record_state "case6-paused-default-changes" "after"
+        take_shot "case6-paused-default-changes" "after-default-change"
+        stop_player "case6-paused-default-changes"
+
+        # Case 7 and 8: coreaudiod restarts.
+        say "CASE playing-coreaudiod-restart"
+        "$PROBE" set-default "$BUILTIN_UID" >/dev/null 2>&1 || true
+        sleep 1
+        launch_player "case7-playing-coreaudiod-restart" playing
+        record_state "case7-playing-coreaudiod-restart" "before"
+        say "CASE7 ACTION sudo killall coreaudiod"
+        sudo -n killall coreaudiod 2>/dev/null || true
+        sleep 4
+        record_state "case7-playing-coreaudiod-restart" "after"
+        take_shot "case7-playing-coreaudiod-restart" "after-restart"
+        python3 "$TOOLS/harness.py" wait-advancing 10 >> "$OUT/case7-playing-coreaudiod-restart/states.log" 2>&1 || true
+        sleep 1
+        record_state "case7-playing-coreaudiod-restart" "later"
+        stop_player "case7-playing-coreaudiod-restart"
+
+        say "CASE paused-coreaudiod-restart"
+        launch_player "case8-paused-coreaudiod-restart" paused
+        record_state "case8-paused-coreaudiod-restart" "before"
+        say "CASE8 ACTION sudo killall coreaudiod"
+        sudo -n killall coreaudiod 2>/dev/null || true
+        sleep 4
+        record_state "case8-paused-coreaudiod-restart" "after"
+        take_shot "case8-paused-coreaudiod-restart" "after-restart"
+        stop_player "case8-paused-coreaudiod-restart"
+
+        say "trial done"
+        "$PROBE" list > "$OUT/devices-end.txt" || true
+
+    - name: Upload trial results
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: mac-output-vanishes-trial
+        path: ${{ runner.temp }}/trial-out
+        if-no-files-found: warn
+        retention-days: 3
