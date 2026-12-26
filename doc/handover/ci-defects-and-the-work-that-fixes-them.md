@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T07:55-05:00.
+as of 2026-12-26T10:45-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -59,8 +59,7 @@ Being worked on:
   and
   "And namespace has better caching capabilities.
   Use them well."
-  Branch `ci/try-one-job-on-a-namespace-machine` holds the trials and never lands.
-  What they show so far:
+  What the trials show so far:
   - A Linux machine comes in about ten seconds and a Mac in 29 (run 51940339228),
     where a job on GitHub waited over 15 minutes for its first machine that morning (run 51943912178).
   - The plan holds 160 Linux processors at once and 250,000 unit minutes a month,
@@ -87,23 +86,43 @@ Being worked on:
     `CARGO_HOME` and `RUSTUP_HOME`,
     so a build folder set in the job's environment does not reach Clippy;
     a `.cargo/config.toml` one folder above the checkout does.
-    A writer makes the job take several crates at once
-    (`perf/monorepo-task-core-exec-clippy-looks-at-several-crates-at-once`).
+    On GitHub's machines of four processors two crates at once save nothing
+    (115 machine-minutes against 117,
+    run 51952473669).
+  - The branch `ci/the-rust-checks-run-on-namespace-machines-that-keep-what-they-built`
+    sends each of the three Rust checks to one machine of 16 processors
+    when that saves twelve minutes of GitHub's machines,
+    and leaves a short selection on GitHub.
+    Its first run over every crate is 51965926356.
+    It lands when the two tests are mended that are red only there:
+    a writer gives the page test of `nested-wayland-session/cli` a Firefox
+    (`ci/the-orca-test-of-a-firefox-page-finds-firefox-on-a-namespace-machine`),
+    and the session of the shadows gives `du_total` of `search-shadow/cli` a file system root of its own.
+  - The scanner's,
+    the linter's and the Git wrapper's tests run in two jobs of 12 to 19 minutes that build everything anew,
+    and the fuzz package's type check runs a second time there.
+    A writer moves them into the Rust checks and removes the two jobs
+    (`refactor/the-scanners-linters-and-git-wrappers-tests-run-in-the-rust-tests-check`).
+  - The Android checks stay on GitHub.
+    Each of their two legs took 8 minutes on a Namespace machine of 16 processors with an empty cache
+    and 8 on one of 8 processors with a full one
+    (runs 51966338478 and 51967463857),
+    because Gradle does not use more processors there.
+    GitHub's take 12 to 21 minutes and 16 in the middle,
+    so a move saves about eight minutes and not twelve.
   - A checkout that stays on the cache volume makes the plan 10 to 12 seconds long where it took 85
     (runs 51949702422 and 51948310189).
     A volume reaches the next job about a minute after the one that wrote it;
     a job before that starts with an empty one.
-    The plan and the last job of a run move with
-    `ci/push-checks-the-plan-runs-on-a-namespace-machine-that-keeps-its-checkout`,
-    whose check on GitHub runs.
+    The plan and the last job of a run are there since 2026-12-26T09:59-05:00;
+    on `main` the plan of run 51965270788 was over within a minute of the push run's start.
   - The machine runs a job in a container.
     Without `container.privileged=true` neither `bwrap` nor a container build works in it
     (run 51946432103);
     with it all but two of the crates' tests pass there that failed without:
     `orca_firefox_browser` of `nested-wayland-session/cli` and `du_total` of `search-shadow/cli`
     (run 51947658861).
-    A writer makes one action that prepares such a machine
-    (`ci/one-action-prepares-a-namespace-machine-for-the-rust-jobs`).
+    `.github/actions/namespace-machine-setup` prepares such a machine.
     It has no `XDG_RUNTIME_DIR`,
     no `pwsh`,
     no Podman and no systemd.
@@ -146,14 +165,32 @@ Being worked on:
 - **Changes of the CI programs land together**,
   because each landing of one sends the next run of `main` over every package,
   235 to 350 machine-minutes.
-- **Four crates declare no format check**,
-  so nothing sees that their code is not formatted;
-  the music player's three have one since 2026-12-26T07:30-05:00.
-  `browser-selector/desktop-app`,
-  `nested-wayland-session/cli` and `mutation-test/cli-cargo-mutants` get it from a writer
-  (`style/three-crates-get-the-format-check-their-siblings-have`);
-  the fourth is a test fixture.
-  After that the Rust lint check turns red for a crate without one.
+- **The desktop player's Windows and Mac tests ran only in a release**,
+  and three of them stopped release 0.2.0.
+  Its session starts `music-player-tests-on-windows-and-mac.yml` by hand before a change to the player lands.
+  A writer adds a run each night on GitHub's machines when what they read has changed
+  (`ci/the-players-windows-and-mac-tests-run-each-night-when-what-they-read-changed`).
+
+- **The night's container and fuzz tasks were red and no push showed it**
+  (run 51937708363,
+  the first whole night with fuzz runs):
+  - Nine container tasks of `forbidden-strings/cli`,
+    `nested-wayland-session/cli`,
+    `terminal/app` and `music-player/desktop-app` mount crates folder by folder
+    and lack the helper crates the speed tests brought.
+    A writer mends the mounts and adds a check every push runs
+    (`fix/container-tasks-mount-every-crate-their-crate-depends-on-by-path`).
+  - `deepmerge-ts.fuzz` binds its coverage baseline to a version the daily update moved
+    (`fix/a-version-bump-of-a-fuzzed-library-leaves-no-red-coverage-check`).
+  - `conf.fuzz` reached 11 functions where its baseline has 12
+    (`fix/upstream-fork-conf-fuzz-coverage-does-not-hang-on-chance`).
+  - `forbidden-strings/cli.fuzz:smoke.embedding.container` found no `cargo-shadow`;
+    the branch of the Rust checks gives it one.
+  - Two tests of `git-policy/cli:native.test.container` failed by themselves;
+    the wrapper's session mended one and is checking the other.
+
+Since 2026-12-26T10:04-05:00 every crate has a format check,
+and `package-test-kinds` is red for one without.
 
 Since 2026-12-26T07:42-05:00 every job of the push checks prints its measured times in one form,
 and the daily update renews five lists of them from the three newest nightly runs.

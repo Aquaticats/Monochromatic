@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 09:52 (UTC-05:00).
+State of 2026-12-26 10:27 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -25,11 +25,11 @@ Left of it:
 - The released file on the owner's phone,
   once it is plugged in again.
 
-## The first alpha is running
+## The first alpha is out
 
-0.2.1-alpha.1,
-started by its commit on main as run
-[51963880980](https://github.com/Aquaticats/Monochromatic/actions/runs/51963880980).
+[0.2.1-alpha.1](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.1),
+published on 2026-12-26 at 10:24;
+[the record](../runbook/release-the-music-player.md) says what was checked.
 It carries two fixes since 0.2.0,
 which also belong into the changelog of the next plain version:
 
@@ -37,18 +37,15 @@ which also belong into the changelog of the next plain version:
   also while its songs are measured.
 - macOS asks for no keychain password at the first start after an update.
 
-No alpha of the player came out before,
-so its run also shows whether the short path of the release workflow works.
-After it,
-its files are checked by hand,
-because an alpha has no `verify-published`.
-
 ## Before a change lands
 
 The session reads the whole difference of a branch before it lands.
 A change to the desktop player runs on Windows and the Mac before it lands:
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
-([proposal for the push checks](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
+([the proposal](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
+No push starts it,
+because the month's units on Namespace would not last;
+the CI session decided that and is building a nightly run on GitHub's own machines.
 
 ## On the owner's phone
 
