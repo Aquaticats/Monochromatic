@@ -484,7 +484,7 @@ export async function closureChangedPackages({
      What the linter check left for this package.
      */
     const measurement = await check();
-    if ((measurement !== NO_MEASUREMENT) && (atOnce === 0)) {
+    if ((measurement !== NO_MEASUREMENT) && (atOnce === 1)) {
       reportMeasuredTime({
         list: measuredTime.MEASURED_TIME_LISTS
           .closurePackages,
