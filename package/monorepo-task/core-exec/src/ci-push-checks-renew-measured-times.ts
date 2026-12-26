@@ -16,7 +16,11 @@ import {
 import { join, } from 'node:path';
 
 import { runGh, } from './daily-update-check-effects.ts';
-import { isRecord, renewedMeasuredTimeFiles, type MeasuredTimeFile, } from './ci-push-checks-measured-times-list-renewal.ts';
+import {
+  isRecord,
+  renewedMeasuredTimeFiles,
+  type MeasuredTimeFile,
+} from './ci-push-checks-measured-times-list-renewal.ts';
 import {
   logTextOfZip,
   measurementsOfLog,

@@ -25,7 +25,10 @@ export type MeasuredTimeFile = {
 
  @internal
  */
-function middleAndSpreadOf(measurements: readonly number[],): { readonly median: number; readonly spread: number; } {
+function middleAndSpreadOf(measurements: readonly number[],): {
+  readonly median: number;
+  readonly spread: number
+} {
   /**
    The sorted measurements, the middle one and the largest minus the smallest.
    */
@@ -35,21 +38,32 @@ function middleAndSpreadOf(measurements: readonly number[],): { readonly median:
     lower: number;
     spread: number;
   } = {
-    sorted: [...measurements,].toSorted(function ascending(left: number, right: number,): number {
+    sorted: [...measurements,].toSorted(function ascending(
+      left: number,
+      right: number,
+    ): number {
       return left - right;
     },),
     upper: -1,
     lower: -1,
     spread: 0,
   };
-  state.upper = state.sorted[Math.floor(state.sorted.length / 2,)] ?? -1;
+  state.upper = state.sorted[Math.floor(state.sorted
+    .length
+    / 2,)] ?? (-1);
   if (state.upper < 0) throw new Error('no measurements have no middle or spread',);
-  state.spread = (state.sorted.at(-1,) ?? 0) - (state.sorted[0] ?? 0);
-  if ((state.sorted.length % 2) === 1) return {
-    median: state.upper,
-    spread: state.spread,
-  };
-  state.lower = state.sorted[(state.sorted.length / 2) - 1] ?? -1;
+  state.spread = (state.sorted
+    .at(-1,)
+    ?? 0) - (state.sorted[0] ?? 0);
+  if ((state.sorted
+    .length
+    % 2) === 1) return {
+      median: state.upper,
+      spread: state.spread,
+    };
+  state.lower = state.sorted[(state.sorted
+    .length
+    / 2) - 1] ?? (-1);
   if (state.lower < 0) throw new Error('the lower middle of an even list is absent',);
   return {
     median: Math.round((state.lower + state.upper) / 2,),
@@ -109,7 +123,12 @@ export async function renewedMeasuredTimeFiles({
           (series.get(list,) ?? new Map<string, number[]>()).set(
             item,
             [
-              ...(series.get(list,)?.get(item,) ?? []).slice(0, RENEWAL.measurementsKept - 1,),
+              ...(series.get(list,)
+                ?.get(item,)
+                ?? []).slice(
+                0,
+                RENEWAL.measurementsKept - 1,
+                ),
               milliseconds,
             ],
           ),
@@ -140,51 +159,94 @@ export async function renewedMeasuredTimeFiles({
     if (!isRecord(parsed,)) throw new Error(`measured-time list ${path} is not a JSON object`,);
     for (const [folder, value,] of Object.entries(parsed,)) {
       if (name !== MEASURED_TIME_LISTS.packageTestFiles) {
-        if ((typeof value) === 'number') state.table.set(folder, value,);
+        if ((typeof value) === 'number') state.table
+          .set(
+          folder,
+          value,
+          );
         continue;
       }
       if (!isRecord(value,)) continue;
       for (const [file, milliseconds,] of Object.entries(value,)) {
-        if ((typeof milliseconds) === 'number') state.table.set(`${folder}/${file}`, milliseconds,);
+        if ((typeof milliseconds) === 'number') state.table
+          .set(
+          `${folder}/${file}`,
+          milliseconds,
+          );
       }
     }
     for (const key of new Set([
-      ...state.table.keys(),
+      ...state.table
+        .keys(),
       ...(series.get(name,) ?? new Map<string, number[]>()).keys(),
     ],)) {
       if (!(await pathExists(key,))) {
-        if (state.table.has(key,)) state.changed = true;
+        if (state.table
+          .has(key,)) state.changed = true;
         continue;
       }
-      if (!(series.get(name,)?.has(key,) ?? false)) {
-        if (state.table.has(key,)) state.renewed.set(key, state.table.get(key,) ?? 0,);
-        if (state.renewed.get(key,) !== state.table.get(key,)) state.changed = true;
+      if (!(series.get(name,)
+        ?.has(key,)
+        ?? false)) {
+        if (state.table
+          .has(key,)) state.renewed
+            .set(
+            key,
+            state.table
+              .get(key,)
+              ?? 0,
+            );
+        if (state.renewed
+          .get(key,)
+          !== state.table
+            .get(key,)) state.changed = true;
         continue;
       }
       /**
        The item's middle measurement and spread.
        */
-      const { median, spread, } = middleAndSpreadOf(series.get(name,)?.get(key,) ?? [],);
-      state.renewed.set(
+      const {
+        median,
+        spread,
+      } = middleAndSpreadOf(series.get(name,)
+        ?.get(key,)
+        ?? [],);
+      state.renewed
+        .set(
         key,
-        ((!state.table.has(key,)) || (Math.abs(median - (state.table.get(key,) ?? 0)) > spread)) ? median : (state.table.get(key,) ?? 0),
-      );
-      if (state.renewed.get(key,) !== state.table.get(key,)) state.changed = true;
+        ((!state.table
+          .has(key,)) || (Math.abs(median - (state.table
+            .get(key,)
+            ?? 0)) > spread)) ? median : (state.table
+              .get(key,)
+              ?? 0),
+        );
+      if (state.renewed
+        .get(key,)
+        !== state.table
+          .get(key,)) state.changed = true;
     }
     if (!state.changed) continue;
     /**
      The renewed keys in sorted order.
      */
-    const sortedKeys = [...state.renewed.keys(),].toSorted(function ascending(left: string, right: string,): number {
-      return left.localeCompare(right,);
-    },);
+    const sortedKeys = [...state.renewed
+      .keys(),].toSorted(function ascending(
+        left: string,
+        right: string,
+      ): number {
+        return left.localeCompare(right,);
+      },);
     if (name === MEASURED_TIME_LISTS.packageTestFiles) {
       for (const key of sortedKeys) {
         /**
          The package folder and the file path inside it.
          */
         const folder = key.split('/')
-          .slice(0, RENEWAL.packageFolderParts,)
+          .slice(
+          0,
+          RENEWAL.packageFolderParts,
+          )
           .join('/');
         /**
          The file path inside its package folder.
@@ -196,7 +258,9 @@ export async function renewedMeasuredTimeFiles({
          The file times already gathered for this folder.
          */
         const entries = state.folders[folder] ?? {};
-        entries[file] = state.renewed.get(key,) ?? 0;
+        entries[file] = state.renewed
+          .get(key,)
+          ?? 0;
         state.folders[folder] = entries;
       }
       files.push({
@@ -212,10 +276,15 @@ export async function renewedMeasuredTimeFiles({
     files.push({
       path,
       text: `${JSON.stringify(
-        Object.fromEntries(sortedKeys.map(function entryOf(key: string,): readonly [string, number] {
+        Object.fromEntries(sortedKeys.map(function entryOf(key: string,): readonly [
+          string,
+          number
+        ] {
           return [
             key,
-            state.renewed.get(key,) ?? 0,
+            state.renewed
+              .get(key,)
+              ?? 0,
           ];
         },),),
         null,

@@ -519,19 +519,22 @@ export async function testCrates({
       print,
     },);
     print('::endgroup::',);
+    /**
+     How long it took.
+     */
+    const milliseconds = now() - startedAt;
     measuredTime.reportMeasuredTime({
       list: measuredTime.MEASURED_TIME_LISTS
         .rustTests,
       item: folder,
-      milliseconds: now() - startedAt,
+      milliseconds,
       listedMilliseconds: rustTimes.CRATE_TEST_MILLISECONDS[folder] ?? rustTimes.DEFAULT_CRATE_TEST_MILLISECONDS,
       passed: outcome.verdict === 'passed',
     },);
-    if (outcome.verdict === 'passed') print(`Passed ${folder} in ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s`,);
-    else printError(`::error::${folder} is red: ${outcome.reason} (after ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s)`,);
+    (outcome.verdict === 'passed' ? print : printError)(outcome.verdict === 'passed' ? `Passed ${folder} in ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s` : `::error::${folder} is red: ${outcome.reason} (after ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s)`,);
     outcomes.push({
       ...outcome,
-      milliseconds: now() - startedAt,
+      milliseconds,
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */
