@@ -23,23 +23,26 @@
 ///     endpoint variable,
 ///     commit batch wait,
 ///     threshold,
-///     minimum passage words and prices come from the library.
+///     minimum passage words,
+///     the longest query and prices come from the library.
 /// Why:
 ///     Tests derive every expected value from the named constants instead of repeating literals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MINIMUM_PASSAGE_WORDS, RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, SCORE_COMMIT_BATCH_WAIT, SCHEMA_VERSION, SECOND_MODEL_THRESHOLD, VOYAGE_API_KEY_ENV, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, price_for } from '../src/index.ts';
+/// import { DATABASE_DIRECTORY, DATABASE_FILE_NAME, MAX_RERANK_QUERY_TOKENS, MINIMUM_PASSAGE_WORDS, RERANK_INSTRUCTION, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL, SCORE_COMMIT_BATCH_WAIT, SCHEMA_VERSION, SECOND_MODEL_THRESHOLD, VOYAGE_API_KEY_ENV, VOYAGE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_VECTOR_WIDTH, price_for } from '../src/index.ts';
 /// ```
 use monochromatic_duplicate_prose::{
     DATABASE_DIRECTORY,
     DATABASE_FILE_NAME,
+    MAX_RERANK_QUERY_TOKENS,
     MINIMUM_PASSAGE_WORDS,
     RERANK_INSTRUCTED_MODEL,
     RERANK_INSTRUCTION,
     RERANK_LITE_MODEL,
     SCHEMA_VERSION,
     SCORE_COMMIT_BATCH_WAIT,
+    SECOND_MODEL_THRESHOLD,
     VOYAGE_API_KEY_ENV,
     VOYAGE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
@@ -95,6 +98,21 @@ use sha2::{
     Digest,
     Sha256,
 };
+/// Import the set that remembers which questions were asked.
+/// What:
+///     `HashSet` from the standard library keeps each value once and has no order;
+///     `insert` answers whether the value is new.
+/// Why:
+///     The equal-text test must notice a pair of texts that is asked,
+///     and paid for,
+///     a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import.
+/// const asked = new Set<string>();
+/// ```
+use std::collections::HashSet;
 /// Import the owned OS string type for PATH values.
 /// What:
 ///     `OsString` owns a `PATH` value without forcing UTF-8.
@@ -369,6 +387,15 @@ impl RecordedRequest {
             .iter()
             .map(|item| return item.as_str().unwrap_or_default().to_string())
             .collect();
+    }
+
+    /// Tells whether the request lets Voyage read only the first part of its texts.
+    fn may_be_shortened(&self) -> bool {
+        return self
+            .body
+            .get("truncation")
+            .and_then(Value::as_bool)
+            .expect("every rerank request says whether Voyage may shorten");
     }
 
     /// Returns the request's `model` string.
@@ -1186,12 +1213,19 @@ fn both_directions_are_asked_and_averaged() {
     );
     let vector: Vec<f32> = vector_with(&[1.0]);
     fixture.create_version_one_database(&[(&text_a, vector.clone()), (&text_b, vector)], None);
+    // One direction lies under the filter and the average over it, wherever the filter stands.
+    let lite_from_a: f64 = SECOND_MODEL_THRESHOLD + 0.15;
+    let lite_from_b: f64 = SECOND_MODEL_THRESHOLD - 0.05;
     let lite_a: String = text_a.clone();
     let server: TestServer = TestServer::start(move |request, _index, _control| {
         let model: String = request.model();
         if model == RERANK_LITE_MODEL {
             let query: String = request.query_text();
-            let score: f64 = if query == lite_a { 0.7 } else { 0.5 };
+            let score: f64 = if query == lite_a {
+                lite_from_a
+            } else {
+                lite_from_b
+            };
             return uniform_answer(request, score, LITE_REQUEST_TOKENS);
         }
         let query: String = request.query_text();
@@ -1252,8 +1286,14 @@ fn both_directions_are_asked_and_averaged() {
             )
             .expect("the directional score is stored");
     };
-    assert_eq!(score_of(&text_a, &text_b, RERANK_LITE_MODEL, ""), 0.7);
-    assert_eq!(score_of(&text_b, &text_a, RERANK_LITE_MODEL, ""), 0.5);
+    assert_eq!(
+        score_of(&text_a, &text_b, RERANK_LITE_MODEL, ""),
+        lite_from_a
+    );
+    assert_eq!(
+        score_of(&text_b, &text_a, RERANK_LITE_MODEL, ""),
+        lite_from_b
+    );
     assert_eq!(
         score_of(
             &text_a,
@@ -1466,7 +1506,9 @@ fn the_same_file_and_a_forbidden_pair_are_left_out() {
 /// What:
 ///     Checks equal texts in different files cost no request and leave score 1 for both models.
 /// Why:
-///     The brief fixes score 1 for equal texts without asking Voyage.
+///     The brief fixes score 1 for equal texts without asking Voyage,
+///     and a text that stands in two files is asked against a third text once,
+///     not once for each file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1497,9 +1539,15 @@ fn equal_texts_cost_nothing() {
     );
     expect_success(&output);
     let requests: Vec<RecordedRequest> = server.recorded_requests();
+    // `HashSet` keeps every question that was paid for, so a second time shows up.
+    let mut asked: HashSet<(String, String)> = HashSet::new();
     for request in requests.iter() {
         let query: String = request.query_text();
         for document in request.document_texts() {
+            assert!(
+                asked.insert((query.clone(), document.clone())),
+                "asked and paid twice: {query} against {document}"
+            );
             assert!(
                 !(query == shared && document == shared),
                 "equal texts were asked: {request:?}"
@@ -1520,11 +1568,156 @@ fn equal_texts_cost_nothing() {
             return row.get::<_, i64>(0);
         })
         .expect("count request rows");
-    assert_eq!(cost_rows, 3);
+    // One request asks the shared text against the other one, and one asks the other way round.
+    assert_eq!(cost_rows, 2);
 }
 
 /// What:
-///     Checks only pairs whose first-model average is from 0.55 up reach rerank-2.5 with the instruction.
+///     Checks passages longer than Voyage reads of a query are scored by their first part and end nothing.
+/// Why:
+///     Two paragraphs of more than 37000 characters ended the first run over this repository,
+///     after a third of its pairs.
+///     The refusal is Voyage's own text from that day.
+///     One passage here is known to be too long from its estimate;
+///     the estimate of the other is too low,
+///     so only the refusal shows it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a passage longer than Voyage reads is shortened and ends nothing', () => { ... });
+/// ```
+#[test]
+fn a_passage_longer_than_voyage_reads_is_shortened_and_ends_nothing() {
+    // The most characters of a query this server reads, below what the tool expects.
+    const READ_BY_THE_SERVER: usize = 20_000;
+    let words = |label: &str, count: usize| -> String {
+        let made: Vec<String> = (0..count)
+            .map(|number| return format!("{label}{number}"))
+            .collect();
+        return made.join(" ");
+    };
+    let known: String = words("known", 6000);
+    let underestimated: String = words("under", 2700);
+    let short: String = passage_text("short");
+    // The tool counts four characters for a token, so these two lie on either side of its limit.
+    assert!(known.len() / 4 > MAX_RERANK_QUERY_TOKENS);
+    assert!(underestimated.len() / 4 < MAX_RERANK_QUERY_TOKENS);
+    assert!(underestimated.len() > READ_BY_THE_SERVER);
+    let fixture: Fixture = fixture_with(
+        "long-passage",
+        &[
+            ("known.md", &format!("{known}\n")),
+            ("short.md", &format!("{short}\n")),
+            ("under.md", &format!("{underestimated}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(
+        &[
+            (&known, vector.clone()),
+            (&short, vector.clone()),
+            (&underestimated, vector),
+        ],
+        None,
+    );
+    let server: TestServer = TestServer::start(|request, _index, _control| {
+        if request.query_text().len() > READ_BY_THE_SERVER && !request.may_be_shortened() {
+            return ServerReply {
+                status: 400,
+                body: "{\"detail\":\"Request to model 'rerank-3-lite' failed. The example at index 0 in your batch has too many tokens and does not fit into the model's context window of 8000 tokens. Please lower the number of tokens in the listed example(s) or use truncation.\"}".to_string(),
+            };
+        }
+        return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
+    });
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    expect_success(&output);
+    let mut shortened_after_a_refusal: bool = false;
+    for request in server.recorded_requests().iter() {
+        let query: String = request.query_text();
+        if query == short {
+            assert!(!request.may_be_shortened(), "a short passage was shortened");
+        }
+        if query == known {
+            assert!(request.may_be_shortened(), "a refusal was asked for");
+        }
+        if query == underestimated && request.may_be_shortened() {
+            shortened_after_a_refusal = true;
+        }
+    }
+    assert!(shortened_after_a_refusal);
+    let rows: i64 = fixture
+        .open_database()
+        .query_row("SELECT COUNT(*) FROM rerank_scores", [], |row| {
+            return row.get::<_, i64>(0);
+        })
+        .expect("count score rows");
+    // Three passages in three files make three pairs, each asked in both directions.
+    assert_eq!(rows, 6);
+}
+
+/// What:
+///     Checks a file that is edited while scores are being asked does not stop the run.
+/// Why:
+///     Other sessions edit documents in the same checkout all the time,
+///     and a run over the whole repository takes minutes.
+///     It scores the texts it listed at its start,
+///     and the next run finds the edited text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a file edited during the run does not stop it', () => { ... });
+/// ```
+#[test]
+fn a_file_edited_during_the_run_does_not_stop_it() {
+    let first: String = passage_text("editedfirst");
+    let second: String = passage_text("editedsecond");
+    let fixture: Fixture = fixture_with(
+        "edited-during-run",
+        &[
+            ("first.md", &format!("{first}\n")),
+            ("second.md", &format!("{second}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let vector: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(&[(&first, vector.clone()), (&second, vector)], None);
+    let edited: [PathBuf; 2] = [
+        fixture.repo.join("first.md"),
+        fixture.repo.join("second.md"),
+    ];
+    // The server changes one file and deletes the other before it answers the first request.
+    let server: TestServer = TestServer::start(move |request, index, _control| {
+        if index == 0 {
+            fs::write(&edited[0], "Somebody else wrote this in the meantime.\n")
+                .expect("edit a file");
+            fs::remove_file(&edited[1]).expect("delete a file");
+        }
+        return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
+    });
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    expect_success(&output);
+    let requests: Vec<RecordedRequest> = server.recorded_requests();
+    assert_eq!(requests.len(), 2);
+    for request in requests.iter() {
+        let query: String = request.query_text();
+        assert!(
+            query == first || query == second,
+            "unexpected text: {query}"
+        );
+    }
+}
+
+/// What:
+///     Checks only pairs whose first-model average is from 0.65 up reach rerank-2.5 with the instruction.
 /// Why:
 ///     The plan asks the second model only above its threshold and puts the instruction in front of the query.
 ///
@@ -1565,13 +1758,14 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
         let ab = pair(a, b);
         let current = pair(query, document);
         if current == ab {
+            // One direction is under the filter and the average over it, so only averaging lets the pair pass.
             if query == a {
-                return 0.8;
+                return SECOND_MODEL_THRESHOLD + 0.15;
             }
-            return 0.4;
+            return SECOND_MODEL_THRESHOLD - 0.05;
         }
         if current == pair(a, c) {
-            return 0.5;
+            return SECOND_MODEL_THRESHOLD - 0.05;
         }
         if query == b {
             return 0.4;

@@ -142,15 +142,9 @@ mod scoring_setup;
 /// What:
 ///     `mod scoring_task;` links `src/scoring_task.rs` into this crate as a private module.
 /// Why:
-///     The worker loop loads texts,
-/// splits refusals and sends answers to the writer.
+///     The worker loop sends the requests,
+///     splits refusals and sends answers to the writer.
 mod scoring_task;
-/// Declare the module that reads passage texts on demand.
-/// What:
-///     `mod scoring_texts;` links `src/scoring_texts.rs` into this crate as a private module.
-/// Why:
-///     Workers load only the texts their request asks for.
-mod scoring_texts;
 /// Declare the module that runs rerank workers and the batching writer.
 /// What:
 ///     `mod scoring_workers;` links `src/scoring_workers.rs` into this crate as a private module.
@@ -240,6 +234,7 @@ pub use passages::{
 ///     Integration tests derive their expected request bodies and keys from these names.
 pub use rerank_api::{
     MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_QUERY_TOKENS,
     MAX_RERANK_TOKENS_PER_REQUEST,
     RERANK_INSTRUCTED_MODEL,
     RERANK_INSTRUCTION,
