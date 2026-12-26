@@ -1,7 +1,6 @@
 /**
  The source files a snapshot copies into its build context.
  */
-import { existsSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -181,14 +180,23 @@ export async function copySources({
   readonly context: string;
   readonly fuzzing: boolean;
 }): Promise<void> {
+  /**
+   Packages the snapshot always copies.
+   */
   const basePackages = [
     scannerPackage,
     enginePackage,
     ...(fuzzing ? [fuzzPackage] : []),
   ];
+  /**
+   Destinations base packages already own.
+   */
   const baseDestinations = new Set(basePackages.map(function destinationOf(item) {
     return item.destination;
   }));
+  /**
+   Files a path-dependency crate brings into the snapshot.
+   */
   const dependencyFiles = [
     'Cargo.toml',
     'Cargo.lock',
@@ -201,7 +209,13 @@ export async function copySources({
     'README.md',
     'LICENSES',
   ];
-  const repositoryFilesForCrates = diskCrateRepository({ root: repository });
+  /**
+   Repository files read from the checkout.
+   */
+  const repositoryFilesForCrates = diskCrateRepository({ root: repository, },);
+  /**
+   Path-dependency packages the snapshot copies after the base packages.
+   */
   const dependencyPackages: SourcePackage[] = [];
   for (const item of basePackages) {
     for (const dependency of pathDependencyClosureOfCrate({
@@ -213,6 +227,9 @@ export async function copySources({
         || dependencyPackages.some(function alreadyCopied(copied) {
           return copied.destination === dependency;
         })) continue;
+      /**
+       Host folder of the dependency package.
+       */
       const source = join(
         repository,
         dependency,
@@ -221,10 +238,7 @@ export async function copySources({
         source,
         destination: dependency,
         files: dependencyFiles.filter(function present(name) {
-          return existsSync(join(
-            source,
-            name,
-          ),);
+          return repositoryFilesForCrates.hasFile(`${dependency}/${name}`,);
         },),
       });
     }

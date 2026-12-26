@@ -9,12 +9,27 @@ import {
 } from 'node:path';
 
 import {
+  ABSENT_FILE,
   folderCovers,
   repositoryPathOf,
   type CrateRepository,
 } from './crate-path-dependency-repository.ts';
 import { rustPathSpecifiersOf, } from './rust-path-specifiers-in-source-text.ts';
 import { stripSourceComments, } from './source-text-without-comments.ts';
+
+//region Absence markers
+
+/**
+ Text that says no double-quoted manifest value opens at a position.
+ */
+const NO_QUOTED_VALUE: unique symbol = Symbol('the manifest text has no double-quoted value here');
+
+/**
+ Text that says no manifest sits above a file in the repository.
+ */
+const NO_OWNING_CRATE: unique symbol = Symbol('no Cargo.toml sits above this file');
+
+//endregion Absence markers
 
 /**
  Read one double-quoted manifest value starting at a quote index.
@@ -23,7 +38,7 @@ import { stripSourceComments, } from './source-text-without-comments.ts';
 
  @param at - index of the opening quote
 
- @returns the quoted value and the index after it, or nothing when no string opens here
+ @returns the quoted value and the index after it, or {@link NO_QUOTED_VALUE} when no string opens here
  */
 function quotedManifestValueAt({
   text,
@@ -34,13 +49,16 @@ function quotedManifestValueAt({
 },): {
   readonly value: string;
   readonly end: number;
-} | undefined {
-  if (text[at] !== '"') return undefined;
+} | typeof NO_QUOTED_VALUE {
+  if (text[at] !== '"') return NO_QUOTED_VALUE;
   /**
    Value collected so far.
    */
   const state = { value: '', };
   for (let index = at + 1; index < text.length; index += 1) {
+    /**
+     Character at the cursor.
+     */
     const character = text[index] ?? '';
     if (character === '"')
       return {
@@ -76,10 +94,21 @@ function afterManifestSpaces({
   readonly text: string;
   readonly at: number;
 },): number {
+  /**
+   Index being advanced.
+   */
   const state = { index: at, };
-  while ((text[state.index] === ' ') || (text[state.index] === '\t')
-    || (text[state.index] === '\n') || (text[state.index] === '\r'))
+  while (state.index < text.length) {
+    /**
+     Character at the cursor.
+     */
+    const character = text[state.index] ?? '';
+    if ((character !== ' ') && (character !== '\t')
+      && (character !== '\n')
+      && (character !== '\r'))
+      break;
     state.index += 1;
+  }
   return state.index;
 }
 
@@ -103,7 +132,7 @@ function manifestPathDependencies({
    The manifest's text.
    */
   const manifest = repository.readText(`${crate}/Cargo.toml`,);
-  if (manifest === undefined) return [];
+  if (typeof manifest === 'symbol') return [];
   /**
    The manifest with TOML comments blanked.
    */
@@ -116,12 +145,18 @@ function manifestPathDependencies({
    */
   const dependencies: string[] = [];
   for (let index = 0; index < text.length;) {
+    /**
+     Character at the cursor.
+     */
     const character = text[index] ?? '';
     if (character !== 'p') {
       index += 1;
       continue;
     }
-    if (!text.startsWith('path', index,)) {
+    if (!text.startsWith(
+      'path',
+      index,
+    )) {
       index += 1;
       continue;
     }
@@ -129,6 +164,9 @@ function manifestPathDependencies({
      Index after the `path` key.
      */
     const keyEnd = index + 'path'.length;
+    /**
+     Character right after the key.
+     */
     const afterKey = text[keyEnd] ?? '';
     if (((afterKey >= 'a') && (afterKey <= 'z'))
       || ((afterKey >= 'A') && (afterKey <= 'Z'))
@@ -162,7 +200,7 @@ function manifestPathDependencies({
       text,
       at: valueAt,
     },);
-    if (literal === undefined) {
+    if (typeof literal === 'symbol') {
       index = keyEnd;
       continue;
     }
@@ -173,13 +211,18 @@ function manifestPathDependencies({
       crate,
       literal.value,
     ),);
-    if (!folderCovers({
+    if (folderCovers({
       ancestor: crate,
       path: dependency,
-    },)
-      && repository.hasFile(`${dependency}/Cargo.toml`,)
-      && !dependencies.includes(dependency,))
-      dependencies.push(dependency,);
+    },)) {
+      index = literal.end;
+      continue;
+    }
+    if (!repository.hasFile(`${dependency}/Cargo.toml`,)) {
+      index = literal.end;
+      continue;
+    }
+    if (!dependencies.includes(dependency,)) dependencies.push(dependency,);
     index = literal.end;
   }
   return dependencies;
@@ -192,7 +235,7 @@ function manifestPathDependencies({
 
  @param repository - repository files
 
- @returns the owning crate folder, or nothing when no manifest is above the file
+ @returns the owning crate folder, or {@link NO_OWNING_CRATE} when no manifest is above the file
  */
 function owningCrateOf({
   file,
@@ -200,13 +243,21 @@ function owningCrateOf({
 }: {
   readonly file: string;
   readonly repository: CrateRepository;
-},): string | undefined {
+},): string | typeof NO_OWNING_CRATE {
   /**
-   Folder to test next.
+   Start folder of the walk, empty when the file sits at the repository root.
    */
-  const state = { folder: dirname(file,), };
-  if (state.folder === '.') state.folder = '';
-  while (true) {
+  const startFolder = dirname(file,);
+  /**
+   Folder to test next and whether the root was already tested.
+   */
+  const state = {
+    folder: startFolder === '.'
+      ? ''
+      : startFolder,
+    checkedRoot: false,
+  };
+  while (!state.checkedRoot) {
     /**
      The manifest path of the candidate folder.
      */
@@ -214,10 +265,19 @@ function owningCrateOf({
       ? 'Cargo.toml'
       : `${state.folder}/Cargo.toml`;
     if (repository.hasFile(manifest,)) return state.folder;
-    if (state.folder === '') return undefined;
-    state.folder = dirname(state.folder,);
-    if (state.folder === '.') state.folder = '';
+    if (state.folder === '') {
+      state.checkedRoot = true;
+      continue;
+    }
+    /**
+     Parent folder of the candidate folder.
+     */
+    const parent = dirname(state.folder,);
+    state.folder = parent === '.'
+      ? ''
+      : parent;
   }
+  return NO_OWNING_CRATE;
 }
 
 /**
@@ -228,6 +288,11 @@ function owningCrateOf({
  @param repository - repository files
 
  @returns dependency folders outside the crate, each once
+
+ @example
+ ```ts
+ const dependencies = pathDependencyFoldersOfCrate({ crate: 'package/app', repository });
+ ```
  */
 export function pathDependencyFoldersOfCrate({
   crate: crateInput,
@@ -256,7 +321,7 @@ export function pathDependencyFoldersOfCrate({
      The Rust source text.
      */
     const source = repository.readText(file,);
-    if (source === undefined) continue;
+    if (typeof source === 'symbol') continue;
     for (const specifier of rustPathSpecifiersOf(source,)) {
       /**
        The target file the specifier names.
@@ -271,12 +336,18 @@ export function pathDependencyFoldersOfCrate({
       },))
         continue;
       /**
-       Folder that must be reachable for the target.
+       Crate folder that owns the target file.
        */
-      const dependency = owningCrateOf({
+      const owning = owningCrateOf({
         file: target,
         repository,
-      },) ?? dirname(target,);
+      },);
+      /**
+       Folder that must be reachable for the target.
+       */
+      const dependency = (typeof owning === 'symbol')
+        ? dirname(target,)
+        : owning;
       /**
        Normalized dependency folder.
        */
@@ -304,6 +375,11 @@ export function pathDependencyFoldersOfCrate({
  @param repository - repository files
 
  @returns every dependency folder outside the crate, each once, in visit order
+
+ @example
+ ```ts
+ const dependencies = pathDependencyClosureOfCrate({ crate: 'package/app', repository });
+ ```
  */
 export function pathDependencyClosureOfCrate({
   crate: crateInput,

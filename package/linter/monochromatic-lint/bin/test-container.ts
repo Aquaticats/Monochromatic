@@ -3,7 +3,6 @@
  Run the full suite by default, or one explicitly named slice in the same isolated source snapshot.
  Throws when more than one filter is given or the run fails.
  */
-import { existsSync } from 'node:fs';
 import {
   cp,
   mkdir,
@@ -125,13 +124,25 @@ async function buildAndRun({
       ];
     }),
   );
+  /**
+   Repository root above the package folder.
+   */
   const repositoryRoot = resolve(source, '../../..');
+  /**
+   Repository files read from the checkout.
+   */
   const repository = diskCrateRepository({ root: repositoryRoot, },);
+  /**
+   Repository-relative folder of the crate under test.
+   */
   const crateFolder = relative(
     repositoryRoot,
     source,
   ).split(sep,)
     .join('/',);
+  /**
+   Files a path-dependency crate brings into the test context.
+   */
   const dependencyFiles = [
     'Cargo.toml',
     'Cargo.lock',
@@ -144,6 +155,9 @@ async function buildAndRun({
     'README.md',
     'LICENSES',
   ];
+  /**
+   Containerfile lines that copy path-dependency crates into the image.
+   */
   const dependencyCopyLines: string[] = [];
   for (const dependency of pathDependencyClosureOfCrate({
     crate: crateFolder,
@@ -152,15 +166,15 @@ async function buildAndRun({
     if ((dependency === '')
       || (dependency === 'package/linter/monochromatic-lint')
       || (dependency === 'package/jsonc-edit/core-rust')) continue;
+    /**
+     Host folder of the dependency package.
+     */
     const dependencySource = join(
       repositoryRoot,
       dependency,
     );
     for (const name of dependencyFiles.filter(function present(file) {
-      return existsSync(join(
-        dependencySource,
-        file,
-      ),);
+      return repository.hasFile(`${dependency}/${file}`,);
     },)) {
       await cp(
         join(

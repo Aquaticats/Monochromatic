@@ -2,6 +2,7 @@
  Repository files a crate dependency reader asks about, backed by a checkout or by an in-memory fixture.
  */
 
+import type { Dirent, } from 'node:fs';
 import {
   existsSync,
   readFileSync,
@@ -16,6 +17,25 @@ import {
 
 /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: container tasks and the bounded argv builder build their argument list synchronously; see package/container-limit/core/DECISION.sync-crate-path-dependency-reads.md. */
 
+//region Constants
+
+/**
+ Text that says no file exists at a repository path.
+ */
+export const ABSENT_FILE: unique symbol = Symbol('the repository holds no file at this path');
+
+/**
+ Directory names a crate's own sources never need read from.
+ */
+const SKIPPED_DIRECTORY_NAMES: ReadonlySet<string> = new Set([
+  '.git',
+  'dist',
+  'node_modules',
+  'target',
+]);
+
+//endregion Constants
+
 //region Shapes
 
 /**
@@ -23,9 +43,9 @@ import {
  */
 export type CrateRepository = {
   /**
-   Read one file's text, or nothing when it does not exist.
+   Read one file's text, or {@link ABSENT_FILE} when it does not exist.
    */
-  readonly readText: (path: string,) => string | undefined;
+  readonly readText: (path: string,) => string | typeof ABSENT_FILE;
   /**
    Every file below one folder, by repository-relative path.
    */
@@ -41,21 +61,16 @@ export type CrateRepository = {
 //region Paths
 
 /**
- Directory names a crate's own sources never need read from.
- */
-const SKIPPED_DIRECTORY_NAMES: ReadonlySet<string> = new Set([
-  '.git',
-  'dist',
-  'node_modules',
-  'target',
-]);
-
-/**
  Normalize a repository-relative path to `/` separators with no `.` or `..` segments.
 
  @param path - path with either host separators or `/`
 
  @returns normalized repository-relative path, empty for the repository root
+
+ @example
+ ```ts
+ const crate = repositoryPathOf('package\\container-limit/core/');
+ ```
  */
 export function repositoryPathOf(path: string,): string {
   /**
@@ -82,6 +97,11 @@ export function repositoryPathOf(path: string,): string {
  @param path - repository-relative path
 
  @returns true when the path lies at or under the folder
+
+ @example
+ ```ts
+ const covered = folderCovers({ ancestor: 'package/app', path: 'package/app/src/lib.rs' });
+ ```
  */
 export function folderCovers({
   ancestor,
@@ -99,43 +119,95 @@ export function folderCovers({
 //region Repository implementations
 
 /**
+ Read the entries of one directory, or none when it cannot be listed.
+
+ @param directory - absolute directory path
+
+ @returns its entries, empty when the directory is unreadable
+ */
+function directoryEntriesAt(directory: string,): readonly Dirent[] {
+  try {
+    return readdirSync(
+      directory,
+      { withFileTypes: true, },
+    );
+  }
+  catch (error: unknown) {
+    void String(error,);
+    return [];
+  }
+}
+
+/**
  Read a checkout's files from disk.
 
  @param root - absolute repository root
 
  @returns a repository backed by the checkout
+
+ @example
+ ```ts
+ const repository = diskCrateRepository({ root: '/repository' });
+ ```
  */
 export function diskCrateRepository({ root, }: { readonly root: string; },): CrateRepository {
   /**
    Cached file text by repository-relative path.
    */
-  const textCache = new Map<string, string | undefined>();
+  const textCache = new Map<string, string | typeof ABSENT_FILE>();
   /**
    Cached file lists by folder.
    */
   const fileListCache = new Map<string, readonly string[]>();
   /**
    Read one file's text.
+
+   @param path - repository-relative file path
+
+   @returns file text, or {@link ABSENT_FILE} when the file is not there
    */
-  function readText(path: string,): string | undefined {
-    if (textCache.has(path,)) return textCache.get(path,);
+  function readText(path: string,): string | typeof ABSENT_FILE {
+    /**
+     Cached answer, when the path was read before.
+     */
+    const cached = textCache.get(path,);
+    if (cached !== undefined) return cached;
     /**
      Absolute path on disk.
      */
-    const absolute = join(root, path,);
+    const absolute = join(
+      root,
+      path,
+    );
     try {
-      const text = readFileSync(absolute, 'utf8',);
-      textCache.set(path, text,);
+      /**
+       Text of the file.
+       */
+      const text = readFileSync(
+        absolute,
+        'utf8',
+      );
+      textCache.set(
+        path,
+        text,
+      );
       return text;
     }
     catch (error: unknown) {
       void String(error,);
-      textCache.set(path, undefined,);
-      return undefined;
+      textCache.set(
+        path,
+        ABSENT_FILE,
+      );
+      return ABSENT_FILE;
     }
   }
   /**
    List every file under a folder.
+
+   @param folder - repository-relative folder
+
+   @returns repository-relative paths of its files, sorted
    */
   function filesUnder(folder: string,): readonly string[] {
     /**
@@ -153,34 +225,31 @@ export function diskCrateRepository({ root, }: { readonly root: string; },): Cra
     const files: string[] = [];
     /**
      Walk a directory, adding its files.
+
+     @param directory - absolute directory path
      */
     function walk(directory: string,): void {
       /**
        Entries of the directory, or none when it is not readable.
        */
-      const entries = (function entriesOf(): readonly import('node:fs').Dirent[] {
-        try {
-          return readdirSync(
-            directory,
-            { withFileTypes: true, },
-          );
-        }
-        catch (error: unknown) {
-          void String(error,);
-          return [];
-        }
-      })();
+      const entries = directoryEntriesAt(directory,);
       for (const entry of entries) {
         /**
          Repository-relative path of the entry.
          */
         const relativePath = repositoryPathOf(relative(
           root,
-          join(directory, entry.name,),
+          join(
+            directory,
+            entry.name,
+          ),
         ),);
         if (entry.isDirectory()) {
           if (SKIPPED_DIRECTORY_NAMES.has(entry.name,)) continue;
-          walk(join(directory, entry.name,),);
+          walk(join(
+            directory,
+            entry.name,
+          ),);
         }
         else if (entry.isFile()) files.push(relativePath,);
       }
@@ -188,17 +257,26 @@ export function diskCrateRepository({ root, }: { readonly root: string; },): Cra
     /**
      Absolute folder to walk.
      */
-    const start = join(root, normalized,);
+    const start = join(
+      root,
+      normalized,
+    );
     if (existsSync(start,)) walk(start,);
     files.sort();
-    fileListCache.set(normalized, files,);
+    fileListCache.set(
+      normalized,
+      files,
+    );
     return files;
   }
   return {
     readText,
     filesUnder,
     hasFile(path: string,): boolean {
-      return existsSync(join(root, path,),);
+      return existsSync(join(
+        root,
+        path,
+      ),);
     },
   };
 }
@@ -209,6 +287,11 @@ export function diskCrateRepository({ root, }: { readonly root: string; },): Cra
  @param files - file text keyed by repository-relative path
 
  @returns a repository backed by the record
+
+ @example
+ ```ts
+ const repository = inMemoryCrateRepository({ 'package/lib/Cargo.toml': '' });
+ ```
  */
 export function inMemoryCrateRepository(
   files: Readonly<Record<string, string>>,
@@ -224,8 +307,14 @@ export function inMemoryCrateRepository(
    */
   const paths = Object.keys(normalizedFiles,);
   return {
-    readText(path: string,): string | undefined {
-      return normalizedFiles[repositoryPathOf(path,)];
+    readText(path: string,): string | typeof ABSENT_FILE {
+      /**
+       Text stored for the normalized path, when the fixture holds one.
+       */
+      const text = normalizedFiles[repositoryPathOf(path,)];
+      return text === undefined
+        ? ABSENT_FILE
+        : text;
     },
     filesUnder(folder: string,): readonly string[] {
       /**

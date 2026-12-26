@@ -127,6 +127,16 @@ function mountCoversDependency({
  @param repository - repository files
 
  @returns each missing dependency with the folder the crate expects
+
+ @example
+ ```ts
+ const missing = missingPathDependencyMountsForCrate({
+   crate: 'package/app',
+   containerCrateFolder: '/work',
+   mounts: [{ hostFolder: 'package/app', containerFolder: '/work' }],
+   repository,
+ });
+ ```
  */
 export function missingPathDependencyMountsForCrate({
   crate: crateInput,
@@ -196,6 +206,15 @@ export function missingPathDependencyMountsForCrate({
  @param mounts - mounts the caller already passes, so covered dependencies get no second mount
 
  @returns `--volume` arguments, each followed by a host-to-container read-only pair
+
+ @example
+ ```ts
+ const volumes = pathDependencyVolumeArguments({
+   crateFolder: '/repository/package/app',
+   containerCrateFolder: '/work',
+   repositoryRoot: '/repository',
+ });
+ ```
  */
 export function pathDependencyVolumeArguments({
   crateFolder,

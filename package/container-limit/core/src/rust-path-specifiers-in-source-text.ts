@@ -5,6 +5,8 @@
 
 import { stripSourceComments, } from './source-text-without-comments.ts';
 
+//region Constants
+
 /**
  Width from an apostrophe to the end of a one-character Rust char literal.
  */
@@ -16,13 +18,29 @@ const ONE_CHARACTER_LITERAL_END = 3;
 const ESCAPED_CHARACTER_LITERAL_END = 4;
 
 /**
+ Macro names whose string argument names a file the source reads.
+ */
+const INCLUDE_MACROS: ReadonlySet<string> = new Set([
+  'include',
+  'include_str',
+  'include_bytes',
+]);
+
+/**
+ Text that says no Rust string literal opens at a position.
+ */
+const NO_STRING_LITERAL: unique symbol = Symbol('no Rust string literal opens here');
+
+//endregion Constants
+
+/**
  Parse a Rust string literal that opens at an index.
 
  @param text - the source text
 
  @param at - index of the opening quote or of the `r`/prefix of a raw string
 
- @returns the string value and the index after it, or nothing when no string opens here
+ @returns the string value and the index after it, or {@link NO_STRING_LITERAL} when no string opens here
  */
 function rustStringLiteralAt({
   text,
@@ -33,7 +51,7 @@ function rustStringLiteralAt({
 },): {
   readonly value: string;
   readonly end: number;
-} | undefined {
+} | typeof NO_STRING_LITERAL {
   /**
    Where the cursor and collected value stand while the literal is read.
    */
@@ -57,7 +75,7 @@ function rustStringLiteralAt({
       hashes += 1;
       state.mark += 1;
     }
-    if (text[state.mark] !== '"') return undefined;
+    if (text[state.mark] !== '"') return NO_STRING_LITERAL;
     state.mark += 1;
     /**
      Closing sequence of a raw string.
@@ -83,7 +101,7 @@ function rustStringLiteralAt({
       end: closeAt + closing.length,
     };
   }
-  if (text[state.mark] !== '"') return undefined;
+  if (text[state.mark] !== '"') return NO_STRING_LITERAL;
   state.mark += 1;
   while (state.mark < text.length) {
     /**
@@ -163,15 +181,24 @@ function rustRawStringEnd({
     : at;
   if (text[mark] !== 'r') return at;
   /**
+   Offset from `mark` to the first hash or quote after `r`.
+   */
+  const firstHashAt = mark + 1;
+  /**
    Number of hashes between `r` and the quote.
    */
   const state = { hashes: 0, };
-  while (text[mark + 1 + state.hashes] === '#') state.hashes += 1;
-  if (text[mark + 1 + state.hashes] !== '"') return at;
+  while (text[firstHashAt + state.hashes] === '#')
+    state.hashes += 1;
+  /**
+   Index of the quote that opens the raw string.
+   */
+  const quoteAt = firstHashAt + state.hashes;
+  if (text[quoteAt] !== '"') return at;
   /**
    Index just after the opening quote.
    */
-  const afterOpen = mark + 2 + state.hashes;
+  const afterOpen = quoteAt + 1;
   /**
    Closing sequence of the raw string.
    */
@@ -255,9 +282,17 @@ function afterSpaces({
    Current index.
    */
   const state = { index: at, };
-  while ((text[state.index] === ' ') || (text[state.index] === '\t')
-    || (text[state.index] === '\n') || (text[state.index] === '\r'))
+  while (state.index < text.length) {
+    /**
+     Character at the cursor.
+     */
+    const character = text[state.index] ?? '';
+    if ((character !== ' ') && (character !== '\t')
+      && (character !== '\n')
+      && (character !== '\r'))
+      break;
     state.index += 1;
+  }
   return state.index;
 }
 
@@ -267,6 +302,11 @@ function afterSpaces({
  @param sourceText - the Rust source text
 
  @returns the string values, in source order
+
+ @example
+ ```ts
+ const paths = rustPathSpecifiersOf('include_str!("../README.md");');
+ ```
  */
 export function rustPathSpecifiersOf(sourceText: string,): readonly string[] {
   /**
@@ -308,7 +348,9 @@ export function rustPathSpecifiersOf(sourceText: string,): readonly string[] {
         text,
         at: index,
       },);
-      index = literal?.end ?? (index + 1);
+      index = (typeof literal === 'symbol')
+        ? index + 1
+        : literal.end;
       continue;
     }
     if (character === '\'') {
@@ -335,9 +377,12 @@ export function rustPathSpecifiersOf(sourceText: string,): readonly string[] {
           at: bracketAt + 1,
         },);
         /**
-         The attribute name.
+         The attribute name and the index after it.
          */
-        const { word, end: nameEnd, } = wordAt({
+        const {
+          word,
+          end: nameEnd,
+        } = wordAt({
           text,
           at: nameAt,
         },);
@@ -364,7 +409,7 @@ export function rustPathSpecifiersOf(sourceText: string,): readonly string[] {
               text,
               at: valueAt,
             },);
-            if (literal !== undefined) {
+            if (typeof literal !== 'symbol') {
               specifiers.push(literal.value,);
               index = literal.end;
               continue;
@@ -381,11 +426,14 @@ export function rustPathSpecifiersOf(sourceText: string,): readonly string[] {
       /**
        The identifier at the cursor.
        */
-      const { word, end, } = wordAt({
+      const {
+        word,
+        end,
+      } = wordAt({
         text,
         at: index,
       },);
-      if ((word === 'include') || (word === 'include_str') || (word === 'include_bytes')) {
+      if (INCLUDE_MACROS.has(word,)) {
         /**
          Index of `!`.
          */
@@ -416,7 +464,7 @@ export function rustPathSpecifiersOf(sourceText: string,): readonly string[] {
               text,
               at: valueAt,
             },);
-            if (literal !== undefined) {
+            if (typeof literal !== 'symbol') {
               specifiers.push(literal.value,);
               index = literal.end;
               continue;
