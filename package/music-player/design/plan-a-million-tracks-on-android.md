@@ -1526,6 +1526,24 @@ over the phone heap);
 the first list shown and settled **212 bytes a song**;
 peak 282.
 
-Not yet measured after this change:
-the running app or a phone;
-the trial script is readied in `keep/` and not run.
+Not measured on a phone after this change.
+
+What the running app's snapshots of a release build at 1,000,000 songs show
+(**Written by Claude**,
+from `oom-95.hprof.gz` and `oom-150.hprof.gz` of the 2026-12-25 trial,
+read beside `apks-r4-mapping.txt`):
+the app died of `OutOfMemoryError` 184 s and 171 s after two starts,
+with the 256 MB Java heap limit.
+Its own rows took about 109 MB (54 MB text,
+55 MB columns),
+and `OpeningRead.built` held a second set,
+30 MB at 95 s and 76 MB at 150 s and still growing.
+`OpeningRead.installed` held 116,864 rows,
+a part of the list the walk had shown,
+not the whole 1,000,000-row kept list;
+no row matched,
+because the file's first song was not in that part,
+and after that first song `OpeningRead.buildMatched` stopped comparing,
+so every later song was added to `built`.
+The branch `fix/music-player-android-app-a-start-holds-one-copy-of-a-million-songs`
+compares only with the whole list and keeps comparing after a differing song.
