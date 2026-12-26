@@ -117,7 +117,7 @@ pub(crate) fn event_names_unanswered_request(
                 }
             };
             let mut standing: Option<ReceiptStanding> = None;
-            for answer in receipt.as_ref() {
+            if let Some(answer) = receipt.as_ref() {
                 standing = Some(standing_of(&snapshot_request, answer));
             }
             if !matches!(standing, Some(ReceiptStanding::Answer(_))) {
