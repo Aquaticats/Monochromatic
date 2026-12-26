@@ -119,7 +119,7 @@ impl Drop for Fixture {
 
 /// A fake pool holding one snapshot.
 struct FakePool {
-    snapshot: Option<DatasetIdentity>,
+    snapshot: Option<DmuObjsetStats>,
 }
 
 impl DatasetReader for FakePool {
@@ -128,8 +128,11 @@ impl DatasetReader for FakePool {
         dataset: &str,
     ) -> Result<DatasetIdentity, ReadFailure> {
         if dataset == ORIGIN {
-            return match &self.snapshot {
-                Some(identity) => Ok(identity.clone()),
+            return match self.snapshot {
+                Some(stats) => Ok(DatasetIdentity {
+                    stats,
+                    properties: NvList::new(),
+                }),
                 None => Err(ReadFailure::at(String::from("not there"))),
             };
         }
@@ -207,11 +210,8 @@ fn facts_with_request(request: &OriginSnapshotMountRequest) -> (CloneObjectFacts
     return (facts, verified);
 }
 
-fn snapshot_identity() -> DatasetIdentity {
-    return DatasetIdentity {
-        stats: stats(SNAPSHOT_GUID, 1, CREATETXG, ""),
-        properties: NvList::new(),
-    };
+fn snapshot_identity() -> DmuObjsetStats {
+    return stats(SNAPSHOT_GUID, 1, CREATETXG, "");
 }
 
 /// Fake kernel calls recording what they were asked.
