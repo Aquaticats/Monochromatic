@@ -143,7 +143,7 @@ async function withWorld<T>(
     MVM_FAKE_SSH_DIR: world.state,
     [HOST_ROOT_FOLDER_ENV]: world.root,
     [HOSTS_FILE_ENV]: join(world.state, 'hosts.jsonc',),
-    MVM_HOST_COMMAND_TIMEOUT_MS: process.env.MVM_TEST_HOST_COMMAND_TIMEOUT_MS ?? '15000',
+    MVM_HOST_COMMAND_TIMEOUT_MS: '3000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '300',
     MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),

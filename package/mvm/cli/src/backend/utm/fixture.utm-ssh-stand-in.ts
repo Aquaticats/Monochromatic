@@ -31,11 +31,6 @@ const state = process.env
   ?? '';
 
 /**
- When this stand-in process started, for optional timing records.
- */
-const processStartedAt = Date.now();
-
-/**
  Stand-in for the built macOS guest helper, run by the swiftc stand-in's output.
  */
 const HELPER_STAND_IN = join(
@@ -707,16 +702,6 @@ async function main(): Promise<number> {
   return 0;
 }
 
-const mainCode = await main();
-if (process.env.MVM_TEST_HOST_TIMING === '1') {
-  await appendFile(
-    join(state, 'host-timings.jsonl'),
-    `${JSON.stringify({
-      elapsedMs: Date.now() - processStartedAt,
-      remote: process.argv.slice(-1,)[0]?.slice(0, 80),
-    })}\n`,
-  );
-}
-process.exitCode = mainCode;
+process.exitCode = await main();
 
 //endregion One invocation
