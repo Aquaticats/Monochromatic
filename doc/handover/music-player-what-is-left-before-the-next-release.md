@@ -70,13 +70,6 @@ for the release after 0.2.0:
   it lands once 0.2.0 is published,
   so that 0.2.0 is what it compares with.
 
-For the owner to decide:
-
-- Whether the Windows files of a release may come from a Namespace machine:
-  a release gets 7 minutes shorter,
-  and they are built on Windows Server 2022 instead of 2025
-  ([measured](../planning/music-player-release-builds-on-namespace-measured-2026-12-26.md)).
-
 ## On the owner's phone
 
 The owner allows trials at any time.
