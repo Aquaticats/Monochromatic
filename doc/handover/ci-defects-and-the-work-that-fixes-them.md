@@ -85,8 +85,7 @@ Being worked on:
     the model for the Electron windows;
   - `windows-firewall/command-app`,
     the model for the Windows programs;
-  - `ide/app`,
-    `plasma/systemtray-two-rows` and `gradle/switch-library-sites`,
+  - `ide/app` and `plasma/systemtray-two-rows`,
     one writer each.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
@@ -328,9 +327,9 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **22 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T19:02-05:00.
-  Eleven have a writer.
+- **21 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T19:58-05:00.
+  Ten have a writer.
   Six belong to work of other sessions:
   both of `browser-selector`,
   `chromapm/cli`,
