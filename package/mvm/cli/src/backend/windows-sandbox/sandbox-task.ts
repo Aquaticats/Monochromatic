@@ -10,6 +10,7 @@
  */
 
 import {
+  readHostBytes,
   readHostText,
   removeHostFile,
   writeHostText,
@@ -60,7 +61,9 @@ const TASK_CALL_DEADLINE_MS = SANDBOX_TASK_WAIT_MS + TASK_CALL_EXTRA_MS;
 export type SandboxTaskResult = {
   readonly status?: number;
   readonly stderr: string;
+  readonly stderrBytes: Buffer;
   readonly stdout: string;
+  readonly stdoutBytes: Buffer;
   readonly timedOut: boolean;
 };
 
@@ -290,18 +293,28 @@ export async function runSandboxTask({
     os: 'windows',
     path: paths.statusPath,
   },)).trim();
+  /**
+   Standard error bytes the task wrote.
+   */
+  const stderrBytes = await readHostBytes({
+    alias,
+    os: 'windows',
+    path: paths.stderrPath,
+  },);
+  /**
+   Standard output bytes the task wrote.
+   */
+  const stdoutBytes = await readHostBytes({
+    alias,
+    os: 'windows',
+    path: paths.stdoutPath,
+  },);
   return {
     ...(statusText === '' ? {} : { status: Number(statusText,), }),
-    stderr: await readHostText({
-      alias,
-      os: 'windows',
-      path: paths.stderrPath,
-    },),
-    stdout: await readHostText({
-      alias,
-      os: 'windows',
-      path: paths.stdoutPath,
-    },),
+    stderr: stderrBytes.toString('utf8',),
+    stderrBytes,
+    stdout: stdoutBytes.toString('utf8',),
+    stdoutBytes,
     timedOut: state.timedOut,
   };
 }

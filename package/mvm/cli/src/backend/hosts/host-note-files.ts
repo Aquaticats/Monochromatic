@@ -135,7 +135,7 @@ export async function writeHostFileWhole({
     words: scriptWords({
       macScript: `mkdir -p ${posixQuote(folder,)} && printf %s ${posixQuote(encoded,)} | base64 -d > ${posixQuote(temp,)} && mv -f -- ${posixQuote(temp,)} ${posixQuote(path,)}`,
       os,
-      windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(temp,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)})); try { [IO.File]::Move(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}, $true) } catch { Remove-Item -LiteralPath ${powerShellQuote(temp,)} -Force -ErrorAction SilentlyContinue; throw }`,
+      windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(temp,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)})); try { if ([IO.File]::Exists(${powerShellQuote(path,)})) { [IO.File]::Replace(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}, ${powerShellQuote(`${temp}.bak`,)}); Remove-Item -LiteralPath ${powerShellQuote(`${temp}.bak`,)} -Force } else { [IO.File]::Move(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}) } } catch { Remove-Item -LiteralPath ${powerShellQuote(temp,)} -Force -ErrorAction SilentlyContinue; throw }`,
     },),
   },);
   if (answer.status !== 0) {
