@@ -76,31 +76,31 @@ use std::process::Child;
 const IS_THE_UNSHARED_CHILD: &str = "CLI_GIT_TEST_REMOVAL_USER_NAMESPACE_CHILD";
 
 /// The full module path of the clean-worktree control the child runs.
-const CLEAN_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_removes_a_landed_clean_worktree";
+const CLEAN_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_removes_a_landed_clean_worktree";
 
 /// The full module path of the visible-process control the child runs.
-const PROCESS_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_a_worktree_with_a_visible_process_and_names_it";
+const PROCESS_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_keeps_a_worktree_with_a_visible_process_and_names_it";
 
 /// The full module path of the edited-worktree control the child runs.
-const EDIT_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_a_worktree_with_an_edit";
+const EDIT_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_keeps_a_worktree_with_an_edit";
 
 /// The full module path of the ignored-file control the child runs.
-const IGNORED_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_a_worktree_with_an_unproven_ignored_file";
+const IGNORED_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_keeps_a_worktree_with_an_unproven_ignored_file";
 
 /// The full module path of the older-record control the child runs.
-const OLDER_RECORD_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_record_an_older_release_put_back_is_taken_up";
+const OLDER_RECORD_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_record_an_older_release_put_back_is_taken_up";
 
 /// The full module path of the untracked-file control the child runs.
-const UNTRACKED_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_a_worktree_with_an_untracked_file";
+const UNTRACKED_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_keeps_a_worktree_with_an_untracked_file";
 
 /// The full module path of the lock control the child runs.
-const LOCK_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_a_locked_worktree";
+const LOCK_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_keeps_a_locked_worktree";
 
 /// The full module path of the nested-worktree control the child runs.
-const NESTED_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_a_worktree_with_another_inside";
+const NESTED_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_keeps_a_worktree_with_another_inside";
 
 /// The full module path of the second-look control the child runs.
-const SECOND_LOOK_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::tests::a_service_in_a_user_namespace_keeps_what_the_second_look_finds";
+const SECOND_LOOK_TEST: &str = "extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::tests::service_work_removals_in_a_user_namespace::a_service_in_a_user_namespace_keeps_what_the_second_look_finds";
 
 /// Run `exact_test` in a child under `unshare --user --map-root-user`,
 /// or run this test's body when this process is that child.
