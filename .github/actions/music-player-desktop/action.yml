@@ -164,7 +164,7 @@ runs:
     # The Windows GNU job skips this restore, the report, the trim and the save: doc/decision/music-player-releases.md.
     - name: Name the machine in the macOS cache key
       id: cache-machine
-      if: ${{ runner.os == 'macOS' && inputs.tests_only != 'true' }}
+      if: ${{ runner.os == 'macOS' }}
       shell: bash
       run: echo "suffix=-${{ fromJSON(inputs.platform).runner }}" >> "$GITHUB_OUTPUT"
 

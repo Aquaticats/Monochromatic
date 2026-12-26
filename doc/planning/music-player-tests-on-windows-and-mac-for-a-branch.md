@@ -76,8 +76,7 @@ checkout included.
   run 51955560253 failed on each system with its planted failing test
   (`planted_failing_test_on_windows`,
   `planted_failing_test_on_macos`),
-  then run 51956509192 passed with them taken
-  out.
+  then run 51956509192 passed with them taken out.
 
 ## Caches and the migration of keys
 
